@@ -1,0 +1,8 @@
+github:lenve/vhr@28a9f8a5b5619234b9d6d99389f9046dd79c99d5
+jakarta.servlet:jakarta.servlet-api:6.1.0
+org.slf4j:slf4j-api:2.0.20
+org.springframework.security:spring-security-core:7.1.2
+org.springframework.security:spring-security-web:7.1.2
+org.springframework:spring-test:7.0.10
+org.springframework:spring-web:7.0.10
+tools.jackson.core:jackson-databind:3.1.7

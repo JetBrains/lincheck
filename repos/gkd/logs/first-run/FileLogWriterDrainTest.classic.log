@@ -1,0 +1,375 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+control (an execution with a drop), caught:
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: control: Run(written=[e1, i1, stop], dropped=2, queued=0, summaries=[1, 2], problems=[])
+	at FileLogWriterDrainTest.classic$lambda$1(FileLogWriterDrainTest.kt:27)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                                        Main Thread                                                                                                                                                                                                         |                                     Thread 1                                     |                              Thread 2                              |                              Thread 3                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| slots("./repos/gkd/out/logdir-drain-classic"): Run#1                                                                                                                                                                                                                                                                                                                                |                                                                                  |                                                                    |                                                                    |
+|   SupportKt.slotsLimits(): LogLimits#1                                                                                                                                                                                                                                                                                                                                                                                     |                                                                                  |                                                                    |                                                                    |
+|   SupportKt.slotsFirst(): ArrayList#1                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                  |                                                                    |                                                                    |
+|   SupportKt.slotsSecond(): ArrayList#2                                                                                                                                                                                                                                                                                                                                                                                     |                                                                                  |                                                                    |                                                                    |
+|   SetsKt.setOf("e1"): SingletonSet#1                                                                                                                                                                                                                                                                                                                                                                                       |                                                                                  |                                                                    |                                                                    |
+|   SupportKt.program("./repos/gkd/out/logdir-drain-classic", LogLimits#1, ArrayList#1, ArrayList#2, SingletonSet#1, false): Run#1                                                                                                                                                                                                                                                    |                                                                                  |                                                                    |                                                                    |
+|     File.<init>("./repos/gkd/out/logdir-drain-classic"): File#1                                                                                                                                                                                                                                                                                                                     |                                                                                  |                                                                    |                                                                    |
+|     File#1.listFiles(): Array<File>#1                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                  |                                                                    |                                                                    |
+|     Array<File>#1.forEach()                                                                                                                                                                                                                                                                                                                                                                                                |                                                                                  |                                                                    |                                                                    |
+|     LogDirectory.<init>("./repos/gkd/out/logdir-drain-classic"): LogDirectory#1                                                                                                                                                                                                                                                                                                     |                                                                                  |                                                                    |                                                                    |
+|     FileLogWriter.<init>(LogDirectory#1, LogMetadata#1, LogLimits#1): FileLogWriter#1                                                                                                                                                                                                                                                                                                                                      |                                                                                  |                                                                    |                                                                    |
+|     dir.setWriter(FileLogWriter#1)                                                                                                                                                                                                                                                                                                                                                                                         |                                                                                  |                                                                    |                                                                    |
+|     Thread.<init>(Lambda#2): Thread#2                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                  |                                                                    |                                                                    |
+|     Thread.<init>(Lambda#3): Thread#3                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                  |                                                                    |                                                                    |
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+HUNT_RESULT class=FileLogWriterDrainTest method=classic status=TIMEOUT millis=120000

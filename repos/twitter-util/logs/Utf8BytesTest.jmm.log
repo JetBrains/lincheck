@@ -1,0 +1,207 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| string() | string() |
+| ------------------- |
+
+= Invalid execution results =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| string(): hi | string(): null |
+| ----------------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| string(): hi |                |
+|              | string(): null |
+| ----------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                            |                               Thread 2                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| string(): hi                                                                                   |                                                                      |
+|   text ➜ Utf8Bytes#1 at Utf8BytesTest.string(Utf8BytesTest.kt:21)                              |                                                                      |
+|   text.toString(): "hi" at Utf8BytesTest.string(Utf8BytesTest.kt:21)                           |                                                                      |
+|     str ➜ null at Utf8Bytes.toString(Utf8Bytes.scala:55)                                       |                                                                      |
+|     Buf$.MODULE$ ➜ Buf$#1 at Utf8Bytes.toString(Utf8Bytes.scala:56)                            |                                                                      |
+|     buf ➜ ByteArray#1 at Utf8Bytes.toString(Utf8Bytes.scala:56)                                |                                                                      |
+|     StandardCharsets.UTF_8 ➜ UTF_8#1 at Utf8Bytes.toString(Utf8Bytes.scala:56)                 |                                                                      |
+|     MODULE$.decodeString(ByteArray#1, UTF_8#1): "hi" at Utf8Bytes.toString(Utf8Bytes.scala:56) |                                                                      |
+|       Buf$ByteArray$.MODULE$ ➜ ByteArray$#1 at Buf$.decodeString(Buf.scala:1184)               |                                                                      |
+|       MODULE$.coerce(ByteArray#1): ByteArray#1 at Buf$.decodeString(Buf.scala:1184)            |                                                                      |
+|       byteArray.bytes(): ByteArray#1 at Buf$.decodeString(Buf.scala:1185)                      |                                                                      |
+|         bytes ➜ ByteArray#1 at Buf.ByteArray.bytes(Buf.scala:614)                              |                                                                      |
+|       byteArray.begin(): 0 at Buf$.decodeString(Buf.scala:1185)                                |                                                                      |
+|         begin ➜ 0 at Buf.ByteArray.begin(Buf.scala:615)                                        |                                                                      |
+|       byteArray.length(): 2 at Buf$.decodeString(Buf.scala:1185)                               |                                                                      |
+|         end(): 2 at Buf.ByteArray.length(Buf.scala:674)                                        |                                                                      |
+|           end ➜ 2 at Buf.ByteArray.end(Buf.scala:616)                                          |                                                                      |
+|         begin(): 0 at Buf.ByteArray.length(Buf.scala:674)                                      |                                                                      |
+|           begin ➜ 0 at Buf.ByteArray.begin(Buf.scala:615)                                      |                                                                      |
+|     str = "hi" at Utf8Bytes.toString(Utf8Bytes.scala:56)                                       |                                                                      |
+|     str ➜ "hi" at Utf8Bytes.toString(Utf8Bytes.scala:58)                                       |                                                                      |
+|   result: hi                                                                                   |                                                                      |
+|                                                                                                | string(): null                                                       |
+|                                                                                                |   text ➜ Utf8Bytes#1 at Utf8BytesTest.string(Utf8BytesTest.kt:21)    |
+|                                                                                                |   text.toString(): null at Utf8BytesTest.string(Utf8BytesTest.kt:21) |
+|                                                                                                |     str ➜ "hi" at Utf8Bytes.toString(Utf8Bytes.scala:55)             |
+|                                                                                                |     str ➜ null at Utf8Bytes.toString(Utf8Bytes.scala:58)             |
+|                                                                                                |   result: null                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc Utf8BytesTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start string()
+    hb: T-1:0
+  T0:5: Read^req Plain Utf8BytesTest#1.text final at Utf8BytesTest.string(Utf8BytesTest.kt:21)
+    hb: T-1:0
+  T0:6: Read^rsp Plain Utf8BytesTest#1.text final read=Utf8Bytes#2 at Utf8BytesTest.string(Utf8BytesTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain Utf8Bytes#2.str at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:55)
+    hb: T-1:0
+  T0:8: Read^rsp Plain Utf8Bytes#2.str read=null at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain Buf$.MODULE$ final at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    hb: T-1:0
+  T0:10: Read^rsp Plain Buf$.MODULE$ final read=Buf$#3 at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain Utf8Bytes#2.buf final at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    hb: T-1:0
+  T0:12: Read^rsp Plain Utf8Bytes#2.buf final read=ByteArray#4 at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain StandardCharsets.UTF_8 final at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    hb: T-1:0
+  T0:14: Read^rsp Plain StandardCharsets.UTF_8 final read=UTF_8#5 at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain Buf$ByteArray$.MODULE$ final at com/twitter/io/Buf$.decodeString(Buf.scala:1184)
+    hb: T-1:0
+  T0:16: Read^rsp Plain Buf$ByteArray$.MODULE$ final read=ByteArray$#6 at com/twitter/io/Buf$.decodeString(Buf.scala:1184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain ByteArray#4.Buf$ByteArray.bytes final at com/twitter/io/Buf$ByteArray.bytes(Buf.scala:614)
+    hb: T-1:0
+  T0:18: Read^rsp Plain ByteArray#4.Buf$ByteArray.bytes final read=byte[]#7 at com/twitter/io/Buf$ByteArray.bytes(Buf.scala:614)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain ByteArray#4.Buf$ByteArray.begin final at com/twitter/io/Buf$ByteArray.begin(Buf.scala:615)
+    hb: T-1:0
+  T0:20: Read^rsp Plain ByteArray#4.Buf$ByteArray.begin final read=0 at com/twitter/io/Buf$ByteArray.begin(Buf.scala:615)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain ByteArray#4.Buf$ByteArray.end final at com/twitter/io/Buf$ByteArray.end(Buf.scala:616)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ByteArray#4.Buf$ByteArray.end final read=2 at com/twitter/io/Buf$ByteArray.end(Buf.scala:616)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain ByteArray#4.Buf$ByteArray.begin final at com/twitter/io/Buf$ByteArray.begin(Buf.scala:615)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ByteArray#4.Buf$ByteArray.begin final read=0 at com/twitter/io/Buf$ByteArray.begin(Buf.scala:615)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Alloc String#8("hi")
+    hb: T-1:0
+  T0:26: Freeze String#8("hi").coder, String#8("hi").value
+    hb: T-1:0
+  T0:27: Write Plain Utf8Bytes#2.str write=String#8("hi") at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:56)
+    hb: T-1:0
+  T0:28: Read^req Plain Utf8Bytes#2.str at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:58)
+    hb: T-1:0
+  T0:29: Read^rsp Plain Utf8Bytes#2.str read=String#8("hi") at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:58)
+    rf: T0:27
+    hb: T-1:0
+  T0:30: Actor End string()
+    hb: T-1:0
+  T0:31: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start string()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain Utf8BytesTest#1.text final at Utf8BytesTest.string(Utf8BytesTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain Utf8BytesTest#1.text final read=Utf8Bytes#2 at Utf8BytesTest.string(Utf8BytesTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain Utf8Bytes#2.str at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:55)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain Utf8Bytes#2.str read=String#8("hi") at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:55)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain Utf8Bytes#2.str at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:58)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain Utf8Bytes#2.str read=null at com/twitter/io/Utf8Bytes.toString(Utf8Bytes.scala:58)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Actor End string()
+    hb: T-1:0, T0:3
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  Buf$.MODULE$: T-1:0
+  Buf$ByteArray$.MODULE$: T-1:0
+  ByteArray#4.Buf$ByteArray.begin: T-1:0
+  ByteArray#4.Buf$ByteArray.bytes: T-1:0
+  ByteArray#4.Buf$ByteArray.end: T-1:0
+  StandardCharsets.UTF_8: T-1:0
+  Utf8Bytes#2.buf: T-1:0
+  Utf8Bytes#2.str: T-1:0
+  Utf8BytesTest#1.text: T0:2
+Additional coherence edges involving plain writes:
+  Utf8Bytes#2.str: T-1:0 -> T0:27
+
+---- FAILURE: jmm(Utf8BytesTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at Utf8BytesTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=Utf8BytesTest method=jmm status=FAIL millis=12736

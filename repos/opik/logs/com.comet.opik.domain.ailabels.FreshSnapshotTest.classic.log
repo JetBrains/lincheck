@@ -1,0 +1,158 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| set(1)      |            |
+| ------------------------ |
+| keepFresh() | advance(1) |
+|             | set(2)     |
+| ------------------------ |
+| advance(2)  |            |
+| fresh()     |            |
+| ------------------------ |
+
+[WARN] Failed to get object field offset for field value
+[WARN] Failed to get object field offset for field at
+---- FAILURE: classic(com.comet.opik.domain.ailabels.FreshSnapshotTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|     Thread 1      |     Thread 2     |
+| ------------------------------------ |
+| set(1): void      |                  |
+| ------------------------------------ |
+| keepFresh(): void | advance(1): void |
+|                   | set(2): void     |
+| ------------------------------------ |
+| advance(2): void  |                  |
+| fresh(): null     |                  |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------- |
+|                                 Thread 1                                  |  Thread 2  |
+| -------------------------------------------------------------------------------------- |
+| set(1)                                                                    |            |
+| -------------------------------------------------------------------------------------- |
+| keepFresh()                                                               |            |
+|   snapshot.keepFresh()                                                    |            |
+|     clock.instant(): Instant#1                                            |            |
+|     latest.updateAndGet(Lambda#1): Taken#3                                |            |
+|       switch                                                              |            |
+|                                                                           | advance(1) |
+|                                                                           | set(2)     |
+|       AtomicReference#1.get(): Taken#2                                    |            |
+|       updateFunction.apply(Taken#2): Taken#3                              |            |
+|       AtomicReference#1.weakCompareAndSetVolatile(Taken#2, Taken#3): true |            |
+|   result: void                                                            |            |
+| -------------------------------------------------------------------------------------- |
+| advance(2)                                                                |            |
+| fresh(): null                                                             |            |
+| -------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                               |                                             Thread 2                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| set(1)                                                                                                                              |                                                                                                   |
+|   snapshot.set(1) at FreshSnapshotTest.set(FreshSnapshotTest.kt:46)                                                                 |                                                                                                   |
+|     clock.instant(): Instant#1 at FreshSnapshot.set(FreshSnapshot.java:35)                                                          |                                                                                                   |
+|       seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)                                                              |                                                                                                   |
+|       Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)                                           |                                                                                                   |
+|     FreshSnapshot.Taken.<init>(1, Instant#1): Taken#1 at FreshSnapshot.set(FreshSnapshot.java:35)                                   |                                                                                                   |
+|       Record.<init>(): Taken#1 at FreshSnapshot.Taken.<init>(FreshSnapshot.java:21)                                                 |                                                                                                   |
+|     latest.set(Taken#1) at FreshSnapshot.set(FreshSnapshot.java:35)                                                                 |                                                                                                   |
+|   result: void                                                                                                                      |                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| keepFresh()                                                                                                                         |                                                                                                   |
+|   snapshot.keepFresh() at FreshSnapshotTest.keepFresh(FreshSnapshotTest.kt:48)                                                      |                                                                                                   |
+|     clock.instant(): Instant#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)                                                    |                                                                                                   |
+|       seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)                                                              |                                                                                                   |
+|       Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)                                           |                                                                                                   |
+|     latest.updateAndGet(Lambda#1): Taken#3 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)                                        |                                                                                                   |
+|       switch                                                                                                                        |                                                                                                   |
+|                                                                                                                                     | advance(1)                                                                                        |
+|                                                                                                                                     |   clock.advance(1) at FreshSnapshotTest.advance(FreshSnapshotTest.kt:45)                          |
+|                                                                                                                                     |     seconds.addAndGet(1): 1 at ManualClock.advance(FreshSnapshotTest.kt:33)                       |
+|                                                                                                                                     |   result: void                                                                                    |
+|                                                                                                                                     | set(2)                                                                                            |
+|                                                                                                                                     |   snapshot.set(2) at FreshSnapshotTest.set(FreshSnapshotTest.kt:46)                               |
+|                                                                                                                                     |     clock.instant(): Instant#2 at FreshSnapshot.set(FreshSnapshot.java:35)                        |
+|                                                                                                                                     |       seconds.get(): 1 at ManualClock.instant(FreshSnapshotTest.kt:34)                            |
+|                                                                                                                                     |       Instant.ofEpochSecond(1): Instant#2 at ManualClock.instant(FreshSnapshotTest.kt:34)         |
+|                                                                                                                                     |     FreshSnapshot.Taken.<init>(2, Instant#2): Taken#2 at FreshSnapshot.set(FreshSnapshot.java:35) |
+|                                                                                                                                     |       Record.<init>(): Taken#2 at FreshSnapshot.Taken.<init>(FreshSnapshot.java:21)               |
+|                                                                                                                                     |     latest.set(Taken#2) at FreshSnapshot.set(FreshSnapshot.java:35)                               |
+|                                                                                                                                     |   result: void                                                                                    |
+|       AtomicReference#1.get(): Taken#2 at AtomicReference.updateAndGet(AtomicReference.java:207)                                    |                                                                                                   |
+|       updateFunction.apply(Taken#2): Taken#3 at AtomicReference.updateAndGet(AtomicReference.java:210)                              |                                                                                                   |
+|         isStale(Taken#2, Instant#1): false at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)                               |                                                                                                   |
+|           taken.at(): Instant#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                                     |                                                                                                   |
+|           interval.get(): Duration#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                                |                                                                                                   |
+|             Duration.ofSeconds(1): Duration#1 at FreshSnapshotTest.snapshot$lambda$0(FreshSnapshotTest.kt:43)                       |                                                                                                   |
+|           Duration#1.multipliedBy(2): Duration#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                    |                                                                                                   |
+|           Instant#2.plus(Duration#2): Instant#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                     |                                                                                                   |
+|           now.isAfter(Instant#3): false at FreshSnapshot.isStale(FreshSnapshot.java:70)                                             |                                                                                                   |
+|         taken.value(): 2 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)                                                 |                                                                                                   |
+|         FreshSnapshot.Taken.<init>(2, Instant#1): Taken#3 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)                |                                                                                                   |
+|           Record.<init>(): Taken#3 at FreshSnapshot.Taken.<init>(FreshSnapshot.java:21)                                             |                                                                                                   |
+|       AtomicReference#1.weakCompareAndSetVolatile(Taken#2, Taken#3): true at AtomicReference.updateAndGet(AtomicReference.java:211) |                                                                                                   |
+|   result: void                                                                                                                      |                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| advance(2)                                                                                                                          |                                                                                                   |
+|   clock.advance(2) at FreshSnapshotTest.advance(FreshSnapshotTest.kt:45)                                                            |                                                                                                   |
+|     seconds.addAndGet(2): 3 at ManualClock.advance(FreshSnapshotTest.kt:33)                                                         |                                                                                                   |
+|   result: void                                                                                                                      |                                                                                                   |
+| fresh(): null                                                                                                                       |                                                                                                   |
+|   snapshot.fresh(): Optional#1 at FreshSnapshotTest.fresh(FreshSnapshotTest.kt:49)                                                  |                                                                                                   |
+|     latest.get(): Taken#3 at FreshSnapshot.fresh(FreshSnapshot.java:62)                                                             |                                                                                                   |
+|     clock.instant(): Instant#4 at FreshSnapshot.fresh(FreshSnapshot.java:63)                                                        |                                                                                                   |
+|       seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)                                                              |                                                                                                   |
+|       Instant.ofEpochSecond(3): Instant#4 at ManualClock.instant(FreshSnapshotTest.kt:34)                                           |                                                                                                   |
+|     isStale(Taken#3, Instant#4): true at FreshSnapshot.fresh(FreshSnapshot.java:63)                                                 |                                                                                                   |
+|       taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                                         |                                                                                                   |
+|       interval.get(): Duration#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                                    |                                                                                                   |
+|         Duration.ofSeconds(1): Duration#3 at FreshSnapshotTest.snapshot$lambda$0(FreshSnapshotTest.kt:43)                           |                                                                                                   |
+|       Duration#3.multipliedBy(2): Duration#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                        |                                                                                                   |
+|       Instant#1.plus(Duration#4): Instant#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)                                         |                                                                                                   |
+|       now.isAfter(Instant#5): true at FreshSnapshot.isStale(FreshSnapshot.java:70)                                                  |                                                                                                   |
+|     Optional.empty(): Optional#1 at FreshSnapshot.fresh(FreshSnapshot.java:64)                                                      |                                                                                                   |
+|   Optional#1.orElse(null): null at FreshSnapshotTest.fresh(FreshSnapshotTest.kt:49)                                                 |                                                                                                   |
+|   result: null                                                                                                                      |                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.comet.opik.domain.ailabels.FreshSnapshotTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.comet.opik.domain.ailabels.FreshSnapshotTest method=classic status=FAIL millis=11480

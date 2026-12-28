@@ -1,0 +1,253 @@
+{
+  "slug": "lsposed",
+  "repo": "LSPosed/LSPosed",
+  "source": "upstream",
+  "commit": "df74d83eb03a44cc6ad268841ac2ada28d077c77",
+  "artifacts": [
+    "github:LSPosed/LSPosed@df74d83eb03a44cc6ad268841ac2ada28d077c77"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "org.lsposed.lspd.impl.LSPosedRemotePreferences",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap mMap filled by the constructor from requestRemotePreferences' reply after the callback is subscribed (lines 50-55); oneway callback onUpdate synchronized on the Stub (lines 26-48); listeners under synchronized (mListeners)",
+      "tested": "tests/FindingRemotePrefsOpenOverwriteTest.kt"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPInjectedModuleService",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap group -> ConcurrentHashMap.newKeySet() of callbacks; snapshot (line 41) before subscribe (lines 43-44); onUpdateRemotePreferences walks the set (lines 79-90)",
+      "tested": "tests/FindingDaemonPrefsLostUpdateTest.kt, tests/FindingDaemonPrefsReorderTest.kt"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPModuleService",
+      "kind": "other",
+      "mechanism": "updateRemotePreferences: ConfigManager.updateModulePrefs then onUpdateRemotePreferences with no common lock (lines 219-224); static uidSet contains-then-add, synchronizedMap(WeakHashMap) computeIfAbsent",
+      "tested": "tests/FindingDaemonPrefsReorderTest.kt, tests/FindingDaemonPrefsLostUpdateTest.kt (uidStarts: no, duplicate sendBinder only)"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedBridge.CopyOnWriteSortedSet",
+      "kind": "listeners",
+      "mechanism": "synchronized add/remove/clear publish a new sorted array through volatile Object[] elements; getSnapshot() lock-free",
+      "tested": "tests/CopyOnWriteSortedSetTest.kt"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.ConfigManager",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMaps cachedScope/cachedModule/cachedConfig; synchronized rebuilds on a HandlerThread with timestamps under synchronized (cacheHandler); unsynchronized lazy getInstance (lines 321-337)",
+      "tested": "no: SQLite, HandlerThread, system-service binders; getInstance first called on the main thread before services are published (ServiceManager.java:138); its preference cache is reproduced in the fake"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XSharedPreferences",
+      "kind": "cache",
+      "mechanism": "synchronized (this) + wait/notifyAll against a loader thread per load (lines 314-371, 402-409); static HashMap sWatcherKeyInstances under its monitor; watcher thread reads it and iterates the plain HashMap mListeners without locks (lines 113-115)",
+      "tested": "no: java.nio WatchService, threads started inside the class, SELinuxHelper/ApplicationServiceClient, XmlUtils; suspected (untested) CME / missed listener on the watcher thread"
+    },
+    {
+      "fqn": "android.content.res.XResources",
+      "kind": "registry",
+      "mechanism": "static SparseArray/HashMap registries under their monitors; replacement bitmask set under a lock (lines 586-593), read without (lines 617, 621), 'false positives are accepted'",
+      "tested": "no: extends Resources through a natively built superclass; a stale bit only misses a concurrently set replacement"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedHelpers (additional fields)",
+      "kind": "map",
+      "mechanism": "static WeakHashMap -> per-object HashMap, two-level synchronized (lines 1612-1680)",
+      "tested": "no: static state; every access under a monitor"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedHelpers (member caches, sMethodDepth)",
+      "kind": "cache",
+      "mechanism": "static ConcurrentHashMap.computeIfAbsent of Optional<Member>; HashMap of ThreadLocal<AtomicInteger> under its monitor (lines 1810-1824)",
+      "tested": "no: delegation; thread-local counters"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedInit",
+      "kind": "lazy init",
+      "mechanism": "AtomicBoolean resourceInit CAS guards hookResources (line 73); loadedModules ConcurrentHashMap put then remove",
+      "tested": "no: native resource hooks, Android"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedBridge (initXResources, callback sets)",
+      "kind": "lazy init",
+      "mechanism": "volatile dummyClassLoader check-then-init without lock (lines 84-130); CopyOnWriteArraySet callbacks",
+      "tested": "no: native/Android, once at start-up; delegation"
+    },
+    {
+      "fqn": "de.robv.android.xposed.callbacks.XCallback.Param",
+      "kind": "lazy init",
+      "mechanism": "synchronized getExtra()",
+      "tested": "no: evidently correct"
+    },
+    {
+      "fqn": "org.lsposed.lspd.impl.LSPosedContext",
+      "kind": "registry",
+      "mechanism": "static ConcurrentHashMap key set of modules; mRemotePrefs.computeIfAbsent creates LSPosedRemotePreferences (lines 302-311)",
+      "tested": "no: delegation; what it creates is F1"
+    },
+    {
+      "fqn": "org.lsposed.lspd.hooker.LoadedApkCreateCLHooker / org.lsposed.lspd.core.ApplicationServiceClient / org.lsposed.lspd.impl.utils.LSPosedDexParser",
+      "kind": "other",
+      "mechanism": "static ConcurrentHashMap key set; synchronized static Init; synchronized close/visit over a native parser",
+      "tested": "no: Android hooks, binder, native code"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPApplicationService",
+      "kind": "registry",
+      "mechanism": "static ConcurrentHashMap (uid,pid) -> ProcessInfo; put in constructor, remove(key, value) in binderDied",
+      "tested": "no: delegation; binder death"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPNotificationManager",
+      "kind": "id generator",
+      "mechanism": "notificationIds.computeIfAbsent(idKey, key -> previousNotificationId++) on a static ConcurrentHashMap with a plain static int (line 221)",
+      "tested": "no: Android notifications, FakeContext, resources; suspected (untested) duplicate ids for two new keys in different bins"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LogcatService.LogLRU",
+      "kind": "cache",
+      "mechanism": "LinkedHashMap with synchronized removeEldestEntry; puts under synchronized (map)",
+      "tested": "no: every access under the map's monitor; native logcat thread, files"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.BridgeService / ServiceManager.BinderProxy",
+      "kind": "lazy init",
+      "mechanism": "synchronized static sendToBridge on the main looper; synchronized (this) lazy mReal",
+      "tested": "no: binder, Looper, reflection on system singletons"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.PackageService.uninstallPackage / Dex2OatService",
+      "kind": "future",
+      "mechanism": "CountDownLatch + boolean[] written by an IntentSender callback; synchronized FileObserver.onEvent",
+      "tested": "no: PackageInstaller, FileObserver, native dex2oat"
+    },
+    {
+      "fqn": "org.lsposed.lspd.util.ParasiticManagerHooker",
+      "kind": "cache",
+      "mechanism": "synchronized static getManagerPkgInfo; static ConcurrentHashMaps of Bundles",
+      "tested": "no: Android activity hooks"
+    },
+    {
+      "fqn": "org.lsposed.manager.repo.RepoLoader",
+      "kind": "cache",
+      "mechanism": "synchronized loaders; plain repoLoaded/onlineModules/latestVersion read by the UI; onlineModules.replace on an OkHttp thread (line 278); repoLoaded = true and listeners before onlineModules = modules (lines 149-150)",
+      "tested": "no: needs the App application, Resources, OkHttp, Gson, files"
+    },
+    {
+      "fqn": "org.lsposed.manager.util.ModuleUtil / org.lsposed.manager.adapters.AppHelper",
+      "kind": "registry",
+      "mechanism": "synchronized reload/getters around PackageManager results; plain modulesLoaded; ConcurrentHashMap listeners and labels",
+      "tested": "no: PackageManager, Android app"
+    },
+    {
+      "fqn": "org.lsposed.manager.adapters.ScopeAdapter (and fragments)",
+      "kind": "other",
+      "mechanism": "nested synchronized on temporary lists in a loading task, runOnUiThread",
+      "tested": "no: UI"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "org.lsposed.lspd.impl.LSPosedRemotePreferences",
+      "test": "tests/FindingRemotePrefsOpenOverwriteTest.kt",
+      "operations": "init commit(0); open() || commit(1); post read()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPInjectedModuleService",
+      "test": "tests/FindingDaemonPrefsLostUpdateTest.kt",
+      "operations": "init commit(0); open() || commit(1); post view()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.lsposed.lspd.service.LSPModuleService",
+      "test": "tests/FindingDaemonPrefsReorderTest.kt",
+      "operations": "init commit(0), open(); commit(1) || commit(2); post stored(), view()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "de.robv.android.xposed.XposedBridge.CopyOnWriteSortedSet",
+      "test": "tests/CopyOnWriteSortedSetTest.kt",
+      "operations": "add/remove(e in 2..4), clear, snapshot, snapshotCopy",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "LSPosedRemotePreferences' constructor copies the daemon's reply after the daemon has already subscribed its callback: a change delivered in between (oneway onUpdate on a binder thread) is overwritten with the older snapshot, and the hooked app keeps the old value",
+      "structure": "org.lsposed.lspd.impl.LSPosedRemotePreferences",
+      "class": "BUG-SC",
+      "test": "tests/FindingRemotePrefsOpenOverwriteTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "The constructor calls service.requestRemotePreferences(group, callback) (LSPosedRemotePreferences.java:51); the daemon subscribes callback (LSPInjectedModuleService.java:43-44) before it replies (line 51). Only afterwards does the constructor run mMap.putAll(reply map) (line 53). A commit on another daemon thread sends its change (LSPModuleService.java:221 -> LSPInjectedModuleService.java:84) as a oneway call (IRemotePreferenceCallback.aidl:4), and a binder thread of the hooked app runs onUpdate, which puts the new value (line 39); onUpdate is synchronized on the Stub but the constructor does not take that monitor, so line 53 overwrites it. Classic trace: switch inside line 53's putAll; thread 2 stores a=1 and runs onUpdate (a=1); thread 1 puts a=0; read() = 0. The fake daemon makes request and commit atomic, so the loss is the client's.",
+      "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API), table 'Comparison among content sharing APIs': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|' under the header '|Name|API|Supported|Storage Location|Change Listener|Large Content|', and item 7: 'share SharedPreferences or blob file across your module and hooked app'; libxposed XposedInterface.getRemotePreferences: 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.'",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (LSPosed/LSPosed issues for 'remote preferences': #2778/#2794, unrelated system_server listener problem); master = pinned commit; still present in the successor fork JingMatrix/Vector (VectorRemotePreferences.kt:73-82)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "LSPInjectedModuleService.requestRemotePreferences snapshots the group before it subscribes the hooked app's callback: a module-app commit in between is neither in the snapshot nor sent to the callback",
+      "structure": "org.lsposed.lspd.service.LSPInjectedModuleService",
+      "class": "BUG-SC",
+      "test": "tests/FindingDaemonPrefsLostUpdateTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "TIMEOUT"
+      },
+      "explanation": "requestRemotePreferences puts ConfigManager.getModulePrefs(...) into the reply at LSPInjectedModuleService.java:41 and subscribes the callback at lines 43-44. A commit (upstream LSPModuleService.updateRemotePreferences) installs the new group map (LSPModuleService.java:220 -> ConfigManager.java:477-504) and then calls onUpdateRemotePreferences (line 221), which sends to the callbacks subscribed at that moment (lines 80-84). Classic trace: thread 1 snapshots {a=0} and creates the empty set (line 43); thread 2 installs {a=1}, finds the empty set and sends nothing; thread 1 adds the callback (line 44) and replies {a=0}; view() = 0 although a client that applies snapshot + every change in order is used. ConfigManager is a fake keeping upstream's in-memory cache logic without SQLite.",
+      "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API), table 'Comparison among content sharing APIs': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|' under the header '|Name|API|Supported|Storage Location|Change Listener|Large Content|', and item 7: 'share SharedPreferences or blob file across your module and hooked app'; libxposed XposedInterface.getRemotePreferences: 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.'",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (same search as F1); still present in JingMatrix/Vector (daemon/.../ipc/InjectedModuleService.kt:47-58: snapshot lines 49-50, subscribe 52-56)",
+      "confidence": "medium"
+    },
+    {
+      "key": "F3",
+      "title": "LSPModuleService.updateRemotePreferences stores a commit and then sends it to the hooked apps without a lock: two concurrent commits can be stored in one order and sent in the other, leaving the hooked app with a different value than the daemon",
+      "structure": "org.lsposed.lspd.service.LSPModuleService",
+      "class": "BUG-SC",
+      "test": "tests/FindingDaemonPrefsReorderTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "updateRemotePreferences runs ConfigManager.updateModulePrefs (LSPModuleService.java:220; ordered by ConcurrentHashMap.compute, ConfigManager.java:477) and then onUpdateRemotePreferences (line 221 -> LSPInjectedModuleService.java:84, a oneway call delivered in send order), with nothing held across the two lines. Classic trace: thread 2 stores a=2, takes the callback from the iterator (line 82) and is preempted; thread 1 stores a=1 and sends 1; thread 2 sends 2: stored() = 1, view() = 2 (sc/jmm: 2 and 1). Needs two concurrent commits of the module app (libxposed Editor.commit() from two threads, or commit() next to apply()).",
+      "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API), table 'Comparison among content sharing APIs': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|' under the header '|Name|API|Supported|Storage Location|Change Listener|Large Content|', and item 7: 'share SharedPreferences or blob file across your module and hooked app'; libxposed XposedInterface.getRemotePreferences: 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.'; the daemon's database is the shared copy ('Storage Location: LSPosed database')",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (same search as F1); not checked in JingMatrix/Vector",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "TG1: classic cannot replay interleavings when operations walk HashMaps of 16 buckets (known open part of L24 (b); shizuku TG1): first run of FindingRemotePrefsOpenOverwriteTest.classic printed 1833 '[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree' and timed out at 120 s while sc/jmm failed; with loopIterationsBeforeThreadSwitch = 100 and loopBound = 300 classic failed in 16 s without warnings. Not reduced (known).",
+      "effect": "timeout (classic)",
+      "test": "tests/FindingRemotePrefsOpenOverwriteTest.kt (first run, default loop settings)"
+    },
+    {
+      "title": "jmm of FindingDaemonPrefsLostUpdateTest timed out at 120 s (slow event-structure exploration, L26); an earlier version with a hand-replicated commit failed under jmm in 89 s with the same outcome.",
+      "effect": "timeout (jmm)",
+      "test": "tests/FindingDaemonPrefsLostUpdateTest.kt"
+    }
+  ]
+}

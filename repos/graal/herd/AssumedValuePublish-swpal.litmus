@@ -1,0 +1,14 @@
+AArch64 AssumedValuePublish-swpal
+"Verifier's variant: AssumedValuePublish with the getAndSet of AssumedValue.java:124 written as C2/Graal emit it on an LSE core (SWPAL, acquire-release swap) instead of a bare STLR. Same answer expected: the swap comes after the two plain stores and a reader that takes the old assumption does not synchronise with it."
+{
+x=0; v=0; a=0;
+0:X1=x; 0:X2=v; 0:X3=a;
+1:X1=x; 1:X2=v; 1:X3=a;
+0:X5=42; 0:X6=1; 0:X7=1;
+}
+ P0               | P1                     ;
+ STR W5,[X1]      | LDAR W8,[X3]           ;
+ STR W6,[X2]      | LDR W9,[X2]            ;
+ SWPAL W7,W4,[X3] | EOR W10,W9,W9          ;
+                  | LDR W11,[X1,W10,SXTW]  ;
+exists (1:X8=0 /\ 1:X9=1 /\ 1:X11=0)

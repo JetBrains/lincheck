@@ -1,0 +1,35 @@
+{
+  "finding": "F3",
+  "caption": "A new JSONPath(\"$.a\") shared by two threads that evaluate it for the first time on the map {a=2}.",
+  "threads": [
+    {"id": "T1", "name": "eval (parses the path)"},
+    {"id": "T2", "name": "eval"}
+  ],
+  "state": [
+    {"key": "segments", "label": "segments (plain field)", "kind": "value"},
+    {"key": "result", "label": "Segment[] #2 as T2 sees it", "kind": "array"},
+    {"key": "sb1", "label": "T1 writes not yet visible to T2", "kind": "pending"}
+  ],
+  "initial": {"segments": "null", "result": [], "sb1": []},
+  "steps": [
+    {"thread": "T1", "op": "eval(root)", "action": "init() reads segments as null and parses the path into a temporary array",
+     "src": "JSONPath.java:79-87, 1967-1997", "reads": "segments → null"},
+    {"thread": "T1", "op": "eval(root)", "action": "allocates the result array #2 and copies the parsed segment into slot 0 with a plain store",
+     "src": "JSONPath.java:1999-2000", "set": {"result": [null], "sb1": ["#2[0] = PropertySegment(a)"]}},
+    {"thread": "T1", "op": "eval(root)", "action": "stores #2 into segments with a plain store, which becomes visible to T2 before the slot store",
+     "src": "JSONPath.java:87", "set": {"segments": "#2"}},
+    {"thread": "T1", "op": "eval(root)", "action": "reads its own array and slot, evaluates the segment",
+     "src": "JSONPath.java:119-123", "reads": "#2[0] → PropertySegment(a)", "result": "2"},
+    {"thread": "T2", "op": "eval(root)", "action": "init() reads segments, gets #2 and skips the parsing",
+     "src": "JSONPath.java:79-80", "reads": "segments → #2"},
+    {"thread": "T2", "op": "eval(root)", "action": "reads the length and slot 0 of #2; the slot store is not visible yet",
+     "src": "JSONPath.java:119-120", "reads": "#2.length → 1; #2[0] → null", "mark": "stale"},
+    {"thread": "T2", "op": "eval(root)", "action": "calls segment.eval on null",
+     "src": "JSONPath.java:121", "result": "NullPointerException", "mark": "bad"},
+    {"thread": "T1", "op": "", "action": "the slot store becomes visible",
+     "src": "JSONPath.java:2000", "set": {"result": ["PropertySegment(a)"], "sb1": []}},
+    {"thread": "after", "op": "eval(root)", "action": "reads #2 and its slot and evaluates the segment",
+     "src": "JSONPath.java:119-123", "result": "2"}
+  ],
+  "outcome": "Thread 2 saw the published segment array but not the segment in it and threw NullPointerException. In every sequential order a thread either parses the path itself or reads the array after it was filled, so both evaluations return 2."
+}

@@ -1,0 +1,20 @@
+Java IsCancelledCorr
+"RunnableFutureTask.canceled: written plain under cancelLock by cancel() (RunnableFutureTask.java:93), then the lock is released; read plain twice without the lock by isCancelled() (line 115)"
+{
+c = 0; l = 0;
+0:C=c; 0:L=l;
+1:C=c;
+}
+
+Thread0 {
+  C.set(1);
+  L.setVolatile(0);
+}
+
+Thread1 {
+  int r1 = C.get();
+  int r2 = C.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

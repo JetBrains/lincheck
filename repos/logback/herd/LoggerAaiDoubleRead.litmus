@@ -1,0 +1,10 @@
+AArch64 LoggerAaiDoubleRead
+"Logger.aai: a plain store (Logger.java:224) against the two plain loads of Logger.java:271-272 (no compiler reordering)"
+{
+0:X0=1; 0:X1=aai;
+1:X1=aai;
+}
+ P0           | P1           ;
+ STR W0,[X1]  | LDR W3,[X1]  ;
+              | LDR W5,[X1]  ;
+exists (1:X3=1 /\ 1:X5=0)

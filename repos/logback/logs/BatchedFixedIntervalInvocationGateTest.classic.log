@@ -1,0 +1,288 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(1) |              |
+| --------------------------- |
+| isTooSoon(1) | isTooSoon(1) |
+| isTooSoon(2) | isTooSoon(1) |
+| --------------------------- |
+| isTooSoon(0) |              |
+| --------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(1) |              |
+| --------------------------- |
+| isTooSoon(1) | isTooSoon(1) |
+| isTooSoon(2) |              |
+| --------------------------- |
+| isTooSoon(0) |              |
+| --------------------------- |
+
+
+= Scenario 2 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| isTooSoon(2) |
+| isTooSoon(0) |
+| ------------ |
+
+
+= Scenario 3 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(1) |              |
+| --------------------------- |
+| isTooSoon(1) | isTooSoon(1) |
+| isTooSoon(2) |              |
+| --------------------------- |
+
+
+= Scenario 4 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| isTooSoon(2) |
+| ------------ |
+
+
+= Scenario 5 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(1) |              |
+| --------------------------- |
+| isTooSoon(1) | isTooSoon(1) |
+| --------------------------- |
+
+
+= Scenario 6 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 7 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(1) | isTooSoon(1) |
+| --------------------------- |
+
+
+= Scenario 9 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 10 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 11 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 12 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 13 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 14 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 15 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 16 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 17 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+
+= Scenario 18 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+| isTooSoon(1) |
+| ------------ |
+
+---- FAILURE: classic(BatchedFixedIntervalInvocationGateTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| isTooSoon(1): false |                     |
+| ----------------------------------------- |
+| isTooSoon(1): false | isTooSoon(1): false |
+| ----------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+|      Thread 1       |                                                      Thread 2                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(1): false |                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+|                     | isTooSoon(1): false                                                                                                 |
+|                     |   gate.isTooSoon(1): false                                                                                          |
+|                     |     atomicNext.get(): 0                                                                                             |
+|                     |     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148) |
+|                     |       <iteration 1>                                                                                                 |
+|                     |         switch                                                                                                      |
+| isTooSoon(1): false |                                                                                                                     |
+|                     |         remaining.get(): 2                                                                                          |
+|                     |         remaining.compareAndSet(2, 1): true                                                                         |
+|                     |   result: false                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                                 Thread 2                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(1): false                                                                                                                      |                                                                                                                                          |
+|   gate.isTooSoon(1): false at BatchedFixedIntervalInvocationGateTest.isTooSoon(BatchedFixedIntervalInvocationGateTest.kt:19)             |                                                                                                                                          |
+|     atomicNext.get(): 0 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                     |                                                                                                                                          |
+|     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                      |                                                                                                                                          |
+|       <iteration 1> at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                         |                                                                                                                                          |
+|         remaining.get(): 2 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                  |                                                                                                                                          |
+|         remaining.compareAndSet(2, 1): true at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153) |                                                                                                                                          |
+|   result: false                                                                                                                          |                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                          | isTooSoon(1): false                                                                                                                      |
+|                                                                                                                                          |   gate.isTooSoon(1): false at BatchedFixedIntervalInvocationGateTest.isTooSoon(BatchedFixedIntervalInvocationGateTest.kt:19)             |
+|                                                                                                                                          |     atomicNext.get(): 0 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                     |
+|                                                                                                                                          |     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                      |
+|                                                                                                                                          |       <iteration 1> at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                         |
+|                                                                                                                                          |         switch                                                                                                                           |
+| isTooSoon(1): false                                                                                                                      |                                                                                                                                          |
+|   gate.isTooSoon(1): false at BatchedFixedIntervalInvocationGateTest.isTooSoon(BatchedFixedIntervalInvocationGateTest.kt:19)             |                                                                                                                                          |
+|     atomicNext.get(): 0 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                     |                                                                                                                                          |
+|     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                      |                                                                                                                                          |
+|       <iteration 1> at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                         |                                                                                                                                          |
+|         remaining.get(): 1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                  |                                                                                                                                          |
+|         remaining.compareAndSet(1, 0): true at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153) |                                                                                                                                          |
+|     increment.getMilliseconds(): 10 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)         |                                                                                                                                          |
+|     atomicNext.set(11) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)                      |                                                                                                                                          |
+|     remaining.set(2) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)                        |                                                                                                                                          |
+|   result: false                                                                                                                          |                                                                                                                                          |
+|                                                                                                                                          |         remaining.get(): 2 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                  |
+|                                                                                                                                          |         remaining.compareAndSet(2, 1): true at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153) |
+|                                                                                                                                          |   result: false                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at BatchedFixedIntervalInvocationGateTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BatchedFixedIntervalInvocationGateTest method=classic status=FAIL millis=9043

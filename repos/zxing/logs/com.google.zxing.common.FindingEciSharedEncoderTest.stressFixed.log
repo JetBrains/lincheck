@@ -1,0 +1,4 @@
+java.version=17.0.21.1 cpus=8
+encoders of ECIEncoderSetFixed("\u0100"): [ISO-8859-1, ISO-8859-4, UTF-8, UTF-16BE]
+fixed probe, 4 threads x 100000: failures {}
+HUNT_RESULT class=com.google.zxing.common.FindingEciSharedEncoderTest method=stressFixed status=PASS millis=959

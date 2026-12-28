@@ -1,0 +1,17 @@
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at org.apache.lucene.util.BytesRef.hashCode(BytesRef.java:119)
+	at java.base/java.util.concurrent.ConcurrentHashMap.get(ConcurrentHashMap.java:936)
+	at org.elasticsearch.common.util.concurrent.KeyedLock.acquire(KeyedLock.java:38)
+	at org.elasticsearch.index.engine.LiveVersionMap.acquireLock(LiveVersionMap.java:539)
+	at org.elasticsearch.index.engine.LiveVersionMapProtocolTest.index(LiveVersionMapProtocolTest.kt:70)
+	at org.elasticsearch.index.engine.LiveVersionMapProtocolTest.<clinit>(LiveVersionMapProtocolTest.kt:218)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:423)
+	at java.base/java.lang.Class.forName(Class.java:414)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+Caused by: java.lang.NumberFormatException: For input string: "hunt" under radix 16
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Long.parseLong(Long.java:709)
+	at org.apache.lucene.util.StringHelper.<clinit>(StringHelper.java:388)
+	... 10 more
+HUNT_RESULT class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest method=sc status=CRASH exit=1

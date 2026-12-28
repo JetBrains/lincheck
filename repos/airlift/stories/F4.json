@@ -1,0 +1,28 @@
+{
+  "finding": "F4",
+  "caption": "An airlift DynamicSizeBoundQueue with maxSize 2 (an element weighs its value) holding one element of size 2; T1 polls while T2 polls and then offers 2.",
+  "threads": [
+    {"id": "T1", "name": "poll"},
+    {"id": "T2", "name": "poll, offer"}
+  ],
+  "state": [
+    {"key": "size", "label": "size (AtomicLong)", "kind": "value"},
+    {"key": "queue", "label": "elements in the queue", "kind": "array"},
+    {"key": "taken", "label": "T1 holds", "kind": "value"}
+  ],
+  "initial": {"size": 0, "queue": [], "taken": "—"},
+  "steps": [
+    {"thread": "init", "op": "offer(2)", "action": "reserves 2 of the 2 units and stores the element: the queue is full",
+     "src": "DynamicSizeBoundQueue.java:111, 117, 103", "set": {"size": 2, "queue": ["2"]}, "result": "true"},
+    {"thread": "T1", "op": "poll()", "action": "queue.poll() takes the element: a CAS empties its node; the size is not changed yet",
+     "src": "DynamicSizeBoundQueue.java:219", "set": {"queue": [], "taken": "2"}},
+    {"thread": "T2", "op": "poll()", "action": "queue.poll() finds no element",
+     "src": "DynamicSizeBoundQueue.java:219-221", "result": "null"},
+    {"thread": "T2", "op": "offer(2)", "action": "decides from the counter alone: 2 is not below maxSize 2, so the element is rejected",
+     "src": "DynamicSizeBoundQueue.java:100-101, 111-112", "reads": "size → 2 (the element T1 already took)",
+     "result": "false", "mark": "bad"},
+    {"thread": "T1", "op": "poll()", "action": "subtracts the element's size and returns it",
+     "src": "DynamicSizeBoundQueue.java:224-226", "set": {"size": 0, "taken": "—"}, "result": "2"}
+  ],
+  "outcome": "Thread 2 saw an empty queue (poll() = null) and then had offer(2) rejected as full. If thread 2's poll found the queue empty, thread 1's poll came first, the total size was 0, and offer(2) had to succeed. poll() takes the element out before it subtracts its size."
+}

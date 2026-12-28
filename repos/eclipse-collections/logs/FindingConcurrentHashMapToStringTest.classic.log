@@ -1,0 +1,240 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Unable to transform org/eclipse/collections/api/RichIterable, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: org/eclipse/collections/api/RichIterable.$deserializeLambda$ (Ljava/lang/invoke/SerializedLambda;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:167)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$1(LincheckClassFileTransformer.kt:134)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$2(LincheckClassFileTransformer.kt:133)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:133)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:473)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:756)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:271)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:256)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:54)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:28)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.datastructures.OptionsKt.createVerifier(Options.kt:245)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl(LinChecker.kt:83)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:71)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+		at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+		at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+		at FindingConcurrentHashMapToStringTest.classic(FindingConcurrentHashMapToStringTest.kt:40)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+---- FAILURE: classic(FindingConcurrentHashMapToStringTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------- |
+|                 Thread 1                 |   Thread 2   |
+| ------------------------------------------------------- |
+| put(1, 1): null                          |              |
+| ------------------------------------------------------- |
+| mapToString(): NoSuchElementException #1 | remove(1): 1 |
+| ------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+|                 Thread 1                 |                                            Thread 2                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+| put(1, 1): null                          |                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+|                                          | remove(1): 1                                                                                   |
+|                                          |   map.remove(1): 1                                                                             |
+|                                          |     hash(1): 1                                                                                 |
+|                                          |     table ➜ AtomicReferenceArray#1                                                             |
+|                                          |     currentArray.length(): 9                                                                   |
+|                                          |     indexFor(1, 9): 1                                                                          |
+|                                          |     table[1].get(): Entry#1                                                                    |
+|                                          |     loop(1 iterations) at ConcurrentHashMap.remove(ConcurrentHashMap.java:1124)                |
+|                                          |     createReplacementChainForRemoval(Entry#1, Entry#1): null                                   |
+|                                          |     table[1].compareAndSet(Entry#1, null): true                                                |
+|                                          |     addToSize(-1)                                                                              |
+|                                          |       partitionedSize ➜ null                                                                   |
+|                                          |       incrementLocalSize(-1)                                                                   |
+|                                          |         loop(1 iterations) at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626) |
+|                                          |           <iteration 1>                                                                        |
+|                                          |             size ➜ 1                                                                           |
+|                                          |             switch                                                                             |
+| mapToString(): NoSuchElementException #1 |                                                                                                |
+|                                          |             size.compareAndSet(1, 0): true                                                     |
+|                                          |     e.getValue(): 1                                                                            |
+|                                          |   result: 1                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.NoSuchElementException: null
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$HashIterator.nextEntry(ConcurrentHashMap.java:1545)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:1615)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:1610)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap.toString(ConcurrentHashMap.java:1392)
+	at FindingConcurrentHashMapToStringTest.mapToString(FindingConcurrentHashMapToStringTest.kt:19)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                            Thread 1                                                                             |                                                       Thread 2                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(1, 1): null                                                                                                                                                 |                                                                                                                       |
+|   map.put(1, 1): null at FindingConcurrentHashMapToStringTest.put(FindingConcurrentHashMapToStringTest.kt:17)                                                   |                                                                                                                       |
+|     hash(1): 1 at ConcurrentHashMap.put(ConcurrentHashMap.java:791)                                                                                             |                                                                                                                       |
+|     table ➜ AtomicReferenceArray#1 at ConcurrentHashMap.put(ConcurrentHashMap.java:792)                                                                         |                                                                                                                       |
+|     currentArray.length(): 9 at ConcurrentHashMap.put(ConcurrentHashMap.java:793)                                                                               |                                                                                                                       |
+|     indexFor(1, 9): 1 at ConcurrentHashMap.put(ConcurrentHashMap.java:794)                                                                                      |                                                                                                                       |
+|     table[1].get(): null at ConcurrentHashMap.put(ConcurrentHashMap.java:795)                                                                                   |                                                                                                                       |
+|     ConcurrentHashMap.Entry.<init>(1, 1, null): Entry#1 at ConcurrentHashMap.put(ConcurrentHashMap.java:798)                                                    |                                                                                                                       |
+|       Object.<init>(): Entry#1 at ConcurrentHashMap.Entry.<init>(ConcurrentHashMap.java:1817)                                                                   |                                                                                                                       |
+|     addToSize(1) at ConcurrentHashMap.put(ConcurrentHashMap.java:799)                                                                                           |                                                                                                                       |
+|       partitionedSize ➜ null at ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)                                                                         |                                                                                                                       |
+|       incrementLocalSize(1) at ConcurrentHashMap.addToSize(ConcurrentHashMap.java:599)                                                                          |                                                                                                                       |
+|         loop(1 iterations) at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                                                                  |                                                                                                                       |
+|           <iteration 1> at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                                                                     |                                                                                                                       |
+|             size ➜ 0 at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                                                                        |                                                                                                                       |
+|             size.compareAndSet(0, 1): true at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)                                                  |                                                                                                                       |
+|     table[1].compareAndSet(null, Entry#1): true at ConcurrentHashMap.put(ConcurrentHashMap.java:800)                                                            |                                                                                                                       |
+|   result: null                                                                                                                                                  |                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                 | remove(1): 1                                                                                                          |
+|                                                                                                                                                                 |   map.remove(1): 1 at FindingConcurrentHashMapToStringTest.remove(FindingConcurrentHashMapToStringTest.kt:18)         |
+|                                                                                                                                                                 |     hash(1): 1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1114)                                               |
+|                                                                                                                                                                 |     table ➜ AtomicReferenceArray#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1115)                           |
+|                                                                                                                                                                 |     currentArray.length(): 9 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1116)                                 |
+|                                                                                                                                                                 |     indexFor(1, 9): 1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1117)                                        |
+|                                                                                                                                                                 |     table[1].get(): Entry#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1118)                                  |
+|                                                                                                                                                                 |     loop(1 iterations) at ConcurrentHashMap.remove(ConcurrentHashMap.java:1124)                                       |
+|                                                                                                                                                                 |       <iteration 1> at ConcurrentHashMap.remove(ConcurrentHashMap.java:1124)                                          |
+|                                                                                                                                                                 |         e.getKey(): 1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1126)                                        |
+|                                                                                                                                                                 |         candidate.equals(1): true at ConcurrentHashMap.remove(ConcurrentHashMap.java:1127)                            |
+|                                                                                                                                                                 |     createReplacementChainForRemoval(Entry#1, Entry#1): null at ConcurrentHashMap.remove(ConcurrentHashMap.java:1129) |
+|                                                                                                                                                                 |       original.getNext(): null at ConcurrentHashMap.createReplacementChainForRemoval(ConcurrentHashMap.java:1183)     |
+|                                                                                                                                                                 |     table[1].compareAndSet(Entry#1, null): true at ConcurrentHashMap.remove(ConcurrentHashMap.java:1130)              |
+|                                                                                                                                                                 |     addToSize(-1) at ConcurrentHashMap.remove(ConcurrentHashMap.java:1132)                                            |
+|                                                                                                                                                                 |       partitionedSize ➜ null at ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)                               |
+|                                                                                                                                                                 |       incrementLocalSize(-1) at ConcurrentHashMap.addToSize(ConcurrentHashMap.java:599)                               |
+|                                                                                                                                                                 |         loop(1 iterations) at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                        |
+|                                                                                                                                                                 |           <iteration 1> at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                           |
+|                                                                                                                                                                 |             size ➜ 1 at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)                              |
+|                                                                                                                                                                 |             switch                                                                                                    |
+| mapToString(): NoSuchElementException #1                                                                                                                        |                                                                                                                       |
+|   map.toString(): threw NoSuchElementException at FindingConcurrentHashMapToStringTest.mapToString(FindingConcurrentHashMapToStringTest.kt:19)                  |                                                                                                                       |
+|     isEmpty(): false at ConcurrentHashMap.toString(ConcurrentHashMap.java:1382)                                                                                 |                                                                                                                       |
+|       size(): 1 at ConcurrentHashMap.isEmpty(ConcurrentHashMap.java:651)                                                                                        |                                                                                                                       |
+|         size ➜ 1 at ConcurrentHashMap.size(ConcurrentHashMap.java:637)                                                                                          |                                                                                                                       |
+|         partitionedSize ➜ null at ConcurrentHashMap.size(ConcurrentHashMap.java:638)                                                                            |                                                                                                                       |
+|     entrySet(): EntrySet#1 at ConcurrentHashMap.toString(ConcurrentHashMap.java:1386)                                                                           |                                                                                                                       |
+|       ConcurrentHashMap.EntrySet.<init>(ConcurrentHashMap#1): EntrySet#1 at ConcurrentHashMap.entrySet(ConcurrentHashMap.java:984)                              |                                                                                                                       |
+|         AbstractSet.<init>(): EntrySet#1 at ConcurrentHashMap.EntrySet.<init>(ConcurrentHashMap.java:1717)                                                      |                                                                                                                       |
+|           AbstractCollection.<init>(): EntrySet#1 at AbstractSet.<init>(AbstractSet.java:63)                                                                    |                                                                                                                       |
+|             Object.<init>(): EntrySet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                |                                                                                                                       |
+|     EntrySet#1.iterator(): EntryIterator#1 at ConcurrentHashMap.toString(ConcurrentHashMap.java:1386)                                                           |                                                                                                                       |
+|       ConcurrentHashMap.EntryIterator.<init>(ConcurrentHashMap#1): EntryIterator#1 at ConcurrentHashMap.EntrySet.iterator(ConcurrentHashMap.java:1722)          |                                                                                                                       |
+|         ConcurrentHashMap$HashIterator.<init>(ConcurrentHashMap#1): EntryIterator#1 at ConcurrentHashMap.EntryIterator.<init>(ConcurrentHashMap.java:1610)      |                                                                                                                       |
+|           Object.<init>(): EntryIterator#1 at ConcurrentHashMap.HashIterator.<init>(ConcurrentHashMap.java:1479)                                                |                                                                                                                       |
+|           ConcurrentHashMap#1.table ➜ AtomicReferenceArray#1 at ConcurrentHashMap.HashIterator.<init>(ConcurrentHashMap.java:1480)                              |                                                                                                                       |
+|           ConcurrentHashMap.IteratorState.<init>(AtomicReferenceArray#1): IteratorState#1 at ConcurrentHashMap.HashIterator.<init>(ConcurrentHashMap.java:1480) |                                                                                                                       |
+|             Object.<init>(): IteratorState#1 at ConcurrentHashMap.IteratorState.<init>(ConcurrentHashMap.java:1457)                                             |                                                                                                                       |
+|             currentTable.length(): 9 at ConcurrentHashMap.IteratorState.<init>(ConcurrentHashMap.java:1459)                                                     |                                                                                                                       |
+|           findNext() at ConcurrentHashMap.HashIterator.<init>(ConcurrentHashMap.java:1481)                                                                      |                                                                                                                       |
+|             loop(9 iterations) at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                          |                                                                                                                       |
+|               <iteration 1> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[0].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 2> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[1].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 3> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[2].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 4> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[3].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 5> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[4].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 6> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[5].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 7> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[6].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 8> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|                 AtomicReferenceArray#1[7].get(): null at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1488)                                   |                                                                                                                       |
+|               <iteration 9> at ConcurrentHashMap.HashIterator.findNext(ConcurrentHashMap.java:1486)                                                             |                                                                                                                       |
+|     StringBuilder.<init>(): StringBuilder#1 at ConcurrentHashMap.toString(ConcurrentHashMap.java:1388)                                                          |                                                                                                                       |
+|     sb.append('{'): StringBuilder#1 at ConcurrentHashMap.toString(ConcurrentHashMap.java:1389)                                                                  |                                                                                                                       |
+|     loop(1 iterations) at ConcurrentHashMap.toString(ConcurrentHashMap.java:1392)                                                                               |                                                                                                                       |
+|       <iteration 1> at ConcurrentHashMap.toString(ConcurrentHashMap.java:1392)                                                                                  |                                                                                                                       |
+|         iterator.next(): threw NoSuchElementException at ConcurrentHashMap.toString(ConcurrentHashMap.java:1392)                                                |                                                                                                                       |
+|           next(): threw NoSuchElementException at ConcurrentHashMap.EntryIterator.next(ConcurrentHashMap.java:1610)                                             |                                                                                                                       |
+|             nextEntry(): threw NoSuchElementException at ConcurrentHashMap.EntryIterator.next(ConcurrentHashMap.java:1615)                                      |                                                                                                                       |
+|               NoSuchElementException.<init>(): NoSuchElementException#1 at ConcurrentHashMap.HashIterator.nextEntry(ConcurrentHashMap.java:1545)                |                                                                                                                       |
+|                 RuntimeException.<init>(): NoSuchElementException#1 at NoSuchElementException.<init>(NoSuchElementException.java:45)                            |                                                                                                                       |
+|   result: NoSuchElementException #1                                                                                                                             |                                                                                                                       |
+|                                                                                                                                                                 |             size.compareAndSet(1, 0): true at ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)        |
+|                                                                                                                                                                 |     e.getValue(): 1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1133)                                          |
+|                                                                                                                                                                 |   result: 1                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at FindingConcurrentHashMapToStringTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingConcurrentHashMapToStringTest method=classic status=FAIL millis=5161

@@ -1,0 +1,7 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_RESULT class=com.google.android.exoplayer2.source.sabr.SabrLivePrefetcherFetchTest method=jmm status=TIMEOUT millis=120000

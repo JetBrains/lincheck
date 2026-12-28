@@ -1,0 +1,21 @@
+Java LazyRacyPublication
+
+{
+v = 0; f = 0; p = 0;
+0:V=v; 0:F=f; 0:P=p;
+1:V=v; 1:P=p;
+}
+
+Thread0 {
+  V.setVolatile(1);
+  F.set(1);
+  P.set(1);
+}
+
+Thread1 {
+  int r1 = P.get();
+  int r2 = V.getVolatile();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

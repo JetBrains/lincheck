@@ -1,0 +1,91 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | get()    |
+|          | get()    |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| get()    | get()    |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 3 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| clear()  | clear()  |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 4 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| get()    | clear()  |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 5 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+| get()    | get()    |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 6 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| get()    | get()    |
+| clear()  | clear()  |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 7 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| clear()  | clear()  |
+| clear()  | get()    |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+HUNT_RESULT class=LazyReferenceTest method=sc status=PASS millis=49298

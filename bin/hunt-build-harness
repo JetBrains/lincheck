@@ -1,0 +1,11 @@
+#!/bin/bash
+# Compiles the harness helpers (JmmHunt.kt, HuntRunner.kt) into harness/build/harness.jar (or $HUNT_HARNESS_JAR),
+# against the Lincheck build that HUNT_LINCHECK_LIBS selects.
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+mkdir -p "$(dirname "$HARNESS_JAR")"
+JAVA_OPTS="-Xmx700m" "$KOTLINC" -nowarn -jvm-target 17 -no-stdlib \
+  -Xfriend-paths="$LINCHECK_JAR" \
+  -cp "$LINCHECK_CP$BOOTSTRAP_JAR:$(ls "$HUNT_HOME"/harness/lib/*.jar | tr "\n" ":")" \
+  -d "$HARNESS_JAR" "$HUNT_HOME"/harness/src/*.kt
+echo "built $HARNESS_JAR"

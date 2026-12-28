@@ -1,0 +1,84 @@
+{
+  "slug": "jackson-databind",
+  "repo": "FasterXML/jackson-databind",
+  "artifacts": [
+    "com.fasterxml.jackson.core:jackson-databind:2.23.0"
+  ],
+  "artifacts_note": "jackson-core 2.23.0 and jackson-annotations 2.23 came in as dependencies; no class of them was tested.",
+  "jdk": 17,
+  "run_note": "All runs after the first FindingLRUMapClearTest run use HUNT_JVM_ARGS=-XX:ActiveProcessorCount=1 (1 read buffer of 16 slots instead of 4 x 16): with 64 slots the loop in clear() trips the checkers' loop detector (see tool_gaps). F1 does not depend on the number of read buffers.",
+  "structures": [
+    {
+      "fqn": "com.fasterxml.jackson.databind.util.LRUMap",
+      "test": "tests/LRUMapTest.kt",
+      "operations": "put/putIfAbsent/get/clear (maxEntries 100, never reached; 8 random scenarios x 1000)",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.databind.util.LRUMap",
+      "test": "tests/FindingLRUMapClearTest.kt",
+      "operations": "custom: put(2,1) || put(3,2); then clear(), get(2)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.databind.util.internal.PrivateMaxEntriesMap",
+      "test": "tests/PrivateMaxEntriesMapTest.kt",
+      "operations": "put/get/remove/remove(k,v)/replace(k,v)/replace(k,old,new) (capacity 100, never reached; 4 custom scenarios x <=500)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.databind.ser.SerializerCache",
+      "test": "tests/SerializerCacheTest.kt",
+      "operations": "addTypedSerializer/addAndResolveNonTypedSerializer/typedValueSerializer/untypedValueSerializer/getReadOnlyLookupMap().typed|untypedValueSerializer (ReadOnlyClassToSerializerMap)/flush (SerializerCache(8); 2 custom scenarios x <=500)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "LRUMap.clear() (PrivateMaxEntriesMap.clear) leaves an entry whose put() has already returned, if that put found the eviction lock held by a draining thread",
+      "structure": "com.fasterxml.jackson.databind.util.internal.PrivateMaxEntriesMap (through com.fasterxml.jackson.databind.util.LRUMap)",
+      "class": "BUG-SC",
+      "test": "tests/FindingLRUMapClearTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "put stores the node in the ConcurrentHashMap data at once (PrivateMaxEntriesMap.java:655) and queues an AddTask (368); when tryLock fails because another thread holds evictionLock (378), the task waits in writeBuffer. The holder's drain ends with its last writeBuffer.poll() (441) before unlock (384), so the task can outlive both puts. clear() removes from data only the nodes of the eviction deque (579-581) and runs the pending tasks afterwards (591-592); AddTask.run links the node into the deque (519), and nothing removes it from data. Plain interleaving; the same root cause makes get(3)=1; clear() || put(3,1) leave key 3 (LRUMapTest, classic).",
+      "contract": "LookupCache.java:64-67 'Method for removing all contents this cache has.'; LRUMap.java:22 'Is thread-safe and does NOT require external synchronization'; PrivateMaxEntriesMap.java:72-74 and 89-90 (implements ConcurrentMap and 'all of the optional methods of the Map ... interfaces'); java.util.Map.clear: 'The map will be empty after this call returns.' Used without external locking by TypeFactory.clearCache (TypeFactory.java:285-297) and DeserializerCache.flushCachedDeserializers (DeserializerCache.java:128-137), both called by ObjectMapper.clearCaches(), which 'may be useful to avoid class-loader memory leaks when reloading applications' (ObjectMapper.java:4877-4890).",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (jackson-databind issues and PRs searched for PrivateMaxEntriesMap and 'LRUMap clear'; ConcurrentLinkedHashMap's 50 issues have none on clear). clear() is identical on 2.x 9b133b41bf and 3.x 82ae517864 (2026-12-08) and in ben-manes/concurrentlinkedhashmap master cc3e11603e; Caffeine's BoundedLocalCache.clear runs the pending writes first and then removes every node of data.",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "A bounded loop of more than about 50 iterations is reported as a hang (livelock) by all three checkers; sc/jmm add 'Non-determinism found'. Hit by PrivateMaxEntriesMap.clear() clearing 64 read-buffer slots (4 buffers x 16 on 8 CPUs) and by ConcurrentHashMap.Traverser walking a 64-slot table in ReadOnlyClassToSerializerMap's snapshot build. Worked around with -XX:ActiveProcessorCount=1 and SerializerCache(8). Related to the loop-detector bound of L24/L26.",
+      "effect": "false failure",
+      "test": "tests/FindingLRUMapClearTest.kt and tests/SerializerCacheTest.kt in their first configuration (logs overwritten by the reruns, except SerializerCacheTest.classic.log and .sc.log)"
+    },
+    {
+      "title": "jmm crashed with IllegalStateException 'Inconsistent executions must be filtered before reporting' (Reporter.kt:368, from ManagedStrategy.tryCollectTrace) while reporting the false hang of SerializerCacheTest's first configuration",
+      "effect": "crash",
+      "test": "tests/SerializerCacheTest.kt with SerializerCache(100) (the jmm log was overwritten by the passing rerun)"
+    },
+    {
+      "title": "sc and jmm time out after 120 s in the first of 8 random LRUMap scenarios (ConcurrentHashMap, ConcurrentLinkedQueue and ReentrantLock events in every operation, clear() loops; L26); classic finishes in 68 s",
+      "effect": "hang",
+      "test": "tests/LRUMapTest.kt"
+    }
+  ]
+}

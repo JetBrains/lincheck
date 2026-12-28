@@ -1,0 +1,19 @@
+PPC CslmSbCasPlainPower
+"ConcurrentSkipListMap on POWER as HotSpot C2 emits it: put on an existing key = CAS(node.val) as lwarx/stwcx. followed by isync; get = acquireFence (lwsync) and plain loads"
+{
+x=1; y=2;
+0:r1=x; 0:r2=y; 0:r6=10; 0:r3=99; 0:r9=1;
+1:r1=y; 1:r2=x; 1:r6=20; 1:r3=99; 1:r9=1;
+}
+ P0               | P1               ;
+ lwarx r5,r0,r1   | lwarx r5,r0,r1   ;
+ cmpwi r5,1       | cmpwi r5,2       ;
+ bne  Fail0       | bne  Fail1       ;
+ stwcx. r6,r0,r1  | stwcx. r6,r0,r1  ;
+ bne  Fail0       | bne  Fail1       ;
+ li r9,0          | li r9,0          ;
+ isync            | isync            ;
+ lwsync           | lwsync           ;
+ lwz r3,0(r2)     | lwz r3,0(r2)     ;
+ Fail0:           | Fail1:           ;
+exists (0:r9=0 /\ 1:r9=0 /\ 0:r3=2 /\ 1:r3=1)

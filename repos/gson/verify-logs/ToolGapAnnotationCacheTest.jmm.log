@@ -1,0 +1,260 @@
+TOOLGAP CacheTag.class: HashMap.hash=2093164925
+TOOLGAP before the jmm run ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+TOOLGAP before the jmm run ReadInside: classRedefinedCount=0 annotationData=null
+TOOLGAP before the jmm run NewThenRead: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| useHashMap()  |
+| readBefore()  |
+| readInside()  |
+| newThenRead() |
+| ------------- |
+
+TOOLGAP jmm: FAIL
+= Invalid execution results =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| useHashMap(): 0   |
+| readBefore(): -1  |
+| readInside(): -1  |
+| newThenRead(): -1 |
+| ----------------- |
+
+The following interleaving leads to the error:
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| useHashMap(): 0   |
+| readBefore(): -1  |
+| readInside(): -1  |
+| newThenRead(): -1 |
+| ----------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------- |
+| useHashMap(): 0                                                                                                                          |
+|   loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                                  |
+|   HashMap#1.size(): 0 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:47)                                   |
+|     size ➜ 0 at HashMap.size(HashMap.java:525)                                                                                           |
+|   result: 0                                                                                                                              |
+| readBefore(): -1                                                                                                                         |
+|   ReadBefore.class.getAnnotation(CacheTag.class): null at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:50)  |
+|     getNode(CacheTag.class): null at LinkedHashMap.get(LinkedHashMap.java:441)                                                           |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                         |
+|       HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                               |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                       |
+|   result: -1                                                                                                                             |
+| readInside(): -1                                                                                                                         |
+|   ReadInside.class.getAnnotation(CacheTag.class): null at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:53)  |
+|     getNode(CacheTag.class): null at LinkedHashMap.get(LinkedHashMap.java:441)                                                           |
+|       table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                         |
+|       HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                               |
+|       Array<Node>#2[0] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                                                    |
+|       first.hash ➜ 0 at HashMap.getNode(HashMap.java:569)                                                                                |
+|       first.key ➜ null at HashMap.getNode(HashMap.java:569)                                                                              |
+|       key.equals(null): false at HashMap.getNode(HashMap.java:570)                                                                       |
+|       first.next ➜ Entry#2 at HashMap.getNode(HashMap.java:572)                                                                          |
+|       loop(1 iterations) at HashMap.getNode(HashMap.java:576)                                                                            |
+|         <iteration 1> at HashMap.getNode(HashMap.java:576)                                                                               |
+|           e.hash ➜ 0 at HashMap.getNode(HashMap.java:576)                                                                                |
+|           e.key ➜ null at HashMap.getNode(HashMap.java:576)                                                                              |
+|           key.equals(null): false at HashMap.getNode(HashMap.java:577)                                                                   |
+|           e.next ➜ null at HashMap.getNode(HashMap.java:579)                                                                             |
+|   result: -1                                                                                                                             |
+| newThenRead(): -1                                                                                                                        |
+|   NewThenRead#1.getClass(): NewThenRead.class at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56)           |
+|   NewThenRead.class.getAnnotation(CacheTag.class): null at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56) |
+|     getNode(CacheTag.class): null at LinkedHashMap.get(LinkedHashMap.java:441)                                                           |
+|       table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                         |
+|       HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                               |
+|       Array<Node>#3[0] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                                    |
+|       first.hash ➜ 0 at HashMap.getNode(HashMap.java:569)                                                                                |
+|       first.key ➜ null at HashMap.getNode(HashMap.java:569)                                                                              |
+|       key.equals(null): false at HashMap.getNode(HashMap.java:570)                                                                       |
+|       first.next ➜ Entry#4 at HashMap.getNode(HashMap.java:572)                                                                          |
+|       loop(1 iterations) at HashMap.getNode(HashMap.java:576)                                                                            |
+|         <iteration 1> at HashMap.getNode(HashMap.java:576)                                                                               |
+|           e.hash ➜ 0 at HashMap.getNode(HashMap.java:576)                                                                                |
+|           e.key ➜ null at HashMap.getNode(HashMap.java:576)                                                                              |
+|           key.equals(null): false at HashMap.getNode(HashMap.java:577)                                                                   |
+|           e.next ➜ null at HashMap.getNode(HashMap.java:579)                                                                             |
+|   result: -1                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapAnnotationCacheTest#1
+    hb: T-1:0
+  T0:3: Actor Start useHashMap()
+    hb: T-1:0
+  T0:4: Alloc HashMap#2
+    hb: T-1:0
+  T0:5: Write Plain HashMap#2.loadFactor final write=Float#3(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:6: Freeze HashMap#2.loadFactor
+    hb: T-1:0
+  T0:7: Read^req Plain HashMap#2.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0
+  T0:8: Read^rsp Plain HashMap#2.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:4
+    hb: T-1:0
+  T0:9: Actor End useHashMap()
+    hb: T-1:0
+  T0:10: Actor Start readBefore()
+    hb: T-1:0
+  T0:11: Read^req Plain LinkedHashMap#4.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:12: Read^rsp Plain LinkedHashMap#4.HashMap.table read=Node[]#5 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain Node[]#5[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:14: Read^rsp Plain Node[]#5[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Actor End readBefore()
+    hb: T-1:0
+  T0:16: Actor Start readInside()
+    hb: T-1:0
+  T0:17: Read^req Plain LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:18: Read^rsp Plain LinkedHashMap#6.HashMap.table read=Node[]#7 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain Node[]#7[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:20: Read^rsp Plain Node[]#7[0] read=Entry#8 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain Entry#8.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Entry#8.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain Entry#8.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Entry#8.HashMap$Node.key final read=Object#9 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain Entry#8.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Entry#8.HashMap$Node.next read=Entry#10 at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain Entry#10.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:576)
+    hb: T-1:0
+  T0:28: Read^rsp Plain Entry#10.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:576)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain Entry#10.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:576)
+    hb: T-1:0
+  T0:30: Read^rsp Plain Entry#10.HashMap$Node.key final read=Object#11 at java/util/HashMap.getNode(HashMap.java:576)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain Entry#10.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:579)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Entry#10.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:579)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Actor End readInside()
+    hb: T-1:0
+  T0:34: Actor Start newThenRead()
+    hb: T-1:0
+  T0:35: Alloc NewThenRead#12
+    hb: T-1:0
+  T0:36: Read^req Plain LinkedHashMap#13.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:37: Read^rsp Plain LinkedHashMap#13.HashMap.table read=Node[]#14 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Plain Node[]#14[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:39: Read^rsp Plain Node[]#14[0] read=Entry#15 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Plain Entry#15.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:41: Read^rsp Plain Entry#15.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain Entry#15.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:43: Read^rsp Plain Entry#15.HashMap$Node.key final read=Object#9 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain Entry#15.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0
+  T0:45: Read^rsp Plain Entry#15.HashMap$Node.next read=Entry#16 at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain Entry#16.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:576)
+    hb: T-1:0
+  T0:47: Read^rsp Plain Entry#16.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:576)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain Entry#16.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:576)
+    hb: T-1:0
+  T0:49: Read^rsp Plain Entry#16.HashMap$Node.key final read=Object#11 at java/util/HashMap.getNode(HashMap.java:576)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain Entry#16.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:579)
+    hb: T-1:0
+  T0:51: Read^rsp Plain Entry#16.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:579)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Actor End newThenRead()
+    hb: T-1:0
+  T0:53: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  HashMap#2.loadFactor: T0:4 -> T0:5
+
+TOOLGAP after the jmm run ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+TOOLGAP after the jmm run ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 0] CacheTag storedHash=0 realHash=2093164925
+TOOLGAP after the jmm run NewThenRead: classRedefinedCount=2 cache.redefinedCount=1 (stale=true) [bucket 0] CacheTag storedHash=0 realHash=2093164925
+TOOLGAP plain JVM after the jmm run: readBefore=1 readInside=-1 newThenRead=3
+---- FAILURE: jmm(ToolGapAnnotationCacheTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at ToolGapAnnotationCacheTest.checkAndReport(Unknown Source)
+	at ToolGapAnnotationCacheTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapAnnotationCacheTest method=jmm status=FAIL millis=9674

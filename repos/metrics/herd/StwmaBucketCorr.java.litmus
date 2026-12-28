@@ -1,0 +1,22 @@
+Java StwmaBucketCorr
+
+{
+lt = 0; cbi = 0;
+0:LT=lt; 0:CBI=cbi;
+1:LT=lt; 1:CBI=cbi;
+}
+
+Thread0 {
+  int won = LT.compareAndExchange(0, 1);
+  CBI.set(1);
+}
+
+Thread1 {
+  int lt1 = LT.getVolatile();
+  int i1 = CBI.get();
+  int lt2 = LT.getVolatile();
+  int i2 = CBI.get();
+}
+
+exists
+(1:i1=1 /\ 1:i2=0)

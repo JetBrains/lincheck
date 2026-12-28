@@ -1,0 +1,137 @@
+{
+ "slug": "apktool",
+ "repo": "iBotPeaches/Apktool",
+ "source": "maven",
+ "commit": "18b5e99cb56ff9451e8aa55b065dcf5bbd616975",
+ "artifacts": [
+  "org.apktool:apktool-lib:3.0.3",
+  "org.apktool:brut.j.util:3.0.3"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "brut.androlib.res.table.ResId",
+   "kind": "cache",
+   "mechanism": "static unsynchronised HashMap filled by computeIfAbsent(id, ResId::new) (ResId.java:25, 33-35); called for every resources.arsc entry and binary-XML resource map (BinaryResourceParser.java:439, BinaryXmlResourceParser.java:682) and by Framework.install",
+   "tested": "tests/FindingResIdConcurrentOfTest.kt"
+  },
+  {
+   "fqn": "brut.util.BackgroundWorker",
+   "kind": "pool",
+   "mechanism": "Executors.newFixedThreadPool + owner-only ArrayList<Future> + volatile mSubmitAllowed; waitForFinish() = Future.get() on every future (BackgroundWorker.java:32-50)",
+   "tested": "tests/BackgroundWorkerLitmusTest.kt"
+  },
+  {
+   "fqn": "brut.androlib.ApkDecoder",
+   "kind": "other",
+   "mechanism": "fork/join of smali jobs: AtomicReference first error (get, then compareAndSet(null, ex)), BackgroundWorker.waitForFinish, plain mSmaliDecoder written before submit (ApkDecoder.java:87-92, 150-163)",
+   "tested": "no: needs an APK on disk and Baksmali's own thread pool; the join is BackgroundWorker (tested), the error slot an AtomicReference CAS (correct by reading)"
+  },
+  {
+   "fqn": "brut.androlib.ApkBuilder",
+   "kind": "other",
+   "mechanism": "same first-error fork/join around SmaliBuilder.build (ApkBuilder.java:162-176)",
+   "tested": "no: needs a decoded project on disk and the smali compiler; same protocol as ApkDecoder"
+  },
+  {
+   "fqn": "brut.androlib.smali.SmaliDecoder",
+   "kind": "counter",
+   "mechanism": "AtomicInteger.updateAndGet minimum + ConcurrentHashMap.newKeySet; dexlib2 ZipDexContainer eagerly initialised on the constructing thread (SmaliDecoder.java:42-53)",
+   "tested": "no: constructor opens the APK, decode() runs Baksmali's thread pool and writes files; CAS-loop minimum, results reach the owner through Future.get"
+  },
+  {
+   "fqn": "brut.androlib.smali.SmaliBuilder",
+   "kind": "other",
+   "mechanism": "immutable; a new DexBuilder per build()",
+   "tested": "no: no shared mutable state"
+  },
+  {
+   "fqn": "brut.common.Log",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap.computeIfAbsent of JUL loggers",
+   "tested": "no: delegates to a JDK concurrent map"
+  },
+  {
+   "fqn": "brut.util.Jar (3.0.3) / brut.util.JarUtils (main)",
+   "kind": "cache",
+   "mechanism": "3.0.3: static HashMap get-extract-put without a lock (Jar.java:41-48); main: under synchronized(sTmpCache) since #4244",
+   "tested": "no: extracts files; only caller AaptManager on the calling thread; a lost race only extracts aapt2 twice; fixed on main"
+  },
+  {
+   "fqn": "brut.util.OS (3.0.3) / brut.util.SystemUtils (main)",
+   "kind": "other",
+   "mechanism": "stream-forwarder threads, FutureTask / cached pool reading process output",
+   "tested": "no: needs an external process"
+  },
+  {
+   "fqn": "brut.androlib.res.table.ResTable / ResPackage, brut.androlib.res.ResDecoder",
+   "kind": "registry",
+   "mechanism": "plain HashMap/ArrayList",
+   "tested": "no: not thread-safe by design; built and read by the decoding thread only"
+  },
+  {
+   "fqn": "brut.util.BinaryDataInputStream",
+   "kind": "other",
+   "mechanism": "synchronized mark/reset (InputStream overrides)",
+   "tested": "no: single-threaded stream"
+  },
+  {
+   "fqn": "brut.androlib.res.decoder.BinaryXmlResourceParser",
+   "kind": "other",
+   "mechanism": "plain mFirstError field",
+   "tested": "no: single-threaded parser state"
+  },
+  {
+   "fqn": "brut.apktool.Main",
+   "kind": "other",
+   "mechanism": "static Options/Config fields",
+   "tested": "no: CLI entry point, one thread"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "brut.androlib.res.table.ResId",
+   "test": "tests/FindingResIdConcurrentOfTest.kt",
+   "operations": "of(0x7f010002) || of(0x7f010003) (custom scenario); realThreads: two real threads, 800,000 calls",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "brut.util.BackgroundWorker",
+   "test": "tests/BackgroundWorkerLitmusTest.kt",
+   "operations": "submit(a), submit(b), waitForFinish(), read plain fields, shutdownNow() (litmus)",
+   "classic": "PASS",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Two threads that resolve new resource ids at the same time make ResId.of throw ConcurrentModificationException: the process-wide id cache is a plain HashMap",
+   "structure": "brut.androlib.res.table.ResId",
+   "class": "BUG-SC",
+   "test": "tests/FindingResIdConcurrentOfTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "ResId.of(int) returns sCache.computeIfAbsent(id, ResId::new) (ResId.java:34) on 'private static final Map<Integer, ResId> sCache = new HashMap<>()' (line 25), without a lock. JDK 17 HashMap.computeIfAbsent reads modCount (HashMap.java:1219), runs the mapping function (1220) and throws ConcurrentModificationException when modCount moved (1221); another thread's insertion sets it (1236). Classic trace: of(0x7f010003) reads modCount 4 and builds its ResId, of(0x7f010002) inserts and sets modCount 5, the first throws. Two real threads: 1,083 exceptions in 800,000 calls and 3,134 lost insertions; the exception escapes ApkDecoder.decode (3.0.3 has only a finally block). ResId.of runs for every resources.arsc entry (BinaryResourceParser.java:439) and binary-XML resource map (BinaryXmlResourceParser.java:682).",
+   "contract": "none quoted for threads: no Javadoc on ResId/ApkDecoder. Library use is intended: INTERNAL.md:37 'New to Apktool is publishing releases to Maven, so plugin authors can directly integrate.'; PR #4244 'Those who use Apktool as a library'. Independent ApkDecoder instances share no object, only this hidden static map (evident contract). Counter-evidence: the CLI decodes resources on one thread; unmerged PR #4148 proposed 'ResId ConcurrentHashMap' and was answered 'Many of these changes show a lack of understanding of the design and flow of the code.'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issues searched for ConcurrentModificationException, thread safe, concurrently, ResId); unchanged on main 111870fc; PR #4148 (closed, not merged) proposed a ConcurrentHashMap",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Thread.interrupt() does not wake an already parked thread under sc/jmm (LinkedBlockingQueue.take, LockSupport.park): every JDK thread pool shut down with shutdownNow() ends as 'All unfinished threads are in deadlock'; classic passes",
+   "effect": "false failure",
+   "test": "tests/ToolGapInterruptParkedTest.kt"
+  }
+ ]
+}

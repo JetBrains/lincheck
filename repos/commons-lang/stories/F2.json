@@ -1,0 +1,33 @@
+{
+  "finding": "F2",
+  "caption": "EventCountCircuitBreaker that opens at more than 1 event per check interval, with a constant clock (no interval ever ends) and one event counted; one thread reports a second event while another thread calls close().",
+  "threads": [
+    {"id": "T1", "name": "incrementAndCheckState()"},
+    {"id": "T2", "name": "close()"}
+  ],
+  "state": [
+    {"key": "state", "label": "state", "kind": "value"},
+    {"key": "data", "label": "checkIntervalData (events, start)", "kind": "value"},
+    {"key": "decision", "label": "T1's decision", "kind": "text"}
+  ],
+  "initial": {"state": "CLOSED", "data": "(0, 0)", "decision": "—"},
+  "steps": [
+    {"thread": "init", "op": "incrementAndCheckState()", "action": "counts the first event by CAS on the interval data; 1 is not more than 1, so the breaker stays closed",
+     "src": "EventCountCircuitBreaker.java:565-569, 593, 264", "set": {"data": "(1, 0)"}, "result": "true"},
+    {"thread": "T1", "op": "incrementAndCheckState()", "action": "reads the state and the interval data, computes one more event and stores it by CAS",
+     "src": "EventCountCircuitBreaker.java:566-569, 593", "reads": "state → CLOSED; data → (1, 0)", "set": {"data": "(2, 0)"}},
+    {"thread": "T1", "op": "incrementAndCheckState()", "action": "2 events are more than 1: calls changeStateAndStartNewCheckInterval(OPEN), which calls changeState(OPEN); its CAS has not run yet",
+     "src": "EventCountCircuitBreaker.java:573-575, 401, 264", "set": {"decision": "open (2 events counted)"}},
+    {"thread": "T2", "op": "close()", "action": "changeState(CLOSED) tries the CAS from OPEN to CLOSED; the state is CLOSED, so nothing changes",
+     "src": "EventCountCircuitBreaker.java:429; AbstractCircuitBreaker.java:133, 117", "reads": "state → CLOSED"},
+    {"thread": "T2", "op": "close()", "action": "starts a new, empty check interval and returns",
+     "src": "EventCountCircuitBreaker.java:430", "set": {"data": "(0, 0) new"}, "result": "void"},
+    {"thread": "T1", "op": "incrementAndCheckState()", "action": "runs its CAS from CLOSED to OPEN, which succeeds; the listeners are told that the breaker opened",
+     "src": "AbstractCircuitBreaker.java:117-118", "set": {"state": "OPEN"}, "mark": "bad"},
+    {"thread": "T1", "op": "incrementAndCheckState()", "action": "starts another new check interval and reports the breaker open",
+     "src": "EventCountCircuitBreaker.java:402, 577", "set": {"data": "(0, 0) new"}, "result": "false"},
+    {"thread": "after", "op": "isOpen()", "action": "reads the state: the breaker is open, and the current interval holds no events",
+     "src": "AbstractCircuitBreaker.java:155", "reads": "state → OPEN", "result": "true", "mark": "bad"}
+  ],
+  "outcome": "After the event and close() both finished, the breaker is open with an empty check interval. If the event came first, close() would have closed the breaker; if close() came first, the event would be the only one of the new interval and would not open it. With a real clock the breaker stays open until a whole closing interval has passed."
+}

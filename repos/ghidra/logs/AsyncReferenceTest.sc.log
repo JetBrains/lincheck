@@ -1,0 +1,110 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| removeListener(0) |                   |
+| ------------------------------------- |
+| addListener(0)    | removeListener(0) |
+| get()             | removeListener(1) |
+| ------------------------------------- |
+| addListener(1)    |                   |
+| ------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| ---------------------------- |
+|     Thread 1      | Thread 2 |
+| ---------------------------- |
+| get()             |          |
+| ---------------------------- |
+| get()             | get()    |
+| removeListener(0) | set(3)   |
+| ---------------------------- |
+| addListener(0)    |          |
+| ---------------------------- |
+
+
+= Scenario 3 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| set(3)            |                |
+| ---------------------------------- |
+| removeListener(0) | get()          |
+| removeListener(1) | addListener(0) |
+| ---------------------------------- |
+| set(3)            |                |
+| ---------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| removeListener(1) |                |
+| ---------------------------------- |
+| get()             | addListener(0) |
+| removeListener(1) | set(3)         |
+| ---------------------------------- |
+| removeListener(1) |                |
+| ---------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| get()             |                   |
+| ------------------------------------- |
+| set(2)            | removeListener(0) |
+| removeListener(0) | removeListener(0) |
+| ------------------------------------- |
+| set(2)            |                   |
+| ------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| get()             |                |
+| ---------------------------------- |
+| removeListener(0) | set(3)         |
+| set(2)            | addListener(0) |
+| ---------------------------------- |
+| get()             |                |
+| ---------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| removeListener(0) |                   |
+| ------------------------------------- |
+| get()             | removeListener(0) |
+| get()             | get()             |
+| ------------------------------------- |
+| removeListener(0) |                   |
+| ------------------------------------- |
+
+
+= Scenario 8 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| set(2)            |                |
+| ---------------------------------- |
+| get()             | addListener(0) |
+| removeListener(0) | addListener(1) |
+| ---------------------------------- |
+| removeListener(0) |                |
+| ---------------------------------- |
+
+
+= No failure found: 8 scenarios, 64 invocations (fewest in one scenario: 6); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=AsyncReferenceTest method=sc status=PASS millis=24372

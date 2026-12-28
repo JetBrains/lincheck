@@ -1,0 +1,13 @@
+AArch64 HubSlidePoll-casal
+"ZIO BoundedHub: slide = CAS(sliding[i]) then plain store of null to array[i]; poll = plain load of array[i], then volatile load of sliding[i]"
+{
+sl=1; arr=1;
+0:X1=sl; 0:X2=arr;
+1:X1=sl; 1:X2=arr;
+0:X5=1; 0:X6=2;
+}
+ P0                  | P1              ;
+ CASAL W5,W6,[X1]    | LDR W3,[X2]     ;
+ MOV W7,#0           | LDAR W4,[X1]    ;
+ STR W7,[X2]         |                 ;
+exists (1:X3=0 /\ 1:X4=1)

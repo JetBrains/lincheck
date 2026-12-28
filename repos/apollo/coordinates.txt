@@ -1,0 +1,4 @@
+github:apolloconfig/apollo@8e025b1db6c1335b9cba4e46408800f309c0f7ff
+com.ctrip.framework.apollo:apollo-client:2.5.0
+org.springframework:spring-core:5.3.31
+https://repo1.maven.org/maven2/com/ctrip/framework/apollo/apollo-core/2.5.0/apollo-core-2.5.0-sources.jar

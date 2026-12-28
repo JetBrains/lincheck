@@ -1,0 +1,13 @@
+AArch64 AccountInstanceDcl-ctorbarrier-st
+"As AccountInstanceDcl-c1, with a store-store barrier (DMB ISHST) between the constructor's store and the publishing store: the interpreter's barrier at the return of every void method (TemplateTable::_return), or C2's barrier after the allocation when C2 folds the constructor's store into the allocation (addendum B1)."
+{
+acc=0; dummy=7; slot=dummy;
+0:X1=slot; 0:X2=acc;
+1:X1=slot;
+0:X5=1;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ DMB ISHST      | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X3=acc /\ 1:X4=0)

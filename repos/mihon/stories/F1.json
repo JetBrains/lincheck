@@ -1,0 +1,164 @@
+{
+  "finding": "F1",
+  "caption": "mihon's extension Installer with extension 2 being installed and extension 3 queued; thread T1 cancels extension 2 while the main thread T2 handles extension 2's install result.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "cancel(2), any thread"
+    },
+    {
+      "id": "T2",
+      "name": "installed(), main thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "active",
+      "label": "waitingInstall (active entry)",
+      "kind": "value"
+    },
+    {
+      "key": "queue",
+      "label": "queue",
+      "kind": "array"
+    },
+    {
+      "key": "copy",
+      "label": "T1's copy of waitingInstall",
+      "kind": "value"
+    },
+    {
+      "key": "step2",
+      "label": "step of 2",
+      "kind": "value"
+    },
+    {
+      "key": "step3",
+      "label": "step of 3",
+      "kind": "value"
+    },
+    {
+      "key": "service",
+      "label": "service",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "active": null,
+    "queue": [],
+    "copy": "-",
+    "step2": "-",
+    "step3": "-",
+    "service": "running"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "addToQueue(2)",
+      "action": "queues 2; checkQueue makes it the active entry and processEntry reports it Installing",
+      "src": "Installer.kt:45, 101-104, 58",
+      "set": {
+        "active": "2",
+        "step2": "Installing"
+      }
+    },
+    {
+      "thread": "init",
+      "op": "addToQueue(3)",
+      "action": "queues 3; the active slot is taken, so 3 waits",
+      "src": "Installer.kt:45, 101",
+      "set": {
+        "queue": [
+          "3"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "reads the active entry once and keeps the copy",
+      "src": "Installer.kt:129",
+      "reads": "waitingInstall → 2",
+      "set": {
+        "copy": "2"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "scans the queue under its lock: no id 2, so it falls back to its copy; cancelEntry returns true",
+      "src": "Installer.kt:131-134",
+      "reads": "queue → [3], copy → 2"
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "queue.remove takes the queue lock and searches for 2",
+      "src": "Installer.kt:135"
+    },
+    {
+      "thread": "T2",
+      "op": "installed()",
+      "action": "takes 2 out of the active slot and reports it Installed",
+      "src": "Installer.kt:79, 81",
+      "set": {
+        "active": null,
+        "step2": "Installed"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "installed()",
+      "action": "checkQueue waits for the queue lock that T1 holds",
+      "src": "Installer.kt:82, 96"
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "queue.remove finds nothing and releases the lock; the old copy still equals 2",
+      "src": "Installer.kt:135-136",
+      "reads": "copy → 2",
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "stores null into the slot (already empty) and runs checkQueue itself: 3 becomes the active entry and is reported Installing",
+      "src": "Installer.kt:138-139, 101-104, 58",
+      "set": {
+        "active": "3",
+        "queue": [],
+        "step3": "Installing"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(2)",
+      "action": "reports 2 Idle, although its install succeeded",
+      "src": "Installer.kt:141",
+      "set": {
+        "step2": "Idle"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "installed()",
+      "action": "gets the lock; the queue is empty, so it stops the service while 3 is the active entry",
+      "src": "Installer.kt:97-98",
+      "set": {
+        "service": "stopSelf() called"
+      },
+      "mark": "bad",
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "checkClobber()",
+      "action": "2's result reached 2, 3 is active and Installing, and the service was told to stop",
+      "src": "FindingInstallerCancelClobberTest.kt:57-67",
+      "result": "IllegalStateException: 2=Idle 3=Installing active=3 stops=1"
+    }
+  ],
+  "outcome": "Extension 3 is the active entry and is shown Installing, but the installer has stopped its service; the service's onDestroy unregisters the result receiver and cancels the install coroutines, so nothing reports a final step for 3. If installed() ran first, 3 would install with the service running; if cancel(2) ran first, 2's result would not reach 2."
+}

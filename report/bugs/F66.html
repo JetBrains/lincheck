@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F66 eclipse-collections/eclipse-collections · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=eclipse-collections">eclipse-collections/eclipse-collections</a>
+  <span class="pager">
+    <a href="F46.html" id="prev" title="Previous (F46) — key ←">←&nbsp;F46</a>
+    <a href="F47.html" id="next" title="Next (F47) — key →">F47&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F66</span>Eclipse Collections <code>SynchronizedStack.getLast()</code> reads the delegate without the lock</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=unsynchronized">Unsynchronized state</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    <span class="tag known">known upstream</span>
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/eclipse-collections/eclipse-collections">eclipse-collections/eclipse-collections</a> <span class="muted">★ 2,663 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.eclipse.collections:eclipse-collections:13.0.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.eclipse.collections.impl.stack.mutable.SynchronizedStack</dd>
+      <dt>Upstream</dt>
+      <dd><a class="pill" href="https://github.com/eclipse-collections/eclipse-collections/pull/1980">#1980</a></dd>
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSynchronizedStackGetLastTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSynchronizedStackGetLastTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSynchronizedStackGetLastTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/eclipse-collections/logs/FindingSynchronizedStackGetLastTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1'>pop(): 1</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      checkEmptyStack()</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>pop(): 1</td></tr><tr><td class='t0'>      delegate ➜ FastList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.getFirst(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.push(1) at FindingSynchronizedStackGetLastTest.push(FindingSynchronizedStackGetLastTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at SynchronizedStack.push(SynchronizedStack.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.push(1) at SynchronizedStack.push(SynchronizedStack.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate ➜ FastList#1 at ArrayStack.push(ArrayStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.add(1): true at ArrayStack.push(ArrayStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>        items ➜ Array&lt;Object&gt;#1 at FastList.add(FastList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at FastList.add(FastList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ensureCapacityForAdd() at FastList.add(FastList.java:1096)</td><td class='t1 e'></td></tr><tr><td class='t0'>          items ➜ Array&lt;Object&gt;#1 at FastList.ensureCapacityForAdd(FastList.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>          items = Array&lt;Object&gt;#2 at FastList.ensureCapacityForAdd(FastList.java:453)</td><td class='t1 e'></td></tr><tr><td class='t0'>        items ➜ Array&lt;Object&gt;#2 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#2[0] = 1 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SynchronizedStack.push(SynchronizedStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.getLast(): null at FindingSynchronizedStackGetLastTest.getLast(FindingSynchronizedStackGetLastTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.getLast(): null at SynchronizedStack.getLast(SynchronizedStack.java:685)</td><td class='t1 e'></td></tr><tr><td class='t0'>      checkEmptyStack() at ArrayStack.getLast(ArrayStack.java:322)</td><td class='t1 e'></td></tr><tr><td class='t0'>        delegate ➜ FastList#1 at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>        delegate.isEmpty(): false at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size(): 1 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at FastList.size(FastList.java:1254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>pop(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  stack.pop(): 1 at FindingSynchronizedStackGetLastTest.pop(FindingSynchronizedStackGetLastTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SynchronizedStack.pop(SynchronizedStack.java:128)</td></tr><tr><td class='t0 e'></td><td class='t1'>    delegate.pop(): 1 at SynchronizedStack.pop(SynchronizedStack.java:130)</td></tr><tr><td class='t0 e'></td><td class='t1'>      checkEmptyStack() at ArrayStack.pop(ArrayStack.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>        delegate ➜ FastList#1 at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td></tr><tr><td class='t0 e'></td><td class='t1'>        delegate.isEmpty(): false at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td></tr><tr><td class='t0 e'></td><td class='t1'>          size(): 1 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>            size ➜ 1 at FastList.size(FastList.java:1254)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate ➜ FastList#1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate ➜ FastList#1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate.size(): 1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.size(FastList.java:1254)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate.remove(0): 1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>        get(0): 1 at FastList.remove(FastList.java:1148)</td></tr><tr><td class='t0 e'></td><td class='t1'>          size ➜ 1 at FastList.get(FastList.java:1079)</td></tr><tr><td class='t0 e'></td><td class='t1'>          items ➜ Array&lt;Object&gt;#2 at FastList.get(FastList.java:1081)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Array&lt;Object&gt;#2[0] ➜ 1 at FastList.get(FastList.java:1081)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.remove(FastList.java:1149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        items ➜ Array&lt;Object&gt;#2 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 0 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Array&lt;Object&gt;#2[0] = null at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SynchronizedStack.pop(SynchronizedStack.java:130)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0'>      delegate ➜ FastList#1 at ArrayStack.getLast(ArrayStack.java:323)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.getFirst(): null at ArrayStack.getLast(ArrayStack.java:323)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isEmpty(): true at FastList.getFirst(FastList.java:522)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size(): 0 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 0 at FastList.size(FastList.java:1254)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/eclipse-collections/FindingSynchronizedStackGetLastTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 2</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast()</td><td class='t1'>pop()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1'>pop(): 1</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      checkEmptyStack()</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>pop(): 1</td></tr><tr><td class='t0'>      delegate ➜ FastList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.getFirst(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>push(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.push(1) at FindingSynchronizedStackGetLastTest.push(FindingSynchronizedStackGetLastTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at SynchronizedStack.push(SynchronizedStack.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.push(1) at SynchronizedStack.push(SynchronizedStack.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate ➜ FastList#1 at ArrayStack.push(ArrayStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.add(1): true at ArrayStack.push(ArrayStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>        items ➜ Array&lt;Object&gt;#1 at FastList.add(FastList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at FastList.add(FastList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ensureCapacityForAdd() at FastList.add(FastList.java:1096)</td><td class='t1 e'></td></tr><tr><td class='t0'>          items ➜ Array&lt;Object&gt;#1 at FastList.ensureCapacityForAdd(FastList.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>          items = Array&lt;Object&gt;#2 at FastList.ensureCapacityForAdd(FastList.java:453)</td><td class='t1 e'></td></tr><tr><td class='t0'>        items ➜ Array&lt;Object&gt;#2 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#2[0] = 1 at FastList.add(FastList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SynchronizedStack.push(SynchronizedStack.java:176)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getLast(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  stack.getLast(): null at FindingSynchronizedStackGetLastTest.getLast(FindingSynchronizedStackGetLastTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    delegate.getLast(): null at SynchronizedStack.getLast(SynchronizedStack.java:685)</td><td class='t1 e'></td></tr><tr><td class='t0'>      checkEmptyStack() at ArrayStack.getLast(ArrayStack.java:322)</td><td class='t1 e'></td></tr><tr><td class='t0'>        delegate ➜ FastList#1 at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>        delegate.isEmpty(): false at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size(): 1 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at FastList.size(FastList.java:1254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>pop(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  stack.pop(): 1 at FindingSynchronizedStackGetLastTest.pop(FindingSynchronizedStackGetLastTest.kt:20)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SynchronizedStack.pop(SynchronizedStack.java:128)</td></tr><tr><td class='t0 e'></td><td class='t1'>    delegate.pop(): 1 at SynchronizedStack.pop(SynchronizedStack.java:130)</td></tr><tr><td class='t0 e'></td><td class='t1'>      checkEmptyStack() at ArrayStack.pop(ArrayStack.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>        delegate ➜ FastList#1 at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td></tr><tr><td class='t0 e'></td><td class='t1'>        delegate.isEmpty(): false at ArrayStack.checkEmptyStack(ArrayStack.java:188)</td></tr><tr><td class='t0 e'></td><td class='t1'>          size(): 1 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>            size ➜ 1 at FastList.size(FastList.java:1254)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate ➜ FastList#1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate ➜ FastList#1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate.size(): 1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.size(FastList.java:1254)</td></tr><tr><td class='t0 e'></td><td class='t1'>      delegate.remove(0): 1 at ArrayStack.pop(ArrayStack.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>        get(0): 1 at FastList.remove(FastList.java:1148)</td></tr><tr><td class='t0 e'></td><td class='t1'>          size ➜ 1 at FastList.get(FastList.java:1079)</td></tr><tr><td class='t0 e'></td><td class='t1'>          items ➜ Array&lt;Object&gt;#2 at FastList.get(FastList.java:1081)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Array&lt;Object&gt;#2[0] ➜ 1 at FastList.get(FastList.java:1081)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.remove(FastList.java:1149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        items ➜ Array&lt;Object&gt;#2 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 1 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 0 at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Array&lt;Object&gt;#2[0] = null at FastList.remove(FastList.java:1154)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SynchronizedStack.pop(SynchronizedStack.java:130)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0'>      delegate ➜ FastList#1 at ArrayStack.getLast(ArrayStack.java:323)</td><td class='t1 e'></td></tr><tr><td class='t0'>      delegate.getFirst(): null at ArrayStack.getLast(ArrayStack.java:323)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isEmpty(): true at FastList.getFirst(FastList.java:522)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size(): 0 at AbstractRichIterable.isEmpty(AbstractRichIterable.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 0 at FastList.size(FastList.java:1254)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/eclipse-collections/tests/FindingSynchronizedStackGetLastTest.kt</span><a class="raw" href="../../repos/eclipse-collections/tests/FindingSynchronizedStackGetLastTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Eclipse Collections 13.0.0 — SynchronizedStack.getLast() calls the delegate without holding the lock</span>
+<span class="c1">// (SynchronizedStack.java:683-686), unlike every other accessor of the class, so it reads the ArrayStack</span>
+<span class="c1">// (a FastList: plain `size` and `items`) while a synchronized push()/pop() is modifying it.</span>
+<span class="c1">//</span>
+<span class="c1">// getLast() of a non-empty stack returns its bottom element and of an empty stack throws EmptyStackException;</span>
+<span class="c1">// the test maps the exception to -1 so that a returned null stays distinguishable.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.eclipse.collections.impl.stack.mutable.ArrayStack</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.eclipse.collections.impl.stack.mutable.SynchronizedStack</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.EmptyStackException</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSynchronizedStackGetLastTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">stack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SynchronizedStack</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ArrayStack</span><span class="p">.</span><span class="na">newStack</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">())</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stack</span><span class="p">.</span><span class="na">push</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">pop</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">stack</span><span class="p">.</span><span class="na">pop</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">EmptyStackException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getLast</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">stack</span><span class="p">.</span><span class="na">getLast</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">EmptyStackException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// One element; getLast() races with the pop() that removes it: 1 or -1 are the sequential answers.</span>
+<span class="w">        </span><span class="p">.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSynchronizedStackGetLastTest</span><span class="o">::</span><span class="n">push</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSynchronizedStackGetLastTest</span><span class="o">::</span><span class="n">getLast</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                        </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSynchronizedStackGetLastTest</span><span class="o">::</span><span class="n">pop</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Empty stack; getLast() races with the first push(): -1 or 1 are the sequential answers.</span>
+<span class="w">        </span><span class="p">.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSynchronizedStackGetLastTest</span><span class="o">::</span><span class="n">getLast</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                        </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSynchronizedStackGetLastTest</span><span class="o">::</span><span class="n">push</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F66</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| offer(1): true | offer(2): true |
+|                | poll(): null   |
+| ------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ManyToOneDocumentedRelaxationTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start offer(1)
+    hb: T-1:0
+  T0:5: Read^req Volatile ManyToOneDocumentedRelaxationTest#1.q final at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile ManyToOneDocumentedRelaxationTest#1.q final read=ManyToOneConcurrentArrayQueue#2 at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:63)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final read=2 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.sharedHeadCache at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.sharedHeadCache read=0 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail read=0 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ManyToOneConcurrentArrayQueue.TAIL_OFFSET final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ManyToOneConcurrentArrayQueue.TAIL_OFFSET final read=80 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile UnsafeApi.UNSAFE final at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile UnsafeApi.UNSAFE final read=Unsafe#3 at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail compareAndSet(0, 1) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail read=0 compareAndSet(0, 1) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail write=1 compareAndSet(0, 1) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0
+  T0:20: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final read=Object[]#4 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final read=16 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final read=2 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile UnsafeApi.UNSAFE final at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile UnsafeApi.UNSAFE final read=Unsafe#3 at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile Object[]#4[0] write=Integer#5(1) at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    hb: T-1:0
+  T0:29: Actor End offer(1)
+    hb: T-1:0
+  T0:30: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start offer(2)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile ManyToOneDocumentedRelaxationTest#1.q final at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile ManyToOneDocumentedRelaxationTest#1.q final read=ManyToOneConcurrentArrayQueue#2 at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:63)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final read=2 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.sharedHeadCache at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.sharedHeadCache read=0 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail read=1 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)
+    rf: T0:19
+    hb: T-1:0, T0:19
+  T1:11: Read^req Volatile ManyToOneConcurrentArrayQueue.TAIL_OFFSET final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82)
+    hb: T-1:0, T0:19
+  T1:12: Read^rsp Volatile ManyToOneConcurrentArrayQueue.TAIL_OFFSET final read=80 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:13: Read^req Volatile UnsafeApi.UNSAFE final at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:14: Read^rsp Volatile UnsafeApi.UNSAFE final read=Unsafe#3 at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:15: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail compareAndSet(1, 2) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:16: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail read=1 compareAndSet(1, 2) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    rf: T0:19
+    hb: T-1:0, T0:19
+  T1:17: Write Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail write=2 compareAndSet(1, 2) at org/agrona/UnsafeApi.compareAndSetLong(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:18: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)
+    hb: T-1:0, T0:19
+  T1:19: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final read=Object[]#4 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:20: Read^req Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0, T0:19
+  T1:21: Read^rsp Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final read=16 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:22: Read^req Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0, T0:19
+  T1:23: Read^rsp Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final read=2 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:24: Read^req Volatile UnsafeApi.UNSAFE final at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:25: Read^rsp Volatile UnsafeApi.UNSAFE final read=Unsafe#3 at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:26: Write Volatile Object[]#4[1] write=Integer#6(2) at org/agrona/UnsafeApi.putReferenceRelease(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:27: Actor End offer(2)
+    hb: T-1:0, T0:19
+  T1:28: Actor Start poll()
+    hb: T-1:0, T0:19
+  T1:29: Read^req Volatile ManyToOneDocumentedRelaxationTest#1.q final at ManyToOneDocumentedRelaxationTest.poll(ManyToOneDocumentedRelaxationTest.kt:17)
+    hb: T-1:0, T0:19
+  T1:30: Read^rsp Volatile ManyToOneDocumentedRelaxationTest#1.q final read=ManyToOneConcurrentArrayQueue#2 at ManyToOneDocumentedRelaxationTest.poll(ManyToOneDocumentedRelaxationTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:19
+  T1:31: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueConsumer.head at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:96)
+    hb: T-1:0, T0:19
+  T1:32: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueConsumer.head read=0 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:96)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:33: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:97)
+    hb: T-1:0, T0:19
+  T1:34: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity final read=2 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:97)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:35: Read^req Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0, T0:19
+  T1:36: Read^rsp Volatile AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE final read=16 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:37: Read^req Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    hb: T-1:0, T0:19
+  T1:38: Read^rsp Volatile AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE final read=2 at org/agrona/concurrent/AbstractConcurrentArrayQueue.sequenceToBufferOffset(AbstractConcurrentArrayQueue.java:426)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:39: Read^req Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:98)
+    hb: T-1:0, T0:19
+  T1:40: Read^rsp Volatile ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer final read=Object[]#4 at org/agrona/concurrent/ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:98)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:41: Read^req Volatile UnsafeApi.UNSAFE final at org/agrona/UnsafeApi.getReferenceVolatile(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:42: Read^rsp Volatile UnsafeApi.UNSAFE final read=Unsafe#3 at org/agrona/UnsafeApi.getReferenceVolatile(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:43: Read^req Volatile Object[]#4[0] at org/agrona/UnsafeApi.getReferenceVolatile(UnsafeApi.java:0)
+    hb: T-1:0, T0:19
+  T1:44: Read^rsp Volatile Object[]#4[0] read=null at org/agrona/UnsafeApi.getReferenceVolatile(UnsafeApi.java:0)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:45: Actor End poll()
+    hb: T-1:0, T0:19
+  T1:46: ThreadFinish [1]
+    hb: T-1:0, T0:19
+Coherence (adjacent atomic writes, including initialization):
+  AbstractConcurrentArrayQueue.BUFFER_ARRAY_BASE: T-1:0
+  AbstractConcurrentArrayQueue.SHIFT_FOR_SCALE: T-1:0
+  ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.buffer: T-1:0
+  ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueue.capacity: T-1:0
+  ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueConsumer.head: T-1:0
+  ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.sharedHeadCache: T-1:0
+  ManyToOneConcurrentArrayQueue#2.AbstractConcurrentArrayQueueProducer.tail: T-1:0 -> T0:19 -> T1:17
+  ManyToOneConcurrentArrayQueue.TAIL_OFFSET: T-1:0
+  ManyToOneDocumentedRelaxationTest#1.q: T0:2
+  Object[]#4[0]: T-1:0 -> T0:28
+  Object[]#4[1]: T-1:0 -> T1:26
+  UnsafeApi.UNSAFE: T-1:0
+
+---- FAILURE: sc(ManyToOneDocumentedRelaxationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at ManyToOneDocumentedRelaxationTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ManyToOneDocumentedRelaxationTest method=sc status=FAIL millis=3528

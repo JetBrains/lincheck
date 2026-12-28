@@ -1,0 +1,11 @@
+AArch64 MemoryPoolSb-ldaddal-ldar
+"MemoryPoolImpl.reserveMemory as HotSpot C2 compiles it with LSE: AtomicLong.addAndGet = LDADDAL, AtomicLong.getAcquire = LDAR"
+{
+h=0; n=0;
+0:X1=h; 0:X2=n; 0:X6=6;
+1:X1=h; 1:X2=n; 1:X6=6;
+}
+ P0                  | P1                  ;
+ LDADDAL W6,W7,[X1]  | LDADDAL W6,W7,[X2]  ;
+ LDAR W3,[X2]        | LDAR W3,[X1]        ;
+exists (0:X3=0 /\ 1:X3=0)

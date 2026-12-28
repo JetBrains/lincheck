@@ -1,0 +1,25 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=LazyRacyPublicationTest method=classic status=PASS millis=7238

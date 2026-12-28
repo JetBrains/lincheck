@@ -1,0 +1,8 @@
+X86_64 IndexSb-x86
+"head.increment() / tail.increment() (weakCompareAndSetRelease = lock cmpxchg on x86-64; written as xchgq, the locked RMW this herd7 front end parses, which gives the same locked R/W events), then plain MOV loads of both indices, against the mirror image. Run with: herd7 -model x86tso-mixed.cat"
+{ [h]=1; [t]=1; 0:rcx=2; 1:rcx=2; }
+ P0                | P1                ;
+ xchgq %rcx,(h)    | xchgq %rcx,(t)    ;
+ movq (h),%rdx     | movq (t),%rdx     ;
+ movq (t),%rbx     | movq (h),%rbx     ;
+exists (0:rbx=1 /\ 1:rbx=1)

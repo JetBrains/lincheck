@@ -1,0 +1,1140 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| tick()   | poll()   |
+| poll()   | tick()   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   | add(4)   |
+| ------------------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 7 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| add(3)   |
+| add(3)   |
+| poll()   |
+| -------- |
+
+
+= Scenario 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| add(3)   |
+| add(3)   |
+| poll()   |
+| -------- |
+
+
+= Scenario 13 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+
+
+= Scenario 14 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 15 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 17 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+
+
+= Scenario 18 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+
+
+= Scenario 19 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+
+
+= Scenario 20 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+
+
+= Scenario 21 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   | add(4)   |
+| ------------------- |
+
+
+= Scenario 22 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 23 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 24 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| add(3)   |
+| add(4)   |
+| poll()   |
+| -------- |
+
+
+= Scenario 26 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 27 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 28 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 29 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+
+
+= Scenario 30 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| add(3)   |
+| add(4)   |
+| poll()   |
+| -------- |
+
+
+= Scenario 31 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 32 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 33 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 34 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   | add(4)   |
+| ------------------- |
+
+
+= Scenario 35 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 36 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 37 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| add(3)   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 38 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| add(3)   |          |
+| ------------------- |
+| add(3)   | add(4)   |
+| add(3)   |          |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 39 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+|          | add(4)   |
+| ------------------- |
+| add(3)   |          |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 40 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| tick()   |          |
+| ------------------- |
+| add(3)   | add(3)   |
+| add(3)   |          |
+| ------------------- |
+| add(4)   |          |
+| poll()   |          |
+| ------------------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|   Thread 1   |      Thread 2      |
+| --------------------------------- |
+| tick(): void |                    |
+| --------------------------------- |
+| add(3): void | add(3): void       |
+| add(3): void | add(4): void [1,1] |
+| --------------------------------- |
+| poll(): 9    |                    |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                 Thread 1                                 |                                 Thread 2                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tick()                                                                   |                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(3)                                                                   |                                                                          |
+| add(3)                                                                   |                                                                          |
+|   value ➜ StepLong#1                                                     |                                                                          |
+|   value.getCurrent(): LongAdder#1                                        |                                                                          |
+|   LongAdder#1.add(3)                                                     |                                                                          |
+|     switch                                                               |                                                                          |
+|                                                                          | add(3)                                                                   |
+|                                                                          |   value ➜ StepLong#1                                                     |
+|                                                                          |   value.getCurrent(): LongAdder#1                                        |
+|                                                                          |   LongAdder#1.add(3)                                                     |
+|                                                                          |     cells ➜ null                                                         |
+|                                                                          |     base ➜ 0                                                             |
+|                                                                          |     casBase(0, 3): false                                                 |
+|                                                                          |     getProbe(): -1137016629                                              |
+|                                                                          |     longAccumulate(3, null, true, -1137016629)                           |
+|                                                                          |       loop(1 iterations) at Striped64.longAccumulate(Striped64.java:238) |
+|                                                                          |       value = 3                                                          |
+|                                                                          |       Array<Cell>#32[1] = Cell#77                                        |
+|                                                                          |       cells = Array<Cell>#32                                             |
+|                                                                          |       switch                                                             |
+|     cells ➜ Array<Cell>#32                                               |                                                                          |
+|     getProbe(): -1147404850                                              |                                                                          |
+|     Array<Cell>#32[0] ➜ null                                             |                                                                          |
+|     longAccumulate(3, null, true, -1147404850)                           |                                                                          |
+|       loop(1 iterations) at Striped64.longAccumulate(Striped64.java:238) |                                                                          |
+|         <iteration 1>                                                    |                                                                          |
+|           cells ➜ Array<Cell>#32                                         |                                                                          |
+|           Array<Cell>#32[0] ➜ null                                       |                                                                          |
+|           switch                                                         |                                                                          |
+|                                                                          |       cellsBusy = 0                                                      |
+|                                                                          |   switch                                                                 |
+|           cellsBusy ➜ 0                                                  |                                                                          |
+|           value = 3                                                      |                                                                          |
+|           cellsBusy ➜ 0                                                  |                                                                          |
+|           casCellsBusy(): true                                           |                                                                          |
+|           cells ➜ Array<Cell>#32                                         |                                                                          |
+|           Array<Cell>#32[0] ➜ null                                       |                                                                          |
+|       Array<Cell>#32[0] = Cell#78                                        |                                                                          |
+|       cellsBusy = 0                                                      |                                                                          |
+|   result: void                                                           |                                                                          |
+|                                                                          |   result: void                                                           |
+|                                                                          | add(4)                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 9                                                                |                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |                                                 Thread 2                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tick()                                                                                                   |                                                                                                          |
+|   clock ➜ ManualClock#1 at StepValueTest.tick(StepValueTest.kt:23)                                       |                                                                                                          |
+|   clock.advance(1) at StepValueTest.tick(StepValueTest.kt:23)                                            |                                                                                                          |
+|     now ➜ AtomicLong#1 at ManualClock.advance(Support.kt:21)                                             |                                                                                                          |
+|     now.addAndGet(1): 1 at ManualClock.advance(Support.kt:21)                                            |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(3)                                                                                                   |                                                                                                          |
+|   value ➜ StepLong#1 at StepValueTest.add(StepValueTest.kt:21)                                           |                                                                                                          |
+|   value.getCurrent(): LongAdder#1 at StepValueTest.add(StepValueTest.kt:21)                              |                                                                                                          |
+|     current ➜ LongAdder#1 at StepLong.getCurrent(StepLong.java:42)                                       |                                                                                                          |
+|   LongAdder#1.add(3) at StepValueTest.add(StepValueTest.kt:21)                                           |                                                                                                          |
+|     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                     |                                                                                                          |
+|     base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                         |                                                                                                          |
+|     casBase(0, 3): true at LongAdder.add(LongAdder.java:87)                                              |                                                                                                          |
+|       Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                 |                                                                                                          |
+|       base.weakCompareAndSetRelease(0, 3): true at Striped64.casBase(Striped64.java:181)                 |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+| add(3)                                                                                                   |                                                                                                          |
+|   value ➜ StepLong#1 at StepValueTest.add(StepValueTest.kt:21)                                           |                                                                                                          |
+|   value.getCurrent(): LongAdder#1 at StepValueTest.add(StepValueTest.kt:21)                              |                                                                                                          |
+|     current ➜ LongAdder#1 at StepLong.getCurrent(StepLong.java:42)                                       |                                                                                                          |
+|   LongAdder#1.add(3) at StepValueTest.add(StepValueTest.kt:21)                                           |                                                                                                          |
+|     switch                                                                                               |                                                                                                          |
+|                                                                                                          | add(3)                                                                                                   |
+|                                                                                                          |   value ➜ StepLong#1 at StepValueTest.add(StepValueTest.kt:21)                                           |
+|                                                                                                          |   value.getCurrent(): LongAdder#1 at StepValueTest.add(StepValueTest.kt:21)                              |
+|                                                                                                          |     current ➜ LongAdder#1 at StepLong.getCurrent(StepLong.java:42)                                       |
+|                                                                                                          |   LongAdder#1.add(3) at StepValueTest.add(StepValueTest.kt:21)                                           |
+|                                                                                                          |     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                     |
+|                                                                                                          |     base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                         |
+|                                                                                                          |     casBase(0, 3): false at LongAdder.add(LongAdder.java:87)                                             |
+|                                                                                                          |       Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                 |
+|                                                                                                          |       base.weakCompareAndSetRelease(0, 3): false at Striped64.casBase(Striped64.java:181)                |
+|                                                                                                          |     getProbe(): -1137016629 at LongAdder.add(LongAdder.java:88)                                          |
+|                                                                                                          |     longAccumulate(3, null, true, -1137016629) at LongAdder.add(LongAdder.java:93)                       |
+|                                                                                                          |       loop(1 iterations) at Striped64.longAccumulate(Striped64.java:238)                                 |
+|                                                                                                          |         <iteration 1> at Striped64.longAccumulate(Striped64.java:238)                                    |
+|                                                                                                          |           cells ➜ null at Striped64.longAccumulate(Striped64.java:238)                                   |
+|                                                                                                          |           cellsBusy ➜ 0 at Striped64.longAccumulate(Striped64.java:280)                                  |
+|                                                                                                          |           cells ➜ null at Striped64.longAccumulate(Striped64.java:280)                                   |
+|                                                                                                          |           casCellsBusy(): true at Striped64.longAccumulate(Striped64.java:280)                           |
+|                                                                                                          |             Striped64.CELLSBUSY ➜ FieldInstanceReadWrite#1 at Striped64.casCellsBusy(Striped64.java:192) |
+|                                                                                                          |             cellsBusy.compareAndSet(0, 1): true at Striped64.casCellsBusy(Striped64.java:192)            |
+|                                                                                                          |           cells ➜ null at Striped64.longAccumulate(Striped64.java:282)                                   |
+|                                                                                                          |       value = 3 at Striped64.Cell.<init>(Striped64.java:126)                                             |
+|                                                                                                          |       Array<Cell>#32[1] = Cell#77 at Striped64.longAccumulate(Striped64.java:284)                        |
+|                                                                                                          |       cells = Array<Cell>#32 at Striped64.longAccumulate(Striped64.java:285)                             |
+|                                                                                                          |       switch                                                                                             |
+|     cells ➜ Array<Cell>#32 at LongAdder.add(LongAdder.java:87)                                           |                                                                                                          |
+|     getProbe(): -1147404850 at LongAdder.add(LongAdder.java:88)                                          |                                                                                                          |
+|     Array<Cell>#32[0] ➜ null at LongAdder.add(LongAdder.java:90)                                         |                                                                                                          |
+|     longAccumulate(3, null, true, -1147404850) at LongAdder.add(LongAdder.java:93)                       |                                                                                                          |
+|       loop(1 iterations) at Striped64.longAccumulate(Striped64.java:238)                                 |                                                                                                          |
+|         <iteration 1> at Striped64.longAccumulate(Striped64.java:238)                                    |                                                                                                          |
+|           cells ➜ Array<Cell>#32 at Striped64.longAccumulate(Striped64.java:238)                         |                                                                                                          |
+|           Array<Cell>#32[0] ➜ null at Striped64.longAccumulate(Striped64.java:239)                       |                                                                                                          |
+|           switch                                                                                         |                                                                                                          |
+|                                                                                                          |       cellsBusy = 0 at Striped64.longAccumulate(Striped64.java:289)                                      |
+|                                                                                                          |   switch                                                                                                 |
+|           cellsBusy ➜ 0 at Striped64.longAccumulate(Striped64.java:240)                                  |                                                                                                          |
+|           value = 3 at Striped64.Cell.<init>(Striped64.java:126)                                         |                                                                                                          |
+|           cellsBusy ➜ 0 at Striped64.longAccumulate(Striped64.java:242)                                  |                                                                                                          |
+|           casCellsBusy(): true at Striped64.longAccumulate(Striped64.java:242)                           |                                                                                                          |
+|             Striped64.CELLSBUSY ➜ FieldInstanceReadWrite#1 at Striped64.casCellsBusy(Striped64.java:192) |                                                                                                          |
+|             cellsBusy.compareAndSet(0, 1): true at Striped64.casCellsBusy(Striped64.java:192)            |                                                                                                          |
+|           cells ➜ Array<Cell>#32 at Striped64.longAccumulate(Striped64.java:245)                         |                                                                                                          |
+|           Array<Cell>#32[0] ➜ null at Striped64.longAccumulate(Striped64.java:245)                       |                                                                                                          |
+|       Array<Cell>#32[0] = Cell#78 at Striped64.longAccumulate(Striped64.java:248)                        |                                                                                                          |
+|       cellsBusy = 0 at Striped64.longAccumulate(Striped64.java:252)                                      |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+|                                                                                                          |   result: void                                                                                           |
+|                                                                                                          | add(4)                                                                                                   |
+|                                                                                                          |   value ➜ StepLong#1 at StepValueTest.add(StepValueTest.kt:21)                                           |
+|                                                                                                          |   value.getCurrent(): LongAdder#1 at StepValueTest.add(StepValueTest.kt:21)                              |
+|                                                                                                          |     current ➜ LongAdder#1 at StepLong.getCurrent(StepLong.java:42)                                       |
+|                                                                                                          |   LongAdder#1.add(4) at StepValueTest.add(StepValueTest.kt:21)                                           |
+|                                                                                                          |     cells ➜ Array<Cell>#32 at LongAdder.add(LongAdder.java:87)                                           |
+|                                                                                                          |     getProbe(): -352640198 at LongAdder.add(LongAdder.java:88)                                           |
+|                                                                                                          |     Array<Cell>#32[0] ➜ Cell#78 at LongAdder.add(LongAdder.java:90)                                      |
+|                                                                                                          |     c.value ➜ 0 at LongAdder.add(LongAdder.java:90)                                                      |
+|                                                                                                          |     c.cas(0, 4): true at LongAdder.add(LongAdder.java:92)                                                |
+|                                                                                                          |       VALUE ➜ FieldInstanceReadWrite#2 at Striped64.Cell.cas(Striped64.java:128)                         |
+|                                                                                                          |       value.weakCompareAndSetRelease(0, 4): true at Striped64.Cell.cas(Striped64.java:128)               |
+|                                                                                                          |   result: void                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 9                                                                                                |                                                                                                          |
+|   value ➜ StepLong#1 at StepValueTest.poll(StepValueTest.kt:22)                                          |                                                                                                          |
+|   value.poll(): 9 at StepValueTest.poll(StepValueTest.kt:22)                                             |                                                                                                          |
+|     clock ➜ ManualClock#1 at StepValue.poll(StepValue.java:85)                                           |                                                                                                          |
+|     clock.wallTime(): 1 at StepValue.poll(StepValue.java:85)                                             |                                                                                                          |
+|       now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                          |                                                                                                          |
+|       now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                |                                                                                                          |
+|     rollCount(1) at StepValue.poll(StepValue.java:85)                                                    |                                                                                                          |
+|       stepMillis ➜ 1 at StepValue.rollCount(StepValue.java:69)                                           |                                                                                                          |
+|       lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:70)                               |                                                                                                          |
+|       lastInitPos.get(): 0 at StepValue.rollCount(StepValue.java:70)                                     |                                                                                                          |
+|       lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:71)                               |                                                                                                          |
+|       lastInitPos.compareAndSet(0, 1): true at StepValue.rollCount(StepValue.java:71)                    |                                                                                                          |
+|       valueSupplier(): Lambda#35 at StepValue.rollCount(StepValue.java:72)                               |                                                                                                          |
+|         current ➜ LongAdder#1 at StepLong.valueSupplier(StepLong.java:33)                                |                                                                                                          |
+|       Lambda#35.get(): 9 at StepValue.rollCount(StepValue.java:72)                                       |                                                                                                          |
+|         cells ➜ Array<Cell>#32 at LongAdder.sumThenReset(LongAdder.java:159)                             |                                                                                                          |
+|         getAndSetBase(0): 3 at LongAdder.sumThenReset(LongAdder.java:160)                                |                                                                                                          |
+|           Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.getAndSetBase(Striped64.java:185)       |                                                                                                          |
+|           base.getAndSet(0): 3 at Striped64.getAndSetBase(Striped64.java:185)                            |                                                                                                          |
+|         loop(3 iterations) at LongAdder.sumThenReset(LongAdder.java:162)                                 |                                                                                                          |
+|           <iteration 1> at LongAdder.sumThenReset(LongAdder.java:162)                                    |                                                                                                          |
+|             Array<Cell>#32[0] ➜ Cell#78 at LongAdder.sumThenReset(LongAdder.java:162)                    |                                                                                                          |
+|             c.getAndSet(0): 3 at LongAdder.sumThenReset(LongAdder.java:164)                              |                                                                                                          |
+|               VALUE ➜ FieldInstanceReadWrite#2 at Striped64.Cell.getAndSet(Striped64.java:137)           |                                                                                                          |
+|               value.getAndSet(0): 3 at Striped64.Cell.getAndSet(Striped64.java:137)                      |                                                                                                          |
+|           <iteration 2> at LongAdder.sumThenReset(LongAdder.java:162)                                    |                                                                                                          |
+|             Array<Cell>#32[1] ➜ Cell#77 at LongAdder.sumThenReset(LongAdder.java:162)                    |                                                                                                          |
+|             c.getAndSet(0): 3 at LongAdder.sumThenReset(LongAdder.java:164)                              |                                                                                                          |
+|               VALUE ➜ FieldInstanceReadWrite#2 at Striped64.Cell.getAndSet(Striped64.java:137)           |                                                                                                          |
+|               value.getAndSet(0): 3 at Striped64.Cell.getAndSet(Striped64.java:137)                      |                                                                                                          |
+|           <iteration 3> at LongAdder.sumThenReset(LongAdder.java:162)                                    |                                                                                                          |
+|       previous = 9 at StepValue.rollCount(StepValue.java:77)                                             |                                                                                                          |
+|     previous ➜ 9 at StepValue.poll(StepValue.java:86)                                                    |                                                                                                          |
+|   result: 9                                                                                              |                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc StepValueTest#1
+    hb: T-1:0
+  T0:3: Actor Start tick()
+    hb: T-1:0
+  T0:4: Read^req Plain StepValueTest#1.clock final at StepValueTest.tick(StepValueTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Plain StepValueTest#1.clock final read=ManualClock#2 at StepValueTest.tick(StepValueTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ManualClock#2.now final at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ManualClock#2.now final read=AtomicLong#3 at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile AtomicLong#3.value fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile AtomicLong#3.value read=0 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Write Volatile AtomicLong#3.value write=1 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:11: Actor End tick()
+    hb: T-1:0
+  T0:12: ThreadFinish [0]
+    hb: T-1:0
+  T0:13: ThreadFork [1]
+    hb: T-1:0
+  T0:14: Actor Start add(3)
+    hb: T-1:0
+  T0:15: Read^req Plain StepValueTest#1.value final at StepValueTest.add(StepValueTest.kt:21)
+    hb: T-1:0
+  T0:16: Read^rsp Plain StepValueTest#1.value final read=StepLong#4 at StepValueTest.add(StepValueTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:17: Read^req Plain StepLong#4.current final at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    hb: T-1:0
+  T0:18: Read^rsp Plain StepLong#4.current final read=LongAdder#5 at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile LongAdder#5.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile LongAdder#5.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile LongAdder#5.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Release LongAdder#5.Striped64.base compareAndSet(0, 3) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:26: Read^rsp Release LongAdder#5.Striped64.base read=0 compareAndSet(0, 3) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Release LongAdder#5.Striped64.base write=3 compareAndSet(0, 3) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:28: Actor End add(3)
+    hb: T-1:0
+  T0:29: Actor Start add(3)
+    hb: T-1:0
+  T0:30: Read^req Plain StepValueTest#1.value final at StepValueTest.add(StepValueTest.kt:21)
+    hb: T-1:0
+  T0:31: Read^rsp Plain StepValueTest#1.value final read=StepLong#4 at StepValueTest.add(StepValueTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:32: Read^req Plain StepLong#4.current final at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    hb: T-1:0
+  T0:33: Read^rsp Plain StepLong#4.current final read=LongAdder#5 at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile LongAdder#5.Striped64.cells read=Cell[]#7 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T1:32
+    hb: T-1:0, T1:32
+  T0:36: Read^req Plain Cell[]#7[0] at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T1:32
+  T0:37: Read^rsp Plain Cell[]#7[0] read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T1:28
+    hb: T-1:0, T1:32
+  T0:38: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    hb: T-1:0, T1:32
+  T0:39: Read^rsp Volatile LongAdder#5.Striped64.cells read=Cell[]#7 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    rf: T1:32
+    hb: T-1:0, T1:32
+  T0:40: Read^req Plain Cell[]#7[0] at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:239)
+    hb: T-1:0, T1:32
+  T0:41: Read^rsp Plain Cell[]#7[0] read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:239)
+    rf: T1:28
+    hb: T-1:0, T1:32
+  T0:42: Read^req Volatile LongAdder#5.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:240)
+    hb: T-1:0, T1:32
+  T0:43: Read^rsp Volatile LongAdder#5.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:240)
+    rf: T1:33
+    hb: T-1:0, T1:33
+  T0:44: Alloc Cell#8
+    hb: T-1:0, T1:33
+  T0:45: Write Volatile Cell#8.Striped64$Cell.value write=3 at java/util/concurrent/atomic/Striped64$Cell.<init>(Striped64.java:126)
+    hb: T-1:0, T1:33
+  T0:46: Read^req Volatile LongAdder#5.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:242)
+    hb: T-1:0, T1:33
+  T0:47: Read^rsp Volatile LongAdder#5.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:242)
+    rf: T1:33
+    hb: T-1:0, T1:33
+  T0:48: Read^req Plain Striped64.CELLSBUSY final at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:33
+  T0:49: Read^rsp Plain Striped64.CELLSBUSY final read=FieldInstanceReadWrite#9 at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T1:33
+  T0:50: Read^req Volatile LongAdder#5.Striped64.cellsBusy compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:33
+  T0:51: Read^rsp Volatile LongAdder#5.Striped64.cellsBusy read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T1:33
+    hb: T-1:0, T1:33
+  T0:52: Write Volatile LongAdder#5.Striped64.cellsBusy write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:33
+  T0:53: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    hb: T-1:0, T1:33
+  T0:54: Read^rsp Volatile LongAdder#5.Striped64.cells read=Cell[]#7 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    rf: T1:32
+    hb: T-1:0, T1:33
+  T0:55: Read^req Plain Cell[]#7[0] at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    hb: T-1:0, T1:33
+  T0:56: Read^rsp Plain Cell[]#7[0] read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:57: Write Plain Cell[]#7[0] write=Cell#8 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:248)
+    hb: T-1:0, T1:33
+  T0:58: Write Volatile LongAdder#5.Striped64.cellsBusy write=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:252)
+    hb: T-1:0, T1:33
+  T0:59: Actor End add(3)
+    hb: T-1:0, T1:33
+  T0:60: ThreadFinish [0]
+    hb: T-1:0, T1:33
+  T0:61: ThreadJoin^req [1]
+    hb: T-1:0, T1:33
+  T0:62: ThreadJoin^rsp []
+    senders: T1:52
+    hb: T-1:0, T1:52
+  T0:63: Actor Start poll()
+    hb: T-1:0, T1:52
+  T0:64: Read^req Plain StepValueTest#1.value final at StepValueTest.poll(StepValueTest.kt:22)
+    hb: T-1:0, T1:52
+  T0:65: Read^rsp Plain StepValueTest#1.value final read=StepLong#4 at StepValueTest.poll(StepValueTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:66: Read^req Plain StepLong#4.StepValue.clock final at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    hb: T-1:0, T1:52
+  T0:67: Read^rsp Plain StepLong#4.StepValue.clock final read=ManualClock#2 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:68: Read^req Plain ManualClock#2.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T1:52
+  T0:69: Read^rsp Plain ManualClock#2.now final read=AtomicLong#3 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:70: Read^req Volatile AtomicLong#3.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T1:52
+  T0:71: Read^rsp Volatile AtomicLong#3.value read=1 at ManualClock.wallTime(Support.kt:19)
+    rf: T0:10
+    hb: T-1:0, T1:52
+  T0:72: Read^req Plain StepLong#4.StepValue.stepMillis final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    hb: T-1:0, T1:52
+  T0:73: Read^rsp Plain StepLong#4.StepValue.stepMillis final read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:74: Read^req Plain StepLong#4.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T1:52
+  T0:75: Read^rsp Plain StepLong#4.StepValue.lastInitPos final read=AtomicLong#10 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:76: Read^req Volatile AtomicLong#10.value at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T1:52
+  T0:77: Read^rsp Volatile AtomicLong#10.value read=0 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:78: Read^req Plain StepLong#4.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0, T1:52
+  T0:79: Read^rsp Plain StepLong#4.StepValue.lastInitPos final read=AtomicLong#10 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:80: Read^req Volatile AtomicLong#10.value compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0, T1:52
+  T0:81: Read^rsp Volatile AtomicLong#10.value read=0 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:82: Write Volatile AtomicLong#10.value write=1 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0, T1:52
+  T0:83: Read^req Plain StepLong#4.current final at io/micrometer/core/instrument/step/StepLong.valueSupplier(StepLong.java:33)
+    hb: T-1:0, T1:52
+  T0:84: Read^rsp Plain StepLong#4.current final read=LongAdder#5 at io/micrometer/core/instrument/step/StepLong.valueSupplier(StepLong.java:33)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:85: Alloc StepLong$$Lambda$187#11
+    hb: T-1:0, T1:52
+  T0:86: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:159)
+    hb: T-1:0, T1:52
+  T0:87: Read^rsp Volatile LongAdder#5.Striped64.cells read=Cell[]#7 at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:159)
+    rf: T1:32
+    hb: T-1:0, T1:52
+  T0:88: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0, T1:52
+  T0:89: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:90: Read^req Volatile LongAdder#5.Striped64.base getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0, T1:52
+  T0:91: Read^rsp Volatile LongAdder#5.Striped64.base read=3 getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    rf: T0:27
+    hb: T-1:0, T1:52
+  T0:92: Write Volatile LongAdder#5.Striped64.base write=0 getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0, T1:52
+  T0:93: Read^req Plain Cell[]#7[0] at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:162)
+    hb: T-1:0, T1:52
+  T0:94: Read^rsp Plain Cell[]#7[0] read=Cell#8 at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:162)
+    rf: T0:57
+    hb: T-1:0, T1:52
+  T0:95: Read^req Plain Striped64$Cell.VALUE final at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:96: Read^rsp Plain Striped64$Cell.VALUE final read=FieldInstanceReadWrite#12 at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:97: Read^req Volatile Cell#8.Striped64$Cell.value getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:98: Read^rsp Volatile Cell#8.Striped64$Cell.value read=3 getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    rf: T0:45
+    hb: T-1:0, T1:52
+  T0:99: Write Volatile Cell#8.Striped64$Cell.value write=0 getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:100: Read^req Plain Cell[]#7[1] at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:162)
+    hb: T-1:0, T1:52
+  T0:101: Read^rsp Plain Cell[]#7[1] read=Cell#13 at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:162)
+    rf: T1:31
+    hb: T-1:0, T1:52
+  T0:102: Read^req Plain Striped64$Cell.VALUE final at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:103: Read^rsp Plain Striped64$Cell.VALUE final read=FieldInstanceReadWrite#12 at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:104: Read^req Volatile Cell#13.Striped64$Cell.value getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:105: Read^rsp Volatile Cell#13.Striped64$Cell.value read=3 getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    rf: T1:30
+    hb: T-1:0, T1:52
+  T0:106: Write Volatile Cell#13.Striped64$Cell.value write=0 getAndSet(0) at java/util/concurrent/atomic/Striped64$Cell.getAndSet(Striped64.java:137)
+    hb: T-1:0, T1:52
+  T0:107: Write Volatile StepLong#4.StepValue.previous write=Long#14(9) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:77)
+    hb: T-1:0, T1:52
+  T0:108: Read^req Volatile StepLong#4.StepValue.previous at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    hb: T-1:0, T1:52
+  T0:109: Read^rsp Volatile StepLong#4.StepValue.previous read=Long#14(9) at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    rf: T0:107
+    hb: T-1:0, T1:52
+  T0:110: Actor End poll()
+    hb: T-1:0, T1:52
+  T0:111: ThreadFinish [0]
+    hb: T-1:0, T1:52
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T1:2: Actor Start add(3)
+    hb: T-1:0, T0:13
+  T1:3: Read^req Plain StepValueTest#1.value final at StepValueTest.add(StepValueTest.kt:21)
+    hb: T-1:0, T0:13
+  T1:4: Read^rsp Plain StepValueTest#1.value final read=StepLong#4 at StepValueTest.add(StepValueTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:5: Read^req Plain StepLong#4.current final at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    hb: T-1:0, T0:13
+  T1:6: Read^rsp Plain StepLong#4.current final read=LongAdder#5 at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:7: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:13
+  T1:8: Read^rsp Volatile LongAdder#5.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:9: Read^req Volatile LongAdder#5.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:13
+  T1:10: Read^rsp Volatile LongAdder#5.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:11: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:13
+  T1:12: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:13: Read^req Release LongAdder#5.Striped64.base compareAndSet(0, 3) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:13
+  T1:14: Read^rsp Release LongAdder#5.Striped64.base read=3 compareAndSet(0, 3) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:27
+    hb: T-1:0, T0:13
+  T1:15: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    hb: T-1:0, T0:13
+  T1:16: Read^rsp Volatile LongAdder#5.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:17: Read^req Volatile LongAdder#5.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    hb: T-1:0, T0:13
+  T1:18: Read^rsp Volatile LongAdder#5.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:19: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    hb: T-1:0, T0:13
+  T1:20: Read^rsp Volatile LongAdder#5.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:21: Read^req Plain Striped64.CELLSBUSY final at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:13
+  T1:22: Read^rsp Plain Striped64.CELLSBUSY final read=FieldInstanceReadWrite#9 at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:23: Read^req Volatile LongAdder#5.Striped64.cellsBusy compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:13
+  T1:24: Read^rsp Volatile LongAdder#5.Striped64.cellsBusy read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:25: Write Volatile LongAdder#5.Striped64.cellsBusy write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:13
+  T1:26: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:282)
+    hb: T-1:0, T0:13
+  T1:27: Read^rsp Volatile LongAdder#5.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:282)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:28: Alloc Cell[]#7
+    hb: T-1:0, T0:13
+  T1:29: Alloc Cell#13
+    hb: T-1:0, T0:13
+  T1:30: Write Volatile Cell#13.Striped64$Cell.value write=3 at java/util/concurrent/atomic/Striped64$Cell.<init>(Striped64.java:126)
+    hb: T-1:0, T0:13
+  T1:31: Write Plain Cell[]#7[1] write=Cell#13 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:284)
+    hb: T-1:0, T0:13
+  T1:32: Write Volatile LongAdder#5.Striped64.cells write=Cell[]#7 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:285)
+    hb: T-1:0, T0:13
+  T1:33: Write Volatile LongAdder#5.Striped64.cellsBusy write=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:289)
+    hb: T-1:0, T0:13
+  T1:34: Actor End add(3)
+    hb: T-1:0, T0:13
+  T1:35: Actor Start add(4)
+    hb: T-1:0, T0:13
+  T1:36: Read^req Plain StepValueTest#1.value final at StepValueTest.add(StepValueTest.kt:21)
+    hb: T-1:0, T0:13
+  T1:37: Read^rsp Plain StepValueTest#1.value final read=StepLong#4 at StepValueTest.add(StepValueTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:38: Read^req Plain StepLong#4.current final at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    hb: T-1:0, T0:13
+  T1:39: Read^rsp Plain StepLong#4.current final read=LongAdder#5 at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:40: Read^req Volatile LongAdder#5.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:13
+  T1:41: Read^rsp Volatile LongAdder#5.Striped64.cells read=Cell[]#7 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T1:32
+    hb: T-1:0, T0:13
+  T1:42: Read^req Plain Cell[]#7[0] at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T0:13
+  T1:43: Read^rsp Plain Cell[]#7[0] read=Cell#8 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T0:57
+    hb: T-1:0, T0:13
+  T1:44: Read^req Volatile Cell#8.Striped64$Cell.value at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T0:13
+  T1:45: Read^rsp Volatile Cell#8.Striped64$Cell.value read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T0:44
+    hb: T-1:0, T0:13
+  T1:46: Read^req Plain Striped64$Cell.VALUE final at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:13
+  T1:47: Read^rsp Plain Striped64$Cell.VALUE final read=FieldInstanceReadWrite#12 at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:48: Read^req Release Cell#8.Striped64$Cell.value compareAndSet(0, 4) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:13
+  T1:49: Read^rsp Release Cell#8.Striped64$Cell.value read=0 compareAndSet(0, 4) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    rf: T0:44
+    hb: T-1:0, T0:13
+  T1:50: Write Release Cell#8.Striped64$Cell.value write=4 compareAndSet(0, 4) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:13
+  T1:51: Actor End add(4)
+    hb: T-1:0, T0:13
+  T1:52: ThreadFinish [1]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#10.value: T-1:0 -> T0:82
+  AtomicLong#3.value: T-1:0 -> T0:10
+  Cell#13.Striped64$Cell.value: T1:29 -> T1:30 -> T0:106
+  Cell#8.Striped64$Cell.value: T0:44 -> T1:50 -> T0:45 -> T0:99
+  Cell[]#7[0]: T1:28
+  Cell[]#7[1]: T1:28
+  LongAdder#5.Striped64.base: T-1:0 -> T0:27 -> T0:92
+  LongAdder#5.Striped64.cells: T-1:0 -> T1:32
+  LongAdder#5.Striped64.cellsBusy: T-1:0 -> T1:25 -> T1:33 -> T0:52 -> T0:58
+  ManualClock#2.now: T-1:0
+  StepLong#4.StepValue.previous: T-1:0 -> T0:107
+  StepLong#4.current: T-1:0
+  StepValueTest#1.clock: T0:2
+  StepValueTest#1.value: T0:2
+  Striped64$Cell.VALUE: T-1:0
+  Striped64.BASE: T-1:0
+  Striped64.CELLSBUSY: T-1:0
+Additional coherence edges involving plain writes:
+  Cell[]#7[0]: T1:28 -> T0:57
+  Cell[]#7[1]: T1:28 -> T1:31
+
+---- FAILURE: jmm(StepValueTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at StepValueTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StepValueTest method=jmm status=FAIL millis=41503

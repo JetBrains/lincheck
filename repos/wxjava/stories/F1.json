@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "WxMpServiceImpl with the default in-memory configuration and no token yet; T1 and T2 both call getAccessToken(false). The fake token endpoint hands out mp-1, mp-2, ...",
+  "threads": [
+    {"id": "T1", "name": "API call"},
+    {"id": "T2", "name": "API call"}
+  ],
+  "state": [
+    {"key": "token", "label": "cached accessToken", "kind": "value"},
+    {"key": "expired", "label": "isAccessTokenExpired()", "kind": "value"},
+    {"key": "lock", "label": "accessTokenLock held by", "kind": "value"},
+    {"key": "requests", "label": "token requests sent", "kind": "value"}
+  ],
+  "initial": {"token": null, "expired": "true", "lock": "-", "requests": 0},
+  "steps": [
+    {"thread": "T2", "op": "getAccessToken(false)", "action": "finds the token expired, takes the lock with tryLock and sends a token request",
+     "src": "BaseWxMpServiceImpl.java:261, 270, 273, 283", "reads": "expired → true", "set": {"lock": "T2", "requests": 1}},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "finds the token expired too, because T2 has not stored its answer yet",
+     "src": "BaseWxMpServiceImpl.java:261, 270", "reads": "expired → true", "mark": "stale"},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "calls tryLock(100 ms) and waits for T2",
+     "src": "BaseWxMpServiceImpl.java:273"},
+    {"thread": "T2", "op": "getAccessToken(false)", "action": "stores mp-1 with its expiry time, releases the lock and returns",
+     "src": "BaseWxMpServiceImpl.java:530, 290; WxMpDefaultConfigImpl.java:91-94", "set": {"token": "mp-1", "expired": "false", "lock": "-"}, "result": "mp-1"},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "tryLock succeeds; the loop ends because the lock is held, so the expiry is not checked again",
+     "src": "BaseWxMpServiceImpl.java:273-277", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "sends a second token request although mp-1 is valid",
+     "src": "BaseWxMpServiceImpl.java:283", "mark": "bad", "set": {"requests": 2}},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "stores mp-2 over mp-1, releases the lock and returns",
+     "src": "BaseWxMpServiceImpl.java:285, 290", "set": {"token": "mp-2", "lock": "-"}, "result": "mp-2"},
+    {"thread": "after", "op": "fetches()", "action": "counts the token requests WeChat received", "result": "2"}
+  ],
+  "outcome": "The two concurrent calls returned mp-2 and mp-1 and sent two token requests. In any one-after-the-other order the second call finds mp-1 in the cache, so both return mp-1 and WeChat sees one request, as the documentation promises."
+}

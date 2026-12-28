@@ -1,0 +1,24 @@
+Java SeqlockTornReadNoFences
+
+{
+s = 0; d = 0; e = 0;
+0:S=s; 0:D=d; 0:E=e;
+1:S=s; 1:D=d; 1:E=e;
+}
+
+Thread0 {
+  S.setVolatile(1);
+  D.set(1);
+  E.set(1);
+  S.setVolatile(2);
+}
+
+Thread1 {
+  int s0 = S.getVolatile();
+  int d = D.get();
+  int e = E.get();
+  int s1 = S.getVolatile();
+}
+
+exists
+(1:s0=0 /\ 1:d=1 /\ 1:e=0 /\ 1:s1=0)

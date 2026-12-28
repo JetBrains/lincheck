@@ -1,0 +1,18 @@
+AArch64 CasAfterPlainPublicationBehindCas
+"a release-mode CAS replaces the default value of a volatile field of an object it reached through a plain read, although the constructor write and a successful CAS precede the publication"
+{
+value=0; busy=0; slot=0;
+0:X1=value; 0:X2=busy; 0:X3=slot; 0:X4=2; 0:X5=77; 0:X6=1; 0:X7=2; 0:X8=1;
+1:X1=value; 1:X2=busy; 1:X3=slot; 1:X4=77; 1:X5=77; 1:X6=77; 1:X7=8; 1:X8=2;
+}
+ P0                | P1                ;
+ STLR W4,[X1]      | LDR W4,[X3]       ;
+ LDAXR W5,[X2]     | LDAR W5,[X1]      ;
+ CMP W5,#0         | DMB ISH           ;
+ B.NE L01          | LDXR W6,[X1]      ;
+ STLXR W7,W6,[X2]  | CMP W6,#0         ;
+ L01:              | B.NE L12          ;
+ STR W8,[X3]       | STLXR W8,W7,[X1]  ;
+                   | L12:              ;
+locations [0:X5; 1:X4; 1:X5; 1:X6; 0:X7; 1:X8;]
+exists (0:X5=0 /\ 0:X7=0 /\ 1:X4=1 /\ 1:X5=0 /\ 1:X6=0 /\ 1:X8=0)

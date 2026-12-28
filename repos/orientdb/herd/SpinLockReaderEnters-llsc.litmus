@@ -1,0 +1,16 @@
+AArch64 SpinLockReaderEnters-llsc
+"As SpinLockReaderEnters-casl without LSE atomics: the weak release CAS is LDXR/STLXR (one attempt), getAndSet is an LDAXR/STLXR pair (one attempt shown)."
+{
+base=0; tail=0;
+0:X1=base; 0:X2=tail; 0:X6=1;
+1:X1=base; 1:X2=tail; 1:X6=1;
+}
+ P0                  | P1                  ;
+ LDXR W5,[X1]        | LDAXR W7,[X2]       ;
+ CMP W5,#0           | STLXR W8,W6,[X2]    ;
+ B.NE Lfail0         | CBNZ W8,Lfail1      ;
+ STLXR W8,W6,[X1]    | LDAR W4,[X1]        ;
+ CBNZ W8,Lfail0      | Lfail1:             ;
+ LDAR W3,[X2]        |                     ;
+ Lfail0:             |                     ;
+exists (0:X5=0 /\ 0:X8=0 /\ 0:X3=0 /\ 1:X7=0 /\ 1:X8=0 /\ 1:X4=0)

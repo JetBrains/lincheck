@@ -1,0 +1,175 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(2)     |          |
+| --------------------- |
+| add(3)     | clear()  |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+---- FAILURE: classic(FindingCopyOnWriteListClearTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| add(2): void       |               |
+| ---------------------------------- |
+| add(3): void       | clear(): void |
+| ---------------------------------- |
+| snapshot(): [2, 3] |               |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------- |
+|                    Thread 1                    | Thread 2 |
+| --------------------------------------------------------- |
+| add(2)                                         |          |
+| --------------------------------------------------------- |
+| add(3)                                         |          |
+|   list.add(3)                                  |          |
+|     MONITORENTER                               |          |
+|     core ➜ ArrayList#1                         |          |
+|     ArrayList.<init>(ArrayList#1): ArrayList#2 |          |
+|     n.add(3): true                             |          |
+|     switch                                     |          |
+|                                                | clear()  |
+|     core = ArrayList#2                         |          |
+|     MONITOREXIT                                |          |
+|   result: void                                 |          |
+| --------------------------------------------------------- |
+| snapshot(): [2, 3]                             |          |
+| --------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                      |                                            Thread 2                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                                                             |                                                                                                 |
+|   list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)                        |                                                                                                 |
+|     MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)                                                    |                                                                                                 |
+|     core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                                             |                                                                                                 |
+|     ArrayList.<init>(EmptyList#1): ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                     |                                                                                                 |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:180)                                   |                                                                                                 |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:80)                      |                                                                                                 |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:70)                    |                                                                                                 |
+|       c.toArray(): Array<Object>#1 at ArrayList.<init>(ArrayList.java:181)                                         |                                                                                                 |
+|     n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)                                                 |                                                                                                 |
+|       add(2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:496)                                              |                                                                                                 |
+|         grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                    |                                                                                                 |
+|           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                                |                                                                                                 |
+|           Arrays.copyOf(Array<Object>#2, 1): Array<Object>#4 at ArrayList.grow(ArrayList.java:237)                 |                                                                                                 |
+|     core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)                                             |                                                                                                 |
+|     MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)                                                    |                                                                                                 |
+|   result: void                                                                                                     |                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(3)                                                                                                             |                                                                                                 |
+|   list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)                        |                                                                                                 |
+|     MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)                                                    |                                                                                                 |
+|     core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                                             |                                                                                                 |
+|     ArrayList.<init>(ArrayList#1): ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:70)                     |                                                                                                 |
+|       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:180)                                   |                                                                                                 |
+|         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:80)                      |                                                                                                 |
+|           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:70)                    |                                                                                                 |
+|       c.toArray(): Array<Object>#5 at ArrayList.<init>(ArrayList.java:181)                                         |                                                                                                 |
+|         elementData ➜ Array<Object>#4 at ArrayList.toArray(ArrayList.java:369)                                     |                                                                                                 |
+|         size ➜ 1 at ArrayList.toArray(ArrayList.java:369)                                                          |                                                                                                 |
+|         Arrays.copyOf(Array<Object>#4, 1): Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                |                                                                                                 |
+|       c.getClass(): ArrayList.class at ArrayList.<init>(ArrayList.java:183)                                        |                                                                                                 |
+|     n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)                                                 |                                                                                                 |
+|       add(3, Array<Object>#5, 1) at ArrayList.add(ArrayList.java:496)                                              |                                                                                                 |
+|         grow(): Array<Object>#6 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                    |                                                                                                 |
+|           ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)                                |                                                                                                 |
+|           Arrays.copyOf(Array<Object>#5, 2): Array<Object>#6 at ArrayList.grow(ArrayList.java:237)                 |                                                                                                 |
+|     switch                                                                                                         |                                                                                                 |
+|                                                                                                                    | clear()                                                                                         |
+|                                                                                                                    |   list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)  |
+|                                                                                                                    |     ArrayList.<init>(): ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)          |
+|                                                                                                                    |       AbstractList.<init>(): ArrayList#3 at ArrayList.<init>(ArrayList.java:168)                |
+|                                                                                                                    |         AbstractCollection.<init>(): ArrayList#3 at AbstractList.<init>(AbstractList.java:80)   |
+|                                                                                                                    |           Object.<init>(): ArrayList#3 at AbstractCollection.<init>(AbstractCollection.java:70) |
+|                                                                                                                    |     core = ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)                       |
+|                                                                                                                    |   result: void                                                                                  |
+|     core = ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:72)                                             |                                                                                                 |
+|     MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)                                                    |                                                                                                 |
+|   result: void                                                                                                     |                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [2, 3]                                                                                                 |                                                                                                 |
+|   list.toString(): "[2, 3]" at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)     |                                                                                                 |
+|     core ➜ ArrayList#2 at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                       |                                                                                                 |
+|     core.toString(): "[2, 3]" at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                |                                                                                                 |
+|       iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)                                |                                                                                                 |
+|         ArrayList.Itr.<init>(ArrayList#2): Itr#1 at ArrayList.iterator(ArrayList.java:1029)                        |                                                                                                 |
+|           Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:1041)                                      |                                                                                                 |
+|           modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                |                                                                                                 |
+|       it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)                               |                                                                                                 |
+|         size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                     |                                                                                                 |
+|       StringBuilder.<init>(): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:455)          |                                                                                                 |
+|       sb.append('['): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)                  |                                                                                                 |
+|       loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)                               |                                                                                                 |
+|         <iteration 1> at AbstractCollection.toString(AbstractCollection.java:458)                                  |                                                                                                 |
+|           it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)                                 |                                                                                                 |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                    |                                                                                                 |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                            |                                                                                                 |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                    |                                                                                                 |
+|             elementData ➜ Array<Object>#6 at ArrayList.Itr.next(ArrayList.java:1053)                               |                                                                                                 |
+|             Array<Object>#6[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)                                      |                                                                                                 |
+|           StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)   |                                                                                                 |
+|           it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)                           |                                                                                                 |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                 |                                                                                                 |
+|           sb.append(','): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)              |                                                                                                 |
+|           StringBuilder#1.append(' '): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462) |                                                                                                 |
+|         <iteration 2> at AbstractCollection.toString(AbstractCollection.java:458)                                  |                                                                                                 |
+|           it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)                                 |                                                                                                 |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                    |                                                                                                 |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                            |                                                                                                 |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                    |                                                                                                 |
+|             elementData ➜ Array<Object>#6 at ArrayList.Itr.next(ArrayList.java:1053)                               |                                                                                                 |
+|             Array<Object>#6[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)                                      |                                                                                                 |
+|           StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)   |                                                                                                 |
+|           it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)                          |                                                                                                 |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                 |                                                                                                 |
+|       sb.append(']'): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)                  |                                                                                                 |
+|       StringBuilder#1.toString(): "[2, 3]" at AbstractCollection.toString(AbstractCollection.java:461)             |                                                                                                 |
+|   result: [2, 3]                                                                                                   |                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingCopyOnWriteListClearTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCopyOnWriteListClearTest method=classic status=FAIL millis=12900

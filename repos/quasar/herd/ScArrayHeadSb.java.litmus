@@ -1,0 +1,20 @@
+Java ScArrayHeadSb
+
+{
+h = 0; s = 0;
+0:H=h; 0:S=s;
+1:H=h; 1:S=s;
+}
+
+Thread0 {
+  H.setOpaque(1);
+  int r0 = S.getVolatile();
+}
+
+Thread1 {
+  S.setVolatile(1);
+  int r1 = H.getVolatile();
+}
+
+exists
+(0:r0=0 /\ 1:r1=0)

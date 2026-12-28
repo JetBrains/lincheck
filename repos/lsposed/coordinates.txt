@@ -1,0 +1,8 @@
+github:LSPosed/LSPosed@df74d83eb03a44cc6ad268841ac2ada28d077c77
+# = head of master on 2026-12-12 (commit of 2024-01-07). Not published as a library; no Maven artifact fetched.
+# Copied unmodified into java-src/ (sha1 equal to the upstream files):
+#   core/src/main/java/org/lsposed/lspd/impl/LSPosedRemotePreferences.java
+#   core/src/main/java/de/robv/android/xposed/XposedBridge.java
+#   daemon/src/main/java/org/lsposed/lspd/service/LSPInjectedModuleService.java
+#   daemon/src/main/java/org/lsposed/lspd/service/LSPModuleService.java
+# Everything else under java-src/ is a stub or a fake (listed in RESULT.md, Notes), compiled with bin/hunt-javac.

@@ -1,0 +1,13 @@
+AArch64 LirsNewEntryPeek
+"CacheLongKeyLIRS.Segment.put() publishing a new Entry, racing with peek(), as HotSpot compiles it. The Entry constructor stores the non-final value (val = 1, CacheLongKeyLIRS.java:1161); the constructor of a class with final fields (key, memory) ends with a StoreStore barrier in every tier (DMB ISHST); then mapNext and the plain store of the entry into the bucket (slot = 1, line 814). peek() loads the bucket and, through an address dependency, the entry's value (line 1182)."
+{
+val=0; slot=0;
+0:X1=slot; 0:X2=val;
+1:X1=slot; 1:X2=val;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W6,[X1]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

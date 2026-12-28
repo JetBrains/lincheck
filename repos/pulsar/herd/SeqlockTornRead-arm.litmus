@@ -1,0 +1,15 @@
+AArch64 SeqlockTornRead-arm
+"StampedLock as JDK 17 uses it: writer = CAS(state); storeStoreFence; plain stores; volatile store state. Optimistic reader = volatile load state; plain loads; loadFence; volatile load state"
+{
+s=0; d=0; e=0;
+0:X1=s; 0:X2=d; 0:X3=e;
+1:X1=s; 1:X2=d; 1:X3=e;
+0:X5=0; 0:X6=1; 0:X7=1; 0:X9=2;
+}
+ P0                  | P1               ;
+ CASAL W5,W6,[X1]    | LDAR W4,[X1]     ;
+ DMB ISHST           | LDR W10,[X2]     ;
+ STR W7,[X2]         | LDR W11,[X3]     ;
+ STR W7,[X3]         | DMB ISHLD        ;
+ STLR W9,[X1]        | LDAR W12,[X1]    ;
+exists (1:X4=0 /\ 1:X10=1 /\ 1:X11=0 /\ 1:X12=0)

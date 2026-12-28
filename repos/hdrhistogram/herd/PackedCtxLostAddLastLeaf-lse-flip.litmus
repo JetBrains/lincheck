@@ -1,0 +1,25 @@
+AArch64 PackedCtxLostAddLastLeaf-lse-flip
+"As PackedCtxLostAddLastLeaf-lse, with the first instructions of WriterReaderPhaser.flipPhase after the store of the reference: volatile load of startEpoch [LDAR], lazySet of the end epoch [DMB ISH; STR], getAndSet of startEpoch [SWPAL]"
+{
+leaf=0; other=0; ctx=0; exit=0; start=0; end=0;
+0:X1=leaf; 0:X2=other; 0:X3=ctx; 0:X4=exit; 0:X13=start; 0:X14=end;
+1:X1=leaf; 1:X3=ctx; 1:X4=exit;
+0:X10=9; 1:X10=9;
+}
+ P0                    | P1                    ;
+ DMB ISH               | LDR W5,[X3]           ;
+ MOV W5,#0             | CBZ W5,L1             ;
+ STR W5,[X1]           | MOV W9,#1             ;
+ LDAR W6,[X2]          | LDADDAL W9,W10,[X1]   ;
+ MOV W7,#1             | L1:                   ;
+ STR W7,[X3]           | MOV W7,#1             ;
+ LDAR W15,[X13]        | STLR W7,[X4]          ;
+ DMB ISH               |                       ;
+ STR W5,[X14]          |                       ;
+ SWPAL W7,W16,[X13]    |                       ;
+ LDAR W8,[X4]          |                       ;
+ CBZ W8,L0             |                       ;
+ MOV W9,#1             |                       ;
+ LDADDAL W9,W10,[X1]   |                       ;
+ L0:                   |                       ;
+exists (1:X5=1 /\ 1:X10=0 /\ 0:X8=1 /\ 0:X10=0)

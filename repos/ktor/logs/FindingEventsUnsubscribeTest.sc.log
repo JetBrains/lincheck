@@ -1,0 +1,716 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| subscribe(0): void   |                      |
+| ------------------------------------------- |
+| unsubscribe(0): void | unsubscribe(0): void |
+|                      | raise(): [0]         |
+| ------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingEventsUnsubscribeTest#1
+    hb: T-1:0
+  T0:3: Actor Start subscribe(0)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final read=Events#2 at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final read=EventDefinition#3 at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final read=RecordingHandler[]#4 at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Read^req Volatile RecordingHandler[]#4[0] at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile RecordingHandler[]#4[0] read=RecordingHandler#5 at EventsTestBase.doSubscribe(EventsTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Alloc HandlerRegistration#6
+    hb: T-1:0
+  T0:13: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._next write=HandlerRegistration#6 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:148)
+    hb: T-1:0
+  T0:14: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev write=HandlerRegistration#6 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:151)
+    hb: T-1:0
+  T0:15: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode.removedRef write=null at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:154)
+    hb: T-1:0
+  T0:16: Write Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final write=RecordingHandler#5 at io/ktor/events/Events$HandlerRegistration.<init>(Events.kt:60)
+    hb: T-1:0
+  T0:17: Read^req Volatile Events#2.handlers final at io/ktor/events/Events.<unknown method>(Events.kt:24)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile Events#2.handlers final read=CopyOnWriteHashMap#7 at io/ktor/events/Events.<unknown method>(Events.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Alloc Events$$Lambda$170#8
+    hb: T-1:0
+  T0:20: Read^req Volatile CopyOnWriteHashMap#7.current at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:75)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile CopyOnWriteHashMap#7.current read=EmptyMap#9 at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Alloc HashMap#10
+    hb: T-1:0
+  T0:23: Write Volatile HashMap#10.loadFactor final write=Float#11(0.75) at java/util/HashMap.<init>(HashMap.java:483)
+    hb: T-1:0
+  T0:24: Alloc LockFreeLinkedListHead#12
+    hb: T-1:0
+  T0:25: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next write=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:148)
+    hb: T-1:0
+  T0:26: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev write=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:151)
+    hb: T-1:0
+  T0:27: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef write=null at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:154)
+    hb: T-1:0
+  T0:28: Read^req Volatile HashMap#10.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile HashMap#10.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:22
+    hb: T-1:0
+  T0:30: Read^req Volatile HashMap#10.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile HashMap#10.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:22
+    hb: T-1:0
+  T0:32: Read^req Volatile HashMap#10.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile HashMap#10.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:22
+    hb: T-1:0
+  T0:34: Write Volatile HashMap#10.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:35: Alloc Node[]#13
+    hb: T-1:0
+  T0:36: Write Volatile HashMap#10.table write=Node[]#13 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:37: Read^req Volatile Node[]#13[0] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile Node[]#13[0] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:35
+    hb: T-1:0
+  T0:39: Alloc Node#14
+    hb: T-1:0
+  T0:40: Write Volatile Node#14.HashMap$Node.hash final write=0 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:41: Write Volatile Node#14.HashMap$Node.key final write=EventDefinition#3 at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:42: Write Volatile Node#14.HashMap$Node.value write=LockFreeLinkedListHead#12 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:43: Write Volatile Node#14.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:44: Write Volatile Node[]#13[0] write=Node#14 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:45: Read^req Volatile HashMap#10.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile HashMap#10.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:22
+    hb: T-1:0
+  T0:47: Write Volatile HashMap#10.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:48: Read^req Volatile HashMap#10.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile HashMap#10.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:22
+    hb: T-1:0
+  T0:50: Write Volatile HashMap#10.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:51: Read^req Volatile HashMap#10.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile HashMap#10.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:34
+    hb: T-1:0
+  T0:53: Read^req Volatile CopyOnWriteHashMap.current$FU final at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:81)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile CopyOnWriteHashMap.current$FU final read=AtomicReferenceFieldUpdaterImpl#15 at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile CopyOnWriteHashMap#7.current compareAndSet(EmptyMap#9, HashMap#10) at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:81)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile CopyOnWriteHashMap#7.current read=EmptyMap#9 compareAndSet(EmptyMap#9, HashMap#10) at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Write Volatile CopyOnWriteHashMap#7.current write=HashMap#10 compareAndSet(EmptyMap#9, HashMap#10) at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:81)
+    hb: T-1:0
+  T0:58: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:26
+    hb: T-1:0
+  T0:60: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:25
+    hb: T-1:0
+  T0:62: Read^req Volatile LockFreeLinkedListNode._prev$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:320)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile LockFreeLinkedListNode._prev$FU final read=AtomicReferenceFieldUpdaterImpl#16 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev write=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:320)
+    hb: T-1:0
+  T0:65: Read^req Volatile LockFreeLinkedListNode._next$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:321)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile LockFreeLinkedListNode._next$FU final read=AtomicReferenceFieldUpdaterImpl#17 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:321)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._next write=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:321)
+    hb: T-1:0
+  T0:68: Read^req Volatile LockFreeLinkedListNode._next$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:322)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile LockFreeLinkedListNode._next$FU final read=AtomicReferenceFieldUpdaterImpl#17 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:322)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:322)
+    rf: T0:25
+    hb: T-1:0
+  T0:72: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next write=HandlerRegistration#6 compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:322)
+    hb: T-1:0
+  T0:73: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:26
+    hb: T-1:0
+  T0:75: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:67
+    hb: T-1:0
+  T0:77: Read^req Volatile LockFreeLinkedListNode._prev$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:643)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile LockFreeLinkedListNode._prev$FU final read=AtomicReferenceFieldUpdaterImpl#16 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:643)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:643)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:643)
+    rf: T0:26
+    hb: T-1:0
+  T0:81: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev write=HandlerRegistration#6 compareAndSet(LockFreeLinkedListHead#12, HandlerRegistration#6) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:643)
+    hb: T-1:0
+  T0:82: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:67
+    hb: T-1:0
+  T0:84: Actor End subscribe(0)
+    hb: T-1:0
+  T0:85: ThreadFinish [0]
+    hb: T-1:0
+  T0:86: ThreadFork [1]
+    hb: T-1:0
+  T0:87: Actor Start unsubscribe(0)
+    hb: T-1:0
+  T0:88: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final read=Events#2 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0
+  T0:90: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final read=EventDefinition#3 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0
+  T0:92: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final read=RecordingHandler[]#4 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0
+  T0:94: Read^req Volatile RecordingHandler[]#4[0] at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile RecordingHandler[]#4[0] read=RecordingHandler#5 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile Events#2.handlers final at io/ktor/events/Events.<unknown method>(Events.kt:34)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile Events#2.handlers final read=CopyOnWriteHashMap#7 at io/ktor/events/Events.<unknown method>(Events.kt:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Volatile CopyOnWriteHashMap#7.current at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile CopyOnWriteHashMap#7.current read=HashMap#10 at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    rf: T0:57
+    hb: T-1:0
+  T0:100: Read^req Volatile HashMap#10.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile HashMap#10.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:36
+    hb: T-1:0
+  T0:102: Read^req Volatile Node[]#13[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:103: Read^rsp Volatile Node[]#13[0] read=Node#14 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:44
+    hb: T-1:0
+  T0:104: Read^req Volatile Node#14.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:105: Read^rsp Volatile Node#14.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:40
+    hb: T-1:0
+  T0:106: Read^req Volatile Node#14.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:107: Read^rsp Volatile Node#14.HashMap$Node.key final read=EventDefinition#3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:41
+    hb: T-1:0
+  T0:108: Read^req Volatile Node#14.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0
+  T0:109: Read^rsp Volatile Node#14.HashMap$Node.value read=LockFreeLinkedListHead#12 at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:42
+    hb: T-1:0
+  T0:110: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:72
+    hb: T-1:0
+  T0:112: Read^req Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    hb: T-1:0
+  T0:113: Read^rsp Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final read=RecordingHandler#5 at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    rf: T0:16
+    hb: T-1:0
+  T0:114: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:115: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:67
+    hb: T-1:0
+  T0:116: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    hb: T-1:0
+  T0:117: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef read=null at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    rf: T0:27
+    hb: T-1:0
+  T0:118: Alloc Removed#18
+    hb: T-1:0
+  T0:119: Write Volatile Removed#18.ref final write=LockFreeLinkedListHead#12 at io/ktor/util/internal/Removed.<init>(LockFreeLinkedList.kt:789)
+    hb: T-1:0
+  T0:120: Read^req Volatile LockFreeLinkedListNode.removedRef$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile LockFreeLinkedListNode.removedRef$FU final read=AtomicReferenceFieldUpdaterImpl#19 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:122: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef write=Removed#18 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    hb: T-1:0
+  T0:123: Read^req Volatile LockFreeLinkedListNode._next$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:360)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile LockFreeLinkedListNode._next$FU final read=AtomicReferenceFieldUpdaterImpl#17 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:360)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:360)
+    hb: T-1:0
+  T0:126: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:360)
+    rf: T0:67
+    hb: T-1:0
+  T0:127: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._next write=Removed#18 compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:360)
+    hb: T-1:0
+  T0:128: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:64
+    hb: T-1:0
+  T0:130: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef read=Removed#18 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:157)
+    rf: T0:122
+    hb: T-1:0
+  T0:132: Read^req Volatile LockFreeLinkedListNode._prev$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:665)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile LockFreeLinkedListNode._prev$FU final read=AtomicReferenceFieldUpdaterImpl#16 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:665)
+    rf: T-1:0
+    hb: T-1:0
+  T0:134: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:665)
+    hb: T-1:0
+  T0:135: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:665)
+    rf: T0:64
+    hb: T-1:0
+  T0:136: Write Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev write=Removed#18 compareAndSet(LockFreeLinkedListHead#12, Removed#18) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:665)
+    hb: T-1:0
+  T0:137: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:705)
+    hb: T-1:0
+  T0:138: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=Removed#18 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:705)
+    rf: T0:127
+    hb: T-1:0
+  T0:139: Read^req Volatile Removed#18.ref final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:705)
+    hb: T-1:0
+  T0:140: Read^rsp Volatile Removed#18.ref final read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:705)
+    rf: T0:119
+    hb: T-1:0
+  T0:141: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:142: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:72
+    hb: T-1:0
+  T0:143: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:144: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:72
+    hb: T-1:0
+  T0:145: Read^req Volatile LockFreeLinkedListNode._next$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:735)
+    hb: T-1:0
+  T0:146: Read^rsp Volatile LockFreeLinkedListNode._next$FU final read=AtomicReferenceFieldUpdaterImpl#17 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:735)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:735)
+    hb: T-1:0
+  T0:148: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:735)
+    rf: T0:72
+    hb: T-1:0
+  T0:149: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next write=LockFreeLinkedListHead#12 compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:735)
+    hb: T-1:0
+  T0:150: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:655)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._prev read=Removed#18 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:655)
+    rf: T0:136
+    hb: T-1:0
+  T0:152: Read^req Volatile Removed#18.ref final at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile Removed#18.ref final read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    rf: T0:119
+    hb: T-1:0
+  T0:154: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:748)
+    hb: T-1:0
+  T0:155: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:748)
+    rf: T0:149
+    hb: T-1:0
+  T0:156: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:765)
+    hb: T-1:0
+  T0:157: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=HandlerRegistration#6 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:765)
+    rf: T0:81
+    hb: T-1:0
+  T0:158: Read^req Volatile LockFreeLinkedListNode._prev$FU final at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:774)
+    hb: T-1:0
+  T0:159: Read^rsp Volatile LockFreeLinkedListNode._prev$FU final read=AtomicReferenceFieldUpdaterImpl#16 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:774)
+    rf: T-1:0
+    hb: T-1:0
+  T0:160: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:774)
+    hb: T-1:0
+  T0:161: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=HandlerRegistration#6 compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:774)
+    rf: T0:81
+    hb: T-1:0
+  T0:162: Write Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev write=LockFreeLinkedListHead#12 compareAndSet(HandlerRegistration#6, LockFreeLinkedListHead#12) at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:774)
+    hb: T-1:0
+  T0:163: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:775)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListNode.<unknown method>(LockFreeLinkedList.kt:775)
+    rf: T0:162
+    hb: T-1:0
+  T0:165: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0
+  T0:166: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=Removed#18 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:127
+    hb: T-1:0
+  T0:167: Read^req Volatile Removed#18.ref final at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    hb: T-1:0
+  T0:168: Read^rsp Volatile Removed#18.ref final read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    rf: T0:119
+    hb: T-1:0
+  T0:169: Actor End unsubscribe(0)
+    hb: T-1:0
+  T0:170: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:86
+    hb: T-1:0, T0:86
+  T1:2: Actor Start unsubscribe(0)
+    hb: T-1:0, T0:86
+  T1:3: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0, T0:86
+  T1:4: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final read=Events#2 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0, T0:86
+  T1:5: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0, T0:86
+  T1:6: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final read=EventDefinition#3 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0, T0:86
+  T1:7: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0, T0:86
+  T1:8: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.handlers final read=RecordingHandler[]#4 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T0:2
+    hb: T-1:0, T0:86
+  T1:9: Read^req Volatile RecordingHandler[]#4[0] at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    hb: T-1:0, T0:86
+  T1:10: Read^rsp Volatile RecordingHandler[]#4[0] read=RecordingHandler#5 at EventsTestBase.doUnsubscribe(EventsTest.kt:35)
+    rf: T-1:0
+    hb: T-1:0, T0:86
+  T1:11: Read^req Volatile Events#2.handlers final at io/ktor/events/Events.<unknown method>(Events.kt:34)
+    hb: T-1:0, T0:86
+  T1:12: Read^rsp Volatile Events#2.handlers final read=CopyOnWriteHashMap#7 at io/ktor/events/Events.<unknown method>(Events.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T0:86
+  T1:13: Read^req Volatile CopyOnWriteHashMap#7.current at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    hb: T-1:0, T0:86
+  T1:14: Read^rsp Volatile CopyOnWriteHashMap#7.current read=HashMap#10 at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    rf: T0:57
+    hb: T-1:0, T0:86
+  T1:15: Read^req Volatile HashMap#10.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:86
+  T1:16: Read^rsp Volatile HashMap#10.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:36
+    hb: T-1:0, T0:86
+  T1:17: Read^req Volatile Node[]#13[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:86
+  T1:18: Read^rsp Volatile Node[]#13[0] read=Node#14 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:44
+    hb: T-1:0, T0:86
+  T1:19: Read^req Volatile Node#14.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:86
+  T1:20: Read^rsp Volatile Node#14.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:40
+    hb: T-1:0, T0:86
+  T1:21: Read^req Volatile Node#14.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:86
+  T1:22: Read^rsp Volatile Node#14.HashMap$Node.key final read=EventDefinition#3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:41
+    hb: T-1:0, T0:86
+  T1:23: Read^req Volatile Node#14.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T0:86
+  T1:24: Read^rsp Volatile Node#14.HashMap$Node.value read=LockFreeLinkedListHead#12 at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:42
+    hb: T-1:0, T0:86
+  T1:25: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0, T0:86
+  T1:26: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:72
+    hb: T-1:0, T0:86
+  T1:27: Read^req Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    hb: T-1:0, T0:86
+  T1:28: Read^rsp Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final read=RecordingHandler#5 at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    rf: T0:16
+    hb: T-1:0, T0:86
+  T1:29: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0, T0:86
+  T1:30: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=Removed#18 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:127
+    hb: T-1:0, T0:127
+  T1:31: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0, T0:127
+  T1:32: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=Removed#18 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:127
+    hb: T-1:0, T0:127
+  T1:33: Read^req Volatile Removed#18.ref final at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    hb: T-1:0, T0:127
+  T1:34: Read^rsp Volatile Removed#18.ref final read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    rf: T0:119
+    hb: T-1:0, T0:127
+  T1:35: Actor End unsubscribe(0)
+    hb: T-1:0, T0:127
+  T1:36: Actor Start raise()
+    hb: T-1:0, T0:127
+  T1:37: Alloc ArrayList#20
+    hb: T-1:0, T0:127
+  T1:38: Write Volatile ArrayList#20.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:127
+  T1:39: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:127
+  T1:40: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#21 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:41: Write Volatile ArrayList#20.elementData write=Object[]#21 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:127
+  T1:42: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final at EventsTestBase.doRaise(EventsTest.kt:41)
+    hb: T-1:0, T0:127
+  T1:43: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.events final read=Events#2 at EventsTestBase.doRaise(EventsTest.kt:41)
+    rf: T0:2
+    hb: T-1:0, T0:127
+  T1:44: Read^req Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final at EventsTestBase.doRaise(EventsTest.kt:41)
+    hb: T-1:0, T0:127
+  T1:45: Read^rsp Volatile FindingEventsUnsubscribeTest#1.EventsTestBase.definition final read=EventDefinition#3 at EventsTestBase.doRaise(EventsTest.kt:41)
+    rf: T0:2
+    hb: T-1:0, T0:127
+  T1:46: Read^req Volatile Events#2.handlers final at io/ktor/events/Events.<unknown method>(Events.kt:49)
+    hb: T-1:0, T0:127
+  T1:47: Read^rsp Volatile Events#2.handlers final read=CopyOnWriteHashMap#7 at io/ktor/events/Events.<unknown method>(Events.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:48: Read^req Volatile CopyOnWriteHashMap#7.current at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    hb: T-1:0, T0:127
+  T1:49: Read^rsp Volatile CopyOnWriteHashMap#7.current read=HashMap#10 at io/ktor/util/collections/CopyOnWriteHashMap.<unknown method>(CopyOnWriteHashMap.kt:41)
+    rf: T0:57
+    hb: T-1:0, T0:127
+  T1:50: Read^req Volatile HashMap#10.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:127
+  T1:51: Read^rsp Volatile HashMap#10.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:36
+    hb: T-1:0, T0:127
+  T1:52: Read^req Volatile Node[]#13[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:127
+  T1:53: Read^rsp Volatile Node[]#13[0] read=Node#14 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:44
+    hb: T-1:0, T0:127
+  T1:54: Read^req Volatile Node#14.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:127
+  T1:55: Read^rsp Volatile Node#14.HashMap$Node.hash final read=0 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:40
+    hb: T-1:0, T0:127
+  T1:56: Read^req Volatile Node#14.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:127
+  T1:57: Read^rsp Volatile Node#14.HashMap$Node.key final read=EventDefinition#3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:41
+    hb: T-1:0, T0:127
+  T1:58: Read^req Volatile Node#14.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T0:127
+  T1:59: Read^rsp Volatile Node#14.HashMap$Node.value read=LockFreeLinkedListHead#12 at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:42
+    hb: T-1:0, T0:127
+  T1:60: Read^req Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0, T0:127
+  T1:61: Read^rsp Volatile LockFreeLinkedListHead#12.LockFreeLinkedListNode._next read=HandlerRegistration#6 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:72
+    hb: T-1:0, T0:127
+  T1:62: Read^req Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    hb: T-1:0, T0:127
+  T1:63: Read^rsp Volatile HandlerRegistration#6.Events$HandlerRegistration.handler final read=RecordingHandler#5 at io/ktor/events/Events$HandlerRegistration.getHandler(Events.kt:60)
+    rf: T0:16
+    hb: T-1:0, T0:127
+  T1:64: Read^req Volatile RecordingHandler#5.id final at RecordingHandler.invoke(EventsTest.kt:21)
+    hb: T-1:0, T0:127
+  T1:65: Read^rsp Volatile RecordingHandler#5.id final read=0 at RecordingHandler.invoke(EventsTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:66: Read^req Volatile ArrayList#20.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:127
+  T1:67: Read^rsp Volatile ArrayList#20.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:38
+    hb: T-1:0, T0:127
+  T1:68: Write Volatile ArrayList#20.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:127
+  T1:69: Read^req Volatile ArrayList#20.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:127
+  T1:70: Read^rsp Volatile ArrayList#20.elementData read=Object[]#21 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:41
+    hb: T-1:0, T0:127
+  T1:71: Read^req Volatile ArrayList#20.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:127
+  T1:72: Read^rsp Volatile ArrayList#20.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:37
+    hb: T-1:0, T0:127
+  T1:73: Read^req Volatile ArrayList#20.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:127
+  T1:74: Read^rsp Volatile ArrayList#20.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T1:37
+    hb: T-1:0, T0:127
+  T1:75: Read^req Volatile ArrayList#20.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:127
+  T1:76: Read^rsp Volatile ArrayList#20.elementData read=Object[]#21 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T1:41
+    hb: T-1:0, T0:127
+  T1:77: Read^req Volatile ArrayList#20.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:127
+  T1:78: Read^rsp Volatile ArrayList#20.elementData read=Object[]#21 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T1:41
+    hb: T-1:0, T0:127
+  T1:79: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:127
+  T1:80: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#21 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:81: Alloc Object[]#22
+    hb: T-1:0, T0:127
+  T1:82: Write Volatile ArrayList#20.elementData write=Object[]#22 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T0:127
+  T1:83: Write Volatile Object[]#22[0] write=Integer#23(0) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:127
+  T1:84: Write Volatile ArrayList#20.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:127
+  T1:85: Read^req Volatile Unit.INSTANCE final at RecordingHandler.invoke(EventsTest.kt:19)
+    hb: T-1:0, T0:127
+  T1:86: Read^rsp Volatile Unit.INSTANCE final read=Unit#24 at RecordingHandler.invoke(EventsTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:87: Read^req Volatile HandlerRegistration#6.LockFreeLinkedListNode._next at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    hb: T-1:0, T0:127
+  T1:88: Read^rsp Volatile HandlerRegistration#6.LockFreeLinkedListNode._next read=Removed#18 at kotlinx/atomicfu/AtomicFU_commonKt.<unknown method>(AtomicFU.common.kt:162)
+    rf: T0:127
+    hb: T-1:0, T0:127
+  T1:89: Read^req Volatile Removed#18.ref final at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    hb: T-1:0, T0:127
+  T1:90: Read^rsp Volatile Removed#18.ref final read=LockFreeLinkedListHead#12 at io/ktor/util/internal/LockFreeLinkedListKt.unwrap(LockFreeLinkedList.kt:794)
+    rf: T0:119
+    hb: T-1:0, T0:127
+  T1:91: Actor End raise()
+    hb: T-1:0, T0:127
+  T1:92: ThreadFinish [1]
+    hb: T-1:0, T0:127
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#20.AbstractList.modCount: T1:37 -> T1:38 -> T1:68
+  ArrayList#20.elementData: T1:37 -> T1:41 -> T1:82
+  ArrayList#20.size: T1:37 -> T1:84
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  CopyOnWriteHashMap#7.current: T-1:0 -> T0:57
+  CopyOnWriteHashMap.current$FU: T-1:0
+  Events#2.handlers: T-1:0
+  FindingEventsUnsubscribeTest#1.EventsTestBase.definition: T0:2
+  FindingEventsUnsubscribeTest#1.EventsTestBase.events: T0:2
+  FindingEventsUnsubscribeTest#1.EventsTestBase.handlers: T0:2
+  HandlerRegistration#6.Events$HandlerRegistration.handler: T0:12 -> T0:16
+  HandlerRegistration#6.LockFreeLinkedListNode._next: T0:12 -> T0:13 -> T0:67 -> T0:127
+  HandlerRegistration#6.LockFreeLinkedListNode._prev: T0:12 -> T0:14 -> T0:64 -> T0:136
+  HandlerRegistration#6.LockFreeLinkedListNode.removedRef: T0:12 -> T0:15
+  HashMap#10.loadFactor: T0:22 -> T0:23
+  HashMap#10.modCount: T0:22 -> T0:47
+  HashMap#10.size: T0:22 -> T0:50
+  HashMap#10.table: T0:22 -> T0:36
+  HashMap#10.threshold: T0:22 -> T0:34
+  LockFreeLinkedListHead#12.LockFreeLinkedListNode._next: T0:24 -> T0:25 -> T0:72 -> T0:149
+  LockFreeLinkedListHead#12.LockFreeLinkedListNode._prev: T0:24 -> T0:26 -> T0:81 -> T0:162
+  LockFreeLinkedListHead#12.LockFreeLinkedListNode.removedRef: T0:24 -> T0:27 -> T0:122
+  LockFreeLinkedListNode._next$FU: T-1:0
+  LockFreeLinkedListNode._prev$FU: T-1:0
+  LockFreeLinkedListNode.removedRef$FU: T-1:0
+  Node#14.HashMap$Node.hash: T0:39 -> T0:40
+  Node#14.HashMap$Node.key: T0:39 -> T0:41
+  Node#14.HashMap$Node.next: T0:39 -> T0:43
+  Node#14.HashMap$Node.value: T0:39 -> T0:42
+  Node[]#13[0]: T0:35 -> T0:44
+  Object[]#22[0]: T1:81 -> T1:83
+  RecordingHandler[]#4[0]: T-1:0
+  Removed#18.ref: T0:118 -> T0:119
+
+---- FAILURE: sc(FindingEventsUnsubscribeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingEventsUnsubscribeTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingEventsUnsubscribeTest method=sc status=FAIL millis=2793

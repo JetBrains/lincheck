@@ -1,0 +1,31 @@
+{
+  "finding": "F2",
+  "caption": "A spring-cloud-alibaba NacosServiceManager whose NamingService S1 is built; T1, a request thread, asks for the service while T2, the closing service registry, shuts it down.",
+  "threads": [
+    {"id": "T1", "name": "request thread"},
+    {"id": "T2", "name": "registry close"}
+  ],
+  "state": [
+    {"key": "field", "label": "namingService", "kind": "value"},
+    {"key": "s1", "label": "service S1", "kind": "value"},
+    {"key": "seen", "label": "T1's first read", "kind": "value"}
+  ],
+  "initial": {"field": "null", "s1": "—", "seen": "—"},
+  "steps": [
+    {"thread": "init", "op": "getNamingService()", "action": "the field is null, so buildNamingService creates S1 under the class lock and stores it",
+     "src": "NacosServiceManager.java:45-46, 86-95", "set": {"field": "S1", "s1": "running"}, "result": "S1"},
+    {"thread": "T1", "op": "getNamingService()", "action": "the null check reads the field: not null, so it skips the build",
+     "src": "NacosServiceManager.java:45", "reads": "namingService → S1", "set": {"seen": "S1"}},
+    {"thread": "T2", "op": "nacosServiceShutDown()", "action": "reads the field: not null",
+     "src": "NacosServiceManager.java:116", "reads": "namingService → S1"},
+    {"thread": "T2", "op": "nacosServiceShutDown()", "action": "shuts S1 down",
+     "src": "NacosServiceManager.java:117", "set": {"s1": "shut down"}},
+    {"thread": "T2", "op": "nacosServiceShutDown()", "action": "clears the field; the maintain service is null, so the shutdown ends",
+     "src": "NacosServiceManager.java:118-120", "set": {"field": "null"}, "result": "void"},
+    {"thread": "T1", "op": "getNamingService()", "action": "returns the field, which it reads a second time",
+     "src": "NacosServiceManager.java:48", "reads": "namingService → null", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "getNamingService()", "action": "the field is null, so a new service S2 is built",
+     "src": "NacosServiceManager.java:45-46, 86-95", "set": {"field": "S2"}, "result": "S2"}
+  ],
+  "outcome": "T1's getNamingService() returned null. Before the shutdown it returns S1 and after it a newly built service; the shutdown cleared the field between the method's null check and its return, which read the field twice without the lock."
+}

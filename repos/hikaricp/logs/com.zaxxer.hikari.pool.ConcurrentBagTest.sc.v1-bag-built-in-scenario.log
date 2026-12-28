@@ -1,0 +1,268 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| create()   |            |
+| add(0)     |            |
+| ----------------------- |
+| borrow(0)  | borrow(1)  |
+| requite(0) | requite(1) |
+| ----------------------- |
+| counts()   |            |
+| ----------------------- |
+
+[ERROR] Expected to replay event with label [0, 26] Write(ConcurrentBag@6::threadLocalList, 15) but got Write(ConcurrentBag@6::threadLocalList, 44)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 26] Write(ConcurrentBag@6::threadLocalList, 15) but got Write(ConcurrentBag@6::threadLocalList, 44)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+		at com.zaxxer.hikari.util.ConcurrentBag.<init>(ConcurrentBag.java:147)
+		at com.zaxxer.hikari.pool.ConcurrentBagTest.create(ConcurrentBagTest.kt:61)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 27] Write(ConcurrentBagTest@4::bag, 6) but got ActorLabel(spanKind=End, threadId=0, actor=create())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 27] Write(ConcurrentBagTest@4::bag, 6) but got ActorLabel(spanKind=End, threadId=0, actor=create())
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 28] ActorLabel(spanKind=End, threadId=0, actor=create()) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 28] ActorLabel(spanKind=End, threadId=0, actor=create()) but got ThreadFinish
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 26] Write(ConcurrentBag@6::threadLocalList, 15) but got Write(ConcurrentBag@6::threadLocalList, 44)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+	at com.zaxxer.hikari.util.ConcurrentBag.<init>(ConcurrentBag.java:147)
+	at com.zaxxer.hikari.pool.ConcurrentBagTest.create(ConcurrentBagTest.kt:61)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ConcurrentBagTest#1
+    hb: T-1:0
+  T0:3: Actor Start create()
+    hb: T-1:0
+  T0:4: Alloc ConcurrentBagTest$$Lambda$207#2
+    hb: T-1:0
+  T0:5: Alloc ConcurrentBag#3
+    hb: T-1:0
+  T0:6: Write Volatile ConcurrentBag#3.listener final write=ConcurrentBagTest$$Lambda$207#2 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:141)
+    hb: T-1:0
+  T0:7: Write Volatile ConcurrentBag#3.useWeakThreadLocals final write=false at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:142)
+    hb: T-1:0
+  T0:8: Alloc SynchronousQueue#4
+    hb: T-1:0
+  T0:9: Alloc TransferQueue#5
+    hb: T-1:0
+  T0:10: Alloc QNode#6
+    hb: T-1:0
+  T0:11: Write Volatile QNode#6.SynchronousQueue$TransferQueue$QNode.item write=null at java/util/concurrent/SynchronousQueue$TransferQueue$QNode.<init>(SynchronousQueue.java:512)
+    hb: T-1:0
+  T0:12: Write Volatile QNode#6.SynchronousQueue$TransferQueue$QNode.isData final write=false at java/util/concurrent/SynchronousQueue$TransferQueue$QNode.<init>(SynchronousQueue.java:513)
+    hb: T-1:0
+  T0:13: Write Volatile TransferQueue#5.SynchronousQueue$TransferQueue.head write=QNode#6 at java/util/concurrent/SynchronousQueue$TransferQueue.<init>(SynchronousQueue.java:595)
+    hb: T-1:0
+  T0:14: Write Volatile TransferQueue#5.SynchronousQueue$TransferQueue.tail write=QNode#6 at java/util/concurrent/SynchronousQueue$TransferQueue.<init>(SynchronousQueue.java:596)
+    hb: T-1:0
+  T0:15: Write Volatile SynchronousQueue#4.transferer write=TransferQueue#5 at java/util/concurrent/SynchronousQueue.<init>(SynchronousQueue.java:827)
+    hb: T-1:0
+  T0:16: Write Volatile ConcurrentBag#3.handoffQueue final write=SynchronousQueue#4 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:144)
+    hb: T-1:0
+  T0:17: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:18: Write Volatile ConcurrentBag#3.waiters final write=AtomicInteger#7 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:145)
+    hb: T-1:0
+  T0:19: Alloc CopyOnWriteArrayList#8
+    hb: T-1:0
+  T0:20: Alloc Object#9
+    hb: T-1:0
+  T0:21: Write Volatile CopyOnWriteArrayList#8.lock final write=Object#9 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:22: Alloc Object[]#10
+    hb: T-1:0
+  T0:23: Write Volatile CopyOnWriteArrayList#8.array write=Object[]#10 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:24: Write Volatile ConcurrentBag#3.sharedList final write=CopyOnWriteArrayList#8 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:146)
+    hb: T-1:0
+  T0:25: Alloc ConcurrentBag$$Lambda$221#11
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentBag#3.handoffQueue: T0:5 -> T0:16
+  ConcurrentBag#3.listener: T0:5 -> T0:6
+  ConcurrentBag#3.sharedList: T0:5 -> T0:24
+  ConcurrentBag#3.useWeakThreadLocals: T0:5 -> T0:7
+  ConcurrentBag#3.waiters: T0:5 -> T0:18
+  CopyOnWriteArrayList#8.array: T0:19 -> T0:23
+  CopyOnWriteArrayList#8.lock: T0:19 -> T0:21
+  QNode#6.SynchronousQueue$TransferQueue$QNode.isData: T0:10 -> T0:12
+  QNode#6.SynchronousQueue$TransferQueue$QNode.item: T0:10 -> T0:11
+  SynchronousQueue#4.transferer: T0:8 -> T0:15
+  TransferQueue#5.SynchronousQueue$TransferQueue.head: T0:9 -> T0:13
+  TransferQueue#5.SynchronousQueue$TransferQueue.tail: T0:9 -> T0:14
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 26] Write(ConcurrentBag@6::threadLocalList, 15) but got Write(ConcurrentBag@6::threadLocalList, 44)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+	at com.zaxxer.hikari.util.ConcurrentBag.<init>(ConcurrentBag.java:147)
+	at com.zaxxer.hikari.pool.ConcurrentBagTest.create(ConcurrentBagTest.kt:61)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ConcurrentBagTest#1
+    hb: T-1:0
+  T0:3: Actor Start create()
+    hb: T-1:0
+  T0:4: Alloc ConcurrentBagTest$$Lambda$207#2
+    hb: T-1:0
+  T0:5: Alloc ConcurrentBag#3
+    hb: T-1:0
+  T0:6: Write Volatile ConcurrentBag#3.listener final write=ConcurrentBagTest$$Lambda$207#2 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:141)
+    hb: T-1:0
+  T0:7: Write Volatile ConcurrentBag#3.useWeakThreadLocals final write=false at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:142)
+    hb: T-1:0
+  T0:8: Alloc SynchronousQueue#4
+    hb: T-1:0
+  T0:9: Alloc TransferQueue#5
+    hb: T-1:0
+  T0:10: Alloc QNode#6
+    hb: T-1:0
+  T0:11: Write Volatile QNode#6.SynchronousQueue$TransferQueue$QNode.item write=null at java/util/concurrent/SynchronousQueue$TransferQueue$QNode.<init>(SynchronousQueue.java:512)
+    hb: T-1:0
+  T0:12: Write Volatile QNode#6.SynchronousQueue$TransferQueue$QNode.isData final write=false at java/util/concurrent/SynchronousQueue$TransferQueue$QNode.<init>(SynchronousQueue.java:513)
+    hb: T-1:0
+  T0:13: Write Volatile TransferQueue#5.SynchronousQueue$TransferQueue.head write=QNode#6 at java/util/concurrent/SynchronousQueue$TransferQueue.<init>(SynchronousQueue.java:595)
+    hb: T-1:0
+  T0:14: Write Volatile TransferQueue#5.SynchronousQueue$TransferQueue.tail write=QNode#6 at java/util/concurrent/SynchronousQueue$TransferQueue.<init>(SynchronousQueue.java:596)
+    hb: T-1:0
+  T0:15: Write Volatile SynchronousQueue#4.transferer write=TransferQueue#5 at java/util/concurrent/SynchronousQueue.<init>(SynchronousQueue.java:827)
+    hb: T-1:0
+  T0:16: Write Volatile ConcurrentBag#3.handoffQueue final write=SynchronousQueue#4 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:144)
+    hb: T-1:0
+  T0:17: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:18: Write Volatile ConcurrentBag#3.waiters final write=AtomicInteger#7 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:145)
+    hb: T-1:0
+  T0:19: Alloc CopyOnWriteArrayList#8
+    hb: T-1:0
+  T0:20: Alloc Object#9
+    hb: T-1:0
+  T0:21: Write Volatile CopyOnWriteArrayList#8.lock final write=Object#9 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:22: Alloc Object[]#10
+    hb: T-1:0
+  T0:23: Write Volatile CopyOnWriteArrayList#8.array write=Object[]#10 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:24: Write Volatile ConcurrentBag#3.sharedList final write=CopyOnWriteArrayList#8 at com/zaxxer/hikari/util/ConcurrentBag.<init>(ConcurrentBag.java:146)
+    hb: T-1:0
+  T0:25: Alloc ConcurrentBag$$Lambda$221#11
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentBag#3.handoffQueue: T0:5 -> T0:16
+  ConcurrentBag#3.listener: T0:5 -> T0:6
+  ConcurrentBag#3.sharedList: T0:5 -> T0:24
+  ConcurrentBag#3.useWeakThreadLocals: T0:5 -> T0:7
+  ConcurrentBag#3.waiters: T0:5 -> T0:18
+  CopyOnWriteArrayList#8.array: T0:19 -> T0:23
+  CopyOnWriteArrayList#8.lock: T0:19 -> T0:21
+  QNode#6.SynchronousQueue$TransferQueue$QNode.isData: T0:10 -> T0:12
+  QNode#6.SynchronousQueue$TransferQueue$QNode.item: T0:10 -> T0:11
+  SynchronousQueue#4.transferer: T0:8 -> T0:15
+  TransferQueue#5.SynchronousQueue$TransferQueue.head: T0:9 -> T0:13
+  TransferQueue#5.SynchronousQueue$TransferQueue.tail: T0:9 -> T0:14
+
+---- FAILURE: sc(com.zaxxer.hikari.pool.ConcurrentBagTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at com.zaxxer.hikari.pool.ConcurrentBagTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.zaxxer.hikari.pool.ConcurrentBagTest method=sc status=FAIL millis=3666

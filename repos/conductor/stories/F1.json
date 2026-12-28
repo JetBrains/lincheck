@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "LocalOnlyLock with an empty cache and one lock id, workflow-1; thread 1 takes, releases and deletes the lock and then takes it again, thread 2 takes it once.",
+  "threads": [
+    {"id": "T1", "name": "completeWorkflow, then a later decide"},
+    {"id": "T2", "name": "concurrent decide"}
+  ],
+  "state": [
+    {"key": "entry", "label": "cache entry for workflow-1", "kind": "value"},
+    {"key": "lock1", "label": "holder of lock #1", "kind": "value"},
+    {"key": "lock2", "label": "holder of lock #2", "kind": "value"}
+  ],
+  "initial": {"entry": "none", "lock1": "-", "lock2": "-"},
+  "steps": [
+    {"thread": "T1", "op": "acquireLock(workflow-1, 0)", "action": "finds no entry: the loader creates fair lock #1, and tryLock takes it",
+     "src": "LocalOnlyLock.java:37, 58", "set": {"entry": "lock #1", "lock1": "T1"}, "result": "true"},
+    {"thread": "T1", "op": "releaseLock(workflow-1)", "action": "finds the entry and unlocks lock #1; the free lock stays in the cache",
+     "src": "LocalOnlyLock.java:95, 100", "set": {"lock1": "free"}},
+    {"thread": "T1", "op": "deleteLock(workflow-1)", "action": "starts to invalidate the entry, without checking whether the lock is held",
+     "src": "LocalOnlyLock.java:113"},
+    {"thread": "T2", "op": "acquireLock(workflow-1, 0)", "action": "the lookup still finds lock #1, and tryLock takes it",
+     "src": "LocalOnlyLock.java:58", "reads": "cache entry → lock #1", "set": {"lock1": "T2"}, "result": "true"},
+    {"thread": "T1", "op": "deleteLock(workflow-1)", "action": "the removal finishes: lock #1 leaves the cache while thread 2 holds it",
+     "src": "LocalOnlyLock.java:113", "set": {"entry": "none"}, "mark": "bad"},
+    {"thread": "T1", "op": "acquireLock(workflow-1, 0)", "action": "finds no entry: the loader creates lock #2, and tryLock takes it",
+     "src": "LocalOnlyLock.java:37, 58", "set": {"entry": "lock #2", "lock2": "T1"}, "result": "true", "mark": "bad"}
+  ],
+  "outcome": "Both threads' last acquireLock returned true and nobody released afterwards: thread 2 holds lock #1 and thread 1 holds lock #2 for the same workflow id. In any sequential order of the calls, the second acquireLock of a held lock returns false."
+}

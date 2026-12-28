@@ -1,0 +1,9 @@
+gradle/gradle	18976	Groovy	false	Adaptable, fast automation for all
+bregman-arie/devops-resources	9755	Groovy	false	DevOps resources - Linux, Jenkins, AWS, SRE, Prometheus, Docker, Python, Ansible, Git, Kubernetes, Terraform, OpenStack, SQL, NoSQL, Azure, 
+rundeck/rundeck	6394	Groovy	false	Enable Self-Service Operations: Give specific users access to your existing tools, services, and scripts
+apache/groovy	5503	Groovy	false	Apache Groovy: A powerful multi-faceted programming language for the JVM platform
+jenkinsci/pipeline-examples	4279	Groovy	false	A collection of examples, tips and tricks and snippets of scripting for the Jenkins Pipeline plugin
+ben-manes/gradle-versions-plugin	4090	Groovy	false	Gradle plugin to discover dependency updates
+HujiangTechnology/gradle_plugin_android_aspectjx	3947	Groovy	false	A Android gradle plugin that effects AspectJ on Android project and can hook methods in Kotlin, aar and jar file.
+nextflow-io/nextflow	3552	Groovy	false	A workflow language for data-driven computational pipelines
+kezong/fat-aar-android	3283	Groovy	false	A gradle plugin that merge dependencies into the final aar file works with AGP 3.+

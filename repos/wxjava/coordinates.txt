@@ -1,0 +1,4 @@
+com.github.binarywang:weixin-java-common:4.8.7.B
+com.github.binarywang:weixin-java-cp:4.8.7.B
+com.github.binarywang:weixin-java-mp:4.8.7.B
+com.github.binarywang:weixin-java-open:4.8.7.B

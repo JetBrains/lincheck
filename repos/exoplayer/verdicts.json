@@ -1,0 +1,169 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "isDone() (a status method) is false and get() blocks instead of throwing CancellationException for as long as doWork() runs after a successful cancel(); ExoPlayer's own callers wait for the work anyway",
+   "title": "RunnableFutureTask: a cancel() that returns true while doWork() runs leaves the task cancelled but not done; isDone() returns false and get() blocks (get(0, ms) throws TimeoutException) until the work returns",
+   "structure": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "summary": "cancel() sets canceled under cancelLock (RunnableFutureTask.java:89-93) but opens finished only when no work thread is recorded (95-103); with doWork() running, finished is opened only in run()'s finally block (135-136). isDone() is finished.isOpen() (110) and both get() variants wait on finished (72, 81), so after a successful cancel() the task is cancelled but not done and get() blocks until doWork() returns, then throws CancellationException (172-173).",
+   "evidence": "classic re-run FAIL (verify-logs/FindingRunnableFutureTaskCancelTest.classic.log: cancel true, isCancelled true, isDone false, get(0,ms) timeout; post get cancelled). Real threads (VerifyRealThreadsTest.f1RealThreads): cancel=true isCancelled=true isDone=false get(0,ms)=TimeoutException, a blocking get() still blocked 1 s later, CancellationException after doWork() returned; the JDK FutureTask with the same steps: isDone=true, get(0,ms)=CancellationException.",
+   "contract": "RunnableFutureTask implements RunnableFuture<R> (RunnableFutureTask.java:39). JDK 17 Future.java:127-129 isDone(): 'Completion may be due to normal termination, an exception, or cancellation -- in all of these cases, this method will return true.' JDK 8/11 Future.cancel() (jdk11u Future.java:100-102): 'After this method returns, subsequent calls to isDone will always return true. Subsequent calls to isCancelled will always return true if this method returned true.' Nothing in RunnableFutureTask's Javadoc qualifies isDone() or get().",
+   "upstream": "not found (issue/PR searches in androidx/media and google/ExoPlayer); same code in Media3 main 576ef19, 1.11.1 (newest stable) and 1.12.0-rc01 (androidx.media3.common.util.RunnableFutureTask, public, @UnstableApi)",
+   "repro": [
+    {
+     "class": "FindingRunnableFutureTaskCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyRealThreadsTest",
+     "method": "f1RealThreads",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRunnableFutureTaskCancelTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRunnableFutureTaskCancelTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingRunnableFutureTaskCancelTest.kt",
+    "VerifyRealThreadsTest.kt",
+    "ExoSupport.kt",
+    "RunnableFutureTaskTest.kt"
+   ],
+   "logs": [
+    "FindingRunnableFutureTaskCancelTest.classic.log",
+    "FindingRunnableFutureTaskCancelTest.sc.log",
+    "FindingRunnableFutureTaskCancelTest.jmm.log",
+    "verify-logs/FindingRunnableFutureTaskCancelTest.classic.log",
+    "verify-logs/VerifyRealThreadsTest.f1RealThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The behaviour may be intended (a get() that waits until the work has stopped suits ExoPlayer's downloaders), but it is undocumented: the class Javadoc only defines blockUntilFinished() that way (line 62), and upstream's RunnableFutureTaskTest has no test of a cancel during doWork(). No internal ExoPlayer caller is affected (SegmentDownloader.java:386-399 and ProgressiveDownloader wait for the work anyway); external users of the public class as a Future are. Corrected explanations/F1.md: cancel(false) still calls cancelWork() (line 94), it only skips the interrupt. getNowOf()/get(0, ms) does not touch the stubbed Android clock (ConditionVariable.java:103-105)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "a lost cancel hangs download() forever when a PriorityTaskManager is shared with a loading player (real threads, setup D); without one the whole resource is downloaded after the cancel (high)",
+   "title": "ProgressiveDownloader: a cancel() between download()'s isCanceled check and its publication of downloadRunnable is lost; the whole resource is downloaded, or with a PriorityTaskManager download() hangs forever",
+   "structure": "com.google.android.exoplayer2.offline.ProgressiveDownloader",
+   "summary": "download() reads the volatile isCanceled (ProgressiveDownloader.java:106) before it stores the new task in the volatile downloadRunnable (108); a cancel() in between reads null (153), cancels nothing, and nothing ever cancels the published task, whose CacheWriter checks only its own flag (CacheWriter.java:118, 132, 176, 194). The task then downloads everything after cancel() and the interrupt returned; with a PriorityTaskManager the interrupt makes proceed() (122) throw and the finally block waits forever in blockUntilFinished() (143) for a task that never ran.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingProgressiveDownloaderLostCancelTest.classic.log: 'lost cancel: returned|4', switch after isCanceled -> false and before downloadRunnable is stored). Real threads (VerifyRealThreadsTest.f2RealThreads, 22-call resource): A default executor 6783/10000 lost cancels, all downloaded the whole resource after cancel(); B interrupt-aware source 7660/10000 lost, all stopped by the interrupt (0 calls); C task on an executor thread 6878/10000 lost, all downloaded the whole resource; D PriorityTaskManager with PRIORITY_PLAYBACK registered 3/2868 lost, all 3 hung in ConditionVariable.blockUninterruptible <- ProgressiveDownloader.download:143, still hung 3 s later.",
+   "contract": "Downloader.java:59-60 'If downloading is canceled whilst this method is executing, then it is expected that it will return reasonably quickly.'; Downloader.java:75 cancel(): 'Permanently cancels the downloading by this downloader. The caller should also interrupt the downloading thread immediately after calling this method.'",
+   "upstream": "not found (issue/PR searches in androidx/media and google/ExoPlayer); download()/cancel() identical in Media3 main 576ef19, 1.11.1 (newest stable) and 1.12.0-rc01 (androidx.media3.exoplayer.offline.ProgressiveDownloader)",
+   "repro": [
+    {
+     "class": "FindingProgressiveDownloaderLostCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyRealThreadsTest",
+     "method": "f2RealThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "tests": [
+    "FindingProgressiveDownloaderLostCancelTest.kt",
+    "VerifyRealThreadsTest.kt",
+    "ExoSupport.kt"
+   ],
+   "logs": [
+    "FindingProgressiveDownloaderLostCancelTest.classic.log",
+    "verify-logs/FindingProgressiveDownloaderLostCancelTest.classic.log",
+    "verify-logs/VerifyRealThreadsTest.f2RealThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Callers: DownloadManager's internal handler thread calls Task.cancel() -> downloader.cancel() then interrupt() (DownloadManager.java:1326-1330) when a download is stopped, re-queued or removed (990-1046); the Task thread runs download() (1336-1361). The interrupt flag stays set during doWork() (RunnableFutureTask.java:135-141 clears it only afterwards), so with the default executor an interrupt-aware source (Okio-based) rescues the lost cancel (setup B); an executor thread (DownloadManager(..., Executor); the demo app passes Executors.newFixedThreadPool(6)) does not (C). Data: when stopped, the downloaded data stays in the cache; when removed, the remove task waits for the canceled task (1047-1048), so the file is downloaded in full and then deleted. Hang setup is documented (CacheDataSource.java:181-200, ExoPlayer.java:813); from reading DownloadManager, a hung task never posts MSG_TASK_STOPPED (1367-1370), so its removal never starts (1042-1049) and a resumed download is not restarted (1001-1006). Secondary (not a candidate): a cancel() before line 106 makes download() throw NullPointerException at 143 and, with a PriorityTaskManager, skips remove(PRIORITY_DOWNLOAD); DownloadManager ignores errors of canceled tasks (1103-1106). sc/jmm TIMEOUT (about 5 s per execution, ProbeTest) were not re-run. Corrected explanations/F2.md and stories/F2.json: the interrupt section claimed the cleared flag explains the outcome; the flag is set throughout the work and only the source's indifference (or an executor thread) lets the download finish."
+  },
+  {
+   "key": "F3",
+   "verdict": "SPEC-ONLY",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a bug in practice",
+   "title": "RunnableFutureTask.isCancelled(): two plain reads in one thread return true, then false while another thread cancels (read-read incoherence)",
+   "structure": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "summary": "cancel() writes the plain canceled under cancelLock (RunnableFutureTask.java:89-93); isCancelled() reads it plainly without the lock (115). In the jmm execution the first read takes true from the write at 93 and the second the initial false: read-read incoherence on one plain location, allowed by JAM21 and forbidden by the hardware models.",
+   "evidence": "classic re-run PASS (1122 invocations, exhausted), agent's sc PASS (all 3 executions), jmm re-run FAIL (verify-logs/FindingRunnableFutureTaskIsCancelledTest.jmm.log: rf T1:18 then rf T0:3). herd re-run: herd/IsCancelledCorr.java.litmus JAM21 Sometimes; herd/IsCancelledCorr.litmus AArch64 Never.",
+   "contract": "Future.isCancelled(): 'Returns true if this task was cancelled before it completed normally.' (violated only in the relaxed model's execution)",
+   "upstream": "not checked (not a bug)",
+   "repro": [
+    {
+     "class": "FindingRunnableFutureTaskIsCancelledTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRunnableFutureTaskIsCancelledTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingRunnableFutureTaskIsCancelledTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingRunnableFutureTaskIsCancelledTest.kt",
+    "RunnableFutureTaskTest.kt"
+   ],
+   "logs": [
+    "FindingRunnableFutureTaskIsCancelledTest.jmm.log",
+    "FindingRunnableFutureTaskIsCancelledTest.sc.log",
+    "FindingRunnableFutureTaskIsCancelledTest.classic.log",
+    "RunnableFutureTaskTest.jmm.log",
+    "verify-logs/FindingRunnableFutureTaskIsCancelledTest.jmm.log",
+    "verify-logs/FindingRunnableFutureTaskIsCancelledTest.classic.log"
+   ],
+   "litmus": [
+    "herd/IsCancelledCorr.java.litmus",
+    "herd/IsCancelledCorr.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Addendum B1.2: two plain reads of one location by one thread going backwards are allowed by JAM21 and by no hardware model. The litmus files model the accesses correctly (plain STR then the unlock's STLR on the writer, two plain LDRs on the reader, which takes no lock)."
+  }
+ ],
+ "tool_gaps": []
+}

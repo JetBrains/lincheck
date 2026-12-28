@@ -1,0 +1,1793 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "Disruptor"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-15-09-07.bin.gz"
+    Test results: "./repos/disruptor/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        211   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  3,553,805   91.62%   Acceptable  the producer respected the new gating sequence
+   true, false    320,134    8.25%   Acceptable  the producer respected the new gating sequence
+    true, true      4,781    0.12%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:01:33; at Wed, 2026-11-18 15:10:47)
+(Sampling Rate: 2.19 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     45,003    1.01%   Acceptable  linearizable
+   false, true    444,656    9.96%   Acceptable  linearizable
+   true, false  3,794,811   85.04%   Acceptable  linearizable
+    true, true    178,141    3.99%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:25; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.58 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=163343102]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,576    0.10%   Acceptable  linearizable
+   false, true     56,307    1.59%   Acceptable  linearizable
+   true, false  3,469,963   98.28%   Acceptable  linearizable
+    true, true        925    0.03%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:24; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.44 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     38,018    0.89%   Acceptable  linearizable
+   false, true    443,771   10.42%   Acceptable  linearizable
+   true, false  3,620,422   85.03%   Acceptable  linearizable
+    true, true    155,600    3.65%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:22; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.50 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,009    0.12%   Acceptable  linearizable
+   false, true     93,057    2.82%   Acceptable  linearizable
+   true, false  3,197,373   97.03%   Acceptable  linearizable
+    true, true        812    0.02%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:20; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.42 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     25,516    0.58%   Acceptable  linearizable
+   false, true    247,937    5.67%   Acceptable  linearizable
+   true, false  4,050,951   92.69%   Acceptable  linearizable
+    true, true     46,047    1.05%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:18; at Wed, 2026-11-18 15:10:39)
+(Sampling Rate: 2.49 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2126655257]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,319    0.58%   Acceptable  linearizable
+   false, true    291,673    7.52%   Acceptable  linearizable
+   true, false  3,557,914   91.72%   Acceptable  linearizable
+    true, true      7,025    0.18%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:16; at Wed, 2026-11-18 15:10:39)
+(Sampling Rate: 2.48 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        582    0.02%   Acceptable  the producer respected the new gating sequence
+   false, true    456,226   12.18%   Acceptable  the producer respected the new gating sequence
+   true, false  3,269,459   87.28%   Acceptable  the producer respected the new gating sequence
+    true, true     19,544    0.52%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:01:14; at Wed, 2026-11-18 15:10:39)
+(Sampling Rate: 2.47 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,880    0.69%   Acceptable  linearizable
+   false, true    485,297   14.59%   Acceptable  linearizable
+   true, false  2,816,273   84.68%   Acceptable  linearizable
+    true, true      1,521    0.05%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:13; at Wed, 2026-11-18 15:10:39)
+(Sampling Rate: 2.42 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,773    0.52%   Acceptable  linearizable
+   false, true  3,055,922   89.14%   Acceptable  linearizable
+   true, false    350,255   10.22%   Acceptable  linearizable
+    true, true      4,421    0.13%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:12; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,843    0.70%   Acceptable  linearizable
+   false, true  2,793,439   85.04%   Acceptable  linearizable
+   true, false    465,472   14.17%   Acceptable  linearizable
+    true, true      3,257    0.10%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:11; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.32 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     47,150    1.36%   Acceptable  linearizable
+   false, true    588,367   17.01%   Acceptable  linearizable
+   true, false  2,650,287   76.62%   Acceptable  linearizable
+    true, true    173,287    5.01%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:09; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.32 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=130471563]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     19,285    0.58%   Acceptable  linearizable
+   false, true    168,290    5.03%   Acceptable  linearizable
+   true, false  3,126,984   93.44%   Acceptable  linearizable
+    true, true     31,892    0.95%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:07; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.30 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1956080751]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     19,480    0.56%   Acceptable  linearizable
+   false, true  2,995,095   85.57%   Acceptable  linearizable
+   true, false    480,380   13.72%   Acceptable  linearizable
+    true, true      5,096    0.15%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:06; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.26 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        588    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  2,035,759   34.65%   Acceptable  the producer respected the new gating sequence
+   true, false  3,681,652   62.66%   Acceptable  the producer respected the new gating sequence
+    true, true    157,732    2.68%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:01:04; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=867993937]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     13,130    0.48%   Acceptable  linearizable
+   false, true  2,443,571   89.67%   Acceptable  linearizable
+   true, false    265,595    9.75%   Acceptable  linearizable
+    true, true      2,665    0.10%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:01:03; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.31 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        513   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,913,620   32.63%   Acceptable  the producer respected the new gating sequence
+   true, false  3,829,892   65.30%   Acceptable  the producer respected the new gating sequence
+    true, true    121,466    2.07%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:01:01; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1238699055]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        188   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  4,290,280   95.40%   Acceptable  the producer respected the new gating sequence
+   true, false    204,208    4.54%   Acceptable  the producer respected the new gating sequence
+    true, true      2,527    0.06%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:59; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.43 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     31,498    0.65%   Acceptable  linearizable
+   false, true    724,447   15.06%   Acceptable  linearizable
+   true, false  3,790,992   78.80%   Acceptable  linearizable
+    true, true    263,834    5.48%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:58; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=39371090]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     19,091    0.45%   Acceptable  linearizable
+   false, true    326,517    7.63%   Acceptable  linearizable
+   true, false  3,927,563   91.80%   Acceptable  linearizable
+    true, true      5,120    0.12%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:56; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.47 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,253    0.09%   Acceptable  linearizable
+   false, true     55,888    1.60%   Acceptable  linearizable
+   true, false  3,440,421   98.30%   Acceptable  linearizable
+    true, true        489    0.01%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:55; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        976    0.02%   Acceptable  the producer respected the new gating sequence
+   false, true  1,967,600   37.04%   Acceptable  the producer respected the new gating sequence
+   true, false  3,268,737   61.53%   Acceptable  the producer respected the new gating sequence
+    true, true     75,218    1.42%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:53; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.50 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        293   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  3,613,358   91.46%   Acceptable  the producer respected the new gating sequence
+   true, false    334,032    8.46%   Acceptable  the producer respected the new gating sequence
+    true, true      2,928    0.07%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:51; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.49 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     24,303    0.46%   Acceptable  linearizable
+   false, true    505,190    9.51%   Acceptable  linearizable
+   true, false  4,778,495   89.95%   Acceptable  linearizable
+    true, true      4,543    0.09%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:50; at Wed, 2026-11-18 15:10:40)
+(Sampling Rate: 2.52 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     31,150    0.57%   Acceptable  linearizable
+   false, true    838,733   15.40%   Acceptable  linearizable
+   true, false  4,380,531   80.44%   Acceptable  linearizable
+    true, true    195,237    3.59%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:48; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.54 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1447054773]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     19,093    0.56%   Acceptable  linearizable
+   false, true    458,413   13.41%   Acceptable  linearizable
+   true, false  2,843,708   83.19%   Acceptable  linearizable
+    true, true     96,917    2.84%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:47; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.52 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     33,139    0.81%   Acceptable  linearizable
+   false, true  3,451,019   84.08%   Acceptable  linearizable
+   true, false    613,340   14.94%   Acceptable  linearizable
+    true, true      6,713    0.16%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:45; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.53 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=37586087]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     18,828    0.40%   Acceptable  linearizable
+   false, true    219,852    4.67%   Acceptable  linearizable
+   true, false  4,461,812   94.84%   Acceptable  linearizable
+    true, true      3,929    0.08%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:43; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.54 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2063379938]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        801    0.02%   Acceptable  the producer respected the new gating sequence
+   false, true  1,976,469   41.80%   Acceptable  the producer respected the new gating sequence
+   true, false  2,669,231   56.45%   Acceptable  the producer respected the new gating sequence
+    true, true     82,350    1.74%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:42; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.55 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        558    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,931,967   37.30%   Acceptable  the producer respected the new gating sequence
+   true, false  2,979,452   57.52%   Acceptable  the producer respected the new gating sequence
+    true, true    267,434    5.16%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:40; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 30 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=636243901]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        670    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,986,402   37.39%   Acceptable  the producer respected the new gating sequence
+   true, false  3,115,486   58.64%   Acceptable  the producer respected the new gating sequence
+    true, true    209,973    3.95%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:39; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.59 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 31 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=974630435]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         26   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     57,018    2.49%   Acceptable  the producer respected the new gating sequence
+   true, false  2,234,080   97.48%   Acceptable  the producer respected the new gating sequence
+    true, true        607    0.03%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.54 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 32 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1170365075]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,877    0.04%   Acceptable  the producer respected the new gating sequence
+   false, true  1,851,667   42.87%   Acceptable  the producer respected the new gating sequence
+   true, false  2,324,035   53.81%   Acceptable  the producer respected the new gating sequence
+    true, true    141,672    3.28%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:35; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.55 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 33 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=181444427]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         81   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  3,687,083   95.07%   Acceptable  the producer respected the new gating sequence
+   true, false    190,180    4.90%   Acceptable  the producer respected the new gating sequence
+    true, true        922    0.02%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.54 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 34 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        384   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,571,644   35.06%   Acceptable  the producer respected the new gating sequence
+   true, false  2,402,914   53.60%   Acceptable  the producer respected the new gating sequence
+    true, true    508,149   11.33%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:32; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.55 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 35 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2090818153]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        469    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true    789,968   18.64%   Acceptable  the producer respected the new gating sequence
+   true, false  3,063,434   72.30%   Acceptable  the producer respected the new gating sequence
+    true, true    383,460    9.05%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 15:10:41)
+(Sampling Rate: 2.55 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 36 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1518639840]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,205    0.07%   Acceptable  the producer respected the new gating sequence
+   false, true  1,000,269   31.43%   Acceptable  the producer respected the new gating sequence
+   true, false  2,001,562   62.89%   Acceptable  the producer respected the new gating sequence
+    true, true    178,575    5.61%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:29; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.52 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 37 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=930601278]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,635    0.10%   Acceptable  linearizable
+   false, true     45,677    1.75%   Acceptable  linearizable
+   true, false  2,553,918   98.12%   Acceptable  linearizable
+    true, true        613    0.02%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.49 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 38 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,048    0.48%   Acceptable  linearizable
+   false, true  3,086,619   87.17%   Acceptable  linearizable
+   true, false    432,625   12.22%   Acceptable  linearizable
+    true, true      4,719    0.13%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:26; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.48 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 39 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        281   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  3,735,575   91.70%   Acceptable  the producer respected the new gating sequence
+   true, false    334,130    8.20%   Acceptable  the producer respected the new gating sequence
+    true, true      3,505    0.09%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:24; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.48 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 40 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         62   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     52,841    1.61%   Acceptable  the producer respected the new gating sequence
+   true, false  3,230,414   98.34%   Acceptable  the producer respected the new gating sequence
+    true, true      1,694    0.05%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.47 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 41 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1071645535]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        424    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,071,846   35.27%   Acceptable  the producer respected the new gating sequence
+   true, false  1,628,360   53.58%   Acceptable  the producer respected the new gating sequence
+    true, true    338,621   11.14%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 42 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        714    0.03%   Acceptable  the producer respected the new gating sequence
+   false, true    877,927   34.32%   Acceptable  the producer respected the new gating sequence
+   true, false  1,486,211   58.10%   Acceptable  the producer respected the new gating sequence
+    true, true    193,119    7.55%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.42 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     39,868    2.02%   Acceptable  linearizable
+   false, true    293,117   14.85%   Acceptable  linearizable
+   true, false  1,520,660   77.02%   Acceptable  linearizable
+    true, true    120,646    6.11%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:18; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.39 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 44 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         43   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     52,461    1.31%   Acceptable  the producer respected the new gating sequence
+   true, false  3,958,104   98.66%   Acceptable  the producer respected the new gating sequence
+    true, true      1,443    0.04%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 15:10:43)
+(Sampling Rate: 2.39 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 45 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,098    0.10%   Acceptable  linearizable
+   false, true     36,889    1.21%   Acceptable  linearizable
+   true, false  3,019,111   98.67%   Acceptable  linearizable
+    true, true        633    0.02%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.38 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 46 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,793    0.03%   Acceptable  the producer respected the new gating sequence
+   false, true  1,862,639   36.32%   Acceptable  the producer respected the new gating sequence
+   true, false  3,117,888   60.80%   Acceptable  the producer respected the new gating sequence
+    true, true    145,891    2.84%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 47 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1143578874]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     43,960    1.13%   Acceptable  linearizable
+   false, true    508,875   13.12%   Acceptable  linearizable
+   true, false  3,150,699   81.23%   Acceptable  linearizable
+    true, true    175,397    4.52%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: in 00:00:11; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 48 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        155   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  3,124,768   88.25%   Acceptable  the producer respected the new gating sequence
+   true, false    413,676   11.68%   Acceptable  the producer respected the new gating sequence
+    true, true      2,412    0.07%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 49 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: Interpreter
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        571    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true    313,532    8.15%   Acceptable  the producer respected the new gating sequence
+   true, false  3,517,680   91.41%   Acceptable  the producer respected the new gating sequence
+    true, true     16,428    0.43%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:08; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 50 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2112768906]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         50   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     66,946    1.76%   Acceptable  the producer respected the new gating sequence
+   true, false  3,741,421   98.18%   Acceptable  the producer respected the new gating sequence
+    true, true      2,334    0.06%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.39 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 51 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        341   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  1,779,394   32.55%   Acceptable  the producer respected the new gating sequence
+   true, false  3,040,355   55.62%   Acceptable  the producer respected the new gating sequence
+    true, true    646,041   11.82%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 52 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C2
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         50   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     57,305    1.55%   Acceptable  the producer respected the new gating sequence
+   true, false  3,645,865   98.41%   Acceptable  the producer respected the new gating sequence
+    true, true      1,631    0.04%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 53 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Scheduling class:
+    producer: package group 0, core group 0
+    joiner: package group 0, core group 1
+
+  CPU allocation: 
+    producer: CPU #0 (package #0, core #0, thread #0)
+    joiner: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    producer: C1
+    joiner: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false         83   <0.01%   Acceptable  the producer respected the new gating sequence
+   false, true     64,264    1.75%   Acceptable  the producer respected the new gating sequence
+   true, false  3,598,487   98.21%   Acceptable  the producer respected the new gating sequence
+    true, true      1,057    0.03%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 15:10:42)
+(Sampling Rate: 2.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 54 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,876    0.48%   Acceptable  linearizable
+   false, true    606,257   16.18%   Acceptable  linearizable
+   true, false  3,120,890   83.32%   Acceptable  linearizable
+    true, true        788    0.02%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: now)
+(Sampling Rate: 2.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 55 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,582    0.08%   Acceptable  linearizable
+   false, true     46,241    1.48%   Acceptable  linearizable
+   true, false  3,072,045   98.43%   Acceptable  linearizable
+    true, true        303   <0.01%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+(ETA: now)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 2 matching test results.
+
+.......... [OK] hunt.DisruptorAddGatingCapacityCheck
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      14,989    0.01%   Acceptable  the producer respected the new gating sequence
+   false, true  45,742,633   39.14%   Acceptable  the producer respected the new gating sequence
+   true, false  67,601,079   57.84%   Acceptable  the producer respected the new gating sequence
+    true, true   3,511,514    3.00%  Interesting  event 0 overwritten although the new gating sequence is a...
+
+.......... [OK] hunt.DisruptorSingleProducerOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     608,404    0.58%   Acceptable  linearizable
+   false, true  25,311,116   24.25%   Acceptable  linearizable
+   true, false  76,953,490   73.74%   Acceptable  linearizable
+    true, true   1,490,570    1.43%  Interesting  poll saw empty and tryPublishEvent saw full: not lineariz...
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/disruptor/out/jcstress/results/index.html

@@ -1,0 +1,1 @@
+co.paralleluniverse:quasar-core:0.8.0

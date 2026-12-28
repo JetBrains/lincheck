@@ -1,0 +1,12 @@
+X86_64 VolatileFence
+"MixedAccessMemoryModelTests.VolatileFence / JmtMemoryModelTests.Test_sb_quasi_fence: the values of the volatile reads are unused, so HotSpot emits nothing for them"
+{
+[x]=0; [y]=0; [flag]=0;
+}
+ P0               | P1               ;
+ movl $1,(x)      | movl $1,(y)      ;
+ movl $42,(flag)  | movl $43,(flag)  ;
+ mfence           | mfence           ;
+ movl (y),%ebx    | movl (x),%ebx    ;
+locations [0:rbx; 1:rbx;]
+exists (0:rbx=0 /\ 1:rbx=0)

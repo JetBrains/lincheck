@@ -1,0 +1,127 @@
+{
+  "slug": "artemis",
+  "repo": "apache/activemq-artemis",
+  "artifacts": [
+    "org.apache.activemq:artemis-commons:2.57.0",
+    "org.apache.artemis:artemis-commons:2.57.0"
+  ],
+  "artifacts_note": "org.apache.activemq:artemis-commons:2.57.0 is a relocation POM to org.apache.artemis:artemis-commons:2.57.0; the jar and the sources come from the latter.",
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.apache.activemq.artemis.utils.collections.ConcurrentAppendOnlyChunkedList",
+      "test": "tests/ChunkedListTest.kt",
+      "operations": "add/get/size/toArray (chunk size 2; 2 custom + 4 random scenarios)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.collections.ConcurrentLongHashMap",
+      "test": "tests/LongHashMapTest.kt",
+      "operations": "put/get/remove (capacity 4 -> 8; stops at its first custom scenario)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.collections.ConcurrentLongHashMap",
+      "test": "tests/FindingLongHashMapGetDuringRehashTest.kt",
+      "operations": "custom: put(1,1), put(2,2); put(3,3) || get(2)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.collections.ConcurrentLongHashMap",
+      "test": "tests/LongHashMapNoRehashTest.kt",
+      "operations": "put/get/remove without rehash (capacity 8; 1 custom + 4 random scenarios)",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.SizeAwareMetric",
+      "test": "tests/SizeAwareMetricTest.kt",
+      "operations": "addSize(+1)/addSize(-1)/isOver/getSize (limit = lower mark = 2; 8 random scenarios, none with F2's shape: see the finding test)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.SizeAwareMetric",
+      "test": "tests/FindingSizeAwareMetricStuckOverTest.kt",
+      "operations": "custom: addSize(1) || addSize(-1), then isOver, getSize (limit = lower mark = 1)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.actors.OrderedExecutor",
+      "test": "tests/OrderedExecutorTest.kt",
+      "operations": "execute/executeYielding, log after the parallel part (direct executor; 2 tasks per thread)",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.activemq.artemis.utils.actors.OrderedExecutor",
+      "test": "tests/OrderedExecutorSmallTest.kt",
+      "operations": "execute/executeYielding, log after the parallel part (direct executor; 1 task per thread)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "ConcurrentLongHashMap.get returns null for a present key while another thread's put rehashes the table",
+      "structure": "org.apache.activemq.artemis.utils.collections.ConcurrentLongHashMap",
+      "class": "BUG-SC",
+      "test": "tests/FindingLongHashMapGetDuringRehashTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "Section.get re-reads the volatile capacity at the top of every probe turn (ConcurrentLongHashMap.java:226-227). After turn 1 validated bucket 0 and moved to bucket 1 (233, 264), a put(3,3) under the write lock rehashes to 8 slots (330-332, 446-466: arrays swapped, capacity lazySet at 464). Turn 2 reads capacity 8, bucket 1 is empty in the new table, validate fails, the read-lock fallback re-reads the slot (244-247) but the rehash check 'capacity != this.capacity' (250) compares the re-read 8 with 8 and does not restart, so the empty slot returns null (258-260). Plain interleaving.",
+      "contract": "ConcurrentLongHashMap.java:30-36 class Javadoc: 'Map from long to an Object. Provides similar methods as a ConcurrentMap<long,Object> with 2 differences: No boxing/unboxing ...; Open hash map with linear probing, no node allocations to store the values'; java.util.Map.get: 'Returns the value to which the specified key is mapped, or null if this map contains no mapping for the key.'",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found for Artemis (identical on apache/artemis main f6ec4a8ad0); the same get existed in BookKeeper/Pulsar and was replaced by bookkeeper#4066 / pulsar#18390 (motivated by ArrayIndexOutOfBoundsException during shrink), which restart the probe on the lock fallback; Artemis' ConcurrentLongHashSet.contains already restarts (ConcurrentLongHashSet.java:220)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "SizeAwareMetric stays 'over' (isOver() true, over callback without under) with size 0 after a concurrent addSize(1) and addSize(-1)",
+      "structure": "org.apache.activemq.artemis.utils.SizeAwareMetric",
+      "class": "BUG-SC",
+      "test": "tests/FindingSizeAwareMetricStuckOverTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "addSize decides from the value its own sizeUpdater.addAndGet returned (SizeAwareMetric.java:172, 183-187). The increase gets 1 >= limit 1 (240) and is switched out before its flag CAS FREE -> PENDING_OVER_SIZE (252); the decrease gets 0 < lower mark (236) but its CAS OVER_SIZE -> PENDING_FREE (204) fails because the flag is still FREE, so under() is skipped; the increase then sets OVER_SIZE (255-257) from its stale snapshot. All accesses are volatile/CAS: an interleaving of two separately updated variables.",
+      "contract": "none found in Javadoc (the class has none). Evident contract from apache/artemis main: PagingStoreImpl.java:220-221, 263-270 and PagingManagerImpl.java:141-143 map over/under to 'address full' / 'released' with lower mark = limit (BLOCK blocks producers at PagingStoreImpl.java:1340-1341, FAIL throws addressIsFull); SizeAwareMetricTest.java:223-228 asserts 'assertEquals(0, globalMetric.getSize()); ... assertFalse(globalMetric.isOver());' after concurrent decrements; testMTOverAndUnder (581-641) uses this exact configuration and asserts only the final size",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (Apache JIRA ARTEMIS searched for SizeAwareMetric, checkUnder, PENDING_FREE, overSized; ARTEMIS-4187 is a different inconsistency); identical on apache/artemis main f6ec4a8ad0",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Experimental checker (sc and jmm) times out on lock- and CAS-loop-heavy scenarios: OrderedExecutor with two tasks per thread (ConcurrentLinkedQueue + state CAS), ConcurrentLongHashMap random scenario with four StampedLock operations (L26); classic passes both",
+      "effect": "hang",
+      "test": "tests/OrderedExecutorTest.kt, tests/LongHashMapNoRehashTest.kt"
+    }
+  ]
+}

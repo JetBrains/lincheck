@@ -1,0 +1,12 @@
+AArch64 RulesMapCoRR
+"The jmm execution of FindingRulesLostReloadTest (out/logs/run3-loop-bound-300/FindingRulesLostReloadTest.jmm.log): the update thread reads the static DynamicSecurityMetadataSource.configAttributeMap at line 44 and gets the map the other thread stored at line 26 (1), then reads it again at line 47 and gets the older initial null (0). Two plain loads of one location by one thread going backwards (CoRR)."
+{
+map=0;
+0:X2=map;
+1:X2=map;
+0:X5=1;
+}
+ P0             | P1             ;
+ STR W5,[X2]    | LDR W3,[X2]    ;
+                | LDR W4,[X2]    ;
+exists (1:X3=1 /\ 1:X4=0)

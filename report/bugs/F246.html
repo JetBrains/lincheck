@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F246 kestra-io/kestra · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=kestra">kestra-io/kestra</a>
+  <span class="pager">
+    <a href="F310.html" id="prev" title="Previous (F310) — key ←">←&nbsp;F310</a>
+    <a href="F287.html" id="next" title="Next (F287) — key →">F287&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F246</span>A worker job killed while it starts reports FAILED instead of KILLED</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/kestra-io/kestra">kestra-io/kestra</a> <span class="muted">★ 30,493 · Java · top 100 #65</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:kestra-io/kestra@a7e1237dce6388208ba10146fd3d91dfa4c29a68, io.kestra:core:1.3.50, io.kestra:model:1.3.50</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.kestra.worker.processors.internals.AbstractWorkerCallable</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingKilledJobReportsFailedTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingKilledJobReportsFailedTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">WorkerCallableKillTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingKilledJobReportsFailedTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingKilledJobReportsFailedTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log5" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingKilledJobReportsFailedTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingKilledJobReportsFailedTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">KestraWorkerSupport.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">WorkerCallableKillTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/verify-logs/io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0'>    killedState = KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 0 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 0 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/logs/io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0'>    killedState = KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 0 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 0 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/logs/io.kestra.worker.processors.internals.WorkerCallableKillTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>timeoutKill()</td></tr></tbody><tbody><tr><td class='t0'>call()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2 / 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timeoutKill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Scenario 3 / 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0'>    killedState = KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at WorkerCallableKillTest.&lt;unknown method&gt;(WorkerCallableKillTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at WorkerCallableKillTest.&lt;unknown method&gt;(WorkerCallableKillTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at WorkerCallableKillTest.&lt;unknown method&gt;(WorkerCallableKillTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 0 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 0 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 0 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/verify-logs/io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  job ➜ InstantJob#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  State$Type.KILLED ➜ KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  job ➜ InstantJob#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killRequested = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    classLoader ➜ AppClassLoader#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killedState = KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch ➜ CountDownLatch#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    interrupt()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    State$Type.FAILED ➜ FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch ➜ CountDownLatch#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  State$Type.KILLED ➜ KILLED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    classLoader ➜ AppClassLoader#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync ➜ Sync#1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 1 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>    interrupt() at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    State$Type.FAILED ➜ FAILED at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingKilledJobReportsFailedTest#1
+    hb: T-1:0
+  T0:3: Alloc InstantJob#2
+    hb: T-1:0
+  T0:4: Alloc NOPLogger#3
+    hb: T-1:0
+  T0:5: Alloc FakeRunContext#4
+    hb: T-1:0
+  T0:6: Alloc CountDownLatch#5
+    hb: T-1:0
+  T0:7: Alloc Sync#6
+    hb: T-1:0
+  T0:8: ThreadFork [1]
+    hb: T-1:0
+  T0:9: Actor Start kill()
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) State$Type.KILLED final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) State$Type.KILLED final read=Type#7 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile InstantJob#2.AbstractWorkerCallable.killRequested write=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)
+    hb: T-1:0
+  T0:15: Write Volatile InstantJob#2.AbstractWorkerCallable.killedState write=Type#7 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Read^req Plain (as Volatile) CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    hb: T-1:0
+  T0:19: Read^rsp Plain (as Volatile) CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    rf: T0:6
+    hb: T-1:0
+  T0:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0
+  T0:22: Actor End kill()
+    hb: T-1:0
+  T0:23: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:8
+    hb: T-1:0, T0:8
+  T1:2: Actor Start call()
+    hb: T-1:0, T0:8
+  T1:3: Read^req Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    hb: T-1:0, T0:8
+  T1:4: Read^rsp Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:8
+  T1:5: Write Volatile InstantJob#2.AbstractWorkerCallable.currentThread write=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)
+    hb: T-1:0, T0:8
+  T1:6: Read^req Volatile InstantJob#2.AbstractWorkerCallable.currentThread at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:7: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.currentThread read=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T1:5
+    hb: T-1:0, T0:8
+  T1:8: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.classLoader final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:9: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.classLoader final read=AppClassLoader#9 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T0:3
+    hb: T-1:0, T0:8
+  T1:10: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killRequested at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    hb: T-1:0, T0:8
+  T1:11: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killRequested read=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    rf: T0:14
+    hb: T-1:0, T0:14
+  T1:12: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killedState at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:13: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killedState read=null at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:14: Read^req Plain (as Volatile) State$Type.FAILED final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:15: Read^rsp Plain (as Volatile) State$Type.FAILED final read=Type#10 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:16: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    hb: T-1:0, T0:14
+  T1:17: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:18: Read^req Plain (as Volatile) CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:14
+  T1:19: Read^rsp Plain (as Volatile) CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T0:6
+    hb: T-1:0, T0:14
+  T1:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0, T0:14
+  T1:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:22: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:23: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#11 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:24: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:25: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:26: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:27: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:28: Write Volatile Sync#6.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:29: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    hb: T-1:0, T0:14
+  T1:30: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:31: Actor End call()
+    hb: T-1:0, T0:14
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:14
+Coherence (adjacent atomic writes, including initialization):
+  CountDownLatch#5.sync: T0:6
+  FindingKilledJobReportsFailedTest#1.job: T0:2
+  InstantJob#2.AbstractWorkerCallable.classLoader: T0:3
+  InstantJob#2.AbstractWorkerCallable.currentThread: T0:3 -&gt; T1:5
+  InstantJob#2.AbstractWorkerCallable.killRequested: T0:3 -&gt; T0:14
+  InstantJob#2.AbstractWorkerCallable.killedState: T0:3 -&gt; T0:15
+  InstantJob#2.AbstractWorkerCallable.shutdownLatch: T0:3
+  State$Type.KILLED: T-1:0
+  Sync#6.AbstractQueuedSynchronizer.state: T0:7 -&gt; T1:28
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/logs/io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  job ➜ InstantJob#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  State$Type.KILLED ➜ KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  job ➜ InstantJob#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killRequested = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    classLoader ➜ AppClassLoader#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killedState = KILLED</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch ➜ CountDownLatch#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    interrupt()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    State$Type.FAILED ➜ FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch ➜ CountDownLatch#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  State$Type.KILLED ➜ KILLED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    classLoader ➜ AppClassLoader#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync ➜ Sync#1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 1 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>    interrupt() at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    State$Type.FAILED ➜ FAILED at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingKilledJobReportsFailedTest#1
+    hb: T-1:0
+  T0:3: Alloc InstantJob#2
+    hb: T-1:0
+  T0:4: Alloc NOPLogger#3
+    hb: T-1:0
+  T0:5: Alloc FakeRunContext#4
+    hb: T-1:0
+  T0:6: Alloc CountDownLatch#5
+    hb: T-1:0
+  T0:7: Alloc Sync#6
+    hb: T-1:0
+  T0:8: ThreadFork [1]
+    hb: T-1:0
+  T0:9: Actor Start kill()
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) State$Type.KILLED final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) State$Type.KILLED final read=Type#7 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile InstantJob#2.AbstractWorkerCallable.killRequested write=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)
+    hb: T-1:0
+  T0:15: Write Volatile InstantJob#2.AbstractWorkerCallable.killedState write=Type#7 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Read^req Plain (as Volatile) CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    hb: T-1:0
+  T0:19: Read^rsp Plain (as Volatile) CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    rf: T0:6
+    hb: T-1:0
+  T0:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0
+  T0:22: Actor End kill()
+    hb: T-1:0
+  T0:23: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:8
+    hb: T-1:0, T0:8
+  T1:2: Actor Start call()
+    hb: T-1:0, T0:8
+  T1:3: Read^req Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    hb: T-1:0, T0:8
+  T1:4: Read^rsp Plain (as Volatile) FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:8
+  T1:5: Write Volatile InstantJob#2.AbstractWorkerCallable.currentThread write=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)
+    hb: T-1:0, T0:8
+  T1:6: Read^req Volatile InstantJob#2.AbstractWorkerCallable.currentThread at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:7: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.currentThread read=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T1:5
+    hb: T-1:0, T0:8
+  T1:8: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.classLoader final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:9: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.classLoader final read=AppClassLoader#9 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T0:3
+    hb: T-1:0, T0:8
+  T1:10: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killRequested at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    hb: T-1:0, T0:8
+  T1:11: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killRequested read=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    rf: T0:14
+    hb: T-1:0, T0:14
+  T1:12: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killedState at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:13: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killedState read=null at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:14: Read^req Plain (as Volatile) State$Type.FAILED final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:15: Read^rsp Plain (as Volatile) State$Type.FAILED final read=Type#10 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:16: Read^req Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    hb: T-1:0, T0:14
+  T1:17: Read^rsp Plain (as Volatile) InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:18: Read^req Plain (as Volatile) CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:14
+  T1:19: Read^rsp Plain (as Volatile) CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T0:6
+    hb: T-1:0, T0:14
+  T1:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0, T0:14
+  T1:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:22: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:23: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#11 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:24: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:25: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:26: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:27: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:28: Write Volatile Sync#6.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:29: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    hb: T-1:0, T0:14
+  T1:30: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:31: Actor End call()
+    hb: T-1:0, T0:14
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:14
+Coherence (adjacent atomic writes, including initialization):
+  CountDownLatch#5.sync: T0:6
+  FindingKilledJobReportsFailedTest#1.job: T0:2
+  InstantJob#2.AbstractWorkerCallable.classLoader: T0:3
+  InstantJob#2.AbstractWorkerCallable.currentThread: T0:3 -&gt; T1:5
+  InstantJob#2.AbstractWorkerCallable.killRequested: T0:3 -&gt; T0:14
+  InstantJob#2.AbstractWorkerCallable.killedState: T0:3 -&gt; T0:15
+  InstantJob#2.AbstractWorkerCallable.shutdownLatch: T0:3
+  State$Type.KILLED: T-1:0
+  Sync#6.AbstractQueuedSynchronizer.state: T0:7 -&gt; T1:28
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log5" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kestra/logs/io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1'>call()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill(): void</td><td class='t1'>call(): FAILED</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>kill()</td><td class='t1 e'></td></tr><tr><td class='t0'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  State$Type.KILLED ➜ KILLED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  job.kill(KILLED) at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    shutdownLatch.getCount(): 1 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync ➜ Sync#1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.getCount(): 1 at CountDownLatch.getCount(CountDownLatch.java:301)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getState(): 1 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)</td><td class='t1 e'></td></tr><tr><td class='t0'>          state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>    interrupt() at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>call(): FAILED</td></tr><tr><td class='t0 e'></td><td class='t1'>  job ➜ InstantJob#1 at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  job.call(): FAILED at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    classLoader ➜ AppClassLoader#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    State$Type.FAILED ➜ FAILED at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch ➜ CountDownLatch#1 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>    shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)</td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)</td></tr><tr><td class='t0 e'></td><td class='t1'>  FAILED.name(): &quot;FAILED&quot; at FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: FAILED</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingKilledJobReportsFailedTest#1
+    hb: T-1:0
+  T0:3: Alloc InstantJob#2
+    hb: T-1:0
+  T0:4: Alloc NOPLogger#3
+    hb: T-1:0
+  T0:5: Alloc FakeRunContext#4
+    hb: T-1:0
+  T0:6: Alloc CountDownLatch#5
+    hb: T-1:0
+  T0:7: Alloc Sync#6
+    hb: T-1:0
+  T0:8: ThreadFork [1]
+    hb: T-1:0
+  T0:9: Actor Start kill()
+    hb: T-1:0
+  T0:10: Read^req Plain FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:11: Read^rsp Plain FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:12: Read^req Plain State$Type.KILLED final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    hb: T-1:0
+  T0:13: Read^rsp Plain State$Type.KILLED final read=Type#7 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile InstantJob#2.AbstractWorkerCallable.killRequested write=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)
+    hb: T-1:0
+  T0:15: Write Volatile InstantJob#2.AbstractWorkerCallable.killedState write=Type#7 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)
+    hb: T-1:0
+  T0:16: Read^req Plain InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    hb: T-1:0
+  T0:17: Read^rsp Plain InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Read^req Plain CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    hb: T-1:0
+  T0:19: Read^rsp Plain CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    rf: T0:6
+    hb: T-1:0
+  T0:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0
+  T0:22: Actor End kill()
+    hb: T-1:0
+  T0:23: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:8
+    hb: T-1:0, T0:8
+  T1:2: Actor Start call()
+    hb: T-1:0, T0:8
+  T1:3: Read^req Plain FindingKilledJobReportsFailedTest#1.job final at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    hb: T-1:0, T0:8
+  T1:4: Read^rsp Plain FindingKilledJobReportsFailedTest#1.job final read=InstantJob#2 at io/kestra/worker/processors/internals/FindingKilledJobReportsFailedTest.&lt;unknown method&gt;(FindingKilledJobReportsFailedTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:8
+  T1:5: Write Volatile InstantJob#2.AbstractWorkerCallable.currentThread write=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)
+    hb: T-1:0, T0:8
+  T1:6: Read^req Volatile InstantJob#2.AbstractWorkerCallable.currentThread at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:7: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.currentThread read=TestThread#8 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T1:5
+    hb: T-1:0, T0:8
+  T1:8: Read^req Plain InstantJob#2.AbstractWorkerCallable.classLoader final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    hb: T-1:0, T0:8
+  T1:9: Read^rsp Plain InstantJob#2.AbstractWorkerCallable.classLoader final read=AppClassLoader#9 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)
+    rf: T0:3
+    hb: T-1:0, T0:8
+  T1:10: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killRequested at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    hb: T-1:0, T0:8
+  T1:11: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killRequested read=true at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)
+    rf: T0:14
+    hb: T-1:0, T0:14
+  T1:12: Read^req Volatile InstantJob#2.AbstractWorkerCallable.killedState at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:13: Read^rsp Volatile InstantJob#2.AbstractWorkerCallable.killedState read=null at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:14: Read^req Plain State$Type.FAILED final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    hb: T-1:0, T0:14
+  T1:15: Read^rsp Plain State$Type.FAILED final read=Type#10 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:16: Read^req Plain InstantJob#2.AbstractWorkerCallable.shutdownLatch final at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    hb: T-1:0, T0:14
+  T1:17: Read^rsp Plain InstantJob#2.AbstractWorkerCallable.shutdownLatch final read=CountDownLatch#5 at io/kestra/worker/processors/internals/AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:14
+  T1:18: Read^req Plain CountDownLatch#5.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:14
+  T1:19: Read^rsp Plain CountDownLatch#5.sync final read=Sync#6 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T0:6
+    hb: T-1:0, T0:14
+  T1:20: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    hb: T-1:0, T0:14
+  T1:21: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:22: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:23: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#11 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:24: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:25: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:14
+  T1:26: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:27: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:28: Write Volatile Sync#6.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T0:14
+  T1:29: Read^req Volatile Sync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    hb: T-1:0, T0:14
+  T1:30: Read^rsp Volatile Sync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)
+    rf: T0:7
+    hb: T-1:0, T0:14
+  T1:31: Actor End call()
+    hb: T-1:0, T0:14
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:14
+Coherence (adjacent atomic writes, including initialization):
+  CountDownLatch#5.sync: T0:6
+  FindingKilledJobReportsFailedTest#1.job: T0:2
+  InstantJob#2.AbstractWorkerCallable.classLoader: T0:3
+  InstantJob#2.AbstractWorkerCallable.currentThread: T0:3 -&gt; T1:5
+  InstantJob#2.AbstractWorkerCallable.killRequested: T0:3 -&gt; T0:14
+  InstantJob#2.AbstractWorkerCallable.killedState: T0:3 -&gt; T0:15
+  InstantJob#2.AbstractWorkerCallable.shutdownLatch: T0:3
+  State$Type.KILLED: T-1:0
+  Sync#6.AbstractQueuedSynchronizer.state: T0:7 -&gt; T1:28
+Additional coherence edges involving plain writes:
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/kestra/tests/FindingKilledJobReportsFailedTest.kt</span><a class="raw" href="../../repos/kestra/tests/FindingKilledJobReportsFailedTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Kestra develop@a7e1237 — AbstractWorkerCallable: a job killed while it starts reports FAILED instead of KILLED.</span>
+<span class="c1">// kill(KILLED) writes killRequested (AbstractWorkerCallable.java:123) before killedState (line 127); call() reads</span>
+<span class="c1">// killRequested (line 78) and then killedState (line 79), and maps a missing state to FAILED.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">io.kestra.worker.processors.internals</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.flows.State</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingKilledJobReportsFailedTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">job</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstantJob</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">kill</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="na">kill</span><span class="p">(</span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="p">.</span><span class="na">KILLED</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"job"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">call</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="na">call</span><span class="p">().</span><span class="na">name</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingKilledJobReportsFailedTest</span><span class="o">::</span><span class="n">kill</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingKilledJobReportsFailedTest</span><span class="o">::</span><span class="n">call</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">InstantJob</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">kill</span><span class="p">(</span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="p">.</span><span class="na">KILLED</span><span class="p">)</span><span class="w"> </span><span class="p">}.</span><span class="na">call</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/kestra/tests/KestraWorkerSupport.kt</span><a class="raw" href="../../repos/kestra/tests/KestraWorkerSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Support for the tests of io.kestra.worker.processors.internals.AbstractWorkerCallable (Kestra develop@a7e1237,</span>
+<span class="c1">// compiled against io.kestra:core:1.3.50, see RESULT.md). Same package as the class under test, whose constructor</span>
+<span class="c1">// is package-private.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">io.kestra.worker.processors.internals</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.Plugin</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.executions.AbstractMetricEntry</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.flows.State</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.property.Property</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.AclChecker</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.AssetEmitter</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.InputAndOutput</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.LocalPath</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.RunContext</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.RunContextProperty</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.SDK</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.WorkerTaskResult</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.runners.WorkingDir</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.storages.Storage</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.storages.kv.KVStore</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.slf4j.Logger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.slf4j.helpers.NOPLogger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.net.URI</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.Optional</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * The only member of RunContext that AbstractWorkerCallable uses on the tested paths is logger()</span>
+<span class="cm"> * (constructor, AbstractWorkerCallable.java:57). Everything else throws.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FakeRunContext</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RunContext</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">no</span><span class="p">():</span><span class="w"> </span><span class="n">Nothing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">UnsupportedOperationException</span><span class="p">(</span><span class="s">"not used by the test"</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">logger</span><span class="p">():</span><span class="w"> </span><span class="n">Logger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOPLogger</span><span class="p">.</span><span class="na">NOP_LOGGER</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getTriggerExecutionId</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getVariables</span><span class="p">():</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getSecretInputs</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getTraceParent</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">setTraceParent</span><span class="p">(</span><span class="n">traceParent</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">renderTyped</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="kt">Any?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">renderTyped</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="kt">Any?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Property</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">RunContextProperty</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">renderMap</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">renderMap</span><span class="p">(</span><span class="n">inline</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">variables</span><span class="p">:</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">bean</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">decrypt</span><span class="p">(</span><span class="n">encrypted</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">encrypt</span><span class="p">(</span><span class="n">plaintext</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">logFileURI</span><span class="p">():</span><span class="w"> </span><span class="n">URI?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getStorageOutputPrefix</span><span class="p">():</span><span class="w"> </span><span class="n">URI?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">storage</span><span class="p">():</span><span class="w"> </span><span class="n">Storage?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">metrics</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">AbstractMetricEntry</span><span class="o">&lt;*&gt;&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">metric</span><span class="p">(</span><span class="n">metricEntry</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractMetricEntry</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">RunContext?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">dynamicWorkerResult</span><span class="p">(</span><span class="n">workerTaskResults</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">WorkerTaskResult</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">dynamicWorkerResults</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">WorkerTaskResult</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">workingDir</span><span class="p">():</span><span class="w"> </span><span class="n">WorkingDir?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">():</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">tenantId</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">taskRunInfo</span><span class="p">():</span><span class="w"> </span><span class="n">RunContext</span><span class="p">.</span><span class="na">TaskRunInfo</span><span class="o">?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">flowInfo</span><span class="p">():</span><span class="w"> </span><span class="n">RunContext</span><span class="p">.</span><span class="na">FlowInfo</span><span class="o">?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">pluginConfiguration</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">pluginConfigurations</span><span class="p">():</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">version</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">namespaceKv</span><span class="p">(</span><span class="n">namespace</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">KVStore?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">localPath</span><span class="p">():</span><span class="w"> </span><span class="n">LocalPath?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isInitialized</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">acl</span><span class="p">():</span><span class="w"> </span><span class="n">AclChecker?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">assets</span><span class="p">():</span><span class="w"> </span><span class="n">AssetEmitter?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cloneForPlugin</span><span class="p">(</span><span class="n">plugin</span><span class="p">:</span><span class="w"> </span><span class="n">Plugin?</span><span class="p">):</span><span class="w"> </span><span class="n">RunContext?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">inputAndOutput</span><span class="p">():</span><span class="w"> </span><span class="n">InputAndOutput?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sdk</span><span class="p">():</span><span class="w"> </span><span class="n">SDK?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">no</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A job whose evaluation (doCall) succeeds at once.</span>
+<span class="cm"> * interrupt() is the one environment hook replaced: kill() calls it to interrupt the job's thread</span>
+<span class="cm"> * (AbstractWorkerCallable.java:133, 198-202); here that thread is a Lincheck worker, and a job that finishes</span>
+<span class="cm"> * immediately ignores the interrupt anyway, so the override records nothing and returns.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">InstantJob</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AbstractWorkerCallable</span><span class="p">(</span><span class="n">FakeRunContext</span><span class="p">(),</span><span class="w"> </span><span class="s">"test.Task"</span><span class="p">,</span><span class="w"> </span><span class="s">"job-1"</span><span class="p">,</span><span class="w"> </span><span class="n">InstantJob</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">classLoader</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">doCall</span><span class="p">():</span><span class="w"> </span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="p">.</span><span class="na">SUCCESS</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">signalStop</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">interrupt</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/kestra/tests/WorkerCallableKillTest.kt</span><a class="raw" href="../../repos/kestra/tests/WorkerCallableKillTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Kestra develop@a7e1237 — io.kestra.worker.processors.internals.AbstractWorkerCallable:</span>
+<span class="c1">// a kill (kill(state), from the thread handling a kill command) racing with the start of the job (call(), on the</span>
+<span class="c1">// job's thread). The worker's processor calls exactly these two methods (AbstractWorkerJobProcessor.java:85-87,</span>
+<span class="c1">// 96 via WorkerSecurityService, 136, 147). call() runs once per callable, so it is in a non-parallel group and</span>
+<span class="c1">// appears once per scenario.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">io.kestra.worker.processors.internals</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">io.kestra.core.models.flows.State</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">WorkerCallableKillTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">job</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstantJob</span><span class="p">()</span>
+
+<span class="w">    </span><span class="cm">/** A real kill: the job must report KILLED (AbstractWorkerJobProcessor.kill, line 125-127). */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">kill</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="na">kill</span><span class="p">(</span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="p">.</span><span class="na">KILLED</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** A timeout kill: interrupt only, no state (AbstractWorkerJobProcessor.killCurrentCallable, line 143-148). */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">timeoutKill</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="na">kill</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The job's thread runs the job and reports its state. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"job"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">call</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">job</span><span class="p">.</span><span class="na">call</span><span class="p">().</span><span class="na">name</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="c1">// A real kill and a timeout kill at once: the timeout must not erase KILLED (comment at line 124-125).</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">kill</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">timeoutKill</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">call</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="c1">// A timeout kill while the job starts: FAILED or SUCCESS are both sequential outcomes.</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">timeoutKill</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">call</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="c1">// A real kill while the job starts: KILLED (kill first) or SUCCESS (job first).</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">kill</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">WorkerCallableKillTest</span><span class="o">::</span><span class="n">call</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// load the classes outside the checker</span>
+<span class="w">            </span><span class="n">InstantJob</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">kill</span><span class="p">(</span><span class="n">State</span><span class="p">.</span><span class="na">Type</span><span class="p">.</span><span class="na">KILLED</span><span class="p">)</span><span class="w"> </span><span class="p">}.</span><span class="na">call</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F246</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

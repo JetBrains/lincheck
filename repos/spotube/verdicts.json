@@ -1,0 +1,21 @@
+{
+ "verdicts": [],
+ "tool_gaps": [
+  {
+   "title": "A clock read in uninstrumented code (java.time's Instant.now() and Clock.systemUTC().millis(), kotlin.time's Clock.System.now()) is not made deterministic, so the experimental checker's replay diverges: 'Expected to replay event \u2026 Write(Stamp@2::at, <time>) but got Write(Stamp@2::at, <later time>)', then 'Concurrent test has hung'",
+   "defect": "pitfall:clock",
+   "genuine": true,
+   "test": "tests/ToolGapClockSourceTest.kt (sc); the agent's tests/ToolGapWallClockReplayTest.kt (scInstant, jmmInstant, classicInstant)",
+   "log": "verify-logs/ToolGapClockSourceTest.sc.log",
+   "notes": "Not in L01-L37 (L15 has the same symptom with another cause); it is the GUIDE-RUN3 \u00a76 clock item, written from this report. Cited lines confirmed: DeterministicTimeMethodDescriptor.kt:15-22 pins only java.lang.System.nanoTime/currentTimeMillis (constant 1337), for calls made by instrumented code; the experimental profile instruments only Thread, Throwable and java.util.* of java.* (TransformationProfile.kt:488-497); TrackAnalysisRepository.kt:63 calls Clock.System.now(). Under sc: System.currentTimeMillis(), System.nanoTime() and java.util.Date() (whose currentTimeMillis call is in instrumented java.util) pass; Clock.systemUTC().millis(), Instant.now() and kotlin.time Clock.System.now() diverge. So even System.currentTimeMillis() escapes when uninstrumented JDK code calls it; the keycloak (constructor) and spring-cloud-alibaba (java.text) clock items are the same defect. jmmInstant FAIL the same way; classicInstant PASS (200 invocations). VM.getNanoTimeAdjustment not re-read (no JDK sources on the machine). Suggest one catalogue entry for the clock."
+  },
+  {
+   "title": "GitHubClient first-request litmus (kotlinx.coroutines Mutex/StateFlow, kotlinx-serialization, Ktor URL handling, DataStore, kermit) does not finish under sc/jmm within the 120 s limit",
+   "defect": "L26",
+   "genuine": true,
+   "test": "n/a (tests/GitHubClientRateLimitLoadTest.kt)",
+   "log": "GitHubClientRateLimitLoadTest.jmm.log",
+   "notes": "Confirmed from the logs, not re-run: jmm's priming invocation finished in 92971 ms with failure=null (slow, not stuck); sc did not finish its first execution; in run2-mock-client the first jmm execution has 6261 events and passes the 30 s invocation timeout ('hung' = timeout). classic runs about 1 s per invocation (104 in 98.6 s), so class instrumentation (L33, fixed) is not the cost; it is the experimental checker on one large execution (L26, partly fixed). The agent's load average of 12-24 cannot be checked now. Not a wrong test; no sc/jmm verdict for GitHubClient."
+  }
+ ]
+}

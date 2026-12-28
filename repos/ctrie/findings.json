@@ -1,0 +1,34 @@
+{
+  "slug": "ctrie",
+  "repo": "romix/java-concurrent-hash-trie-map",
+  "artifacts": ["com.github.romix:java-concurrent-hash-trie-map:0.2.23"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "com.romix.scala.collection.concurrent.TrieMap", "test": "tests/TrieMapTest.kt",
+     "operations": "put/get/remove/putIfAbsent/replace/size/clear/readOnlySnapshot+2 gets (Integer keys 2 and 32, one branch)",
+     "classic": "PASS", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE",
+     "note": "run 1 (all parts, time-boxed): jmm PASS for parts snapshot-vs-updates, tomb-vs-insert, size-vs-updates; the other two parts did not start. Run 2 (-Dhunt.parts=clear-vs-putIfAbsent,random-3x300): jmm FAIL and sc FAIL on clear-vs-putIfAbsent (random-3x300 not reached), classic PASS on both parts at 300 executions. The failure is F2, minimized in tests/FindingClearTwiceTest.kt, where classic fails too."},
+    {"fqn": "com.romix.scala.collection.concurrent.ListMap (the LNode of TrieMap, keys with equal hash codes)", "test": "tests/TrieMapCollisionTest.kt",
+     "operations": "put/get/remove/size",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1", "title": "A get on a read-only snapshot returns null for a present key when a concurrent remove of a sibling key leaves a tomb node: the tomb's key is compared by identity",
+     "structure": "com.romix.scala.collection.concurrent.TrieMap", "class": "BUG-SC",
+     "test": "tests/FindingSnapshotTombIdentityTest.kt", "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "remove(32) contracts the second-level node holding keys 2 and 32 into a TNode with key 2 (TrieMap.java:509-511, 878-881); a readOnlySnapshot taken before its cleanParent makes that clean-up GCAS abort without retry (TrieMap.java:143, 152-155, 577-578), so the tomb stays in the branch the snapshot shares. The snapshot's lookup ends in INode.cleanReadOnly, which compares keys with `tn.k == k` (TrieMap.java:465) instead of equal()/equals (lines 172-173, 993-994): an equal key that is another object (String, Long, user keys; not cached Integers) is not found and get returns null (line 468), in the snapshot taken concurrently and in every later one until an update cleans the branch. All accesses are volatile/CAS: an interleaving bug, not a memory-model one. Scala's original `tn.k == k` means equals.",
+     "contract": "java.util.Map.get: 'if this map contains a mapping from a key k to a value v such that Objects.equals(key, k), then this method returns v' (Map.java:220-227, JDK 17); TrieMap.readOnlySnapshot Javadoc: 'Returns a read-only snapshot of this TrieMap. This operation is lock-free and linearizable.' (TrieMap.java:1285-1286); README.md:22 'Can be used as a drop-in replacement for usual Java maps'",
+     "herd": "not run (interleaving bug, all accesses volatile or CAS)",
+     "upstream": "known and fixed on master, unreleased: PR #24 'Use equal() instead of identity in readonly TNode' (commit 9e0d1f75, OpenDaylight bug 6577), merged 2019-08-21; 0.2.23 (2014-09-18) is the newest release on Maven Central",
+     "confidence": "high"},
+    {"key": "F2", "title": "clear() can take effect twice and erase a concurrent put: RDCSS_ROOT reads desc.committed before a helping thread has set it",
+     "structure": "com.romix.scala.collection.concurrent.TrieMap", "class": "BUG-SC",
+     "test": "tests/FindingClearTwiceTest.kt", "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "clear() swaps the root by RDCSS (TrieMap.java:1316-1318, 1162-1166). A put that finds the descriptor in the root helps: it swaps the root to the new empty node (line 1137) and only then writes desc.committed = true (line 1138, volatile field at 980). If the owner runs in between, its own swap fails, RDCSS_Complete returns the new root (1117-1119), and it reads committed == false (1166), so clear() loops and clears the new root again, erasing the helper's insert that committed in the meantime. Observed: put(2, 3) returns null (it saw the cleared map) and the map ends empty. Plain interleaving; identical code in scala.collection.concurrent.TrieMap (2.13.18, TrieMap.scala:772-777, 787-793, 881-884).",
+     "contract": "README.md:35 (also at tag java-concurrent-hash-trie-map-0.2.23): 'It supports O(1), atomic, lock-free snapshots which are used to implement linearizable lock-free size, iterator and clear operations.'",
+     "herd": "not run (interleaving bug, all accesses volatile or CAS)",
+     "upstream": "not found (romix issues/PRs #1-#27; GitHub search of scala/bug and scala/scala for TrieMap clear / RDCSS / committed); the same code is on romix master and on scala/scala 2.13.x",
+     "confidence": "high"}
+  ],
+  "tool_gaps": []
+}

@@ -1,0 +1,3 @@
+github:Anuken/Mindustry@19a0f40d44514f4802a8b79770456e7e32e34da0
+com.github.Anuken.Mindustry:core:19a0f40d44
+com.github.Anuken.Arc:arc-core:7445105cd2

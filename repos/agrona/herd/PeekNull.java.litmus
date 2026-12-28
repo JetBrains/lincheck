@@ -1,0 +1,21 @@
+Java PeekNull
+
+{
+h = 0; e = 1;
+0:H=h; 0:E=e;
+1:H=h; 1:E=e;
+}
+
+Thread0 {
+  H.setVolatile(1);
+  E.set(0);
+}
+
+Thread1 {
+  int h1 = H.getVolatile();
+  int e = E.get();
+  int h2 = H.getVolatile();
+}
+
+exists
+(1:h1=0 /\ 1:e=0 /\ 1:h2=0)

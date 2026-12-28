@@ -1,0 +1,128 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| cancel()     | execute() |
+| ------------------------ |
+| isCanceled() |           |
+| ------------------------ |
+
+
+= Scenario 2 / 10 =
+| ---------------------------- |
+|     Thread 1     | Thread 2  |
+| ---------------------------- |
+| cancel()         | enqueue() |
+| ---------------------------- |
+| callbackResult() |           |
+| ---------------------------- |
+
+
+= Scenario 3 / 10 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isExecuted() |              |
+| --------------------------- |
+| execute()    | cancel()     |
+| isCanceled() | isExecuted() |
+| --------------------------- |
+| enqueue()    |              |
+| --------------------------- |
+
+
+= Scenario 4 / 10 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| rawCalls()       |                  |
+| ----------------------------------- |
+| cancel()         | callbackResult() |
+| callbackResult() | cancel()         |
+| ----------------------------------- |
+| enqueue()        |                  |
+| ----------------------------------- |
+
+
+= Scenario 5 / 10 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| isCanceled()     |                  |
+| ----------------------------------- |
+| callbackResult() | callbackResult() |
+| isExecuted()     | enqueue()        |
+| ----------------------------------- |
+| cancel()         |                  |
+| ----------------------------------- |
+
+
+= Scenario 6 / 10 =
+| ----------------------------- |
+|     Thread 1     |  Thread 2  |
+| ----------------------------- |
+| callbackResult() |            |
+| ----------------------------- |
+| isCanceled()     | execute()  |
+| request()        | rawCalls() |
+| ----------------------------- |
+| cancel()         |            |
+| ----------------------------- |
+
+
+= Scenario 7 / 10 =
+| ------------------------------- |
+|   Thread 1   |     Thread 2     |
+| ------------------------------- |
+| rawCalls()   |                  |
+| ------------------------------- |
+| isCanceled() | rawCalls()       |
+| enqueue()    | callbackResult() |
+| ------------------------------- |
+| cancel()     |                  |
+| ------------------------------- |
+
+
+= Scenario 8 / 10 =
+| ---------------------------- |
+|     Thread 1     | Thread 2  |
+| ---------------------------- |
+| execute()        |           |
+| ---------------------------- |
+| callbackResult() | execute() |
+| cancel()         | request() |
+| ---------------------------- |
+| enqueue()        |           |
+| ---------------------------- |
+
+
+= Scenario 9 / 10 =
+| ------------------------- |
+|   Thread 1   |  Thread 2  |
+| ------------------------- |
+| execute()    |            |
+| ------------------------- |
+| enqueue()    | rawCalls() |
+| isCanceled() | request()  |
+| ------------------------- |
+| request()    |            |
+| ------------------------- |
+
+
+= Scenario 10 / 10 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| rawCalls()       |                  |
+| ----------------------------------- |
+| enqueue()        | request()        |
+| cancel()         | callbackResult() |
+| ----------------------------------- |
+| callbackResult() |                  |
+| ----------------------------------- |
+
+
+= No failure found: 10 scenarios, 56 invocations (fewest in one scenario: 2); exploration exhausted in 10 of 10 scenarios =
+HUNT_RESULT class=retrofit2.OkHttpCallTest method=jmm status=PASS millis=65850

@@ -1,0 +1,15 @@
+X86_64 ReleaseStoreCasVolatileReads
+"a release store, a successful CAS and volatile reads against a volatile write, a volatile read and an acquire read (ConcurrentHashMap: remove of a bin head against a value replacement)"
+{
+[bin]=0; [val]=0; [cnt]=0; [tbl]=0;
+}
+ P0                        | P1                        ;
+ movl $7,(bin)             | movl $5,(val)             ;
+ movl $0,%eax              | mfence                    ;
+ movl $1,%ecx              | movl (tbl),%ebx           ;
+ lock cmpxchgl (cnt),%ecx  | movl (bin),%edx           ;
+ movl %eax,%ebx            |                           ;
+ movl (tbl),%edx           |                           ;
+ movl (val),%esi           |                           ;
+locations [0:rbx; 0:rdx; 0:rsi; 1:rbx; 1:rdx;]
+exists (0:rbx=0 /\ 0:rsi=0 /\ 1:rdx=0)

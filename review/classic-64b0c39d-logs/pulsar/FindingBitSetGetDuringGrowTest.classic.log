@@ -1,0 +1,10 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(64)  | get(64)  |
+| ------------------- |
+
+HUNT_RESULT class=FindingBitSetGetDuringGrowTest method=classic status=PASS millis=105614

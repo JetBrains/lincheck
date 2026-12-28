@@ -1,0 +1,123 @@
+{
+  "finding": "F1",
+  "caption": "ConcurrentInvertedRadixTree holding a, abc, abcd, abd and ae (all = 1); a writer removes \"a\" and then \"abc\" while a reader scans the document \"abcx\".",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "reader"
+    },
+    {
+      "id": "T2",
+      "name": "writer"
+    }
+  ],
+  "state": [
+    {
+      "key": "keys",
+      "label": "keys in the tree",
+      "kind": "text"
+    },
+    {
+      "key": "rootSlot",
+      "label": "root's child 'a'",
+      "kind": "text"
+    },
+    {
+      "key": "bSlot",
+      "label": "\"b\"'s child 'c'",
+      "kind": "text"
+    },
+    {
+      "key": "held",
+      "label": "node the reader is at",
+      "kind": "text"
+    },
+    {
+      "key": "candidate",
+      "label": "reader's candidate",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "keys": "",
+    "rootSlot": "",
+    "bSlot": "",
+    "held": "",
+    "candidate": null
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "put × 5",
+      "action": "builds root → \"a\" (1) → [\"b\" (no value) → [\"c\" (1) → [\"d\"], \"d\"], \"e\"]",
+      "src": "ConcurrentRadixTree.java:443-562",
+      "set": {
+        "keys": "a, abc, abcd, abd, ae",
+        "rootSlot": "\"a\" (value 1)",
+        "bSlot": "\"c\" (value 1) → \"d\""
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getLongestKeyPrefixing(\"abcx\")",
+      "action": "reads the root's child for 'a'; the edge matches and the node has a value, so it becomes the candidate",
+      "src": "ConcurrentInvertedRadixTree.java:134, 158-161",
+      "reads": "root's child 'a' → old node \"a\" (value 1)",
+      "set": {
+        "held": "old \"a\" (value 1)",
+        "candidate": "a"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "remove(\"a\")",
+      "action": "\"a\" has two children: writes a copy without the value into the root; the copy shares the child \"b\"",
+      "src": "ConcurrentRadixTree.java:211-219",
+      "set": {
+        "keys": "abc, abcd, abd, ae",
+        "rootSlot": "copy of \"a\" (no value)"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T2",
+      "op": "remove(\"abc\")",
+      "action": "\"c\" has one child: merges \"c\" and \"d\" into the leaf \"cd\" and writes it into the slot of the shared node \"b\"",
+      "src": "ConcurrentRadixTree.java:221-229",
+      "set": {
+        "keys": "abcd, abd, ae",
+        "bSlot": "\"cd\" (value 1)"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "getLongestKeyPrefixing(\"abcx\")",
+      "action": "follows its old copy of \"a\" (no longer in the tree) to the child for 'b': the shared node \"b\", which has no value",
+      "src": "ConcurrentInvertedRadixTree.java:134, 158",
+      "reads": "old \"a\"'s child 'b' → \"b\"",
+      "set": {
+        "held": "\"b\" (no value)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getLongestKeyPrefixing(\"abcx\")",
+      "action": "reads \"b\"'s child for 'c': the new leaf \"cd\"; 'd' differs from the document's 'x', so the scan stops",
+      "src": "ConcurrentInvertedRadixTree.java:134, 148-152",
+      "reads": "\"b\"'s child 'c' → \"cd\"",
+      "set": {
+        "held": "\"cd\" (edge mismatch)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getLongestKeyPrefixing(\"abcx\")",
+      "action": "returns the candidate \"a\", a key removed in step 3",
+      "src": "ConcurrentInvertedRadixTree.java:164",
+      "mark": "bad",
+      "result": "\"a\""
+    }
+  ],
+  "outcome": "The reader returned \"a\" while the writer's two removals both returned true. While \"a\" was in the tree, \"abc\" was too and is the longer key starting \"abcx\"; after both removals no key starts it. So the answer had to be \"abc\" or null in every order of the three operations."
+}

@@ -1,0 +1,49 @@
+{
+  "slug": "concurrency-limits",
+  "repo": "Netflix/concurrency-limits",
+  "artifacts": ["com.netflix.concurrency-limits:concurrency-limits-core:0.5.4"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "com.netflix.concurrency.limits.limiter.LifoBlockingLimiter", "test": "tests/FindingLifoLostWakeupTest.kt",
+     "operations": "acquireFirst; acquireSecond || releaseFirst (custom scenario, SimpleLimiter delegate, limit 1)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "com.netflix.concurrency.limits.limiter.BlockingLimiter", "test": "tests/BlockingLimiterWakeupTest.kt",
+     "operations": "acquireFirst; acquireSecond || releaseFirst (custom scenario, control for F1)",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT", "verdict": "NO-FINDING"},
+    {"fqn": "com.netflix.concurrency.limits.limiter.AbstractPartitionedLimiter", "test": "tests/FindingPartitionedOverLimitTest.kt",
+     "operations": "acquire || acquire (custom scenario, global limit 1, one partition of 100%)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "com.netflix.concurrency.limits.limit.window.ImmutablePercentileSampleWindow", "test": "tests/PercentileWindowLostSampleTest.kt",
+     "operations": "WindowedLimit.onSample: prefill; sample(2) || sample(3); flush (custom scenario)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "BY-DESIGN"}
+  ],
+  "candidates": [
+    {"key": "F1", "title": "LifoBlockingLimiter loses the wakeup of a request that enters the backlog while the last token is released; the request waits out its timeout and is rejected although a token is free",
+     "structure": "com.netflix.concurrency.limits.limiter.LifoBlockingLimiter", "class": "BUG-SC",
+     "test": "tests/FindingLifoLostWakeupTest.kt", "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "tryAcquire asks the delegate (LifoBlockingLimiter.java:182) and only later enqueues its holder under the lock (lines 198-200) and waits on its CountDownLatch (line 202). A release returns the token to the delegate (SimpleLimiter.java:101-102) and calls unblock() once (line 248), which hands a token only to a holder already in the backlog (lines 225-240). A release between lines 182 and 199 finds the backlog empty, so the request waits until the next release or its timeout and then returns the unset Optional.empty() (lines 205-210). All accesses are locked or atomic; one thread switch suffices; all three checkers report the hang.",
+     "contract": "Limiter.java:53: acquire \"Returns an Optional.empty() if the limit has been exceeded.\"; LifoBlockingLimiter.java:29-31: \"blocks the caller when the limit has been reached ... favors availability over latency by not fast failing requests when the limit has been reached\"",
+     "herd": "not run (interleaving bug)", "upstream": "not found (PR #179 fixed a different race in the same class)", "confidence": "high"},
+    {"key": "F2", "title": "AbstractPartitionedLimiter admits more requests than the global limit: two concurrent acquires both pass the in-flight check",
+     "structure": "com.netflix.concurrency.limits.limiter.AbstractPartitionedLimiter", "class": "BUG-SC",
+     "test": "tests/FindingPartitionedOverLimitTest.kt", "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "acquire compares getInflight() with getLimit() (AbstractPartitionedLimiter.java:240) and, below the limit, takes a partition slot without a check (lines 246, 140); the in-flight count is raised only later in createListener() (line 265, AbstractLimiter.java:161). Two requests both read in-flight 0 and both are admitted: 2 in flight under a global limit of 1, partition a at 2 of its 1 slots; sequentially the second is rejected (lines 150, 262).",
+     "contract": "AbstractPartitionedLimiter.java:234-237: bursting over a partition's limit is allowed \"only if there is spare global capacity\"; README (Percentage): \"Here we guarantee specific types of requests get a certain percentage of the concurrency limit.\"",
+     "herd": "not run (interleaving bug)", "upstream": "known (#234, open issue; #233, open draft PR, 2026-03-11)", "confidence": "high"},
+    {"key": "F3", "title": "ImmutablePercentileSampleWindow.addSample writes into the shared AtomicLongArray inside updateAndGet: a concurrent sample is lost and another counted twice",
+     "structure": "com.netflix.concurrency.limits.limit.window.ImmutablePercentileSampleWindow", "class": "BY-DESIGN",
+     "test": "tests/PercentileWindowLostSampleTest.kt", "checkers": {"classic": "FAIL", "sc": "FAIL (tool gap, see F4)", "jmm": "FAIL (tool gap, see F4)"},
+     "explanation": "WindowedLimit.onSample adds a sample with sample.updateAndGet(current -> current.addSample(...)) (WindowedLimit.java:139); addSample writes observedRtts.set(sampleCount, rtt) (ImmutablePercentileSampleWindow.java:60) into the array shared by all later windows before the CAS. A thread that loses the CAS has already overwritten the winner's slot and then adds its sample again: classic shows flush() = 3 ms instead of 2 ms (the 2 ms sample is gone).",
+     "contract": "SampleWindow.java:19: \"used to track immutable samples in an AtomicReference\"; but the maintainer accepted the race in the review of PR #119: \"It's OK if there's a race in updating the next element as such races can be considered noise.\" A statistic: by design.",
+     "herd": "not run (interleaving)", "upstream": "known and accepted (PR #119, released in 0.3.1)", "confidence": "high"},
+    {"key": "F4", "title": "sc/jmm failure of PercentileWindowLostSampleTest: Arrays.sort is not modelled, the checker reads the unsorted copy",
+     "structure": "com.netflix.concurrency.limits.limit.window.ImmutablePercentileSampleWindow", "class": "LINCHECK-FALSE-POSITIVE",
+     "test": "tests/PercentileWindowLostSampleTest.kt", "checkers": {"classic": "FAIL (F3, a different execution)", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "In the reported sc/jmm execution slots 8 and 9 hold 2 ms and 3 ms (no sample lost; PercentileWindowLostSampleTest.sc.log:322, :356). getTrackedRttNanos sorts its copy with Arrays.sort (ImmutablePercentileSampleWindow.java:85), whose writes the event-structure checker does not see, and then reads index 9 of the unsorted copy, 3 ms (sc.log:513). Tool: java.util.Arrays is not instrumented (GUIDE.md section 5, defect L21).",
+     "contract": "none needed (checker artefact)", "herd": "not run", "upstream": "not checked (Lincheck)", "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "Arrays.sort of a primitive array is not modelled by the event-structure checker: later reads see the unsorted contents", "effect": "false failure", "test": "tests/PercentileWindowLostSampleTest.kt"},
+    {"title": "BlockingLimiter (synchronized loop with Object.wait(timeout) and Instant.now()): sc and jmm reach the 120 s timeout without a report (likely L26)", "effect": "hang", "test": "tests/BlockingLimiterWakeupTest.kt"}
+  ]
+}

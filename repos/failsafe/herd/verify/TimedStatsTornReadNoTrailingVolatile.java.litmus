@@ -1,0 +1,25 @@
+Java TimedStatsTornReadNoTrailingVolatile
+
+{
+s = 0; f = 0; m = 1; st = 0; sx = 0;
+0:S=s; 0:F=f; 0:M=m;
+1:S=s; 1:F=f; 1:ST=st; 1:SX=sx;
+}
+
+Thread0 {
+  S.set(1);
+  M.setRelease(0);
+  int m0 = M.compareAndExchange(0, 1);
+  F.set(1);
+}
+
+Thread1 {
+  int st1 = ST.getVolatile();
+  int sx1 = SX.getVolatile();
+  int f1 = F.get();
+  int st2 = ST.getVolatile();
+  int s1 = S.get();
+}
+
+exists
+(0:m0=0 /\ 1:f1=1 /\ 1:s1=0)

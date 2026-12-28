@@ -1,0 +1,4 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 10000 invocations run
+[INFO] Iteration finished: 10000 invocations run
+HUNT_RESULT class=SlidingWindowMeterStaleIndexTest method=classic status=PASS millis=8912

@@ -1,0 +1,1199 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+== outcomes under JMM
+exhausted=true completed=13
+values={true/1=1, true/0=3, false/1=2, false/0=6, NullPointerException=1}
+exceptions={}
+
+#Total invocations   = 13         
+    #consistent      = 13    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 123.54
+#Events per event struct (avg) = 126.54
+#Events in exec graph    (max) = 128
+#Events in event struct  (max) = 134
+#Events ratio (struct / graph) = 1.024
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+== first execution with contains=true, size=0 under JMM
+exhausted=false completed=3
+values={true/1=2}
+exceptions={java.lang.IllegalStateException: contains(2) = true, then size() = 0=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: contains(2) = true, then size() = 0
+	at FindingCowWeakSetSizeTestKt.requireNoSizeMismatch(FindingCowWeakSetSizeTest.kt:40)
+	at FindingCowWeakSetSizeTest.exploreAll$lambda$1(FindingCowWeakSetSizeTest.kt:59)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                       Main Thread                                        |           Thread 1           |           Thread 2           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(): "true/0"                         |                              |                              |
+|   WeakDataStructureFactory.createCopyOnWriteWeakSet(): CopyOnWriteWeakSet#1              |                              |                              |
+|   size.element = -1                                                                      |                              |                              |
+|   thread(block = Lambda#1): Thread#1                                                     |                              |                              |
+|   thread(block = Lambda#2): Thread#2                                                     |                              |                              |
+|   Thread#1.join()                                                                        |                              |                              |
+|     switch (reason: waiting for Thread 1 to finish)                                      |                              |                              |
+|                                                                                          | run()                        |                              |
+|                                                                                          |   Thread#1.$block ➜ Lambda#1 |                              |
+|                                                                                          |   $block.invoke()            |                              |
+|   Thread#2.join()                                                                        |                              |                              |
+|     switch (reason: waiting for Thread 2 to finish)                                      |                              |                              |
+|                                                                                          |                              | run()                        |
+|                                                                                          |                              |   Thread#2.$block ➜ Lambda#2 |
+|                                                                                          |                              |   $block.invoke()            |
+|   thrown.element ➜ null                                                                  |                              |                              |
+|   found.element ➜ true                                                                   |                              |                              |
+|   size.element ➜ 0                                                                       |                              |                              |
+| FindingCowWeakSetSizeTestKt.requireNoSizeMismatch("true/0"): threw IllegalStateException |                              |                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                Main Thread                                                                                 |                                                          Thread 1                                                          |                                                           Thread 2                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(): "true/0" at FindingCowWeakSetSizeTest.exploreAll$lambda$1(FindingCowWeakSetSizeTest.kt:59)                         |                                                                                                                            |                                                                                                                              |
+|   WeakDataStructureFactory.createCopyOnWriteWeakSet(): CopyOnWriteWeakSet#1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:17)       |                                                                                                                            |                                                                                                                              |
+|     queue = ReferenceQueue#1 at WeakHashMap.<init>(WeakHashMap.java:179)                                                                                                   |                                                                                                                            |                                                                                                                              |
+|     loop(5 iterations) at WeakHashMap.<init>(WeakHashMap.java:217)                                                                                                         |                                                                                                                            |                                                                                                                              |
+|       <iterations 1-5> at WeakHashMap.<init>(WeakHashMap.java:217)                                                                                                         |                                                                                                                            |                                                                                                                              |
+|     newTable(16): Array<Entry>#1 at WeakHashMap.<init>(WeakHashMap.java:219)                                                                                               |                                                                                                                            |                                                                                                                              |
+|     table = Array<Entry>#1 at WeakHashMap.<init>(WeakHashMap.java:219)                                                                                                     |                                                                                                                            |                                                                                                                              |
+|     loadFactor = 0.75 at WeakHashMap.<init>(WeakHashMap.java:220)                                                                                                          |                                                                                                                            |                                                                                                                              |
+|     threshold = 12 at WeakHashMap.<init>(WeakHashMap.java:221)                                                                                                             |                                                                                                                            |                                                                                                                              |
+|     weakHashStorage = WeakHashMap#1 at WeakSet.<init>(WeakSet.java:39)                                                                                                     |                                                                                                                            |                                                                                                                              |
+|   size.element = -1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:19)                                                               |                                                                                                                            |                                                                                                                              |
+|   thread(block = Lambda#1): Thread#1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:21)                                              |                                                                                                                            |                                                                                                                              |
+|     Thread#1.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                           |                                                                                                                            |                                                                                                                              |
+|   thread(block = Lambda#2): Thread#2 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:22)                                              |                                                                                                                            |                                                                                                                              |
+|     Thread#2.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                           |                                                                                                                            |                                                                                                                              |
+|   Thread#1.join() at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:30)                                                                 |                                                                                                                            |                                                                                                                              |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                                        |                                                                                                                            |                                                                                                                              |
+|                                                                                                                                                                            | run()                                                                                                                      |                                                                                                                              |
+|                                                                                                                                                                            |   Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                |                                                                                                                              |
+|                                                                                                                                                                            |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                           |                                                                                                                              |
+|                                                                                                                                                                            |     $set.add(2): true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)    |                                                                                                                              |
+|                                                                                                                                                                            |       MONITORENTER at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:0)                                                    |                                                                                                                              |
+|                                                                                                                                                                            |       maybeWarnAboutAnonymousValue(2) at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:57)                                |                                                                                                                              |
+|                                                                                                                                                                            |         WeakSet.WARN_ON_ANONYMOUS_VALUE ➜ false at WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)                   |                                                                                                                              |
+|                                                                                                                                                                            |       weakHashStorage ➜ WeakHashMap#1 at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)                                |                                                                                                                              |
+|                                                                                                                                                                            |       m.size(): 0 at WeakHashMap.<init>(WeakHashMap.java:254)                                                              |                                                                                                                              |
+|                                                                                                                                                                            |         size ➜ 0 at WeakHashMap.size(WeakHashMap.java:366)                                                                 |                                                                                                                              |
+|                                                                                                                                                                            |       Math.max(1, 16): 16 at WeakHashMap.<init>(WeakHashMap.java:254)                                                      |                                                                                                                              |
+|                                                                                                                                                                            |       queue = ReferenceQueue#2 at WeakHashMap.<init>(WeakHashMap.java:179)                                                 |                                                                                                                              |
+|                                                                                                                                                                            |       loop(5 iterations) at WeakHashMap.<init>(WeakHashMap.java:217)                                                       |                                                                                                                              |
+|                                                                                                                                                                            |         <iterations 1-5> at WeakHashMap.<init>(WeakHashMap.java:217)                                                       |                                                                                                                              |
+|                                                                                                                                                                            |       newTable(16): Array<Entry>#2 at WeakHashMap.<init>(WeakHashMap.java:219)                                             |                                                                                                                              |
+|                                                                                                                                                                            |       table = Array<Entry>#2 at WeakHashMap.<init>(WeakHashMap.java:219)                                                   |                                                                                                                              |
+|                                                                                                                                                                            |       loadFactor = 0.75 at WeakHashMap.<init>(WeakHashMap.java:220)                                                        |                                                                                                                              |
+|                                                                                                                                                                            |       threshold = 12 at WeakHashMap.<init>(WeakHashMap.java:221)                                                           |                                                                                                                              |
+|                                                                                                                                                                            |       putAll(WeakHashMap#1) at WeakHashMap.<init>(WeakHashMap.java:257)                                                    |                                                                                                                              |
+|                                                                                                                                                                            |         m.size(): 0 at WeakHashMap.putAll(WeakHashMap.java:546)                                                            |                                                                                                                              |
+|                                                                                                                                                                            |           size ➜ 0 at WeakHashMap.size(WeakHashMap.java:366)                                                               |                                                                                                                              |
+|                                                                                                                                                                            |       newStorage.containsKey(2): false at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:59)                               |                                                                                                                              |
+|                                                                                                                                                                            |         getEntry(2): null at WeakHashMap.containsKey(WeakHashMap.java:423)                                                 |                                                                                                                              |
+|                                                                                                                                                                            |           maskNull(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:431)                                                     |                                                                                                                              |
+|                                                                                                                                                                            |           hash(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:432)                                                         |                                                                                                                              |
+|                                                                                                                                                                            |           getTable(): Array<Entry>#2 at WeakHashMap.getEntry(WeakHashMap.java:433)                                         |                                                                                                                              |
+|                                                                                                                                                                            |             expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                            |                                                                                                                              |
+|                                                                                                                                                                            |               loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                  |                                                                                                                              |
+|                                                                                                                                                                            |                 <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                     |                                                                                                                              |
+|                                                                                                                                                                            |                   queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                        |                                                                                                                              |
+|                                                                                                                                                                            |                   queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                              |                                                                                                                              |
+|                                                                                                                                                                            |             table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                           |                                                                                                                              |
+|                                                                                                                                                                            |           indexFor(2, 16): 2 at WeakHashMap.getEntry(WeakHashMap.java:434)                                                 |                                                                                                                              |
+|                                                                                                                                                                            |           Array<Entry>#2[2] ➜ null at WeakHashMap.getEntry(WeakHashMap.java:435)                                           |                                                                                                                              |
+|                                                                                                                                                                            |           loop(1 iterations) at WeakHashMap.getEntry(WeakHashMap.java:436)                                                 |                                                                                                                              |
+|                                                                                                                                                                            |             <iteration 1> at WeakHashMap.getEntry(WeakHashMap.java:436)                                                    |                                                                                                                              |
+|                                                                                                                                                                            |       newStorage.put(2, null): null at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:60)                                  |                                                                                                                              |
+|                                                                                                                                                                            |         maskNull(2): 2 at WeakHashMap.put(WeakHashMap.java:454)                                                            |                                                                                                                              |
+|                                                                                                                                                                            |         hash(2): 2 at WeakHashMap.put(WeakHashMap.java:455)                                                                |                                                                                                                              |
+|                                                                                                                                                                            |         getTable(): Array<Entry>#2 at WeakHashMap.put(WeakHashMap.java:456)                                                |                                                                                                                              |
+|                                                                                                                                                                            |           expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                              |                                                                                                                              |
+|                                                                                                                                                                            |             loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                    |                                                                                                                              |
+|                                                                                                                                                                            |               <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                       |                                                                                                                              |
+|                                                                                                                                                                            |                 queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                          |                                                                                                                              |
+|                                                                                                                                                                            |                 queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                |                                                                                                                              |
+|                                                                                                                                                                            |           table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                             |                                                                                                                              |
+|                                                                                                                                                                            |         indexFor(2, 16): 2 at WeakHashMap.put(WeakHashMap.java:457)                                                        |                                                                                                                              |
+|                                                                                                                                                                            |         Array<Entry>#2[2] ➜ null at WeakHashMap.put(WeakHashMap.java:459)                                                  |                                                                                                                              |
+|                                                                                                                                                                            |         loop(1 iterations) at WeakHashMap.put(WeakHashMap.java:459)                                                        |                                                                                                                              |
+|                                                                                                                                                                            |           <iteration 1> at WeakHashMap.put(WeakHashMap.java:459)                                                           |                                                                                                                              |
+|                                                                                                                                                                            |         modCount ➜ 0 at WeakHashMap.put(WeakHashMap.java:468)                                                              |                                                                                                                              |
+|                                                                                                                                                                            |         modCount = 1 at WeakHashMap.put(WeakHashMap.java:468)                                                              |                                                                                                                              |
+|                                                                                                                                                                            |         Array<Entry>#2[2] ➜ null at WeakHashMap.put(WeakHashMap.java:469)                                                  |                                                                                                                              |
+|                                                                                                                                                                            |         queue ➜ ReferenceQueue#2 at WeakHashMap.put(WeakHashMap.java:470)                                                  |                                                                                                                              |
+|                                                                                                                                                                            |         value = null at WeakHashMap.Entry.<init>(WeakHashMap.java:718)                                                     |                                                                                                                              |
+|                                                                                                                                                                            |         hash = 2 at WeakHashMap.Entry.<init>(WeakHashMap.java:719)                                                         |                                                                                                                              |
+|                                                                                                                                                                            |         next = null at WeakHashMap.Entry.<init>(WeakHashMap.java:720)                                                      |                                                                                                                              |
+|                                                                                                                                                                            |         Array<Entry>#2[2] = Entry#1 at WeakHashMap.put(WeakHashMap.java:470)                                               |                                                                                                                              |
+|                                                                                                                                                                            |         size ➜ 0 at WeakHashMap.put(WeakHashMap.java:471)                                                                  |                                                                                                                              |
+|                                                                                                                                                                            |         size = 1 at WeakHashMap.put(WeakHashMap.java:471)                                                                  |                                                                                                                              |
+|                                                                                                                                                                            |         threshold ➜ 12 at WeakHashMap.put(WeakHashMap.java:471)                                                            |                                                                                                                              |
+|                                                                                                                                                                            |       weakHashStorage = WeakHashMap#2 at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:61)                                |                                                                                                                              |
+|                                                                                                                                                                            |       MONITOREXIT at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:62)                                                    |                                                                                                                              |
+|                                                                                                                                                                            |     Unit.INSTANCE ➜ Unit at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21) |                                                                                                                              |
+|   Thread#2.join() at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:31)                                                                 |                                                                                                                            |                                                                                                                              |
+|     switch (reason: waiting for Thread 2 to finish)                                                                                                                        |                                                                                                                            |                                                                                                                              |
+|                                                                                                                                                                            |                                                                                                                            | run()                                                                                                                        |
+|                                                                                                                                                                            |                                                                                                                            |   Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                  |
+|                                                                                                                                                                            |                                                                                                                            |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                             |
+|                                                                                                                                                                            |                                                                                                                            |     $set.contains(2): true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24) |
+|                                                                                                                                                                            |                                                                                                                            |       weakHashStorage ➜ WeakHashMap#2 at CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)                             |
+|                                                                                                                                                                            |                                                                                                                            |       weakHashStorage.containsKey(2): true at CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)                        |
+|                                                                                                                                                                            |                                                                                                                            |         getEntry(2): Entry#1 at WeakHashMap.containsKey(WeakHashMap.java:423)                                                |
+|                                                                                                                                                                            |                                                                                                                            |           maskNull(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:431)                                                       |
+|                                                                                                                                                                            |                                                                                                                            |           hash(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:432)                                                           |
+|                                                                                                                                                                            |                                                                                                                            |           getTable(): Array<Entry>#2 at WeakHashMap.getEntry(WeakHashMap.java:433)                                           |
+|                                                                                                                                                                            |                                                                                                                            |             expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                              |
+|                                                                                                                                                                            |                                                                                                                            |               loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                    |
+|                                                                                                                                                                            |                                                                                                                            |                 <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                       |
+|                                                                                                                                                                            |                                                                                                                            |                   queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                          |
+|                                                                                                                                                                            |                                                                                                                            |                   queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                |
+|                                                                                                                                                                            |                                                                                                                            |             table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                             |
+|                                                                                                                                                                            |                                                                                                                            |           indexFor(2, 16): 2 at WeakHashMap.getEntry(WeakHashMap.java:434)                                                   |
+|                                                                                                                                                                            |                                                                                                                            |           Array<Entry>#2[2] ➜ Entry#1 at WeakHashMap.getEntry(WeakHashMap.java:435)                                          |
+|                                                                                                                                                                            |                                                                                                                            |           loop(1 iterations) at WeakHashMap.getEntry(WeakHashMap.java:436)                                                   |
+|                                                                                                                                                                            |                                                                                                                            |             <iteration 1> at WeakHashMap.getEntry(WeakHashMap.java:436)                                                      |
+|                                                                                                                                                                            |                                                                                                                            |               e.hash ➜ 2 at WeakHashMap.getEntry(WeakHashMap.java:436)                                                       |
+|                                                                                                                                                                            |                                                                                                                            |               matchesKey(Entry#1, 2): true at WeakHashMap.getEntry(WeakHashMap.java:436)                                     |
+|                                                                                                                                                                            |                                                                                                                            |                 e.refersTo(2): true at WeakHashMap.matchesKey(WeakHashMap.java:288)                                          |
+|                                                                                                                                                                            |                                                                                                                            |     found = true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24)           |
+|                                                                                                                                                                            |                                                                                                                            |     $set.size(): 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)         |
+|                                                                                                                                                                            |                                                                                                                            |       weakHashStorage ➜ WeakHashMap#2 at CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)                                 |
+|                                                                                                                                                                            |                                                                                                                            |       weakHashStorage.size(): 0 at CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)                                       |
+|                                                                                                                                                                            |                                                                                                                            |         size ➜ 1 at WeakHashMap.size(WeakHashMap.java:366)                                                                   |
+|                                                                                                                                                                            |                                                                                                                            |         expungeStaleEntries() at WeakHashMap.size(WeakHashMap.java:368)                                                      |
+|                                                                                                                                                                            |                                                                                                                            |           loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                        |
+|                                                                                                                                                                            |                                                                                                                            |             <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                           |
+|                                                                                                                                                                            |                                                                                                                            |               queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                              |
+|                                                                                                                                                                            |                                                                                                                            |               queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                    |
+|                                                                                                                                                                            |                                                                                                                            |         size ➜ 0 at WeakHashMap.size(WeakHashMap.java:369)                                                                   |
+|                                                                                                                                                                            |                                                                                                                            |     size = 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)               |
+|                                                                                                                                                                            |                                                                                                                            |     Unit.INSTANCE ➜ Unit at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)   |
+|   thrown.element ➜ null at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                           |                                                                                                                            |                                                                                                                              |
+|   found.element ➜ true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                            |                                                                                                                            |                                                                                                                              |
+|   size.element ➜ 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                                |                                                                                                                            |                                                                                                                              |
+| FindingCowWeakSetSizeTestKt.requireNoSizeMismatch("true/0"): threw IllegalStateException at FindingCowWeakSetSizeTest.exploreAll$lambda$1(FindingCowWeakSetSizeTest.kt:59) |                                                                                                                            |                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CopyOnWriteWeakSet#1
+    hb: T-1:0
+  T0:3: Alloc WeakHashMap#2
+    hb: T-1:0
+  T0:4: Alloc ReferenceQueue#3
+    hb: T-1:0
+  T0:5: Freeze ReferenceQueue#3.lock
+    hb: T-1:0
+  T0:6: Write Plain WeakHashMap#2.queue final write=ReferenceQueue#3 at java/util/WeakHashMap.<init>(WeakHashMap.java:179)
+    hb: T-1:0
+  T0:7: Alloc Entry[]#4
+    hb: T-1:0
+  T0:8: Write Plain WeakHashMap#2.table write=Entry[]#4 at java/util/WeakHashMap.<init>(WeakHashMap.java:219)
+    hb: T-1:0
+  T0:9: Write Plain WeakHashMap#2.loadFactor final write=Float#5(0.75) at java/util/WeakHashMap.<init>(WeakHashMap.java:220)
+    hb: T-1:0
+  T0:10: Write Plain WeakHashMap#2.threshold write=12 at java/util/WeakHashMap.<init>(WeakHashMap.java:221)
+    hb: T-1:0
+  T0:11: Freeze WeakHashMap#2.loadFactor, WeakHashMap#2.queue
+    hb: T-1:0
+  T0:12: Write Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage write=WeakHashMap#2 at ghidra/util/datastruct/WeakSet.<init>(WeakSet.java:39)
+    hb: T-1:0
+  T0:13: Alloc BooleanRef#6
+    hb: T-1:0
+  T0:14: Alloc IntRef#7
+    hb: T-1:0
+  T0:15: Write Plain IntRef#7.Ref$IntRef.element write=-1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:19)
+    hb: T-1:0
+  T0:16: Alloc ObjectRef#8
+    hb: T-1:0
+  T0:17: Alloc FindingCowWeakSetSizeTestKt$$Lambda#9
+    hb: T-1:0
+  T0:18: Alloc #10
+    hb: T-1:0
+  T0:19: Write Plain #10.ThreadsKt$thread$thread$1.$block final write=FindingCowWeakSetSizeTestKt$$Lambda#9 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:20: Freeze #10.Thread.blockerLock, #10.Thread.stackSize, #10.Thread.tid
+    hb: T-1:0
+  T0:21: Freeze #10.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:22: ThreadFork [1]
+    hb: T-1:0
+  T0:23: Alloc FindingCowWeakSetSizeTestKt$$Lambda#11
+    hb: T-1:0
+  T0:24: Alloc #12
+    hb: T-1:0
+  T0:25: Write Plain #12.ThreadsKt$thread$thread$1.$block final write=FindingCowWeakSetSizeTestKt$$Lambda#11 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:26: Freeze #12.Thread.blockerLock, #12.Thread.stackSize, #12.Thread.tid
+    hb: T-1:0
+  T0:27: Freeze #12.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:28: ThreadFork [2]
+    hb: T-1:0
+  T0:29: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:30: ThreadJoin^rsp []
+    senders: T1:58
+    hb: T-1:0, T1:58
+  T0:31: ThreadJoin^req [2]
+    hb: T-1:0, T1:58
+  T0:32: ThreadJoin^rsp []
+    senders: T2:26
+    hb: T-1:0, T1:58, T2:26
+  T0:33: Read^req Plain ObjectRef#8.Ref$ObjectRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:26
+  T0:34: Read^rsp Plain ObjectRef#8.Ref$ObjectRef.element read=null at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T0:16
+    hb: T-1:0, T1:58, T2:26
+  T0:35: Read^req Plain BooleanRef#6.Ref$BooleanRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:26
+  T0:36: Read^rsp Plain BooleanRef#6.Ref$BooleanRef.element read=true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T2:14
+    hb: T-1:0, T1:58, T2:26
+  T0:37: Read^req Plain IntRef#7.Ref$IntRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:26
+  T0:38: Read^rsp Plain IntRef#7.Ref$IntRef.element read=0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T2:23
+    hb: T-1:0, T1:58, T2:26
+  T0:39: Alloc String#13("true/0")
+    hb: T-1:0, T1:58, T2:26
+  T0:40: Alloc IllegalStateException#14
+    hb: T-1:0, T1:58, T2:26
+  T0:41: Write Plain IllegalStateException#14.Throwable.cause write=IllegalStateException#14 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:58, T2:26
+  T0:42: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:58, T2:26
+  T0:43: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:26
+  T0:44: Write Plain IllegalStateException#14.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:58, T2:26
+  T0:45: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:58, T2:26
+  T0:46: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:26
+  T0:47: Write Plain IllegalStateException#14.Throwable.suppressedExceptions write=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:58, T2:26
+  T0:48: Lock^req IllegalStateException#14
+    hb: T-1:0, T1:58, T2:26
+  T0:49: Lock^rsp IllegalStateException#14
+    senders: T0:40
+    hb: T-1:0, T1:58, T2:26
+  T0:50: Read^req Plain IllegalStateException#14.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:58, T2:26
+  T0:51: Read^rsp Plain IllegalStateException#14.Throwable.stackTrace read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:44
+    hb: T-1:0, T1:58, T2:26
+  T0:52: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:58, T2:26
+  T0:53: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:26
+  T0:54: Write Plain IllegalStateException#14.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:58, T2:26
+  T0:55: Unlock IllegalStateException#14
+    hb: T-1:0, T1:58, T2:26
+  T0:56: Write Plain IllegalStateException#14.Throwable.detailMessage write=String#17("contains(2) = true, then size() = 0") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:58, T2:26
+  T0:57: ThreadFinish [0]
+    hb: T-1:0, T1:58, T2:26
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:22
+    hb: T-1:0, T0:22
+  T1:2: Read^req Plain #10.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:22
+  T1:3: Read^rsp Plain #10.ThreadsKt$thread$thread$1.$block final read=FindingCowWeakSetSizeTestKt$$Lambda#9 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:19
+    hb: T-1:0, T0:22
+  T1:4: Lock^req CopyOnWriteWeakSet#1
+    hb: T-1:0, T0:22
+  T1:5: Lock^rsp CopyOnWriteWeakSet#1
+    senders: T0:2
+    hb: T-1:0, T0:22
+  T1:6: Read^req Plain WeakSet.WARN_ON_ANONYMOUS_VALUE final at ghidra/util/datastruct/WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)
+    hb: T-1:0, T0:22
+  T1:7: Read^rsp Plain WeakSet.WARN_ON_ANONYMOUS_VALUE final read=false at ghidra/util/datastruct/WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:8: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)
+    hb: T-1:0, T0:22
+  T1:9: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#2 at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)
+    rf: T0:12
+    hb: T-1:0, T0:22
+  T1:10: Read^req Plain WeakHashMap#2.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:22
+  T1:11: Read^rsp Plain WeakHashMap#2.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:12: Alloc WeakHashMap#18
+    hb: T-1:0, T0:22
+  T1:13: Alloc ReferenceQueue#19
+    hb: T-1:0, T0:22
+  T1:14: Freeze ReferenceQueue#19.lock
+    hb: T-1:0, T0:22
+  T1:15: Write Plain WeakHashMap#18.queue final write=ReferenceQueue#19 at java/util/WeakHashMap.<init>(WeakHashMap.java:179)
+    hb: T-1:0, T0:22
+  T1:16: Alloc Entry[]#20
+    hb: T-1:0, T0:22
+  T1:17: Write Plain WeakHashMap#18.table write=Entry[]#20 at java/util/WeakHashMap.<init>(WeakHashMap.java:219)
+    hb: T-1:0, T0:22
+  T1:18: Write Plain WeakHashMap#18.loadFactor final write=Float#5(0.75) at java/util/WeakHashMap.<init>(WeakHashMap.java:220)
+    hb: T-1:0, T0:22
+  T1:19: Write Plain WeakHashMap#18.threshold write=12 at java/util/WeakHashMap.<init>(WeakHashMap.java:221)
+    hb: T-1:0, T0:22
+  T1:20: Freeze WeakHashMap#18.loadFactor, WeakHashMap#18.queue
+    hb: T-1:0, T0:22
+  T1:21: Read^req Plain WeakHashMap#2.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:22
+  T1:22: Read^rsp Plain WeakHashMap#2.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:23: Read^req Plain WeakHashMap#18.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:22
+  T1:24: Read^rsp Plain WeakHashMap#18.queue final read=ReferenceQueue#19 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:25: Read^req Plain WeakHashMap#18.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:22
+  T1:26: Read^rsp Plain WeakHashMap#18.table read=Entry[]#20 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:22
+  T1:27: Read^req Plain Entry[]#20[2] at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    hb: T-1:0, T0:22
+  T1:28: Read^rsp Plain Entry[]#20[2] read=null at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:29: Read^req Plain WeakHashMap#18.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:22
+  T1:30: Read^rsp Plain WeakHashMap#18.queue final read=ReferenceQueue#19 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:31: Read^req Plain WeakHashMap#18.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:22
+  T1:32: Read^rsp Plain WeakHashMap#18.table read=Entry[]#20 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:22
+  T1:33: Read^req Plain Entry[]#20[2] at java/util/WeakHashMap.put(WeakHashMap.java:459)
+    hb: T-1:0, T0:22
+  T1:34: Read^rsp Plain Entry[]#20[2] read=null at java/util/WeakHashMap.put(WeakHashMap.java:459)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:35: Read^req Plain WeakHashMap#18.modCount at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    hb: T-1:0, T0:22
+  T1:36: Read^rsp Plain WeakHashMap#18.modCount read=0 at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    rf: T1:12
+    hb: T-1:0, T0:22
+  T1:37: Write Plain WeakHashMap#18.modCount write=1 at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    hb: T-1:0, T0:22
+  T1:38: Read^req Plain Entry[]#20[2] at java/util/WeakHashMap.put(WeakHashMap.java:469)
+    hb: T-1:0, T0:22
+  T1:39: Read^rsp Plain Entry[]#20[2] read=null at java/util/WeakHashMap.put(WeakHashMap.java:469)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:40: Read^req Plain WeakHashMap#18.queue final at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    hb: T-1:0, T0:22
+  T1:41: Read^rsp Plain WeakHashMap#18.queue final read=ReferenceQueue#19 at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:42: Alloc Entry#21
+    hb: T-1:0, T0:22
+  T1:43: Write Plain Entry#21.Reference.referent write=Integer#22(2)
+    hb: T-1:0, T0:22
+  T1:44: Write Plain Entry#21.WeakHashMap$Entry.value write=null at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:718)
+    hb: T-1:0, T0:22
+  T1:45: Write Plain Entry#21.WeakHashMap$Entry.hash final write=2 at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:719)
+    hb: T-1:0, T0:22
+  T1:46: Write Plain Entry#21.WeakHashMap$Entry.next write=null at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:720)
+    hb: T-1:0, T0:22
+  T1:47: Freeze Entry#21.WeakHashMap$Entry.hash
+    hb: T-1:0, T0:22
+  T1:48: Write Plain Entry[]#20[2] write=Entry#21 at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    hb: T-1:0, T0:22
+  T1:49: Read^req Plain WeakHashMap#18.size at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:50: Read^rsp Plain WeakHashMap#18.size read=0 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    rf: T1:12
+    hb: T-1:0, T0:22
+  T1:51: Write Plain WeakHashMap#18.size write=1 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:52: Read^req Plain WeakHashMap#18.threshold at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:53: Read^rsp Plain WeakHashMap#18.threshold read=12 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    rf: T1:19
+    hb: T-1:0, T0:22
+  T1:54: Write Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage write=WeakHashMap#18 at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:61)
+    hb: T-1:0, T0:22
+  T1:55: Unlock CopyOnWriteWeakSet#1
+    hb: T-1:0, T0:22
+  T1:56: Read^req Plain Unit.INSTANCE final at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)
+    hb: T-1:0, T0:22
+  T1:57: Read^rsp Plain Unit.INSTANCE final read=Unit#23 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:58: ThreadFinish [1]
+    hb: T-1:0, T0:22
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T2:2: Read^req Plain #12.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:28
+  T2:3: Read^rsp Plain #12.ThreadsKt$thread$thread$1.$block final read=FindingCowWeakSetSizeTestKt$$Lambda#11 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T2:4: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)
+    hb: T-1:0, T0:28
+  T2:5: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#18 at ghidra/util/datastruct/CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)
+    rf: T1:54
+    hb: T-1:0, T0:28
+  T2:6: Read^req Plain WeakHashMap#18.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:28
+  T2:7: Read^rsp Plain WeakHashMap#18.queue final read=ReferenceQueue#19 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:28
+  T2:8: Read^req Plain WeakHashMap#18.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:28
+  T2:9: Read^rsp Plain WeakHashMap#18.table read=Entry[]#20 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:28
+  T2:10: Read^req Plain Entry[]#20[2] at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    hb: T-1:0, T0:28
+  T2:11: Read^rsp Plain Entry[]#20[2] read=Entry#21 at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    rf: T1:48
+    hb: T-1:0, T0:28
+  T2:12: Read^req Plain Entry#21.WeakHashMap$Entry.hash final at java/util/WeakHashMap.getEntry(WeakHashMap.java:436)
+    hb: T-1:0, T0:28
+  T2:13: Read^rsp Plain Entry#21.WeakHashMap$Entry.hash final read=2 at java/util/WeakHashMap.getEntry(WeakHashMap.java:436)
+    rf: T1:45
+    hb: T-1:0, T0:28
+  T2:14: Write Plain BooleanRef#6.Ref$BooleanRef.element write=true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24)
+    hb: T-1:0, T0:28
+  T2:15: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)
+    hb: T-1:0, T0:28
+  T2:16: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#18 at ghidra/util/datastruct/CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)
+    rf: T1:54
+    hb: T-1:0, T0:28
+  T2:17: Read^req Plain WeakHashMap#18.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:28
+  T2:18: Read^rsp Plain WeakHashMap#18.size read=1 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T1:51
+    hb: T-1:0, T0:28
+  T2:19: Read^req Plain WeakHashMap#18.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:28
+  T2:20: Read^rsp Plain WeakHashMap#18.queue final read=ReferenceQueue#19 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:28
+  T2:21: Read^req Plain WeakHashMap#18.size at java/util/WeakHashMap.size(WeakHashMap.java:369)
+    hb: T-1:0, T0:28
+  T2:22: Read^rsp Plain WeakHashMap#18.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:369)
+    rf: T1:12
+    hb: T-1:0, T0:28
+  T2:23: Write Plain IntRef#7.Ref$IntRef.element write=0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)
+    hb: T-1:0, T0:28
+  T2:24: Read^req Plain Unit.INSTANCE final at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)
+    hb: T-1:0, T0:28
+  T2:25: Read^rsp Plain Unit.INSTANCE final read=Unit#23 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T2:26: ThreadFinish [2]
+    hb: T-1:0, T0:28
+Coherence (adjacent atomic writes, including initialization):
+  #10.ThreadsKt$thread$thread$1.$block: T0:18
+  #12.ThreadsKt$thread$thread$1.$block: T0:24
+  BooleanRef#6.Ref$BooleanRef.element: T0:13
+  CopyOnWriteWeakSet#1.WeakSet.weakHashStorage: T0:2
+  Entry#21.Reference.referent: T1:42
+  Entry#21.WeakHashMap$Entry.hash: T1:42
+  Entry#21.WeakHashMap$Entry.next: T1:42
+  Entry#21.WeakHashMap$Entry.value: T1:42
+  Entry[]#20[2]: T1:16
+  IntRef#7.Ref$IntRef.element: T0:14
+  Unit.INSTANCE: T-1:0
+  WeakHashMap#18.loadFactor: T1:12
+  WeakHashMap#18.modCount: T1:12
+  WeakHashMap#18.queue: T1:12
+  WeakHashMap#18.size: T1:12
+  WeakHashMap#18.table: T1:12
+  WeakHashMap#18.threshold: T1:12
+  WeakHashMap#2.loadFactor: T0:3
+  WeakHashMap#2.queue: T0:3
+  WeakHashMap#2.size: T0:3
+  WeakHashMap#2.table: T0:3
+  WeakHashMap#2.threshold: T0:3
+  WeakSet.WARN_ON_ANONYMOUS_VALUE: T-1:0
+Additional coherence edges involving plain writes:
+  #10.ThreadsKt$thread$thread$1.$block: T0:18 -> T0:19
+  #12.ThreadsKt$thread$thread$1.$block: T0:24 -> T0:25
+  BooleanRef#6.Ref$BooleanRef.element: T0:13 -> T2:14
+  CopyOnWriteWeakSet#1.WeakSet.weakHashStorage: T0:2 -> T0:12, T0:2 -> T1:54, T0:12 -> T1:54
+  Entry#21.Reference.referent: T1:42 -> T1:43
+  Entry#21.WeakHashMap$Entry.hash: T1:42 -> T1:45
+  Entry#21.WeakHashMap$Entry.next: T1:42 -> T1:46
+  Entry#21.WeakHashMap$Entry.value: T1:42 -> T1:44
+  Entry[]#20[2]: T1:16 -> T1:48
+  IllegalStateException#14.Throwable.cause: T0:40 -> T0:41
+  IllegalStateException#14.Throwable.detailMessage: T0:40 -> T0:56
+  IllegalStateException#14.Throwable.stackTrace: T0:40 -> T0:44, T0:40 -> T0:54, T0:44 -> T0:54
+  IllegalStateException#14.Throwable.suppressedExceptions: T0:40 -> T0:47
+  IntRef#7.Ref$IntRef.element: T0:14 -> T0:15, T0:14 -> T2:23, T0:15 -> T2:23
+  WeakHashMap#18.loadFactor: T1:12 -> T1:18
+  WeakHashMap#18.modCount: T1:12 -> T1:37
+  WeakHashMap#18.queue: T1:12 -> T1:15
+  WeakHashMap#18.size: T1:12 -> T1:51
+  WeakHashMap#18.table: T1:12 -> T1:17
+  WeakHashMap#18.threshold: T1:12 -> T1:19
+  WeakHashMap#2.loadFactor: T0:3 -> T0:9
+  WeakHashMap#2.queue: T0:3 -> T0:6
+  WeakHashMap#2.table: T0:3 -> T0:8
+  WeakHashMap#2.threshold: T0:3 -> T0:10
+
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+== first execution with another outcome outside the specification under JMM
+exhausted=false completed=13
+values={true/1=2, true/0=6, false/1=2, false/0=2}
+exceptions={java.lang.IllegalStateException: outcome outside the specification: false/0=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: outcome outside the specification: false/0
+	at FindingCowWeakSetSizeTestKt.requireCowAllowed(FindingCowWeakSetSizeTest.kt:46)
+	at FindingCowWeakSetSizeTest.exploreAll$lambda$2(FindingCowWeakSetSizeTest.kt:67)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                      Main Thread                                      |           Thread 1           |           Thread 2           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(): "false/0"                     |                              |                              |
+|   WeakDataStructureFactory.createCopyOnWriteWeakSet(): CopyOnWriteWeakSet#1           |                              |                              |
+|   size.element = -1                                                                   |                              |                              |
+|   thread(block = Lambda#1): Thread#1                                                  |                              |                              |
+|   thread(block = Lambda#2): Thread#2                                                  |                              |                              |
+|   Thread#1.join()                                                                     |                              |                              |
+|     switch (reason: waiting for Thread 1 to finish)                                   |                              |                              |
+|                                                                                       | run()                        |                              |
+|                                                                                       |   Thread#1.$block ➜ Lambda#1 |                              |
+|                                                                                       |   $block.invoke()            |                              |
+|   Thread#2.join()                                                                     |                              |                              |
+|     switch (reason: waiting for Thread 2 to finish)                                   |                              |                              |
+|                                                                                       |                              | run()                        |
+|                                                                                       |                              |   Thread#2.$block ➜ Lambda#2 |
+|                                                                                       |                              |   $block.invoke()            |
+|   thrown.element ➜ null                                                               |                              |                              |
+|   found.element ➜ false                                                               |                              |                              |
+|   size.element ➜ 0                                                                    |                              |                              |
+| FindingCowWeakSetSizeTestKt.requireCowAllowed("false/0"): threw IllegalStateException |                              |                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                               Main Thread                                                                               |                                                          Thread 1                                                          |                                                           Thread 2                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(): "false/0" at FindingCowWeakSetSizeTest.exploreAll$lambda$2(FindingCowWeakSetSizeTest.kt:66)                     |                                                                                                                            |                                                                                                                               |
+|   WeakDataStructureFactory.createCopyOnWriteWeakSet(): CopyOnWriteWeakSet#1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:17)    |                                                                                                                            |                                                                                                                               |
+|     queue = ReferenceQueue#1 at WeakHashMap.<init>(WeakHashMap.java:179)                                                                                                |                                                                                                                            |                                                                                                                               |
+|     loop(5 iterations) at WeakHashMap.<init>(WeakHashMap.java:217)                                                                                                      |                                                                                                                            |                                                                                                                               |
+|       <iterations 1-5> at WeakHashMap.<init>(WeakHashMap.java:217)                                                                                                      |                                                                                                                            |                                                                                                                               |
+|     newTable(16): Array<Entry>#1 at WeakHashMap.<init>(WeakHashMap.java:219)                                                                                            |                                                                                                                            |                                                                                                                               |
+|     table = Array<Entry>#1 at WeakHashMap.<init>(WeakHashMap.java:219)                                                                                                  |                                                                                                                            |                                                                                                                               |
+|     loadFactor = 0.75 at WeakHashMap.<init>(WeakHashMap.java:220)                                                                                                       |                                                                                                                            |                                                                                                                               |
+|     threshold = 12 at WeakHashMap.<init>(WeakHashMap.java:221)                                                                                                          |                                                                                                                            |                                                                                                                               |
+|     weakHashStorage = WeakHashMap#1 at WeakSet.<init>(WeakSet.java:39)                                                                                                  |                                                                                                                            |                                                                                                                               |
+|   size.element = -1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:19)                                                            |                                                                                                                            |                                                                                                                               |
+|   thread(block = Lambda#1): Thread#1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:21)                                           |                                                                                                                            |                                                                                                                               |
+|     Thread#1.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                        |                                                                                                                            |                                                                                                                               |
+|   thread(block = Lambda#2): Thread#2 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:22)                                           |                                                                                                                            |                                                                                                                               |
+|     Thread#2.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                        |                                                                                                                            |                                                                                                                               |
+|   Thread#1.join() at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:30)                                                              |                                                                                                                            |                                                                                                                               |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                                     |                                                                                                                            |                                                                                                                               |
+|                                                                                                                                                                         | run()                                                                                                                      |                                                                                                                               |
+|                                                                                                                                                                         |   Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                |                                                                                                                               |
+|                                                                                                                                                                         |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                           |                                                                                                                               |
+|                                                                                                                                                                         |     $set.add(2): true at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)    |                                                                                                                               |
+|                                                                                                                                                                         |       MONITORENTER at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:0)                                                    |                                                                                                                               |
+|                                                                                                                                                                         |       maybeWarnAboutAnonymousValue(2) at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:57)                                |                                                                                                                               |
+|                                                                                                                                                                         |         WeakSet.WARN_ON_ANONYMOUS_VALUE ➜ false at WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)                   |                                                                                                                               |
+|                                                                                                                                                                         |       weakHashStorage ➜ WeakHashMap#1 at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)                                |                                                                                                                               |
+|                                                                                                                                                                         |       m.size(): 0 at WeakHashMap.<init>(WeakHashMap.java:254)                                                              |                                                                                                                               |
+|                                                                                                                                                                         |         size ➜ 0 at WeakHashMap.size(WeakHashMap.java:366)                                                                 |                                                                                                                               |
+|                                                                                                                                                                         |       Math.max(1, 16): 16 at WeakHashMap.<init>(WeakHashMap.java:254)                                                      |                                                                                                                               |
+|                                                                                                                                                                         |       queue = ReferenceQueue#2 at WeakHashMap.<init>(WeakHashMap.java:179)                                                 |                                                                                                                               |
+|                                                                                                                                                                         |       loop(5 iterations) at WeakHashMap.<init>(WeakHashMap.java:217)                                                       |                                                                                                                               |
+|                                                                                                                                                                         |         <iterations 1-5> at WeakHashMap.<init>(WeakHashMap.java:217)                                                       |                                                                                                                               |
+|                                                                                                                                                                         |       newTable(16): Array<Entry>#2 at WeakHashMap.<init>(WeakHashMap.java:219)                                             |                                                                                                                               |
+|                                                                                                                                                                         |       table = Array<Entry>#2 at WeakHashMap.<init>(WeakHashMap.java:219)                                                   |                                                                                                                               |
+|                                                                                                                                                                         |       loadFactor = 0.75 at WeakHashMap.<init>(WeakHashMap.java:220)                                                        |                                                                                                                               |
+|                                                                                                                                                                         |       threshold = 12 at WeakHashMap.<init>(WeakHashMap.java:221)                                                           |                                                                                                                               |
+|                                                                                                                                                                         |       putAll(WeakHashMap#1) at WeakHashMap.<init>(WeakHashMap.java:257)                                                    |                                                                                                                               |
+|                                                                                                                                                                         |         m.size(): 0 at WeakHashMap.putAll(WeakHashMap.java:546)                                                            |                                                                                                                               |
+|                                                                                                                                                                         |           size ➜ 0 at WeakHashMap.size(WeakHashMap.java:366)                                                               |                                                                                                                               |
+|                                                                                                                                                                         |       newStorage.containsKey(2): false at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:59)                               |                                                                                                                               |
+|                                                                                                                                                                         |         getEntry(2): null at WeakHashMap.containsKey(WeakHashMap.java:423)                                                 |                                                                                                                               |
+|                                                                                                                                                                         |           maskNull(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:431)                                                     |                                                                                                                               |
+|                                                                                                                                                                         |           hash(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:432)                                                         |                                                                                                                               |
+|                                                                                                                                                                         |           getTable(): Array<Entry>#2 at WeakHashMap.getEntry(WeakHashMap.java:433)                                         |                                                                                                                               |
+|                                                                                                                                                                         |             expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                            |                                                                                                                               |
+|                                                                                                                                                                         |               loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                  |                                                                                                                               |
+|                                                                                                                                                                         |                 <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                     |                                                                                                                               |
+|                                                                                                                                                                         |                   queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                        |                                                                                                                               |
+|                                                                                                                                                                         |                   queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                              |                                                                                                                               |
+|                                                                                                                                                                         |             table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                           |                                                                                                                               |
+|                                                                                                                                                                         |           indexFor(2, 16): 2 at WeakHashMap.getEntry(WeakHashMap.java:434)                                                 |                                                                                                                               |
+|                                                                                                                                                                         |           Array<Entry>#2[2] ➜ null at WeakHashMap.getEntry(WeakHashMap.java:435)                                           |                                                                                                                               |
+|                                                                                                                                                                         |           loop(1 iterations) at WeakHashMap.getEntry(WeakHashMap.java:436)                                                 |                                                                                                                               |
+|                                                                                                                                                                         |             <iteration 1> at WeakHashMap.getEntry(WeakHashMap.java:436)                                                    |                                                                                                                               |
+|                                                                                                                                                                         |       newStorage.put(2, null): null at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:60)                                  |                                                                                                                               |
+|                                                                                                                                                                         |         maskNull(2): 2 at WeakHashMap.put(WeakHashMap.java:454)                                                            |                                                                                                                               |
+|                                                                                                                                                                         |         hash(2): 2 at WeakHashMap.put(WeakHashMap.java:455)                                                                |                                                                                                                               |
+|                                                                                                                                                                         |         getTable(): Array<Entry>#2 at WeakHashMap.put(WeakHashMap.java:456)                                                |                                                                                                                               |
+|                                                                                                                                                                         |           expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                              |                                                                                                                               |
+|                                                                                                                                                                         |             loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                    |                                                                                                                               |
+|                                                                                                                                                                         |               <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                       |                                                                                                                               |
+|                                                                                                                                                                         |                 queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                          |                                                                                                                               |
+|                                                                                                                                                                         |                 queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                |                                                                                                                               |
+|                                                                                                                                                                         |           table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                             |                                                                                                                               |
+|                                                                                                                                                                         |         indexFor(2, 16): 2 at WeakHashMap.put(WeakHashMap.java:457)                                                        |                                                                                                                               |
+|                                                                                                                                                                         |         Array<Entry>#2[2] ➜ null at WeakHashMap.put(WeakHashMap.java:459)                                                  |                                                                                                                               |
+|                                                                                                                                                                         |         loop(1 iterations) at WeakHashMap.put(WeakHashMap.java:459)                                                        |                                                                                                                               |
+|                                                                                                                                                                         |           <iteration 1> at WeakHashMap.put(WeakHashMap.java:459)                                                           |                                                                                                                               |
+|                                                                                                                                                                         |         modCount ➜ 0 at WeakHashMap.put(WeakHashMap.java:468)                                                              |                                                                                                                               |
+|                                                                                                                                                                         |         modCount = 1 at WeakHashMap.put(WeakHashMap.java:468)                                                              |                                                                                                                               |
+|                                                                                                                                                                         |         Array<Entry>#2[2] ➜ null at WeakHashMap.put(WeakHashMap.java:469)                                                  |                                                                                                                               |
+|                                                                                                                                                                         |         queue ➜ ReferenceQueue#2 at WeakHashMap.put(WeakHashMap.java:470)                                                  |                                                                                                                               |
+|                                                                                                                                                                         |         value = null at WeakHashMap.Entry.<init>(WeakHashMap.java:718)                                                     |                                                                                                                               |
+|                                                                                                                                                                         |         hash = 2 at WeakHashMap.Entry.<init>(WeakHashMap.java:719)                                                         |                                                                                                                               |
+|                                                                                                                                                                         |         next = null at WeakHashMap.Entry.<init>(WeakHashMap.java:720)                                                      |                                                                                                                               |
+|                                                                                                                                                                         |         Array<Entry>#2[2] = Entry#1 at WeakHashMap.put(WeakHashMap.java:470)                                               |                                                                                                                               |
+|                                                                                                                                                                         |         size ➜ 0 at WeakHashMap.put(WeakHashMap.java:471)                                                                  |                                                                                                                               |
+|                                                                                                                                                                         |         size = 1 at WeakHashMap.put(WeakHashMap.java:471)                                                                  |                                                                                                                               |
+|                                                                                                                                                                         |         threshold ➜ 12 at WeakHashMap.put(WeakHashMap.java:471)                                                            |                                                                                                                               |
+|                                                                                                                                                                         |       weakHashStorage = WeakHashMap#2 at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:61)                                |                                                                                                                               |
+|                                                                                                                                                                         |       MONITOREXIT at CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:62)                                                    |                                                                                                                               |
+|                                                                                                                                                                         |     Unit.INSTANCE ➜ Unit at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21) |                                                                                                                               |
+|   Thread#2.join() at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:31)                                                              |                                                                                                                            |                                                                                                                               |
+|     switch (reason: waiting for Thread 2 to finish)                                                                                                                     |                                                                                                                            |                                                                                                                               |
+|                                                                                                                                                                         |                                                                                                                            | run()                                                                                                                         |
+|                                                                                                                                                                         |                                                                                                                            |   Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                   |
+|                                                                                                                                                                         |                                                                                                                            |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                              |
+|                                                                                                                                                                         |                                                                                                                            |     $set.contains(2): false at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24) |
+|                                                                                                                                                                         |                                                                                                                            |       weakHashStorage ➜ WeakHashMap#2 at CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)                              |
+|                                                                                                                                                                         |                                                                                                                            |       weakHashStorage.containsKey(2): false at CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)                        |
+|                                                                                                                                                                         |                                                                                                                            |         getEntry(2): null at WeakHashMap.containsKey(WeakHashMap.java:423)                                                    |
+|                                                                                                                                                                         |                                                                                                                            |           maskNull(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:431)                                                        |
+|                                                                                                                                                                         |                                                                                                                            |           hash(2): 2 at WeakHashMap.getEntry(WeakHashMap.java:432)                                                            |
+|                                                                                                                                                                         |                                                                                                                            |           getTable(): Array<Entry>#2 at WeakHashMap.getEntry(WeakHashMap.java:433)                                            |
+|                                                                                                                                                                         |                                                                                                                            |             expungeStaleEntries() at WeakHashMap.getTable(WeakHashMap.java:355)                                               |
+|                                                                                                                                                                         |                                                                                                                            |               loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                     |
+|                                                                                                                                                                         |                                                                                                                            |                 <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                        |
+|                                                                                                                                                                         |                                                                                                                            |                   queue ➜ ReferenceQueue#2 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                           |
+|                                                                                                                                                                         |                                                                                                                            |                   queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)                                 |
+|                                                                                                                                                                         |                                                                                                                            |             table ➜ Array<Entry>#2 at WeakHashMap.getTable(WeakHashMap.java:356)                                              |
+|                                                                                                                                                                         |                                                                                                                            |           indexFor(2, 16): 2 at WeakHashMap.getEntry(WeakHashMap.java:434)                                                    |
+|                                                                                                                                                                         |                                                                                                                            |           Array<Entry>#2[2] ➜ null at WeakHashMap.getEntry(WeakHashMap.java:435)                                              |
+|                                                                                                                                                                         |                                                                                                                            |           loop(1 iterations) at WeakHashMap.getEntry(WeakHashMap.java:436)                                                    |
+|                                                                                                                                                                         |                                                                                                                            |             <iteration 1> at WeakHashMap.getEntry(WeakHashMap.java:436)                                                       |
+|                                                                                                                                                                         |                                                                                                                            |     found = false at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24)           |
+|                                                                                                                                                                         |                                                                                                                            |     $set.size(): 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)          |
+|                                                                                                                                                                         |                                                                                                                            |       weakHashStorage ➜ WeakHashMap#2 at CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)                                  |
+|                                                                                                                                                                         |                                                                                                                            |       weakHashStorage.size(): 0 at CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)                                        |
+|                                                                                                                                                                         |                                                                                                                            |         size ➜ 0 at WeakHashMap.size(WeakHashMap.java:366)                                                                    |
+|                                                                                                                                                                         |                                                                                                                            |     size = 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)                |
+|                                                                                                                                                                         |                                                                                                                            |     Unit.INSTANCE ➜ Unit at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)    |
+|   thrown.element ➜ null at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                        |                                                                                                                            |                                                                                                                               |
+|   found.element ➜ false at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                        |                                                                                                                            |                                                                                                                               |
+|   size.element ➜ 0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)                                                             |                                                                                                                            |                                                                                                                               |
+| FindingCowWeakSetSizeTestKt.requireCowAllowed("false/0"): threw IllegalStateException at FindingCowWeakSetSizeTest.exploreAll$lambda$2(FindingCowWeakSetSizeTest.kt:67) |                                                                                                                            |                                                                                                                               |
+|   FindingCowWeakSetSizeTestKt.cowAllowed ➜ LinkedHashSet#1 at FindingCowWeakSetSizeTestKt.requireCowAllowed(FindingCowWeakSetSizeTest.kt:46)                            |                                                                                                                            |                                                                                                                               |
+|   cowAllowed.contains("false/0"): false at FindingCowWeakSetSizeTestKt.requireCowAllowed(FindingCowWeakSetSizeTest.kt:46)                                               |                                                                                                                            |                                                                                                                               |
+|     map ➜ LinkedHashMap#1 at HashSet.contains(HashSet.java:205)                                                                                                         |                                                                                                                            |                                                                                                                               |
+|     map.containsKey("false/0"): false at HashSet.contains(HashSet.java:205)                                                                                             |                                                                                                                            |                                                                                                                               |
+|       getNode("false/0"): null at HashMap.containsKey(HashMap.java:594)                                                                                                 |                                                                                                                            |                                                                                                                               |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                                      |                                                                                                                            |                                                                                                                               |
+|         HashMap.hash("false/0"): -1083581139 at HashMap.getNode(HashMap.java:568)                                                                                       |                                                                                                                            |                                                                                                                               |
+|         Array<Node>#1[5] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                                                                 |                                                                                                                            |                                                                                                                               |
+|         first.hash ➜ -1083581139 at HashMap.getNode(HashMap.java:569)                                                                                                   |                                                                                                                            |                                                                                                                               |
+|         first.key ➜ null at HashMap.getNode(HashMap.java:569)                                                                                                           |                                                                                                                            |                                                                                                                               |
+|         key.equals(null): false at HashMap.getNode(HashMap.java:570)                                                                                                    |                                                                                                                            |                                                                                                                               |
+|         first.next ➜ null at HashMap.getNode(HashMap.java:572)                                                                                                          |                                                                                                                            |                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CopyOnWriteWeakSet#1
+    hb: T-1:0
+  T0:3: Alloc WeakHashMap#2
+    hb: T-1:0
+  T0:4: Alloc ReferenceQueue#3
+    hb: T-1:0
+  T0:5: Freeze ReferenceQueue#3.lock
+    hb: T-1:0
+  T0:6: Write Plain WeakHashMap#2.queue final write=ReferenceQueue#3 at java/util/WeakHashMap.<init>(WeakHashMap.java:179)
+    hb: T-1:0
+  T0:7: Alloc Entry[]#4
+    hb: T-1:0
+  T0:8: Write Plain WeakHashMap#2.table write=Entry[]#4 at java/util/WeakHashMap.<init>(WeakHashMap.java:219)
+    hb: T-1:0
+  T0:9: Write Plain WeakHashMap#2.loadFactor final write=Float#5(0.75) at java/util/WeakHashMap.<init>(WeakHashMap.java:220)
+    hb: T-1:0
+  T0:10: Write Plain WeakHashMap#2.threshold write=12 at java/util/WeakHashMap.<init>(WeakHashMap.java:221)
+    hb: T-1:0
+  T0:11: Freeze WeakHashMap#2.loadFactor, WeakHashMap#2.queue
+    hb: T-1:0
+  T0:12: Write Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage write=WeakHashMap#2 at ghidra/util/datastruct/WeakSet.<init>(WeakSet.java:39)
+    hb: T-1:0
+  T0:13: Alloc BooleanRef#6
+    hb: T-1:0
+  T0:14: Alloc IntRef#7
+    hb: T-1:0
+  T0:15: Write Plain IntRef#7.Ref$IntRef.element write=-1 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:19)
+    hb: T-1:0
+  T0:16: Alloc ObjectRef#8
+    hb: T-1:0
+  T0:17: Alloc FindingCowWeakSetSizeTestKt$$Lambda#9
+    hb: T-1:0
+  T0:18: Alloc #10
+    hb: T-1:0
+  T0:19: Write Plain #10.ThreadsKt$thread$thread$1.$block final write=FindingCowWeakSetSizeTestKt$$Lambda#9 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:20: Freeze #10.Thread.blockerLock, #10.Thread.stackSize, #10.Thread.tid
+    hb: T-1:0
+  T0:21: Freeze #10.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:22: ThreadFork [1]
+    hb: T-1:0
+  T0:23: Alloc FindingCowWeakSetSizeTestKt$$Lambda#11
+    hb: T-1:0
+  T0:24: Alloc #12
+    hb: T-1:0
+  T0:25: Write Plain #12.ThreadsKt$thread$thread$1.$block final write=FindingCowWeakSetSizeTestKt$$Lambda#11 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:26: Freeze #12.Thread.blockerLock, #12.Thread.stackSize, #12.Thread.tid
+    hb: T-1:0
+  T0:27: Freeze #12.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:28: ThreadFork [2]
+    hb: T-1:0
+  T0:29: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:30: ThreadJoin^rsp []
+    senders: T1:58
+    hb: T-1:0, T1:58
+  T0:31: ThreadJoin^req [2]
+    hb: T-1:0, T1:58
+  T0:32: ThreadJoin^rsp []
+    senders: T2:20
+    hb: T-1:0, T1:58, T2:20
+  T0:33: Read^req Plain ObjectRef#8.Ref$ObjectRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:20
+  T0:34: Read^rsp Plain ObjectRef#8.Ref$ObjectRef.element read=null at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T0:16
+    hb: T-1:0, T1:58, T2:20
+  T0:35: Read^req Plain BooleanRef#6.Ref$BooleanRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:20
+  T0:36: Read^rsp Plain BooleanRef#6.Ref$BooleanRef.element read=false at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T2:12
+    hb: T-1:0, T1:58, T2:20
+  T0:37: Read^req Plain IntRef#7.Ref$IntRef.element at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    hb: T-1:0, T1:58, T2:20
+  T0:38: Read^rsp Plain IntRef#7.Ref$IntRef.element read=0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize(FindingCowWeakSetSizeTest.kt:32)
+    rf: T2:17
+    hb: T-1:0, T1:58, T2:20
+  T0:39: Alloc String#13("false/0")
+    hb: T-1:0, T1:58, T2:20
+  T0:40: Read^req Plain FindingCowWeakSetSizeTestKt.cowAllowed final at FindingCowWeakSetSizeTestKt.requireCowAllowed(FindingCowWeakSetSizeTest.kt:46)
+    hb: T-1:0, T1:58, T2:20
+  T0:41: Read^rsp Plain FindingCowWeakSetSizeTestKt.cowAllowed final read=LinkedHashSet#14 at FindingCowWeakSetSizeTestKt.requireCowAllowed(FindingCowWeakSetSizeTest.kt:46)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:42: Read^req Plain LinkedHashSet#14.HashSet.map at java/util/HashSet.contains(HashSet.java:205)
+    hb: T-1:0, T1:58, T2:20
+  T0:43: Read^rsp Plain LinkedHashSet#14.HashSet.map read=LinkedHashMap#15 at java/util/HashSet.contains(HashSet.java:205)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:44: Read^req Plain LinkedHashMap#15.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:58, T2:20
+  T0:45: Read^rsp Plain LinkedHashMap#15.HashMap.table read=Node[]#16 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:46: Read^req Plain Node[]#16[5] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:58, T2:20
+  T0:47: Read^rsp Plain Node[]#16[5] read=Entry#17 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:48: Read^req Plain Entry#17.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:58, T2:20
+  T0:49: Read^rsp Plain Entry#17.HashMap$Node.hash final read=-1083581139 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:50: Read^req Plain Entry#17.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:58, T2:20
+  T0:51: Read^rsp Plain Entry#17.HashMap$Node.key final read=Object#18 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:52: Read^req Plain Entry#17.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0, T1:58, T2:20
+  T0:53: Read^rsp Plain Entry#17.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:54: Alloc String#19("outcome outside the specification: false/0")
+    hb: T-1:0, T1:58, T2:20
+  T0:55: Alloc IllegalStateException#20
+    hb: T-1:0, T1:58, T2:20
+  T0:56: Write Plain IllegalStateException#20.Throwable.cause write=IllegalStateException#20 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:58, T2:20
+  T0:57: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:58, T2:20
+  T0:58: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#21 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:59: Write Plain IllegalStateException#20.Throwable.stackTrace write=StackTraceElement[]#21 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:58, T2:20
+  T0:60: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:58, T2:20
+  T0:61: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#22 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:62: Write Plain IllegalStateException#20.Throwable.suppressedExceptions write=EmptyList#22 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:58, T2:20
+  T0:63: Lock^req IllegalStateException#20
+    hb: T-1:0, T1:58, T2:20
+  T0:64: Lock^rsp IllegalStateException#20
+    senders: T0:55
+    hb: T-1:0, T1:58, T2:20
+  T0:65: Read^req Plain IllegalStateException#20.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:58, T2:20
+  T0:66: Read^rsp Plain IllegalStateException#20.Throwable.stackTrace read=StackTraceElement[]#21 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:59
+    hb: T-1:0, T1:58, T2:20
+  T0:67: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:58, T2:20
+  T0:68: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#21 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:58, T2:20
+  T0:69: Write Plain IllegalStateException#20.Throwable.stackTrace write=StackTraceElement[]#21 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:58, T2:20
+  T0:70: Unlock IllegalStateException#20
+    hb: T-1:0, T1:58, T2:20
+  T0:71: Write Plain IllegalStateException#20.Throwable.detailMessage write=String#19("outcome outside the specification: false/0") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:58, T2:20
+  T0:72: ThreadFinish [0]
+    hb: T-1:0, T1:58, T2:20
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:22
+    hb: T-1:0, T0:22
+  T1:2: Read^req Plain #10.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:22
+  T1:3: Read^rsp Plain #10.ThreadsKt$thread$thread$1.$block final read=FindingCowWeakSetSizeTestKt$$Lambda#9 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:19
+    hb: T-1:0, T0:22
+  T1:4: Lock^req CopyOnWriteWeakSet#1
+    hb: T-1:0, T0:22
+  T1:5: Lock^rsp CopyOnWriteWeakSet#1
+    senders: T0:2
+    hb: T-1:0, T0:22
+  T1:6: Read^req Plain WeakSet.WARN_ON_ANONYMOUS_VALUE final at ghidra/util/datastruct/WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)
+    hb: T-1:0, T0:22
+  T1:7: Read^rsp Plain WeakSet.WARN_ON_ANONYMOUS_VALUE final read=false at ghidra/util/datastruct/WeakSet.maybeWarnAboutAnonymousValue(WeakSet.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:8: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)
+    hb: T-1:0, T0:22
+  T1:9: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#2 at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:58)
+    rf: T0:12
+    hb: T-1:0, T0:22
+  T1:10: Read^req Plain WeakHashMap#2.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:22
+  T1:11: Read^rsp Plain WeakHashMap#2.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:12: Alloc WeakHashMap#23
+    hb: T-1:0, T0:22
+  T1:13: Alloc ReferenceQueue#24
+    hb: T-1:0, T0:22
+  T1:14: Freeze ReferenceQueue#24.lock
+    hb: T-1:0, T0:22
+  T1:15: Write Plain WeakHashMap#23.queue final write=ReferenceQueue#24 at java/util/WeakHashMap.<init>(WeakHashMap.java:179)
+    hb: T-1:0, T0:22
+  T1:16: Alloc Entry[]#25
+    hb: T-1:0, T0:22
+  T1:17: Write Plain WeakHashMap#23.table write=Entry[]#25 at java/util/WeakHashMap.<init>(WeakHashMap.java:219)
+    hb: T-1:0, T0:22
+  T1:18: Write Plain WeakHashMap#23.loadFactor final write=Float#5(0.75) at java/util/WeakHashMap.<init>(WeakHashMap.java:220)
+    hb: T-1:0, T0:22
+  T1:19: Write Plain WeakHashMap#23.threshold write=12 at java/util/WeakHashMap.<init>(WeakHashMap.java:221)
+    hb: T-1:0, T0:22
+  T1:20: Freeze WeakHashMap#23.loadFactor, WeakHashMap#23.queue
+    hb: T-1:0, T0:22
+  T1:21: Read^req Plain WeakHashMap#2.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:22
+  T1:22: Read^rsp Plain WeakHashMap#2.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:23: Read^req Plain WeakHashMap#23.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:22
+  T1:24: Read^rsp Plain WeakHashMap#23.queue final read=ReferenceQueue#24 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:25: Read^req Plain WeakHashMap#23.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:22
+  T1:26: Read^rsp Plain WeakHashMap#23.table read=Entry[]#25 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:22
+  T1:27: Read^req Plain Entry[]#25[2] at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    hb: T-1:0, T0:22
+  T1:28: Read^rsp Plain Entry[]#25[2] read=null at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:29: Read^req Plain WeakHashMap#23.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:22
+  T1:30: Read^rsp Plain WeakHashMap#23.queue final read=ReferenceQueue#24 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:31: Read^req Plain WeakHashMap#23.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:22
+  T1:32: Read^rsp Plain WeakHashMap#23.table read=Entry[]#25 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:22
+  T1:33: Read^req Plain Entry[]#25[2] at java/util/WeakHashMap.put(WeakHashMap.java:459)
+    hb: T-1:0, T0:22
+  T1:34: Read^rsp Plain Entry[]#25[2] read=null at java/util/WeakHashMap.put(WeakHashMap.java:459)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:35: Read^req Plain WeakHashMap#23.modCount at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    hb: T-1:0, T0:22
+  T1:36: Read^rsp Plain WeakHashMap#23.modCount read=0 at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    rf: T1:12
+    hb: T-1:0, T0:22
+  T1:37: Write Plain WeakHashMap#23.modCount write=1 at java/util/WeakHashMap.put(WeakHashMap.java:468)
+    hb: T-1:0, T0:22
+  T1:38: Read^req Plain Entry[]#25[2] at java/util/WeakHashMap.put(WeakHashMap.java:469)
+    hb: T-1:0, T0:22
+  T1:39: Read^rsp Plain Entry[]#25[2] read=null at java/util/WeakHashMap.put(WeakHashMap.java:469)
+    rf: T1:16
+    hb: T-1:0, T0:22
+  T1:40: Read^req Plain WeakHashMap#23.queue final at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    hb: T-1:0, T0:22
+  T1:41: Read^rsp Plain WeakHashMap#23.queue final read=ReferenceQueue#24 at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    rf: T1:15
+    hb: T-1:0, T0:22
+  T1:42: Alloc Entry#26
+    hb: T-1:0, T0:22
+  T1:43: Write Plain Entry#26.Reference.referent write=Integer#27(2)
+    hb: T-1:0, T0:22
+  T1:44: Write Plain Entry#26.WeakHashMap$Entry.value write=null at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:718)
+    hb: T-1:0, T0:22
+  T1:45: Write Plain Entry#26.WeakHashMap$Entry.hash final write=2 at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:719)
+    hb: T-1:0, T0:22
+  T1:46: Write Plain Entry#26.WeakHashMap$Entry.next write=null at java/util/WeakHashMap$Entry.<init>(WeakHashMap.java:720)
+    hb: T-1:0, T0:22
+  T1:47: Freeze Entry#26.WeakHashMap$Entry.hash
+    hb: T-1:0, T0:22
+  T1:48: Write Plain Entry[]#25[2] write=Entry#26 at java/util/WeakHashMap.put(WeakHashMap.java:470)
+    hb: T-1:0, T0:22
+  T1:49: Read^req Plain WeakHashMap#23.size at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:50: Read^rsp Plain WeakHashMap#23.size read=0 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    rf: T1:12
+    hb: T-1:0, T0:22
+  T1:51: Write Plain WeakHashMap#23.size write=1 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:52: Read^req Plain WeakHashMap#23.threshold at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    hb: T-1:0, T0:22
+  T1:53: Read^rsp Plain WeakHashMap#23.threshold read=12 at java/util/WeakHashMap.put(WeakHashMap.java:471)
+    rf: T1:19
+    hb: T-1:0, T0:22
+  T1:54: Write Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage write=WeakHashMap#23 at ghidra/util/datastruct/CopyOnWriteWeakSet.add(CopyOnWriteWeakSet.java:61)
+    hb: T-1:0, T0:22
+  T1:55: Unlock CopyOnWriteWeakSet#1
+    hb: T-1:0, T0:22
+  T1:56: Read^req Plain Unit.INSTANCE final at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)
+    hb: T-1:0, T0:22
+  T1:57: Read^rsp Plain Unit.INSTANCE final read=Unit#28 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$0(FindingCowWeakSetSizeTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:58: ThreadFinish [1]
+    hb: T-1:0, T0:22
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T2:2: Read^req Plain #12.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:28
+  T2:3: Read^rsp Plain #12.ThreadsKt$thread$thread$1.$block final read=FindingCowWeakSetSizeTestKt$$Lambda#11 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T2:4: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)
+    hb: T-1:0, T0:28
+  T2:5: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#23 at ghidra/util/datastruct/CopyOnWriteWeakSet.contains(CopyOnWriteWeakSet.java:96)
+    rf: T1:54
+    hb: T-1:0, T0:28
+  T2:6: Read^req Plain WeakHashMap#23.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    hb: T-1:0, T0:28
+  T2:7: Read^rsp Plain WeakHashMap#23.queue final read=ReferenceQueue#24 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:323)
+    rf: T1:15
+    hb: T-1:0, T0:28
+  T2:8: Read^req Plain WeakHashMap#23.table at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    hb: T-1:0, T0:28
+  T2:9: Read^rsp Plain WeakHashMap#23.table read=Entry[]#25 at java/util/WeakHashMap.getTable(WeakHashMap.java:356)
+    rf: T1:17
+    hb: T-1:0, T0:28
+  T2:10: Read^req Plain Entry[]#25[2] at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    hb: T-1:0, T0:28
+  T2:11: Read^rsp Plain Entry[]#25[2] read=null at java/util/WeakHashMap.getEntry(WeakHashMap.java:435)
+    rf: T1:16
+    hb: T-1:0, T0:28
+  T2:12: Write Plain BooleanRef#6.Ref$BooleanRef.element write=false at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:24)
+    hb: T-1:0, T0:28
+  T2:13: Read^req Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage at ghidra/util/datastruct/CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)
+    hb: T-1:0, T0:28
+  T2:14: Read^rsp Plain CopyOnWriteWeakSet#1.WeakSet.weakHashStorage read=WeakHashMap#23 at ghidra/util/datastruct/CopyOnWriteWeakSet.size(CopyOnWriteWeakSet.java:91)
+    rf: T1:54
+    hb: T-1:0, T0:28
+  T2:15: Read^req Plain WeakHashMap#23.size at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    hb: T-1:0, T0:28
+  T2:16: Read^rsp Plain WeakHashMap#23.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:366)
+    rf: T1:12
+    hb: T-1:0, T0:28
+  T2:17: Write Plain IntRef#7.Ref$IntRef.element write=0 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:25)
+    hb: T-1:0, T0:28
+  T2:18: Read^req Plain Unit.INSTANCE final at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)
+    hb: T-1:0, T0:28
+  T2:19: Read^rsp Plain Unit.INSTANCE final read=Unit#28 at FindingCowWeakSetSizeTestKt.cowAddVersusContainsSize$lambda$1(FindingCowWeakSetSizeTest.kt:29)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T2:20: ThreadFinish [2]
+    hb: T-1:0, T0:28
+Coherence (adjacent atomic writes, including initialization):
+  #10.ThreadsKt$thread$thread$1.$block: T0:18
+  #12.ThreadsKt$thread$thread$1.$block: T0:24
+  BooleanRef#6.Ref$BooleanRef.element: T0:13
+  CopyOnWriteWeakSet#1.WeakSet.weakHashStorage: T0:2
+  Entry#26.Reference.referent: T1:42
+  Entry#26.WeakHashMap$Entry.hash: T1:42
+  Entry#26.WeakHashMap$Entry.next: T1:42
+  Entry#26.WeakHashMap$Entry.value: T1:42
+  Entry[]#25[2]: T1:16
+  IntRef#7.Ref$IntRef.element: T0:14
+  Unit.INSTANCE: T-1:0
+  WeakHashMap#2.loadFactor: T0:3
+  WeakHashMap#2.queue: T0:3
+  WeakHashMap#2.size: T0:3
+  WeakHashMap#2.table: T0:3
+  WeakHashMap#2.threshold: T0:3
+  WeakHashMap#23.loadFactor: T1:12
+  WeakHashMap#23.modCount: T1:12
+  WeakHashMap#23.queue: T1:12
+  WeakHashMap#23.size: T1:12
+  WeakHashMap#23.table: T1:12
+  WeakHashMap#23.threshold: T1:12
+  WeakSet.WARN_ON_ANONYMOUS_VALUE: T-1:0
+Additional coherence edges involving plain writes:
+  #10.ThreadsKt$thread$thread$1.$block: T0:18 -> T0:19
+  #12.ThreadsKt$thread$thread$1.$block: T0:24 -> T0:25
+  BooleanRef#6.Ref$BooleanRef.element: T0:13 -> T2:12
+  CopyOnWriteWeakSet#1.WeakSet.weakHashStorage: T0:2 -> T0:12, T0:2 -> T1:54, T0:12 -> T1:54
+  Entry#26.Reference.referent: T1:42 -> T1:43
+  Entry#26.WeakHashMap$Entry.hash: T1:42 -> T1:45
+  Entry#26.WeakHashMap$Entry.next: T1:42 -> T1:46
+  Entry#26.WeakHashMap$Entry.value: T1:42 -> T1:44
+  Entry[]#25[2]: T1:16 -> T1:48
+  IllegalStateException#20.Throwable.cause: T0:55 -> T0:56
+  IllegalStateException#20.Throwable.detailMessage: T0:55 -> T0:71
+  IllegalStateException#20.Throwable.stackTrace: T0:55 -> T0:59, T0:55 -> T0:69, T0:59 -> T0:69
+  IllegalStateException#20.Throwable.suppressedExceptions: T0:55 -> T0:62
+  IntRef#7.Ref$IntRef.element: T0:14 -> T0:15, T0:14 -> T2:17, T0:15 -> T2:17
+  WeakHashMap#2.loadFactor: T0:3 -> T0:9
+  WeakHashMap#2.queue: T0:3 -> T0:6
+  WeakHashMap#2.table: T0:3 -> T0:8
+  WeakHashMap#2.threshold: T0:3 -> T0:10
+  WeakHashMap#23.loadFactor: T1:12 -> T1:18
+  WeakHashMap#23.modCount: T1:12 -> T1:37
+  WeakHashMap#23.queue: T1:12 -> T1:15
+  WeakHashMap#23.size: T1:12 -> T1:51
+  WeakHashMap#23.table: T1:12 -> T1:17
+  WeakHashMap#23.threshold: T1:12 -> T1:19
+
+
+---- FAILURE: jmm(FindingCowWeakSetSizeTest)
+java.lang.IllegalStateException: outcomes outside the specification under JMM: [true/0, NullPointerException]
+	at FindingCowWeakSetSizeTest.exploreAll(Unknown Source)
+	at FindingCowWeakSetSizeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCowWeakSetSizeTest method=jmm status=FAIL millis=13784

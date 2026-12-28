@@ -1,0 +1,1648 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| refresh()    | pacDomains() |
+| --------------------------- |
+| pacDomains() |              |
+| --------------------------- |
+
+= Invalid execution results =
+| -------------------------------------------- |
+|          Thread 1           |    Thread 2    |
+| -------------------------------------------- |
+| refresh(): void             | pacDomains():  |
+| -------------------------------------------- |
+| pacDomains(): *.example.com |                |
+| -------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------- |
+|                                   Thread 1                                    |    Thread 2    |
+| ---------------------------------------------------------------------------------------------- |
+| refresh()                                                                     |                |
+|   ExtensionContent.refresh()                                                  |                |
+|     MONITORENTER                                                              |                |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1                              |                |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1                              |                |
+|     PROXY_WILDCARDS.clear()                                                   |                |
+|       map ➜ HashMap#1                                                         |                |
+|       map.clear()                                                             |                |
+|         modCount ➜ 19                                                         |                |
+|         modCount = 20                                                         |                |
+|         table ➜ Array<Node>#1                                                 |                |
+|         size ➜ 1                                                              |                |
+|         size = 0                                                              |                |
+|         loop(17 iterations) at HashMap.clear(HashMap.java:861)                |                |
+|           <iteration 1>                                                       |                |
+|           <iteration 2>                                                       |                |
+|           <iteration 3>                                                       |                |
+|           <iteration 4>                                                       |                |
+|           <iteration 5>                                                       |                |
+|           <iteration 6>                                                       |                |
+|           <iteration 7>                                                       |                |
+|           <iteration 8>                                                       |                |
+|           <iteration 9>                                                       |                |
+|           <iteration 10>                                                      |                |
+|             switch                                                            |                |
+|                                                                               | pacDomains():  |
+|             Array<Node>#1[9] = null                                           |                |
+|           <iteration 11>                                                      |                |
+|           <iteration 12>                                                      |                |
+|           <iteration 13>                                                      |                |
+|           <iteration 14>                                                      |                |
+|           <iteration 15>                                                      |                |
+|           <iteration 16>                                                      |                |
+|           <iteration 17>                                                      |                |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2                                 |                |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2                                 |                |
+|     SNIFF_REGEXS.clear()                                                      |                |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1                        |                |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1                        |                |
+|     EXTENSION_INFO_LIST.iterator(): Itr#1                                     |                |
+|     loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:148) |                |
+|     MONITOREXIT                                                               |                |
+|   result: void                                                                |                |
+| ---------------------------------------------------------------------------------------------- |
+| pacDomains(): *.example.com                                                   |                |
+| ---------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                             |                                                      Thread 2                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| refresh()                                                                                                                       |                                                                                                                     |
+|   ExtensionContent.refresh() at ExtensionContentTest.refresh(ExtensionContentTest.kt:12)                                        |                                                                                                                     |
+|     MONITORENTER at ExtensionContent.refresh(ExtensionContent.java:0)                                                           |                                                                                                                     |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:137)                         |                                                                                                                     |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:140)                         |                                                                                                                     |
+|     PROXY_WILDCARDS.clear() at ExtensionContent.refresh(ExtensionContent.java:140)                                              |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.clear(HashSet.java:245)                                                                        |                                                                                                                     |
+|       map.clear() at HashSet.clear(HashSet.java:245)                                                                            |                                                                                                                     |
+|         modCount ➜ 19 at HashMap.clear(HashMap.java:858)                                                                        |                                                                                                                     |
+|         modCount = 20 at HashMap.clear(HashMap.java:858)                                                                        |                                                                                                                     |
+|         table ➜ Array<Node>#1 at HashMap.clear(HashMap.java:859)                                                                |                                                                                                                     |
+|         size ➜ 1 at HashMap.clear(HashMap.java:859)                                                                             |                                                                                                                     |
+|         size = 0 at HashMap.clear(HashMap.java:860)                                                                             |                                                                                                                     |
+|         loop(17 iterations) at HashMap.clear(HashMap.java:861)                                                                  |                                                                                                                     |
+|           <iteration 1> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[0] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 2> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[1] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 3> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[2] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 4> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[3] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 5> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[4] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 6> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[5] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 7> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[6] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 8> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[7] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 9> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#1[8] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 10> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             switch                                                                                                              |                                                                                                                     |
+|                                                                                                                                 | pacDomains():                                                                                                       |
+|                                                                                                                                 |   ExtensionFixture.pacDomains(): "" at ExtensionContentTest.pacDomains(ExtensionContentTest.kt:18)                  |
+|                                                                                                                                 |     ExtensionContent.getProxyWildCards(): HashSet#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:90)    |
+|                                                                                                                                 |       ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.getProxyWildCards(ExtensionContent.java:204) |
+|                                                                                                                                 |     domains.size(): 0 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:93)                                  |
+|                                                                                                                                 |       map ➜ HashMap#1 at HashSet.size(HashSet.java:183)                                                             |
+|                                                                                                                                 |       map.size(): 0 at HashSet.size(HashSet.java:183)                                                               |
+|                                                                                                                                 |         size ➜ 0 at HashMap.size(HashMap.java:525)                                                                  |
+|                                                                                                                                 |     builder.toString(): "" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:102)                            |
+|                                                                                                                                 |   result:                                                                                                           |
+|             Array<Node>#1[9] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 11> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[10] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 12> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[11] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 13> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[12] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 14> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[13] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 15> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[14] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 16> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#1[15] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 17> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:142)                            |                                                                                                                     |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:145)                            |                                                                                                                     |
+|     SNIFF_REGEXS.clear() at ExtensionContent.refresh(ExtensionContent.java:145)                                                 |                                                                                                                     |
+|       map ➜ HashMap#2 at HashSet.clear(HashSet.java:245)                                                                        |                                                                                                                     |
+|       map.clear() at HashSet.clear(HashSet.java:245)                                                                            |                                                                                                                     |
+|         modCount ➜ 19 at HashMap.clear(HashMap.java:858)                                                                        |                                                                                                                     |
+|         modCount = 20 at HashMap.clear(HashMap.java:858)                                                                        |                                                                                                                     |
+|         table ➜ Array<Node>#2 at HashMap.clear(HashMap.java:859)                                                                |                                                                                                                     |
+|         size ➜ 1 at HashMap.clear(HashMap.java:859)                                                                             |                                                                                                                     |
+|         size = 0 at HashMap.clear(HashMap.java:860)                                                                             |                                                                                                                     |
+|         loop(17 iterations) at HashMap.clear(HashMap.java:861)                                                                  |                                                                                                                     |
+|           <iteration 1> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[0] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 2> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[1] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 3> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[2] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 4> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[3] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 5> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[4] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 6> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[5] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 7> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[6] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 8> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[7] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 9> at HashMap.clear(HashMap.java:861)                                                                      |                                                                                                                     |
+|             Array<Node>#2[8] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 10> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[9] = null at HashMap.clear(HashMap.java:862)                                                          |                                                                                                                     |
+|           <iteration 11> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[10] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 12> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[11] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 13> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[12] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 14> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[13] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 15> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[14] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 16> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|             Array<Node>#2[15] = null at HashMap.clear(HashMap.java:862)                                                         |                                                                                                                     |
+|           <iteration 17> at HashMap.clear(HashMap.java:861)                                                                     |                                                                                                                     |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1 at ExtensionContent.refresh(ExtensionContent.java:147)                   |                                                                                                                     |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1 at ExtensionContent.refresh(ExtensionContent.java:148)                   |                                                                                                                     |
+|     EXTENSION_INFO_LIST.iterator(): Itr#1 at ExtensionContent.refresh(ExtensionContent.java:148)                                |                                                                                                                     |
+|       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                  |                                                                                                                     |
+|       this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                          |                                                                                                                     |
+|       modCount ➜ 7 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                  |                                                                                                                     |
+|       expectedModCount = 7 at ArrayList.Itr.<init>(ArrayList.java:956)                                                          |                                                                                                                     |
+|     loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:148)                                                   |                                                                                                                     |
+|       <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:148)                                                      |                                                                                                                     |
+|         Itr#1.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:148)                                            |                                                                                                                     |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                               |                                                                                                                     |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                     |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                 |                                                                                                                     |
+|         Itr#1.next(): ExtensionInfo#1 at ExtensionContent.refresh(ExtensionContent.java:148)                                    |                                                                                                                     |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                    |                                                                                                                     |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                   |                                                                                                                     |
+|             modCount ➜ 7 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                           |                                                                                                                     |
+|             expectedModCount ➜ 7 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                   |                                                                                                                     |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                  |                                                                                                                     |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                                        |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                    |                                                                                                                     |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                                                        |                                                                                                                     |
+|           elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                               |                                                                                                                     |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                  |                                                                                                                     |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                 |                                                                                                                     |
+|           Array<Object>#1[0] ➜ ExtensionInfo#1 at ArrayList.Itr.next(ArrayList.java:975)                                        |                                                                                                                     |
+|         extensionInfo.getMeta(): Meta#1 at ExtensionContent.refresh(ExtensionContent.java:149)                                  |                                                                                                                     |
+|           meta ➜ Meta#1 at ExtensionInfo.getMeta(ExtensionInfo.java:100)                                                        |                                                                                                                     |
+|         Meta#1.isEnabled(): true at ExtensionContent.refresh(ExtensionContent.java:149)                                         |                                                                                                                     |
+|           enabled ➜ true at Meta.isEnabled(Meta.java:38)                                                                        |                                                                                                                     |
+|         extensionInfo.getProxyWildcards(): ArrayList#2 at ExtensionContent.refresh(ExtensionContent.java:151)                   |                                                                                                                     |
+|           proxyWildcards ➜ ArrayList#2 at ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)                                |                                                                                                                     |
+|         extensionInfo.getProxyWildcards(): ArrayList#2 at ExtensionContent.refresh(ExtensionContent.java:152)                   |                                                                                                                     |
+|           proxyWildcards ➜ ArrayList#2 at ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)                                |                                                                                                                     |
+|         ArrayList#2.iterator(): Itr#2 at ExtensionContent.refresh(ExtensionContent.java:152)                                    |                                                                                                                     |
+|           lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                              |                                                                                                                     |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                      |                                                                                                                     |
+|           modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                              |                                                                                                                     |
+|           expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                      |                                                                                                                     |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:152)                                               |                                                                                                                     |
+|           <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:152)                                                  |                                                                                                                     |
+|             Itr#2.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:152)                                        |                                                                                                                     |
+|               cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|               this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                             |                                                                                                                     |
+|             Itr#2.next(): "*.example.com" at ExtensionContent.refresh(ExtensionContent.java:152)                                |                                                                                                                     |
+|               checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                |                                                                                                                     |
+|                 this$0 ➜ ArrayList#2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                               |                                                                                                                     |
+|                 modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                     |
+|                 expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                               |                                                                                                                     |
+|               cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                              |                                                                                                                     |
+|               this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:969)                                                    |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                |                                                                                                                     |
+|               this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:971)                                                    |                                                                                                                     |
+|               elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:971)                                           |                                                                                                                     |
+|               cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                              |                                                                                                                     |
+|               lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                             |                                                                                                                     |
+|               Array<Object>#2[0] ➜ "*.example.com" at ArrayList.Itr.next(ArrayList.java:975)                                    |                                                                                                                     |
+|             ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:153)                 |                                                                                                                     |
+|             PROXY_WILDCARDS.add("*.example.com"): true at ExtensionContent.refresh(ExtensionContent.java:153)                   |                                                                                                                     |
+|               map ➜ HashMap#1 at HashSet.add(HashSet.java:221)                                                                  |                                                                                                                     |
+|               PRESENT ➜ Object#1 at HashSet.add(HashSet.java:221)                                                               |                                                                                                                     |
+|               map.put("*.example.com", Object#1): null at HashSet.add(HashSet.java:221)                                         |                                                                                                                     |
+|                 hash("*.example.com"): 260796594 at HashMap.put(HashMap.java:610)                                               |                                                                                                                     |
+|                 putVal(260796594, "*.example.com", Object#1, false, true): null at HashMap.put(HashMap.java:610)                |                                                                                                                     |
+|                   table ➜ Array<Node>#1 at HashMap.putVal(HashMap.java:626)                                                     |                                                                                                                     |
+|                   Array<Node>#1[2] ➜ null at HashMap.putVal(HashMap.java:628)                                                   |                                                                                                                     |
+|                   newNode(260796594, "*.example.com", Object#1, null): Node#3 at HashMap.putVal(HashMap.java:629)               |                                                                                                                     |
+|                     hash = 260796594 at HashMap.Node.<init>(HashMap.java:288)                                                   |                                                                                                                     |
+|                     key = "*.example.com" at HashMap.Node.<init>(HashMap.java:289)                                              |                                                                                                                     |
+|                     value = Object#1 at HashMap.Node.<init>(HashMap.java:290)                                                   |                                                                                                                     |
+|                     next = null at HashMap.Node.<init>(HashMap.java:291)                                                        |                                                                                                                     |
+|                   Array<Node>#1[2] = Node#3 at HashMap.putVal(HashMap.java:629)                                                 |                                                                                                                     |
+|                   modCount ➜ 20 at HashMap.putVal(HashMap.java:659)                                                             |                                                                                                                     |
+|                   modCount = 21 at HashMap.putVal(HashMap.java:659)                                                             |                                                                                                                     |
+|                   size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                  |                                                                                                                     |
+|                   size = 1 at HashMap.putVal(HashMap.java:660)                                                                  |                                                                                                                     |
+|                   threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                            |                                                                                                                     |
+|                   afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                  |                                                                                                                     |
+|           <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:152)                                                  |                                                                                                                     |
+|             Itr#2.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:152)                                       |                                                                                                                     |
+|               cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|               this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                             |                                                                                                                     |
+|         extensionInfo.getSniffRegexs(): ArrayList#3 at ExtensionContent.refresh(ExtensionContent.java:157)                      |                                                                                                                     |
+|           sniffRegexs ➜ ArrayList#3 at ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)                                      |                                                                                                                     |
+|         extensionInfo.getSniffRegexs(): ArrayList#3 at ExtensionContent.refresh(ExtensionContent.java:158)                      |                                                                                                                     |
+|           sniffRegexs ➜ ArrayList#3 at ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)                                      |                                                                                                                     |
+|         ArrayList#3.iterator(): Itr#3 at ExtensionContent.refresh(ExtensionContent.java:158)                                    |                                                                                                                     |
+|           lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                              |                                                                                                                     |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.<init>(ArrayList.java:956)                                                      |                                                                                                                     |
+|           modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                              |                                                                                                                     |
+|           expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                      |                                                                                                                     |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:158)                                               |                                                                                                                     |
+|           <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:158)                                                  |                                                                                                                     |
+|             Itr#3.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:158)                                        |                                                                                                                     |
+|               cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                             |                                                                                                                     |
+|             Itr#3.next(): "^dl\.example\.com/.*\.zip$" at ExtensionContent.refresh(ExtensionContent.java:158)                   |                                                                                                                     |
+|               checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                |                                                                                                                     |
+|                 this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                               |                                                                                                                     |
+|                 modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                     |
+|                 expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                               |                                                                                                                     |
+|               cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                              |                                                                                                                     |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:969)                                                    |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                |                                                                                                                     |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:971)                                                    |                                                                                                                     |
+|               elementData ➜ Array<Object>#3 at ArrayList.Itr.next(ArrayList.java:971)                                           |                                                                                                                     |
+|               cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                              |                                                                                                                     |
+|               lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                             |                                                                                                                     |
+|               Array<Object>#3[0] ➜ "^dl\.example\.com/.*\.zip$" at ArrayList.Itr.next(ArrayList.java:975)                       |                                                                                                                     |
+|             ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:159)                    |                                                                                                                     |
+|             SNIFF_REGEXS.add("^dl\.example\.com/.*\.zip$"): true at ExtensionContent.refresh(ExtensionContent.java:159)         |                                                                                                                     |
+|               map ➜ HashMap#2 at HashSet.add(HashSet.java:221)                                                                  |                                                                                                                     |
+|               PRESENT ➜ Object#1 at HashSet.add(HashSet.java:221)                                                               |                                                                                                                     |
+|               map.put("^dl\.example\.com/.*\.zip$", Object#1): null at HashSet.add(HashSet.java:221)                            |                                                                                                                     |
+|                 hash("^dl\.example\.com/.*\.zip$"): 1315380068 at HashMap.put(HashMap.java:610)                                 |                                                                                                                     |
+|                 putVal(1315380068, "^dl\.example\.com/.*\.zip$", Object#1, false, true): null at HashMap.put(HashMap.java:610)  |                                                                                                                     |
+|                   table ➜ Array<Node>#2 at HashMap.putVal(HashMap.java:626)                                                     |                                                                                                                     |
+|                   Array<Node>#2[4] ➜ null at HashMap.putVal(HashMap.java:628)                                                   |                                                                                                                     |
+|                   newNode(1315380068, "^dl\.example\.com/.*\.zip$", Object#1, null): Node#4 at HashMap.putVal(HashMap.java:629) |                                                                                                                     |
+|                     hash = 1315380068 at HashMap.Node.<init>(HashMap.java:288)                                                  |                                                                                                                     |
+|                     key = "^dl\.example\.com/.*\.zip$" at HashMap.Node.<init>(HashMap.java:289)                                 |                                                                                                                     |
+|                     value = Object#1 at HashMap.Node.<init>(HashMap.java:290)                                                   |                                                                                                                     |
+|                     next = null at HashMap.Node.<init>(HashMap.java:291)                                                        |                                                                                                                     |
+|                   Array<Node>#2[4] = Node#4 at HashMap.putVal(HashMap.java:629)                                                 |                                                                                                                     |
+|                   modCount ➜ 20 at HashMap.putVal(HashMap.java:659)                                                             |                                                                                                                     |
+|                   modCount = 21 at HashMap.putVal(HashMap.java:659)                                                             |                                                                                                                     |
+|                   size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                  |                                                                                                                     |
+|                   size = 1 at HashMap.putVal(HashMap.java:660)                                                                  |                                                                                                                     |
+|                   threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                            |                                                                                                                     |
+|                   afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                  |                                                                                                                     |
+|           <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:158)                                                  |                                                                                                                     |
+|             Itr#3.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:158)                                       |                                                                                                                     |
+|               cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                             |                                                                                                                     |
+|       <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:148)                                                      |                                                                                                                     |
+|         Itr#1.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:148)                                           |                                                                                                                     |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                               |                                                                                                                     |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                     |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                 |                                                                                                                     |
+|     MONITOREXIT at ExtensionContent.refresh(ExtensionContent.java:165)                                                          |                                                                                                                     |
+|   result: void                                                                                                                  |                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pacDomains(): *.example.com                                                                                                     |                                                                                                                     |
+|   ExtensionFixture.pacDomains(): "*.example.com" at ExtensionContentTest.pacDomains(ExtensionContentTest.kt:18)                 |                                                                                                                     |
+|     ExtensionContent.getProxyWildCards(): HashSet#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:90)                |                                                                                                                     |
+|       ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.getProxyWildCards(ExtensionContent.java:204)             |                                                                                                                     |
+|     domains.size(): 1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:93)                                              |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.size(HashSet.java:183)                                                                         |                                                                                                                     |
+|       map.size(): 1 at HashSet.size(HashSet.java:183)                                                                           |                                                                                                                     |
+|         size ➜ 1 at HashMap.size(HashMap.java:525)                                                                              |                                                                                                                     |
+|     domains.iterator(): KeyIterator#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94) [recursive call x 2 times]   |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.iterator(HashSet.java:174)                                                                     |                                                                                                                     |
+|       map.keySet(): KeySet#1 at HashSet.iterator(HashSet.java:174)                                                              |                                                                                                                     |
+|         keySet ➜ KeySet#1 at HashMap.keySet(HashMap.java:904)                                                                   |                                                                                                                     |
+|       this$0 ➜ HashMap#1 at HashMap.KeySet.iterator(HashMap.java:983)                                                           |                                                                                                                     |
+|       modCount ➜ 21 at HashMap.HashIterator.<init>(HashMap.java:1580)                                                           |                                                                                                                     |
+|       expectedModCount = 21 at HashMap.HashIterator.<init>(HashMap.java:1580)                                                   |                                                                                                                     |
+|       table ➜ Array<Node>#1 at HashMap.HashIterator.<init>(HashMap.java:1581)                                                   |                                                                                                                     |
+|       next = null at HashMap.HashIterator.<init>(HashMap.java:1582)                                                             |                                                                                                                     |
+|       current = null at HashMap.HashIterator.<init>(HashMap.java:1582)                                                          |                                                                                                                     |
+|       index = 0 at HashMap.HashIterator.<init>(HashMap.java:1583)                                                               |                                                                                                                     |
+|       size ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1584)                                                                |                                                                                                                     |
+|       loop(3 iterations) at HashMap.HashIterator.<init>(HashMap.java:1585)                                                      |                                                                                                                     |
+|         <iteration 1> at HashMap.HashIterator.<init>(HashMap.java:1585)                                                         |                                                                                                                     |
+|           index ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index = 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           Array<Node>#1[0] ➜ null at HashMap.HashIterator.<init>(HashMap.java:1585)                                             |                                                                                                                     |
+|           next = null at HashMap.HashIterator.<init>(HashMap.java:1585)                                                         |                                                                                                                     |
+|         <iteration 2> at HashMap.HashIterator.<init>(HashMap.java:1585)                                                         |                                                                                                                     |
+|           index ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index = 2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           Array<Node>#1[1] ➜ null at HashMap.HashIterator.<init>(HashMap.java:1585)                                             |                                                                                                                     |
+|           next = null at HashMap.HashIterator.<init>(HashMap.java:1585)                                                         |                                                                                                                     |
+|         <iteration 3> at HashMap.HashIterator.<init>(HashMap.java:1585)                                                         |                                                                                                                     |
+|           index ➜ 2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index ➜ 2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           index = 3 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                           |                                                                                                                     |
+|           Array<Node>#1[2] ➜ Node#3 at HashMap.HashIterator.<init>(HashMap.java:1585)                                           |                                                                                                                     |
+|           next = Node#3 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                       |                                                                                                                     |
+|     loop(2 iterations) at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                             |                                                                                                                     |
+|       <iteration 1> at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                                |                                                                                                                     |
+|         KeyIterator#1.hasNext(): true at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                              |                                                                                                                     |
+|           next ➜ Node#3 at HashMap.HashIterator.hasNext(HashMap.java:1590)                                                      |                                                                                                                     |
+|         KeyIterator#1.next(): "*.example.com" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                      |                                                                                                                     |
+|           nextNode(): Node#3 at HashMap.KeyIterator.next(HashMap.java:1620)                                                     |                                                                                                                     |
+|             next ➜ Node#3 at HashMap.HashIterator.nextNode(HashMap.java:1595)                                                   |                                                                                                                     |
+|             this$0 ➜ HashMap#1 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                              |                                                                                                                     |
+|             modCount ➜ 21 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                                   |                                                                                                                     |
+|             expectedModCount ➜ 21 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                           |                                                                                                                     |
+|             current = Node#3 at HashMap.HashIterator.nextNode(HashMap.java:1600)                                                |                                                                                                                     |
+|             e.next ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1600)                                                   |                                                                                                                     |
+|             next = null at HashMap.HashIterator.nextNode(HashMap.java:1600)                                                     |                                                                                                                     |
+|             this$0 ➜ HashMap#1 at HashMap.HashIterator.nextNode(HashMap.java:1600)                                              |                                                                                                                     |
+|             table ➜ Array<Node>#1 at HashMap.HashIterator.nextNode(HashMap.java:1600)                                           |                                                                                                                     |
+|             loop(14 iterations) at HashMap.HashIterator.nextNode(HashMap.java:1601)                                             |                                                                                                                     |
+|               <iteration 1> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 3 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 3 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 4 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[3] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 2> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 4 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 4 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 5 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[4] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 3> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 5 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 5 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 6 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[5] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 4> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 6 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 6 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 7 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[6] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 5> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 7 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 7 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 8 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[7] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 6> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 8 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 8 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 9 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 Array<Node>#1[8] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 7> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 9 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index ➜ 9 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                   |                                                                                                                     |
+|                 index = 10 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[9] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                     |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 8> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 10 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 10 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 11 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[10] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 9> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|                 index ➜ 11 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 11 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 12 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[11] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 10> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                |                                                                                                                     |
+|                 index ➜ 12 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 12 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 13 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[12] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 11> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                |                                                                                                                     |
+|                 index ➜ 13 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 13 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 14 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[13] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 12> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                |                                                                                                                     |
+|                 index ➜ 14 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 14 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 15 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[14] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 13> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                |                                                                                                                     |
+|                 index ➜ 15 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index ➜ 15 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 index = 16 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|                 Array<Node>#1[15] ➜ null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                    |                                                                                                                     |
+|                 next = null at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                 |                                                                                                                     |
+|               <iteration 14> at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                |                                                                                                                     |
+|                 index ➜ 16 at HashMap.HashIterator.nextNode(HashMap.java:1601)                                                  |                                                                                                                     |
+|           current.key ➜ "*.example.com" at HashMap.KeyIterator.next(HashMap.java:1620)                                          |                                                                                                                     |
+|         builder.length(): 0 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:95)                                        |                                                                                                                     |
+|         builder.append("*.example.com"): StringBuilder#2 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:96)           |                                                                                                                     |
+|       <iteration 2> at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                                |                                                                                                                     |
+|         KeyIterator#1.hasNext(): false at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                             |                                                                                                                     |
+|           next ➜ null at HashMap.HashIterator.hasNext(HashMap.java:1590)                                                        |                                                                                                                     |
+|     builder.toString(): "*.example.com" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:102)                           |                                                                                                                     |
+|   result: *.example.com                                                                                                         |                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ExtensionContentTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start refresh()
+    hb: T-1:0
+  T0:5: Lock^req Class#2
+    hb: T-1:0
+  T0:6: Lock^rsp Class#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:7: Read^req Plain ExtensionContent.PROXY_WILDCARDS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:137)
+    hb: T-1:0
+  T0:8: Read^rsp Plain ExtensionContent.PROXY_WILDCARDS read=HashSet#3 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:137)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain ExtensionContent.PROXY_WILDCARDS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:140)
+    hb: T-1:0
+  T0:10: Read^rsp Plain ExtensionContent.PROXY_WILDCARDS read=HashSet#3 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:140)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain HashSet#3.map at java/util/HashSet.clear(HashSet.java:245)
+    hb: T-1:0
+  T0:12: Read^rsp Plain HashSet#3.map read=HashMap#4 at java/util/HashSet.clear(HashSet.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain HashMap#4.modCount at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0
+  T0:14: Read^rsp Plain HashMap#4.modCount read=19 at java/util/HashMap.clear(HashMap.java:858)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Plain HashMap#4.modCount write=20 at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0
+  T0:16: Read^req Plain HashMap#4.table at java/util/HashMap.clear(HashMap.java:859)
+    hb: T-1:0
+  T0:17: Read^rsp Plain HashMap#4.table read=Node[]#5 at java/util/HashMap.clear(HashMap.java:859)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain HashMap#4.size at java/util/HashMap.clear(HashMap.java:859)
+    hb: T-1:0
+  T0:19: Read^rsp Plain HashMap#4.size read=1 at java/util/HashMap.clear(HashMap.java:859)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Plain HashMap#4.size write=0 at java/util/HashMap.clear(HashMap.java:860)
+    hb: T-1:0
+  T0:21: Write Plain Node[]#5[0] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:22: Write Plain Node[]#5[1] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:23: Write Plain Node[]#5[2] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:24: Write Plain Node[]#5[3] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:25: Write Plain Node[]#5[4] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:26: Write Plain Node[]#5[5] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:27: Write Plain Node[]#5[6] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:28: Write Plain Node[]#5[7] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:29: Write Plain Node[]#5[8] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:30: Write Plain Node[]#5[9] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:31: Write Plain Node[]#5[10] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:32: Write Plain Node[]#5[11] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:33: Write Plain Node[]#5[12] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:34: Write Plain Node[]#5[13] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:35: Write Plain Node[]#5[14] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:36: Write Plain Node[]#5[15] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:37: Read^req Plain ExtensionContent.SNIFF_REGEXS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:142)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ExtensionContent.SNIFF_REGEXS read=HashSet#6 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain ExtensionContent.SNIFF_REGEXS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:145)
+    hb: T-1:0
+  T0:40: Read^rsp Plain ExtensionContent.SNIFF_REGEXS read=HashSet#6 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:145)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain HashSet#6.map at java/util/HashSet.clear(HashSet.java:245)
+    hb: T-1:0
+  T0:42: Read^rsp Plain HashSet#6.map read=HashMap#7 at java/util/HashSet.clear(HashSet.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain HashMap#7.modCount at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0
+  T0:44: Read^rsp Plain HashMap#7.modCount read=19 at java/util/HashMap.clear(HashMap.java:858)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Write Plain HashMap#7.modCount write=20 at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0
+  T0:46: Read^req Plain HashMap#7.table at java/util/HashMap.clear(HashMap.java:859)
+    hb: T-1:0
+  T0:47: Read^rsp Plain HashMap#7.table read=Node[]#8 at java/util/HashMap.clear(HashMap.java:859)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain HashMap#7.size at java/util/HashMap.clear(HashMap.java:859)
+    hb: T-1:0
+  T0:49: Read^rsp Plain HashMap#7.size read=1 at java/util/HashMap.clear(HashMap.java:859)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Plain HashMap#7.size write=0 at java/util/HashMap.clear(HashMap.java:860)
+    hb: T-1:0
+  T0:51: Write Plain Node[]#8[0] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:52: Write Plain Node[]#8[1] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:53: Write Plain Node[]#8[2] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:54: Write Plain Node[]#8[3] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:55: Write Plain Node[]#8[4] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:56: Write Plain Node[]#8[5] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:57: Write Plain Node[]#8[6] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:58: Write Plain Node[]#8[7] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:59: Write Plain Node[]#8[8] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:60: Write Plain Node[]#8[9] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:61: Write Plain Node[]#8[10] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:62: Write Plain Node[]#8[11] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:63: Write Plain Node[]#8[12] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:64: Write Plain Node[]#8[13] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:65: Write Plain Node[]#8[14] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:66: Write Plain Node[]#8[15] write=null at java/util/HashMap.clear(HashMap.java:862)
+    hb: T-1:0
+  T0:67: Read^req Plain ExtensionContent.EXTENSION_INFO_LIST at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:147)
+    hb: T-1:0
+  T0:68: Read^rsp Plain ExtensionContent.EXTENSION_INFO_LIST read=ArrayList#9 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:147)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain ExtensionContent.EXTENSION_INFO_LIST at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:148)
+    hb: T-1:0
+  T0:70: Read^rsp Plain ExtensionContent.EXTENSION_INFO_LIST read=ArrayList#9 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Alloc Itr#10
+    hb: T-1:0
+  T0:72: Write Plain Itr#10.ArrayList$Itr.this$0 final write=ArrayList#9 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0
+  T0:73: Write Plain Itr#10.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:74: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:75: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:72
+    hb: T-1:0
+  T0:76: Read^req Plain ArrayList#9.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:77: Read^rsp Plain ArrayList#9.AbstractList.modCount read=7 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Write Plain Itr#10.ArrayList$Itr.expectedModCount write=7 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:79: Freeze Itr#10.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:80: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:81: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:71
+    hb: T-1:0
+  T0:82: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:72
+    hb: T-1:0
+  T0:84: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:85: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:87: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:72
+    hb: T-1:0
+  T0:88: Read^req Plain ArrayList#9.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:89: Read^rsp Plain ArrayList#9.AbstractList.modCount read=7 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Plain Itr#10.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Itr#10.ArrayList$Itr.expectedModCount read=7 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:78
+    hb: T-1:0
+  T0:92: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:93: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:71
+    hb: T-1:0
+  T0:94: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:95: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:72
+    hb: T-1:0
+  T0:96: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:97: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:99: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:72
+    hb: T-1:0
+  T0:100: Read^req Plain ArrayList#9.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:101: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:102: Write Plain Itr#10.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:103: Write Plain Itr#10.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:104: Read^req Plain Object[]#11[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:105: Read^rsp Plain Object[]#11[0] read=ExtensionInfo#12 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:106: Read^req Plain ExtensionInfo#12.meta at org/pdown/gui/extension/ExtensionInfo.getMeta(ExtensionInfo.java:100)
+    hb: T-1:0
+  T0:107: Read^rsp Plain ExtensionInfo#12.meta read=Meta#13 at org/pdown/gui/extension/ExtensionInfo.getMeta(ExtensionInfo.java:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Read^req Plain Meta#13.enabled at org/pdown/gui/extension/Meta.isEnabled(Meta.java:38)
+    hb: T-1:0
+  T0:109: Read^rsp Plain Meta#13.enabled read=true at org/pdown/gui/extension/Meta.isEnabled(Meta.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:110: Read^req Plain ExtensionInfo#12.proxyWildcards at org/pdown/gui/extension/ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)
+    hb: T-1:0
+  T0:111: Read^rsp Plain ExtensionInfo#12.proxyWildcards read=ArrayList#14 at org/pdown/gui/extension/ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Read^req Plain ExtensionInfo#12.proxyWildcards at org/pdown/gui/extension/ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)
+    hb: T-1:0
+  T0:113: Read^rsp Plain ExtensionInfo#12.proxyWildcards read=ArrayList#14 at org/pdown/gui/extension/ExtensionInfo.getProxyWildcards(ExtensionInfo.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:114: Alloc Itr#15
+    hb: T-1:0
+  T0:115: Write Plain Itr#15.ArrayList$Itr.this$0 final write=ArrayList#14 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0
+  T0:116: Write Plain Itr#15.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:117: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:118: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:115
+    hb: T-1:0
+  T0:119: Read^req Plain ArrayList#14.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:120: Read^rsp Plain ArrayList#14.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Write Plain Itr#15.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:122: Freeze Itr#15.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:123: Read^req Plain Itr#15.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:124: Read^rsp Plain Itr#15.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:114
+    hb: T-1:0
+  T0:125: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:126: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:115
+    hb: T-1:0
+  T0:127: Read^req Plain ArrayList#14.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:128: Read^rsp Plain ArrayList#14.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:129: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:130: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:115
+    hb: T-1:0
+  T0:131: Read^req Plain ArrayList#14.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:132: Read^rsp Plain ArrayList#14.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Plain Itr#15.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:134: Read^rsp Plain Itr#15.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:121
+    hb: T-1:0
+  T0:135: Read^req Plain Itr#15.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:136: Read^rsp Plain Itr#15.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:114
+    hb: T-1:0
+  T0:137: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:138: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:115
+    hb: T-1:0
+  T0:139: Read^req Plain ArrayList#14.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:140: Read^rsp Plain ArrayList#14.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:141: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:142: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:115
+    hb: T-1:0
+  T0:143: Read^req Plain ArrayList#14.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:144: Read^rsp Plain ArrayList#14.elementData read=Object[]#16 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:145: Write Plain Itr#15.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:146: Write Plain Itr#15.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:147: Read^req Plain Object[]#16[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:148: Read^rsp Plain Object[]#16[0] read=String#17("*.example.com") at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:149: Read^req Plain ExtensionContent.PROXY_WILDCARDS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:153)
+    hb: T-1:0
+  T0:150: Read^rsp Plain ExtensionContent.PROXY_WILDCARDS read=HashSet#3 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:151: Read^req Plain HashSet#3.map at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:152: Read^rsp Plain HashSet#3.map read=HashMap#4 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:153: Read^req Plain HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:154: Read^rsp Plain HashSet.PRESENT final read=Object#18 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:155: Read^req Plain HashMap#4.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:156: Read^rsp Plain HashMap#4.table read=Node[]#5 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T-1:0
+    hb: T-1:0
+  T0:157: Read^req Plain Node[]#5[2] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:158: Read^rsp Plain Node[]#5[2] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:23
+    hb: T-1:0
+  T0:159: Alloc Node#19
+    hb: T-1:0
+  T0:160: Write Plain Node#19.HashMap$Node.hash final write=260796594 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:161: Write Plain Node#19.HashMap$Node.key final write=String#17("*.example.com") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:162: Write Plain Node#19.HashMap$Node.value write=Object#18 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:163: Write Plain Node#19.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:164: Freeze Node#19.HashMap$Node.hash, Node#19.HashMap$Node.key
+    hb: T-1:0
+  T0:165: Write Plain Node[]#5[2] write=Node#19 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:166: Read^req Plain HashMap#4.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:167: Read^rsp Plain HashMap#4.modCount read=20 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:15
+    hb: T-1:0
+  T0:168: Write Plain HashMap#4.modCount write=21 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:169: Read^req Plain HashMap#4.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:170: Read^rsp Plain HashMap#4.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:20
+    hb: T-1:0
+  T0:171: Write Plain HashMap#4.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:172: Read^req Plain HashMap#4.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:173: Read^rsp Plain HashMap#4.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T-1:0
+    hb: T-1:0
+  T0:174: Read^req Plain Itr#15.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:175: Read^rsp Plain Itr#15.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:145
+    hb: T-1:0
+  T0:176: Read^req Plain Itr#15.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:177: Read^rsp Plain Itr#15.ArrayList$Itr.this$0 final read=ArrayList#14 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:115
+    hb: T-1:0
+  T0:178: Read^req Plain ArrayList#14.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:179: Read^rsp Plain ArrayList#14.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:180: Read^req Plain ExtensionInfo#12.sniffRegexs at org/pdown/gui/extension/ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)
+    hb: T-1:0
+  T0:181: Read^rsp Plain ExtensionInfo#12.sniffRegexs read=ArrayList#20 at org/pdown/gui/extension/ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:182: Read^req Plain ExtensionInfo#12.sniffRegexs at org/pdown/gui/extension/ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)
+    hb: T-1:0
+  T0:183: Read^rsp Plain ExtensionInfo#12.sniffRegexs read=ArrayList#20 at org/pdown/gui/extension/ExtensionInfo.getSniffRegexs(ExtensionInfo.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:184: Alloc Itr#21
+    hb: T-1:0
+  T0:185: Write Plain Itr#21.ArrayList$Itr.this$0 final write=ArrayList#20 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0
+  T0:186: Write Plain Itr#21.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:187: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:188: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:185
+    hb: T-1:0
+  T0:189: Read^req Plain ArrayList#20.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:190: Read^rsp Plain ArrayList#20.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:191: Write Plain Itr#21.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:192: Freeze Itr#21.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:193: Read^req Plain Itr#21.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:194: Read^rsp Plain Itr#21.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:184
+    hb: T-1:0
+  T0:195: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:196: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:185
+    hb: T-1:0
+  T0:197: Read^req Plain ArrayList#20.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:198: Read^rsp Plain ArrayList#20.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:199: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:200: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:185
+    hb: T-1:0
+  T0:201: Read^req Plain ArrayList#20.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:202: Read^rsp Plain ArrayList#20.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:203: Read^req Plain Itr#21.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:204: Read^rsp Plain Itr#21.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:191
+    hb: T-1:0
+  T0:205: Read^req Plain Itr#21.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:206: Read^rsp Plain Itr#21.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:184
+    hb: T-1:0
+  T0:207: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:208: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:185
+    hb: T-1:0
+  T0:209: Read^req Plain ArrayList#20.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:210: Read^rsp Plain ArrayList#20.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:211: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:212: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:185
+    hb: T-1:0
+  T0:213: Read^req Plain ArrayList#20.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:214: Read^rsp Plain ArrayList#20.elementData read=Object[]#22 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:215: Write Plain Itr#21.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:216: Write Plain Itr#21.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:217: Read^req Plain Object[]#22[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:218: Read^rsp Plain Object[]#22[0] read=String#23("^dl\\.example\\.com/.*\\.zip$") at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:219: Read^req Plain ExtensionContent.SNIFF_REGEXS at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:159)
+    hb: T-1:0
+  T0:220: Read^rsp Plain ExtensionContent.SNIFF_REGEXS read=HashSet#6 at org/pdown/gui/extension/ExtensionContent.refresh(ExtensionContent.java:159)
+    rf: T-1:0
+    hb: T-1:0
+  T0:221: Read^req Plain HashSet#6.map at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:222: Read^rsp Plain HashSet#6.map read=HashMap#7 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:223: Read^req Plain HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:224: Read^rsp Plain HashSet.PRESENT final read=Object#18 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:226: Read^rsp Plain HashMap#7.table read=Node[]#8 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T-1:0
+    hb: T-1:0
+  T0:227: Read^req Plain Node[]#8[4] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:228: Read^rsp Plain Node[]#8[4] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:55
+    hb: T-1:0
+  T0:229: Alloc Node#24
+    hb: T-1:0
+  T0:230: Write Plain Node#24.HashMap$Node.hash final write=1315380068 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:231: Write Plain Node#24.HashMap$Node.key final write=String#23("^dl\\.example\\.com/.*\\.zip$") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:232: Write Plain Node#24.HashMap$Node.value write=Object#18 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:233: Write Plain Node#24.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:234: Freeze Node#24.HashMap$Node.hash, Node#24.HashMap$Node.key
+    hb: T-1:0
+  T0:235: Write Plain Node[]#8[4] write=Node#24 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:236: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:237: Read^rsp Plain HashMap#7.modCount read=20 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:45
+    hb: T-1:0
+  T0:238: Write Plain HashMap#7.modCount write=21 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:239: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:240: Read^rsp Plain HashMap#7.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:50
+    hb: T-1:0
+  T0:241: Write Plain HashMap#7.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:242: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:243: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T-1:0
+    hb: T-1:0
+  T0:244: Read^req Plain Itr#21.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:245: Read^rsp Plain Itr#21.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:215
+    hb: T-1:0
+  T0:246: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:247: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:185
+    hb: T-1:0
+  T0:248: Read^req Plain ArrayList#20.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:249: Read^rsp Plain ArrayList#20.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:250: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:251: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:102
+    hb: T-1:0
+  T0:252: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:253: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:72
+    hb: T-1:0
+  T0:254: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:255: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:256: Unlock Class#2
+    hb: T-1:0
+  T0:257: Actor End refresh()
+    hb: T-1:0
+  T0:258: ThreadFinish [0]
+    hb: T-1:0
+  T0:259: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:260: ThreadJoin^rsp []
+    senders: T1:11
+    hb: T-1:0, T1:11
+  T0:261: Actor Start pacDomains()
+    hb: T-1:0, T1:11
+  T0:262: Read^req Plain ExtensionContent.PROXY_WILDCARDS at org/pdown/gui/extension/ExtensionContent.getProxyWildCards(ExtensionContent.java:204)
+    hb: T-1:0, T1:11
+  T0:263: Read^rsp Plain ExtensionContent.PROXY_WILDCARDS read=HashSet#3 at org/pdown/gui/extension/ExtensionContent.getProxyWildCards(ExtensionContent.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:264: Alloc StringBuilder#25
+    hb: T-1:0, T1:11
+  T0:265: Read^req Plain HashSet#3.map at java/util/HashSet.size(HashSet.java:183)
+    hb: T-1:0, T1:11
+  T0:266: Read^rsp Plain HashSet#3.map read=HashMap#4 at java/util/HashSet.size(HashSet.java:183)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:267: Read^req Plain HashMap#4.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T1:11
+  T0:268: Read^rsp Plain HashMap#4.size read=1 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:171
+    hb: T-1:0, T1:11
+  T0:269: Read^req Plain HashSet#3.map at java/util/HashSet.iterator(HashSet.java:174)
+    hb: T-1:0, T1:11
+  T0:270: Read^rsp Plain HashSet#3.map read=HashMap#4 at java/util/HashSet.iterator(HashSet.java:174)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:271: Read^req Plain HashMap#4.AbstractMap.keySet at java/util/HashMap.keySet(HashMap.java:904)
+    hb: T-1:0, T1:11
+  T0:272: Read^rsp Plain HashMap#4.AbstractMap.keySet read=KeySet#26 at java/util/HashMap.keySet(HashMap.java:904)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:273: Read^req Plain KeySet#26.HashMap$KeySet.this$0 final at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    hb: T-1:0, T1:11
+  T0:274: Read^rsp Plain KeySet#26.HashMap$KeySet.this$0 final read=HashMap#4 at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:275: Alloc KeyIterator#27
+    hb: T-1:0, T1:11
+  T0:276: Write Plain KeyIterator#27.HashMap$KeyIterator.this$0 final write=HashMap#4 at java/util/HashMap$KeyIterator.<init>(HashMap.java:1618)
+    hb: T-1:0, T1:11
+  T0:277: Write Plain KeyIterator#27.HashMap$HashIterator.this$0 final write=HashMap#4 at java/util/HashMap$HashIterator.<init>(HashMap.java:1579)
+    hb: T-1:0, T1:11
+  T0:278: Read^req Plain HashMap#4.modCount at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T1:11
+  T0:279: Read^rsp Plain HashMap#4.modCount read=21 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    rf: T0:168
+    hb: T-1:0, T1:11
+  T0:280: Write Plain KeyIterator#27.HashMap$HashIterator.expectedModCount write=21 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T1:11
+  T0:281: Read^req Plain HashMap#4.table at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    hb: T-1:0, T1:11
+  T0:282: Read^rsp Plain HashMap#4.table read=Node[]#5 at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:283: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T1:11
+  T0:284: Write Plain KeyIterator#27.HashMap$HashIterator.current write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T1:11
+  T0:285: Write Plain KeyIterator#27.HashMap$HashIterator.index write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1583)
+    hb: T-1:0, T1:11
+  T0:286: Read^req Plain HashMap#4.size at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    hb: T-1:0, T1:11
+  T0:287: Read^rsp Plain HashMap#4.size read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    rf: T0:171
+    hb: T-1:0, T1:11
+  T0:288: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:289: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:285
+    hb: T-1:0, T1:11
+  T0:290: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:291: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:285
+    hb: T-1:0, T1:11
+  T0:292: Write Plain KeyIterator#27.HashMap$HashIterator.index write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:293: Read^req Plain Node[]#5[0] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:294: Read^rsp Plain Node[]#5[0] read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:21
+    hb: T-1:0, T1:11
+  T0:295: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:296: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:297: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:292
+    hb: T-1:0, T1:11
+  T0:298: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:299: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:292
+    hb: T-1:0, T1:11
+  T0:300: Write Plain KeyIterator#27.HashMap$HashIterator.index write=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:301: Read^req Plain Node[]#5[1] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:302: Read^rsp Plain Node[]#5[1] read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:22
+    hb: T-1:0, T1:11
+  T0:303: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:304: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:305: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:300
+    hb: T-1:0, T1:11
+  T0:306: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:307: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:300
+    hb: T-1:0, T1:11
+  T0:308: Write Plain KeyIterator#27.HashMap$HashIterator.index write=3 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:309: Read^req Plain Node[]#5[2] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:310: Read^rsp Plain Node[]#5[2] read=Node#19 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:165
+    hb: T-1:0, T1:11
+  T0:311: Write Plain KeyIterator#27.HashMap$HashIterator.next write=Node#19 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T1:11
+  T0:312: Freeze KeyIterator#27.HashMap$HashIterator.this$0
+    hb: T-1:0, T1:11
+  T0:313: Freeze KeyIterator#27.HashMap$KeyIterator.this$0
+    hb: T-1:0, T1:11
+  T0:314: Read^req Plain KeyIterator#27.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0, T1:11
+  T0:315: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.next read=Node#19 at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:311
+    hb: T-1:0, T1:11
+  T0:316: Read^req Plain KeyIterator#27.HashMap$HashIterator.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    hb: T-1:0, T1:11
+  T0:317: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.next read=Node#19 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    rf: T0:311
+    hb: T-1:0, T1:11
+  T0:318: Read^req Plain KeyIterator#27.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T1:11
+  T0:319: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.this$0 final read=HashMap#4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:277
+    hb: T-1:0, T1:11
+  T0:320: Read^req Plain HashMap#4.modCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T1:11
+  T0:321: Read^rsp Plain HashMap#4.modCount read=21 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:168
+    hb: T-1:0, T1:11
+  T0:322: Read^req Plain KeyIterator#27.HashMap$HashIterator.expectedModCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T1:11
+  T0:323: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.expectedModCount read=21 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:280
+    hb: T-1:0, T1:11
+  T0:324: Write Plain KeyIterator#27.HashMap$HashIterator.current write=Node#19 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0, T1:11
+  T0:325: Read^req Plain Node#19.HashMap$Node.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0, T1:11
+  T0:326: Read^rsp Plain Node#19.HashMap$Node.next read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T0:163
+    hb: T-1:0, T1:11
+  T0:327: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0, T1:11
+  T0:328: Read^req Plain KeyIterator#27.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0, T1:11
+  T0:329: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.this$0 final read=HashMap#4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T0:277
+    hb: T-1:0, T1:11
+  T0:330: Read^req Plain HashMap#4.table at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0, T1:11
+  T0:331: Read^rsp Plain HashMap#4.table read=Node[]#5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0, T1:11
+  T0:332: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:333: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:308
+    hb: T-1:0, T1:11
+  T0:334: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:335: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:308
+    hb: T-1:0, T1:11
+  T0:336: Write Plain KeyIterator#27.HashMap$HashIterator.index write=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:337: Read^req Plain Node[]#5[3] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:338: Read^rsp Plain Node[]#5[3] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:24
+    hb: T-1:0, T1:11
+  T0:339: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:340: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:341: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:336
+    hb: T-1:0, T1:11
+  T0:342: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:343: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:336
+    hb: T-1:0, T1:11
+  T0:344: Write Plain KeyIterator#27.HashMap$HashIterator.index write=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:345: Read^req Plain Node[]#5[4] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:346: Read^rsp Plain Node[]#5[4] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:25
+    hb: T-1:0, T1:11
+  T0:347: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:348: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:349: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:344
+    hb: T-1:0, T1:11
+  T0:350: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:351: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:344
+    hb: T-1:0, T1:11
+  T0:352: Write Plain KeyIterator#27.HashMap$HashIterator.index write=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:353: Read^req Plain Node[]#5[5] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:354: Read^rsp Plain Node[]#5[5] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:26
+    hb: T-1:0, T1:11
+  T0:355: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:356: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:357: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:352
+    hb: T-1:0, T1:11
+  T0:358: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:359: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:352
+    hb: T-1:0, T1:11
+  T0:360: Write Plain KeyIterator#27.HashMap$HashIterator.index write=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:361: Read^req Plain Node[]#5[6] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:362: Read^rsp Plain Node[]#5[6] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:27
+    hb: T-1:0, T1:11
+  T0:363: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:364: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:365: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:360
+    hb: T-1:0, T1:11
+  T0:366: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:367: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:360
+    hb: T-1:0, T1:11
+  T0:368: Write Plain KeyIterator#27.HashMap$HashIterator.index write=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:369: Read^req Plain Node[]#5[7] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:370: Read^rsp Plain Node[]#5[7] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:28
+    hb: T-1:0, T1:11
+  T0:371: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:372: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:373: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:368
+    hb: T-1:0, T1:11
+  T0:374: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:375: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:368
+    hb: T-1:0, T1:11
+  T0:376: Write Plain KeyIterator#27.HashMap$HashIterator.index write=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:377: Read^req Plain Node[]#5[8] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:378: Read^rsp Plain Node[]#5[8] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:29
+    hb: T-1:0, T1:11
+  T0:379: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:380: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:381: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:376
+    hb: T-1:0, T1:11
+  T0:382: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:383: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:376
+    hb: T-1:0, T1:11
+  T0:384: Write Plain KeyIterator#27.HashMap$HashIterator.index write=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:385: Read^req Plain Node[]#5[9] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:386: Read^rsp Plain Node[]#5[9] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:30
+    hb: T-1:0, T1:11
+  T0:387: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:388: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:389: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:384
+    hb: T-1:0, T1:11
+  T0:390: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:391: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:384
+    hb: T-1:0, T1:11
+  T0:392: Write Plain KeyIterator#27.HashMap$HashIterator.index write=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:393: Read^req Plain Node[]#5[10] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:394: Read^rsp Plain Node[]#5[10] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:31
+    hb: T-1:0, T1:11
+  T0:395: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:396: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:397: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:392
+    hb: T-1:0, T1:11
+  T0:398: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:399: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:392
+    hb: T-1:0, T1:11
+  T0:400: Write Plain KeyIterator#27.HashMap$HashIterator.index write=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:401: Read^req Plain Node[]#5[11] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:402: Read^rsp Plain Node[]#5[11] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:32
+    hb: T-1:0, T1:11
+  T0:403: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:404: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:405: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:400
+    hb: T-1:0, T1:11
+  T0:406: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:407: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:400
+    hb: T-1:0, T1:11
+  T0:408: Write Plain KeyIterator#27.HashMap$HashIterator.index write=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:409: Read^req Plain Node[]#5[12] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:410: Read^rsp Plain Node[]#5[12] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:33
+    hb: T-1:0, T1:11
+  T0:411: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:412: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:413: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:408
+    hb: T-1:0, T1:11
+  T0:414: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:415: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:408
+    hb: T-1:0, T1:11
+  T0:416: Write Plain KeyIterator#27.HashMap$HashIterator.index write=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:417: Read^req Plain Node[]#5[13] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:418: Read^rsp Plain Node[]#5[13] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:34
+    hb: T-1:0, T1:11
+  T0:419: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:420: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:421: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:416
+    hb: T-1:0, T1:11
+  T0:422: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:423: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:416
+    hb: T-1:0, T1:11
+  T0:424: Write Plain KeyIterator#27.HashMap$HashIterator.index write=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:425: Read^req Plain Node[]#5[14] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:426: Read^rsp Plain Node[]#5[14] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:35
+    hb: T-1:0, T1:11
+  T0:427: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:428: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:429: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:424
+    hb: T-1:0, T1:11
+  T0:430: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:431: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:424
+    hb: T-1:0, T1:11
+  T0:432: Write Plain KeyIterator#27.HashMap$HashIterator.index write=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:433: Read^req Plain Node[]#5[15] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:434: Read^rsp Plain Node[]#5[15] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:36
+    hb: T-1:0, T1:11
+  T0:435: Write Plain KeyIterator#27.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:436: Read^req Plain KeyIterator#27.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0, T1:11
+  T0:437: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.index read=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:432
+    hb: T-1:0, T1:11
+  T0:438: Read^req Plain Node#19.HashMap$Node.key final at java/util/HashMap$KeyIterator.next(HashMap.java:1620)
+    hb: T-1:0, T1:11
+  T0:439: Read^rsp Plain Node#19.HashMap$Node.key final read=String#17("*.example.com") at java/util/HashMap$KeyIterator.next(HashMap.java:1620)
+    rf: T0:161
+    hb: T-1:0, T1:11
+  T0:440: Read^req Plain KeyIterator#27.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0, T1:11
+  T0:441: Read^rsp Plain KeyIterator#27.HashMap$HashIterator.next read=null at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:435
+    hb: T-1:0, T1:11
+  T0:442: Actor End pacDomains()
+    hb: T-1:0, T1:11
+  T0:443: ThreadFinish [0]
+    hb: T-1:0, T1:11
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start pacDomains()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain ExtensionContent.PROXY_WILDCARDS at org/pdown/gui/extension/ExtensionContent.getProxyWildCards(ExtensionContent.java:204)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain ExtensionContent.PROXY_WILDCARDS read=HashSet#3 at org/pdown/gui/extension/ExtensionContent.getProxyWildCards(ExtensionContent.java:204)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:5: Alloc StringBuilder#28
+    hb: T-1:0, T0:3
+  T1:6: Read^req Plain HashSet#3.map at java/util/HashSet.size(HashSet.java:183)
+    hb: T-1:0, T0:3
+  T1:7: Read^rsp Plain HashSet#3.map read=HashMap#4 at java/util/HashSet.size(HashSet.java:183)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:8: Read^req Plain HashMap#4.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Plain HashMap#4.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:20
+    hb: T-1:0, T0:3
+  T1:10: Actor End pacDomains()
+    hb: T-1:0, T0:3
+  T1:11: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  HashMap#4.modCount: T-1:0 -> T0:15, T-1:0 -> T0:168, T0:15 -> T0:168
+  HashMap#4.size: T-1:0 -> T0:20, T-1:0 -> T0:171, T0:20 -> T0:171
+  HashMap#7.modCount: T-1:0 -> T0:45, T-1:0 -> T0:238, T0:45 -> T0:238
+  HashMap#7.size: T-1:0 -> T0:50, T-1:0 -> T0:241, T0:50 -> T0:241
+  Itr#10.ArrayList$Itr.cursor: T0:71 -> T0:102
+  Itr#10.ArrayList$Itr.expectedModCount: T0:71 -> T0:78
+  Itr#10.ArrayList$Itr.lastRet: T0:71 -> T0:73, T0:71 -> T0:103, T0:73 -> T0:103
+  Itr#10.ArrayList$Itr.this$0: T0:71 -> T0:72
+  Itr#15.ArrayList$Itr.cursor: T0:114 -> T0:145
+  Itr#15.ArrayList$Itr.expectedModCount: T0:114 -> T0:121
+  Itr#15.ArrayList$Itr.lastRet: T0:114 -> T0:116, T0:114 -> T0:146, T0:116 -> T0:146
+  Itr#15.ArrayList$Itr.this$0: T0:114 -> T0:115
+  Itr#21.ArrayList$Itr.cursor: T0:184 -> T0:215
+  Itr#21.ArrayList$Itr.expectedModCount: T0:184 -> T0:191
+  Itr#21.ArrayList$Itr.lastRet: T0:184 -> T0:186, T0:184 -> T0:216, T0:186 -> T0:216
+  Itr#21.ArrayList$Itr.this$0: T0:184 -> T0:185
+  KeyIterator#27.HashMap$HashIterator.current: T0:275 -> T0:284, T0:275 -> T0:324, T0:284 -> T0:324
+  KeyIterator#27.HashMap$HashIterator.expectedModCount: T0:275 -> T0:280
+  KeyIterator#27.HashMap$HashIterator.index: T0:275 -> T0:285, T0:275 -> T0:292, T0:275 -> T0:300, T0:275 -> T0:308, T0:275 -> T0:336, T0:275 -> T0:344, T0:275 -> T0:352, T0:275 -> T0:360, T0:275 -> T0:368, T0:275 -> T0:376, T0:275 -> T0:384, T0:275 -> T0:392, T0:275 -> T0:400, T0:275 -> T0:408, T0:275 -> T0:416, T0:275 -> T0:424, T0:275 -> T0:432, T0:285 -> T0:292, T0:285 -> T0:300, T0:285 -> T0:308, T0:285 -> T0:336, T0:285 -> T0:344, T0:285 -> T0:352, T0:285 -> T0:360, T0:285 -> T0:368, T0:285 -> T0:376, T0:285 -> T0:384, T0:285 -> T0:392, T0:285 -> T0:400, T0:285 -> T0:408, T0:285 -> T0:416, T0:285 -> T0:424, T0:285 -> T0:432, T0:292 -> T0:300, T0:292 -> T0:308, T0:292 -> T0:336, T0:292 -> T0:344, T0:292 -> T0:352, T0:292 -> T0:360, T0:292 -> T0:368, T0:292 -> T0:376, T0:292 -> T0:384, T0:292 -> T0:392, T0:292 -> T0:400, T0:292 -> T0:408, T0:292 -> T0:416, T0:292 -> T0:424, T0:292 -> T0:432, T0:300 -> T0:308, T0:300 -> T0:336, T0:300 -> T0:344, T0:300 -> T0:352, T0:300 -> T0:360, T0:300 -> T0:368, T0:300 -> T0:376, T0:300 -> T0:384, T0:300 -> T0:392, T0:300 -> T0:400, T0:300 -> T0:408, T0:300 -> T0:416, T0:300 -> T0:424, T0:300 -> T0:432, T0:308 -> T0:336, T0:308 -> T0:344, T0:308 -> T0:352, T0:308 -> T0:360, T0:308 -> T0:368, T0:308 -> T0:376, T0:308 -> T0:384, T0:308 -> T0:392, T0:308 -> T0:400, T0:308 -> T0:408, T0:308 -> T0:416, T0:308 -> T0:424, T0:308 -> T0:432, T0:336 -> T0:344, T0:336 -> T0:352, T0:336 -> T0:360, T0:336 -> T0:368, T0:336 -> T0:376, T0:336 -> T0:384, T0:336 -> T0:392, T0:336 -> T0:400, T0:336 -> T0:408, T0:336 -> T0:416, T0:336 -> T0:424, T0:336 -> T0:432, T0:344 -> T0:352, T0:344 -> T0:360, T0:344 -> T0:368, T0:344 -> T0:376, T0:344 -> T0:384, T0:344 -> T0:392, T0:344 -> T0:400, T0:344 -> T0:408, T0:344 -> T0:416, T0:344 -> T0:424, T0:344 -> T0:432, T0:352 -> T0:360, T0:352 -> T0:368, T0:352 -> T0:376, T0:352 -> T0:384, T0:352 -> T0:392, T0:352 -> T0:400, T0:352 -> T0:408, T0:352 -> T0:416, T0:352 -> T0:424, T0:352 -> T0:432, T0:360 -> T0:368, T0:360 -> T0:376, T0:360 -> T0:384, T0:360 -> T0:392, T0:360 -> T0:400, T0:360 -> T0:408, T0:360 -> T0:416, T0:360 -> T0:424, T0:360 -> T0:432, T0:368 -> T0:376, T0:368 -> T0:384, T0:368 -> T0:392, T0:368 -> T0:400, T0:368 -> T0:408, T0:368 -> T0:416, T0:368 -> T0:424, T0:368 -> T0:432, T0:376 -> T0:384, T0:376 -> T0:392, T0:376 -> T0:400, T0:376 -> T0:408, T0:376 -> T0:416, T0:376 -> T0:424, T0:376 -> T0:432, T0:384 -> T0:392, T0:384 -> T0:400, T0:384 -> T0:408, T0:384 -> T0:416, T0:384 -> T0:424, T0:384 -> T0:432, T0:392 -> T0:400, T0:392 -> T0:408, T0:392 -> T0:416, T0:392 -> T0:424, T0:392 -> T0:432, T0:400 -> T0:408, T0:400 -> T0:416, T0:400 -> T0:424, T0:400 -> T0:432, T0:408 -> T0:416, T0:408 -> T0:424, T0:408 -> T0:432, T0:416 -> T0:424, T0:416 -> T0:432, T0:424 -> T0:432
+  KeyIterator#27.HashMap$HashIterator.next: T0:275 -> T0:283, T0:275 -> T0:295, T0:275 -> T0:303, T0:275 -> T0:311, T0:275 -> T0:327, T0:275 -> T0:339, T0:275 -> T0:347, T0:275 -> T0:355, T0:275 -> T0:363, T0:275 -> T0:371, T0:275 -> T0:379, T0:275 -> T0:387, T0:275 -> T0:395, T0:275 -> T0:403, T0:275 -> T0:411, T0:275 -> T0:419, T0:275 -> T0:427, T0:275 -> T0:435, T0:283 -> T0:295, T0:283 -> T0:303, T0:283 -> T0:311, T0:283 -> T0:327, T0:283 -> T0:339, T0:283 -> T0:347, T0:283 -> T0:355, T0:283 -> T0:363, T0:283 -> T0:371, T0:283 -> T0:379, T0:283 -> T0:387, T0:283 -> T0:395, T0:283 -> T0:403, T0:283 -> T0:411, T0:283 -> T0:419, T0:283 -> T0:427, T0:283 -> T0:435, T0:295 -> T0:303, T0:295 -> T0:311, T0:295 -> T0:327, T0:295 -> T0:339, T0:295 -> T0:347, T0:295 -> T0:355, T0:295 -> T0:363, T0:295 -> T0:371, T0:295 -> T0:379, T0:295 -> T0:387, T0:295 -> T0:395, T0:295 -> T0:403, T0:295 -> T0:411, T0:295 -> T0:419, T0:295 -> T0:427, T0:295 -> T0:435, T0:303 -> T0:311, T0:303 -> T0:327, T0:303 -> T0:339, T0:303 -> T0:347, T0:303 -> T0:355, T0:303 -> T0:363, T0:303 -> T0:371, T0:303 -> T0:379, T0:303 -> T0:387, T0:303 -> T0:395, T0:303 -> T0:403, T0:303 -> T0:411, T0:303 -> T0:419, T0:303 -> T0:427, T0:303 -> T0:435, T0:311 -> T0:327, T0:311 -> T0:339, T0:311 -> T0:347, T0:311 -> T0:355, T0:311 -> T0:363, T0:311 -> T0:371, T0:311 -> T0:379, T0:311 -> T0:387, T0:311 -> T0:395, T0:311 -> T0:403, T0:311 -> T0:411, T0:311 -> T0:419, T0:311 -> T0:427, T0:311 -> T0:435, T0:327 -> T0:339, T0:327 -> T0:347, T0:327 -> T0:355, T0:327 -> T0:363, T0:327 -> T0:371, T0:327 -> T0:379, T0:327 -> T0:387, T0:327 -> T0:395, T0:327 -> T0:403, T0:327 -> T0:411, T0:327 -> T0:419, T0:327 -> T0:427, T0:327 -> T0:435, T0:339 -> T0:347, T0:339 -> T0:355, T0:339 -> T0:363, T0:339 -> T0:371, T0:339 -> T0:379, T0:339 -> T0:387, T0:339 -> T0:395, T0:339 -> T0:403, T0:339 -> T0:411, T0:339 -> T0:419, T0:339 -> T0:427, T0:339 -> T0:435, T0:347 -> T0:355, T0:347 -> T0:363, T0:347 -> T0:371, T0:347 -> T0:379, T0:347 -> T0:387, T0:347 -> T0:395, T0:347 -> T0:403, T0:347 -> T0:411, T0:347 -> T0:419, T0:347 -> T0:427, T0:347 -> T0:435, T0:355 -> T0:363, T0:355 -> T0:371, T0:355 -> T0:379, T0:355 -> T0:387, T0:355 -> T0:395, T0:355 -> T0:403, T0:355 -> T0:411, T0:355 -> T0:419, T0:355 -> T0:427, T0:355 -> T0:435, T0:363 -> T0:371, T0:363 -> T0:379, T0:363 -> T0:387, T0:363 -> T0:395, T0:363 -> T0:403, T0:363 -> T0:411, T0:363 -> T0:419, T0:363 -> T0:427, T0:363 -> T0:435, T0:371 -> T0:379, T0:371 -> T0:387, T0:371 -> T0:395, T0:371 -> T0:403, T0:371 -> T0:411, T0:371 -> T0:419, T0:371 -> T0:427, T0:371 -> T0:435, T0:379 -> T0:387, T0:379 -> T0:395, T0:379 -> T0:403, T0:379 -> T0:411, T0:379 -> T0:419, T0:379 -> T0:427, T0:379 -> T0:435, T0:387 -> T0:395, T0:387 -> T0:403, T0:387 -> T0:411, T0:387 -> T0:419, T0:387 -> T0:427, T0:387 -> T0:435, T0:395 -> T0:403, T0:395 -> T0:411, T0:395 -> T0:419, T0:395 -> T0:427, T0:395 -> T0:435, T0:403 -> T0:411, T0:403 -> T0:419, T0:403 -> T0:427, T0:403 -> T0:435, T0:411 -> T0:419, T0:411 -> T0:427, T0:411 -> T0:435, T0:419 -> T0:427, T0:419 -> T0:435, T0:427 -> T0:435
+  KeyIterator#27.HashMap$HashIterator.this$0: T0:275 -> T0:277
+  KeyIterator#27.HashMap$KeyIterator.this$0: T0:275 -> T0:276
+  Node#19.HashMap$Node.hash: T0:159 -> T0:160
+  Node#19.HashMap$Node.key: T0:159 -> T0:161
+  Node#19.HashMap$Node.next: T0:159 -> T0:163
+  Node#19.HashMap$Node.value: T0:159 -> T0:162
+  Node#24.HashMap$Node.hash: T0:229 -> T0:230
+  Node#24.HashMap$Node.key: T0:229 -> T0:231
+  Node#24.HashMap$Node.next: T0:229 -> T0:233
+  Node#24.HashMap$Node.value: T0:229 -> T0:232
+  Node[]#5[0]: T-1:0 -> T0:21
+  Node[]#5[10]: T-1:0 -> T0:31
+  Node[]#5[11]: T-1:0 -> T0:32
+  Node[]#5[12]: T-1:0 -> T0:33
+  Node[]#5[13]: T-1:0 -> T0:34
+  Node[]#5[14]: T-1:0 -> T0:35
+  Node[]#5[15]: T-1:0 -> T0:36
+  Node[]#5[1]: T-1:0 -> T0:22
+  Node[]#5[2]: T-1:0 -> T0:23, T-1:0 -> T0:165, T0:23 -> T0:165
+  Node[]#5[3]: T-1:0 -> T0:24
+  Node[]#5[4]: T-1:0 -> T0:25
+  Node[]#5[5]: T-1:0 -> T0:26
+  Node[]#5[6]: T-1:0 -> T0:27
+  Node[]#5[7]: T-1:0 -> T0:28
+  Node[]#5[8]: T-1:0 -> T0:29
+  Node[]#5[9]: T-1:0 -> T0:30
+  Node[]#8[0]: T-1:0 -> T0:51
+  Node[]#8[10]: T-1:0 -> T0:61
+  Node[]#8[11]: T-1:0 -> T0:62
+  Node[]#8[12]: T-1:0 -> T0:63
+  Node[]#8[13]: T-1:0 -> T0:64
+  Node[]#8[14]: T-1:0 -> T0:65
+  Node[]#8[15]: T-1:0 -> T0:66
+  Node[]#8[1]: T-1:0 -> T0:52
+  Node[]#8[2]: T-1:0 -> T0:53
+  Node[]#8[3]: T-1:0 -> T0:54
+  Node[]#8[4]: T-1:0 -> T0:55, T-1:0 -> T0:235, T0:55 -> T0:235
+  Node[]#8[5]: T-1:0 -> T0:56
+  Node[]#8[6]: T-1:0 -> T0:57
+  Node[]#8[7]: T-1:0 -> T0:58
+  Node[]#8[8]: T-1:0 -> T0:59
+  Node[]#8[9]: T-1:0 -> T0:60
+
+---- FAILURE: jmm(ExtensionContentTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ExtensionContentTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ExtensionContentTest method=jmm status=FAIL millis=13429

@@ -1,0 +1,10 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=3
+values={(1, 2)=1, (1, 1)=1, (0, 1)=1}
+exceptions={}
+
+CoRW plain under JMM: outcome (1, 1) allowed = true
+HUNT_RESULT class=CorwProbeTest method=jmm status=PASS millis=1389

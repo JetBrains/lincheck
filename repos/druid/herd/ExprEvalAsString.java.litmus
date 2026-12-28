@@ -1,0 +1,20 @@
+Java ExprEvalAsString
+
+{
+v = 0; c = 0;
+0:V=v; 0:C=c;
+1:V=v; 1:C=c;
+}
+
+Thread0 {
+  V.set(1);
+  C.set(1);
+}
+
+Thread1 {
+  int c = C.get();
+  int v = V.get();
+}
+
+exists
+(1:c=1 /\ 1:v=0)

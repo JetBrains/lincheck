@@ -1,0 +1,14 @@
+AArch64 ClhmDrainLostRequiredReader
+"CLHM drain status when the drainer's write buffer holds no task of its own: drainStatus.lazySet(PROCESSING) (DMB ISH; STR), readBufferDrainAtWriteCount.lazySet (DMB ISH; STR), volatile load of the queue's next pointer (LDAR); against a writer: CLQ append (CASAL), drainStatus.lazySet(REQUIRED) (DMB ISH; STR)."
+{
+x=0; y=0; d=0;
+0:X1=x; 0:X2=y; 0:X3=d; 0:X8=2; 0:X9=1;
+1:X1=x; 1:X2=y; 1:X8=1; 1:X5=0; 1:X6=1;
+}
+ P0                | P1                ;
+ DMB ISH           | CASAL W5,W6,[X1]  ;
+ STR W8,[X2]       | DMB ISH           ;
+ DMB ISH           | STR W8,[X2]       ;
+ STR W9,[X3]       |                   ;
+ LDAR W4,[X1]      |                   ;
+exists (0:X4=0 /\ [y]=2)

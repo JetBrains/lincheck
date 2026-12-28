@@ -1,0 +1,260 @@
+// kotlinx.coroutines 1.11.0 — kotlinx.coroutines.channels.BufferedChannel through Channel(RENDEZVOUS):
+// suspended senders and receivers. The paths that matter under a relaxed memory model:
+//  - the element is stored with a lazySet and read by the other side after a CAS of the cell state
+//    (BufferedChannel.kt:414-419, 1127, 2802-2804);
+//  - a suspended iterator keeps its continuation and the received element in plain fields that the sender
+//    reads and writes (BufferedChannelIterator.receiveResult / continuation, BufferedChannel.kt:1578, 1589-1590,
+//    tryResumeHasNext at 1683-1695; the continuation field is annotated @BenignDataRace);
+//  - a cancelled sender's handler reads the element before it CASes the cell state
+//    (ChannelSegment.onCancellation, BufferedChannel.kt:2826-2832).
+@file:OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.channels.ClosedSendChannelException
+import org.jetbrains.lincheck.datastructures.IntGen
+import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
+import org.jetbrains.lincheck.datastructures.Operation
+import org.jetbrains.lincheck.datastructures.Param
+import org.jetbrains.lincheck.jmmhunt.Model
+import org.jetbrains.lincheck.jmmhunt.checkOrFail
+import org.jetbrains.lincheck.jmmhunt.model
+import org.jetbrains.lincheck.util.LoggingLevel
+import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.EmptyCoroutineContext
+
+/**
+ * A receiver coroutine (receive(), or hasNext()/next() of an iterator) races with trySend(7).
+ * Either trySend succeeds and the receiver gets 7, or trySend fails ("no waiting receiver") and the receiver
+ * stays suspended. The coroutine has no dispatcher: it runs on the thread that starts or resumes it.
+ */
+private fun rendezvousReceiveVsTrySend(viaIterator: Boolean): () -> String = {
+    val ch = Channel<Int>(Channel.RENDEZVOUS)
+    val received = AtomicInteger(-1)
+    val coroutine = AtomicInteger(0)
+    val sent = AtomicInteger(-1)
+    val failures = AtomicInteger(0)
+    val receiver = kotlin.concurrent.thread {
+        val viaReceive: suspend () -> Unit = { received.set(ch.receive()) }
+        val viaHasNext: suspend () -> Unit = {
+            val iterator = ch.iterator()
+            if (iterator.hasNext()) received.set(iterator.next())
+        }
+        val body = if (viaIterator) viaHasNext else viaReceive
+        try {
+            huntStart(body, HuntCompletion(EmptyCoroutineContext, coroutine))
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    val sender = kotlin.concurrent.thread {
+        try {
+            sent.set(if (ch.trySend(7).isSuccess) 1 else 0)
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    receiver.join()
+    sender.join()
+    val outcome = "sent=${sent.get()} received=${received.get()} coroutine=${coroutine.get()} failures=${failures.get()}"
+    if (outcome != "sent=1 received=7 coroutine=1 failures=0" && outcome != "sent=0 received=-1 coroutine=0 failures=0") {
+        throw IllegalStateException("forbidden outcome: $outcome")
+    }
+    outcome
+}
+
+/**
+ * A sender coroutine suspended in send(7) races with tryReceive().
+ * Either tryReceive gets 7 and the send completes, or tryReceive fails and the sender stays suspended.
+ */
+private fun rendezvousSendVsTryReceive(): () -> String = {
+    val ch = Channel<Int>(Channel.RENDEZVOUS)
+    val got = AtomicInteger(-1)
+    val coroutine = AtomicInteger(0)
+    val failures = AtomicInteger(0)
+    val sender = kotlin.concurrent.thread {
+        val body: suspend () -> Unit = { ch.send(7) }
+        try {
+            huntStart(body, HuntCompletion(EmptyCoroutineContext, coroutine))
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    val receiver = kotlin.concurrent.thread {
+        try {
+            val r = ch.tryReceive()
+            if (r.isSuccess) got.set(r.getOrThrow())
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    sender.join()
+    receiver.join()
+    val outcome = "got=${got.get()} coroutine=${coroutine.get()} failures=${failures.get()}"
+    if (outcome != "got=7 coroutine=1 failures=0" && outcome != "got=-1 coroutine=0 failures=0") {
+        throw IllegalStateException("forbidden outcome: $outcome")
+    }
+    outcome
+}
+
+/**
+ * A sender is suspended in send(7) on a channel with an onUndeliveredElement callback; then its Job is cancelled
+ * while another thread calls tryReceive(). "Resources are never lost" (Channel KDoc, "Undelivered elements"):
+ * the element is either received (and the send completes) or handed to the callback exactly once (and the send
+ * is cancelled).
+ */
+private fun cancelledSendVsTryReceive(): () -> String = {
+    val undelivered = AtomicInteger(0)
+    val ch = Channel<Int>(Channel.RENDEZVOUS, onUndeliveredElement = { undelivered.incrementAndGet() })
+    val job = Job()
+    val got = AtomicInteger(-1)
+    val coroutine = AtomicInteger(0)
+    val failures = AtomicInteger(0)
+    val body: suspend () -> Unit = { ch.send(7) }
+    huntStart(body, HuntCompletion(job, coroutine)) // this thread: the sender is now suspended in the channel
+    val canceller = kotlin.concurrent.thread {
+        try {
+            // An explicit cause: without one the Job creates a JobCancellationException, which resets its stack
+            // trace through Throwable.setStackTrace (Exceptions.kt:40-52) - JDK internals this block does not need.
+            job.cancel(java.util.concurrent.CancellationException("cancelled by the litmus"))
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    val receiver = kotlin.concurrent.thread {
+        try {
+            val r = ch.tryReceive()
+            if (r.isSuccess) got.set(r.getOrThrow())
+        } catch (e: Exception) {
+            failures.incrementAndGet()
+        }
+    }
+    canceller.join()
+    receiver.join()
+    val outcome =
+        "got=${got.get()} undelivered=${undelivered.get()} coroutine=${coroutine.get()} failures=${failures.get()}"
+    if (outcome != "got=7 undelivered=0 coroutine=1 failures=0" &&
+        outcome != "got=-1 undelivered=1 coroutine=2 failures=0"
+    ) {
+        throw IllegalStateException("forbidden outcome: $outcome")
+    }
+    outcome
+}
+
+/**
+ * Linearizability of send / receive / tryReceive / close on a rendezvous channel — the operations upstream's
+ * RendezvousChannelLincheckTest uses; trySend is left out there and here ("not linearizable as it can ... make
+ * a rendezvous with tryReceive").
+ */
+@Param(name = "value", gen = IntGen::class, conf = "1:3")
+class ChannelRendezvousTest {
+    private val c = Channel<Int>(Channel.RENDEZVOUS)
+
+    @Operation
+    suspend fun send(@Param(name = "value") v: Int): String =
+        try {
+            c.send(v)
+            "sent"
+        } catch (e: ClosedSendChannelException) {
+            "closed"
+        }
+
+    @Operation
+    suspend fun receive(): Any =
+        try {
+            c.receive()
+        } catch (e: ClosedReceiveChannelException) {
+            "closed"
+        }
+
+    @Operation
+    fun tryReceive(): Any? {
+        val r = c.tryReceive()
+        return if (r.isSuccess) r.getOrThrow() else if (r.isClosed) "closed" else null
+    }
+
+    @Operation
+    fun close(): Boolean = c.close()
+
+    // Custom scenarios only: a scenario with suspending operations has no initial and no post part.
+    private fun options(): ModelCheckingOptions = ModelCheckingOptions()
+        .iterations(0).invocationsPerIteration(1000)
+        .logLevel(LoggingLevel.INFO)
+        .addCustomScenario {
+            parallel {
+                thread { actor(ChannelRendezvousTest::send, 1) }
+                thread { actor(ChannelRendezvousTest::receive) }
+            }
+        }
+        .addCustomScenario {
+            parallel {
+                thread { actor(ChannelRendezvousTest::send, 1); actor(ChannelRendezvousTest::send, 2) }
+                thread { actor(ChannelRendezvousTest::receive); actor(ChannelRendezvousTest::receive) }
+            }
+        }
+        .addCustomScenario {
+            parallel {
+                thread { actor(ChannelRendezvousTest::send, 1); actor(ChannelRendezvousTest::close) }
+                thread { actor(ChannelRendezvousTest::receive); actor(ChannelRendezvousTest::tryReceive) }
+            }
+        }
+        .addCustomScenario {
+            parallel {
+                thread { actor(ChannelRendezvousTest::send, 1) }
+                thread { actor(ChannelRendezvousTest::receive) }
+                thread { actor(ChannelRendezvousTest::close) }
+            }
+        }
+
+    private fun warmUp() {
+        val t = ChannelRendezvousTest()
+        println("HUNT_WARMUP tryReceive=${t.tryReceive()} close=${t.close()} tryReceive=${t.tryReceive()}")
+    }
+
+    private fun checkAll(model: Model) {
+        printCoroutinesJar()
+        warmUp()
+        val parts = HuntParts("ChannelRendezvousTest.$model")
+        parts.part("litmus: receive() vs trySend") {
+            huntLitmus("rendezvous receive() vs trySend", model, 3_000, rendezvousReceiveVsTrySend(false))
+        }
+        parts.part("litmus: iterator hasNext()/next() vs trySend") {
+            huntLitmus("rendezvous hasNext()/next() vs trySend", model, 3_000, rendezvousReceiveVsTrySend(true))
+        }
+        parts.part("litmus: send() vs tryReceive") {
+            huntLitmus("rendezvous send() vs tryReceive", model, 3_000, rendezvousSendVsTryReceive())
+        }
+        parts.part("linearizability of send, receive, tryReceive, close") {
+            options().model(model).checkOrFail(this::class.java)
+        }
+        parts.part("litmus: cancelled send() vs tryReceive with onUndeliveredElement") {
+            huntLitmus("cancelled send() vs tryReceive", model, 3_000, cancelledSendVsTryReceive())
+        }
+        parts.finish()
+    }
+
+    /** The mature checker for the linearizability part; the litmus blocks only run on real threads here. */
+    @Test fun classic() {
+        printCoroutinesJar()
+        warmUp()
+        huntStress("rendezvous receive() vs trySend", 2_000, rendezvousReceiveVsTrySend(false))
+        huntStress("rendezvous hasNext()/next() vs trySend", 2_000, rendezvousReceiveVsTrySend(true))
+        huntStress("rendezvous send() vs tryReceive", 2_000, rendezvousSendVsTryReceive())
+        huntStress("cancelled send() vs tryReceive", 2_000, cancelledSendVsTryReceive())
+        options().check(this::class.java)
+    }
+
+    @Test fun sc() = checkAll(Model.SC)
+
+    @Test fun jmm() = checkAll(Model.JMM)
+
+    companion object {
+        // One cell per segment, as in upstream's own Lincheck runs (kotlinx-coroutines-core/build.gradle.kts:223-236),
+        // so that these short scenarios also cross segment boundaries (ConcurrentLinkedList.kt: cleanPrev(), remove()).
+        init {
+            System.setProperty("kotlinx.coroutines.bufferedChannel.segmentSize", "1")
+        }
+    }
+}

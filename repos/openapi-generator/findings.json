@@ -1,0 +1,215 @@
+{
+ "slug": "openapi-generator",
+ "repo": "OpenAPITools/openapi-generator",
+ "source": "maven",
+ "commit": "62ebc57910195cb0e4c63a02aeba2146c40e6c7b",
+ "artifacts": [
+  "org.openapitools:openapi-generator:7.28.0",
+  "org.openapitools:openapi-generator-core:7.28.0"
+ ],
+ "artifacts_note": "Tested classes come from the 7.28.0 release jars (core is a dependency of the main artifact; its sources jar was unpacked by hand). The commit is the upstream master head read for the unpublished modules (CLI, online, Gradle/Maven plugins); GlobalSettings.java and ValidationResult.java are identical there.",
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.openapitools.codegen.config.GlobalSettings",
+   "kind": "registry",
+   "mechanism": "InheritableThreadLocal<Properties> without childValue override; Properties backed by a ConcurrentHashMap",
+   "tested": "tests/FindingGlobalSettingsSharedTest.kt"
+  },
+  {
+   "fqn": "org.openapitools.codegen.validation.ValidationResult",
+   "kind": "other",
+   "mechanism": "Collections.synchronizedList; addResult/consume synchronize on it; getValid/getErrors/getWarnings stream without the lock",
+   "tested": "tests/ValidationResultTest.kt, tests/FindingValidationResultStreamTest.kt"
+  },
+  {
+   "fqn": "org.openapitools.codegen.templating.MustacheEngineAdapter",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap<executor, ConcurrentHashMap<String, Template>> computeIfAbsent, then get -> compile -> put; jmustache partial loader (volatile + ReentrantLock)",
+   "tested": "tests/MustacheEngineAdapterTest.kt, tests/MustacheEngineAdapterSameTemplateTest.kt"
+  },
+  {
+   "fqn": "org.openapitools.codegen.templating.HandlebarsEngineAdapter",
+   "kind": "cache",
+   "mechanism": "two ConcurrentHashMap.computeIfAbsent (engine and template cache per executor), get -> compile -> put",
+   "tested": "no: same pattern as MustacheEngineAdapter; the ANTLR-based Handlebars compiler is far heavier than jmustache, which already timed out under sc/jmm"
+  },
+  {
+   "fqn": "org.openapitools.codegen.TemplateManager",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap.computeIfAbsent(path, readTemplate)",
+   "tested": "no: one computeIfAbsent of a JDK map; reads class-path resources and files"
+  },
+  {
+   "fqn": "org.openapitools.codegen.templating.GeneratorTemplateContentLocator",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap.computeIfAbsent of the resolved template path",
+   "tested": "no: one computeIfAbsent; probes the file system and the class path"
+  },
+  {
+   "fqn": "org.openapitools.codegen.utils.StringUtils",
+   "kind": "cache",
+   "mechanism": "static Caffeine caches (camelize, underscore, escape), expireAfterAccess 5 s, default executor",
+   "tested": "no Lincheck test: static state, Caffeine maintenance on ForkJoinPool.commonPool; escape's cache key checked sequentially in tests/NameCacheKeyTest.kt (notes)"
+  },
+  {
+   "fqn": "org.openapitools.codegen.DefaultCodegen (sanitizedNameCache, REMOVE_CHAR_UNICODE_PATTERN_CACHE)",
+   "kind": "cache",
+   "mechanism": "static Caffeine cache (10 s) and static ConcurrentHashMap.computeIfAbsent",
+   "tested": "no Lincheck test: as above; sanitizeName's cache key checked sequentially in tests/NameCacheKeyTest.kt (notes)"
+  },
+  {
+   "fqn": "org.openapitools.codegen.utils.OnceLogger",
+   "kind": "rate limiter",
+   "mechanism": "static Caffeine cache of AtomicInteger, get-or-create then incrementAndGet <= 1",
+   "tested": "no: atomic by Caffeine and AtomicInteger; static, uncontrolled maintenance executor"
+  },
+  {
+   "fqn": "org.openapitools.codegen.CodegenConfigLoader",
+   "kind": "registry",
+   "mechanism": "synchronized WeakHashMap of initialization failures, ThreadLocal<ClassLoader>",
+   "tested": "no: every access synchronized; class and service loading are not modelled"
+  },
+  {
+   "fqn": "org.openapitools.codegen.utils.JsonCacheImpl.FactoryImpl",
+   "kind": "registry",
+   "mechanism": "synchronized get-or-create in a HashMap",
+   "tested": "no: one synchronized block; JsonCache instances are documented as not thread-safe (JsonCache.java:44-45)"
+  },
+  {
+   "fqn": "org.openapitools.codegen.languages.JavaHelidonCommonCodegen.VersionUtil",
+   "kind": "lazy init",
+   "mechanism": "static ReentrantLock around the null check and the construction",
+   "tested": "no: the constructor reads helidon.io and java.util.prefs; the lock covers check and write"
+  },
+  {
+   "fqn": "org.openapitools.codegen.languages.RubyClientCodegen / CrystalClientCodegen / BashClientCodegen / CLibcurlClientCodegen (emptyMethodNameCounter), PerlClientCodegen (emptyFunctionNameCounter)",
+   "kind": "counter",
+   "mechanism": "plain static int, counter++",
+   "tested": "no: static; reached only for an operation id that is still empty; concurrent runs of one generator in GenerateBatch could lose updates (not tested)"
+  },
+  {
+   "fqn": "org.openapitools.codegen.utils.ModelUtils.looseNullDefinitions",
+   "kind": "other",
+   "mechanism": "plain static boolean set by OpenAPINormalizer, never reset",
+   "tested": "no: set-once flag leaking between runs, not a concurrency structure"
+  },
+  {
+   "fqn": "org.openapitools.codegen.cmd.GenerateBatch (cli, upstream)",
+   "kind": "scheduler",
+   "mechanism": "fixed thread pool, static AtomicInteger counters, GlobalSettings.reset before and after each run",
+   "tested": "no: CLI command with a real thread pool; its reset avoids F1"
+  },
+  {
+   "fqn": "org.openapitools.codegen.online.service.GenApiService (online, upstream)",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap of generated files, @Scheduled removeIf clean-up; downloadFile deletes the directory but keeps the entry",
+   "tested": "no: needs Spring and the file system; not published"
+  },
+  {
+   "fqn": "org.openapitools.generator.gradle.plugin.tasks.GenerateTask / OpenApiWorkAction (gradle plugin, upstream)",
+   "kind": "other",
+   "mechanism": "Gradle Worker API (classloader or process isolation), GlobalSettings.reset in finally",
+   "tested": "no: needs Gradle"
+  },
+  {
+   "fqn": "org.openapitools.codegen.plugin.CodeGenMojo (maven plugin, upstream)",
+   "kind": "other",
+   "mechanism": "sets the run's options in GlobalSettings",
+   "tested": "no: needs Maven; its pattern is modelled by F1's runs"
+  },
+  {
+   "fqn": "org.openapitools.codegen.DefaultCodegen (modelNameToSchemaCache, schemaKeyToModelNameCache, schemaCodegenPropertyCache)",
+   "kind": "cache",
+   "mechanism": "lazy field and plain HashMaps per generator instance",
+   "tested": "no: confined to one generation (one thread)"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.openapitools.codegen.config.GlobalSettings",
+   "test": "tests/FindingGlobalSettingsSharedTest.kt",
+   "operations": "litmus: parent reads a setting; run1 setProperty(apis, Pet), getProperty || run2 setProperty(apis, Store), getProperty; parent getProperty",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.openapitools.codegen.validation.ValidationResult",
+   "test": "tests/ValidationResultTest.kt",
+   "operations": "addError/addWarning/consumeError/errors/warnings (1 custom + 8 random scenarios)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.openapitools.codegen.templating.MustacheEngineAdapter",
+   "test": "tests/MustacheEngineAdapterTest.kt, tests/MustacheEngineAdapterSameTemplateTest.kt",
+   "operations": "renderA/renderB (compileTemplate of a template with a partial)",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING",
+   "note": "MustacheEngineAdapterTest: classic PASS (4 scenarios, 1,200 invocations), sc and jmm TIMEOUT in the first scenario; MustacheEngineAdapterSameTemplateTest (renderB || renderB; renderB, 40 invocations): sc PASS (not exhausted), jmm TIMEOUT, classic not run"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "GlobalSettings: threads started by a thread that has used GlobalSettings share its Properties object, so one generator run reads another run's settings",
+   "structure": "org.openapitools.codegen.config.GlobalSettings",
+   "class": "BUG-SC",
+   "test": "tests/FindingGlobalSettingsSharedTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "GlobalSettings.properties is an InheritableThreadLocal<Properties> (GlobalSettings.java:41) that overrides initialValue (lines 43-49) but not childValue, whose JDK default returns the parent's value itself. Threads created by a thread that already has its Properties (the static initializers of DefaultCodegen:165, StringUtils:38 and OnceLogger:60 create it) share that object, so setProperty (line 61) of one generator run is read by getProperty (line 57) of another and of the parent. Classic: run1 set Pet and read Store; sc/jmm (exhausted, 4 executions): a run reads the other run's value in 2, the parent reads a child's value in all 4. Plain interleaving.",
+   "contract": "\"This provides a set of properties specific to the executing thread, such that the generator may not modify system properties consumed by other threads.\" (GlobalSettings.java:31-32)",
+   "herd": "not run (interleaving)",
+   "upstream": "not reported as such; possibly the symptom of #7733 (open, parallel openApiGenerate tasks ignore configurations: 'a thread safety issue with global properties'); unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ValidationResult.getErrors() throws ConcurrentModificationException while addResult() adds a result",
+   "structure": "org.openapitools.codegen.validation.ValidationResult",
+   "class": "BUG-SC",
+   "test": "tests/FindingValidationResultStreamTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "The results live in a Collections.synchronizedList (ValidationResult.java:36); addResult (95-102) and consume (104-109) synchronize on it, but getErrors (69-75), getWarnings (82-88) and getValid (60-62) stream over it without the lock. The ArrayList spliterator records modCount at the start and throws ConcurrentModificationException when an add ran during the traversal (ValidationResult.java:74 in the stack). Plain interleaving.",
+   "contract": "none documented (class comment: 'Encapsulates details about the result of a validation test.'); the class is written to be shared, and the JDK contract of its wrapper is violated: 'It is imperative that the user manually synchronize on the returned list when traversing it via Iterator, Spliterator or Stream' (Collections.synchronizedList Javadoc, Collections.java:2435-2447, jdk17u). No caller in openapi-generator shares an instance between threads.",
+   "herd": "not run (interleaving)",
+   "upstream": "not found; unchanged on master",
+   "confidence": "low"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "L32 remainder: inside an explore() block (all parallel part) the experimental checker cut the ConcurrentHashMap resize loop of GlobalSettings.initialValue's system-property copy at iteration 51 and reported a livelock, before any second thread existed; with loopBound 500 (a copy of explore()) one 4,045-event execution was then reported as hung (out/logs/attempt-exploreWith/); worked around by shrinking System.getProperties() during the sc/jmm runs",
+   "effect": "hang",
+   "test": "n/a (earlier versions of tests/FindingGlobalSettingsSharedTest.kt)"
+  },
+  {
+   "title": "new: under sc/jmm a HashMap lookup inside jmustache's partial loader (MustacheEngineAdapter.java:91 lambda, under Mustache.java:1130's ReentrantLock) reads the bucket node's final key as null (HashMap.java:569) although its hash matches; every render throws TemplateNotFoundException, also in the post part; classic passes; the same lookups without jmustache (tests/ToolGapConstructorMapLookupTest.kt) pass",
+   "effect": "false failure",
+   "test": "tests/ToolGapMustacheHashMapTemplatesTest.kt"
+  },
+  {
+   "title": "sc/jmm too slow for jmustache compile + execute: MustacheEngineAdapterTest timed out in its first scenario (300 invocations) under both; 40 invocations of the custom scenario passed sc in 116 s and timed out under jmm",
+   "effect": "hang",
+   "test": "tests/MustacheEngineAdapterSameTemplateTest.kt"
+  }
+ ],
+ "notes": [
+  "Two cache-key bugs in static name caches, found sequentially (tests/NameCacheKeyTest.kt, plain JUnit, FAIL, 4 of 8 results wrong; not a concurrency bug, so not a candidate): StringUtils.escape keys on replacementMap.keySet() but not the replacement values (StringUtils.java:264; Python maps '.' to 'Dot' at PythonClientCodegen.java:287, the others to 'Period' at DefaultCodegen.java:2258), and DefaultCodegen.sanitizeName's static cache key (DefaultCodegen.java:6984-6986) omits the instance's allowUnicodeIdentifiers (line 7022). Two generations in one JVM within 5 s / 10 s of the last access (GenerateBatch's thread pool, the online service, Gradle/Maven daemons) get each other's names. Related: issue #23321 (open, cross-module contamination in parallel mvnd builds, lists these caches among suspects).",
+  "F2 by inspection (not tested): a.consume(b) locks a then b (through b's synchronized toArray), so a.consume(b) || b.consume(a) can deadlock."
+ ]
+}

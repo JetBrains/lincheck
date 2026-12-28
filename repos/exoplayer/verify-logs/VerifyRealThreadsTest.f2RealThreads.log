@@ -1,0 +1,39 @@
+config A: runs=10000 lostCancels=6783 lostWithWholeResourceAfterCancel=6783 lostOutcomes(outcome|callsAfterCancel)={returned|22=6783} hung=0 stillHungAfter3s=0 maxCallsAfterCancelWhenNotLost=22 outcomes={CancellationException=243, NullPointerException=2646, returned=7111} seconds=17.566446893
+config B: runs=10000 lostCancels=7660 lostWithWholeResourceAfterCancel=0 lostOutcomes(outcome|callsAfterCancel)={InterruptedIOException|0=7660} hung=0 stillHungAfter3s=0 maxCallsAfterCancelWhenNotLost=0 outcomes={CancellationException=51, InterruptedIOException=7685, NullPointerException=2179, returned=85} seconds=5.535674984
+config C: runs=10000 lostCancels=6878 lostWithWholeResourceAfterCancel=6878 lostOutcomes(outcome|callsAfterCancel)={InterruptedException|22=6875, returned|22=3} hung=0 stillHungAfter3s=0 maxCallsAfterCancelWhenNotLost=22 outcomes={CancellationException=363, InterruptedException=6894, NullPointerException=2717, returned=26} seconds=11.764323879
+  config D: a hung download thread, 3 s later:
+    at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+    at java.base@17.0.21.1/java.lang.Object.wait(Object.java:338)
+    at app//com.google.android.exoplayer2.util.ConditionVariable.blockUninterruptible(ConditionVariable.java:129)
+    at app//com.google.android.exoplayer2.util.RunnableFutureTask.blockUntilFinished(RunnableFutureTask.java:64)
+    at app//com.google.android.exoplayer2.offline.ProgressiveDownloader.download(ProgressiveDownloader.java:143)
+    at app//VerifyRealThreadsTestKt.oneRun$lambda$5(VerifyRealThreadsTest.kt:126)
+config D: runs=2868 lostCancels=3 lostWithWholeResourceAfterCancel=0 lostOutcomes(outcome|callsAfterCancel)={still running|0=3} hung=3 stillHungAfter3s=3 maxCallsAfterCancelWhenNotLost=0 outcomes={InterruptedException=76, NullPointerException=2789, still running=3} seconds=6.221037247
+---- FAILURE: f2RealThreads(VerifyRealThreadsTest)
+java.lang.IllegalStateException: F2: [A: 6783 lost cancels downloaded the whole resource, C: 6878 lost cancels downloaded the whole resource, D: 3 download threads hang in blockUntilFinished]
+	at VerifyRealThreadsTest.f2RealThreads(VerifyRealThreadsTest.kt:243)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifyRealThreadsTest method=f2RealThreads status=FAIL millis=41682

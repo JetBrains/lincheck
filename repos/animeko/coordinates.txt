@@ -1,0 +1,16 @@
+github:open-ani/animeko@6e12644f142bd3c5dd134b41cc74d48702727275
+# main's HEAD when cloned on 2026-12-12; the brief pinned 61d79bcbbb8049e25f381094782e94f35887d097, two commits earlier
+# (the two commits change only media-source filtering files, none of the files below; GitHub compare API).
+# copied unmodified from that commit into kotlin-src/ (checked with cmp), compiled with bin/hunt-javac:
+#   torrent/api/src/commonMain/kotlin/api/pieces/PieceList.kt
+#   torrent/api/src/commonMain/kotlin/api/pieces/PieceSubscribable.kt
+#   torrent/api/src/commonMain/kotlin/api/pieces/Piece.kt
+#   utils/coroutines/src/commonMain/kotlin/SingleTaskExecutor.kt
+#   app/shared/app-data/src/commonMain/kotlin/domain/foundation/ReuseObjectPool.kt
+#   utils/platform/src/commonMain/kotlin/annotations/TestOnly.kt (an annotation the two files above use)
+# no stubs. kotlinx-coroutines-core 1.7.3, atomicfu 0.27.0 and kotlin-stdlib 2.2.0 come from the Lincheck classpath
+# (animeko builds with Kotlin 2.5.0, kotlinx-coroutines 1.11.0 and atomicfu 0.33.0, gradle/libs.versions.toml lines 3, 7,
+# 10; the atomicfu compiler plugin is commented out in torrent/api, utils/coroutines and app/shared/app-data
+# build.gradle.kts, line 13, 13 and 14, so animeko too runs the atomicfu runtime classes AtomicRef/AtomicInt);
+# the files compiled with the kit's kotlinc 2.2.0 without extra flags.
+org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0

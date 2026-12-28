@@ -1,0 +1,188 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/v2rayng/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0
+HUNT_LITMUS stopDuringSetup warm-up on real threads: stopRules,stopCore | core=false rules=false stopSelf=1
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+HUNT_LITMUS stopDuringSetup [SC] priming execution: outcomes=[] exceptions=[] failure=false
+[ERROR] Expected to replay event with label [1, 50] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@176::element)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 50] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@176::element)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlin.coroutines.CombinedContext.get(CoroutineContextImpl.kt:122)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:91)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 51] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 51] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlinx.coroutines.internal.ThreadContextKt.restoreThreadContext(ThreadContext.kt:81)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:237)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at kotlinx.coroutines.DispatchedTask.handleFatalException$kotlinx_coroutines_core(DispatchedTask.kt:130)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:107)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at RootServiceLifecycleTestKt$stopDuringSetup$io$1.invoke(RootServiceLifecycleTest.kt:108)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-9" java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+HUNT_LITMUS stopDuringSetup [SC] at most 5 executions: exhausted=false completed=1 in 66605 ms
+  outcomes={startCore,startRules,stopRules,stopCore | core=false rules=false stopSelf=1=1}
+  stats=#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1589.50
+#Events per event struct (avg) = 1593.00
+#Events in exec graph    (max) = 2236
+#Events in event struct  (max) = 2240
+#Events ratio (struct / graph) = 1.002
+  failure:
+= Concurrent test has hung =
+
+HUNT_LITMUS secondStartVersusStop warm-up on real threads: startCore,startRules,stopRules,stopCore | core=false rules=false stopSelf=1 second=1
+HUNT_LITMUS secondStartVersusStop [SC] priming execution: outcomes=[] exceptions=[] failure=false
+[ERROR] Expected to replay event with label [1, 50] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@185::element)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 50] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@185::element)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlin.coroutines.CombinedContext.get(CoroutineContextImpl.kt:122)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:91)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 51] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 51] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlinx.coroutines.internal.ThreadContextKt.restoreThreadContext(ThreadContext.kt:81)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:237)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at kotlinx.coroutines.DispatchedTask.handleFatalException$kotlinx_coroutines_core(DispatchedTask.kt:130)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:107)
+		at QueueDispatcher.runAll(RootServiceLifecycleTest.kt:42)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at RootServiceLifecycleTestKt$secondStartVersusStop$io$1.invoke(RootServiceLifecycleTest.kt:122)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-27" java.lang.IllegalStateException: Expected to replay event with label [1, 53] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+HUNT_RESULT class=RootServiceLifecycleTest method=sc status=TIMEOUT millis=120000

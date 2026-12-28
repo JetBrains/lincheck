@@ -1,0 +1,18 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| pollLast()    |               |
+| ----------------------------- |
+| pollLast()    | pollLast()    |
+| offerLast(3)  | offerFirst(3) |
+| offerFirst(3) | peekLast()    |
+| ----------------------------- |
+| pollFirst()   |               |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=org.apache.commons.pool2.impl.LinkedBlockingDequeTest method=jmm status=TIMEOUT millis=120000

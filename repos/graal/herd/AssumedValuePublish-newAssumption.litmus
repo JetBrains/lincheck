@@ -1,0 +1,14 @@
+AArch64 AssumedValuePublish-newAssumption
+"Verifier's control: AssumedValuePublish, but asking about a reader that sees the NEW assumption (a=1) and still reads box.x = 0. Expected Never: the volatile read of the assumption does order the reader when it reads the new one; the hole is only the reader that takes the old assumption and the new value."
+{
+x=0; v=0; a=0;
+0:X1=x; 0:X2=v; 0:X3=a;
+1:X1=x; 1:X2=v; 1:X3=a;
+0:X5=42; 0:X6=1; 0:X7=1;
+}
+ P0             | P1                     ;
+ STR W5,[X1]    | LDAR W8,[X3]           ;
+ STR W6,[X2]    | LDR W9,[X2]            ;
+ STLR W7,[X3]   | EOR W10,W9,W9          ;
+                | LDR W11,[X1,W10,SXTW]  ;
+exists (1:X8=1 /\ 1:X11=0)

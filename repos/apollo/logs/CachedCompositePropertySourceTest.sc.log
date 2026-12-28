@@ -1,0 +1,111 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| update(2) |           |
+| --------------------- |
+| update(2) | update(2) |
+| names()   | names()   |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+| update(3) | update(3) |
+| names()   | names()   |
+| --------------------- |
+| update(2) |           |
+| --------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| update(2) |          |
+| -------------------- |
+| names()   | names()  |
+| update(2) | names()  |
+| -------------------- |
+| names()   |          |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+| update(2) | names()   |
+| update(2) | update(3) |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| update(2) |           |
+| --------------------- |
+| names()   | names()   |
+| names()   | update(3) |
+| --------------------- |
+| update(2) |           |
+| --------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+| names()   | names()   |
+| update(2) | update(2) |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+| update(2) | names()   |
+| update(2) | update(2) |
+| --------------------- |
+| update(3) |           |
+| --------------------- |
+
+
+= Scenario 8 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+| update(2) | names()   |
+| names()   | update(2) |
+| --------------------- |
+| names()   |           |
+| --------------------- |
+
+
+= No failure found: 8 scenarios, 185 invocations (fewest in one scenario: 4); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=CachedCompositePropertySourceTest method=sc status=PASS millis=90709

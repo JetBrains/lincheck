@@ -1,0 +1,100 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| kill()   | call()   |
+| ------------------- |
+
+---- FAILURE: classic(io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| kill(): void | call(): FAILED |
+| ----------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------ |
+|            Thread 1             |    Thread 2    |
+| ------------------------------------------------ |
+| kill()                          |                |
+|   job.kill(KILLED)              |                |
+|     killRequested = true        |                |
+|     switch                      |                |
+|                                 | call(): FAILED |
+|     killedState = KILLED        |                |
+|     shutdownLatch.getCount(): 0 |                |
+|   result: void                  |                |
+| ------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                     Thread 1                                                      |                                                                 Thread 2                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| kill()                                                                                                            |                                                                                                                                          |
+|   job.kill(KILLED) at FindingKilledJobReportsFailedTest.<unknown method>(FindingKilledJobReportsFailedTest.kt:16) |                                                                                                                                          |
+|     killRequested = true at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:123)                          |                                                                                                                                          |
+|     switch                                                                                                        |                                                                                                                                          |
+|                                                                                                                   | call(): FAILED                                                                                                                           |
+|                                                                                                                   |   job.call(): FAILED at FindingKilledJobReportsFailedTest.<unknown method>(FindingKilledJobReportsFailedTest.kt:17)                      |
+|                                                                                                                   |     Thread.currentThread(): Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)                                      |
+|                                                                                                                   |     currentThread = Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:72)                                              |
+|                                                                                                                   |     currentThread ➜ Thread#2 at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)                                              |
+|                                                                                                                   |     Thread#2.setContextClassLoader(AppClassLoader#1) at AbstractWorkerCallable.call(AbstractWorkerCallable.java:73)                      |
+|                                                                                                                   |     killRequested ➜ true at AbstractWorkerCallable.call(AbstractWorkerCallable.java:78)                                                  |
+|                                                                                                                   |     killedState ➜ null at AbstractWorkerCallable.call(AbstractWorkerCallable.java:79)                                                    |
+|                                                                                                                   |     shutdownLatch.countDown() at AbstractWorkerCallable.call(AbstractWorkerCallable.java:90)                                             |
+|                                                                                                                   |       sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                   |
+|                                                                                                                   |         tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)                      |
+|                                                                                                                   |           loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                            |
+|                                                                                                                   |             <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                               |
+|                                                                                                                   |               getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                             |
+|                                                                                                                   |                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)                                    |
+|                                                                                                                   |               compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                            |
+|                                                                                                                   |                 state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569) |
+|                                                                                                                   |         head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)                                    |
+|                                                                                                                   |         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)    |
+|                                                                                                                   |   FAILED.name(): "FAILED" at FindingKilledJobReportsFailedTest.<unknown method>(FindingKilledJobReportsFailedTest.kt:17)                 |
+|                                                                                                                   |   result: FAILED                                                                                                                         |
+|     killedState = KILLED at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:127)                          |                                                                                                                                          |
+|     shutdownLatch.getCount(): 0 at AbstractWorkerCallable.kill(AbstractWorkerCallable.java:132)                   |                                                                                                                                          |
+|       sync.getCount(): 0 at CountDownLatch.getCount(CountDownLatch.java:301)                                      |                                                                                                                                          |
+|         getState(): 0 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)                                    |                                                                                                                                          |
+|           state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)                   |                                                                                                                                          |
+|   result: void                                                                                                    |                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=io.kestra.worker.processors.internals.FindingKilledJobReportsFailedTest method=classic status=FAIL millis=9612

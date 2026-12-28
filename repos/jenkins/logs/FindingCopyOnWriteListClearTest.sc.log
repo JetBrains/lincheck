@@ -1,0 +1,710 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(2)     |          |
+| --------------------- |
+| add(3)     | clear()  |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+= Invalid execution results =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| add(2): void       |               |
+| ---------------------------------- |
+| add(3): void       | clear(): void |
+| ---------------------------------- |
+| snapshot(): [2, 3] |               |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------- |
+|                         Thread 1                         |                             Thread 2                              |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                   |                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| add(3)                                                   |                                                                   |
+|   switch                                                 |                                                                   |
+|                                                          | clear()                                                           |
+|                                                          |   switch                                                          |
+|   list ➜ CopyOnWriteList#1                               |                                                                   |
+|   list.add(3)                                            |                                                                   |
+|     switch                                               |                                                                   |
+|                                                          |   switch                                                          |
+|     MONITORENTER                                         |                                                                   |
+|     switch                                               |                                                                   |
+|                                                          |   list ➜ CopyOnWriteList#1                                        |
+|                                                          |   list.clear()                                                    |
+|                                                          |     switch                                                        |
+|     core ➜ ArrayList#1                                   |                                                                   |
+|     switch                                               |                                                                   |
+|                                                          |     switch                                                        |
+|     switch                                               |                                                                   |
+|                                                          |     modCount = 0                                                  |
+|                                                          |     switch                                                        |
+|     modCount = 0                                         |                                                                   |
+|     c.toArray(): Array<Object>#6                         |                                                                   |
+|       switch                                             |                                                                   |
+|                                                          |     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#3 |
+|                                                          |     switch                                                        |
+|       elementData ➜ Array<Object>#5                      |                                                                   |
+|       switch                                             |                                                                   |
+|                                                          |     elementData = Array<Object>#3                                 |
+|                                                          |     switch                                                        |
+|       size ➜ 1                                           |                                                                   |
+|       Arrays.copyOf(Array<Object>#5, 1): Array<Object>#6 |                                                                   |
+|         switch                                           |                                                                   |
+|                                                          |     core = ArrayList#2                                            |
+|                                                          |   switch                                                          |
+|         switch                                           |                                                                   |
+|                                                          |   result: void                                                    |
+|                                                          | switch                                                            |
+|         switch                                           |                                                                   |
+|     size = 1                                             |                                                                   |
+|     c.getClass(): ArrayList.class                        |                                                                   |
+|     elementData = Array<Object>#6                        |                                                                   |
+|     n.add(3): true                                       |                                                                   |
+|     core = ArrayList#3                                   |                                                                   |
+|     MONITOREXIT                                          |                                                                   |
+|   result: void                                           |                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [2, 3]                                       |                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                      |                                                  Thread 2                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                                                             |                                                                                                            |
+|   list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)           |                                                                                                            |
+|   list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)                        |                                                                                                            |
+|     MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)                                                    |                                                                                                            |
+|     core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                                             |                                                                                                            |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:630)                                                     |                                                                                                            |
+|     c.toArray(): Array<Object>#4 at ArrayList.<init>(ArrayList.java:181)                                           |                                                                                                            |
+|     size = 0 at ArrayList.<init>(ArrayList.java:182)                                                               |                                                                                                            |
+|     ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#2 at ArrayList.<init>(ArrayList.java:190)                          |                                                                                                            |
+|     elementData = Array<Object>#2 at ArrayList.<init>(ArrayList.java:190)                                          |                                                                                                            |
+|     n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)                                                 |                                                                                                            |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:495)                                                            |                                                                                                            |
+|       modCount = 1 at ArrayList.add(ArrayList.java:495)                                                            |                                                                                                            |
+|       elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:496)                                           |                                                                                                            |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:496)                                                                |                                                                                                            |
+|       add(2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:496)                                              |                                                                                                            |
+|         grow(): Array<Object>#5 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                    |                                                                                                            |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                           |                                                                                                            |
+|           elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:232)                                      |                                                                                                            |
+|           elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                                      |                                                                                                            |
+|           DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#3 at ArrayList.grow(ArrayList.java:233)                |                                                                                                            |
+|           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                                |                                                                                                            |
+|           elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:237)                                      |                                                                                                            |
+|           Arrays.copyOf(Array<Object>#2, 1): Array<Object>#5 at ArrayList.grow(ArrayList.java:237)                 |                                                                                                            |
+|           elementData = Array<Object>#5 at ArrayList.grow(ArrayList.java:237)                                      |                                                                                                            |
+|         Array<Object>#5[0] = 2 at ArrayList.add(ArrayList.java:484)                                                |                                                                                                            |
+|         size = 1 at ArrayList.add(ArrayList.java:485)                                                              |                                                                                                            |
+|     core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)                                             |                                                                                                            |
+|     MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)                                                    |                                                                                                            |
+|   result: void                                                                                                     |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(3)                                                                                                             |                                                                                                            |
+|   switch                                                                                                           |                                                                                                            |
+|                                                                                                                    | clear()                                                                                                    |
+|                                                                                                                    |   switch                                                                                                   |
+|   list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)           |                                                                                                            |
+|   list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)                        |                                                                                                            |
+|     switch                                                                                                         |                                                                                                            |
+|                                                                                                                    |   switch                                                                                                   |
+|     MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)                                                    |                                                                                                            |
+|     switch                                                                                                         |                                                                                                            |
+|                                                                                                                    |   list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14) |
+|                                                                                                                    |   list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)             |
+|                                                                                                                    |     switch                                                                                                 |
+|     core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                                             |                                                                                                            |
+|     switch                                                                                                         |                                                                                                            |
+|                                                                                                                    |     switch                                                                                                 |
+|     switch                                                                                                         |                                                                                                            |
+|                                                                                                                    |     modCount = 0 at AbstractList.<init>(AbstractList.java:630)                                             |
+|                                                                                                                    |     switch                                                                                                 |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:630)                                                     |                                                                                                            |
+|     c.toArray(): Array<Object>#6 at ArrayList.<init>(ArrayList.java:181)                                           |                                                                                                            |
+|       switch                                                                                                       |                                                                                                            |
+|                                                                                                                    |     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#3 at ArrayList.<init>(ArrayList.java:169)  |
+|                                                                                                                    |     switch                                                                                                 |
+|       elementData ➜ Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                                       |                                                                                                            |
+|       switch                                                                                                       |                                                                                                            |
+|                                                                                                                    |     elementData = Array<Object>#3 at ArrayList.<init>(ArrayList.java:169)                                  |
+|                                                                                                                    |     switch                                                                                                 |
+|       size ➜ 1 at ArrayList.toArray(ArrayList.java:369)                                                            |                                                                                                            |
+|       Arrays.copyOf(Array<Object>#5, 1): Array<Object>#6 at ArrayList.toArray(ArrayList.java:369)                  |                                                                                                            |
+|         switch                                                                                                     |                                                                                                            |
+|                                                                                                                    |     core = ArrayList#2 at CopyOnWriteList.clear(CopyOnWriteList.java:143)                                  |
+|                                                                                                                    |   switch                                                                                                   |
+|         switch                                                                                                     |                                                                                                            |
+|                                                                                                                    |   result: void                                                                                             |
+|                                                                                                                    | switch                                                                                                     |
+|         switch                                                                                                     |                                                                                                            |
+|     size = 1 at ArrayList.<init>(ArrayList.java:182)                                                               |                                                                                                            |
+|     c.getClass(): ArrayList.class at ArrayList.<init>(ArrayList.java:183)                                          |                                                                                                            |
+|     elementData = Array<Object>#6 at ArrayList.<init>(ArrayList.java:184)                                          |                                                                                                            |
+|     n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)                                                 |                                                                                                            |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:495)                                                            |                                                                                                            |
+|       modCount = 1 at ArrayList.add(ArrayList.java:495)                                                            |                                                                                                            |
+|       elementData ➜ Array<Object>#6 at ArrayList.add(ArrayList.java:496)                                           |                                                                                                            |
+|       size ➜ 1 at ArrayList.add(ArrayList.java:496)                                                                |                                                                                                            |
+|       add(3, Array<Object>#6, 1) at ArrayList.add(ArrayList.java:496)                                              |                                                                                                            |
+|         grow(): Array<Object>#7 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                    |                                                                                                            |
+|           size ➜ 1 at ArrayList.grow(ArrayList.java:244)                                                           |                                                                                                            |
+|           elementData ➜ Array<Object>#6 at ArrayList.grow(ArrayList.java:232)                                      |                                                                                                            |
+|           ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)                                |                                                                                                            |
+|           elementData ➜ Array<Object>#6 at ArrayList.grow(ArrayList.java:237)                                      |                                                                                                            |
+|           Arrays.copyOf(Array<Object>#6, 2): Array<Object>#7 at ArrayList.grow(ArrayList.java:237)                 |                                                                                                            |
+|           elementData = Array<Object>#7 at ArrayList.grow(ArrayList.java:237)                                      |                                                                                                            |
+|         Array<Object>#7[1] = 3 at ArrayList.add(ArrayList.java:484)                                                |                                                                                                            |
+|         size = 2 at ArrayList.add(ArrayList.java:485)                                                              |                                                                                                            |
+|     core = ArrayList#3 at CopyOnWriteList.add(CopyOnWriteList.java:72)                                             |                                                                                                            |
+|     MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)                                                    |                                                                                                            |
+|   result: void                                                                                                     |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [2, 3]                                                                                                 |                                                                                                            |
+|   list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)      |                                                                                                            |
+|   list.toString(): "[2, 3]" at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)     |                                                                                                            |
+|     core ➜ ArrayList#3 at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                       |                                                                                                            |
+|     core.toString(): "[2, 3]" at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                |                                                                                                            |
+|       iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)                                |                                                                                                            |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:1037)                                                  |                                                                                                            |
+|         this$0 ➜ ArrayList#3 at ArrayList.Itr.<init>(ArrayList.java:1038)                                          |                                                                                                            |
+|         modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                  |                                                                                                            |
+|         expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                          |                                                                                                            |
+|       it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)                               |                                                                                                            |
+|         cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                   |                                                                                                            |
+|         this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                         |                                                                                                            |
+|         size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                     |                                                                                                            |
+|       sb.append('['): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)                  |                                                                                                            |
+|       loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)                               |                                                                                                            |
+|         <iteration 1> at AbstractCollection.toString(AbstractCollection.java:458)                                  |                                                                                                            |
+|           it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)                                 |                                                                                                            |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                    |                                                                                                            |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                    |                                                                                                            |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                            |                                                                                                            |
+|               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                    |                                                                                                            |
+|             cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:1050)                                                  |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1051)                                        |                                                                                                            |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                    |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1053)                                        |                                                                                                            |
+|             elementData ➜ Array<Object>#7 at ArrayList.Itr.next(ArrayList.java:1053)                               |                                                                                                            |
+|             cursor = 1 at ArrayList.Itr.next(ArrayList.java:1056)                                                  |                                                                                                            |
+|             lastRet = 0 at ArrayList.Itr.next(ArrayList.java:1057)                                                 |                                                                                                            |
+|             Array<Object>#7[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)                                      |                                                                                                            |
+|           StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)   |                                                                                                            |
+|           it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)                           |                                                                                                            |
+|             cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                               |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                     |                                                                                                            |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                 |                                                                                                            |
+|           sb.append(','): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)              |                                                                                                            |
+|           StringBuilder#1.append(' '): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462) |                                                                                                            |
+|         <iteration 2> at AbstractCollection.toString(AbstractCollection.java:458)                                  |                                                                                                            |
+|           it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)                                 |                                                                                                            |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                    |                                                                                                            |
+|               this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                    |                                                                                                            |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                            |                                                                                                            |
+|               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                    |                                                                                                            |
+|             cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:1050)                                                  |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1051)                                        |                                                                                                            |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                    |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1053)                                        |                                                                                                            |
+|             elementData ➜ Array<Object>#7 at ArrayList.Itr.next(ArrayList.java:1053)                               |                                                                                                            |
+|             cursor = 2 at ArrayList.Itr.next(ArrayList.java:1056)                                                  |                                                                                                            |
+|             lastRet = 1 at ArrayList.Itr.next(ArrayList.java:1057)                                                 |                                                                                                            |
+|             Array<Object>#7[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)                                      |                                                                                                            |
+|           StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)   |                                                                                                            |
+|           it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)                          |                                                                                                            |
+|             cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                               |                                                                                                            |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                     |                                                                                                            |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                 |                                                                                                            |
+|       sb.append(']'): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)                  |                                                                                                            |
+|       StringBuilder#1.toString(): "[2, 3]" at AbstractCollection.toString(AbstractCollection.java:461)             |                                                                                                            |
+|   result: [2, 3]                                                                                                   |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCopyOnWriteListClearTest#1
+    hb: T-1:0
+  T0:3: Alloc CopyOnWriteList#2
+    hb: T-1:0
+  T0:4: Alloc EmptyList#3
+    hb: T-1:0
+  T0:5: Actor Start add(2)
+    hb: T-1:0
+  T0:6: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:7: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:9: Lock^rsp CopyOnWriteList#2
+    senders: T0:3
+    hb: T-1:0
+  T0:10: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile CopyOnWriteList#2.core read=EmptyList#3 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:3
+    hb: T-1:0
+  T0:12: Alloc ArrayList#4
+    hb: T-1:0
+  T0:13: Write Plain (as Volatile) ArrayList#4.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:630)
+    hb: T-1:0
+  T0:14: Alloc Object[]#5
+    hb: T-1:0
+  T0:15: Write Plain (as Volatile) ArrayList#4.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final read=Object[]#6 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain (as Volatile) ArrayList#4.elementData write=Object[]#6 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) ArrayList#4.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) ArrayList#4.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:13
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) ArrayList#4.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:18
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:15
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:15
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:18
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:18
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:18
+    hb: T-1:0
+  T0:36: Alloc Object[]#8
+    hb: T-1:0
+  T0:37: Write Plain (as Volatile) ArrayList#4.elementData write=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:38: Write Plain (as Volatile) Object[]#8[0] write=Integer#9(2) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) ArrayList#4.size write=1 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:40: Write Volatile CopyOnWriteList#2.core write=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:41: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:42: Actor End add(2)
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadFork [1]
+    hb: T-1:0
+  T0:45: Actor Start add(3)
+    hb: T-1:0
+  T0:46: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:47: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:48: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:49: Lock^rsp CopyOnWriteList#2
+    senders: T0:41
+    hb: T-1:0
+  T0:50: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:40
+    hb: T-1:0
+  T0:52: Alloc ArrayList#10
+    hb: T-1:0
+  T0:53: Write Plain (as Volatile) ArrayList#10.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:630)
+    hb: T-1:0
+  T0:54: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:55: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#8 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:37
+    hb: T-1:0
+  T0:56: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:57: Read^rsp Plain (as Volatile) ArrayList#4.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:39
+    hb: T-1:0
+  T0:58: Alloc Object[]#11
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) Object[]#8[0]
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) Object[]#8[0] read=Integer#9(2)
+    rf: T0:38
+    hb: T-1:0
+  T0:61: Write Plain (as Volatile) Object[]#11[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:62: Write Plain (as Volatile) ArrayList#10.size write=1 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0
+  T0:63: Write Plain (as Volatile) ArrayList#10.elementData write=Object[]#11 at java/util/ArrayList.<init>(ArrayList.java:184)
+    hb: T-1:0
+  T0:64: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:65: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:53
+    hb: T-1:0
+  T0:66: Write Plain (as Volatile) ArrayList#10.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:67: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:68: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:63
+    hb: T-1:0
+  T0:69: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:70: Read^rsp Plain (as Volatile) ArrayList#10.size read=1 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:62
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) ArrayList#10.size read=1 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:62
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:63
+    hb: T-1:0
+  T0:75: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:76: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:63
+    hb: T-1:0
+  T0:77: Alloc Object[]#12
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) Object[]#11[0]
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) Object[]#11[0] read=Integer#9(2)
+    rf: T0:61
+    hb: T-1:0
+  T0:80: Write Plain (as Volatile) Object[]#12[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) ArrayList#10.elementData write=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:82: Write Plain (as Volatile) Object[]#12[1] write=Integer#13(3) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:83: Write Plain (as Volatile) ArrayList#10.size write=2 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:84: Write Volatile CopyOnWriteList#2.core write=ArrayList#10 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:85: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:86: Actor End add(3)
+    hb: T-1:0
+  T0:87: ThreadFinish [0]
+    hb: T-1:0
+  T0:88: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:89: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:90: Actor Start snapshot()
+    hb: T-1:0, T1:12
+  T0:91: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    hb: T-1:0, T1:12
+  T0:92: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:12
+  T0:93: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    hb: T-1:0, T1:12
+  T0:94: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#10 at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    rf: T0:84
+    hb: T-1:0, T1:12
+  T0:95: Alloc Itr#14
+    hb: T-1:0, T1:12
+  T0:96: Write Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final write=ArrayList#10 at java/util/ArrayList$Itr.<init>(ArrayList.java:1041)
+    hb: T-1:0, T1:12
+  T0:97: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1037)
+    hb: T-1:0, T1:12
+  T0:98: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:99: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:100: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:101: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:102: Write Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:103: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:104: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:105: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:106: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:107: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:108: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:109: Alloc StringBuilder#15
+    hb: T-1:0, T1:12
+  T0:110: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:111: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:112: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:113: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:114: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:115: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:116: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:117: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:118: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:119: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:120: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:121: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:122: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:123: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:124: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:125: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:126: Write Plain (as Volatile) Itr#14.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:127: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:128: Read^req Plain (as Volatile) Object[]#12[0] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:129: Read^rsp Plain (as Volatile) Object[]#12[0] read=Integer#9(2) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:80
+    hb: T-1:0, T1:12
+  T0:130: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:131: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:126
+    hb: T-1:0, T1:12
+  T0:132: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:133: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:134: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:135: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:136: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:137: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:138: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:139: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:140: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:141: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:142: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:143: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:126
+    hb: T-1:0, T1:12
+  T0:144: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:145: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:146: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:147: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:148: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:149: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:150: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:151: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:152: Write Plain (as Volatile) Itr#14.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:153: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:154: Read^req Plain (as Volatile) Object[]#12[1] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:155: Read^rsp Plain (as Volatile) Object[]#12[1] read=Integer#13(3) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:82
+    hb: T-1:0, T1:12
+  T0:156: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:157: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:152
+    hb: T-1:0, T1:12
+  T0:158: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:159: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:160: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:161: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:162: Actor End snapshot()
+    hb: T-1:0, T1:12
+  T0:163: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:44
+    hb: T-1:0, T0:44
+  T1:2: Actor Start clear()
+    hb: T-1:0, T0:44
+  T1:3: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    hb: T-1:0, T0:44
+  T1:4: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:44
+  T1:5: Alloc ArrayList#16
+    hb: T-1:0, T0:44
+  T1:6: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:630)
+    hb: T-1:0, T0:44
+  T1:7: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:8: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:44
+  T1:9: Write Plain (as Volatile) ArrayList#16.elementData write=Object[]#7 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:10: Write Volatile CopyOnWriteList#2.core write=ArrayList#16 at hudson/util/CopyOnWriteList.clear(CopyOnWriteList.java:143)
+    hb: T-1:0, T0:44
+  T1:11: Actor End clear()
+    hb: T-1:0, T0:44
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:44
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#10.AbstractList.modCount: T0:52 -> T0:53 -> T0:66
+  ArrayList#10.elementData: T0:52 -> T0:63 -> T0:81
+  ArrayList#10.size: T0:52 -> T0:62 -> T0:83
+  ArrayList#16.AbstractList.modCount: T1:5 -> T1:6
+  ArrayList#16.elementData: T1:5 -> T1:9
+  ArrayList#4.AbstractList.modCount: T0:12 -> T0:13 -> T0:21
+  ArrayList#4.elementData: T0:12 -> T0:18 -> T0:37
+  ArrayList#4.size: T0:12 -> T0:15 -> T0:39
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  CopyOnWriteList#2.core: T0:3 -> T0:40 -> T1:10 -> T0:84
+  FindingCopyOnWriteListClearTest#1.list: T0:2
+  Itr#14.ArrayList$Itr.cursor: T0:95 -> T0:126 -> T0:152
+  Itr#14.ArrayList$Itr.expectedModCount: T0:95 -> T0:102
+  Itr#14.ArrayList$Itr.lastRet: T0:95 -> T0:97 -> T0:127 -> T0:153
+  Itr#14.ArrayList$Itr.this$0: T0:95 -> T0:96
+  Object[]#11[0]: T0:58 -> T0:61
+  Object[]#12[0]: T0:77 -> T0:80
+  Object[]#12[1]: T0:77 -> T0:82
+  Object[]#8[0]: T0:36 -> T0:38
+
+---- FAILURE: sc(FindingCopyOnWriteListClearTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCopyOnWriteListClearTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCopyOnWriteListClearTest method=sc status=FAIL millis=16626

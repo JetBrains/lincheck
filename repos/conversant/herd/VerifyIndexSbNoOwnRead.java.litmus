@@ -1,0 +1,20 @@
+Java VerifyIndexSbNoOwnRead
+
+{
+h = 1; t = 1;
+0:H=h; 0:T=t;
+1:H=h; 1:T=t;
+}
+
+Thread0 {
+  int r0 = H.compareAndExchangeRelease(1, 2);
+  int b = T.getVolatile();
+}
+
+Thread1 {
+  int r1 = T.compareAndExchangeRelease(1, 2);
+  int d = H.getVolatile();
+}
+
+exists
+(0:r0=1 /\ 1:r1=1 /\ 0:b=1 /\ 1:d=1)

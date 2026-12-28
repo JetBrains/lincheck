@@ -1,0 +1,20 @@
+Java OfferFullSb
+
+{
+h = 0; s = 0;
+0:H=h; 0:S=s;
+1:H=h; 1:S=s;
+}
+
+Thread0 {
+  H.setRelease(1);
+  int r = S.getVolatile();
+}
+
+Thread1 {
+  S.setRelease(1);
+  int r = H.getVolatile();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Usage: hunt-compile <repo-dir> [test-file.kt ...]
+# Compiles the repo's tests (all of tests/*.kt and tests/*.java by default) into <repo-dir>/out/classes
+# and copies tests/resources there.
+# Extra compiler flags: HUNT_KOTLINC_ARGS="-Xskip-metadata-version-check" (libraries built with a newer Kotlin).
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+REPO="$(cd "$1" && pwd)"; shift
+mkdir -p "$REPO/out/classes" "$REPO/lib"
+# Compiling all tests starts from an empty out/classes: stale classes there would shadow the new ones.
+if [ $# -gt 0 ]; then FILES=("$@"); else FILES=($(find "$REPO/tests" -name "*.kt" | sort)); rm -rf "$REPO/out/classes"; mkdir -p "$REPO/out/classes"; fi
+LIB_CP="$( (find "$REPO/lib" -name "*.jar" 2>/dev/null || true) | sort | tr "\n" ":")"
+FIRST_CP="$( (find "$REPO/lib-first" -name "*.jar" 2>/dev/null || true) | sort | tr "\n" ":")"
+compile() {
+  JAVA_OPTS="-Xmx700m" "$KOTLINC" -nowarn -jvm-target 17 -no-stdlib ${HUNT_KOTLINC_ARGS:-} \
+    -cp "$FIRST_CP$LINCHECK_CP$HARNESS_CP$LIB_CP$REPO/out/classes" \
+    -d "$REPO/out/classes" "${FILES[@]}"
+}
+# kotlinc needs ~1 GB: it shares the heavy-process slots with the test runs.
+hunt_take_slot
+compile
+# Test resources (e.g. META-INF/services entries that replace a library's logger) go next to the classes.
+[ -d "$REPO/tests/resources" ] && cp -r "$REPO/tests/resources/." "$REPO/out/classes/"
+echo "compiled ${#FILES[@]} file(s) into $REPO/out/classes"

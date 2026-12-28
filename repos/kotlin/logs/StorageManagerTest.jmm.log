@@ -1,0 +1,119 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 9 =
+| ---------------------------- |
+|  Thread 1   |    Thread 2    |
+| ---------------------------- |
+| lazyValue() | lazyComputed() |
+|             | lazyValue()    |
+| ---------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| recursive() | recursive() |
+| ------------------------- |
+
+
+= Scenario 3 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| postLazy() | postLazy() |
+| ----------------------- |
+
+
+= Scenario 4 / 9 =
+| -------------------------- |
+| Thread 1 |    Thread 2     |
+| -------------------------- |
+| memo(2)  | memo(3)         |
+| memo(3)  | memoComputed(2) |
+| -------------------------- |
+
+
+= Scenario 5 / 9 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| memoComputed(2) |             |
+| ----------------------------- |
+| memo(2)         | recursive() |
+| lazyComputed()  | postLazy()  |
+| ----------------------------- |
+| postLazy()      |             |
+| ----------------------------- |
+
+
+= Scenario 6 / 9 =
+| ------------------------ |
+|  Thread 1  |  Thread 2   |
+| ------------------------ |
+| memo(2)    |             |
+| ------------------------ |
+| postLazy() | postLazy()  |
+| memo(3)    | lazyValue() |
+| ------------------------ |
+| postLazy() |             |
+| ------------------------ |
+
+
+= Scenario 7 / 9 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| memoComputed(2) |             |
+| ----------------------------- |
+| lazyValue()     | memo(3)     |
+| postLazy()      | recursive() |
+| ----------------------------- |
+| postLazy()      |             |
+| ----------------------------- |
+
+
+= Scenario 8 / 9 =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| memo(2)         |                |
+| -------------------------------- |
+| lazyValue()     | lazyComputed() |
+| memoComputed(2) | recursive()    |
+| -------------------------------- |
+| memoComputed(2) |                |
+| -------------------------------- |
+
+
+= Scenario 9 / 9 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| lazyValue()     |             |
+| ----------------------------- |
+| memoComputed(3) | recursive() |
+| memoComputed(3) | postLazy()  |
+| ----------------------------- |
+| memo(3)         |             |
+| ----------------------------- |
+
+
+= No failure found: 9 scenarios, 103 invocations (fewest in one scenario: 1); exploration exhausted in 9 of 9 scenarios =
+HUNT_RESULT class=StorageManagerTest method=jmm status=PASS millis=27140

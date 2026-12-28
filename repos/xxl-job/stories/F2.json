@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "ExecutorRouteLRU with job 2 routed once over executors e1 and e2; two trigger-pool threads route job 2 at the same time.",
+  "threads": [
+    {"id": "T1", "name": "trigger thread 1"},
+    {"id": "T2", "name": "trigger thread 2"}
+  ],
+  "state": [
+    {"key": "order", "label": "job 2's LinkedHashMap (access order)", "kind": "text"},
+    {"key": "modCount", "label": "map modCount", "kind": "value"},
+    {"key": "it", "label": "T2's key iterator", "kind": "text"}
+  ],
+  "initial": {"order": "(none)", "modCount": 0, "it": "-"},
+  "steps": [
+    {"thread": "init", "op": "route(2, [e1, e2])", "action": "creates the map, puts e1 and e2, reads the oldest entry e1, which moves it to the end",
+     "src": "ExecutorRouteLRU.java:47-54, 71-72", "set": {"order": "e2 → e1", "modCount": 3}, "result": "e1"},
+    {"thread": "T2", "op": "route(2, [e1, e2])", "action": "both executors are known; starts the key walk, the iterator remembers modCount 3 and returns e2",
+     "src": "ExecutorRouteLRU.java:53, 59", "set": {"it": "expects 3, at e2"}},
+    {"thread": "T2", "op": "route(2, [e1, e2])", "action": "asks for the next key: modCount is still 3, steps to e1",
+     "src": "ExecutorRouteLRU.java:59", "reads": "modCount → 3"},
+    {"thread": "T1", "op": "route(2, [e1, e2])", "action": "runs the whole route: the oldest entry is e2; get(e2) moves e2 to the end",
+     "src": "ExecutorRouteLRU.java:71-72", "set": {"order": "e1 → e2", "modCount": 4}, "result": "e2"},
+    {"thread": "T2", "op": "route(2, [e1, e2])", "action": "gets e1; the entry after e1 is now e2, so the walk goes on",
+     "src": "ExecutorRouteLRU.java:59-60", "set": {"it": "expects 3, at e1, next e2"}},
+    {"thread": "T2", "op": "route(2, [e1, e2])", "action": "asks for the next key: modCount 4 differs from the remembered 3, the iterator throws",
+     "src": "ExecutorRouteLRU.java:59", "reads": "modCount → 4", "result": "ConcurrentModificationException", "mark": "bad"}
+  ],
+  "outcome": "One route() threw ConcurrentModificationException, although each call alone returns an executor. In the scheduling center the trigger then fails without a result: its log row keeps trigger_code 0 and handle_code 0, which neither the fail monitor nor the lost-job monitor picks up."
+}

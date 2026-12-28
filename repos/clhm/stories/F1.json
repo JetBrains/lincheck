@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "ConcurrentLinkedHashMap (capacity 16) that maps 2 to 5; thread T1 removes the mapping 2 → 5 while thread T2 replaces the value of key 2 and reads it.",
+  "threads": [
+    {"id": "T1", "name": "remove(2, 5)"},
+    {"id": "T2", "name": "replace, then get"}
+  ],
+  "state": [
+    {"key": "table", "label": "hash table, key 2", "kind": "value"},
+    {"key": "value", "label": "node N: value", "kind": "value"},
+    {"key": "weight", "label": "node N: weight (state)", "kind": "value"}
+  ],
+  "initial": {"table": "empty", "value": "-", "weight": "-"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 5)", "action": "stores a new node N holding 5 with weight 1 in the hash table",
+     "src": "ConcurrentLinkedHashMap.java:725", "set": {"table": "N", "value": 5, "weight": "1 (alive)"}, "result": "null"},
+    {"thread": "T1", "op": "remove(2, 5)", "action": "finds N, reads its value and checks that it holds 5",
+     "src": "ConcurrentLinkedHashMap.java:766-773", "reads": "N → 5, weight 1"},
+    {"thread": "T1", "op": "remove(2, 5)", "action": "retires N: CAS of its value to a copy with weight −1; N stays in the hash table",
+     "src": "ConcurrentLinkedHashMap.java:494-495", "set": {"weight": "−1 (retired)"}},
+    {"thread": "T1", "op": "remove(2, 5)", "action": "enters data.remove(2, N) and locks the table bin; here T2 runs",
+     "src": "ConcurrentLinkedHashMap.java:775, ConcurrentHashMapV8.java:1120"},
+    {"thread": "T2", "op": "replace(2, 6)", "action": "finds N in the table, sees that it is not alive and reports no mapping",
+     "src": "ConcurrentLinkedHashMap.java:800-807", "reads": "N → weight −1", "result": "null"},
+    {"thread": "T2", "op": "get(2)", "action": "finds N in the table and returns its value without looking at the weight",
+     "src": "ConcurrentLinkedHashMap.java:672-677, 1179", "reads": "N → 5", "result": "5", "mark": "bad"},
+    {"thread": "T1", "op": "remove(2, 5)", "action": "unlinks N from the table, queues the removal task and reports success",
+     "src": "ConcurrentHashMapV8.java:1138, ConcurrentLinkedHashMap.java:776-777", "set": {"table": "empty"}, "result": "true"}
+  ],
+  "outcome": "remove(2, 5) returned true, replace(2, 6) returned null and the following get(2) returned 5. If remove came first, get had to return null; if replace came first, it had to return 5 and store 6, and remove(2, 5) had to fail."
+}

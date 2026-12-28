@@ -1,0 +1,33 @@
+{
+  "finding": "F2",
+  "caption": "A time-based failsafe CircuitBreaker (opens after 3 failures in one hour) with no results yet; T1 records a success and then a failure while T2 reads the failure count and then the success count.",
+  "threads": [
+    {"id": "T1", "name": "recorder"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "successes", "label": "summary.successes (plain)", "kind": "value"},
+    {"key": "failures", "label": "summary.failures (plain)", "kind": "value"},
+    {"key": "breaker", "label": "breaker.state", "kind": "value"},
+    {"key": "waiting", "label": "T2 loads not performed yet", "kind": "pending"}
+  ],
+  "initial": {"successes": 0, "failures": 0, "breaker": "CLOSED", "waiting": []},
+  "steps": [
+    {"thread": "T2", "op": "getFailureCount()", "action": "reads the state and its stats object with two volatile reads, then reaches the plain load of failures; nothing makes the next volatile reads wait for it, so it is not performed yet",
+     "src": "CircuitBreakerImpl.java:79, CircuitState.java:47, TimedCircuitStats.java:153", "set": {"waiting": ["load of failures"]}},
+    {"thread": "T2", "op": "getSuccessCount()", "action": "runs ahead: two volatile reads of the same unchanged fields, then the plain load of successes",
+     "src": "CircuitBreakerImpl.java:89, CircuitState.java:47, TimedCircuitStats.java:164", "reads": "successes → 0 (recordSuccess has not run)",
+     "mark": "stale"},
+    {"thread": "T1", "op": "recordSuccess()", "action": "under the stats monitor, adds the success to the current bucket and to the summary",
+     "src": "TimedCircuitStats.java:135-138", "set": {"successes": 1}},
+    {"thread": "T1", "op": "recordSuccess()", "action": "one execution is below the threshold of 3: the breaker stays closed",
+     "src": "ClosedState.java:48"},
+    {"thread": "T1", "op": "recordFailure()", "action": "under the stats monitor again, adds the failure; leaving and entering the monitor keeps this store after the one of successes",
+     "src": "TimedCircuitStats.java:141-144", "set": {"failures": 1}},
+    {"thread": "T2", "op": "getFailureCount()", "action": "the delayed load of failures is performed now",
+     "src": "TimedCircuitStats.java:153", "reads": "failures → 1 (T1's write)", "set": {"waiting": []}, "result": "1"},
+    {"thread": "T2", "op": "getSuccessCount()", "action": "returns the value it loaded early, although the success was recorded before the failure T2 has just seen",
+     "src": "TimedCircuitStats.java:164", "mark": "bad", "result": "0"}
+  ],
+  "outcome": "getFailureCount() returned 1 and the later getSuccessCount() returned 0. A failure count of 1 means recordFailure() had run, and recordSuccess() ran before it, so every order of the four calls gives getSuccessCount() = 1. The reader's load of successes was performed before its load of failures."
+}

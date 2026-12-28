@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "One PropertiesConfigFile whose namespace holds k=1 and whose content is cached; an application thread reads the file while the background thread delivers the release k=2.",
+  "threads": [
+    {"id": "T1", "name": "application thread"},
+    {"id": "T2", "name": "background thread (new release)"}
+  ],
+  "state": [
+    {"key": "props", "label": "m_configProperties", "kind": "value"},
+    {"key": "cache", "label": "m_contentCache", "kind": "value"},
+    {"key": "event", "label": "T2 oldValue / newValue", "kind": "text"}
+  ],
+  "initial": {"props": "{k=1}", "cache": "null", "event": ""},
+  "steps": [
+    {"thread": "init", "op": "getContent()", "action": "finds the cache empty, renders the properties as text and caches it",
+     "src": "PropertiesConfigFile.java:53-56", "set": {"cache": "\"k=1\\n\""}, "result": "\"k=1\\n\""},
+    {"thread": "T1", "op": "getContent()", "action": "checks the cache: not empty, so it skips the rendering",
+     "src": "PropertiesConfigFile.java:53", "reads": "m_contentCache → \"k=1\\n\""},
+    {"thread": "T2", "op": "change(k=2)", "action": "enters the synchronized onRepositoryChange; the new properties differ from the old ones",
+     "src": "AbstractConfigFile.java:105-106"},
+    {"thread": "T2", "op": "change(k=2)", "action": "reads the old text through getContent(), from the cache",
+     "src": "AbstractConfigFile.java:112", "set": {"event": "old = \"k=1\\n\""}},
+    {"thread": "T2", "op": "change(k=2)", "action": "update() stores the new properties and empties the cache",
+     "src": "PropertiesConfigFile.java:47-48", "set": {"props": "{k=2}", "cache": "null"}},
+    {"thread": "T2", "op": "change(k=2)", "action": "calls getContent() for the new text: the cache is empty, it starts to render k=2",
+     "src": "AbstractConfigFile.java:117, PropertiesConfigFile.java:53-54"},
+    {"thread": "T1", "op": "getContent()", "action": "reads the cache a second time to return it: it is empty now",
+     "src": "PropertiesConfigFile.java:56", "reads": "m_contentCache → null", "result": "null", "mark": "bad"},
+    {"thread": "T2", "op": "change(k=2)", "action": "stores the new text in the cache and finishes the update",
+     "src": "PropertiesConfigFile.java:54", "set": {"cache": "\"k=2\\n\"", "event": "old = \"k=1\\n\", new = \"k=2\\n\""}, "result": "void"},
+    {"thread": "after", "op": "getContent()", "action": "reads the cached new text",
+     "src": "PropertiesConfigFile.java:53-56", "result": "\"k=2\\n\""}
+  ],
+  "outcome": "The application thread's getContent() returned null, although the file held k=1 before the release and k=2 after it. ConfigFile.getContent() returns null only when there is no content, so no order of the two operations explains the result."
+}

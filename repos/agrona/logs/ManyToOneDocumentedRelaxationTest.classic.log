@@ -1,0 +1,96 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(ManyToOneDocumentedRelaxationTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| offer(1): true | offer(2): true |
+|                | poll(): null   |
+| ------------------------------- |
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------- |
+|                                               Thread 1                                               |    Thread 2    |
+| --------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                       |                |
+|   q.offer(1): true                                                                                   |                |
+|     sharedHeadCache ➜ 0                                                                              |                |
+|     loop(1 iterations) at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69) |                |
+|     sequenceToBufferOffset(0, 1): 16                                                                 |                |
+|     switch                                                                                           |                |
+|                                                                                                      | offer(2): true |
+|                                                                                                      | poll(): null   |
+|     UnsafeApi.putReferenceRelease(Array<Object>#1, 16, 1)                                            |                |
+|   result: true                                                                                       |                |
+| --------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                              Thread 1                                                                              |                                                                              Thread 2                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                                                                     |                                                                                                                                                                    |
+|   q.offer(1): true at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)                                                             |                                                                                                                                                                    |
+|     sharedHeadCache ➜ 0 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)                                                              |                                                                                                                                                                    |
+|     loop(1 iterations) at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                               |                                                                                                                                                                    |
+|       <iteration 1> at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                                  |                                                                                                                                                                    |
+|         tail ➜ 0 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                                     |                                                                                                                                                                    |
+|         UnsafeApi.compareAndSetLong(ManyToOneConcurrentArrayQueue#1, 80, 0, 1): true at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82) |                                                                                                                                                                    |
+|           ManyToOneConcurrentArrayQueue#1.tail.compareAndSetLong(0, 1): true at UnsafeApi.compareAndSetLong(UnsafeApi.java:0)                                      |                                                                                                                                                                    |
+|     sequenceToBufferOffset(0, 1): 16 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)                                                 |                                                                                                                                                                    |
+|     switch                                                                                                                                                         |                                                                                                                                                                    |
+|                                                                                                                                                                    | offer(2): true                                                                                                                                                     |
+|                                                                                                                                                                    |   q.offer(2): true at ManyToOneDocumentedRelaxationTest.offer(ManyToOneDocumentedRelaxationTest.kt:16)                                                             |
+|                                                                                                                                                                    |     sharedHeadCache ➜ 0 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:64)                                                              |
+|                                                                                                                                                                    |     loop(1 iterations) at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                               |
+|                                                                                                                                                                    |       <iteration 1> at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                                  |
+|                                                                                                                                                                    |         tail ➜ 1 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:69)                                                                     |
+|                                                                                                                                                                    |         UnsafeApi.compareAndSetLong(ManyToOneConcurrentArrayQueue#1, 80, 1, 2): true at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:82) |
+|                                                                                                                                                                    |           ManyToOneConcurrentArrayQueue#1.tail.compareAndSetLong(1, 2): true at UnsafeApi.compareAndSetLong(UnsafeApi.java:0)                                      |
+|                                                                                                                                                                    |     sequenceToBufferOffset(1, 1): 20 at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)                                                 |
+|                                                                                                                                                                    |     UnsafeApi.putReferenceRelease(Array<Object>#1, 20, 2) at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)                            |
+|                                                                                                                                                                    |       Array<Object>#1[1].putReferenceRelease(2) at UnsafeApi.putReferenceRelease(UnsafeApi.java:0)                                                                 |
+|                                                                                                                                                                    |   result: true                                                                                                                                                     |
+|                                                                                                                                                                    | poll(): null                                                                                                                                                       |
+|                                                                                                                                                                    |   q.poll(): null at ManyToOneDocumentedRelaxationTest.poll(ManyToOneDocumentedRelaxationTest.kt:17)                                                                |
+|                                                                                                                                                                    |     head ➜ 0 at ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:96)                                                                          |
+|                                                                                                                                                                    |     sequenceToBufferOffset(0, 1): 16 at ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:97)                                                  |
+|                                                                                                                                                                    |     UnsafeApi.getReferenceVolatile(Array<Object>#1, 16): null at ManyToOneConcurrentArrayQueue.poll(ManyToOneConcurrentArrayQueue.java:99)                         |
+|                                                                                                                                                                    |       Array<Object>#1[0].getReferenceVolatile(): null at UnsafeApi.getReferenceVolatile(UnsafeApi.java:0)                                                          |
+|                                                                                                                                                                    |   result: null                                                                                                                                                     |
+|     UnsafeApi.putReferenceRelease(Array<Object>#1, 16, 1) at ManyToOneConcurrentArrayQueue.offer(ManyToOneConcurrentArrayQueue.java:84)                            |                                                                                                                                                                    |
+|       Array<Object>#1[0].putReferenceRelease(1) at UnsafeApi.putReferenceRelease(UnsafeApi.java:0)                                                                 |                                                                                                                                                                    |
+|   result: true                                                                                                                                                     |                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at ManyToOneDocumentedRelaxationTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ManyToOneDocumentedRelaxationTest method=classic status=FAIL millis=3034

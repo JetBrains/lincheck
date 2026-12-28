@@ -1,0 +1,31 @@
+Java SimplePublisherSubscriberLostFull
+
+{
+u = 0; s = 0; o = 0; d = 0; q = 0; l = 0; h = 0;
+0:U=u; 0:S=s; 0:O=o; 0:D=d; 0:Q=q; 0:L=l; 0:H=h;
+1:U=u; 1:S=s; 1:O=o; 1:D=d; 1:Q=q; 1:L=l; 1:H=h;
+}
+
+Thread0 {
+  int t = U.compareAndExchange(0, 1);
+  S.set(1);
+  O.setVolatile(1);
+  int r = D.compareAndExchange(0, 1);
+  int a = Q.compareAndExchange(0, 1);
+  O.setVolatile(0);
+  int b = Q.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int n = L.compareAndExchange(0, 1);
+  int c = Q.compareAndExchange(0, 1);
+  int h1 = H.getVolatile();
+  int l1 = L.getVolatile();
+  int e = S.get();
+  Q.setVolatile(0);
+  int l2 = L.getVolatile();
+  int g = S.get();
+}
+
+locations [0:a; 0:b; 1:c; 1:e; 1:g;]
+exists (0:a=1 /\ 0:b=1 /\ 1:c=0 /\ 1:e=0 /\ 1:g=0)

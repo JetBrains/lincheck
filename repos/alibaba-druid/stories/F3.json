@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "Empty ConcurrentLruCache of capacity 4; thread 1 adds key 3 while thread 2 adds key 2 and then clears the cache.",
+  "threads": [
+    {"id": "T1", "name": "computeIfAbsent(3)"},
+    {"id": "T2", "name": "computeIfAbsent(2), clear()"}
+  ],
+  "state": [
+    {"key": "map", "label": "cache (map keys)", "kind": "text"},
+    {"key": "queue", "label": "evictionQueue", "kind": "text"},
+    {"key": "tasks", "label": "queued write tasks", "kind": "text"},
+    {"key": "lock", "label": "evictionLock held by", "kind": "value"}
+  ],
+  "initial": {"map": "empty", "queue": "empty", "tasks": "none", "lock": "nobody"},
+  "steps": [
+    {"thread": "T1", "op": "computeIfAbsent(3)", "action": "puts key 3, wins tryLock and runs its add task: key 3 is linked; starts to release the lock",
+     "src": "ConcurrentLruCache.java:69-82, 109-116", "set": {"map": "3", "queue": "3", "lock": "T1"}},
+    {"thread": "T2", "op": "computeIfAbsent(2)", "action": "puts key 2 and queues AddTask(2); tryLock fails because T1 still holds the lock",
+     "src": "ConcurrentLruCache.java:69-82, 103, 109", "set": {"map": "3, 2", "tasks": "AddTask(2)"}, "result": "20"},
+    {"thread": "T2", "op": "clear()", "action": "waits for the lock", "src": "ConcurrentLruCache.java:130"},
+    {"thread": "T1", "op": "computeIfAbsent(3)", "action": "releases the lock", "src": "ConcurrentLruCache.java:116", "set": {"lock": "T2"}, "result": "30"},
+    {"thread": "T2", "op": "clear()", "action": "removes the entries of the eviction queue: only key 3",
+     "src": "ConcurrentLruCache.java:133-136", "set": {"map": "2", "queue": "empty"}},
+    {"thread": "T2", "op": "clear()", "action": "then runs the waiting tasks: AddTask(2) links key 2, which stays in the map",
+     "src": "ConcurrentLruCache.java:138", "set": {"queue": "2", "tasks": "none", "lock": "nobody"}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "get(2)", "action": "key 2 survived the clear", "src": "ConcurrentLruCache.java:54-59", "result": "20", "mark": "bad"}
+  ],
+  "outcome": "computeIfAbsent(2) returned before clear() started in the same thread, yet get(2) found key 2 afterwards. In every sequential order clear() removes key 2 and get(2) returns null."
+}

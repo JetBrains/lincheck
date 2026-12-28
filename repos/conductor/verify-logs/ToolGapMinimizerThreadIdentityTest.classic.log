@@ -1,0 +1,166 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tryLock(1) | tryLock(2) |
+| ----------------------- |
+
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tryLock(1) | tryLock(2) |
+| ----------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tryLock(1) |
+| ---------- |
+
+
+= Scenario 2 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tryLock(2) |
+| ---------- |
+
+
+= Scenario 3 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tryLock(1) |
+| ---------- |
+| tryLock(2) |
+| ---------- |
+
+
+= Scenario 4 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tryLock(2) |
+| ---------- |
+
+=== without minimization ===
+= Invalid execution results =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| tryLock(1): true | tryLock(2): true |
+| ----------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------- |
+|     Thread 1     |               Thread 2               |
+| ------------------------------------------------------- |
+|                  | tryLock(2): true                     |
+|                  |   lock.tryLock(): true               |
+|                  |     Thread.currentThread(): Thread#2 |
+|                  |     owner ➜ null                     |
+|                  |     switch                           |
+| tryLock(1): true |                                      |
+|                  |     owner = Thread#2                 |
+|                  |   result: true                       |
+| ------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                         |                                                        Thread 2                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                         | tryLock(2): true                                                                                                        |
+|                                                                                                                         |   lock.tryLock(): true at ToolGapMinimizerThreadIdentityTest.<unknown method>(ToolGapMinimizerThreadIdentityTest.kt:36) |
+|                                                                                                                         |     Thread.currentThread(): Thread#2 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:24)         |
+|                                                                                                                         |     owner ➜ null at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:25)                             |
+|                                                                                                                         |     switch                                                                                                              |
+| tryLock(1): true                                                                                                        |                                                                                                                         |
+|   lock.tryLock(): true at ToolGapMinimizerThreadIdentityTest.<unknown method>(ToolGapMinimizerThreadIdentityTest.kt:36) |                                                                                                                         |
+|     Thread.currentThread(): Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:24)         |                                                                                                                         |
+|     owner ➜ null at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:25)                             |                                                                                                                         |
+|     owner = Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:27)                         |                                                                                                                         |
+|   result: true                                                                                                          |                                                                                                                         |
+|                                                                                                                         |     owner = Thread#2 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:27)                         |
+|                                                                                                                         |   result: true                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+=== with minimization ===
+= Invalid execution results =
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| tryLock(1): true |
+| ---------------- |
+| tryLock(2): true |
+| ---------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| tryLock(1): true |
+| ---------------- |
+| tryLock(2): true |
+| ---------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- |
+| tryLock(1): true                                                                                                        |
+|   lock.tryLock(): true at ToolGapMinimizerThreadIdentityTest.<unknown method>(ToolGapMinimizerThreadIdentityTest.kt:36) |
+|     Thread.currentThread(): Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:24)         |
+|     owner ➜ null at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:25)                             |
+|     owner = Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:27)                         |
+|   result: true                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------- |
+| tryLock(2): true                                                                                                        |
+|   lock.tryLock(): true at ToolGapMinimizerThreadIdentityTest.<unknown method>(ToolGapMinimizerThreadIdentityTest.kt:36) |
+|     Thread.currentThread(): Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:24)         |
+|     owner ➜ Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:25)                         |
+|     owner = Thread#1 at CheckThenSetOwnerLock.tryLock(ToolGapMinimizerThreadIdentityTest.kt:27)                         |
+|   result: true                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------- |
+
+---- FAILURE: classic(ToolGapMinimizerThreadIdentityTest)
+java.lang.IllegalStateException: the minimizer reported a scenario in which tryLock(1) and tryLock(2) run on one Java thread
+	at ToolGapMinimizerThreadIdentityTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapMinimizerThreadIdentityTest method=classic status=FAIL millis=13597

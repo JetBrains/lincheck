@@ -1,0 +1,187 @@
+{
+ "slug": "newpipe",
+ "repo": "TeamNewPipe/NewPipe",
+ "source": "upstream",
+ "commit": "a3e8fdeb0857f5854963a9ece9c3f099d78fc088",
+ "artifacts": [
+  "github:TeamNewPipe/NewPipe@a3e8fdeb0857f5854963a9ece9c3f099d78fc088"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder",
+   "kind": "cache",
+   "mechanism": "plain UUID request id written by resetFrom (main thread), read by the tasks; synchronized(seekbarPreviewData) around clear/putAll/reads of a SparseArrayCompat; one new single-thread executor per reset",
+   "tested": "tests/FindingSeekbarPreviewResetTest.kt"
+  },
+  {
+   "fqn": "us.shandian.giga.get.DownloadMission",
+   "kind": "state machine",
+   "mechanism": "synchronized(this) notifyProgress/notifyError/notifyFinished; synchronized(LOCK) block allocation and metadata write; volatile done/psState/running/writingToFile; plain errCode/current/length read by download threads and UI",
+   "tested": "no: starts its own threads (runAsync), HTTP connections, metadata file, Android Handler; about ten collaborators to stub; what download threads share is inside one monitor each"
+  },
+  {
+   "fqn": "us.shandian.giga.get.DownloadRunnable, DownloadRunnableFallback, DownloadInitializer, DownloadMissionRecover",
+   "kind": "other",
+   "mechanism": "Thread subclasses looping on volatile running and plain errCode; stopped by interrupt()",
+   "tested": "no: HTTP and file I/O in every step"
+  },
+  {
+   "fqn": "us.shandian.giga.postprocessing.Postprocessing (hold on write error)",
+   "kind": "other",
+   "mechanism": "synchronized(this) while (psState == 3) wait(), woken by Thread.interrupt() from DownloadMission.psContinue",
+   "tested": "no: runs inside CircularFileWriter on real files; by reading, no lost wakeup"
+  },
+  {
+   "fqn": "us.shandian.giga.service.DownloadManager (+ MissionIterator)",
+   "kind": "registry",
+   "mechanism": "synchronized(this) around the pending and finished mission lists",
+   "tested": "no: Context, SQLite FinishedMissionStore, file system; one monitor"
+  },
+  {
+   "fqn": "us.shandian.giga.service.DownloadManagerService",
+   "kind": "other",
+   "mechanism": "Android Handler messages",
+   "tested": "no: Android Service"
+  },
+  {
+   "fqn": "org.schabi.newpipe.player.playqueue.PlayQueue (+ AbstractInfoPlayQueue)",
+   "kind": "queue",
+   "mechanism": "synchronized mutators, AtomicInteger index, unsynchronized readers, enqueueNext composed of three synchronized calls",
+   "tested": "no: no thread-safety promise; all callers on the main thread (fetch results observed on AndroidSchedulers.mainThread()); synchronized is defensive"
+  },
+  {
+   "fqn": "org.schabi.newpipe.player.playback.MediaSourceManager",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean isBlocked, Collections.synchronizedSet, synchronized maybeSynchronizePlayer",
+   "tested": "no: ExoPlayer; every signal observed on the main thread"
+  },
+  {
+   "fqn": "org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylist",
+   "kind": "other",
+   "mechanism": "synchronized methods over an ExoPlayer ConcatenatingMediaSource",
+   "tested": "no: ExoPlayer, main thread"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.InfoCache",
+   "kind": "cache",
+   "mechanism": "static androidx LruCache, every access in synchronized(LRU_CACHE); wall-clock expiry",
+   "tested": "no: static singleton, one monitor, System.currentTimeMillis()"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.SerializedCache",
+   "kind": "cache",
+   "mechanism": "static LruCache, every access in synchronized(LRU_CACHE)",
+   "tested": "no: static singleton, one monitor"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.StateSaver",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap, remove then read",
+   "tested": "no: delegates to ConcurrentHashMap; Android Bundle and files"
+  },
+  {
+   "fqn": "org.schabi.newpipe.DownloaderImpl (mCookies)",
+   "kind": "map",
+   "mechanism": "plain HashMap written on the main thread, read by extractor I/O threads in execute()",
+   "tested": "no: two keys set at start-up, no resize; a racing request can at most send the previous cookie value; no contract; OkHttp, Android resources"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.potoken.PoTokenProviderImpl",
+   "kind": "lazy init",
+   "mechanism": "synchronized(WebPoTokenGenLock) recreate-if-expired; plain webViewBadImpl flag",
+   "tested": "no: Android WebView and network; Kotlin object"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.potoken.PoTokenWebView",
+   "kind": "registry",
+   "mechanism": "synchronized(poTokenEmitters) list",
+   "tested": "no: Android WebView"
+  },
+  {
+   "fqn": "org.schabi.newpipe.NewPipeDatabase",
+   "kind": "lazy init",
+   "mechanism": "@Volatile + synchronized double-checked locking",
+   "tested": "no: Room; textbook-correct pattern"
+  },
+  {
+   "fqn": "org.schabi.newpipe.local.feed.service.FeedLoadManager",
+   "kind": "counter",
+   "mechanism": "AtomicInteger progress, AtomicBoolean cancel, RxJava parallel()",
+   "tested": "no: Room and network; delegates to atomics and RxJava"
+  },
+  {
+   "fqn": "org.schabi.newpipe.local.feed.service.FeedEventManager",
+   "kind": "event bus",
+   "mechanism": "RxJava BehaviorProcessor + AtomicBoolean ignoreUpstream",
+   "tested": "no: delegates to RxJava; Kotlin object"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.debounce.DebounceSaver",
+   "kind": "other",
+   "mechanism": "AtomicBoolean + PublishSubject.debounce observed on the main thread",
+   "tested": "no: RxJava and the main thread"
+  },
+  {
+   "fqn": "org.schabi.newpipe.local.subscription.workers.SubscriptionImportWorker",
+   "kind": "counter",
+   "mechanism": "kotlinx Mutex around index++",
+   "tested": "no: WorkManager; delegates to Mutex"
+  },
+  {
+   "fqn": "org.schabi.newpipe.player.notification.NotificationUtil",
+   "kind": "other",
+   "mechanism": "synchronized methods",
+   "tested": "no: Android notifications"
+  },
+  {
+   "fqn": "org.schabi.newpipe.player.helper.PlayerHolder",
+   "kind": "lazy init",
+   "mechanism": "static synchronized getInstance",
+   "tested": "no: trivially correct"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.DeviceUtils (isTV, isFireTV)",
+   "kind": "lazy init",
+   "mechanism": "racy cache in plain static Boolean fields",
+   "tested": "no: idempotent, immutable Boolean boxes; Android PackageManager"
+  },
+  {
+   "fqn": "org.schabi.newpipe.util.Localization (prettyTime)",
+   "kind": "lazy init",
+   "mechanism": "plain static field",
+   "tested": "no: main thread; Android"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder",
+   "test": "tests/FindingSeekbarPreviewResetTest.kt",
+   "operations": "litmus: main thread resetFrom(A), resetFrom(B) (plain store of the request id via VarHandle + private resetFromAsync via MethodHandle on a new thread, as resetFrom's executor); after both tasks: getBitmapAt(0); control: B requested after A's task finished",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "SeekbarPreviewThumbnailHolder (seekbar preview frames of NewPipe's player): two overlapping resets leave the previous video's frames, or no frames, in the preview",
+   "structure": "org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder",
+   "class": "BUG-SC",
+   "test": "tests/FindingSeekbarPreviewResetTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "Each task clears the shared SparseArrayCompat under its lock (SeekbarPreviewThumbnailHolder.java:66-68), checks the plain request id (line 86, read at line 228), and copies its frames after a second check (line 145) under the lock (lines 146-148); the check is outside the lock and separate from the copy. Classic trace 1: task A passes line 145, the main thread stores B's id (line 48), task B clears, checks and copies B's frame, then task A copies A's frame over it: getBitmapAt(0) returns video A's frame. Classic trace 2: task B runs first, task A then clears the map (line 67) and aborts at line 86: no frame. sc/jmm explore all 11 executions: b=7, none=3, a=1; control (no overlap): only b. No access mode involved: plain interleavings.",
+   "contract": "\"This ensures that if the reset is still undergoing and another reset starts, only the last reset is processed\" (SeekbarPreviewThumbnailHolder.java:40-41); also lines 122-123 and 143-144; no Javadoc",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue search for SeekbarPreviewThumbnailHolder: crash reports only; mechanism unchanged since 384d964827, 2021; file last changed 18d6ba3503, 2026-06-11, identical at the pinned commit = dev head)",
+   "confidence": "high for the interleavings (classic, unmodified code, control passes); low for practical impact (narrow window between line 145 and 146, or a task starting after the other's download; cosmetic). The test emulates resetFrom's executor with a VarHandle store and a MethodHandle call on a new thread."
+  }
+ ],
+ "tool_gaps": []
+}

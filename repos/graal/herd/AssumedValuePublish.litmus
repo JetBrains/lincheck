@@ -1,0 +1,14 @@
+AArch64 AssumedValuePublish
+"The client prepares an existing object (box.x = 42) and publishes it with AssumedValue.set: the plain store value = box (AssumedValue.java:121, v = 1 stands for the reference), then the getAndSet of the volatile assumption (line 124; its release part is written as STLR, the store half of SWPAL/LDAXR-STLXR). The reader's get() loads the volatile assumption (line 94, LDAR, here the old one), then the plain value (line 111) and, through an address dependency, box.x."
+{
+x=0; v=0; a=0;
+0:X1=x; 0:X2=v; 0:X3=a;
+1:X1=x; 1:X2=v; 1:X3=a;
+0:X5=42; 0:X6=1; 0:X7=1;
+}
+ P0             | P1                     ;
+ STR W5,[X1]    | LDAR W8,[X3]           ;
+ STR W6,[X2]    | LDR W9,[X2]            ;
+ STLR W7,[X3]   | EOR W10,W9,W9          ;
+                | LDR W11,[X1,W10,SXTW]  ;
+exists (1:X8=0 /\ 1:X9=1 /\ 1:X11=0)

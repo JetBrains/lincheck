@@ -1,0 +1,12 @@
+AArch64 ClhmDrainLostRequiredControl
+"Control for the two ClhmDrainLostRequired tests: the same shape with nothing between the drainer's lazySet(PROCESSING) (DMB ISH; STR) and its volatile load (LDAR). Expected Sometimes, so the Never of the other two comes from the CASAL / DMB ISH in between."
+{
+x=0; y=0;
+0:X1=x; 0:X2=y; 0:X8=2;
+1:X1=x; 1:X2=y; 1:X8=1; 1:X5=0; 1:X6=1;
+}
+ P0                | P1                ;
+ DMB ISH           | CASAL W5,W6,[X1]  ;
+ STR W8,[X2]       | DMB ISH           ;
+ LDAR W4,[X1]      | STR W8,[X2]       ;
+exists (0:X4=0 /\ [y]=2)

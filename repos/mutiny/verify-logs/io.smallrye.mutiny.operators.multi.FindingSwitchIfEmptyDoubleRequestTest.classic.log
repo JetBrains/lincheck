@@ -1,0 +1,149 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------- |
+|  Thread 1  |   Thread 2    |
+| -------------------------- |
+| request(1) | onSubscribe() |
+| -------------------------- |
+| log()      |               |
+| -------------------------- |
+
+---- FAILURE: classic(io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------- |
+|     Thread 1     |      Thread 2       |
+| -------------------------------------- |
+| request(1): void | onSubscribe(): void |
+| -------------------------------------- |
+| log(): A=2       |                     |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|               Thread 1                |   Thread 2    |
+| ----------------------------------------------------- |
+| request(1)                            |               |
+|   arbiter.request(1)                  |               |
+|     unbounded ➜ false                 |               |
+|     wip.compareAndSet(0, 1): true     |               |
+|     switch                            |               |
+|                                       | onSubscribe() |
+|     requested ➜ 0                     |               |
+|     Subscriptions.add(0, 1): 1        |               |
+|     requested = 1                     |               |
+|     wip.decrementAndGet(): 1          |               |
+|     drainLoop()                       |               |
+|     currentUpstream.get(): Upstream#1 |               |
+|     actual.request(1)                 |               |
+|   result: void                        |               |
+| ----------------------------------------------------- |
+| log(): A=2                            |               |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                      Thread 1                                                                      |                                                                                    Thread 2                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| request(1)                                                                                                                                         |                                                                                                                                                                                |
+|   arbiter.request(1) at FindingSwitchIfEmptyDoubleRequestTest.request(FindingSwitchIfEmptyDoubleRequestTest.kt:16)                                 |                                                                                                                                                                                |
+|     unbounded ➜ false at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:153)                                       |                                                                                                                                                                                |
+|     wip.compareAndSet(0, 1): true at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)                           |                                                                                                                                                                                |
+|     switch                                                                                                                                         |                                                                                                                                                                                |
+|                                                                                                                                                    | onSubscribe()                                                                                                                                                                  |
+|                                                                                                                                                    |   upstreams.subscription(0): Upstream#1 at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                      |
+|                                                                                                                                                    |     Upstream.<init>(UpstreamLog#1, 0): Upstream#1 at UpstreamLog.<unknown method>(Support.kt:75)                                                                               |
+|                                                                                                                                                    |       Object.<init>(): Upstream#1 at Upstream.<init>(Support.kt:96)                                                                                                            |
+|                                                                                                                                                    |   arbiter.onSubscribe(Upstream#1) at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                            |
+|                                                                                                                                                    |     setOrSwitchUpstream(Upstream#1) at SwitchableSubscriptionSubscriber.onSubscribe(SwitchableSubscriptionSubscriber.java:107)                                                 |
+|                                                                                                                                                    |       ParameterValidation.nonNullNpe(Upstream#1, "newUpstream"): Upstream#1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:185) |
+|                                                                                                                                                    |       cancelled.get(): false at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)                                                |
+|                                                                                                                                                    |       wip.compareAndSet(0, 1): false at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)                                        |
+|                                                                                                                                                    |       pendingSubscription.getAndSet(Upstream#1): null at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:209)                       |
+|                                                                                                                                                    |       drain() at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:213)                                                               |
+|                                                                                                                                                    |         wip.getAndIncrement(): 1 at SwitchableSubscriptionSubscriber.drain(SwitchableSubscriptionSubscriber.java:225)                                                          |
+|                                                                                                                                                    |   result: void                                                                                                                                                                 |
+|     requested ➜ 0 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:157)                                           |                                                                                                                                                                                |
+|     Subscriptions.add(0, 1): 1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:160)                              |                                                                                                                                                                                |
+|     requested = 1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:161)                                           |                                                                                                                                                                                |
+|     wip.decrementAndGet(): 1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)                                |                                                                                                                                                                                |
+|     drainLoop() at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:168)                                             |                                                                                                                                                                                |
+|       loop(1 iterations) at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:238)                                  |                                                                                                                                                                                |
+|         <iteration 1> at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:238)                                     |                                                                                                                                                                                |
+|           pendingSubscription.getAndSet(null): Upstream#1 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:238) |                                                                                                                                                                                |
+|           missedRequested.getAndSet(0): 0 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:239)                 |                                                                                                                                                                                |
+|           missedItems.getAndSet(0): 0 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:240)                     |                                                                                                                                                                                |
+|           currentUpstream.get(): null at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:241)                     |                                                                                                                                                                                |
+|           cancelled.get(): false at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:243)                          |                                                                                                                                                                                |
+|           requested ➜ 1 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:253)                                   |                                                                                                                                                                                |
+|           Subscriptions.add(1, 0): 1 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:255)                      |                                                                                                                                                                                |
+|           requested = 1 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:265)                                   |                                                                                                                                                                                |
+|           currentUpstream.set(Upstream#1) at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:273)                 |                                                                                                                                                                                |
+|           Subscriptions.add(0, 1): 1 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:275)                      |                                                                                                                                                                                |
+|           wip.addAndGet(-1): 0 at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:284)                            |                                                                                                                                                                                |
+|       requestTarget.request(1) at SwitchableSubscriptionSubscriber.drainLoop(SwitchableSubscriptionSubscriber.java:287)                            |                                                                                                                                                                                |
+|         log.request(0, 1) at Upstream.request(Support.kt:97)                                                                                       |                                                                                                                                                                                |
+|           MONITORENTER at UpstreamLog.<unknown method>(Support.kt:78)                                                                              |                                                                                                                                                                                |
+|           LongArray#1[0] ➜ 0 at UpstreamLog.<unknown method>(Support.kt:78)                                                                        |                                                                                                                                                                                |
+|           LongArray#1[0] = 1 at UpstreamLog.<unknown method>(Support.kt:78)                                                                        |                                                                                                                                                                                |
+|           MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:78)                                                                               |                                                                                                                                                                                |
+|     currentUpstream.get(): Upstream#1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)                       |                                                                                                                                                                                |
+|     actual.request(1) at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:173)                                       |                                                                                                                                                                                |
+|       log.request(0, 1) at Upstream.request(Support.kt:97)                                                                                         |                                                                                                                                                                                |
+|         MONITORENTER at UpstreamLog.<unknown method>(Support.kt:78)                                                                                |                                                                                                                                                                                |
+|         LongArray#1[0] ➜ 1 at UpstreamLog.<unknown method>(Support.kt:78)                                                                          |                                                                                                                                                                                |
+|         LongArray#1[0] = 2 at UpstreamLog.<unknown method>(Support.kt:78)                                                                          |                                                                                                                                                                                |
+|         MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:78)                                                                                 |                                                                                                                                                                                |
+|   result: void                                                                                                                                     |                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| log(): A=2                                                                                                                                         |                                                                                                                                                                                |
+|   upstreams.log(): "A=2" at FindingSwitchIfEmptyDoubleRequestTest.log(FindingSwitchIfEmptyDoubleRequestTest.kt:18)                                 |                                                                                                                                                                                |
+|     MONITORENTER at UpstreamLog.<unknown method>(Support.kt:85)                                                                                    |                                                                                                                                                                                |
+|     StringBuilder.<init>(): StringBuilder#1 at UpstreamLog.<unknown method>(Support.kt:86)                                                         |                                                                                                                                                                                |
+|     loop(2 iterations) at UpstreamLog.<unknown method>(Support.kt:87)                                                                              |                                                                                                                                                                                |
+|       <iteration 1> at UpstreamLog.<unknown method>(Support.kt:87)                                                                                 |                                                                                                                                                                                |
+|         sb.append('A'): StringBuilder#1 at UpstreamLog.<unknown method>(Support.kt:89)                                                             |                                                                                                                                                                                |
+|         StringBuilder#1.append('='): StringBuilder#1 at UpstreamLog.<unknown method>(Support.kt:89)                                                |                                                                                                                                                                                |
+|         LongArray#1[0] ➜ 2 at UpstreamLog.<unknown method>(Support.kt:89)                                                                          |                                                                                                                                                                                |
+|         StringBuilder#1.append(2): StringBuilder#1 at UpstreamLog.<unknown method>(Support.kt:89)                                                  |                                                                                                                                                                                |
+|         BooleanArray#1[0] ➜ false at UpstreamLog.<unknown method>(Support.kt:90)                                                                   |                                                                                                                                                                                |
+|       <iteration 2> at UpstreamLog.<unknown method>(Support.kt:87)                                                                                 |                                                                                                                                                                                |
+|     sb.toString(): "A=2" at UpstreamLog.<unknown method>(Support.kt:92)                                                                            |                                                                                                                                                                                |
+|     MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:85)                                                                                     |                                                                                                                                                                                |
+|   result: A=2                                                                                                                                      |                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest method=classic status=FAIL millis=3520

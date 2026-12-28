@@ -1,0 +1,32 @@
+{
+  "finding": "F3",
+  "caption": "A fresh BusUtils with one non-sticky POSTING bus method BusReceiver.onEvent() for TAG; T1 registers a, T2 registers b and then posts TAG. No BusReceiver was registered before.",
+  "threads": [
+    {"id": "T1", "name": "register(a)"},
+    {"id": "T2", "name": "register(b); post(TAG)"}
+  ],
+  "state": [
+    {"key": "buses", "label": "mClassName_BusesMap[\"BusReceiver\"]", "kind": "array"},
+    {"key": "lock", "label": "monitor of mClassName_BusesMap", "kind": "value"},
+    {"key": "sub", "label": "busInfo.subClassNames", "kind": "array"},
+    {"key": "reached", "label": "objects the post called", "kind": "text"}
+  ],
+  "initial": {"buses": "absent", "lock": "free", "sub": [], "reached": ""},
+  "steps": [
+    {"thread": "T1", "op": "register(a)", "action": "under the lock: no set for the class, so it creates one, notes isNeedRecordTags = true and adds a",
+     "src": "BusUtils.java:113-124", "set": {"lock": "held by T1", "buses": ["a"]}},
+    {"thread": "T1", "op": "register(a)", "action": "releases the lock and enters recordTags; the class is not in subClassNames yet",
+     "src": "BusUtils.java:126-128, 134", "set": {"lock": "free"}},
+    {"thread": "T2", "op": "register(b)", "action": "under the lock: the set exists, so it adds b and records nothing",
+     "src": "BusUtils.java:113-127", "set": {"buses": ["a", "b"]}},
+    {"thread": "T2", "op": "register(b)", "action": "no sticky event for the class; register returns",
+     "src": "BusUtils.java:159-160", "result": "void"},
+    {"thread": "T2", "op": "post(TAG)", "action": "realInvokeMethod collects the objects of every class in subClassNames",
+     "src": "BusUtils.java:311", "reads": "subClassNames → []", "mark": "stale"},
+    {"thread": "T2", "op": "post(TAG)", "action": "no object found: the post returns without calling b",
+     "src": "BusUtils.java:317-321", "mark": "bad", "result": "reached nobody"},
+    {"thread": "T1", "op": "register(a)", "action": "recordTags finds that onEvent's class is a superclass of BusReceiver and adds the class name",
+     "src": "BusUtils.java:143-145", "set": {"sub": ["BusReceiver"]}, "result": "void"}
+  ],
+  "outcome": "post(TAG) started after register(b) had returned and reached nobody. In every sequential order register(b) comes before the post, so the post calls b (and a, if register(a) came first)."
+}

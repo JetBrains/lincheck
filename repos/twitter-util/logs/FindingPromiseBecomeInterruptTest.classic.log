@@ -1,0 +1,212 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| raiseB1()      |           |
+| -------------------------- |
+| becomeAB()     | raiseB2() |
+| -------------------------- |
+| interruptedA() |           |
+| interruptedB() |           |
+| -------------------------- |
+
+---- FAILURE: classic(FindingPromiseBecomeInterruptTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| raiseB1(): void    |                 |
+| ------------------------------------ |
+| becomeAB(): void   | raiseB2(): void |
+| ------------------------------------ |
+| interruptedA(): b1 |                 |
+| interruptedB(): b1 |                 |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------ |
+|                                 Thread 1                                 | Thread 2  |
+| ------------------------------------------------------------------------------------ |
+| raiseB1()                                                                |           |
+| ------------------------------------------------------------------------------------ |
+| becomeAB()                                                               |           |
+|   a.become(Promise#1)                                                    |           |
+|     isDefined(): false                                                   |           |
+|     compress(): Promise#2                                                |           |
+|     that.link(Promise#2)                                                 |           |
+|       loop(1 iterations) at Promise.link(Promise.scala:881)              |           |
+|       Interrupted#1.signal(): Intr#1                                     |           |
+|       Interrupted#1.waitq(): Empty$#1                                    |           |
+|       target.raise0(Intr#1, Empty$#1)                                    |           |
+|         loop(2 iterations) at Promise.raise0(Promise.scala:601)          |           |
+|           <iteration 1>                                                  |           |
+|             state ➜ Empty$#1                                             |           |
+|             MODULE$.merge(Empty$#1, Empty$#1): Empty$#1                  |           |
+|             Promise.Interrupted.<init>(Empty$#1, Intr#1): Interrupted#2  |           |
+|             cas(Empty$#1, Interrupted#2): false                          |           |
+|               MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1       |           |
+|               MODULE$.com$twitter$util$Promise$$stateOff(): 12           |           |
+|               switch                                                     |           |
+|                                                                          | raiseB2() |
+|               state.compareAndSwapObject(Empty$#1, Interrupted#2): false |           |
+|           <iteration 2>                                                  |           |
+|   result: void                                                           |           |
+| ------------------------------------------------------------------------------------ |
+| interruptedA(): b1                                                       |           |
+| interruptedB(): b1                                                       |           |
+| ------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                      |                                                     Thread 2                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| raiseB1()                                                                                                                                         |                                                                                                                   |
+|   Intr.<init>("b1"): Intr#1 at FindingPromiseBecomeInterruptTest.raiseB1(FindingPromiseBecomeInterruptTest.kt:24)                                 |                                                                                                                   |
+|     Exception.<init>("b1"): Intr#1 at Intr.<init>(TwitterUtilSupport.kt:11)                                                                       |                                                                                                                   |
+|   b.raise(Intr#1) at FindingPromiseBecomeInterruptTest.raiseB1(FindingPromiseBecomeInterruptTest.kt:24)                                           |                                                                                                                   |
+|     MODULE$.empty(): Empty$#1 at Promise.raise(Promise.scala:594)                                                                                 |                                                                                                                   |
+|     raise0(Intr#1, Empty$#1) at Promise.raise(Promise.scala:594)                                                                                  |                                                                                                                   |
+|       loop(1 iterations) at Promise.raise0(Promise.scala:601)                                                                                     |                                                                                                                   |
+|         <iteration 1> at Promise.raise0(Promise.scala:601)                                                                                        |                                                                                                                   |
+|           state ➜ Empty$#1 at Promise.raise0(Promise.scala:601)                                                                                   |                                                                                                                   |
+|           MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:607)                                                        |                                                                                                                   |
+|             loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                                                     |                                                                                                                   |
+|               <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                                                        |                                                                                                                   |
+|           Promise.Interrupted.<init>(Empty$#1, Intr#1): Interrupted#1 at Promise.raise0(Promise.scala:607)                                        |                                                                                                                   |
+|             Object.<init>(): Interrupted#1 at Promise.Interrupted.<init>(Promise.scala:306)                                                       |                                                                                                                   |
+|           cas(Empty$#1, Interrupted#1): true at Promise.raise0(Promise.scala:607)                                                                 |                                                                                                                   |
+|             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                                                |                                                                                                                   |
+|             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                                                    |                                                                                                                   |
+|             state.compareAndSwapObject(Empty$#1, Interrupted#1): true at Promise.cas(Promise.scala:504)                                           |                                                                                                                   |
+|   result: void                                                                                                                                    |                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| becomeAB()                                                                                                                                        |                                                                                                                   |
+|   a.become(Promise#1) at FindingPromiseBecomeInterruptTest.becomeAB(FindingPromiseBecomeInterruptTest.kt:26)                                      |                                                                                                                   |
+|     isDefined(): false at Promise.become(Promise.scala:745)                                                                                       |                                                                                                                   |
+|       state ➜ Empty$#1 at Promise.isDefined(Promise.scala:917)                                                                                    |                                                                                                                   |
+|     compress(): Promise#2 at Promise.become(Promise.scala:751)                                                                                    |                                                                                                                   |
+|       state ➜ Empty$#1 at Promise.compress(Promise.scala:868)                                                                                     |                                                                                                                   |
+|     that.link(Promise#2) at Promise.become(Promise.scala:751)                                                                                     |                                                                                                                   |
+|       loop(1 iterations) at Promise.link(Promise.scala:881)                                                                                       |                                                                                                                   |
+|         <iteration 1> at Promise.link(Promise.scala:881)                                                                                          |                                                                                                                   |
+|           state ➜ Interrupted#1 at Promise.link(Promise.scala:883)                                                                                |                                                                                                                   |
+|           cas(Interrupted#1, Promise#2): true at Promise.link(Promise.scala:906)                                                                  |                                                                                                                   |
+|             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                                                |                                                                                                                   |
+|             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                                                    |                                                                                                                   |
+|             state.compareAndSwapObject(Interrupted#1, Promise#2): true at Promise.cas(Promise.scala:504)                                          |                                                                                                                   |
+|       Interrupted#1.signal(): Intr#1 at Promise.link(Promise.scala:907)                                                                           |                                                                                                                   |
+|       Interrupted#1.waitq(): Empty$#1 at Promise.link(Promise.scala:907)                                                                          |                                                                                                                   |
+|       target.raise0(Intr#1, Empty$#1) at Promise.link(Promise.scala:907)                                                                          |                                                                                                                   |
+|         loop(2 iterations) at Promise.raise0(Promise.scala:601)                                                                                   |                                                                                                                   |
+|           <iteration 1> at Promise.raise0(Promise.scala:601)                                                                                      |                                                                                                                   |
+|             state ➜ Empty$#1 at Promise.raise0(Promise.scala:601)                                                                                 |                                                                                                                   |
+|             MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:607)                                                      |                                                                                                                   |
+|               loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                                                   |                                                                                                                   |
+|                 <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                                                      |                                                                                                                   |
+|             Promise.Interrupted.<init>(Empty$#1, Intr#1): Interrupted#2 at Promise.raise0(Promise.scala:607)                                      |                                                                                                                   |
+|               Object.<init>(): Interrupted#2 at Promise.Interrupted.<init>(Promise.scala:306)                                                     |                                                                                                                   |
+|             cas(Empty$#1, Interrupted#2): false at Promise.raise0(Promise.scala:607)                                                              |                                                                                                                   |
+|               MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                                              |                                                                                                                   |
+|               MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                                                  |                                                                                                                   |
+|               switch                                                                                                                              |                                                                                                                   |
+|                                                                                                                                                   | raiseB2()                                                                                                         |
+|                                                                                                                                                   |   Intr.<init>("b2"): Intr#2 at FindingPromiseBecomeInterruptTest.raiseB2(FindingPromiseBecomeInterruptTest.kt:25) |
+|                                                                                                                                                   |     Exception.<init>("b2"): Intr#2 at Intr.<init>(TwitterUtilSupport.kt:11)                                       |
+|                                                                                                                                                   |   b.raise(Intr#2) at FindingPromiseBecomeInterruptTest.raiseB2(FindingPromiseBecomeInterruptTest.kt:25)           |
+|                                                                                                                                                   |     MODULE$.empty(): Empty$#1 at Promise.raise(Promise.scala:594)                                                 |
+|                                                                                                                                                   |     raise0(Intr#2, Empty$#1) at Promise.raise(Promise.scala:594)                                                  |
+|                                                                                                                                                   |       loop(2 iterations) at Promise.raise0(Promise.scala:601)                                                     |
+|                                                                                                                                                   |         <iteration 1> at Promise.raise0(Promise.scala:601)                                                        |
+|                                                                                                                                                   |           state ➜ Promise#2 at Promise.raise0(Promise.scala:601)                                                  |
+|                                                                                                                                                   |         <iteration 2> at Promise.raise0(Promise.scala:601)                                                        |
+|                                                                                                                                                   |           state ➜ Empty$#1 at Promise.raise0(Promise.scala:601)                                                   |
+|                                                                                                                                                   |           MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:607)                        |
+|                                                                                                                                                   |             loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                     |
+|                                                                                                                                                   |               <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                        |
+|                                                                                                                                                   |           Promise.Interrupted.<init>(Empty$#1, Intr#2): Interrupted#3 at Promise.raise0(Promise.scala:607)        |
+|                                                                                                                                                   |             Object.<init>(): Interrupted#3 at Promise.Interrupted.<init>(Promise.scala:306)                       |
+|                                                                                                                                                   |           cas(Empty$#1, Interrupted#3): true at Promise.raise0(Promise.scala:607)                                 |
+|                                                                                                                                                   |             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                |
+|                                                                                                                                                   |             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                    |
+|                                                                                                                                                   |             state.compareAndSwapObject(Empty$#1, Interrupted#3): true at Promise.cas(Promise.scala:504)           |
+|                                                                                                                                                   |   result: void                                                                                                    |
+|               state.compareAndSwapObject(Empty$#1, Interrupted#2): false at Promise.cas(Promise.scala:504)                                        |                                                                                                                   |
+|           <iteration 2> at Promise.raise0(Promise.scala:601)                                                                                      |                                                                                                                   |
+|             state ➜ Interrupted#3 at Promise.raise0(Promise.scala:601)                                                                            |                                                                                                                   |
+|             state.waitq(): Empty$#1 at Promise.raise0(Promise.scala:623)                                                                          |                                                                                                                   |
+|             MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:623)                                                      |                                                                                                                   |
+|               loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                                                   |                                                                                                                   |
+|                 <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                                                      |                                                                                                                   |
+|             Promise.Interrupted.<init>(Empty$#1, Intr#1): Interrupted#4 at Promise.raise0(Promise.scala:623)                                      |                                                                                                                   |
+|               Object.<init>(): Interrupted#4 at Promise.Interrupted.<init>(Promise.scala:306)                                                     |                                                                                                                   |
+|             cas(Interrupted#3, Interrupted#4): true at Promise.raise0(Promise.scala:623)                                                          |                                                                                                                   |
+|               MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                                              |                                                                                                                   |
+|               MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                                                  |                                                                                                                   |
+|               state.compareAndSwapObject(Interrupted#3, Interrupted#4): true at Promise.cas(Promise.scala:504)                                    |                                                                                                                   |
+|   result: void                                                                                                                                    |                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| interruptedA(): b1                                                                                                                                |                                                                                                                   |
+|   a.isInterrupted(): Some#1 at FindingPromiseBecomeInterruptTest.interruptedA(FindingPromiseBecomeInterruptTest.kt:27)                            |                                                                                                                   |
+|     state ➜ Interrupted#4 at Promise.isInterrupted(Promise.scala:694)                                                                             |                                                                                                                   |
+|     state.signal(): Intr#1 at Promise.isInterrupted(Promise.scala:698)                                                                            |                                                                                                                   |
+|     Some.<init>(Intr#1): Some#1 at Promise.isInterrupted(Promise.scala:698)                                                                       |                                                                                                                   |
+|       Option.<init>(): Some#1 at Some.<init>(Option.scala:618)                                                                                    |                                                                                                                   |
+|         Object.<init>(): Some#1 at Option.<init>(Option.scala:144)                                                                                |                                                                                                                   |
+|   TwitterUtilSupportKt.toNullable(Some#1): Intr#1 at FindingPromiseBecomeInterruptTest.interruptedA(FindingPromiseBecomeInterruptTest.kt:27)      |                                                                                                                   |
+|     $this$toNullable.isEmpty(): false at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                                                |                                                                                                                   |
+|     $this$toNullable.get(): Intr#1 at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                                                   |                                                                                                                   |
+|       value(): Intr#1 at Some.get(Option.scala:619)                                                                                               |                                                                                                                   |
+|   Intr#1.getMessage(): "b1" at FindingPromiseBecomeInterruptTest.interruptedA(FindingPromiseBecomeInterruptTest.kt:27)                            |                                                                                                                   |
+|   result: b1                                                                                                                                      |                                                                                                                   |
+| interruptedB(): b1                                                                                                                                |                                                                                                                   |
+|   b.isInterrupted(): Some#2 at FindingPromiseBecomeInterruptTest.interruptedB(FindingPromiseBecomeInterruptTest.kt:28) [recursive call x 2 times] |                                                                                                                   |
+|     state ➜ Promise#2 at Promise.isInterrupted(Promise.scala:694)                                                                                 |                                                                                                                   |
+|     state ➜ Interrupted#4 at Promise.isInterrupted(Promise.scala:694)                                                                             |                                                                                                                   |
+|     state.signal(): Intr#1 at Promise.isInterrupted(Promise.scala:698)                                                                            |                                                                                                                   |
+|     Some.<init>(Intr#1): Some#2 at Promise.isInterrupted(Promise.scala:698)                                                                       |                                                                                                                   |
+|       Option.<init>(): Some#2 at Some.<init>(Option.scala:618)                                                                                    |                                                                                                                   |
+|         Object.<init>(): Some#2 at Option.<init>(Option.scala:144)                                                                                |                                                                                                                   |
+|   TwitterUtilSupportKt.toNullable(Some#2): Intr#1 at FindingPromiseBecomeInterruptTest.interruptedB(FindingPromiseBecomeInterruptTest.kt:28)      |                                                                                                                   |
+|     $this$toNullable.isEmpty(): false at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                                                |                                                                                                                   |
+|     $this$toNullable.get(): Intr#1 at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                                                   |                                                                                                                   |
+|       value(): Intr#1 at Some.get(Option.scala:619)                                                                                               |                                                                                                                   |
+|   Intr#1.getMessage(): "b1" at FindingPromiseBecomeInterruptTest.interruptedB(FindingPromiseBecomeInterruptTest.kt:28)                            |                                                                                                                   |
+|   result: b1                                                                                                                                      |                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingPromiseBecomeInterruptTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPromiseBecomeInterruptTest method=classic status=FAIL millis=11115

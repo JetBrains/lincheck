@@ -1,0 +1,1275 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| acquireFirst()  |                |
+| -------------------------------- |
+| acquireSecond() | releaseFirst() |
+| -------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= The execution has hung =
+| ---------------------------------------------- |
+|        Thread 1         |       Thread 2       |
+| ---------------------------------------------- |
+| acquireFirst(): true    |                      |
+| ---------------------------------------------- |
+| acquireSecond(): <hung> | releaseFirst(): true |
+| ---------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                  Thread 1                                                   |                             Thread 2                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| acquireFirst(): true                                                                                        |                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| acquireSecond(): <hung>                                                                                     |                                                                  |
+|   switch                                                                                                    |                                                                  |
+|                                                                                                             | releaseFirst(): true                                             |
+|                                                                                                             |   switch                                                         |
+|   limiter ➜ LifoBlockingLimiter#1                                                                           |                                                                  |
+|   limiter.acquire("c")                                                                                      |                                                                  |
+|     tryAcquire("c")                                                                                         |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |   switch                                                         |
+|       delegate ➜ SimpleLimiter#1                                                                            |                                                                  |
+|       delegate.acquire("c"): Optional#3                                                                     |                                                                  |
+|         shouldBypass("c"): false                                                                            |                                                                  |
+|           switch                                                                                            |                                                                  |
+|                                                                                                             |   first ➜ LifoBlockingLimiter$1                                  |
+|                                                                                                             |   l.onSuccess() [recursive call x 3 times]                       |
+|                                                                                                             |     switch                                                       |
+|           bypassResolver ➜ Lambda#1                                                                         |                                                                  |
+|           bypassResolver.test("c"): false                                                                   |                                                                  |
+|         switch                                                                                              |                                                                  |
+|                                                                                                             |     val$delegate ➜ Listener#36                                   |
+|         semaphore ➜ AdjustableSemaphore#1                                                                   |                                                                  |
+|         semaphore.tryAcquire(): false                                                                       |                                                                  |
+|           switch                                                                                            |                                                                  |
+|                                                                                                             |     switch                                                       |
+|           sync ➜ NonfairSync#1                                                                              |                                                                  |
+|           sync.nonfairTryAcquireShared(1): -1                                                               |                                                                  |
+|             loop(1 iterations) at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                |                                                                  |
+|               <iteration 1>                                                                                 |                                                                  |
+|                 getState(): 0                                                                               |                                                                  |
+|                   switch                                                                                    |                                                                  |
+|                                                                                                             |     this$0 ➜ SimpleLimiter#1                                     |
+|                                                                                                             |     AbstractLimiter.access$300(SimpleLimiter#1): AtomicInteger#1 |
+|                                                                                                             |       switch                                                     |
+|                   state ➜ 0                                                                                 |                                                                  |
+|         createRejectedListener(): Optional#3                                                                |                                                                  |
+|           switch                                                                                            |                                                                  |
+|                                                                                                             |       x0.inFlight ➜ AtomicInteger#1                              |
+|                                                                                                             |     switch                                                       |
+|           rejectedCounter ➜ counter$1                                                                       |                                                                  |
+|           rejectedCounter.increment()                                                                       |                                                                  |
+|           Optional.empty(): Optional#3                                                                      |                                                                  |
+|         inflightDistribution ➜ distribution$1                                                               |                                                                  |
+|         getInflight(): 1                                                                                    |                                                                  |
+|         inflightDistribution.addLongSample(1)                                                               |                                                                  |
+|       listener.isPresent(): false                                                                           |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     switch                                                       |
+|       backlogCounter ➜ AtomicInteger#2                                                                      |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     AtomicInteger#1.decrementAndGet(): 0                         |
+|                                                                                                             |     this$0 ➜ SimpleLimiter#1                                     |
+|                                                                                                             |     AbstractLimiter.access$400(SimpleLimiter#1): counter$1       |
+|                                                                                                             |       switch                                                     |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |       x0.successCounter ➜ counter$1                              |
+|                                                                                                             |     counter$1.increment()                                        |
+|                                                                                                             |     switch                                                       |
+|       backlogCounter.get(): 0                                                                               |                                                                  |
+|       backlogSize ➜ 100                                                                                     |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     this$0 ➜ SimpleLimiter#1                                     |
+|                                                                                                             |     AbstractLimiter.access$600(SimpleLimiter#1): SettableLimit#1 |
+|                                                                                                             |       switch                                                     |
+|       backlogCounter ➜ AtomicInteger#2                                                                      |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |       x0.limitAlgorithm ➜ SettableLimit#1                        |
+|                                                                                                             |     switch                                                       |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     val$startTime ➜ 0                                            |
+|                                                                                                             |     switch                                                       |
+|       backlogCounter.incrementAndGet(): 1                                                                   |                                                                  |
+|       Optional.empty(): Optional#3                                                                          |                                                                  |
+|         switch                                                                                              |                                                                  |
+|                                                                                                             |     this$0 ➜ SimpleLimiter#1                                     |
+|                                                                                                             |     AbstractLimiter.access$500(SimpleLimiter#1): ConstClock#1    |
+|                                                                                                             |       switch                                                     |
+|         Optional.EMPTY ➜ Optional#3                                                                         |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |       x0.clock ➜ ConstClock#1                                    |
+|                                                                                                             |     ConstClock#1.getAsLong(): 0                                  |
+|                                                                                                             |     switch                                                       |
+|       listener = Optional#3                                                                                 |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     val$startTime ➜ 0                                            |
+|                                                                                                             |     switch                                                       |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |     val$currentInflight ➜ 1                                      |
+|                                                                                                             |     SettableLimit#1.onSample(0, 0, 1, false)                     |
+|                                                                                                             |       switch                                                     |
+|       setState(1)                                                                                           |                                                                  |
+|         switch                                                                                              |                                                                  |
+|                                                                                                             |       MONITORENTER                                               |
+|                                                                                                             |       _update(0, 0, 1, false): 1                                 |
+|                                                                                                             |         getLimit(): 1                                            |
+|                                                                                                             |           switch                                                 |
+|         state = 1                                                                                           |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |           limit ➜ 1                                              |
+|                                                                                                             |       setLimit(1) [recursive call x 2 times]                     |
+|                                                                                                             |         switch                                                   |
+|       sync = Sync#19                                                                                        |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |         MONITORENTER                                             |
+|                                                                                                             |         switch                                                   |
+|       latch = CountDownLatch#19                                                                             |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |         MONITORENTER                                             |
+|                                                                                                             |         switch                                                   |
+|       context = "c"                                                                                         |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |         limit ➜ 1                                                |
+|                                                                                                             |         switch                                                   |
+|       lock ➜ Object#1                                                                                       |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |         MONITOREXIT                                              |
+|                                                                                                             |         MONITOREXIT                                              |
+|                                                                                                             |       MONITOREXIT                                                |
+|                                                                                                             |     this$0 ➜ LifoBlockingLimiter#1                               |
+|                                                                                                             |     LifoBlockingLimiter.access$800(LifoBlockingLimiter#1)        |
+|                                                                                                             |   switch                                                         |
+|       MONITORENTER                                                                                          |                                                                  |
+|       switch                                                                                                |                                                                  |
+|                                                                                                             |   result: true                                                   |
+|                                                                                                             | switch                                                           |
+|       backlog ➜ LinkedList#1                                                                                |                                                                  |
+|       backlog.addFirst(ListenerHolder#19)                                                                   |                                                                  |
+|         linkFirst(ListenerHolder#19)                                                                        |                                                                  |
+|           switch                                                                                            |                                                                  |
+|           first ➜ null                                                                                      |                                                                  |
+|           item = ListenerHolder#19                                                                          |                                                                  |
+|           next = null                                                                                       |                                                                  |
+|           prev = null                                                                                       |                                                                  |
+|           first = Node#19                                                                                   |                                                                  |
+|           last = Node#19                                                                                    |                                                                  |
+|           size ➜ 0                                                                                          |                                                                  |
+|           size = 1                                                                                          |                                                                  |
+|           modCount ➜ 0                                                                                      |                                                                  |
+|           modCount = 1                                                                                      |                                                                  |
+|       MONITOREXIT                                                                                           |                                                                  |
+|       backlogTimeoutMillis ➜ Lambda#3                                                                       |                                                                  |
+|       backlogTimeoutMillis.apply("c"): 3600000                                                              |                                                                  |
+|       TimeUnit.MILLISECONDS ➜ MILLISECONDS                                                                  |                                                                  |
+|       event.await(3600000, MILLISECONDS)                                                                    |                                                                  |
+|         latch ➜ CountDownLatch#19                                                                           |                                                                  |
+|         latch.await(3600000, MILLISECONDS)                                                                  |                                                                  |
+|           sync ➜ Sync#19                                                                                    |                                                                  |
+|           unit.toNanos(3600000): 3600000000000                                                              |                                                                  |
+|           sync.tryAcquireSharedNanos(1, 3600000000000)                                                      |                                                                  |
+|             Thread.interrupted(): false                                                                     |                                                                  |
+|             tryAcquireShared(1): -1                                                                         |                                                                  |
+|             System.nanoTime(): 1337                                                                         |                                                                  |
+|             acquire(null, 1, true, true, true, 3600000001337)                                               |                                                                  |
+|               Thread.currentThread(): Thread#1                                                              |                                                                  |
+|               loop(5 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656) |                                                                  |
+|                 <iteration 1>                                                                               |                                                                  |
+|                 <iteration 2>                                                                               |                                                                  |
+|                 <iteration 3>                                                                               |                                                                  |
+|                 <iteration 4>                                                                               |                                                                  |
+|                 <iteration 5>                                                                               |                                                                  |
+|                   tryAcquireShared(1): -1                                                                   |                                                                  |
+|                   node.status ➜ 1                                                                           |                                                                  |
+|                   System.nanoTime(): 1337                                                                   |                                                                  |
+|                   LockSupport.parkNanos(Sync#19, 3600000000000)                                             |                                                                  |
+|                     Thread.currentThread(): Thread#1                                                        |                                                                  |
+|                     LockSupport.setBlocker(Thread#1, Sync#19)                                               |                                                                  |
+|                     LockSupport.U ➜ Unsafe#1                                                                |                                                                  |
+|                     PARK                                                                                    |                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+All unfinished threads are in deadlock
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                              Thread 1                                                                              |                                                          Thread 2                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquireFirst(): true                                                                                                                                               |                                                                                                                            |
+|   limiter ➜ LifoBlockingLimiter#1 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:31)                                                       |                                                                                                                            |
+|   limiter.acquire("c"): Optional#73 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:31)                                                     |                                                                                                                            |
+|     tryAcquire("c"): Optional#72 at LifoBlockingLimiter.acquire(LifoBlockingLimiter.java:244)                                                                      |                                                                                                                            |
+|       delegate ➜ SimpleLimiter#1 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)                                                                   |                                                                                                                            |
+|       delegate.acquire("c"): Optional#72 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)                                                           |                                                                                                                            |
+|         shouldBypass("c"): false at SimpleLimiter.acquire(SimpleLimiter.java:53)                                                                                   |                                                                                                                            |
+|           bypassResolver ➜ Lambda#1 at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                                                      |                                                                                                                            |
+|           bypassResolver.test("c"): false at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                                                |                                                                                                                            |
+|         semaphore ➜ AdjustableSemaphore#1 at SimpleLimiter.acquire(SimpleLimiter.java:56)                                                                          |                                                                                                                            |
+|         semaphore.tryAcquire(): true at SimpleLimiter.acquire(SimpleLimiter.java:56)                                                                               |                                                                                                                            |
+|           sync ➜ NonfairSync#1 at Semaphore.tryAcquire(Semaphore.java:369)                                                                                         |                                                                                                                            |
+|           sync.nonfairTryAcquireShared(1): 0 at Semaphore.tryAcquire(Semaphore.java:369)                                                                           |                                                                                                                            |
+|             loop(1 iterations) at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                       |                                                                                                                            |
+|               <iteration 1> at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                          |                                                                                                                            |
+|                 getState(): 1 at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                        |                                                                                                                            |
+|                   state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                            |                                                                                                                            |
+|                 compareAndSetState(1, 0): true at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:188)                                                       |                                                                                                                            |
+|                   AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                    |                                                                                                                            |
+|                   AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                      |                                                                                                                            |
+|                   state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                         |                                                                                                                            |
+|         createListener(): AbstractLimiter$2 at SimpleLimiter.acquire(SimpleLimiter.java:60)                                                                        |                                                                                                                            |
+|           clock ➜ ConstClock#1 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                                                         |                                                                                                                            |
+|           clock.getAsLong(): 0 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                                                         |                                                                                                                            |
+|           inFlight ➜ AtomicInteger#1 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                                                   |                                                                                                                            |
+|           inFlight.incrementAndGet(): 1 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                                                |                                                                                                                            |
+|         delegate = AbstractLimiter$2 at SimpleLimiter.Listener.<init>(SimpleLimiter.java:96)                                                                       |                                                                                                                            |
+|         Optional.of(Listener#36): Optional#72 at SimpleLimiter.acquire(SimpleLimiter.java:60)                                                                      |                                                                                                                            |
+|           value = Listener#36 at Optional.<init>(Optional.java:100)                                                                                                |                                                                                                                            |
+|         inflightDistribution ➜ distribution$1 at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                      |                                                                                                                            |
+|         getInflight(): 1 at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                                           |                                                                                                                            |
+|           inFlight ➜ AtomicInteger#1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                                      |                                                                                                                            |
+|           inFlight.get(): 1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                                               |                                                                                                                            |
+|         inflightDistribution.addLongSample(1) at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                      |                                                                                                                            |
+|           addSample(1) at MetricRegistry.SampleListener.addLongSample(MetricRegistry.java:32)                                                                      |                                                                                                                            |
+|       listener.isPresent(): true at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:183)                                                                   |                                                                                                                            |
+|         value ➜ Listener#36 at Optional.isPresent(Optional.java:154)                                                                                               |                                                                                                                            |
+|     Optional#72.map(Lambda#38): Optional#73 at LifoBlockingLimiter.acquire(LifoBlockingLimiter.java:244)                                                           |                                                                                                                            |
+|       isPresent(): true at Optional.map(Optional.java:257)                                                                                                         |                                                                                                                            |
+|         value ➜ Listener#36 at Optional.isPresent(Optional.java:154)                                                                                               |                                                                                                                            |
+|       value ➜ Listener#36 at Optional.map(Optional.java:260)                                                                                                       |                                                                                                                            |
+|       mapper.apply(Listener#36): LifoBlockingLimiter$1 at Optional.map(Optional.java:260)                                                                          |                                                                                                                            |
+|       ofNullable(LifoBlockingLimiter$1): Optional#73 at Optional.map(Optional.java:260)                                                                            |                                                                                                                            |
+|         value = LifoBlockingLimiter$1 at Optional.<init>(Optional.java:100)                                                                                        |                                                                                                                            |
+|   l.orElse(null): LifoBlockingLimiter$1 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:32)                                                 |                                                                                                                            |
+|     value ➜ LifoBlockingLimiter$1 at Optional.orElse(Optional.java:350)                                                                                            |                                                                                                                            |
+|     value ➜ LifoBlockingLimiter$1 at Optional.orElse(Optional.java:350)                                                                                            |                                                                                                                            |
+|   first = LifoBlockingLimiter$1 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:32)                                                         |                                                                                                                            |
+|   l.isPresent(): true at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:33)                                                                   |                                                                                                                            |
+|     value ➜ LifoBlockingLimiter$1 at Optional.isPresent(Optional.java:154)                                                                                         |                                                                                                                            |
+|   result: true                                                                                                                                                     |                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquireSecond(): <hung>                                                                                                                                            |                                                                                                                            |
+|   switch                                                                                                                                                           |                                                                                                                            |
+|                                                                                                                                                                    | releaseFirst(): true                                                                                                       |
+|                                                                                                                                                                    |   switch                                                                                                                   |
+|   limiter ➜ LifoBlockingLimiter#1 at FindingLifoLostWakeupTest.acquireSecond(FindingLifoLostWakeupTest.kt:42)                                                      |                                                                                                                            |
+|   limiter.acquire("c") at FindingLifoLostWakeupTest.acquireSecond(FindingLifoLostWakeupTest.kt:42)                                                                 |                                                                                                                            |
+|     tryAcquire("c") at LifoBlockingLimiter.acquire(LifoBlockingLimiter.java:244)                                                                                   |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |   switch                                                                                                                   |
+|       delegate ➜ SimpleLimiter#1 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)                                                                   |                                                                                                                            |
+|       delegate.acquire("c"): Optional#3 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)                                                            |                                                                                                                            |
+|         shouldBypass("c"): false at SimpleLimiter.acquire(SimpleLimiter.java:53)                                                                                   |                                                                                                                            |
+|           switch                                                                                                                                                   |                                                                                                                            |
+|                                                                                                                                                                    |   first ➜ LifoBlockingLimiter$1 at FindingLifoLostWakeupTest.releaseFirst(FindingLifoLostWakeupTest.kt:37)                 |
+|                                                                                                                                                                    |   l.onSuccess() at FindingLifoLostWakeupTest.releaseFirst(FindingLifoLostWakeupTest.kt:38) [recursive call x 3 times]      |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|           bypassResolver ➜ Lambda#1 at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                                                      |                                                                                                                            |
+|           bypassResolver.test("c"): false at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                                                |                                                                                                                            |
+|         switch                                                                                                                                                     |                                                                                                                            |
+|                                                                                                                                                                    |     val$delegate ➜ Listener#36 at LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:247)                            |
+|         semaphore ➜ AdjustableSemaphore#1 at SimpleLimiter.acquire(SimpleLimiter.java:56)                                                                          |                                                                                                                            |
+|         semaphore.tryAcquire(): false at SimpleLimiter.acquire(SimpleLimiter.java:56)                                                                              |                                                                                                                            |
+|           switch                                                                                                                                                   |                                                                                                                            |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|           sync ➜ NonfairSync#1 at Semaphore.tryAcquire(Semaphore.java:369)                                                                                         |                                                                                                                            |
+|           sync.nonfairTryAcquireShared(1): -1 at Semaphore.tryAcquire(Semaphore.java:369)                                                                          |                                                                                                                            |
+|             loop(1 iterations) at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                       |                                                                                                                            |
+|               <iteration 1> at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                          |                                                                                                                            |
+|                 getState(): 0 at Semaphore.Sync.nonfairTryAcquireShared(Semaphore.java:185)                                                                        |                                                                                                                            |
+|                   switch                                                                                                                                           |                                                                                                                            |
+|                                                                                                                                                                    |     this$0 ➜ SimpleLimiter#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)                                      |
+|                                                                                                                                                                    |     AbstractLimiter.access$300(SimpleLimiter#1): AtomicInteger#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)  |
+|                                                                                                                                                                    |       switch                                                                                                               |
+|                   state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                            |                                                                                                                            |
+|         createRejectedListener(): Optional#3 at SimpleLimiter.acquire(SimpleLimiter.java:57)                                                                       |                                                                                                                            |
+|           switch                                                                                                                                                   |                                                                                                                            |
+|                                                                                                                                                                    |       x0.inFlight ➜ AtomicInteger#1 at AbstractLimiter.access$300(AbstractLimiter.java:31)                                 |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|           rejectedCounter ➜ counter$1 at AbstractLimiter.createRejectedListener(AbstractLimiter.java:150)                                                          |                                                                                                                            |
+|           rejectedCounter.increment() at AbstractLimiter.createRejectedListener(AbstractLimiter.java:150)                                                          |                                                                                                                            |
+|           Optional.empty(): Optional#3 at AbstractLimiter.createRejectedListener(AbstractLimiter.java:151)                                                         |                                                                                                                            |
+|             Optional.EMPTY ➜ Optional#3 at Optional.empty(Optional.java:88)                                                                                        |                                                                                                                            |
+|         inflightDistribution ➜ distribution$1 at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                      |                                                                                                                            |
+|         getInflight(): 1 at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                                           |                                                                                                                            |
+|           inFlight ➜ AtomicInteger#1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                                      |                                                                                                                            |
+|           inFlight.get(): 1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                                               |                                                                                                                            |
+|         inflightDistribution.addLongSample(1) at SimpleLimiter.acquire(SimpleLimiter.java:62)                                                                      |                                                                                                                            |
+|           addSample(1) at MetricRegistry.SampleListener.addLongSample(MetricRegistry.java:32)                                                                      |                                                                                                                            |
+|       listener.isPresent(): false at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:183)                                                                  |                                                                                                                            |
+|         value ➜ null at Optional.isPresent(Optional.java:154)                                                                                                      |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       backlogCounter ➜ AtomicInteger#2 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)                                                             |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     AtomicInteger#1.decrementAndGet(): 0 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)                          |
+|                                                                                                                                                                    |     this$0 ➜ SimpleLimiter#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:166)                                      |
+|                                                                                                                                                                    |     AbstractLimiter.access$400(SimpleLimiter#1): counter$1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:166)        |
+|                                                                                                                                                                    |       switch                                                                                                               |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |       x0.successCounter ➜ counter$1 at AbstractLimiter.access$400(AbstractLimiter.java:31)                                 |
+|                                                                                                                                                                    |     counter$1.increment() at AbstractLimiter$2.onSuccess(AbstractLimiter.java:166)                                         |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       backlogCounter.get(): 0 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)                                                                      |                                                                                                                            |
+|       backlogSize ➜ 100 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)                                                                            |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     this$0 ➜ SimpleLimiter#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                      |
+|                                                                                                                                                                    |     AbstractLimiter.access$600(SimpleLimiter#1): SettableLimit#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)  |
+|                                                                                                                                                                    |       switch                                                                                                               |
+|       backlogCounter ➜ AtomicInteger#2 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)                                                             |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |       x0.limitAlgorithm ➜ SettableLimit#1 at AbstractLimiter.access$600(AbstractLimiter.java:31)                           |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     val$startTime ➜ 0 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                             |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       backlogCounter.incrementAndGet(): 1 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)                                                          |                                                                                                                            |
+|       Optional.empty(): Optional#3 at LifoBlockingLimiter.ListenerHolder.<init>(LifoBlockingLimiter.java:121)                                                      |                                                                                                                            |
+|         switch                                                                                                                                                     |                                                                                                                            |
+|                                                                                                                                                                    |     this$0 ➜ SimpleLimiter#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                      |
+|                                                                                                                                                                    |     AbstractLimiter.access$500(SimpleLimiter#1): ConstClock#1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)     |
+|                                                                                                                                                                    |       switch                                                                                                               |
+|         Optional.EMPTY ➜ Optional#3 at Optional.empty(Optional.java:88)                                                                                            |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |       x0.clock ➜ ConstClock#1 at AbstractLimiter.access$500(AbstractLimiter.java:31)                                       |
+|                                                                                                                                                                    |     ConstClock#1.getAsLong(): 0 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                   |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       listener = Optional#3 at LifoBlockingLimiter.ListenerHolder.<init>(LifoBlockingLimiter.java:121)                                                             |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     val$startTime ➜ 0 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                             |
+|                                                                                                                                                                    |     switch                                                                                                                 |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |     val$currentInflight ➜ 1 at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                                       |
+|                                                                                                                                                                    |     SettableLimit#1.onSample(0, 0, 1, false) at AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)                      |
+|                                                                                                                                                                    |       switch                                                                                                               |
+|       setState(1) at CountDownLatch.Sync.<init>(CountDownLatch.java:164)                                                                                           |                                                                                                                            |
+|         switch                                                                                                                                                     |                                                                                                                            |
+|                                                                                                                                                                    |       MONITORENTER at AbstractLimit.onSample(AbstractLimit.java:0)                                                         |
+|                                                                                                                                                                    |       _update(0, 0, 1, false): 1 at AbstractLimit.onSample(AbstractLimit.java:34)                                          |
+|                                                                                                                                                                    |         getLimit(): 1 at SettableLimit._update(SettableLimit.java:36)                                                      |
+|                                                                                                                                                                    |           switch                                                                                                           |
+|         state = 1 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                      |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |           limit ➜ 1 at AbstractLimit.getLimit(AbstractLimit.java:41)                                                       |
+|                                                                                                                                                                    |       setLimit(1) at AbstractLimit.onSample(AbstractLimit.java:34) [recursive call x 2 times]                              |
+|                                                                                                                                                                    |         switch                                                                                                             |
+|       sync = Sync#19 at CountDownLatch.<init>(CountDownLatch.java:199)                                                                                             |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |         MONITORENTER at SettableLimit.setLimit(SettableLimit.java:0)                                                       |
+|                                                                                                                                                                    |         switch                                                                                                             |
+|       latch = CountDownLatch#19 at LifoBlockingLimiter.ListenerHolder.<init>(LifoBlockingLimiter.java:122)                                                         |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |         MONITORENTER at AbstractLimit.setLimit(AbstractLimit.java:0)                                                       |
+|                                                                                                                                                                    |         switch                                                                                                             |
+|       context = "c" at LifoBlockingLimiter.ListenerHolder.<init>(LifoBlockingLimiter.java:126)                                                                     |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |         limit ➜ 1 at AbstractLimit.setLimit(AbstractLimit.java:45)                                                         |
+|                                                                                                                                                                    |         switch                                                                                                             |
+|       lock ➜ Object#1 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:198)                                                                              |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |         MONITOREXIT at AbstractLimit.setLimit(AbstractLimit.java:49)                                                       |
+|                                                                                                                                                                    |         MONITOREXIT at SettableLimit.setLimit(SettableLimit.java:41)                                                       |
+|                                                                                                                                                                    |       MONITOREXIT at AbstractLimit.onSample(AbstractLimit.java:35)                                                         |
+|                                                                                                                                                                    |     this$0 ➜ LifoBlockingLimiter#1 at LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:248)                        |
+|                                                                                                                                                                    |     LifoBlockingLimiter.access$800(LifoBlockingLimiter#1) at LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:248) |
+|                                                                                                                                                                    |       x0.unblock() at LifoBlockingLimiter.access$800(LifoBlockingLimiter.java:38)                                          |
+|                                                                                                                                                                    |         lock ➜ Object#1 at LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:226)                                       |
+|                                                                                                                                                                    |         MONITORENTER at LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:226)                                          |
+|                                                                                                                                                                    |         backlog ➜ LinkedList#1 at LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:227)                                |
+|                                                                                                                                                                    |         backlog.isEmpty(): true at LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:227)                               |
+|                                                                                                                                                                    |           size(): 0 at AbstractCollection.isEmpty(AbstractCollection.java:89)                                              |
+|                                                                                                                                                                    |             size ➜ 0 at LinkedList.size(LinkedList.java:330)                                                               |
+|                                                                                                                                                                    |         MONITOREXIT at LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:239)                                           |
+|                                                                                                                                                                    |   switch                                                                                                                   |
+|       MONITORENTER at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:198)                                                                                 |                                                                                                                            |
+|       switch                                                                                                                                                       |                                                                                                                            |
+|                                                                                                                                                                    |   result: true                                                                                                             |
+|                                                                                                                                                                    | switch                                                                                                                     |
+|       backlog ➜ LinkedList#1 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:199)                                                                       |                                                                                                                            |
+|       backlog.addFirst(ListenerHolder#19) at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:199)                                                          |                                                                                                                            |
+|         linkFirst(ListenerHolder#19) at LinkedList.addFirst(LinkedList.java:297)                                                                                   |                                                                                                                            |
+|           switch                                                                                                                                                   |                                                                                                                            |
+|           first ➜ null at LinkedList.linkFirst(LinkedList.java:130)                                                                                                |                                                                                                                            |
+|           item = ListenerHolder#19 at LinkedList.Node.<init>(LinkedList.java:980)                                                                                  |                                                                                                                            |
+|           next = null at LinkedList.Node.<init>(LinkedList.java:981)                                                                                               |                                                                                                                            |
+|           prev = null at LinkedList.Node.<init>(LinkedList.java:982)                                                                                               |                                                                                                                            |
+|           first = Node#19 at LinkedList.linkFirst(LinkedList.java:132)                                                                                             |                                                                                                                            |
+|           last = Node#19 at LinkedList.linkFirst(LinkedList.java:134)                                                                                              |                                                                                                                            |
+|           size ➜ 0 at LinkedList.linkFirst(LinkedList.java:137)                                                                                                    |                                                                                                                            |
+|           size = 1 at LinkedList.linkFirst(LinkedList.java:137)                                                                                                    |                                                                                                                            |
+|           modCount ➜ 0 at LinkedList.linkFirst(LinkedList.java:138)                                                                                                |                                                                                                                            |
+|           modCount = 1 at LinkedList.linkFirst(LinkedList.java:138)                                                                                                |                                                                                                                            |
+|       MONITOREXIT at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:200)                                                                                  |                                                                                                                            |
+|       backlogTimeoutMillis ➜ Lambda#3 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)                                                              |                                                                                                                            |
+|       backlogTimeoutMillis.apply("c"): 3600000 at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)                                                     |                                                                                                                            |
+|       TimeUnit.MILLISECONDS ➜ MILLISECONDS at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)                                                         |                                                                                                                            |
+|       event.await(3600000, MILLISECONDS) at LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)                                                           |                                                                                                                            |
+|         latch ➜ CountDownLatch#19 at LifoBlockingLimiter.ListenerHolder.await(LifoBlockingLimiter.java:130)                                                        |                                                                                                                            |
+|         latch.await(3600000, MILLISECONDS) at LifoBlockingLimiter.ListenerHolder.await(LifoBlockingLimiter.java:130)                                               |                                                                                                                            |
+|           sync ➜ Sync#19 at CountDownLatch.await(CountDownLatch.java:276)                                                                                          |                                                                                                                            |
+|           unit.toNanos(3600000): 3600000000000 at CountDownLatch.await(CountDownLatch.java:276)                                                                    |                                                                                                                            |
+|             scale ➜ 1000000 at TimeUnit.toNanos(TimeUnit.java:253)                                                                                                 |                                                                                                                            |
+|             maxNanos ➜ 9223372036854 at TimeUnit.toNanos(TimeUnit.java:255)                                                                                        |                                                                                                                            |
+|           sync.tryAcquireSharedNanos(1, 3600000000000) at CountDownLatch.await(CountDownLatch.java:276)                                                            |                                                                                                                            |
+|             Thread.interrupted(): false at AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1069)                                  |                                                                                                                            |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1070)                                      |                                                                                                                            |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                       |                                                                                                                            |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                              |                                                                                                                            |
+|             System.nanoTime(): 1337 at AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1075)                                      |                                                                                                                            |
+|             acquire(null, 1, true, true, true, 3600000001337) at AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1074)            |                                                                                                                            |
+|               Thread.currentThread(): Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:638)                                          |                                                                                                                            |
+|               loop(5 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                        |                                                                                                                            |
+|                 <iteration 1> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                           |                                                                                                                            |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                            |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                 |                                                                                                                            |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                            |
+|                 <iteration 2> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                           |                                                                                                                            |
+|                   node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                      |                                                                                                                            |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                            |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                 |                                                                                                                            |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                            |
+|                   node.waiter = Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                                |                                                                                                                            |
+|                   tail ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                                           |                                                                                                                            |
+|                   node.setPrevRelaxed(null) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                             |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                 |                                                                                                                            |
+|                     AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)               |                                                                                                                            |
+|                     prev.putReference(null) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                                 |                                                                                                                            |
+|                   tryInitializeHead() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:701)                                                   |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                   |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.HEAD ➜ 20 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                      |                                                                                                                            |
+|                     head.compareAndSetReference(null, ExclusiveNode#16): true at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568) |                                                                                                                            |
+|                     tail = ExclusiveNode#16 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)                                   |                                                                                                                            |
+|                 <iteration 3> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                           |                                                                                                                            |
+|                   node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                      |                                                                                                                            |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                            |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                 |                                                                                                                            |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                            |
+|                   node.waiter = Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                                |                                                                                                                            |
+|                   tail ➜ ExclusiveNode#16 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                               |                                                                                                                            |
+|                   node.setPrevRelaxed(ExclusiveNode#16) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                 |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                 |                                                                                                                            |
+|                     AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)               |                                                                                                                            |
+|                     prev.putReference(ExclusiveNode#16) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                     |                                                                                                                            |
+|                   casTail(ExclusiveNode#16, SharedNode#17): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:702)                        |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                             |                                                                                                                            |
+|                     AbstractQueuedSynchronizer.TAIL ➜ 24 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                                |                                                                                                                            |
+|                     tail.compareAndSetReference(ExclusiveNode#16, SharedNode#17): true at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)  |                                                                                                                            |
+|                   t.next = SharedNode#17 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)                                                |                                                                                                                            |
+|                 <iteration 4> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                           |                                                                                                                            |
+|                   node.prev ➜ ExclusiveNode#16 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                          |                                                                                                                            |
+|                   head ➜ ExclusiveNode#16 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                               |                                                                                                                            |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                            |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                 |                                                                                                                            |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                            |
+|                   node.status ➜ 0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                       |                                                                                                                            |
+|                   node.status = 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)                                                       |                                                                                                                            |
+|                 <iteration 5> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                           |                                                                                                                            |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                            |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                 |                                                                                                                            |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                            |
+|                   node.status ➜ 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                       |                                                                                                                            |
+|                   System.nanoTime(): 1337 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:716)                                               |                                                                                                                            |
+|                   LockSupport.parkNanos(Sync#19, 3600000000000) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:717)                         |                                                                                                                            |
+|                     Thread.currentThread(): Thread#1 at LockSupport.parkNanos(LockSupport.java:250)                                                                |                                                                                                                            |
+|                     LockSupport.setBlocker(Thread#1, Sync#19) at LockSupport.parkNanos(LockSupport.java:251)                                                       |                                                                                                                            |
+|                       LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                     |                                                                                                                            |
+|                       LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                 |                                                                                                                            |
+|                       Thread#1.parkBlocker.putReferenceOpaque(Sync#19) at LockSupport.setBlocker(LockSupport.java:143)                                             |                                                                                                                            |
+|                     LockSupport.U ➜ Unsafe#1 at LockSupport.parkNanos(LockSupport.java:252)                                                                        |                                                                                                                            |
+|                     PARK at LockSupport.parkNanos(LockSupport.java:252)                                                                                            |                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLifoLostWakeupTest#1
+    hb: T-1:0
+  T0:3: Actor Start acquireFirst()
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingLifoLostWakeupTest#1.limiter final at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingLifoLostWakeupTest#1.limiter final read=LifoBlockingLimiter#2 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile LifoBlockingLimiter#2.delegate final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile LifoBlockingLimiter#2.delegate final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile SimpleLimiter#3.AbstractLimiter.bypassResolver final at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.bypassResolver final read=AbstractLimiter$Builder$$Lambda$31#4 at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile SimpleLimiter#3.semaphore final at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:56)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile SimpleLimiter#3.semaphore final read=AdjustableSemaphore#5 at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AdjustableSemaphore#5.Semaphore.sync final at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:369)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AdjustableSemaphore#5.Semaphore.sync final read=NonfairSync#6 at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:369)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:23: Read^req Volatile SimpleLimiter#3.AbstractLimiter.clock final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.clock final read=ConstClock#8 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile SimpleLimiter#3.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.inFlight final read=AtomicInteger#9 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile AtomicInteger#9.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile AtomicInteger#9.value read=0 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Volatile AtomicInteger#9.value write=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:30: Alloc #10
+    hb: T-1:0
+  T0:31: Alloc Listener#11
+    hb: T-1:0
+  T0:32: Write Volatile Listener#11.SimpleLimiter$Listener.delegate final write=#10 at com/netflix/concurrency/limits/limiter/SimpleLimiter$Listener.<init>(SimpleLimiter.java:96)
+    hb: T-1:0
+  T0:33: Alloc Optional#12
+    hb: T-1:0
+  T0:34: Write Volatile Optional#12.value final write=Listener#11 at java/util/Optional.<init>(Optional.java:100)
+    hb: T-1:0
+  T0:35: Read^req Volatile SimpleLimiter#3.inflightDistribution final at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:62)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile SimpleLimiter#3.inflightDistribution final read=#13 at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:62)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile SimpleLimiter#3.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.inFlight final read=AtomicInteger#9 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile AtomicInteger#9.value at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile AtomicInteger#9.value read=1 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T0:29
+    hb: T-1:0
+  T0:41: Read^req Volatile Optional#12.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile Optional#12.value final read=Listener#11 at java/util/Optional.isPresent(Optional.java:154)
+    rf: T0:34
+    hb: T-1:0
+  T0:43: Alloc LifoBlockingLimiter$$Lambda$191#14
+    hb: T-1:0
+  T0:44: Read^req Volatile Optional#12.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile Optional#12.value final read=Listener#11 at java/util/Optional.isPresent(Optional.java:154)
+    rf: T0:34
+    hb: T-1:0
+  T0:46: Read^req Volatile Optional#12.value final at java/util/Optional.map(Optional.java:260)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile Optional#12.value final read=Listener#11 at java/util/Optional.map(Optional.java:260)
+    rf: T0:34
+    hb: T-1:0
+  T0:48: Alloc #15
+    hb: T-1:0
+  T0:49: Alloc Optional#16
+    hb: T-1:0
+  T0:50: Write Volatile Optional#16.value final write=#15 at java/util/Optional.<init>(Optional.java:100)
+    hb: T-1:0
+  T0:51: Read^req Volatile Optional#16.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile Optional#16.value final read=#15 at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:50
+    hb: T-1:0
+  T0:53: Read^req Volatile Optional#16.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile Optional#16.value final read=#15 at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:50
+    hb: T-1:0
+  T0:55: Write Volatile FindingLifoLostWakeupTest#1.first write=#15 at FindingLifoLostWakeupTest.acquireFirst(FindingLifoLostWakeupTest.kt:32)
+    hb: T-1:0
+  T0:56: Read^req Volatile Optional#16.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile Optional#16.value final read=#15 at java/util/Optional.isPresent(Optional.java:154)
+    rf: T0:50
+    hb: T-1:0
+  T0:58: Actor End acquireFirst()
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start acquireSecond()
+    hb: T-1:0
+  T0:62: Read^req Volatile FindingLifoLostWakeupTest#1.limiter final at FindingLifoLostWakeupTest.acquireSecond(FindingLifoLostWakeupTest.kt:42)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile FindingLifoLostWakeupTest#1.limiter final read=LifoBlockingLimiter#2 at FindingLifoLostWakeupTest.acquireSecond(FindingLifoLostWakeupTest.kt:42)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Volatile LifoBlockingLimiter#2.delegate final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile LifoBlockingLimiter#2.delegate final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:182)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile SimpleLimiter#3.AbstractLimiter.bypassResolver final at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.bypassResolver final read=AbstractLimiter$Builder$$Lambda$31#4 at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile SimpleLimiter#3.semaphore final at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:56)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile SimpleLimiter#3.semaphore final read=AdjustableSemaphore#5 at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile AdjustableSemaphore#5.Semaphore.sync final at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:369)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile AdjustableSemaphore#5.Semaphore.sync final read=NonfairSync#6 at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:369)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:22
+    hb: T-1:0
+  T0:74: Read^req Volatile SimpleLimiter#3.AbstractLimiter.rejectedCounter final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createRejectedListener(AbstractLimiter.java:150)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.rejectedCounter final read=#17 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createRejectedListener(AbstractLimiter.java:150)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Volatile Optional.EMPTY final at java/util/Optional.empty(Optional.java:88)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile Optional.EMPTY final read=Optional#18 at java/util/Optional.empty(Optional.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Volatile SimpleLimiter#3.inflightDistribution final at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:62)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile SimpleLimiter#3.inflightDistribution final read=#13 at com/netflix/concurrency/limits/limiter/SimpleLimiter.acquire(SimpleLimiter.java:62)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile SimpleLimiter#3.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.inFlight final read=AtomicInteger#9 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Volatile AtomicInteger#9.value at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile AtomicInteger#9.value read=1 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T0:29
+    hb: T-1:0
+  T0:84: Read^req Volatile Optional#18.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile Optional#18.value final read=null at java/util/Optional.isPresent(Optional.java:154)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Volatile LifoBlockingLimiter#2.backlogCounter final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile LifoBlockingLimiter#2.backlogCounter final read=AtomicInteger#19 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile AtomicInteger#19.value at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile AtomicInteger#19.value read=0 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Volatile LifoBlockingLimiter#2.backlogSize final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile LifoBlockingLimiter#2.backlogSize final read=100 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Volatile LifoBlockingLimiter#2.backlogCounter final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile LifoBlockingLimiter#2.backlogCounter final read=AtomicInteger#19 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Volatile AtomicInteger#19.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile AtomicInteger#19.value read=0 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Write Volatile AtomicInteger#19.value write=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:194)
+    hb: T-1:0
+  T0:97: Alloc ListenerHolder#20
+    hb: T-1:0
+  T0:98: Read^req Volatile Optional.EMPTY final at java/util/Optional.empty(Optional.java:88)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile Optional.EMPTY final read=Optional#18 at java/util/Optional.empty(Optional.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Write Volatile ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.listener write=Optional#18 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$ListenerHolder.<init>(LifoBlockingLimiter.java:121)
+    hb: T-1:0
+  T0:101: Alloc CountDownLatch#21
+    hb: T-1:0
+  T0:102: Alloc Sync#22
+    hb: T-1:0
+  T0:103: Write Volatile Sync#22.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:104: Write Volatile CountDownLatch#21.sync final write=Sync#22 at java/util/concurrent/CountDownLatch.<init>(CountDownLatch.java:199)
+    hb: T-1:0
+  T0:105: Write Volatile ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.latch final write=CountDownLatch#21 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$ListenerHolder.<init>(LifoBlockingLimiter.java:122)
+    hb: T-1:0
+  T0:106: Write Volatile ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.context write=String#23("c") at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$ListenerHolder.<init>(LifoBlockingLimiter.java:126)
+    hb: T-1:0
+  T0:107: Read^req Volatile LifoBlockingLimiter#2.lock final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:198)
+    hb: T-1:0
+  T0:108: Read^rsp Volatile LifoBlockingLimiter#2.lock final read=Object#24 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:198)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Lock^req Object#24
+    hb: T-1:0
+  T0:110: Lock^rsp Object#24
+    senders: T1:74
+    hb: T-1:0, T1:74
+  T0:111: Read^req Volatile LifoBlockingLimiter#2.backlog final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:199)
+    hb: T-1:0, T1:74
+  T0:112: Read^rsp Volatile LifoBlockingLimiter#2.backlog final read=LinkedList#25 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:199)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:113: Read^req Volatile LinkedList#25.first at java/util/LinkedList.linkFirst(LinkedList.java:130)
+    hb: T-1:0, T1:74
+  T0:114: Read^rsp Volatile LinkedList#25.first read=null at java/util/LinkedList.linkFirst(LinkedList.java:130)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:115: Alloc Node#26
+    hb: T-1:0, T1:74
+  T0:116: Write Volatile Node#26.LinkedList$Node.item write=ListenerHolder#20 at java/util/LinkedList$Node.<init>(LinkedList.java:980)
+    hb: T-1:0, T1:74
+  T0:117: Write Volatile Node#26.LinkedList$Node.next write=null at java/util/LinkedList$Node.<init>(LinkedList.java:981)
+    hb: T-1:0, T1:74
+  T0:118: Write Volatile Node#26.LinkedList$Node.prev write=null at java/util/LinkedList$Node.<init>(LinkedList.java:982)
+    hb: T-1:0, T1:74
+  T0:119: Write Volatile LinkedList#25.first write=Node#26 at java/util/LinkedList.linkFirst(LinkedList.java:132)
+    hb: T-1:0, T1:74
+  T0:120: Write Volatile LinkedList#25.last write=Node#26 at java/util/LinkedList.linkFirst(LinkedList.java:134)
+    hb: T-1:0, T1:74
+  T0:121: Read^req Volatile LinkedList#25.size at java/util/LinkedList.linkFirst(LinkedList.java:137)
+    hb: T-1:0, T1:74
+  T0:122: Read^rsp Volatile LinkedList#25.size read=0 at java/util/LinkedList.linkFirst(LinkedList.java:137)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:123: Write Volatile LinkedList#25.size write=1 at java/util/LinkedList.linkFirst(LinkedList.java:137)
+    hb: T-1:0, T1:74
+  T0:124: Read^req Volatile LinkedList#25.AbstractList.modCount at java/util/LinkedList.linkFirst(LinkedList.java:138)
+    hb: T-1:0, T1:74
+  T0:125: Read^rsp Volatile LinkedList#25.AbstractList.modCount read=0 at java/util/LinkedList.linkFirst(LinkedList.java:138)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:126: Write Volatile LinkedList#25.AbstractList.modCount write=1 at java/util/LinkedList.linkFirst(LinkedList.java:138)
+    hb: T-1:0, T1:74
+  T0:127: Unlock Object#24
+    hb: T-1:0, T1:74
+  T0:128: Read^req Volatile LifoBlockingLimiter#2.backlogTimeoutMillis final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)
+    hb: T-1:0, T1:74
+  T0:129: Read^rsp Volatile LifoBlockingLimiter#2.backlogTimeoutMillis final read=LifoBlockingLimiter$Builder$$Lambda$35#27 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:130: Read^req Volatile TimeUnit.MILLISECONDS final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)
+    hb: T-1:0, T1:74
+  T0:131: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#28 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.tryAcquire(LifoBlockingLimiter.java:202)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:132: Read^req Volatile ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.latch final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$ListenerHolder.await(LifoBlockingLimiter.java:130)
+    hb: T-1:0, T1:74
+  T0:133: Read^rsp Volatile ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.latch final read=CountDownLatch#21 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$ListenerHolder.await(LifoBlockingLimiter.java:130)
+    rf: T0:105
+    hb: T-1:0, T1:74
+  T0:134: Read^req Volatile CountDownLatch#21.sync final at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:276)
+    hb: T-1:0, T1:74
+  T0:135: Read^rsp Volatile CountDownLatch#21.sync final read=Sync#22 at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:276)
+    rf: T0:104
+    hb: T-1:0, T1:74
+  T0:136: Read^req Volatile TimeUnit#28.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0, T1:74
+  T0:137: Read^rsp Volatile TimeUnit#28.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:138: Read^req Volatile TimeUnit#28.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0, T1:74
+  T0:139: Read^rsp Volatile TimeUnit#28.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:140: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:141: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:142: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:143: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:144: Alloc SharedNode#29
+    hb: T-1:0, T1:74
+  T0:145: Read^req Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0, T1:74
+  T0:146: Read^rsp Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:144
+    hb: T-1:0, T1:74
+  T0:147: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:148: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:149: Write Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.waiter write=TestThread#30 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0, T1:74
+  T0:150: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0, T1:74
+  T0:151: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.tail read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:102
+    hb: T-1:0, T1:74
+  T0:152: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:153: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:154: Read^req Volatile AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:155: Read^rsp Volatile AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:156: Write Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:157: Alloc ExclusiveNode#31
+    hb: T-1:0, T1:74
+  T0:158: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0, T1:74
+  T0:159: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:160: Read^req Volatile AbstractQueuedSynchronizer.HEAD final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0, T1:74
+  T0:161: Read^rsp Volatile AbstractQueuedSynchronizer.HEAD final read=20 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:162: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.head compareAndSet(null, ExclusiveNode#31) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0, T1:74
+  T0:163: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.head read=null compareAndSet(null, ExclusiveNode#31) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T0:102
+    hb: T-1:0, T1:74
+  T0:164: Write Volatile Sync#22.AbstractQueuedSynchronizer.head write=ExclusiveNode#31 compareAndSet(null, ExclusiveNode#31) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0, T1:74
+  T0:165: Write Volatile Sync#22.AbstractQueuedSynchronizer.tail write=ExclusiveNode#31 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0, T1:74
+  T0:166: Read^req Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0, T1:74
+  T0:167: Read^rsp Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:156
+    hb: T-1:0, T1:74
+  T0:168: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:169: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:170: Write Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.waiter write=TestThread#30 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0, T1:74
+  T0:171: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0, T1:74
+  T0:172: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.tail read=ExclusiveNode#31 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:165
+    hb: T-1:0, T1:74
+  T0:173: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:174: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:175: Read^req Volatile AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:176: Read^rsp Volatile AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:177: Write Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev write=ExclusiveNode#31 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0, T1:74
+  T0:178: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0, T1:74
+  T0:179: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:180: Read^req Volatile AbstractQueuedSynchronizer.TAIL final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0, T1:74
+  T0:181: Read^rsp Volatile AbstractQueuedSynchronizer.TAIL final read=24 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:182: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.tail compareAndSet(ExclusiveNode#31, SharedNode#29) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0, T1:74
+  T0:183: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.tail read=ExclusiveNode#31 compareAndSet(ExclusiveNode#31, SharedNode#29) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T0:165
+    hb: T-1:0, T1:74
+  T0:184: Write Volatile Sync#22.AbstractQueuedSynchronizer.tail write=SharedNode#29 compareAndSet(ExclusiveNode#31, SharedNode#29) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0, T1:74
+  T0:185: Write Volatile ExclusiveNode#31.AbstractQueuedSynchronizer$Node.next write=SharedNode#29 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)
+    hb: T-1:0, T1:74
+  T0:186: Read^req Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0, T1:74
+  T0:187: Read^rsp Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.prev read=ExclusiveNode#31 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:177
+    hb: T-1:0, T1:74
+  T0:188: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0, T1:74
+  T0:189: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.head read=ExclusiveNode#31 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:164
+    hb: T-1:0, T1:74
+  T0:190: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:191: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:192: Read^req Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0, T1:74
+  T0:193: Read^rsp Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.status read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:144
+    hb: T-1:0, T1:74
+  T0:194: Write Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.status write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)
+    hb: T-1:0, T1:74
+  T0:195: Read^req Volatile Sync#22.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:74
+  T0:196: Read^rsp Volatile Sync#22.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:74
+  T0:197: Read^req Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0, T1:74
+  T0:198: Read^rsp Volatile SharedNode#29.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:194
+    hb: T-1:0, T1:74
+  T0:199: Read^req Volatile LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0, T1:74
+  T0:200: Read^rsp Volatile LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:201: Read^req Volatile LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0, T1:74
+  T0:202: Read^rsp Volatile LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:203: Write Volatile TestThread#30.Thread.parkBlocker write=Sync#22 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0, T1:74
+  T0:204: Read^req Volatile LockSupport.U final at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:252)
+    hb: T-1:0, T1:74
+  T0:205: Read^rsp Volatile LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:252)
+    rf: T-1:0
+    hb: T-1:0, T1:74
+  T0:206: Park^req T0
+    hb: T-1:0, T1:74
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start releaseFirst()
+    hb: T-1:0, T0:60
+  T1:3: Read^req Volatile FindingLifoLostWakeupTest#1.first at FindingLifoLostWakeupTest.releaseFirst(FindingLifoLostWakeupTest.kt:37)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Volatile FindingLifoLostWakeupTest#1.first read=#15 at FindingLifoLostWakeupTest.releaseFirst(FindingLifoLostWakeupTest.kt:37)
+    rf: T0:55
+    hb: T-1:0, T0:60
+  T1:5: Read^req Volatile #15.LifoBlockingLimiter$1.val$delegate final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:247)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Volatile #15.LifoBlockingLimiter$1.val$delegate final read=Listener#11 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:247)
+    rf: T0:48
+    hb: T-1:0, T0:60
+  T1:7: Read^req Volatile Listener#11.SimpleLimiter$Listener.delegate final at com/netflix/concurrency/limits/limiter/SimpleLimiter$Listener.onSuccess(SimpleLimiter.java:101)
+    hb: T-1:0, T0:60
+  T1:8: Read^rsp Volatile Listener#11.SimpleLimiter$Listener.delegate final read=#10 at com/netflix/concurrency/limits/limiter/SimpleLimiter$Listener.onSuccess(SimpleLimiter.java:101)
+    rf: T0:32
+    hb: T-1:0, T0:60
+  T1:9: Read^req Volatile #10.AbstractLimiter$2.this$0 final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Volatile #10.AbstractLimiter$2.this$0 final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:11: Read^req Volatile SimpleLimiter#3.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$300(AbstractLimiter.java:31)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.inFlight final read=AtomicInteger#9 at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$300(AbstractLimiter.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:13: Read^req Volatile AtomicInteger#9.value fetchAndAdd(-1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)
+    hb: T-1:0, T0:60
+  T1:14: Read^rsp Volatile AtomicInteger#9.value read=1 fetchAndAdd(-1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)
+    rf: T0:29
+    hb: T-1:0, T0:60
+  T1:15: Write Volatile AtomicInteger#9.value write=0 fetchAndAdd(-1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:165)
+    hb: T-1:0, T0:60
+  T1:16: Read^req Volatile #10.AbstractLimiter$2.this$0 final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:166)
+    hb: T-1:0, T0:60
+  T1:17: Read^rsp Volatile #10.AbstractLimiter$2.this$0 final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:166)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:18: Read^req Volatile SimpleLimiter#3.AbstractLimiter.successCounter final at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$400(AbstractLimiter.java:31)
+    hb: T-1:0, T0:60
+  T1:19: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.successCounter final read=#32 at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$400(AbstractLimiter.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:20: Read^req Volatile #10.AbstractLimiter$2.this$0 final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    hb: T-1:0, T0:60
+  T1:21: Read^rsp Volatile #10.AbstractLimiter$2.this$0 final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:22: Read^req Volatile SimpleLimiter#3.AbstractLimiter.limitAlgorithm final at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$600(AbstractLimiter.java:31)
+    hb: T-1:0, T0:60
+  T1:23: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.limitAlgorithm final read=SettableLimit#33 at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$600(AbstractLimiter.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:24: Read^req Volatile #10.AbstractLimiter$2.val$startTime final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    hb: T-1:0, T0:60
+  T1:25: Read^rsp Volatile #10.AbstractLimiter$2.val$startTime final read=0 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:26: Read^req Volatile #10.AbstractLimiter$2.this$0 final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    hb: T-1:0, T0:60
+  T1:27: Read^rsp Volatile #10.AbstractLimiter$2.this$0 final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:28: Read^req Volatile SimpleLimiter#3.AbstractLimiter.clock final at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$500(AbstractLimiter.java:31)
+    hb: T-1:0, T0:60
+  T1:29: Read^rsp Volatile SimpleLimiter#3.AbstractLimiter.clock final read=ConstClock#8 at com/netflix/concurrency/limits/limiter/AbstractLimiter.access$500(AbstractLimiter.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:30: Read^req Volatile #10.AbstractLimiter$2.val$startTime final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    hb: T-1:0, T0:60
+  T1:31: Read^rsp Volatile #10.AbstractLimiter$2.val$startTime final read=0 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:32: Read^req Volatile #10.AbstractLimiter$2.val$currentInflight final at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    hb: T-1:0, T0:60
+  T1:33: Read^rsp Volatile #10.AbstractLimiter$2.val$currentInflight final read=1 at com/netflix/concurrency/limits/limiter/AbstractLimiter$2.onSuccess(AbstractLimiter.java:168)
+    rf: T0:30
+    hb: T-1:0, T0:60
+  T1:34: Lock^req SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:35: Lock^rsp SettableLimit#33
+    senders: T-1:0
+    hb: T-1:0, T0:60
+  T1:36: Read^req Volatile SettableLimit#33.AbstractLimit.limit at com/netflix/concurrency/limits/limit/AbstractLimit.getLimit(AbstractLimit.java:41)
+    hb: T-1:0, T0:60
+  T1:37: Read^rsp Volatile SettableLimit#33.AbstractLimit.limit read=1 at com/netflix/concurrency/limits/limit/AbstractLimit.getLimit(AbstractLimit.java:41)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:38: Lock^req SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:39: Lock^rsp SettableLimit#33
+    senders: T-1:0
+    hb: T-1:0, T0:60
+  T1:40: Lock^req SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:41: Lock^rsp SettableLimit#33
+    senders: T-1:0
+    hb: T-1:0, T0:60
+  T1:42: Read^req Volatile SettableLimit#33.AbstractLimit.limit at com/netflix/concurrency/limits/limit/AbstractLimit.setLimit(AbstractLimit.java:45)
+    hb: T-1:0, T0:60
+  T1:43: Read^rsp Volatile SettableLimit#33.AbstractLimit.limit read=1 at com/netflix/concurrency/limits/limit/AbstractLimit.setLimit(AbstractLimit.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:44: Unlock SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:45: Unlock SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:46: Unlock SettableLimit#33
+    hb: T-1:0, T0:60
+  T1:47: Read^req Volatile Listener#11.SimpleLimiter$Listener.this$0 final at com/netflix/concurrency/limits/limiter/SimpleLimiter$Listener.onSuccess(SimpleLimiter.java:102)
+    hb: T-1:0, T0:60
+  T1:48: Read^rsp Volatile Listener#11.SimpleLimiter$Listener.this$0 final read=SimpleLimiter#3 at com/netflix/concurrency/limits/limiter/SimpleLimiter$Listener.onSuccess(SimpleLimiter.java:102)
+    rf: T0:31
+    hb: T-1:0, T0:60
+  T1:49: Read^req Volatile SimpleLimiter#3.semaphore final at com/netflix/concurrency/limits/limiter/SimpleLimiter.access$000(SimpleLimiter.java:25)
+    hb: T-1:0, T0:60
+  T1:50: Read^rsp Volatile SimpleLimiter#3.semaphore final read=AdjustableSemaphore#5 at com/netflix/concurrency/limits/limiter/SimpleLimiter.access$000(SimpleLimiter.java:25)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:51: Read^req Volatile AdjustableSemaphore#5.Semaphore.sync final at java/util/concurrent/Semaphore.release(Semaphore.java:432)
+    hb: T-1:0, T0:60
+  T1:52: Read^rsp Volatile AdjustableSemaphore#5.Semaphore.sync final read=NonfairSync#6 at java/util/concurrent/Semaphore.release(Semaphore.java:432)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:53: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:60
+  T1:54: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:22
+    hb: T-1:0, T0:60
+  T1:55: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:60
+  T1:56: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:57: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:60
+  T1:58: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:59: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:60
+  T1:60: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:22
+    hb: T-1:0, T0:60
+  T1:61: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:60
+  T1:62: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:60
+  T1:63: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:64: Read^req Volatile #15.LifoBlockingLimiter$1.this$0 final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:248)
+    hb: T-1:0, T0:60
+  T1:65: Read^rsp Volatile #15.LifoBlockingLimiter$1.this$0 final read=LifoBlockingLimiter#2 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter$1.onSuccess(LifoBlockingLimiter.java:248)
+    rf: T0:48
+    hb: T-1:0, T0:60
+  T1:66: Read^req Volatile LifoBlockingLimiter#2.lock final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:226)
+    hb: T-1:0, T0:60
+  T1:67: Read^rsp Volatile LifoBlockingLimiter#2.lock final read=Object#24 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:226)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:68: Lock^req Object#24
+    hb: T-1:0, T0:60
+  T1:69: Lock^rsp Object#24
+    senders: T-1:0
+    hb: T-1:0, T0:60
+  T1:70: Read^req Volatile LifoBlockingLimiter#2.backlog final at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:227)
+    hb: T-1:0, T0:60
+  T1:71: Read^rsp Volatile LifoBlockingLimiter#2.backlog final read=LinkedList#25 at com/netflix/concurrency/limits/limiter/LifoBlockingLimiter.unblock(LifoBlockingLimiter.java:227)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:72: Read^req Volatile LinkedList#25.size at java/util/LinkedList.size(LinkedList.java:330)
+    hb: T-1:0, T0:60
+  T1:73: Read^rsp Volatile LinkedList#25.size read=0 at java/util/LinkedList.size(LinkedList.java:330)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:74: Unlock Object#24
+    hb: T-1:0, T0:60
+  T1:75: Actor End releaseFirst()
+    hb: T-1:0, T0:60
+  T1:76: ThreadFinish [1]
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  #10.AbstractLimiter$2.this$0: T0:30
+  #10.AbstractLimiter$2.val$currentInflight: T0:30
+  #10.AbstractLimiter$2.val$startTime: T0:30
+  #15.LifoBlockingLimiter$1.this$0: T0:48
+  #15.LifoBlockingLimiter$1.val$delegate: T0:48
+  AbstractQueuedSynchronizer$Node.PREV: T-1:0
+  AbstractQueuedSynchronizer.HEAD: T-1:0
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.TAIL: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AdjustableSemaphore#5.Semaphore.sync: T-1:0
+  AtomicInteger#19.value: T-1:0 -> T0:96
+  AtomicInteger#9.value: T-1:0 -> T0:29 -> T1:15
+  CountDownLatch#21.sync: T0:101 -> T0:104
+  ExclusiveNode#31.AbstractQueuedSynchronizer$Node.next: T0:157 -> T0:185
+  FindingLifoLostWakeupTest#1.first: T0:2 -> T0:55
+  FindingLifoLostWakeupTest#1.limiter: T0:2
+  LifoBlockingLimiter#2.backlog: T-1:0
+  LifoBlockingLimiter#2.backlogCounter: T-1:0
+  LifoBlockingLimiter#2.backlogSize: T-1:0
+  LifoBlockingLimiter#2.backlogTimeoutMillis: T-1:0
+  LifoBlockingLimiter#2.delegate: T-1:0
+  LifoBlockingLimiter#2.lock: T-1:0
+  LinkedList#25.AbstractList.modCount: T-1:0 -> T0:126
+  LinkedList#25.first: T-1:0 -> T0:119
+  LinkedList#25.last: T-1:0 -> T0:120
+  LinkedList#25.size: T-1:0 -> T0:123
+  Listener#11.SimpleLimiter$Listener.delegate: T0:31 -> T0:32
+  Listener#11.SimpleLimiter$Listener.this$0: T0:31
+  ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.context: T0:97 -> T0:106
+  ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.latch: T0:97 -> T0:105
+  ListenerHolder#20.LifoBlockingLimiter$ListenerHolder.listener: T0:97 -> T0:100
+  LockSupport.PARKBLOCKER: T-1:0
+  LockSupport.U: T-1:0
+  Node#26.LinkedList$Node.item: T0:115 -> T0:116
+  Node#26.LinkedList$Node.next: T0:115 -> T0:117
+  Node#26.LinkedList$Node.prev: T0:115 -> T0:118
+  NonfairSync#6.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#6.AbstractQueuedSynchronizer.state: T-1:0 -> T0:22 -> T1:61
+  Optional#12.value: T0:33 -> T0:34
+  Optional#16.value: T0:49 -> T0:50
+  Optional#18.value: T-1:0
+  Optional.EMPTY: T-1:0
+  SettableLimit#33.AbstractLimit.limit: T-1:0
+  SharedNode#29.AbstractQueuedSynchronizer$Node.prev: T0:144 -> T0:156 -> T0:177
+  SharedNode#29.AbstractQueuedSynchronizer$Node.status: T0:144 -> T0:194
+  SharedNode#29.AbstractQueuedSynchronizer$Node.waiter: T0:144 -> T0:149 -> T0:170
+  SimpleLimiter#3.AbstractLimiter.bypassResolver: T-1:0
+  SimpleLimiter#3.AbstractLimiter.clock: T-1:0
+  SimpleLimiter#3.AbstractLimiter.inFlight: T-1:0
+  SimpleLimiter#3.AbstractLimiter.limitAlgorithm: T-1:0
+  SimpleLimiter#3.AbstractLimiter.rejectedCounter: T-1:0
+  SimpleLimiter#3.AbstractLimiter.successCounter: T-1:0
+  SimpleLimiter#3.inflightDistribution: T-1:0
+  SimpleLimiter#3.semaphore: T-1:0
+  Sync#22.AbstractQueuedSynchronizer.head: T0:102 -> T0:164
+  Sync#22.AbstractQueuedSynchronizer.state: T0:102 -> T0:103
+  Sync#22.AbstractQueuedSynchronizer.tail: T0:102 -> T0:165 -> T0:184
+  TestThread#30.Thread.parkBlocker: T-1:0 -> T0:203
+  TimeUnit#28.maxNanos: T-1:0
+  TimeUnit#28.scale: T-1:0
+  TimeUnit.MILLISECONDS: T-1:0
+
+---- FAILURE: sc(FindingLifoLostWakeupTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingLifoLostWakeupTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLifoLostWakeupTest method=sc status=FAIL millis=25204

@@ -1,0 +1,138 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the installer service is stopped while the next extension is the active install: that install is dropped or its result is never handled, and its row stays at Installing",
+      "title": "Extension installer: cancelling an extension just as its install succeeds stops the installer service while the next extension installs",
+      "structure": "eu.kanade.tachiyomi.extension.installer.Installer",
+      "summary": "cancelQueue reads waitingInstall once (Installer.kt:129) and, when that copy is the cancelled entry, stores null unconditionally and runs checkQueue (lines 136-139), although the main thread's continueQueue may already have taken the entry (line 79) and be about to run checkQueue itself (line 82). One finished install then makes two checkQueue calls: one promotes the next extension, the other finds the queue empty and calls service.stopSelf() (lines 97-98); or the store erases the promoted entry. The service's onDestroy then unregisters the result receiver and cancels the install scope.",
+      "evidence": "classic FAIL (agent's log and verifier's re-run): cancel(2) || installed() with 2 active and 3 queued gives '2=Idle 3=Installing active=3 stops=1'; sc/jmm FAIL with the same path in the slot's coherence order (T0:103 E2 -> T1:13 getAndSet null -> T0:297 store null -> T0:343 CAS E3). A verifier's variant with ShizukuInstaller's verbatim cancelEntry (getActiveEntry() != entry) fails the same way under classic. All accesses are volatile/CAS or under one monitor.",
+      "contract": "Installer.kt:130 'Every new install cancels its own previous attempt first, which mustn't hit another extension's install'; Installer.kt:26 'Guarded by itself: cancellation comes from any thread, not only main'; Installer.kt:49-51 'Proceeds to install the APK of this entry inside this method. Call [continueQueue] when the install process for this entry is finished to continue the queue.'",
+      "upstream": "not found (issues/PRs searched; related only #3293, a crash on parallel installs in v0.19.9); Installer.kt unchanged on main (= pinned 2cf5477) and in v0.21.3; open PR #4409 would report the active entry as Error in onDestroy, not a fix",
+      "repro": [
+        {
+          "class": "FindingInstallerCancelClobberTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingInstallerCancelClobberTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingInstallerCancelClobberTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyInstallerShizukuCancelTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingInstallerCancelClobberTest.kt",
+        "InstallerSupport.kt",
+        "VerifyInstallerShizukuCancelTest.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingInstallerCancelClobberTest.classic.log",
+        "FindingInstallerCancelClobberTest.classic.log",
+        "FindingInstallerCancelClobberTest.sc.log",
+        "FindingInstallerCancelClobberTest.jmm.log",
+        "verify-logs/VerifyInstallerShizukuCancelTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Installer.kt in kotlin-src/ is byte-identical to the pinned commit; stubs (Service.stopSelf counter, inert Context/Uri/logcat, ExtensionManager recording steps) do not take part in the coordination. In the app the cancel runs on Dispatchers.IO (ExtensionInstaller.downloadAndInstall -> cancelInstall, ExtensionsViewModel.kt:168-188) and the result broadcast on the main thread; PackageInstallerInstaller.cancelEntry returns true for the active entry when abandonSession throws SecurityException (session succeeded) or once activeSession was cleared for the next entry. The final test's targeted invariant follows the class's design (the processed entry stays in waitingInstall until its continueQueue; the service stops only when no work is left); the result2 guard only excludes an order that the test's filterless installed() would mis-attribute. Kept separate from F2: different effect and minimal fix (CAS(toCancel, null) before the second checkQueue), same root; merge if counting per upstream patch."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a cancel request is silently lost: cancelInstallQueue returns and the cancelled extension is installed anyway",
+      "title": "Extension installer: a cancel of a queued extension is lost when the main thread starts that extension at the same moment",
+      "structure": "eu.kanade.tachiyomi.extension.installer.Installer",
+      "summary": "cancelQueue looks for the entry in waitingInstall (Installer.kt:129) and in the queue (line 131) at different moments and removes it from the queue at a third (line 135), while checkQueue on the main thread moves the head of the queue into waitingInstall (lines 101-102). If the move falls between the reads, the cancel finds the entry in neither place and returns (line 133), or finds it in the queue, fails to remove it and only reports it Idle while it installs (line 141).",
+      "evidence": "classic FAIL (agent's log and verifier's re-run): cancel(3) || installed() with 2 active and 3 queued gives 'active=3 2=Installed 3=Installing 4=- stops=0' where both sequential orders give 'active=null 2=Installed 3=Idle 4=- stops=1'; sc/jmm FAIL via the second path ('3=Idle' while 3 is active); InstallerQueueTest sc/jmm shows a third path (processEntry after the promotion, line 104).",
+      "contract": "Installer.kt:161-163 'Attempts to cancel the installation entry for the provided download ID. Runs on the calling thread, so the cancellation is done by the time this returns.'; Installer.kt:26 'Guarded by itself: cancellation comes from any thread, not only main'",
+      "upstream": "not found (same searches as F1); Installer.kt unchanged on main and in v0.21.3",
+      "repro": [
+        {
+          "class": "FindingInstallerCancelMissTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingInstallerCancelMissTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingInstallerCancelMissTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "InstallerQueueTest",
+          "method": "sc",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingInstallerCancelMissTest.kt",
+        "InstallerSupport.kt",
+        "InstallerQueueTest.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingInstallerCancelMissTest.classic.log",
+        "FindingInstallerCancelMissTest.classic.log",
+        "FindingInstallerCancelMissTest.sc.log",
+        "FindingInstallerCancelMissTest.jmm.log",
+        "InstallerQueueTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Applies to the default installer (PackageInstallerInstaller, ExtensionInstallerPreference.kt:29-33), which honours a cancel of a just-started entry (cancelEntry true while it has no session, or the session is abandoned). With ShizukuInstaller, which refuses to cancel a started entry (ShizukuInstaller.kt:134-135), the classic outcome equals a later cancel's and is allowed; only the stray Idle of the sc/jmm path is wrong there. The racing cancel is the one at the start of every downloadAndInstall (IO thread); the UI cancel runs on the main thread and can race only with PackageInstallerInstaller's continueQueue(Error) from its IO coroutine (line 137). The root is the stale copy plus the separate find/remove, not the unconditional store (which only the third path uses)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "jmm does not finish the DownloadStream and DeDupeConcurrentRequests litmus programs in 120 s while sc exhausts them",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/DownloadStreamTest.kt, tests/DeDupeConcurrentRequestsTest.kt",
+      "log": "DownloadStreamTest.jmm.log, DeDupeConcurrentRequestsTest.jmm.log",
+      "notes": "known (lock-heavy code slow under the experimental checker); not re-run"
+    },
+    {
+      "title": "JDK concurrent collections in test fakes make sc/jmm time out on the F1 scenario",
+      "defect": "L26",
+      "genuine": true,
+      "test": "out/logs/second-version/FindingInstallerCancelClobberTest.kt.txt",
+      "log": "second-version/FindingInstallerCancelClobberTest.sc.log",
+      "notes": "known; not re-run"
+    },
+    {
+      "title": "The interleaving table of an sc report is not a valid interleaving: it prints a getAndSet returning the old value after another thread's store of null",
+      "defect": "new",
+      "genuine": true,
+      "test": "n/a (seen in the agent's log; not reduced)",
+      "log": "FindingInstallerCancelClobberTest.sc.log",
+      "notes": "Report-only, listed in the agent's RESULT.md limitations, not in its tool_gaps. The sc table prints thread 1's waitingInstall.set(null) and its checkQueue before thread 2's waitingInstall.getAndSet(null): Entry#1, while the graph's coherence order (T0:15 -> T0:103 -> T1:13 -> T0:297 -> T0:343) puts the getAndSet first; the jmm table has the same order with a [reads-from W79] label, the sc table has none. Closest catalogued: L27, L29 (report kind). No verdict depends on it."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+original lane 0: posted=415561 delivered=415561 runnersSubmitted=2938 overlaps=0 outOfOrder=0
+original lane 1: posted=477385 delivered=477385 runnersSubmitted=3070 overlaps=3795 outOfOrder=33
+  first overlap: event 0/231536 delivered on pool-1-thread-2 while pool-1-thread-4 was inside
+  first out of order: poster 0: event 231534 delivered on pool-1-thread-4 after event 231582
+original lane 2: posted=441391 delivered=441391 runnersSubmitted=3082 overlaps=0 outOfOrder=0
+original elapsedMs=23059 violations=3828
+fixed lane 0: posted=855953 delivered=855953 runnersSubmitted=7936 overlaps=0 outOfOrder=0
+fixed lane 1: posted=833755 delivered=833755 runnersSubmitted=8088 overlaps=0 outOfOrder=0
+fixed lane 2: posted=815688 delivered=815688 runnersSubmitted=8357 overlaps=0 outOfOrder=0
+fixed elapsedMs=40074 violations=0
+SUMMARY original violations=3828 fixed violations=0
+HUNT_RESULT class=org.greenrobot.eventbus.RealThreadsBackgroundPosterControlTest method=originalThenFixed status=PASS millis=67099

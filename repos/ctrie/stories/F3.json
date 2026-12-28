@@ -1,0 +1,35 @@
+{
+  "finding": "F3",
+  "caption": "A TrieMap<String, Integer> holding \"Aa\" → 1 and \"BB\" → 2; \"C#\" has the same hash code (2112) and is absent. One thread, no concurrency.",
+  "threads": [
+    {"id": "T1", "name": "caller"}
+  ],
+  "state": [
+    {"key": "lnode", "label": "list node (LNode) for hash 2112", "kind": "text"},
+    {"key": "answer", "label": "ListMap.get(key) answer", "kind": "value"}
+  ],
+  "initial": {"lnode": "—", "answer": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(\"Aa\", 1)", "action": "stores the key in the root node",
+     "src": "TrieMap.java:338-341", "result": "null"},
+    {"thread": "init", "op": "put(\"BB\", 2)", "action": "same hash code: CNode.dual goes down to the bottom and makes a list node with both keys",
+     "src": "TrieMap.java:299-301, 953-970", "set": {"lnode": "Aa → 1, BB → 2"}, "result": "null"},
+    {"thread": "T1", "op": "putIfAbsent(\"C#\", 3)", "action": "the list answers None, never null; t == null is false, so it returns None without inserting, and putIfAbsent turns None into null",
+     "src": "ListMap.java:189; TrieMap.java:362-369, 1418-1423", "reads": "ln.get(\"C#\") → None", "set": {"answer": "None"},
+     "mark": "bad", "result": "null (nothing stored)"},
+    {"thread": "T1", "op": "get(\"C#\")", "action": "the lookup finds no \"C#\" in the list node",
+     "src": "TrieMap.java:450-453, 1336-1337", "result": "null"},
+    {"thread": "T1", "op": "replace(\"C#\", 3, 4)", "action": "None is not null, so the code casts it to Some",
+     "src": "TrieMap.java:380-382", "reads": "ln.get(\"C#\") → None", "mark": "bad", "result": "throws ClassCastException"},
+    {"thread": "T1", "op": "remove(\"C#\", 3)", "action": "None is not a Some: the branch falls through to the end of rec_remove",
+     "src": "TrieMap.java:544-557", "reads": "ln.get(\"C#\") → None", "mark": "bad", "result": "throws RuntimeException: Should not happen"},
+    {"thread": "T1", "op": "remove(\"Aa\", 9)", "action": "the value 1 is not 9: the branch falls through the same way",
+     "src": "TrieMap.java:545-557", "reads": "ln.get(\"Aa\") → Some(1)", "set": {"answer": "Some(1)"}, "mark": "bad", "result": "throws RuntimeException: Should not happen"},
+    {"thread": "T1", "op": "replace(\"C#\", 3)", "action": "None is not null, so it inserts the absent key, and replace turns None into null",
+     "src": "TrieMap.java:371-374, 1449-1454", "reads": "ln.get(\"C#\") → None", "set": {"lnode": "C# → 3, Aa → 1, BB → 2", "answer": "None"},
+     "mark": "bad", "result": "null (key inserted)"},
+    {"thread": "after", "op": "get(\"C#\")", "action": "the key that replace had to leave absent is in the map",
+     "src": "TrieMap.java:450-453", "result": "3"}
+  ],
+  "outcome": "putIfAbsent reported success and stored nothing, replace(key, value) inserted an absent key, and replace(key, old, new) and remove(key, value) threw. ConcurrentMap requires the store, no insert, and false, false; keys that do not share a hash code behave correctly."
+}

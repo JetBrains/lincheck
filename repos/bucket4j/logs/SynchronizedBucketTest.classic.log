@@ -1,0 +1,72 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ----------------------------------- |
+|        Thread 1        |  Thread 2  |
+| ----------------------------------- |
+| replaceConfiguration() | capacity() |
+| tryConsume(1)          | capacity() |
+| ----------------------------------- |
+
+
+= Scenario 2 / 6 =
+| ------------------------------------ |
+|   Thread 1    |       Thread 2       |
+| ------------------------------------ |
+| tryConsume(2) | tryConsume(1)        |
+|               | getAvailableTokens() |
+| ------------------------------------ |
+
+
+= Scenario 3 / 6 =
+| --------------------------------------------------- |
+|           Thread 1           |       Thread 2       |
+| --------------------------------------------------- |
+| tryConsumeAsMuchAsPossible() |                      |
+| --------------------------------------------------- |
+| reset()                      | getAvailableTokens() |
+| reset()                      | reset()              |
+| --------------------------------------------------- |
+| capacity()                   |                      |
+| --------------------------------------------------- |
+
+
+= Scenario 4 / 6 =
+| --------------------------------------------------- |
+|       Thread 1       |           Thread 2           |
+| --------------------------------------------------- |
+| capacity()           |                              |
+| --------------------------------------------------- |
+| getAvailableTokens() | getAvailableTokens()         |
+| reset()              | tryConsumeAsMuchAsPossible() |
+| --------------------------------------------------- |
+| capacity()           |                              |
+| --------------------------------------------------- |
+
+
+= Scenario 5 / 6 =
+| ------------------------------------------- |
+|           Thread 1           |   Thread 2   |
+| ------------------------------------------- |
+| getAvailableTokens()         |              |
+| ------------------------------------------- |
+| tryConsume(1)                | addTokens(1) |
+| tryConsumeAsMuchAsPossible() | capacity()   |
+| ------------------------------------------- |
+| tryConsumeAsMuchAsPossible() |              |
+| ------------------------------------------- |
+
+
+= Scenario 6 / 6 =
+| --------------------------------------------------- |
+|           Thread 1           |       Thread 2       |
+| --------------------------------------------------- |
+| tryConsume(1)                |                      |
+| --------------------------------------------------- |
+| tryConsumeAsMuchAsPossible() | capacity()           |
+| replaceConfiguration()       | getAvailableTokens() |
+| --------------------------------------------------- |
+| replaceConfiguration()       |                      |
+| --------------------------------------------------- |
+
+HUNT_RESULT class=SynchronizedBucketTest method=classic status=PASS millis=24799

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Rejected reports{% endblock %}
+{% block content %}
+<section class="toolbar static">
+  <div class="row">
+    <input type="search" class="table-filter" data-table="rejected" placeholder="Search reports" aria-label="Search reports">
+    <div class="chips" data-table="rejected" data-col="verdict">
+      {% for k, v in VERDICTS.items() %}<button data-v="{{ k }}">{{ v }}</button>{% endfor %}
+    </div>
+    <span class="count" data-count="rejected"></span>
+  </div>
+</section>
+<div class="card table-card">
+<table class="grid" id="rejected">
+  <thead><tr><th>Verdict</th><th>Repository</th><th>Class</th><th>Report</th><th>Lincheck defects</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  {% set repo = repos.get(r.slug) %}
+  <tr data-verdict="{{ r.verdict }}">
+    <td><span class="status v-{{ r.verdict }}">{{ VERDICTS.get(r.verdict, r.verdict) }}</span>{% if r.fp_kind %}<div class="muted small">{{ r.fp_kind }}</div>{% endif %}</td>
+    <td class="small">{% if repo %}<a href="https://github.com/{{ repo.repo }}">{{ repo.repo }}</a>{% else %}{{ r.slug }}{% endif %}</td>
+    <td class="small">{{ ((r.structure or "") if " " in (r.structure or "") else (r.structure or "").rsplit(".", 1)[-1]) | code }}</td>
+    <td>{{ r.what | code }}</td>
+    <td class="small">{% for d in r.lincheck_issues or [] %}<a class="pill" href="defects.html#{{ d }}">{{ d }}</a>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="static/tables.js"></script>{% endblock %}

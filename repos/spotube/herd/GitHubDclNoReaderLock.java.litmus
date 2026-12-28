@@ -1,0 +1,24 @@
+Java GitHubDclNoReaderLock
+
+{
+m = 0; s = 0; f = 0;
+0:M=m; 0:S=s; 0:F=f;
+1:S=s; 1:F=f;
+}
+
+Thread0 {
+  int m1 = M.compareAndExchange(0, 1);
+  S.setVolatile(1);
+  M.setRelease(0);
+  int m2 = M.compareAndExchange(0, 1);
+  M.setRelease(0);
+  F.set(1);
+}
+
+Thread1 {
+  int f1 = F.get();
+  int s1 = S.getVolatile();
+}
+
+exists
+(0:m1=0 /\ 0:m2=0 /\ 1:f1=1 /\ 1:s1=0)

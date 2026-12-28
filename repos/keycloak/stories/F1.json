@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "InMemorySessionIdMapper where user alice has one HTTP session s1; thread 1 removes s1 while thread 2 maps a second session s2 of alice.",
+  "threads": [
+    {"id": "T1", "name": "logout of s1"},
+    {"id": "T2", "name": "login with s2"}
+  ],
+  "state": [
+    {"key": "p2s", "label": "principalToSession[alice]", "kind": "text"},
+    {"key": "s2p", "label": "sessionToPrincipal", "kind": "text"},
+    {"key": "set", "label": "alice's set object", "kind": "text"},
+    {"key": "t1set", "label": "T1's local `sessions`", "kind": "value"},
+    {"key": "t2set", "label": "T2's local `userSessions`", "kind": "value"}
+  ],
+  "initial": {"p2s": "(none)", "s2p": "(empty)", "set": "-", "t1set": "-", "t2set": "-"},
+  "steps": [
+    {"thread": "init", "op": "map(idx1, alice, s1)", "action": "creates the synchronized set S for alice, adds s1 and maps s1 to alice",
+     "src": "InMemorySessionIdMapper.java:82-91", "set": {"p2s": "S", "s2p": "s1 → alice", "set": "S = {s1}"}},
+    {"thread": "T1", "op": "removeSession(s1)", "action": "removes the SSO entries and the mapping s1 → alice",
+     "src": "InMemorySessionIdMapper.java:98-102", "set": {"s2p": "(empty)"}},
+    {"thread": "T1", "op": "removeSession(s1)", "action": "fetches alice's set, removes s1 and finds the set empty",
+     "src": "InMemorySessionIdMapper.java:104-106", "reads": "principalToSession[alice] → S", "set": {"set": "S = {}", "t1set": "S"}},
+    {"thread": "T2", "op": "map(idx2, alice, s2)", "action": "fetches alice's set: it is still S, so no new set is created",
+     "src": "InMemorySessionIdMapper.java:82-83", "reads": "principalToSession[alice] → S", "set": {"t2set": "S"}},
+    {"thread": "T2", "op": "map(idx2, alice, s2)", "action": "adds s2 to S and maps s2 to alice",
+     "src": "InMemorySessionIdMapper.java:90-91", "set": {"set": "S = {s2}", "s2p": "s2 → alice"}, "result": "void"},
+    {"thread": "T1", "op": "removeSession(s1)", "action": "acts on the emptiness it saw before: removes S from principalToSession, and s2 with it",
+     "src": "InMemorySessionIdMapper.java:107", "set": {"p2s": "(none)"}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "getUserSessions(alice)", "action": "finds no set for alice",
+     "src": "InMemorySessionIdMapper.java:57-58", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "removeSession(s2)", "action": "finds s2 → alice, gets null for alice's set and dereferences it",
+     "src": "InMemorySessionIdMapper.java:102-105", "set": {"s2p": "(empty)"}, "result": "NullPointerException", "mark": "bad"}
+  ],
+  "outcome": "s2 is mapped to alice but missing from alice's session set: getUserSessions(alice) returns null instead of [s2], so a logout by principal misses s2, and removeSession(s2) throws. In any order of the two calls alice ends with exactly the session s2."
+}

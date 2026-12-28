@@ -1,0 +1,74 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer()  | offer()  |
+| ------------------- |
+| finish() |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| offer()    |          |
+| --------------------- |
+| complete() | offer()  |
+| --------------------- |
+| finish()   |          |
+| --------------------- |
+
+
+= Scenario 3 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| offer()    |          |
+| --------------------- |
+| complete() | abort()  |
+| --------------------- |
+| finish()   |          |
+| --------------------- |
+
+
+= Scenario 4 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer()  | abort()  |
+| ------------------- |
+| finish() |          |
+| ------------------- |
+
+
+= Scenario 5 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer()  |          |
+| ------------------- |
+| fail()   | abort()  |
+| ------------------- |
+| finish() |          |
+| ------------------- |
+
+
+= Scenario 6 / 6 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| offer()  | complete() |
+|          | abort()    |
+| --------------------- |
+| finish() |            |
+| --------------------- |
+
+HUNT_RESULT class=IteratingCallbackTest method=jmm status=PASS millis=88571

@@ -1,0 +1,321 @@
+{
+  "slug": "spark",
+  "repo": "apache/spark",
+  "source": "mixed",
+  "commit": "98bc0212c94705434471627068f41e374ccab143",
+  "artifacts": [
+    "org.apache.spark:spark-core_2.13:4.3.0",
+    "org.apache.spark:spark-network-common_2.13:4.3.0",
+    "org.apache.spark:spark-common-utils_2.13:4.3.0",
+    "github:apache/spark@8aa711ca0f84893123975c34d3d56b9660c9141f"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "org.apache.spark.storage.BlockInfoManager",
+      "kind": "lock",
+      "mechanism": "ConcurrentHashMap of wrappers; shaded Guava Striped.lock(1024) ReentrantLock + Condition per block id; per-task ConcurrentHashMap/ConcurrentHashMultiset bookkeeping",
+      "tested": "tests/FindingBlockInfoRemovedBlockReadLockTest.kt, tests/BlockInfoManagerTest.kt"
+    },
+    {
+      "fqn": "org.apache.spark.TaskContextImpl",
+      "kind": "listeners",
+      "mechanism": "synchronized + volatile listenerInvocationThread (one invoking thread), java.util.Stack of listeners",
+      "tested": "tests/FindingTaskContextCompletionSkippedTest.kt, tests/FindingTaskContextFailureListenerLostTest.kt; master version: tests/TaskContextFixedTest.kt, tests/TaskContextFixedLateListenerTest.kt"
+    },
+    {
+      "fqn": "org.apache.spark.util.KeyLock",
+      "kind": "lock",
+      "mechanism": "ConcurrentHashMap.putIfAbsent of a monitor object + wait/notifyAll",
+      "tested": "tests/KeyLockTest.kt"
+    },
+    {
+      "fqn": "org.apache.spark.util.BestEffortLazyVal / TransientBestEffortLazyVal",
+      "kind": "lazy init",
+      "mechanism": "volatile cached + VarHandle.compareAndSet, volatile compute",
+      "tested": "tests/BestEffortLazyValTest.kt"
+    },
+    {
+      "fqn": "org.apache.spark.util.LazyTry",
+      "kind": "lazy init",
+      "mechanism": "Scala lazy val + volatile materialized flag",
+      "tested": "no: the flag only decides whether a suppressed exception is added (documented); the rest is a Scala lazy val"
+    },
+    {
+      "fqn": "org.apache.spark.memory.ExecutionMemoryPool",
+      "kind": "pool",
+      "mechanism": "synchronized on the MemoryManager + wait/notifyAll",
+      "tested": "no: fair-share grants depend on timing (no sequential specification), blocking acquire, one lock"
+    },
+    {
+      "fqn": "org.apache.spark.memory.StorageMemoryPool / UnifiedMemoryManager",
+      "kind": "pool",
+      "mechanism": "synchronized on the MemoryManager",
+      "tested": "no: one lock around counters; eviction needs MemoryStore and BlockManager"
+    },
+    {
+      "fqn": "org.apache.spark.memory.TaskMemoryManager",
+      "kind": "pool",
+      "mechanism": "synchronized + BitSet page table",
+      "tested": "no: needs a MemoryManager, MemoryConsumers and (off-)heap pages"
+    },
+    {
+      "fqn": "org.apache.spark.storage.memory.MemoryStore",
+      "kind": "cache",
+      "mechanism": "synchronized LinkedHashMap + memory-manager lock; evicts through BlockInfoManager",
+      "tested": "no: needs BlockManager and SerializerManager (its eviction is one of the removers of F1)"
+    },
+    {
+      "fqn": "org.apache.spark.util.EventLoop",
+      "kind": "event bus",
+      "mechanism": "LinkedBlockingDeque + own thread + AtomicBoolean",
+      "tested": "no: starts its own thread"
+    },
+    {
+      "fqn": "org.apache.spark.scheduler.AsyncEventQueue",
+      "kind": "event bus",
+      "mechanism": "LinkedBlockingQueue + dispatch thread, AtomicLong counters",
+      "tested": "no: starts its own dispatch thread"
+    },
+    {
+      "fqn": "org.apache.spark.scheduler.LiveListenerBus",
+      "kind": "event bus",
+      "mechanism": "AtomicBoolean started/stopped, CopyOnWriteArrayList of queues, synchronized buffering before start",
+      "tested": "no: starts AsyncEventQueue threads"
+    },
+    {
+      "fqn": "org.apache.spark.rpc.netty.Outbox",
+      "kind": "queue",
+      "mechanism": "synchronized + draining flag over a LinkedList",
+      "tested": "no: needs NettyRpcEnv and its connection executor"
+    },
+    {
+      "fqn": "org.apache.spark.rpc.netty.Inbox",
+      "kind": "queue",
+      "mechanism": "synchronized message list and active-thread count",
+      "tested": "no: needs Dispatcher and RpcEndpoint"
+    },
+    {
+      "fqn": "org.apache.spark.network.client.TransportResponseHandler",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps of callbacks, volatile streamActive, AtomicLong",
+      "tested": "no: needs a Netty Channel; delegates to ConcurrentHashMap"
+    },
+    {
+      "fqn": "org.apache.spark.network.client.TransportClientFactory",
+      "kind": "pool",
+      "mechanism": "synchronized per pool slot, volatile client array, ConcurrentHashMap",
+      "tested": "no: opens real connections"
+    },
+    {
+      "fqn": "org.apache.spark.network.server.OneForOneStreamManager",
+      "kind": "registry",
+      "mechanism": "AtomicLong ids, ConcurrentHashMap of streams, plain curChunk",
+      "tested": "no: chunks of a stream are fetched on its one Netty channel; no promise for concurrent getChunk"
+    },
+    {
+      "fqn": "org.apache.spark.executor.ExecutorMetricsPoller",
+      "kind": "counter",
+      "mechanism": "ConcurrentHashMap.compute + AtomicLongArray peaks",
+      "tested": "no: metric peaks are statistics (approximate)"
+    },
+    {
+      "fqn": "org.apache.spark.partial.PartialResult",
+      "kind": "future",
+      "mechanism": "synchronized + wait/notifyAll",
+      "tested": "no: every access under the instance lock"
+    },
+    {
+      "fqn": "org.apache.spark.scheduler.JobWaiter",
+      "kind": "future",
+      "mechanism": "AtomicInteger + Promise, synchronized result handler",
+      "tested": "no: delegates to the Scala Promise"
+    },
+    {
+      "fqn": "org.apache.spark.io.ReadAheadInputStream",
+      "kind": "buffer",
+      "mechanism": "ReentrantLock + Condition + AtomicBooleans, own read-ahead executor",
+      "tested": "no: starts its own single-thread executor"
+    },
+    {
+      "fqn": "org.apache.spark.util.UninterruptibleThread",
+      "kind": "lock",
+      "mechanism": "synchronized interrupt lock in a Thread subclass",
+      "tested": "no: is a thread"
+    },
+    {
+      "fqn": "org.apache.spark.util.ManualClock",
+      "kind": "other",
+      "mechanism": "synchronized + notifyAll",
+      "tested": "no: test utility"
+    },
+    {
+      "fqn": "org.apache.spark.util.IdGenerator",
+      "kind": "id generator",
+      "mechanism": "one AtomicInteger",
+      "tested": "no: a single atomic"
+    },
+    {
+      "fqn": "org.apache.spark.MapOutputTracker",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMaps, ReentrantReadWriteLock, LinkedBlockingQueue + thread pool",
+      "tested": "no: needs RPC endpoints and the broadcast manager"
+    },
+    {
+      "fqn": "org.apache.spark.scheduler.OutputCommitCoordinator",
+      "kind": "registry",
+      "mechanism": "synchronized per-stage state",
+      "tested": "no: one lock; RPC endpoint"
+    },
+    {
+      "fqn": "org.apache.spark.scheduler.TaskSchedulerImpl / DAGScheduler / CoarseGrainedSchedulerBackend",
+      "kind": "scheduler",
+      "mechanism": "synchronized, event loops, thread pools",
+      "tested": "no: need a SparkContext and a cluster backend"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "org.apache.spark.storage.BlockInfoManager",
+      "test": "tests/FindingBlockInfoRemovedBlockReadLockTest.kt",
+      "operations": "lockNewBlockForWriting(task 0); removeBlock(task 0) || lockForReading(task 1, non-blocking); taskLockCount, size",
+      "classic": "FAIL",
+      "sc": "FAIL (internal NPE at thread start, then 'hung': tool gap)",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.spark.storage.BlockInfoManager",
+      "test": "tests/BlockInfoManagerTest.kt",
+      "operations": "lockNewBlockForWriting, lockForReading, lockForWriting, unlock, downgradeLock, removeBlock (one task per thread, non-blocking), exists",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.spark.TaskContextImpl",
+      "test": "tests/FindingTaskContextCompletionSkippedTest.kt",
+      "operations": "markTaskCompleted || markInterrupted (failing interrupt listener); listenersRun",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.spark.TaskContextImpl",
+      "test": "tests/FindingTaskContextFailureListenerLostTest.kt",
+      "operations": "markTaskCompleted (failing completion listener) || addTaskCompletionListener; listenersRun",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.spark.TaskContextImpl (master 8aa711ca, compiled as TaskContextImplFixed)",
+      "test": "tests/TaskContextFixedTest.kt",
+      "operations": "the scenarios of F2 and F3",
+      "classic": "FAIL (false livelock in the handover wait: tool gap G1)",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.apache.spark.TaskContextImpl (master 8aa711ca, compiled as TaskContextImplFixed)",
+      "test": "tests/TaskContextFixedLateListenerTest.kt",
+      "operations": "the scenario of F3",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.spark.util.KeyLock",
+      "test": "tests/KeyLockTest.kt",
+      "operations": "withLock(key) { plain counter increment }",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.spark.util.BestEffortLazyVal, org.apache.spark.util.TransientBestEffortLazyVal",
+      "test": "tests/BestEffortLazyValTest.kt",
+      "operations": "apply, applyTransient (same instance, field set)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "BlockInfoManager.lockForReading racing with removeBlock returns Some: a read lock on a block that no longer exists",
+      "structure": "org.apache.spark.storage.BlockInfoManager",
+      "class": "BUG-SC",
+      "test": "tests/FindingBlockInfoRemovedBlockReadLockTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL (internal NPE, tool gap G2)",
+        "jmm": "FAIL"
+      },
+      "explanation": "acquireLock looks the wrapper up in blockInfoWrappers (BlockInfoManager.scala:300) and only then takes its striped lock (line 304), without re-checking the map. removeBlock removes the wrapper (line 642) and resets the orphaned BlockInfo to readerCount 0, writerTask NO_WRITER (lines 646-647) under the same lock. A reader that looked the wrapper up before the removal and locks it afterwards takes a read lock on the orphan (lines 356-359) and gets Some; afterwards getTaskLockCount(1) = 1 and size = 0. lockForWriting shares acquireLock. In BlockManager the reader then fails: unlock/releaseAllLocksForTask throw 'block does not exist' (lines 325-327, 448, 560).",
+      "contract": "'@return None if the block did not exist or was removed (in which case no lock is held), or Some(BlockInfo) (in which case the block is locked for reading)' (BlockInfoManager.scala:347-348); 'This class is thread-safe.' (line 163); Spark's own BlockInfoManagerSuite 'removing a block causes blocked callers to receive None' (master BlockInfoManagerSuite.scala:346-366, hidden behind Thread.sleep(300) at line 360)",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (GitHub PR search, JIRA search for BlockInfoManager); unchanged on master 8aa711ca since SPARK-37356 (Spark 3.3)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "TaskContextImpl (4.3.0): task completion racing with a kill whose interrupt listener throws never runs the completion listeners (or, in the other order, the failure listeners)",
+      "structure": "org.apache.spark.TaskContextImpl",
+      "class": "BUG-SC",
+      "test": "tests/FindingTaskContextCompletionSkippedTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "invokeListeners lets one thread run listeners and makes others return at once (TaskContextImpl.scala:349-359, return at 352); the holder drains only its own stack (361-374). markInterrupted turns a failing interrupt listener into markTaskFailed (438-447), which runs the failure listeners through invokeListeners; markTaskCompleted runs the completion listeners through it (237). Classic: the kill thread holds the slot while F runs and markTaskCompleted returns without running C (C=0 F=1 I=1); sc/jmm: the mirror order skips F (C=1 F=0).",
+      "contract": "completion listeners 'will be called in all situations - success, failure, or cancellation' (TaskContext.scala:117-118); failure listeners are 'executed on task failure' (168); an interrupt listener's exception 'will mark the task as failed' (199)",
+      "herd": "not run (plain interleaving)",
+      "upstream": "known, fixed on master only: SPARK-60222 (apache/spark#59663, ff82f3a67e, 2026-10-31); not in 4.3.0, not on branch-4.3",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "TaskContextImpl (4.3.0): a failing completion listener lets another thread take over the listeners; its exception is thrown to that thread and the task succeeds, or two listeners run at the same time",
+      "structure": "org.apache.spark.TaskContextImpl",
+      "class": "BUG-SC",
+      "test": "tests/FindingTaskContextFailureListenerLostTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "markTaskCompleted sets completed (TaskContextImpl.scala:225) and claims the invocation slot in a separate synchronized block (237, 349-358); addTaskCompletionListener seeing completed runs the completion listeners itself (126-138). Classic: the other thread runs C2, C1 (throws), F, C0 and throws the TaskCompletionListenerException (430-435); the task thread's markTaskCompleted returns normally, so runTaskWithListeners (TaskContext.scala:257-260) reports success. sc/jmm: when C1 throws, the holder clears listenerInvocationThread without the lock (415) and re-claims only if free (419-424); the other thread claims meanwhile and both drain the completion stack concurrently (overlap=true).",
+      "contract": "'Listeners are guaranteed to execute sequentially.' (TaskContext.scala:124); 'Exceptions thrown by the listener will result in failure of the task.' (128)",
+      "herd": "not run (plain interleaving)",
+      "upstream": "known, fixed on master only by SPARK-60222 (apache/spark#59663, ff82f3a67e); the master code passes this scenario (classic PASS, sc PASS, jmm TIMEOUT)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1 (new): timed Object.wait(ms) in a loop with a System.nanoTime() deadline is reported as a livelock by classic, sc and jmm: wait returns at once every time without the notifier (blocked on MONITORENTER) getting the monitor, and nanoTime is the constant 1337; blocks checking master TaskContextImpl.awaitListenerInvocationHandover (master lines 444-459). Possibly a side effect of the L34 fix.",
+      "effect": "false failure",
+      "test": "tests/ToolGapTimedWaitDeadlineTest.kt (and tests/TaskContextFixedTest.kt)"
+    },
+    {
+      "title": "G2 (known in this run: micrometer, metabase, ktor): sc internal NullPointerException in ExecutionImpl.add (Execution.kt:198) from EventStructure.addThreadStartEvent (EventStructure.kt:1369), then 'The execution has hung'",
+      "effect": "crash",
+      "test": "tests/FindingBlockInfoRemovedBlockReadLockTest.kt (out/logs/FindingBlockInfoRemovedBlockReadLockTest.sc.log)"
+    },
+    {
+      "title": "L26 (partly fixed): lock-heavy code too slow under sc/jmm: TIMEOUT at 120 s for the random BlockInfoManagerTest, KeyLockTest (3 threads) and the master TaskContextImpl F3 scenario under jmm",
+      "effect": "hang",
+      "test": "tests/BlockInfoManagerTest.kt, tests/KeyLockTest.kt, tests/TaskContextFixedLateListenerTest.kt"
+    }
+  ]
+}

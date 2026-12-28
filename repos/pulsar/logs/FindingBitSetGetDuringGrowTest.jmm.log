@@ -1,0 +1,346 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$67(EventStructure.kt:1009)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:845)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:875)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$67(EventStructure.kt:1009)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:845)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:875)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$67(EventStructure.kt:1009)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:845)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:875)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBitSetGetDuringGrowTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start set(64)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    hb: T-1:0
+  T0:8: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:10: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:12: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Opaque StampedLock#3.state at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:14: Read^rsp Opaque StampedLock#3.state read=256 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:16: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:18: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile StampedLock#3.state compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile StampedLock#3.state read=256 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile StampedLock#3.state write=384 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:22: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    hb: T-1:0
+  T0:23: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.expandTo(BitSet.java:354)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.expandTo(BitSet.java:354)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc long[]#6
+    hb: T-1:0
+  T0:33: Write Plain ConcurrentBitSet#2.BitSet.words write=long[]#6 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:34: Write Plain ConcurrentBitSet#2.BitSet.sizeIsSticky write=false at java/util/BitSet.ensureCapacity(BitSet.java:341)
+    hb: T-1:0
+  T0:35: Write Plain ConcurrentBitSet#2.BitSet.wordsInUse write=2 at java/util/BitSet.expandTo(BitSet.java:356)
+    hb: T-1:0
+  T0:36: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#6 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:33
+    hb: T-1:0
+  T0:38: Read^req Plain long[]#6[1] at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:39: Read^rsp Plain long[]#6[1] read=0 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:32
+    hb: T-1:0
+  T0:40: Write Plain long[]#6[1] write=1 at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:41: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0
+  T0:42: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0
+  T0:44: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0
+  T0:46: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    rf: T0:21
+    hb: T-1:0
+  T0:51: Write Volatile StampedLock#3.state write=512 at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:461)
+    hb: T-1:0
+  T0:52: Read^req Volatile StampedLock#3.head at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile StampedLock#3.head read=null at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Actor End set(64)
+    hb: T-1:0
+  T0:55: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start get(64)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:9: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:21
+  T1:10: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:11: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:21
+  T1:12: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:13: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:21
+  T1:14: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:15: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:16: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:35
+    hb: T-1:0, T0:21
+  T1:17: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:18: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.get(BitSet.java:631)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:19: Read^req Plain long[]#5[1] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:20: Actor End get(64)
+    hb: T-1:0, T0:21
+  T1:21: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  BitSet.$assertionsDisabled: T-1:0
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0
+  ConcurrentBitSet#2.BitSet.words: T-1:0
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0
+  ConcurrentBitSet#2.rwLock: T-1:0
+  FindingBitSetGetDuringGrowTest#1.bits: T0:2
+  StampedLock#3.head: T-1:0
+  StampedLock#3.state: T-1:0 -> T0:21 -> T0:51
+  StampedLock.STATE: T-1:0
+  StampedLock.U: T-1:0
+  long[]#6[1]: T0:32
+Additional coherence edges involving plain writes:
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0 -> T0:34
+  ConcurrentBitSet#2.BitSet.words: T-1:0 -> T0:33
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0 -> T0:35
+  long[]#6[1]: T0:32 -> T0:40
+
+---- FAILURE: jmm(FindingBitSetGetDuringGrowTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingBitSetGetDuringGrowTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBitSetGetDuringGrowTest method=jmm status=FAIL millis=7219

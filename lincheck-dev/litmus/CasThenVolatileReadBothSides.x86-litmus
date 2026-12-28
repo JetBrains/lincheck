@@ -1,0 +1,14 @@
+X86_64 CasThenVolatileReadBothSides
+"both threads: a successful CAS, a volatile read, an acquire fence and a plain read of the other location"
+{
+[x]=0; [y]=0; [c]=0;
+}
+ P0                      | P1                      ;
+ movl $0,%eax            | movl $0,%eax            ;
+ movl $1,%ecx            | movl $1,%ecx            ;
+ lock cmpxchgl (x),%ecx  | lock cmpxchgl (y),%ecx  ;
+ movl %eax,%ebx          | movl %eax,%ebx          ;
+ movl (c),%edx           | movl (c),%edx           ;
+ movl (y),%esi           | movl (x),%esi           ;
+locations [0:rbx; 0:rdx; 0:rsi; 1:rbx; 1:rdx; 1:rsi;]
+exists (0:rbx=0 /\ 0:rsi=0 /\ 1:rbx=0 /\ 1:rsi=0)

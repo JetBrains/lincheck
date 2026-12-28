@@ -1,0 +1,20 @@
+Java SeqViewSortedElems
+
+{
+u = 1; e = 0;
+0:U=u; 0:E=e;
+1:U=u; 1:E=e;
+}
+
+Thread0 {
+  E.setVolatile(1);
+  U.set(0);
+}
+
+Thread1 {
+  int r1 = U.get();
+  int r2 = E.getVolatile();
+}
+
+exists
+(1:r1=0 /\ 1:r2=0)

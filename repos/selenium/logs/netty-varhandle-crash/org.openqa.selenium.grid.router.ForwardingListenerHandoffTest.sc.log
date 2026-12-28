@@ -1,0 +1,1077 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 3 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| onBinary(1) | onUpgrade() |
+| onBinary(2) |             |
+| onClose()   |             |
+| ------------------------- |
+| delivered() |             |
+| ------------------------- |
+
+[ERROR] Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at io.netty.buffer.VarHandleByteBufferAccess.setShortBE(VarHandleByteBufferAccess.java:116)
+		at io.netty.buffer.HeapByteBufUtil.setShort(HeapByteBufUtil.java:129)
+		at io.netty.buffer.UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+		at io.netty.buffer.AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.newBinaryData(CloseWebSocketFrame.java:140)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:131)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:82)
+		at org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:270)
+		at org.openqa.selenium.grid.router.HandoffUnderTest.doUpgrade(ForwardingListenerHandoffTest.kt:107)
+		at org.openqa.selenium.grid.router.ForwardingListenerHandoffTest.onUpgrade(ForwardingListenerHandoffTest.kt:132)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at io.netty.buffer.VarHandleByteBufferAccess.setShortBE(VarHandleByteBufferAccess.java:116)
+		at io.netty.buffer.HeapByteBufUtil.setShort(HeapByteBufUtil.java:129)
+		at io.netty.buffer.UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+		at io.netty.buffer.AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.newBinaryData(CloseWebSocketFrame.java:140)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:131)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:82)
+		at org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:270)
+		at org.openqa.selenium.grid.router.HandoffUnderTest.doUpgrade(ForwardingListenerHandoffTest.kt:107)
+		at org.openqa.selenium.grid.router.ForwardingListenerHandoffTest.onUpgrade(ForwardingListenerHandoffTest.kt:132)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at io.netty.buffer.VarHandleByteBufferAccess.setShortBE(VarHandleByteBufferAccess.java:116)
+		at io.netty.buffer.HeapByteBufUtil.setShort(HeapByteBufUtil.java:129)
+		at io.netty.buffer.UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+		at io.netty.buffer.AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.newBinaryData(CloseWebSocketFrame.java:140)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:131)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+		at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:82)
+		at org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:270)
+		at org.openqa.selenium.grid.router.HandoffUnderTest.doUpgrade(ForwardingListenerHandoffTest.kt:107)
+		at org.openqa.selenium.grid.router.ForwardingListenerHandoffTest.onUpgrade(ForwardingListenerHandoffTest.kt:132)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+	at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+	at io.netty.buffer.VarHandleByteBufferAccess.setShortBE(VarHandleByteBufferAccess.java:116)
+	at io.netty.buffer.HeapByteBufUtil.setShort(HeapByteBufUtil.java:129)
+	at io.netty.buffer.UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+	at io.netty.buffer.AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+	at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.newBinaryData(CloseWebSocketFrame.java:140)
+	at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:131)
+	at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+	at io.netty.handler.codec.http.websocketx.CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:82)
+	at org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:270)
+	at org.openqa.selenium.grid.router.HandoffUnderTest.doUpgrade(ForwardingListenerHandoffTest.kt:107)
+	at org.openqa.selenium.grid.router.ForwardingListenerHandoffTest.onUpgrade(ForwardingListenerHandoffTest.kt:132)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ForwardingListenerHandoffTest#1
+    hb: T-1:0
+  T0:3: Alloc byte[]#2
+    hb: T-1:0
+  T0:4: Alloc byte[]#3
+    hb: T-1:0
+  T0:5: Alloc IOException#4
+    hb: T-1:0
+  T0:6: Alloc RecordingChannel#5
+    hb: T-1:0
+  T0:7: Alloc DirectForwardingListener#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: Alloc StackTraceElement[]#8
+    hb: T-1:0
+  T0:10: Alloc EmptyList#9
+    hb: T-1:0
+  T0:11: Alloc StringBuilder#10
+    hb: T-1:0
+  T0:12: Alloc DefaultChannelPromise#11
+    hb: T-1:0
+  T0:13: Alloc Object#12
+    hb: T-1:0
+  T0:14: Alloc ArrayDeque#13
+    hb: T-1:0
+  T0:15: Alloc AtomicBoolean#14
+    hb: T-1:0
+  T0:16: Alloc IdleHttpClient#15
+    hb: T-1:0
+  T0:17: Alloc short[]#16
+    hb: T-1:0
+  T0:18: Alloc int[]#17
+    hb: T-1:0
+  T0:19: Alloc Object[]#18
+    hb: T-1:0
+  T0:20: Alloc long[]#19
+    hb: T-1:0
+  T0:21: Alloc Object[]#20
+    hb: T-1:0
+  T0:22: Alloc byte[]#21
+    hb: T-1:0
+  T0:23: Alloc ImmediateEventExecutor#22
+    hb: T-1:0
+  T0:24: Alloc Object[]#23
+    hb: T-1:0
+  T0:25: Alloc short[]#24
+    hb: T-1:0
+  T0:26: Alloc int[]#25
+    hb: T-1:0
+  T0:27: Alloc Object[]#26
+    hb: T-1:0
+  T0:28: Alloc long[]#27
+    hb: T-1:0
+  T0:29: Alloc FailedFuture#28
+    hb: T-1:0
+  T0:30: Alloc SingletonSet#29
+    hb: T-1:0
+  T0:31: Alloc StacklessUnsupportedOperationException#30
+    hb: T-1:0
+  T0:32: Alloc GlobalEventExecutor#31
+    hb: T-1:0
+  T0:33: Alloc StackTraceElement[]#32
+    hb: T-1:0
+  T0:34: Alloc LinkedBlockingQueue#33
+    hb: T-1:0
+  T0:35: Alloc ScheduledFutureTask#34
+    hb: T-1:0
+  T0:36: Alloc #35
+    hb: T-1:0
+  T0:37: Alloc TaskRunner#36
+    hb: T-1:0
+  T0:38: Alloc AtomicBoolean#37
+    hb: T-1:0
+  T0:39: Alloc FailedFuture#38
+    hb: T-1:0
+  T0:40: Alloc DefaultPriorityQueue#39
+    hb: T-1:0
+  T0:41: Alloc SingletonSet#40
+    hb: T-1:0
+  T0:42: Alloc StackTraceElement#41
+    hb: T-1:0
+  T0:43: Alloc AtomicInteger#42
+    hb: T-1:0
+  T0:44: Alloc Node#43
+    hb: T-1:0
+  T0:45: Alloc ReentrantLock#44
+    hb: T-1:0
+  T0:46: Alloc ConditionObject#45
+    hb: T-1:0
+  T0:47: Alloc ReentrantLock#46
+    hb: T-1:0
+  T0:48: Alloc ConditionObject#47
+    hb: T-1:0
+  T0:49: Alloc RunnableAdapter#48
+    hb: T-1:0
+  T0:50: Alloc DefaultThreadFactory#49
+    hb: T-1:0
+  T0:51: Alloc StacklessUnsupportedOperationException#50
+    hb: T-1:0
+  T0:52: Alloc #51
+    hb: T-1:0
+  T0:53: Alloc PriorityQueueNode[]#52
+    hb: T-1:0
+  T0:54: Alloc NonfairSync#53
+    hb: T-1:0
+  T0:55: Alloc NonfairSync#54
+    hb: T-1:0
+  T0:56: Alloc #55
+    hb: T-1:0
+  T0:57: Alloc AtomicInteger#56
+    hb: T-1:0
+  T0:58: Alloc StackTraceElement[]#57
+    hb: T-1:0
+  T0:59: Alloc StackTraceElement#58
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start onBinary(1)
+    hb: T-1:0
+  T0:62: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    hb: T-1:0
+  T0:63: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final read=DirectForwardingListener#6 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.b1 final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    hb: T-1:0
+  T0:65: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.b1 final read=byte[]#2 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    rf: T0:2
+    hb: T-1:0
+  T0:66: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onBinary(ProxyWebsocketsIntoGrid.java:287)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onBinary(ProxyWebsocketsIntoGrid.java:287)
+    rf: T0:7
+    hb: T-1:0
+  T0:68: Read^req Plain (as Volatile) Unpooled.ALLOC final at io/netty/buffer/Unpooled.wrappedBuffer(Unpooled.java:160)
+    hb: T-1:0
+  T0:69: Read^rsp Plain (as Volatile) Unpooled.ALLOC final read=UnpooledByteBufAllocator#59 at io/netty/buffer/Unpooled.wrappedBuffer(Unpooled.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Alloc UnpooledHeapByteBuf#60
+    hb: T-1:0
+  T0:71: Write Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractByteBuf.maxCapacity write=1 at io/netty/buffer/AbstractByteBuf.<init>(AbstractByteBuf.java:79)
+    hb: T-1:0
+  T0:72: Alloc RefCnt#61
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0
+  T0:76: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Write Plain (as Volatile) RefCnt#61.value write=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0
+  T0:78: Fence Release
+    hb: T-1:0
+  T0:79: Write Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractReferenceCountedByteBuf.refCnt final write=RefCnt#61 at io/netty/buffer/AbstractReferenceCountedByteBuf.<init>(AbstractReferenceCountedByteBuf.java:27)
+    hb: T-1:0
+  T0:80: Write Plain (as Volatile) UnpooledHeapByteBuf#60.alloc final write=UnpooledByteBufAllocator#59 at io/netty/buffer/UnpooledHeapByteBuf.<init>(UnpooledHeapByteBuf.java:79)
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) UnpooledHeapByteBuf#60.array write=byte[]#2 at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:93)
+    hb: T-1:0
+  T0:82: Write Plain (as Volatile) UnpooledHeapByteBuf#60.tmpNioBuf write=null at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:94)
+    hb: T-1:0
+  T0:83: Read^req Plain (as Volatile) AbstractByteBuf.checkBounds final at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    hb: T-1:0
+  T0:84: Read^rsp Plain (as Volatile) AbstractByteBuf.checkBounds final read=true at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) UnpooledHeapByteBuf#60.array at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#60.array read=byte[]#2 at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    rf: T0:81
+    hb: T-1:0
+  T0:87: Write Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractByteBuf.readerIndex write=0 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1488)
+    hb: T-1:0
+  T0:88: Write Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractByteBuf.writerIndex write=1 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1489)
+    hb: T-1:0
+  T0:89: Alloc BinaryWebSocketFrame#63
+    hb: T-1:0
+  T0:90: Write Plain (as Volatile) BinaryWebSocketFrame#63.DefaultByteBufHolder.data final write=UnpooledHeapByteBuf#60 at io/netty/buffer/DefaultByteBufHolder.<init>(DefaultByteBufHolder.java:30)
+    hb: T-1:0
+  T0:91: Write Plain (as Volatile) BinaryWebSocketFrame#63.WebSocketFrame.finalFragment final write=true at io/netty/handler/codec/http/websocketx/WebSocketFrame.<init>(WebSocketFrame.java:44)
+    hb: T-1:0
+  T0:92: Write Plain (as Volatile) BinaryWebSocketFrame#63.WebSocketFrame.rsv final write=0 at io/netty/handler/codec/http/websocketx/WebSocketFrame.<init>(WebSocketFrame.java:45)
+    hb: T-1:0
+  T0:93: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:298)
+    hb: T-1:0
+  T0:94: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final read=Object#12 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:298)
+    rf: T0:7
+    hb: T-1:0
+  T0:95: Lock^req Object#12
+    hb: T-1:0
+  T0:96: Lock^rsp Object#12
+    senders: T0:13
+    hb: T-1:0
+  T0:97: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:299)
+    hb: T-1:0
+  T0:98: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:299)
+    rf: T0:7
+    hb: T-1:0
+  T0:99: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:301)
+    hb: T-1:0
+  T0:100: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed read=false at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:301)
+    rf: T0:7
+    hb: T-1:0
+  T0:101: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:305)
+    hb: T-1:0
+  T0:102: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:305)
+    rf: T0:7
+    hb: T-1:0
+  T0:103: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:104: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=0 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:14
+    hb: T-1:0
+  T0:105: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:106: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=0 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:14
+    hb: T-1:0
+  T0:107: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:108: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:14
+    hb: T-1:0
+  T0:109: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:315)
+    hb: T-1:0
+  T0:110: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:315)
+    rf: T0:7
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    rf: T0:14
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    rf: T0:14
+    hb: T-1:0
+  T0:115: Write Plain (as Volatile) Object[]#23[0] write=BinaryWebSocketFrame#63 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0
+  T0:116: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:117: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:14
+    hb: T-1:0
+  T0:118: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:119: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:14
+    hb: T-1:0
+  T0:120: Write Plain (as Volatile) ArrayDeque#13.tail write=1 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:121: Unlock Object#12
+    hb: T-1:0
+  T0:122: Actor End onBinary(1)
+    hb: T-1:0
+  T0:123: Actor Start onBinary(2)
+    hb: T-1:0
+  T0:124: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    hb: T-1:0
+  T0:125: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final read=DirectForwardingListener#6 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    rf: T0:2
+    hb: T-1:0
+  T0:126: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.b2 final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    hb: T-1:0
+  T0:127: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.b2 final read=byte[]#3 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:104)
+    rf: T0:2
+    hb: T-1:0
+  T0:128: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onBinary(ProxyWebsocketsIntoGrid.java:287)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onBinary(ProxyWebsocketsIntoGrid.java:287)
+    rf: T0:7
+    hb: T-1:0
+  T0:130: Read^req Plain (as Volatile) Unpooled.ALLOC final at io/netty/buffer/Unpooled.wrappedBuffer(Unpooled.java:160)
+    hb: T-1:0
+  T0:131: Read^rsp Plain (as Volatile) Unpooled.ALLOC final read=UnpooledByteBufAllocator#59 at io/netty/buffer/Unpooled.wrappedBuffer(Unpooled.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Alloc UnpooledHeapByteBuf#64
+    hb: T-1:0
+  T0:133: Write Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractByteBuf.maxCapacity write=1 at io/netty/buffer/AbstractByteBuf.<init>(AbstractByteBuf.java:79)
+    hb: T-1:0
+  T0:134: Alloc RefCnt#65
+    hb: T-1:0
+  T0:135: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    hb: T-1:0
+  T0:136: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:137: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0
+  T0:138: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    rf: T-1:0
+    hb: T-1:0
+  T0:139: Write Plain (as Volatile) RefCnt#65.value write=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0
+  T0:140: Fence Release
+    hb: T-1:0
+  T0:141: Write Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractReferenceCountedByteBuf.refCnt final write=RefCnt#65 at io/netty/buffer/AbstractReferenceCountedByteBuf.<init>(AbstractReferenceCountedByteBuf.java:27)
+    hb: T-1:0
+  T0:142: Write Plain (as Volatile) UnpooledHeapByteBuf#64.alloc final write=UnpooledByteBufAllocator#59 at io/netty/buffer/UnpooledHeapByteBuf.<init>(UnpooledHeapByteBuf.java:79)
+    hb: T-1:0
+  T0:143: Write Plain (as Volatile) UnpooledHeapByteBuf#64.array write=byte[]#3 at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:93)
+    hb: T-1:0
+  T0:144: Write Plain (as Volatile) UnpooledHeapByteBuf#64.tmpNioBuf write=null at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:94)
+    hb: T-1:0
+  T0:145: Read^req Plain (as Volatile) AbstractByteBuf.checkBounds final at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    hb: T-1:0
+  T0:146: Read^rsp Plain (as Volatile) AbstractByteBuf.checkBounds final read=true at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Read^req Plain (as Volatile) UnpooledHeapByteBuf#64.array at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    hb: T-1:0
+  T0:148: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#64.array read=byte[]#3 at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    rf: T0:143
+    hb: T-1:0
+  T0:149: Write Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractByteBuf.readerIndex write=0 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1488)
+    hb: T-1:0
+  T0:150: Write Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractByteBuf.writerIndex write=1 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1489)
+    hb: T-1:0
+  T0:151: Alloc BinaryWebSocketFrame#66
+    hb: T-1:0
+  T0:152: Write Plain (as Volatile) BinaryWebSocketFrame#66.DefaultByteBufHolder.data final write=UnpooledHeapByteBuf#64 at io/netty/buffer/DefaultByteBufHolder.<init>(DefaultByteBufHolder.java:30)
+    hb: T-1:0
+  T0:153: Write Plain (as Volatile) BinaryWebSocketFrame#66.WebSocketFrame.finalFragment final write=true at io/netty/handler/codec/http/websocketx/WebSocketFrame.<init>(WebSocketFrame.java:44)
+    hb: T-1:0
+  T0:154: Write Plain (as Volatile) BinaryWebSocketFrame#66.WebSocketFrame.rsv final write=0 at io/netty/handler/codec/http/websocketx/WebSocketFrame.<init>(WebSocketFrame.java:45)
+    hb: T-1:0
+  T0:155: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:298)
+    hb: T-1:0
+  T0:156: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final read=Object#12 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:298)
+    rf: T0:7
+    hb: T-1:0
+  T0:157: Lock^req Object#12
+    hb: T-1:0
+  T0:158: Lock^rsp Object#12
+    senders: T0:121
+    hb: T-1:0
+  T0:159: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:299)
+    hb: T-1:0
+  T0:160: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:299)
+    rf: T0:7
+    hb: T-1:0
+  T0:161: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:301)
+    hb: T-1:0
+  T0:162: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed read=false at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:301)
+    rf: T0:7
+    hb: T-1:0
+  T0:163: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:305)
+    hb: T-1:0
+  T0:164: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:305)
+    rf: T0:7
+    hb: T-1:0
+  T0:165: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:166: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=1 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:120
+    hb: T-1:0
+  T0:167: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:168: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=0 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:14
+    hb: T-1:0
+  T0:169: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    hb: T-1:0
+  T0:170: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.size(ArrayDeque.java:649)
+    rf: T0:14
+    hb: T-1:0
+  T0:171: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:315)
+    hb: T-1:0
+  T0:172: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.enqueueOrWrite(ProxyWebsocketsIntoGrid.java:315)
+    rf: T0:7
+    hb: T-1:0
+  T0:173: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    hb: T-1:0
+  T0:174: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    rf: T0:14
+    hb: T-1:0
+  T0:175: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0
+  T0:176: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=1 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    rf: T0:120
+    hb: T-1:0
+  T0:177: Write Plain (as Volatile) Object[]#23[1] write=BinaryWebSocketFrame#66 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0
+  T0:178: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:179: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:14
+    hb: T-1:0
+  T0:180: Read^req Plain (as Volatile) ArrayDeque#13.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:181: Read^rsp Plain (as Volatile) ArrayDeque#13.tail read=1 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:120
+    hb: T-1:0
+  T0:182: Write Plain (as Volatile) ArrayDeque#13.tail write=2 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0
+  T0:183: Unlock Object#12
+    hb: T-1:0
+  T0:184: Actor End onBinary(2)
+    hb: T-1:0
+  T0:185: Actor Start onClose()
+    hb: T-1:0
+  T0:186: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:105)
+    hb: T-1:0
+  T0:187: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final read=DirectForwardingListener#6 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:105)
+    rf: T0:2
+    hb: T-1:0
+  T0:188: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.upstreamClosing final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:334)
+    hb: T-1:0
+  T0:189: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.upstreamClosing final read=AtomicBoolean#14 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:334)
+    rf: T0:7
+    hb: T-1:0
+  T0:190: Write Volatile AtomicBoolean#14.value write=true at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:334)
+    hb: T-1:0
+  T0:191: Read^req Plain (as Volatile) StandardCharsets.UTF_8 final at org/openqa/selenium/netty/server/WebSocketFrameProxy.truncateCloseReason(WebSocketFrameProxy.java:192)
+    hb: T-1:0
+  T0:192: Read^rsp Plain (as Volatile) StandardCharsets.UTF_8 final read=UTF_8#67 at org/openqa/selenium/netty/server/WebSocketFrameProxy.truncateCloseReason(WebSocketFrameProxy.java:192)
+    rf: T-1:0
+    hb: T-1:0
+  T0:193: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:338)
+    hb: T-1:0
+  T0:194: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:338)
+    rf: T0:7
+    hb: T-1:0
+  T0:195: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:340)
+    hb: T-1:0
+  T0:196: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final read=Object#12 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:340)
+    rf: T0:7
+    hb: T-1:0
+  T0:197: Lock^req Object#12
+    hb: T-1:0
+  T0:198: Lock^rsp Object#12
+    senders: T0:183
+    hb: T-1:0
+  T0:199: Read^req Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:341)
+    hb: T-1:0
+  T0:200: Read^rsp Volatile DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.clientChannel read=null at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:341)
+    rf: T0:7
+    hb: T-1:0
+  T0:201: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    hb: T-1:0
+  T0:202: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    rf: T0:7
+    hb: T-1:0
+  T0:203: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:204: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:14
+    hb: T-1:0
+  T0:205: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:206: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=0 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:14
+    hb: T-1:0
+  T0:207: Read^req Plain (as Volatile) Object[]#23[0] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0
+  T0:208: Read^rsp Plain (as Volatile) Object[]#23[0] read=BinaryWebSocketFrame#63 at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:115
+    hb: T-1:0
+  T0:209: Write Plain (as Volatile) Object[]#23[0] write=null at java/util/ArrayDeque.pollFirst(ArrayDeque.java:381)
+    hb: T-1:0
+  T0:210: Write Plain (as Volatile) ArrayDeque#13.head write=1 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:382)
+    hb: T-1:0
+  T0:211: Read^req Plain (as Volatile) BinaryWebSocketFrame#63.DefaultByteBufHolder.data final at io/netty/buffer/DefaultByteBufHolder.release(DefaultByteBufHolder.java:111)
+    hb: T-1:0
+  T0:212: Read^rsp Plain (as Volatile) BinaryWebSocketFrame#63.DefaultByteBufHolder.data final read=UnpooledHeapByteBuf#60 at io/netty/buffer/DefaultByteBufHolder.release(DefaultByteBufHolder.java:111)
+    rf: T0:90
+    hb: T-1:0
+  T0:213: Read^req Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractReferenceCountedByteBuf.refCnt final at io/netty/buffer/AbstractReferenceCountedByteBuf.release(AbstractReferenceCountedByteBuf.java:83)
+    hb: T-1:0
+  T0:214: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#60.AbstractReferenceCountedByteBuf.refCnt final read=RefCnt#61 at io/netty/buffer/AbstractReferenceCountedByteBuf.release(AbstractReferenceCountedByteBuf.java:83)
+    rf: T0:79
+    hb: T-1:0
+  T0:215: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.release(RefCnt.java:142)
+    hb: T-1:0
+  T0:216: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.release(RefCnt.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:217: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    hb: T-1:0
+  T0:218: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:219: Read^req Plain (as Volatile) RefCnt#61.value at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    hb: T-1:0
+  T0:220: Read^rsp Plain (as Volatile) RefCnt#61.value read=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    rf: T0:77
+    hb: T-1:0
+  T0:221: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:222: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    rf: T-1:0
+    hb: T-1:0
+  T0:223: Read^req Volatile RefCnt#61.value compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:224: Read^rsp Volatile RefCnt#61.value read=2 compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    rf: T0:77
+    hb: T-1:0
+  T0:225: Write Volatile RefCnt#61.value write=1 compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:226: Read^req Plain (as Volatile) UnpooledHeapByteBuf#60.array at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:549)
+    hb: T-1:0
+  T0:227: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#60.array read=byte[]#2 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:549)
+    rf: T0:81
+    hb: T-1:0
+  T0:228: Read^req Plain (as Volatile) EmptyArrays.EMPTY_BYTES final at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    hb: T-1:0
+  T0:229: Read^rsp Plain (as Volatile) EmptyArrays.EMPTY_BYTES final read=byte[]#68 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    rf: T-1:0
+    hb: T-1:0
+  T0:230: Write Plain (as Volatile) UnpooledHeapByteBuf#60.array write=byte[]#68 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    hb: T-1:0
+  T0:231: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    hb: T-1:0
+  T0:232: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    rf: T0:7
+    hb: T-1:0
+  T0:233: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:234: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:14
+    hb: T-1:0
+  T0:235: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:236: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=1 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:210
+    hb: T-1:0
+  T0:237: Read^req Plain (as Volatile) Object[]#23[1] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0
+  T0:238: Read^rsp Plain (as Volatile) Object[]#23[1] read=BinaryWebSocketFrame#66 at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:177
+    hb: T-1:0
+  T0:239: Write Plain (as Volatile) Object[]#23[1] write=null at java/util/ArrayDeque.pollFirst(ArrayDeque.java:381)
+    hb: T-1:0
+  T0:240: Write Plain (as Volatile) ArrayDeque#13.head write=2 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:382)
+    hb: T-1:0
+  T0:241: Read^req Plain (as Volatile) BinaryWebSocketFrame#66.DefaultByteBufHolder.data final at io/netty/buffer/DefaultByteBufHolder.release(DefaultByteBufHolder.java:111)
+    hb: T-1:0
+  T0:242: Read^rsp Plain (as Volatile) BinaryWebSocketFrame#66.DefaultByteBufHolder.data final read=UnpooledHeapByteBuf#64 at io/netty/buffer/DefaultByteBufHolder.release(DefaultByteBufHolder.java:111)
+    rf: T0:152
+    hb: T-1:0
+  T0:243: Read^req Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractReferenceCountedByteBuf.refCnt final at io/netty/buffer/AbstractReferenceCountedByteBuf.release(AbstractReferenceCountedByteBuf.java:83)
+    hb: T-1:0
+  T0:244: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#64.AbstractReferenceCountedByteBuf.refCnt final read=RefCnt#65 at io/netty/buffer/AbstractReferenceCountedByteBuf.release(AbstractReferenceCountedByteBuf.java:83)
+    rf: T0:141
+    hb: T-1:0
+  T0:245: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.release(RefCnt.java:142)
+    hb: T-1:0
+  T0:246: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.release(RefCnt.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:247: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    hb: T-1:0
+  T0:248: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:249: Read^req Plain (as Volatile) RefCnt#65.value at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    hb: T-1:0
+  T0:250: Read^rsp Plain (as Volatile) RefCnt#65.value read=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:362)
+    rf: T0:139
+    hb: T-1:0
+  T0:251: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:252: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    rf: T-1:0
+    hb: T-1:0
+  T0:253: Read^req Volatile RefCnt#65.value compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:254: Read^rsp Volatile RefCnt#65.value read=2 compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    rf: T0:139
+    hb: T-1:0
+  T0:255: Write Volatile RefCnt#65.value write=1 compareAndSet(2, 1) at io/netty/util/internal/RefCnt$VarHandleRefCnt.release0(RefCnt.java:371)
+    hb: T-1:0
+  T0:256: Read^req Plain (as Volatile) UnpooledHeapByteBuf#64.array at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:549)
+    hb: T-1:0
+  T0:257: Read^rsp Plain (as Volatile) UnpooledHeapByteBuf#64.array read=byte[]#3 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:549)
+    rf: T0:143
+    hb: T-1:0
+  T0:258: Read^req Plain (as Volatile) EmptyArrays.EMPTY_BYTES final at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    hb: T-1:0
+  T0:259: Read^rsp Plain (as Volatile) EmptyArrays.EMPTY_BYTES final read=byte[]#68 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    rf: T-1:0
+    hb: T-1:0
+  T0:260: Write Plain (as Volatile) UnpooledHeapByteBuf#64.array write=byte[]#68 at io/netty/buffer/UnpooledHeapByteBuf.deallocate(UnpooledHeapByteBuf.java:550)
+    hb: T-1:0
+  T0:261: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    hb: T-1:0
+  T0:262: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.discardPendingLocked(ProxyWebsocketsIntoGrid.java:388)
+    rf: T0:7
+    hb: T-1:0
+  T0:263: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:264: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:14
+    hb: T-1:0
+  T0:265: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0
+  T0:266: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=2 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:240
+    hb: T-1:0
+  T0:267: Read^req Plain (as Volatile) Object[]#23[2] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0
+  T0:268: Read^rsp Plain (as Volatile) Object[]#23[2] read=null at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:24
+    hb: T-1:0
+  T0:269: Write Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed write=true at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:348)
+    hb: T-1:0
+  T0:270: Write Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeCode write=1000 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:349)
+    hb: T-1:0
+  T0:271: Write Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason write=String#69("") at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onClose(ProxyWebsocketsIntoGrid.java:350)
+    hb: T-1:0
+  T0:272: Unlock Object#12
+    hb: T-1:0
+  T0:273: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.client final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.closeClient(ProxyWebsocketsIntoGrid.java:395)
+    hb: T-1:0
+  T0:274: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.client final read=IdleHttpClient#15 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.closeClient(ProxyWebsocketsIntoGrid.java:395)
+    rf: T0:7
+    hb: T-1:0
+  T0:275: Actor End onClose()
+    hb: T-1:0
+  T0:276: ThreadFinish [0]
+    hb: T-1:0
+  T0:277: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:278: ThreadJoin^rsp []
+    senders: T1:94
+    hb: T-1:0, T1:94
+  T0:279: Actor Start delivered()
+    hb: T-1:0, T1:94
+  T0:280: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.channel final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:108)
+    hb: T-1:0, T1:94
+  T0:281: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.channel final read=RecordingChannel#5 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:108)
+    rf: T0:2
+    hb: T-1:0, T1:94
+  T0:282: Read^req Plain (as Volatile) RecordingChannel#5.log final at org/openqa/selenium/grid/router/RecordingChannel.<unknown method>(ForwardingListenerHandoffTest.kt:68)
+    hb: T-1:0, T1:94
+  T0:283: Read^rsp Plain (as Volatile) RecordingChannel#5.log final read=StringBuilder#10 at org/openqa/selenium/grid/router/RecordingChannel.<unknown method>(ForwardingListenerHandoffTest.kt:68)
+    rf: T0:6
+    hb: T-1:0, T1:94
+  T0:284: Lock^req StringBuilder#10
+    hb: T-1:0, T1:94
+  T0:285: Lock^rsp StringBuilder#10
+    senders: T0:11
+    hb: T-1:0, T1:94
+  T0:286: Read^req Plain (as Volatile) RecordingChannel#5.log final at org/openqa/selenium/grid/router/RecordingChannel.<unknown method>(ForwardingListenerHandoffTest.kt:68)
+    hb: T-1:0, T1:94
+  T0:287: Read^rsp Plain (as Volatile) RecordingChannel#5.log final read=StringBuilder#10 at org/openqa/selenium/grid/router/RecordingChannel.<unknown method>(ForwardingListenerHandoffTest.kt:68)
+    rf: T0:6
+    hb: T-1:0, T1:94
+  T0:288: Unlock StringBuilder#10
+    hb: T-1:0, T1:94
+  T0:289: Actor End delivered()
+    hb: T-1:0, T1:94
+  T0:290: ThreadFinish [0]
+    hb: T-1:0, T1:94
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start onUpgrade()
+    hb: T-1:0, T0:60
+  T1:3: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:107)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.listener final read=DirectForwardingListener#6 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:107)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.channel final at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:107)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Plain (as Volatile) ForwardingListenerHandoffTest#1.HandoffUnderTest.channel final read=RecordingChannel#5 at org/openqa/selenium/grid/router/HandoffUnderTest.<unknown method>(ForwardingListenerHandoffTest.kt:107)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:7: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:257)
+    hb: T-1:0, T0:60
+  T1:8: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.lock final read=Object#12 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:257)
+    rf: T0:7
+    hb: T-1:0, T0:60
+  T1:9: Lock^req Object#12
+    hb: T-1:0, T0:60
+  T1:10: Lock^rsp Object#12
+    senders: T0:272
+    hb: T-1:0, T0:272
+  T1:11: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:259)
+    hb: T-1:0, T0:272
+  T1:12: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.pending final read=ArrayDeque#13 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:259)
+    rf: T0:7
+    hb: T-1:0, T0:272
+  T1:13: Read^req Plain (as Volatile) ArrayDeque#13.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T0:272
+  T1:14: Read^rsp Plain (as Volatile) ArrayDeque#13.elements read=Object[]#23 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:14
+    hb: T-1:0, T0:272
+  T1:15: Read^req Plain (as Volatile) ArrayDeque#13.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T0:272
+  T1:16: Read^rsp Plain (as Volatile) ArrayDeque#13.head read=2 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:240
+    hb: T-1:0, T0:272
+  T1:17: Read^req Plain (as Volatile) Object[]#23[2] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0, T0:272
+  T1:18: Read^rsp Plain (as Volatile) Object[]#23[2] read=null at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:24
+    hb: T-1:0, T0:272
+  T1:19: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:262)
+    hb: T-1:0, T0:272
+  T1:20: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed read=true at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:262)
+    rf: T0:269
+    hb: T-1:0, T0:272
+  T1:21: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeCode at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:263)
+    hb: T-1:0, T0:272
+  T1:22: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeCode read=1000 at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:263)
+    rf: T0:270
+    hb: T-1:0, T0:272
+  T1:23: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:264)
+    hb: T-1:0, T0:272
+  T1:24: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason read=String#69("") at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:264)
+    rf: T0:271
+    hb: T-1:0, T0:272
+  T1:25: Read^req Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:264)
+    hb: T-1:0, T0:272
+  T1:26: Read^rsp Plain (as Volatile) DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason read=String#69("") at org/openqa/selenium/grid/router/ProxyWebsocketsIntoGrid$DirectForwardingListener.onUpgrade(ProxyWebsocketsIntoGrid.java:264)
+    rf: T0:271
+    hb: T-1:0, T0:272
+  T1:27: Unlock Object#12
+    hb: T-1:0, T0:272
+  T1:28: Read^req Plain (as Volatile) UnpooledByteBufAllocator.DEFAULT final at io/netty/handler/codec/http/websocketx/CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+    hb: T-1:0, T0:272
+  T1:29: Read^rsp Plain (as Volatile) UnpooledByteBufAllocator.DEFAULT final read=UnpooledByteBufAllocator#59 at io/netty/handler/codec/http/websocketx/CloseWebSocketFrame.<init>(CloseWebSocketFrame.java:111)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:30: Read^req Plain (as Volatile) UnpooledByteBufAllocator#59.AbstractByteBufAllocator.directByDefault final at io/netty/buffer/AbstractByteBufAllocator.buffer(AbstractByteBufAllocator.java:95)
+    hb: T-1:0, T0:272
+  T1:31: Read^rsp Plain (as Volatile) UnpooledByteBufAllocator#59.AbstractByteBufAllocator.directByDefault final read=false at io/netty/buffer/AbstractByteBufAllocator.buffer(AbstractByteBufAllocator.java:95)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:32: Read^req Plain (as Volatile) PlatformDependent.UNSAFE_UNAVAILABILITY_CAUSE final at io/netty/util/internal/PlatformDependent.hasUnsafe(PlatformDependent.java:460)
+    hb: T-1:0, T0:272
+  T1:33: Read^rsp Plain (as Volatile) PlatformDependent.UNSAFE_UNAVAILABILITY_CAUSE final read=UnsupportedOperationException#70 at io/netty/util/internal/PlatformDependent.hasUnsafe(PlatformDependent.java:460)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:34: Alloc InstrumentedUnpooledHeapByteBuf#71
+    hb: T-1:0, T0:272
+  T1:35: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.maxCapacity write=2147483647 at io/netty/buffer/AbstractByteBuf.<init>(AbstractByteBuf.java:79)
+    hb: T-1:0, T0:272
+  T1:36: Alloc RefCnt#72
+    hb: T-1:0, T0:272
+  T1:37: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    hb: T-1:0, T0:272
+  T1:38: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.<init>(RefCnt.java:61)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:39: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0, T0:272
+  T1:40: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:41: Write Plain (as Volatile) RefCnt#72.value write=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.init(RefCnt.java:324)
+    hb: T-1:0, T0:272
+  T1:42: Fence Release
+    hb: T-1:0, T0:272
+  T1:43: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractReferenceCountedByteBuf.refCnt final write=RefCnt#72 at io/netty/buffer/AbstractReferenceCountedByteBuf.<init>(AbstractReferenceCountedByteBuf.java:27)
+    hb: T-1:0, T0:272
+  T1:44: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.alloc final write=UnpooledByteBufAllocator#59 at io/netty/buffer/UnpooledHeapByteBuf.<init>(UnpooledHeapByteBuf.java:58)
+    hb: T-1:0, T0:272
+  T1:45: Alloc byte[]#73
+    hb: T-1:0, T0:272
+  T1:46: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.alloc final at io/netty/buffer/UnpooledHeapByteBuf.alloc(UnpooledHeapByteBuf.java:99)
+    hb: T-1:0, T0:272
+  T1:47: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.alloc final read=UnpooledByteBufAllocator#59 at io/netty/buffer/UnpooledHeapByteBuf.alloc(UnpooledHeapByteBuf.java:99)
+    rf: T1:44
+    hb: T-1:0, T0:272
+  T1:48: Read^req Plain (as Volatile) UnpooledByteBufAllocator#59.metric final at io/netty/buffer/UnpooledByteBufAllocator.incrementHeap(UnpooledByteBufAllocator.java:131)
+    hb: T-1:0, T0:272
+  T1:49: Read^rsp Plain (as Volatile) UnpooledByteBufAllocator#59.metric final read=UnpooledByteBufAllocatorMetric#74 at io/netty/buffer/UnpooledByteBufAllocator.incrementHeap(UnpooledByteBufAllocator.java:131)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:50: Read^req Plain (as Volatile) UnpooledByteBufAllocatorMetric#74.UnpooledByteBufAllocator$UnpooledByteBufAllocatorMetric.heapCounter final at io/netty/buffer/UnpooledByteBufAllocator.incrementHeap(UnpooledByteBufAllocator.java:131)
+    hb: T-1:0, T0:272
+  T1:51: Read^rsp Plain (as Volatile) UnpooledByteBufAllocatorMetric#74.UnpooledByteBufAllocator$UnpooledByteBufAllocatorMetric.heapCounter final read=LongAdder#75 at io/netty/buffer/UnpooledByteBufAllocator.incrementHeap(UnpooledByteBufAllocator.java:131)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:52: Read^req Volatile LongAdder#75.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:272
+  T1:53: Read^rsp Volatile LongAdder#75.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:54: Read^req Volatile LongAdder#75.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:272
+  T1:55: Read^rsp Volatile LongAdder#75.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:56: Read^req Plain (as Volatile) Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:272
+  T1:57: Read^rsp Plain (as Volatile) Striped64.BASE final read=FieldInstanceReadWrite#76 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:58: Read^req Release (as Volatile) LongAdder#75.Striped64.base compareAndSet(0, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:272
+  T1:59: Read^rsp Release (as Volatile) LongAdder#75.Striped64.base read=0 compareAndSet(0, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:60: Write Volatile LongAdder#75.Striped64.base write=2 compareAndSet(0, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:272
+  T1:61: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array write=byte[]#73 at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:93)
+    hb: T-1:0, T0:272
+  T1:62: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.tmpNioBuf write=null at io/netty/buffer/UnpooledHeapByteBuf.setArray(UnpooledHeapByteBuf.java:94)
+    hb: T-1:0, T0:272
+  T1:63: Read^req Plain (as Volatile) AbstractByteBuf.checkBounds final at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    hb: T-1:0, T0:272
+  T1:64: Read^rsp Plain (as Volatile) AbstractByteBuf.checkBounds final read=true at io/netty/buffer/AbstractByteBuf.setIndex(AbstractByteBuf.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:65: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    hb: T-1:0, T0:272
+  T1:66: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array read=byte[]#73 at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    rf: T1:61
+    hb: T-1:0, T0:272
+  T1:67: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.readerIndex write=0 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1488)
+    hb: T-1:0, T0:272
+  T1:68: Write Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex write=0 at io/netty/buffer/AbstractByteBuf.setIndex0(AbstractByteBuf.java:1489)
+    hb: T-1:0, T0:272
+  T1:69: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex at io/netty/buffer/AbstractByteBuf.writerIndex(AbstractByteBuf.java:129)
+    hb: T-1:0, T0:272
+  T1:70: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex read=0 at io/netty/buffer/AbstractByteBuf.writerIndex(AbstractByteBuf.java:129)
+    rf: T1:68
+    hb: T-1:0, T0:272
+  T1:71: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    hb: T-1:0, T0:272
+  T1:72: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array read=byte[]#73 at io/netty/buffer/UnpooledHeapByteBuf.capacity(UnpooledHeapByteBuf.java:114)
+    rf: T1:61
+    hb: T-1:0, T0:272
+  T1:73: Read^req Plain (as Volatile) AbstractByteBuf.checkAccessible final at io/netty/buffer/AbstractByteBuf.ensureAccessible(AbstractByteBuf.java:1482)
+    hb: T-1:0, T0:272
+  T1:74: Read^rsp Plain (as Volatile) AbstractByteBuf.checkAccessible final read=true at io/netty/buffer/AbstractByteBuf.ensureAccessible(AbstractByteBuf.java:1482)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:75: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractReferenceCountedByteBuf.refCnt final at io/netty/buffer/AbstractReferenceCountedByteBuf.isAccessible(AbstractReferenceCountedByteBuf.java:37)
+    hb: T-1:0, T0:272
+  T1:76: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractReferenceCountedByteBuf.refCnt final read=RefCnt#72 at io/netty/buffer/AbstractReferenceCountedByteBuf.isAccessible(AbstractReferenceCountedByteBuf.java:37)
+    rf: T1:43
+    hb: T-1:0, T0:272
+  T1:77: Read^req Plain (as Volatile) RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.isLiveNonVolatile(RefCnt.java:181)
+    hb: T-1:0, T0:272
+  T1:78: Read^rsp Plain (as Volatile) RefCnt.REF_CNT_IMPL final read=1 at io/netty/util/internal/RefCnt.isLiveNonVolatile(RefCnt.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:79: Read^req Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final at io/netty/util/internal/RefCnt$VarHandleRefCnt.isLiveNonVolatile(RefCnt.java:385)
+    hb: T-1:0, T0:272
+  T1:80: Read^rsp Plain (as Volatile) RefCnt$VarHandleRefCnt.VH final read=FieldInstanceReadWrite#62 at io/netty/util/internal/RefCnt$VarHandleRefCnt.isLiveNonVolatile(RefCnt.java:385)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:81: Read^req Plain (as Volatile) RefCnt#72.value at io/netty/util/internal/RefCnt$VarHandleRefCnt.isLiveNonVolatile(RefCnt.java:385)
+    hb: T-1:0, T0:272
+  T1:82: Read^rsp Plain (as Volatile) RefCnt#72.value read=2 at io/netty/util/internal/RefCnt$VarHandleRefCnt.isLiveNonVolatile(RefCnt.java:385)
+    rf: T1:41
+    hb: T-1:0, T0:272
+  T1:83: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex at io/netty/buffer/AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+    hb: T-1:0, T0:272
+  T1:84: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex read=0 at io/netty/buffer/AbstractByteBuf.writeShort(AbstractByteBuf.java:1001)
+    rf: T1:68
+    hb: T-1:0, T0:272
+  T1:85: Read^req Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array at io/netty/buffer/UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+    hb: T-1:0, T0:272
+  T1:86: Read^rsp Plain (as Volatile) InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array read=byte[]#73 at io/netty/buffer/UnpooledHeapByteBuf._setShort(UnpooledHeapByteBuf.java:445)
+    rf: T1:61
+    hb: T-1:0, T0:272
+  T1:87: Read^req Plain (as Volatile) PlatformDependent.VAR_HANDLE final at io/netty/util/internal/PlatformDependent.hasVarHandle(PlatformDependent.java:693)
+    hb: T-1:0, T0:272
+  T1:88: Read^rsp Plain (as Volatile) PlatformDependent.VAR_HANDLE final read=true at io/netty/util/internal/PlatformDependent.hasVarHandle(PlatformDependent.java:693)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:89: Read^req Plain (as Volatile) PlatformDependent.VAR_HANDLE final at io/netty/util/internal/PlatformDependent.shortBeArrayView(PlatformDependent.java:756)
+    hb: T-1:0, T0:272
+  T1:90: Read^rsp Plain (as Volatile) PlatformDependent.VAR_HANDLE final read=true at io/netty/util/internal/PlatformDependent.shortBeArrayView(PlatformDependent.java:756)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:91: Read^req Plain (as Volatile) VarHandleFactory.SHORT_BE_ARRAY_VIEW final at io/netty/util/internal/VarHandleFactory.shortBeArrayView(VarHandleFactory.java:173)
+    hb: T-1:0, T0:272
+  T1:92: Read^rsp Plain (as Volatile) VarHandleFactory.SHORT_BE_ARRAY_VIEW final read=ArrayHandle#77 at io/netty/util/internal/VarHandleFactory.shortBeArrayView(VarHandleFactory.java:173)
+    rf: T-1:0
+    hb: T-1:0, T0:272
+  T1:93: Actor End onUpgrade()
+    hb: T-1:0, T0:272
+  T1:94: ThreadFinish [1]
+    hb: T-1:0, T0:272
+Coherence (adjacent atomic writes, including initialization):
+  ArrayDeque#13.head: T0:14 -> T0:210 -> T0:240
+  ArrayDeque#13.tail: T0:14 -> T0:120 -> T0:182
+  AtomicBoolean#14.value: T0:15 -> T0:190
+  BinaryWebSocketFrame#63.DefaultByteBufHolder.data: T0:89 -> T0:90
+  BinaryWebSocketFrame#63.WebSocketFrame.finalFragment: T0:89 -> T0:91
+  BinaryWebSocketFrame#63.WebSocketFrame.rsv: T0:89 -> T0:92
+  BinaryWebSocketFrame#66.DefaultByteBufHolder.data: T0:151 -> T0:152
+  BinaryWebSocketFrame#66.WebSocketFrame.finalFragment: T0:151 -> T0:153
+  BinaryWebSocketFrame#66.WebSocketFrame.rsv: T0:151 -> T0:154
+  DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeCode: T0:7 -> T0:270
+  DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closeReason: T0:7 -> T0:271
+  DirectForwardingListener#6.ProxyWebsocketsIntoGrid$DirectForwardingListener.closed: T0:7 -> T0:269
+  InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.maxCapacity: T1:34 -> T1:35
+  InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.readerIndex: T1:34 -> T1:67
+  InstrumentedUnpooledHeapByteBuf#71.AbstractByteBuf.writerIndex: T1:34 -> T1:68
+  InstrumentedUnpooledHeapByteBuf#71.AbstractReferenceCountedByteBuf.refCnt: T1:34 -> T1:43
+  InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.alloc: T1:34 -> T1:44
+  InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.array: T1:34 -> T1:61
+  InstrumentedUnpooledHeapByteBuf#71.UnpooledHeapByteBuf.tmpNioBuf: T1:34 -> T1:62
+  LongAdder#75.Striped64.base: T-1:0 -> T1:60
+  Object[]#23[0]: T0:24 -> T0:115 -> T0:209
+  Object[]#23[1]: T0:24 -> T0:177 -> T0:239
+  RefCnt#61.value: T0:72 -> T0:77 -> T0:225
+  RefCnt#65.value: T0:134 -> T0:139 -> T0:255
+  RefCnt#72.value: T1:36 -> T1:41
+  UnpooledHeapByteBuf#60.AbstractByteBuf.maxCapacity: T0:70 -> T0:71
+  UnpooledHeapByteBuf#60.AbstractByteBuf.readerIndex: T0:70 -> T0:87
+  UnpooledHeapByteBuf#60.AbstractByteBuf.writerIndex: T0:70 -> T0:88
+  UnpooledHeapByteBuf#60.AbstractReferenceCountedByteBuf.refCnt: T0:70 -> T0:79
+  UnpooledHeapByteBuf#60.alloc: T0:70 -> T0:80
+  UnpooledHeapByteBuf#60.array: T0:70 -> T0:81 -> T0:230
+  UnpooledHeapByteBuf#60.tmpNioBuf: T0:70 -> T0:82
+  UnpooledHeapByteBuf#64.AbstractByteBuf.maxCapacity: T0:132 -> T0:133
+  UnpooledHeapByteBuf#64.AbstractByteBuf.readerIndex: T0:132 -> T0:149
+  UnpooledHeapByteBuf#64.AbstractByteBuf.writerIndex: T0:132 -> T0:150
+  UnpooledHeapByteBuf#64.AbstractReferenceCountedByteBuf.refCnt: T0:132 -> T0:141
+  UnpooledHeapByteBuf#64.alloc: T0:132 -> T0:142
+  UnpooledHeapByteBuf#64.array: T0:132 -> T0:143 -> T0:260
+  UnpooledHeapByteBuf#64.tmpNioBuf: T0:132 -> T0:144
+
+---- FAILURE: sc(org.openqa.selenium.grid.router.ForwardingListenerHandoffTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at org.openqa.selenium.grid.router.ForwardingListenerHandoffTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.openqa.selenium.grid.router.ForwardingListenerHandoffTest method=sc status=FAIL millis=14904

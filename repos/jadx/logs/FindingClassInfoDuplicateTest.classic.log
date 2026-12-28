@@ -1,0 +1,263 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| same(2)  | same(2)  |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingClassInfoDuplicateTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------ |
+|   Thread 1    |    Thread 2    |
+| ------------------------------ |
+| same(2): true | same(2): false |
+| ------------------------------ |
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------- |
+|   Thread 1    |                              Thread 2                               |
+| ----------------------------------------------------------------------------------- |
+|               | same(2): false                                                      |
+|               |   SupportKt.clsName(2): "C2"                                        |
+|               |   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#1                 |
+|               |     ArgType.object("C2"): ObjectType#1                              |
+|               |     ClassInfo.fromType(RootNode#1, ObjectType#1): ClassInfo#1       |
+|               |       ClassInfo.checkClassType(ObjectType#1): ObjectType#1          |
+|               |       root.getInfoStorage(): InfoStorage#1                          |
+|               |       InfoStorage#1.getCls(ObjectType#1): null                      |
+|               |       root.getArgs(): JadxArgs#1                                    |
+|               |       JadxArgs#1.isMoveInnerClasses(): true                         |
+|               |         switch                                                      |
+| same(2): true |                                                                     |
+|               |         moveInnerClasses ➜ true                                     |
+|               |       ClassInfo.<init>(RootNode#1, ObjectType#1, true): ClassInfo#2 |
+|               |       root.getInfoStorage(): InfoStorage#1                          |
+|               |       InfoStorage#1.putCls(ClassInfo#2): ClassInfo#1                |
+|               |   SupportKt.clsName(2): "C2"                                        |
+|               |   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#2                 |
+|               |   result: false                                                     |
+| ----------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                            |                                                            Thread 2                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                | same(2): false                                                                                                                 |
+|                                                                                                                                |   SupportKt.clsName(2): "C2" at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:19)                        |
+|                                                                                                                                |   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#1 at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:19) |
+|                                                                                                                                |     ArgType.object("C2"): ObjectType#1 at ClassInfo.fromName(ClassInfo.java:43)                                                |
+|                                                                                                                                |       Utils.cleanObjectName("C2"): "C2" at ArgType.object(ArgType.java:94)                                                     |
+|                                                                                                                                |       ArgType.ObjectType.<init>("C2"): ObjectType#1 at ArgType.object(ArgType.java:107)                                        |
+|                                                                                                                                |         ArgType$KnownType.<init>(): ObjectType#1 at ArgType.ObjectType.<init>(ArgType.java:235)                                |
+|                                                                                                                                |           ArgType.<init>(): ObjectType#1 at ArgType.KnownType.<init>(ArgType.java:178)                                         |
+|                                                                                                                                |             Object.<init>(): ObjectType#1 at ArgType.<init>(ArgType.java:24)                                                   |
+|                                                                                                                                |     ClassInfo.fromType(RootNode#1, ObjectType#1): ClassInfo#1 at ClassInfo.fromName(ClassInfo.java:43)                         |
+|                                                                                                                                |       ClassInfo.checkClassType(ObjectType#1): ObjectType#1 at ClassInfo.fromType(ClassInfo.java:32)                            |
+|                                                                                                                                |         type.isArray(): false at ClassInfo.checkClassType(ClassInfo.java:54)                                                   |
+|                                                                                                                                |         type.isObject(): true at ClassInfo.checkClassType(ClassInfo.java:58)                                                   |
+|                                                                                                                                |         type.isGenericType(): false at ClassInfo.checkClassType(ClassInfo.java:58)                                             |
+|                                                                                                                                |         type.isGeneric(): false at ClassInfo.checkClassType(ClassInfo.java:61)                                                 |
+|                                                                                                                                |       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:33)                                            |
+|                                                                                                                                |       InfoStorage#1.getCls(ObjectType#1): null at ClassInfo.fromType(ClassInfo.java:33)                                        |
+|                                                                                                                                |         classes.get(ObjectType#1): null at InfoStorage.getCls(InfoStorage.java:22)                                             |
+|                                                                                                                                |           getNode(ObjectType#1): null at HashMap.get(HashMap.java:556)                                                         |
+|                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                  |
+|                                                                                                                                |       root.getArgs(): JadxArgs#1 at ClassInfo.fromType(ClassInfo.java:37)                                                      |
+|                                                                                                                                |       JadxArgs#1.isMoveInnerClasses(): true at ClassInfo.fromType(ClassInfo.java:37)                                           |
+|                                                                                                                                |         switch                                                                                                                 |
+| same(2): true                                                                                                                  |                                                                                                                                |
+|   SupportKt.clsName(2): "C2" at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:19)                        |                                                                                                                                |
+|   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#1 at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:19) |                                                                                                                                |
+|     ArgType.object("C2"): ObjectType#2 at ClassInfo.fromName(ClassInfo.java:43)                                                |                                                                                                                                |
+|       Utils.cleanObjectName("C2"): "C2" at ArgType.object(ArgType.java:94)                                                     |                                                                                                                                |
+|       ArgType.ObjectType.<init>("C2"): ObjectType#2 at ArgType.object(ArgType.java:107)                                        |                                                                                                                                |
+|         ArgType$KnownType.<init>(): ObjectType#2 at ArgType.ObjectType.<init>(ArgType.java:235)                                |                                                                                                                                |
+|           ArgType.<init>(): ObjectType#2 at ArgType.KnownType.<init>(ArgType.java:178)                                         |                                                                                                                                |
+|             Object.<init>(): ObjectType#2 at ArgType.<init>(ArgType.java:24)                                                   |                                                                                                                                |
+|     ClassInfo.fromType(RootNode#1, ObjectType#2): ClassInfo#1 at ClassInfo.fromName(ClassInfo.java:43)                         |                                                                                                                                |
+|       ClassInfo.checkClassType(ObjectType#2): ObjectType#2 at ClassInfo.fromType(ClassInfo.java:32)                            |                                                                                                                                |
+|         type.isArray(): false at ClassInfo.checkClassType(ClassInfo.java:54)                                                   |                                                                                                                                |
+|         type.isObject(): true at ClassInfo.checkClassType(ClassInfo.java:58)                                                   |                                                                                                                                |
+|         type.isGenericType(): false at ClassInfo.checkClassType(ClassInfo.java:58)                                             |                                                                                                                                |
+|         type.isGeneric(): false at ClassInfo.checkClassType(ClassInfo.java:61)                                                 |                                                                                                                                |
+|       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:33)                                            |                                                                                                                                |
+|       InfoStorage#1.getCls(ObjectType#2): null at ClassInfo.fromType(ClassInfo.java:33)                                        |                                                                                                                                |
+|         classes.get(ObjectType#2): null at InfoStorage.getCls(InfoStorage.java:22)                                             |                                                                                                                                |
+|           getNode(ObjectType#2): null at HashMap.get(HashMap.java:556)                                                         |                                                                                                                                |
+|             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                  |                                                                                                                                |
+|       root.getArgs(): JadxArgs#1 at ClassInfo.fromType(ClassInfo.java:37)                                                      |                                                                                                                                |
+|       JadxArgs#1.isMoveInnerClasses(): true at ClassInfo.fromType(ClassInfo.java:37)                                           |                                                                                                                                |
+|         moveInnerClasses ➜ true at JadxArgs.isMoveInnerClasses(JadxArgs.java:379)                                              |                                                                                                                                |
+|       ClassInfo.<init>(RootNode#1, ObjectType#2, true): ClassInfo#1 at ClassInfo.fromType(ClassInfo.java:38)                   |                                                                                                                                |
+|         Object.<init>(): ClassInfo#1 at ClassInfo.<init>(ClassInfo.java:26)                                                    |                                                                                                                                |
+|         splitAndApplyNames(RootNode#1, ObjectType#2, true) at ClassInfo.<init>(ClassInfo.java:28)                              |                                                                                                                                |
+|           type.getObject(): "C2" at ClassInfo.splitAndApplyNames(ClassInfo.java:152)                                           |                                                                                                                                |
+|           makeFullName(): "C2" at ClassInfo.splitAndApplyNames(ClassInfo.java:183)                                             |                                                                                                                                |
+|             makeFullClsName("", "C2", null, false, false): "C2" at ClassInfo.makeFullName(ClassInfo.java:201)                  |                                                                                                                                |
+|       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:39)                                            |                                                                                                                                |
+|       InfoStorage#1.putCls(ClassInfo#1): ClassInfo#1 at ClassInfo.fromType(ClassInfo.java:39)                                  |                                                                                                                                |
+|         MONITORENTER at InfoStorage.putCls(InfoStorage.java:26)                                                                |                                                                                                                                |
+|         cls.getType(): ObjectType#2 at InfoStorage.putCls(InfoStorage.java:27)                                                 |                                                                                                                                |
+|         classes.put(ObjectType#2, ClassInfo#1): null at InfoStorage.putCls(InfoStorage.java:27)                                |                                                                                                                                |
+|           hash(ObjectType#2): 2127 at HashMap.put(HashMap.java:610)                                                            |                                                                                                                                |
+|           putVal(2127, ObjectType#2, ClassInfo#1, false, true): null at HashMap.put(HashMap.java:610)                          |                                                                                                                                |
+|             table ➜ null at HashMap.putVal(HashMap.java:626)                                                                   |                                                                                                                                |
+|             resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                                        |                                                                                                                                |
+|               table ➜ null at HashMap.resize(HashMap.java:676)                                                                 |                                                                                                                                |
+|               threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                |                                                                                                                                |
+|               threshold = 12 at HashMap.resize(HashMap.java:700)                                                               |                                                                                                                                |
+|               table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                                        |                                                                                                                                |
+|             Array<Node>#1[15] ➜ null at HashMap.putVal(HashMap.java:628)                                                       |                                                                                                                                |
+|             newNode(2127, ObjectType#2, ClassInfo#1, null): Node#1 at HashMap.putVal(HashMap.java:629)                         |                                                                                                                                |
+|               HashMap.Node.<init>(2127, ObjectType#2, ClassInfo#1, null): Node#1 at HashMap.newNode(HashMap.java:1901)         |                                                                                                                                |
+|                 Object.<init>(): Node#1 at HashMap.Node.<init>(HashMap.java:287)                                               |                                                                                                                                |
+|             Array<Node>#1[15] = Node#1 at HashMap.putVal(HashMap.java:629)                                                     |                                                                                                                                |
+|             modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                   |                                                                                                                                |
+|             modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                   |                                                                                                                                |
+|             size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                       |                                                                                                                                |
+|             size = 1 at HashMap.putVal(HashMap.java:660)                                                                       |                                                                                                                                |
+|             threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                 |                                                                                                                                |
+|             afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                       |                                                                                                                                |
+|         MONITOREXIT at InfoStorage.putCls(InfoStorage.java:28)                                                                 |                                                                                                                                |
+|   SupportKt.clsName(2): "C2" at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:20)                        |                                                                                                                                |
+|   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#1 at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:20) |                                                                                                                                |
+|     ArgType.object("C2"): ObjectType#3 at ClassInfo.fromName(ClassInfo.java:43)                                                |                                                                                                                                |
+|       Utils.cleanObjectName("C2"): "C2" at ArgType.object(ArgType.java:94)                                                     |                                                                                                                                |
+|       ArgType.ObjectType.<init>("C2"): ObjectType#3 at ArgType.object(ArgType.java:107)                                        |                                                                                                                                |
+|         ArgType$KnownType.<init>(): ObjectType#3 at ArgType.ObjectType.<init>(ArgType.java:235)                                |                                                                                                                                |
+|           ArgType.<init>(): ObjectType#3 at ArgType.KnownType.<init>(ArgType.java:178)                                         |                                                                                                                                |
+|             Object.<init>(): ObjectType#3 at ArgType.<init>(ArgType.java:24)                                                   |                                                                                                                                |
+|     ClassInfo.fromType(RootNode#1, ObjectType#3): ClassInfo#1 at ClassInfo.fromName(ClassInfo.java:43)                         |                                                                                                                                |
+|       ClassInfo.checkClassType(ObjectType#3): ObjectType#3 at ClassInfo.fromType(ClassInfo.java:32)                            |                                                                                                                                |
+|         type.isArray(): false at ClassInfo.checkClassType(ClassInfo.java:54)                                                   |                                                                                                                                |
+|         type.isObject(): true at ClassInfo.checkClassType(ClassInfo.java:58)                                                   |                                                                                                                                |
+|         type.isGenericType(): false at ClassInfo.checkClassType(ClassInfo.java:58)                                             |                                                                                                                                |
+|         type.isGeneric(): false at ClassInfo.checkClassType(ClassInfo.java:61)                                                 |                                                                                                                                |
+|       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:33)                                            |                                                                                                                                |
+|       InfoStorage#1.getCls(ObjectType#3): ClassInfo#1 at ClassInfo.fromType(ClassInfo.java:33)                                 |                                                                                                                                |
+|         classes.get(ObjectType#3): ClassInfo#1 at InfoStorage.getCls(InfoStorage.java:22)                                      |                                                                                                                                |
+|           getNode(ObjectType#3): Node#1 at HashMap.get(HashMap.java:556)                                                       |                                                                                                                                |
+|             table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                         |                                                                                                                                |
+|             hash(ObjectType#3): 2127 at HashMap.getNode(HashMap.java:568)                                                      |                                                                                                                                |
+|             Array<Node>#1[15] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                    |                                                                                                                                |
+|             key.equals(ObjectType#2): true at HashMap.getNode(HashMap.java:570)                                                |                                                                                                                                |
+|               hash ➜ 2127 at ArgType.hashCode(ArgType.java:930)                                                                |                                                                                                                                |
+|               getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                                 |                                                                                                                                |
+|               obj.getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                             |                                                                                                                                |
+|               internalEquals(ObjectType#2): true at ArgType.equals(ArgType.java:949)                                           |                                                                                                                                |
+|           e.value ➜ ClassInfo#1 at HashMap.get(HashMap.java:556)                                                               |                                                                                                                                |
+|   result: true                                                                                                                 |                                                                                                                                |
+|                                                                                                                                |         moveInnerClasses ➜ true at JadxArgs.isMoveInnerClasses(JadxArgs.java:379)                                              |
+|                                                                                                                                |       ClassInfo.<init>(RootNode#1, ObjectType#1, true): ClassInfo#2 at ClassInfo.fromType(ClassInfo.java:38)                   |
+|                                                                                                                                |         Object.<init>(): ClassInfo#2 at ClassInfo.<init>(ClassInfo.java:26)                                                    |
+|                                                                                                                                |         splitAndApplyNames(RootNode#1, ObjectType#1, true) at ClassInfo.<init>(ClassInfo.java:28)                              |
+|                                                                                                                                |           type.getObject(): "C2" at ClassInfo.splitAndApplyNames(ClassInfo.java:152)                                           |
+|                                                                                                                                |           makeFullName(): "C2" at ClassInfo.splitAndApplyNames(ClassInfo.java:183)                                             |
+|                                                                                                                                |             makeFullClsName("", "C2", null, false, false): "C2" at ClassInfo.makeFullName(ClassInfo.java:201)                  |
+|                                                                                                                                |       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:39)                                            |
+|                                                                                                                                |       InfoStorage#1.putCls(ClassInfo#2): ClassInfo#1 at ClassInfo.fromType(ClassInfo.java:39)                                  |
+|                                                                                                                                |         MONITORENTER at InfoStorage.putCls(InfoStorage.java:26)                                                                |
+|                                                                                                                                |         cls.getType(): ObjectType#1 at InfoStorage.putCls(InfoStorage.java:27)                                                 |
+|                                                                                                                                |         classes.put(ObjectType#1, ClassInfo#2): ClassInfo#1 at InfoStorage.putCls(InfoStorage.java:27)                         |
+|                                                                                                                                |           hash(ObjectType#1): 2127 at HashMap.put(HashMap.java:610)                                                            |
+|                                                                                                                                |           putVal(2127, ObjectType#1, ClassInfo#2, false, true): ClassInfo#1 at HashMap.put(HashMap.java:610)                   |
+|                                                                                                                                |             table ➜ Array<Node>#1 at HashMap.putVal(HashMap.java:626)                                                          |
+|                                                                                                                                |             Array<Node>#1[15] ➜ Node#1 at HashMap.putVal(HashMap.java:628)                                                     |
+|                                                                                                                                |             key.equals(ObjectType#2): true at HashMap.putVal(HashMap.java:633)                                                 |
+|                                                                                                                                |               hash ➜ 2127 at ArgType.hashCode(ArgType.java:930)                                                                |
+|                                                                                                                                |               getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                                 |
+|                                                                                                                                |               obj.getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                             |
+|                                                                                                                                |               internalEquals(ObjectType#2): true at ArgType.equals(ArgType.java:949)                                           |
+|                                                                                                                                |             e.value ➜ ClassInfo#1 at HashMap.putVal(HashMap.java:652)                                                          |
+|                                                                                                                                |             e.value = ClassInfo#2 at HashMap.putVal(HashMap.java:654)                                                          |
+|                                                                                                                                |             afterNodeAccess(Node#1) at HashMap.putVal(HashMap.java:655)                                                        |
+|                                                                                                                                |         MONITOREXIT at InfoStorage.putCls(InfoStorage.java:28)                                                                 |
+|                                                                                                                                |   SupportKt.clsName(2): "C2" at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:20)                        |
+|                                                                                                                                |   ClassInfo.fromName(RootNode#1, "C2"): ClassInfo#2 at FindingClassInfoDuplicateTest.same(FindingClassInfoDuplicateTest.kt:20) |
+|                                                                                                                                |     ArgType.object("C2"): ObjectType#4 at ClassInfo.fromName(ClassInfo.java:43)                                                |
+|                                                                                                                                |       Utils.cleanObjectName("C2"): "C2" at ArgType.object(ArgType.java:94)                                                     |
+|                                                                                                                                |       ArgType.ObjectType.<init>("C2"): ObjectType#4 at ArgType.object(ArgType.java:107)                                        |
+|                                                                                                                                |         ArgType$KnownType.<init>(): ObjectType#4 at ArgType.ObjectType.<init>(ArgType.java:235)                                |
+|                                                                                                                                |           ArgType.<init>(): ObjectType#4 at ArgType.KnownType.<init>(ArgType.java:178)                                         |
+|                                                                                                                                |             Object.<init>(): ObjectType#4 at ArgType.<init>(ArgType.java:24)                                                   |
+|                                                                                                                                |     ClassInfo.fromType(RootNode#1, ObjectType#4): ClassInfo#2 at ClassInfo.fromName(ClassInfo.java:43)                         |
+|                                                                                                                                |       ClassInfo.checkClassType(ObjectType#4): ObjectType#4 at ClassInfo.fromType(ClassInfo.java:32)                            |
+|                                                                                                                                |         type.isArray(): false at ClassInfo.checkClassType(ClassInfo.java:54)                                                   |
+|                                                                                                                                |         type.isObject(): true at ClassInfo.checkClassType(ClassInfo.java:58)                                                   |
+|                                                                                                                                |         type.isGenericType(): false at ClassInfo.checkClassType(ClassInfo.java:58)                                             |
+|                                                                                                                                |         type.isGeneric(): false at ClassInfo.checkClassType(ClassInfo.java:61)                                                 |
+|                                                                                                                                |       root.getInfoStorage(): InfoStorage#1 at ClassInfo.fromType(ClassInfo.java:33)                                            |
+|                                                                                                                                |       InfoStorage#1.getCls(ObjectType#4): ClassInfo#2 at ClassInfo.fromType(ClassInfo.java:33)                                 |
+|                                                                                                                                |         classes.get(ObjectType#4): ClassInfo#2 at InfoStorage.getCls(InfoStorage.java:22)                                      |
+|                                                                                                                                |           getNode(ObjectType#4): Node#1 at HashMap.get(HashMap.java:556)                                                       |
+|                                                                                                                                |             table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                         |
+|                                                                                                                                |             hash(ObjectType#4): 2127 at HashMap.getNode(HashMap.java:568)                                                      |
+|                                                                                                                                |             Array<Node>#1[15] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                    |
+|                                                                                                                                |             key.equals(ObjectType#2): true at HashMap.getNode(HashMap.java:570)                                                |
+|                                                                                                                                |               hash ➜ 2127 at ArgType.hashCode(ArgType.java:930)                                                                |
+|                                                                                                                                |               getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                                 |
+|                                                                                                                                |               obj.getClass(): ObjectType.class at ArgType.equals(ArgType.java:946)                                             |
+|                                                                                                                                |               internalEquals(ObjectType#2): true at ArgType.equals(ArgType.java:949)                                           |
+|                                                                                                                                |           e.value ➜ ClassInfo#2 at HashMap.get(HashMap.java:556)                                                               |
+|                                                                                                                                |   result: false                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingClassInfoDuplicateTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingClassInfoDuplicateTest method=classic status=FAIL millis=12410

@@ -1,0 +1,14 @@
+AArch64 LazyRacyPublication-nobarrier
+"The same without the constructor-exit barrier (no final field written): a Lazy published through a plain field (var lazy = lazy {}) as C2 compiles it on AArch64. Writer: the constructor's volatile store _value = UNINITIALIZED_VALUE (STLR, v = 1 stands for UNINITIALIZED_VALUE), the store of the final field lock (STR), the barrier C2 puts at the exit of a constructor that wrote a final field (MemBarRelease; DMB ISHST is the weaker StoreStore form used by the interpreter's _return), then the plain store of the reference (p = 1). Reader: loads the reference, then _value with LDAR through an address dependency."
+{
+v=0; f=0; p=0;
+0:X1=p; 0:X2=v; 0:X4=f;
+1:X1=p; 1:X2=v;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STLR W5,[X2]   | LDR W3,[X1]          ;
+ STR W5,[X4]    | EOR W7,W3,W3         ;
+ NOP            | ADD X8,X2,W7,SXTW    ;
+ STR W6,[X1]    | LDAR W4,[X8]         ;
+exists (1:X3=1 /\ 1:X4=0)

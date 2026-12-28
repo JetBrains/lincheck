@@ -1,0 +1,36 @@
+{
+  "finding": "F2",
+  "caption": "UnboundedProcessor with one subscribed subscriber and frame 1 in the normal queue; the subscriber thread requests everything while the producer thread emits prioritized frame 2 and then normal frame 3.",
+  "threads": [
+    {"id": "T1", "name": "subscriber (drains)"},
+    {"id": "T2", "name": "producer"}
+  ],
+  "state": [
+    {"key": "pq", "label": "priority queue", "kind": "text"},
+    {"key": "q", "label": "normal queue", "kind": "text"},
+    {"key": "wip", "label": "work counter", "kind": "value"},
+    {"key": "received", "label": "subscriber received", "kind": "text"}
+  ],
+  "initial": {"pq": "empty", "q": "empty", "wip": 0, "received": ""},
+  "steps": [
+    {"thread": "init", "op": "tryEmitNormal(frame1)", "action": "puts frame 1 in the normal queue",
+     "src": "UnboundedProcessor.java:179", "set": {"q": "frame1"}, "result": "true"},
+    {"thread": "T1", "op": "request(MAX)", "action": "takes the work counter and starts draining",
+     "src": "UnboundedProcessor.java:559, 568", "set": {"wip": 1}},
+    {"thread": "T1", "op": "request(MAX)", "action": "priority queue empty; takes frame 1 from the normal queue and delivers it",
+     "src": "UnboundedProcessor.java:350-369", "set": {"q": "empty", "received": "1"}},
+    {"thread": "T1", "op": "request(MAX)", "action": "next round: polls the priority queue",
+     "src": "UnboundedProcessor.java:350", "reads": "pq.poll() → null"},
+    {"thread": "T2", "op": "tryEmitPrioritized(frame2)", "action": "puts frame 2 in the priority queue; T1 drains, so it only adds work",
+     "src": "UnboundedProcessor.java:143, 149, 162-163", "set": {"pq": "frame2", "wip": 2}, "result": "true"},
+    {"thread": "T2", "op": "tryEmitNormal(frame3)", "action": "puts frame 3 in the normal queue and adds work",
+     "src": "UnboundedProcessor.java:179, 185, 198-199", "set": {"q": "frame3", "wip": 3}, "result": "true"},
+    {"thread": "T1", "op": "request(MAX)", "action": "the priority queue looked empty, so it polls the normal queue and delivers frame 3",
+     "src": "UnboundedProcessor.java:354, 369", "reads": "q.poll() → frame3", "mark": "bad",
+     "set": {"q": "empty", "received": "1, 3"}},
+    {"thread": "T1", "op": "request(MAX)", "action": "next round: delivers frame 2 from the priority queue",
+     "src": "UnboundedProcessor.java:350, 369", "set": {"pq": "empty", "received": "1, 3, 2"}},
+    {"thread": "after", "op": "received()", "action": "the subscriber's log", "result": "1,3,2,"}
+  ],
+  "outcome": "The subscriber received 1, 3, 2. Frame 2 was emitted, and its tryEmitPrioritized call had returned, before frame 3 was emitted; sequential orders give 1, 2, 3 or 2, 1, 3, never a prioritized frame after a later normal one."
+}

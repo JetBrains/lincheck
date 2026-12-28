@@ -1,0 +1,993 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| finish()  | read()   |
+| -------------------- |
+| outcome() |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ------------------------------------------------------- |
+|                Thread 1                 |   Thread 2    |
+| ------------------------------------------------------- |
+| finish(): void                          | read(): false |
+| ------------------------------------------------------- |
+| outcome(): state=FINISHED still waiting |               |
+| ------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                 Thread 1                                  |                                 Thread 2                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| finish()                                                                  |                                                                           |
+|   switch                                                                  |                                                                           |
+|                                                                           | read(): false                                                             |
+|                                                                           |   switch                                                                  |
+|   f ➜ PieceFixture#1                                                      |                                                                           |
+|   f.finish()                                                              |                                                                           |
+|     switch                                                                |                                                                           |
+|                                                                           |   switch                                                                  |
+|     pieces ➜ DefaultPieceList#1                                           |                                                                           |
+|     $this$finish$lambda$1.getByPieceIndex(0): 0                           |                                                                           |
+|       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true |                                                                           |
+|         switch                                                            |                                                                           |
+|                                                                           |   f ➜ PieceFixture#1                                                      |
+|                                                                           |   f.read(): false                                                         |
+|                                                                           |     switch                                                                |
+|         $this$containsAbsolutePieceIndex.initialPieceIndex ➜ 0            |                                                                           |
+|         switch                                                            |                                                                           |
+|                                                                           |     pieces ➜ DefaultPieceList#1                                           |
+|                                                                           |     list.getByPieceIndex(0): 0                                            |
+|                                                                           |       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true |
+|                                                                           |         switch                                                            |
+|         $this$containsAbsolutePieceIndex.endPieceIndex ➜ 1                |                                                                           |
+|       switch                                                              |                                                                           |
+|                                                                           |         $this$containsAbsolutePieceIndex.initialPieceIndex ➜ 0            |
+|                                                                           |         switch                                                            |
+|       initialPieceIndex ➜ 0                                               |                                                                           |
+|       createPieceByListIndexUnsafe()                                      |                                                                           |
+|         switch                                                            |                                                                           |
+|                                                                           |         $this$containsAbsolutePieceIndex.endPieceIndex ➜ 1                |
+|                                                                           |       switch                                                              |
+|         initialPieceIndex ➜ 0                                             |                                                                           |
+|         Piece.constructor-impl(0): 0                                      |                                                                           |
+|     switch                                                                |                                                                           |
+|                                                                           |       initialPieceIndex ➜ 0                                               |
+|                                                                           |       createPieceByListIndexUnsafe()                                      |
+|                                                                           |         switch                                                            |
+|     PieceState.FINISHED ➜ FINISHED                                        |                                                                           |
+|     $this$finish$lambda$1.setState(0, FINISHED)                           |                                                                           |
+|       switch                                                              |                                                                           |
+|                                                                           |         initialPieceIndex ➜ 0                                             |
+|                                                                           |         Piece.constructor-impl(0): 0                                      |
+|                                                                           |     $this$read$lambda$3.getState(0): READY                                |
+|                                                                           |       switch                                                              |
+|       states ➜ Array<PieceState>#1                                        |                                                                           |
+|       getIndexInList()                                                    |                                                                           |
+|         switch                                                            |                                                                           |
+|                                                                           |       states ➜ Array<PieceState>#1                                        |
+|                                                                           |       getIndexInList()                                                    |
+|                                                                           |         switch                                                            |
+|         initialPieceIndex ➜ 0                                             |                                                                           |
+|       switch                                                              |                                                                           |
+|                                                                           |         initialPieceIndex ➜ 0                                             |
+|                                                                           |       Array<PieceState>#1[0] ➜ READY                                      |
+|                                                                           |     switch                                                                |
+|       Array<PieceState>#1[0] = FINISHED                                   |                                                                           |
+|       subscriptions ➜ PieceListSubscriptions#1                            |                                                                           |
+|       subscriptions.notifyPieceStateChanges(DefaultPieceList#1, 0)        |                                                                           |
+|   result: void                                                            |                                                                           |
+|                                                                           |     PieceState.FINISHED ➜ FINISHED                                        |
+|                                                                           |     waited = true                                                         |
+|                                                                           |     EmptyCoroutineContext.INSTANCE ➜ EmptyCoroutineContext#1              |
+|                                                                           |     ContinuationKt.startCoroutine(Continuation#1, Continuation#2)         |
+|                                                                           |   result: false                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| outcome(): state=FINISHED still waiting                                   |                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                           Thread 1                                                                            |                                                                                Thread 2                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| finish()                                                                                                                                                      |                                                                                                                                                                         |
+|   switch                                                                                                                                                      |                                                                                                                                                                         |
+|                                                                                                                                                               | read(): false                                                                                                                                                           |
+|                                                                                                                                                               |   switch                                                                                                                                                                |
+|   f ➜ PieceFixture#1 at FindingPieceListLostWakeupTest.finish(FindingPieceListLostWakeupTest.kt:22)                                                           |                                                                                                                                                                         |
+|   f.finish() at FindingPieceListLostWakeupTest.finish(FindingPieceListLostWakeupTest.kt:22)                                                                   |                                                                                                                                                                         |
+|     switch                                                                                                                                                    |                                                                                                                                                                         |
+|                                                                                                                                                               |   switch                                                                                                                                                                |
+|     pieces ➜ DefaultPieceList#1 at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                                      |                                                                                                                                                                         |
+|     $this$finish$lambda$1.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                      |                                                                                                                                                                         |
+|       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                     |                                                                                                                                                                         |
+|         switch                                                                                                                                                |                                                                                                                                                                         |
+|                                                                                                                                                               |   f ➜ PieceFixture#1 at FindingPieceListLostWakeupTest.read(FindingPieceListLostWakeupTest.kt:23)                                                                       |
+|                                                                                                                                                               |   f.read(): false at FindingPieceListLostWakeupTest.read(FindingPieceListLostWakeupTest.kt:23)                                                                          |
+|                                                                                                                                                               |     switch                                                                                                                                                              |
+|         $this$containsAbsolutePieceIndex.initialPieceIndex ➜ 0 at PieceListKt.<unknown method>(PieceList.kt:340)                                              |                                                                                                                                                                         |
+|         switch                                                                                                                                                |                                                                                                                                                                         |
+|                                                                                                                                                               |     pieces ➜ DefaultPieceList#1 at PieceFixture.<unknown method>(PieceListSupport.kt:36)                                                                                |
+|                                                                                                                                                               |     list.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:37)                                                                                 |
+|                                                                                                                                                               |       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                               |
+|                                                                                                                                                               |         switch                                                                                                                                                          |
+|         $this$containsAbsolutePieceIndex.endPieceIndex ➜ 1 at PieceListKt.<unknown method>(PieceList.kt:340)                                                  |                                                                                                                                                                         |
+|       switch                                                                                                                                                  |                                                                                                                                                                         |
+|                                                                                                                                                               |         $this$containsAbsolutePieceIndex.initialPieceIndex ➜ 0 at PieceListKt.<unknown method>(PieceList.kt:340)                                                        |
+|                                                                                                                                                               |         switch                                                                                                                                                          |
+|       initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:114)                                                                                   |                                                                                                                                                                         |
+|       createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                          |                                                                                                                                                                         |
+|         switch                                                                                                                                                |                                                                                                                                                                         |
+|                                                                                                                                                               |         $this$containsAbsolutePieceIndex.endPieceIndex ➜ 1 at PieceListKt.<unknown method>(PieceList.kt:340)                                                            |
+|                                                                                                                                                               |       switch                                                                                                                                                            |
+|         initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                                 |                                                                                                                                                                         |
+|         Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                          |                                                                                                                                                                         |
+|     switch                                                                                                                                                    |                                                                                                                                                                         |
+|                                                                                                                                                               |       initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:114)                                                                                             |
+|                                                                                                                                                               |       createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                                    |
+|                                                                                                                                                               |         switch                                                                                                                                                          |
+|     PieceState.FINISHED ➜ FINISHED at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                                   |                                                                                                                                                                         |
+|     $this$finish$lambda$1.setState(0, FINISHED) at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                      |                                                                                                                                                                         |
+|       switch                                                                                                                                                  |                                                                                                                                                                         |
+|                                                                                                                                                               |         initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                                           |
+|                                                                                                                                                               |         Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                                    |
+|                                                                                                                                                               |     $this$read$lambda$3.getState(0): READY at PieceFixture.<unknown method>(PieceListSupport.kt:38)                                                                     |
+|                                                                                                                                                               |       switch                                                                                                                                                            |
+|       states ➜ Array<PieceState>#1 at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                     |                                                                                                                                                                         |
+|       getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                                 |                                                                                                                                                                         |
+|         switch                                                                                                                                                |                                                                                                                                                                         |
+|                                                                                                                                                               |       states ➜ Array<PieceState>#1 at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                               |
+|                                                                                                                                                               |       getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                                           |
+|                                                                                                                                                               |         switch                                                                                                                                                          |
+|         initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:66)                                                                                  |                                                                                                                                                                         |
+|       switch                                                                                                                                                  |                                                                                                                                                                         |
+|                                                                                                                                                               |         initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:66)                                                                                            |
+|                                                                                                                                                               |       Array<PieceState>#1[0] ➜ READY at PieceList.<unknown method>(PieceList.kt:66)                                                                                     |
+|                                                                                                                                                               |     switch                                                                                                                                                              |
+|       Array<PieceState>#1[0] = FINISHED at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                |                                                                                                                                                                         |
+|       subscriptions ➜ PieceListSubscriptions#1 at DefaultPieceList.<unknown method>(PieceList.kt:218)                                                         |                                                                                                                                                                         |
+|       subscriptions.notifyPieceStateChanges(DefaultPieceList#1, 0) at DefaultPieceList.<unknown method>(PieceList.kt:218)                                     |                                                                                                                                                                         |
+|         subscriptions ➜ StateFlowImpl#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)                                                   |                                                                                                                                                                         |
+|         subscriptions.getValue(): SmallPersistentVector#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)                                 |                                                                                                                                                                         |
+|           NullSurrogateKt.NULL ➜ <NULL> at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                   |                                                                                                                                                                         |
+|           _state$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                   |                                                                                                                                                                         |
+|           _state.get(): SmallPersistentVector#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                           |                                                                                                                                                                         |
+|           <NULL>.unbox() at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                                  |                                                                                                                                                                         |
+|         subscriptions.iterator(): BufferIterator#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                        |                                                                                                                                                                         |
+|           listIterator(): BufferIterator#1 at AbstractPersistentList.<unknown method>(AbstractPersistentList.kt:60) [recursive call x 2 times]                |                                                                                                                                                                         |
+|             size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143)                                                                 |                                                                                                                                                                         |
+|               getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |                                                                                                                                                                         |
+|                 buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                               |                                                                                                                                                                         |
+|             ListImplementation.checkPositionIndex$kotlinx_collections_immutable(0, 0) at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143) |                                                                                                                                                                         |
+|             buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)                                                  |                                                                                                                                                                         |
+|             size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)                                                                 |                                                                                                                                                                         |
+|               getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |                                                                                                                                                                         |
+|                 buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                               |                                                                                                                                                                         |
+|             index = 0 at AbstractListIterator.<init>(AbstractListIterator.kt:8)                                                                               |                                                                                                                                                                         |
+|             size = 0 at AbstractListIterator.<init>(AbstractListIterator.kt:8)                                                                                |                                                                                                                                                                         |
+|             buffer = Array<Object>#1 at BufferIterator.<init>(BufferIterator.kt:9)                                                                            |                                                                                                                                                                         |
+|         loop(1 iterations) at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                |                                                                                                                                                                         |
+|           <iteration 1> at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                   |                                                                                                                                                                         |
+|             BufferIterator#1.hasNext(): false at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                             |                                                                                                                                                                         |
+|               index ➜ 0 at AbstractListIterator.hasNext(AbstractListIterator.kt:10)                                                                           |                                                                                                                                                                         |
+|               size ➜ 0 at AbstractListIterator.hasNext(AbstractListIterator.kt:10)                                                                            |                                                                                                                                                                         |
+|   result: void                                                                                                                                                |                                                                                                                                                                         |
+|                                                                                                                                                               |     PieceState.FINISHED ➜ FINISHED at PieceFixture.<unknown method>(PieceListSupport.kt:38)                                                                             |
+|                                                                                                                                                               |     waited = true at PieceFixture.<unknown method>(PieceListSupport.kt:39)                                                                                              |
+|                                                                                                                                                               |     EmptyCoroutineContext.INSTANCE ➜ EmptyCoroutineContext#1 at PieceFixture.<unknown method>(PieceListSupport.kt:41)                                                   |
+|                                                                                                                                                               |     ContinuationKt.startCoroutine(Continuation#1, Continuation#2) at PieceFixture.<unknown method>(PieceListSupport.kt:41)                                              |
+|                                                                                                                                                               |       Unit.INSTANCE ➜ Unit at ContinuationKt.startCoroutine(Continuation.kt:115)                                                                                        |
+|                                                                                                                                                               |       Result.Companion ➜ Companion#1 at ContinuationKt.startCoroutine(Continuation.kt:115)                                                                              |
+|                                                                                                                                                               |       Result.constructor-impl(Unit) at ContinuationKt.startCoroutine(Continuation.kt:115)                                                                               |
+|                                                                                                                                                               |       Continuation#3.resumeWith(Unit) at ContinuationKt.startCoroutine(Continuation.kt:115)                                                                             |
+|                                                                                                                                                               |         ResultKt.throwOnFailure(Unit) at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)                                                             |
+|                                                                                                                                                               |         $list ➜ DefaultPieceList#1 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)                                                                |
+|                                                                                                                                                               |         $piece ➜ 0 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)                                                                                |
+|                                                                                                                                                               |         SpillingKt.nullOutSpilledVariable(DefaultPieceList#1): null at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)                               |
+|                                                                                                                                                               |         I$0 = 0 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)                                                                                   |
+|                                                                                                                                                               |         $this$invokeSuspend$lambda$0.awaitFinished(0, Continuation#3): COROUTINE_SUSPENDED at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)        |
+|                                                                                                                                                               |           TasksKt.NonBlockingContext ➜ TaskContextImpl#1 at Task.<init>(Tasks.kt:89)                                                                                    |
+|                                                                                                                                                               |           submissionTime = 0 at Task.<init>(Tasks.kt:85)                                                                                                                |
+|                                                                                                                                                               |           taskContext = TaskContextImpl#1 at Task.<init>(Tasks.kt:87)                                                                                                   |
+|                                                                                                                                                               |           resumeMode = 1 at DispatchedTask.<unknown method>(DispatchedTask.kt:53)                                                                                       |
+|                                                                                                                                                               |           delegate = Continuation#3 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:34)                                                  |
+|                                                                                                                                                               |           DebugKt.getASSERTIONS_ENABLED(): false at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:38)                                     |
+|                                                                                                                                                               |           delegate ➜ Continuation#3 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)                                                  |
+|                                                                                                                                                               |           delegate.getContext(): EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)                             |
+|                                                                                                                                                               |           context = EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)                                          |
+|                                                                                                                                                               |           decisionAndIndex() at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:72)                                                         |
+|                                                                                                                                                               |           _decisionAndIndex = 536870911 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:72)                                              |
+|                                                                                                                                                               |           Active.INSTANCE ➜ Active#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:83)                                                 |
+|                                                                                                                                                               |           _state = Active#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:83)                                                          |
+|                                                                                                                                                               |           cancellable.initCancellability() at CancellableContinuationKt.<unknown method>(CancellableContinuation.kt:321)                                                |
+|                                                                                                                                                               |             installParentHandle(): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:129)                                             |
+|                                                                                                                                                               |               getContext(): EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                 |
+|                                                                                                                                                               |                 context ➜ EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)                                    |
+|                                                                                                                                                               |               Job.Key ➜ Key#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                                       |
+|                                                                                                                                                               |               context.get(Key#1): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                              |
+|                                                                                                                                                               |           getSubscriptions(DefaultPieceList#1): PieceListSubscriptions#1 at DefaultPieceList.<unknown method>(PieceList.kt:250)                                         |
+|                                                                                                                                                               |             subscriptions ➜ PieceListSubscriptions#1 at DefaultPieceList.<unknown method>(PieceList.kt:201)                                                             |
+|                                                                                                                                                               |           subscriptions.subscribe(0, sub$1): Subscription#1 at DefaultPieceList.<unknown method>(PieceList.kt:251)                                                      |
+|                                                                                                                                                               |             subscriptions ➜ StateFlowImpl#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:59)                                                         |
+|                                                                                                                                                               |             loop(1 iterations) at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:60)                                                                      |
+|                                                                                                                                                               |               <iteration 1> at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:60)                                                                         |
+|                                                                                                                                                               |                 subscriptions.getValue(): SmallPersistentVector#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:61)                                   |
+|                                                                                                                                                               |                   NullSurrogateKt.NULL ➜ <NULL> at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                     |
+|                                                                                                                                                               |                   _state$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                     |
+|                                                                                                                                                               |                   _state.get(): SmallPersistentVector#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                             |
+|                                                                                                                                                               |                   <NULL>.unbox() at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                                    |
+|                                                                                                                                                               |                 pieceIndex = 0 at PieceListSubscriptions.Subscription.<init>(PieceSubscribable.kt:40)                                                                   |
+|                                                                                                                                                               |                 onStateChange = sub$1 at PieceListSubscriptions.Subscription.<init>(PieceSubscribable.kt:41)                                                            |
+|                                                                                                                                                               |                 SmallPersistentVector#1.plus() at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:63)                                                      |
+|                                                                                                                                                               |                   add(Subscription#1): SmallPersistentVector#2 at ExtensionsKt.<unknown method>(extensions.kt:138)                                                      |
+|                                                                                                                                                               |                     size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:29)                                                                    |
+|                                                                                                                                                               |                       getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                     |
+|                                                                                                                                                               |                         buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                                 |
+|                                                                                                                                                               |                     buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:30)                                                     |
+|                                                                                                                                                               |                     size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:30)                                                                    |
+|                                                                                                                                                               |                       getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                     |
+|                                                                                                                                                               |                         buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                                 |
+|                                                                                                                                                               |                     Arrays.copyOf(Array<Object>#1, 1): Array<Object>#2 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:30)                           |
+|                                                                                                                                                               |                     size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:31)                                                                    |
+|                                                                                                                                                               |                       getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                     |
+|                                                                                                                                                               |                         buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                                 |
+|                                                                                                                                                               |                     Array<Object>#2[0] = Subscription#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:31)                                          |
+|                                                                                                                                                               |                     buffer = Array<Object>#2 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:15)                                                     |
+|                                                                                                                                                               |                     buffer ➜ Array<Object>#2 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:18)                                                     |
+|                                                                                                                                                               |                     CommonFunctionsKt.assert(true) at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:18)                                               |
+|                                                                                                                                                               |                       _Assertions.ENABLED ➜ false at CommonFunctionsKt.assert(commonFunctions.kt:8)                                                                     |
+|                                                                                                                                                               |                 subscriptions.compareAndSet(SmallPersistentVector#1, SmallPersistentVector#2): true at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:64) |
+|                                                                                                                                                               |                   updateState(SmallPersistentVector#1, SmallPersistentVector#2): true at StateFlowImpl.<unknown method>(StateFlow.kt:319)                               |
+|                                                                                                                                                               |                     MONITORENTER at SynchronizedKt.<unknown method>(Synchronized.kt:20)                                                                                 |
+|                                                                                                                                                               |                     _state$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at SynchronizedKt.<unknown method>(Synchronized.kt:20)                                                |
+|                                                                                                                                                               |                     _state.get(): SmallPersistentVector#1 at StateFlowImpl.<unknown method>(StateFlow.kt:325)                                                           |
+|                                                                                                                                                               |                     AbstractList.Companion ➜ Companion#1 at AbstractList.<unknown method>(AbstractList.kt:73)                                                           |
+|                                                                                                                                                               |                     Companion.orderedEquals$kotlin_stdlib(SmallPersistentVector#1, SmallPersistentVector#2): false at AbstractList.<unknown method>(AbstractList.kt:73) |
+|                                                                                                                                                               |                       c.size(): 0 at AbstractList.Companion.orderedEquals$kotlin_stdlib(AbstractList.kt:168)                                                            |
+|                                                                                                                                                               |                         getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |
+|                                                                                                                                                               |                           buffer ➜ Array<Object>#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                               |
+|                                                                                                                                                               |                       other.size(): 1 at AbstractList.Companion.orderedEquals$kotlin_stdlib(AbstractList.kt:168)                                                        |
+|                                                                                                                                                               |                         getSize(): 1 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |
+|                                                                                                                                                               |                           buffer ➜ Array<Object>#2 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)                                               |
+|                                                                                                                                                               |                     _state$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at StateFlowImpl.<unknown method>(StateFlow.kt:327)                                                   |
+|                                                                                                                                                               |                     _state.set(SmallPersistentVector#2) at StateFlowImpl.<unknown method>(StateFlow.kt:328)                                                             |
+|                                                                                                                                                               |                     sequence ➜ 0 at StateFlowImpl.<unknown method>(StateFlow.kt:329)                                                                                    |
+|                                                                                                                                                               |                     sequence = 1 at StateFlowImpl.<unknown method>(StateFlow.kt:332)                                                                                    |
+|                                                                                                                                                               |                     getSlots(): null at StateFlowImpl.<unknown method>(StateFlow.kt:338)                                                                                |
+|                                                                                                                                                               |                       slots ➜ null at AbstractSharedFlow.<unknown method>(AbstractSharedFlow.kt:22)                                                                     |
+|                                                                                                                                                               |                     Unit.INSTANCE ➜ Unit at StateFlowImpl.<unknown method>(StateFlow.kt:339)                                                                            |
+|                                                                                                                                                               |                     MONITOREXIT at SynchronizedKt.<unknown method>(Synchronized.kt:20)                                                                                  |
+|                                                                                                                                                               |                     loop(1 iterations) at StateFlowImpl.<unknown method>(StateFlow.kt:346)                                                                              |
+|                                                                                                                                                               |                       <iteration 1> at StateFlowImpl.<unknown method>(StateFlow.kt:346)                                                                                 |
+|                                                                                                                                                               |                         MONITORENTER at SynchronizedKt.<unknown method>(Synchronized.kt:20)                                                                             |
+|                                                                                                                                                               |                         sequence ➜ 1 at StateFlowImpl.<unknown method>(StateFlow.kt:353)                                                                                |
+|                                                                                                                                                               |                     sequence = 2 at StateFlowImpl.<unknown method>(StateFlow.kt:354)                                                                                    |
+|                                                                                                                                                               |                     MONITOREXIT at StateFlowImpl.<unknown method>(StateFlow.kt:355)                                                                                     |
+|                                                                                                                                                               |           cont.invokeOnCancellation(awaitFinished$2$1) at DefaultPieceList.<unknown method>(PieceList.kt:257)                                                           |
+|                                                                                                                                                               |             makeCancelHandler(awaitFinished$2$1): InvokeOnCancel#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:398)                  |
+|                                                                                                                                                               |               handler = awaitFinished$2$1 at InvokeOnCancel.<init>(CancellableContinuationImpl.kt:639)                                                                  |
+|                                                                                                                                                               |             invokeOnCancellationImpl(InvokeOnCancel#1) at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:399)                              |
+|                                                                                                                                                               |               DebugKt.getASSERTIONS_ENABLED(): false at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)                                |
+|                                                                                                                                                               |               _state$FU ➜ AtomicReferenceFieldUpdaterImpl#2 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)                         |
+|                                                                                                                                                               |               loop(1 iterations) at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)                                                    |
+|                                                                                                                                                               |                 <iteration 1> at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)                                                       |
+|                                                                                                                                                               |                   _state.get(): Active#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)                                            |
+|                                                                                                                                                               |                   _state$FU ➜ AtomicReferenceFieldUpdaterImpl#2 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)                     |
+|                                                                                                                                                               |                   _state.compareAndSet(Active#1, InvokeOnCancel#1): true at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)            |
+|                                                                                                                                                               |           cancellable.getResult(): COROUTINE_SUSPENDED at CancellableContinuationKt.<unknown method>(CancellableContinuation.kt:323)                                    |
+|                                                                                                                                                               |             isReusable(): false at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:297)                                                     |
+|                                                                                                                                                               |               resumeMode ➜ 1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:141)                                                        |
+|                                                                                                                                                               |               DispatchedTaskKt.isReusableMode(1): false at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:141)                             |
+|                                                                                                                                                               |             trySuspend(): true at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:300)                                                      |
+|                                                                                                                                                               |               _decisionAndIndex$FU ➜ AtomicIntegerFieldUpdaterImpl#1 at CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)                        |
+|                                                                                                                                                               |               loop(1 iterations) at CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)                                                            |
+|                                                                                                                                                               |                 <iteration 1> at CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)                                                               |
+|                                                                                                                                                               |                   _decisionAndIndex.get(): 536870911 at CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)                                        |
+|                                                                                                                                                               |                   getDecision() at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:277)                                                     |
+|                                                                                                                                                               |                   _decisionAndIndex$FU ➜ AtomicIntegerFieldUpdaterImpl#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)            |
+|                                                                                                                                                               |                   getIndex() at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)                                                        |
+|                                                                                                                                                               |                   decisionAndIndex() at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)                                                |
+|                                                                                                                                                               |                   _decisionAndIndex.compareAndSet(536870911, 1073741823): true at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)      |
+|                                                                                                                                                               |             getParentHandle(): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:310)                                                 |
+|                                                                                                                                                               |               _parentHandle$FU ➜ AtomicReferenceFieldUpdaterImpl#3 at CancellableContinuationImpl.getParentHandle(CancellableContinuationImpl.kt:0)                     |
+|                                                                                                                                                               |               _parentHandle.get(): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:106)                                             |
+|                                                                                                                                                               |             installParentHandle(): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:311)                                             |
+|                                                                                                                                                               |               getContext(): EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                 |
+|                                                                                                                                                               |                 context ➜ EmptyCoroutineContext#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)                                    |
+|                                                                                                                                                               |               Job.Key ➜ Key#1 at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                                       |
+|                                                                                                                                                               |               context.get(Key#1): null at CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)                                              |
+|                                                                                                                                                               |           DebugProbesKt.probeCoroutineSuspended(Continuation#3) at CancellableContinuationKt.<unknown method>(CancellableContinuation.kt:314)                           |
+|                                                                                                                                                               |   result: false                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| outcome(): state=FINISHED still waiting                                                                                                                       |                                                                                                                                                                         |
+|   f ➜ PieceFixture#1 at FindingPieceListLostWakeupTest.outcome(FindingPieceListLostWakeupTest.kt:24)                                                          |                                                                                                                                                                         |
+|   f.outcome(): "state=FINISHED still waiting" at FindingPieceListLostWakeupTest.outcome(FindingPieceListLostWakeupTest.kt:24)                                 |                                                                                                                                                                         |
+|     state(): "FINISHED" at PieceFixture.<unknown method>(PieceListSupport.kt:48)                                                                              |                                                                                                                                                                         |
+|       pieces ➜ DefaultPieceList#1 at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                                    |                                                                                                                                                                         |
+|       $this$state$lambda$5.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                     |                                                                                                                                                                         |
+|         PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                   |                                                                                                                                                                         |
+|           $this$containsAbsolutePieceIndex.initialPieceIndex ➜ 0 at PieceListKt.<unknown method>(PieceList.kt:340)                                            |                                                                                                                                                                         |
+|           $this$containsAbsolutePieceIndex.endPieceIndex ➜ 1 at PieceListKt.<unknown method>(PieceList.kt:340)                                                |                                                                                                                                                                         |
+|         initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:114)                                                                                 |                                                                                                                                                                         |
+|         createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                        |                                                                                                                                                                         |
+|           initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                               |                                                                                                                                                                         |
+|           Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                        |                                                                                                                                                                         |
+|       $this$state$lambda$5.getState(0): FINISHED at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                     |                                                                                                                                                                         |
+|         states ➜ Array<PieceState>#1 at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                   |                                                                                                                                                                         |
+|         getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                               |                                                                                                                                                                         |
+|           initialPieceIndex ➜ 0 at PieceList.<unknown method>(PieceList.kt:66)                                                                                |                                                                                                                                                                         |
+|         Array<PieceState>#1[0] ➜ FINISHED at PieceList.<unknown method>(PieceList.kt:66)                                                                      |                                                                                                                                                                         |
+|       FINISHED.name(): "FINISHED" at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                                    |                                                                                                                                                                         |
+|     waited ➜ true at PieceFixture.<unknown method>(PieceListSupport.kt:49)                                                                                    |                                                                                                                                                                         |
+|     woken ➜ false at PieceFixture.<unknown method>(PieceListSupport.kt:50)                                                                                    |                                                                                                                                                                         |
+|   result: state=FINISHED still waiting                                                                                                                        |                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPieceListLostWakeupTest#1
+    hb: T-1:0
+  T0:3: Alloc PieceFixture#2
+    hb: T-1:0
+  T0:4: Alloc DefaultPieceList#3
+    hb: T-1:0
+  T0:5: Alloc PieceState[]#4
+    hb: T-1:0
+  T0:6: Alloc PieceListSubscriptions#5
+    hb: T-1:0
+  T0:7: Alloc Object#6
+    hb: T-1:0
+  T0:8: Alloc long[]#7
+    hb: T-1:0
+  T0:9: Alloc long[]#8
+    hb: T-1:0
+  T0:10: Alloc SafePublicationLazyImpl#9
+    hb: T-1:0
+  T0:11: Alloc PieceState#10
+    hb: T-1:0
+  T0:12: Alloc StateFlowImpl#11
+    hb: T-1:0
+  T0:13: Alloc PieceList$$Lambda#12
+    hb: T-1:0
+  T0:14: Alloc UNINITIALIZED_VALUE#13
+    hb: T-1:0
+  T0:15: Alloc SmallPersistentVector#14
+    hb: T-1:0
+  T0:16: Alloc Object[]#15
+    hb: T-1:0
+  T0:17: ThreadFork [1]
+    hb: T-1:0
+  T0:18: Actor Start finish()
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final at FindingPieceListLostWakeupTest.finish(FindingPieceListLostWakeupTest.kt:22)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final read=PieceFixture#2 at FindingPieceListLostWakeupTest.finish(FindingPieceListLostWakeupTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) PieceFixture#2.pieces final at PieceFixture.<unknown method>(PieceListSupport.kt:28)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) PieceFixture#2.pieces final read=DefaultPieceList#3 at PieceFixture.<unknown method>(PieceListSupport.kt:28)
+    rf: T0:3
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final read=1 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    rf: T0:4
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    rf: T0:4
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) PieceState.FINISHED final at PieceFixture.<unknown method>(PieceListSupport.kt:28)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) PieceState.FINISHED final read=PieceState#16 at PieceFixture.<unknown method>(PieceListSupport.kt:28)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain (as Volatile) DefaultPieceList#3.states final at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:217)
+    hb: T-1:0
+  T0:34: Read^rsp Plain (as Volatile) DefaultPieceList#3.states final read=PieceState[]#4 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:217)
+    rf: T0:4
+    hb: T-1:0
+  T0:35: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    hb: T-1:0
+  T0:36: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    rf: T0:4
+    hb: T-1:0
+  T0:37: Write Plain (as Volatile) PieceState[]#4[0] write=PieceState#16 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:217)
+    hb: T-1:0
+  T0:38: Read^req Plain (as Volatile) DefaultPieceList#3.subscriptions final at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:218)
+    hb: T-1:0
+  T0:39: Read^rsp Plain (as Volatile) DefaultPieceList#3.subscriptions final read=PieceListSubscriptions#5 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:218)
+    rf: T0:4
+    hb: T-1:0
+  T0:40: Read^req Plain (as Volatile) PieceListSubscriptions#5.subscriptions final at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)
+    hb: T-1:0
+  T0:41: Read^rsp Plain (as Volatile) PieceListSubscriptions#5.subscriptions final read=StateFlowImpl#11 at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)
+    rf: T0:6
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) NullSurrogateKt.NULL final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) NullSurrogateKt.NULL final read=Symbol#17 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) StateFlowImpl._state$FU final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) StateFlowImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#18 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile StateFlowImpl#11._state at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile StateFlowImpl#11._state read=SmallPersistentVector#14 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T0:12
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)
+    rf: T0:15
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0
+  T0:54: Alloc BufferIterator#19
+    hb: T-1:0
+  T0:55: Write Plain (as Volatile) BufferIterator#19.AbstractListIterator.index write=0 at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.<init>(AbstractListIterator.kt:8)
+    hb: T-1:0
+  T0:56: Write Plain (as Volatile) BufferIterator#19.AbstractListIterator.size write=0 at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.<init>(AbstractListIterator.kt:8)
+    hb: T-1:0
+  T0:57: Write Plain (as Volatile) BufferIterator#19.buffer final write=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/BufferIterator.<init>(BufferIterator.kt:9)
+    hb: T-1:0
+  T0:58: Read^req Plain (as Volatile) BufferIterator#19.AbstractListIterator.index at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.hasNext(AbstractListIterator.kt:10)
+    hb: T-1:0
+  T0:59: Read^rsp Plain (as Volatile) BufferIterator#19.AbstractListIterator.index read=0 at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.hasNext(AbstractListIterator.kt:10)
+    rf: T0:55
+    hb: T-1:0
+  T0:60: Read^req Plain (as Volatile) BufferIterator#19.AbstractListIterator.size at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.hasNext(AbstractListIterator.kt:10)
+    hb: T-1:0
+  T0:61: Read^rsp Plain (as Volatile) BufferIterator#19.AbstractListIterator.size read=0 at kotlinx/collections/immutable/implementations/immutableList/AbstractListIterator.hasNext(AbstractListIterator.kt:10)
+    rf: T0:56
+    hb: T-1:0
+  T0:62: Actor End finish()
+    hb: T-1:0
+  T0:63: ThreadFinish [0]
+    hb: T-1:0
+  T0:64: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:65: ThreadJoin^rsp []
+    senders: T1:154
+    hb: T-1:0, T1:154
+  T0:66: Actor Start outcome()
+    hb: T-1:0, T1:154
+  T0:67: Read^req Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final at FindingPieceListLostWakeupTest.outcome(FindingPieceListLostWakeupTest.kt:24)
+    hb: T-1:0, T1:154
+  T0:68: Read^rsp Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final read=PieceFixture#2 at FindingPieceListLostWakeupTest.outcome(FindingPieceListLostWakeupTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T1:154
+  T0:69: Read^req Plain (as Volatile) PieceFixture#2.pieces final at PieceFixture.<unknown method>(PieceListSupport.kt:45)
+    hb: T-1:0, T1:154
+  T0:70: Read^rsp Plain (as Volatile) PieceFixture#2.pieces final read=DefaultPieceList#3 at PieceFixture.<unknown method>(PieceListSupport.kt:45)
+    rf: T0:3
+    hb: T-1:0, T1:154
+  T0:71: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0, T1:154
+  T0:72: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:73: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0, T1:154
+  T0:74: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final read=1 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:75: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    hb: T-1:0, T1:154
+  T0:76: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:77: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    hb: T-1:0, T1:154
+  T0:78: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:79: Read^req Plain (as Volatile) DefaultPieceList#3.states final at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:215)
+    hb: T-1:0, T1:154
+  T0:80: Read^rsp Plain (as Volatile) DefaultPieceList#3.states final read=PieceState[]#4 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:215)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:81: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    hb: T-1:0, T1:154
+  T0:82: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    rf: T0:4
+    hb: T-1:0, T1:154
+  T0:83: Read^req Plain (as Volatile) PieceState[]#4[0] at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    hb: T-1:0, T1:154
+  T0:84: Read^rsp Plain (as Volatile) PieceState[]#4[0] read=PieceState#16 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    rf: T0:37
+    hb: T-1:0, T1:154
+  T0:85: Read^req Volatile PieceFixture#2.waited at PieceFixture.<unknown method>(PieceListSupport.kt:49)
+    hb: T-1:0, T1:154
+  T0:86: Read^rsp Volatile PieceFixture#2.waited read=true at PieceFixture.<unknown method>(PieceListSupport.kt:49)
+    rf: T1:23
+    hb: T-1:0, T1:154
+  T0:87: Read^req Volatile PieceFixture#2.woken at PieceFixture.<unknown method>(PieceListSupport.kt:50)
+    hb: T-1:0, T1:154
+  T0:88: Read^rsp Volatile PieceFixture#2.woken read=false at PieceFixture.<unknown method>(PieceListSupport.kt:50)
+    rf: T0:3
+    hb: T-1:0, T1:154
+  T0:89: Alloc String#20("state=FINISHED still waiting")
+    hb: T-1:0, T1:154
+  T0:90: Actor End outcome()
+    hb: T-1:0, T1:154
+  T0:91: ThreadFinish [0]
+    hb: T-1:0, T1:154
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:17
+    hb: T-1:0, T0:17
+  T1:2: Actor Start read()
+    hb: T-1:0, T0:17
+  T1:3: Read^req Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final at FindingPieceListLostWakeupTest.read(FindingPieceListLostWakeupTest.kt:23)
+    hb: T-1:0, T0:17
+  T1:4: Read^rsp Plain (as Volatile) FindingPieceListLostWakeupTest#1.f final read=PieceFixture#2 at FindingPieceListLostWakeupTest.read(FindingPieceListLostWakeupTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:17
+  T1:5: Read^req Plain (as Volatile) PieceFixture#2.pieces final at PieceFixture.<unknown method>(PieceListSupport.kt:36)
+    hb: T-1:0, T0:17
+  T1:6: Read^rsp Plain (as Volatile) PieceFixture#2.pieces final read=DefaultPieceList#3 at PieceFixture.<unknown method>(PieceListSupport.kt:36)
+    rf: T0:3
+    hb: T-1:0, T0:17
+  T1:7: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0, T0:17
+  T1:8: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:9: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    hb: T-1:0, T0:17
+  T1:10: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.endPieceIndex final read=1 at me/him188/ani/app/torrent/api/pieces/PieceListKt.<unknown method>(PieceList.kt:340)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:11: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    hb: T-1:0, T0:17
+  T1:12: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:114)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:13: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    hb: T-1:0, T0:17
+  T1:14: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:102)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:15: Read^req Plain (as Volatile) DefaultPieceList#3.states final at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:215)
+    hb: T-1:0, T0:17
+  T1:16: Read^rsp Plain (as Volatile) DefaultPieceList#3.states final read=PieceState[]#4 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:215)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:17: Read^req Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    hb: T-1:0, T0:17
+  T1:18: Read^rsp Plain (as Volatile) DefaultPieceList#3.PieceList.initialPieceIndex final read=0 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:19: Read^req Plain (as Volatile) PieceState[]#4[0] at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    hb: T-1:0, T0:17
+  T1:20: Read^rsp Plain (as Volatile) PieceState[]#4[0] read=PieceState#10 at me/him188/ani/app/torrent/api/pieces/PieceList.<unknown method>(PieceList.kt:66)
+    rf: T0:5
+    hb: T-1:0, T0:17
+  T1:21: Read^req Plain (as Volatile) PieceState.FINISHED final at PieceFixture.<unknown method>(PieceListSupport.kt:38)
+    hb: T-1:0, T0:17
+  T1:22: Read^rsp Plain (as Volatile) PieceState.FINISHED final read=PieceState#16 at PieceFixture.<unknown method>(PieceListSupport.kt:38)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:23: Write Volatile PieceFixture#2.waited write=true at PieceFixture.<unknown method>(PieceListSupport.kt:39)
+    hb: T-1:0, T0:17
+  T1:24: Alloc #21
+    hb: T-1:0, T0:17
+  T1:25: Write Plain (as Volatile) #21.PieceFixture$read$await$1.$list final write=DefaultPieceList#3 at PieceFixture$read$await$1.<init>(PieceListSupport.kt:0)
+    hb: T-1:0, T0:17
+  T1:26: Write Plain (as Volatile) #21.PieceFixture$read$await$1.$piece final write=0 at PieceFixture$read$await$1.<init>(PieceListSupport.kt:0)
+    hb: T-1:0, T0:17
+  T1:27: Read^req Plain (as Volatile) EmptyCoroutineContext.INSTANCE final at PieceFixture.<unknown method>(PieceListSupport.kt:41)
+    hb: T-1:0, T0:17
+  T1:28: Read^rsp Plain (as Volatile) EmptyCoroutineContext.INSTANCE final read=EmptyCoroutineContext#22 at PieceFixture.<unknown method>(PieceListSupport.kt:41)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:29: Alloc #23
+    hb: T-1:0, T0:17
+  T1:30: Write Plain (as Volatile) #23.PieceFixture$read$$inlined$Continuation$1.$context final write=EmptyCoroutineContext#22 at PieceFixture$read$$inlined$Continuation$1.<init>(Continuation.kt:0)
+    hb: T-1:0, T0:17
+  T1:31: Write Plain (as Volatile) #23.PieceFixture$read$$inlined$Continuation$1.this$0 final write=PieceFixture#2 at PieceFixture$read$$inlined$Continuation$1.<init>(Continuation.kt:0)
+    hb: T-1:0, T0:17
+  T1:32: Read^req Plain (as Volatile) Unit.INSTANCE final at kotlin/coroutines/ContinuationKt.startCoroutine(Continuation.kt:115)
+    hb: T-1:0, T0:17
+  T1:33: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#24 at kotlin/coroutines/ContinuationKt.startCoroutine(Continuation.kt:115)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:34: Read^req Plain (as Volatile) Result.Companion final at kotlin/coroutines/ContinuationKt.startCoroutine(Continuation.kt:115)
+    hb: T-1:0, T0:17
+  T1:35: Read^rsp Plain (as Volatile) Result.Companion final read=Companion#25 at kotlin/coroutines/ContinuationKt.startCoroutine(Continuation.kt:115)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:36: Read^req Plain (as Volatile) #26.PieceFixture$read$await$1.$list final at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)
+    hb: T-1:0, T0:17
+  T1:37: Read^rsp Plain (as Volatile) #26.PieceFixture$read$await$1.$list final read=DefaultPieceList#3 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:38: Read^req Plain (as Volatile) #26.PieceFixture$read$await$1.$piece final at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)
+    hb: T-1:0, T0:17
+  T1:39: Read^rsp Plain (as Volatile) #26.PieceFixture$read$await$1.$piece final read=0 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:40: Write Plain (as Volatile) #26.PieceFixture$read$await$1.I$0 write=0 at PieceFixture$read$await$1.<unknown method>(PieceListSupport.kt:40)
+    hb: T-1:0, T0:17
+  T1:41: Read^req Plain (as Volatile) TasksKt.NonBlockingContext final at kotlinx/coroutines/scheduling/Task.<init>(Tasks.kt:89)
+    hb: T-1:0, T0:17
+  T1:42: Read^rsp Plain (as Volatile) TasksKt.NonBlockingContext final read=TaskContextImpl#27 at kotlinx/coroutines/scheduling/Task.<init>(Tasks.kt:89)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:43: Alloc CancellableContinuationImpl#28
+    hb: T-1:0, T0:17
+  T1:44: Write Plain (as Volatile) CancellableContinuationImpl#28.Task.submissionTime write=0 at kotlinx/coroutines/scheduling/Task.<init>(Tasks.kt:85)
+    hb: T-1:0, T0:17
+  T1:45: Write Plain (as Volatile) CancellableContinuationImpl#28.Task.taskContext write=TaskContextImpl#27 at kotlinx/coroutines/scheduling/Task.<init>(Tasks.kt:87)
+    hb: T-1:0, T0:17
+  T1:46: Write Plain (as Volatile) CancellableContinuationImpl#28.DispatchedTask.resumeMode write=1 at kotlinx/coroutines/DispatchedTask.<unknown method>(DispatchedTask.kt:53)
+    hb: T-1:0, T0:17
+  T1:47: Write Plain (as Volatile) CancellableContinuationImpl#28.delegate final write=#26 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:34)
+    hb: T-1:0, T0:17
+  T1:48: Read^req Plain (as Volatile) CancellableContinuationImpl#28.delegate final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    hb: T-1:0, T0:17
+  T1:49: Read^rsp Plain (as Volatile) CancellableContinuationImpl#28.delegate final read=#26 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    rf: T1:47
+    hb: T-1:0, T0:17
+  T1:50: Write Plain (as Volatile) CancellableContinuationImpl#28.context final write=EmptyCoroutineContext#22 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    hb: T-1:0, T0:17
+  T1:51: Write Volatile CancellableContinuationImpl#28._decisionAndIndex write=536870911 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:72)
+    hb: T-1:0, T0:17
+  T1:52: Read^req Plain (as Volatile) Active.INSTANCE final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:83)
+    hb: T-1:0, T0:17
+  T1:53: Read^rsp Plain (as Volatile) Active.INSTANCE final read=Active#29 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:83)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:54: Write Volatile CancellableContinuationImpl#28._state write=Active#29 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:83)
+    hb: T-1:0, T0:17
+  T1:55: Read^req Plain (as Volatile) CancellableContinuationImpl#28.context final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    hb: T-1:0, T0:17
+  T1:56: Read^rsp Plain (as Volatile) CancellableContinuationImpl#28.context final read=EmptyCoroutineContext#22 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    rf: T1:50
+    hb: T-1:0, T0:17
+  T1:57: Read^req Plain (as Volatile) Job.Key final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)
+    hb: T-1:0, T0:17
+  T1:58: Read^rsp Plain (as Volatile) Job.Key final read=Key#30 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:59: Read^req Plain (as Volatile) DefaultPieceList#3.subscriptions final at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:201)
+    hb: T-1:0, T0:17
+  T1:60: Read^rsp Plain (as Volatile) DefaultPieceList#3.subscriptions final read=PieceListSubscriptions#5 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList.<unknown method>(PieceList.kt:201)
+    rf: T0:4
+    hb: T-1:0, T0:17
+  T1:61: Alloc #31
+    hb: T-1:0, T0:17
+  T1:62: Write Plain (as Volatile) #31.DefaultPieceList$awaitFinished$2$sub$1.$cont final write=CancellableContinuationImpl#28 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList$awaitFinished$2$sub$1.<init>(PieceList.kt:0)
+    hb: T-1:0, T0:17
+  T1:63: Write Plain (as Volatile) #31.DefaultPieceList$awaitFinished$2$sub$1.$subscriptions final write=PieceListSubscriptions#5 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList$awaitFinished$2$sub$1.<init>(PieceList.kt:0)
+    hb: T-1:0, T0:17
+  T1:64: Read^req Plain (as Volatile) PieceListSubscriptions#5.subscriptions final at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:59)
+    hb: T-1:0, T0:17
+  T1:65: Read^rsp Plain (as Volatile) PieceListSubscriptions#5.subscriptions final read=StateFlowImpl#11 at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:59)
+    rf: T0:6
+    hb: T-1:0, T0:17
+  T1:66: Read^req Plain (as Volatile) NullSurrogateKt.NULL final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0, T0:17
+  T1:67: Read^rsp Plain (as Volatile) NullSurrogateKt.NULL final read=Symbol#17 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:68: Read^req Plain (as Volatile) StateFlowImpl._state$FU final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0, T0:17
+  T1:69: Read^rsp Plain (as Volatile) StateFlowImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#18 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:70: Read^req Volatile StateFlowImpl#11._state at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    hb: T-1:0, T0:17
+  T1:71: Read^rsp Volatile StateFlowImpl#11._state read=SmallPersistentVector#14 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:315)
+    rf: T0:12
+    hb: T-1:0, T0:17
+  T1:72: Alloc Subscription#32
+    hb: T-1:0, T0:17
+  T1:73: Write Plain (as Volatile) Subscription#32.PieceListSubscriptions$Subscription.pieceIndex final write=0 at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions$Subscription.<init>(PieceSubscribable.kt:40)
+    hb: T-1:0, T0:17
+  T1:74: Write Plain (as Volatile) Subscription#32.PieceListSubscriptions$Subscription.onStateChange final write=#31 at me/him188/ani/app/torrent/api/pieces/PieceListSubscriptions$Subscription.<init>(PieceSubscribable.kt:41)
+    hb: T-1:0, T0:17
+  T1:75: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0, T0:17
+  T1:76: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0, T0:17
+  T1:77: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:30)
+    hb: T-1:0, T0:17
+  T1:78: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:30)
+    rf: T0:15
+    hb: T-1:0, T0:17
+  T1:79: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0, T0:17
+  T1:80: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0, T0:17
+  T1:81: Alloc Object[]#33
+    hb: T-1:0, T0:17
+  T1:82: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0, T0:17
+  T1:83: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0, T0:17
+  T1:84: Write Plain (as Volatile) Object[]#33[0] write=Subscription#32 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:31)
+    hb: T-1:0, T0:17
+  T1:85: Alloc SmallPersistentVector#34
+    hb: T-1:0, T0:17
+  T1:86: Write Plain (as Volatile) SmallPersistentVector#34.buffer final write=Object[]#33 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:15)
+    hb: T-1:0, T0:17
+  T1:87: Read^req Plain (as Volatile) SmallPersistentVector#34.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:18)
+    hb: T-1:0, T0:17
+  T1:88: Read^rsp Plain (as Volatile) SmallPersistentVector#34.buffer final read=Object[]#33 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:18)
+    rf: T1:86
+    hb: T-1:0, T0:17
+  T1:89: Read^req Plain (as Volatile) _Assertions.ENABLED final at kotlinx/collections/immutable/internal/CommonFunctionsKt.assert(commonFunctions.kt:8)
+    hb: T-1:0, T0:17
+  T1:90: Read^rsp Plain (as Volatile) _Assertions.ENABLED final read=false at kotlinx/collections/immutable/internal/CommonFunctionsKt.assert(commonFunctions.kt:8)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:91: Lock^req StateFlowImpl#11
+    hb: T-1:0, T0:17
+  T1:92: Lock^rsp StateFlowImpl#11
+    senders: T0:12
+    hb: T-1:0, T0:17
+  T1:93: Read^req Plain (as Volatile) StateFlowImpl._state$FU final at kotlinx/coroutines/internal/SynchronizedKt.<unknown method>(Synchronized.kt:20)
+    hb: T-1:0, T0:17
+  T1:94: Read^rsp Plain (as Volatile) StateFlowImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#18 at kotlinx/coroutines/internal/SynchronizedKt.<unknown method>(Synchronized.kt:20)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:95: Read^req Volatile StateFlowImpl#11._state at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:325)
+    hb: T-1:0, T0:17
+  T1:96: Read^rsp Volatile StateFlowImpl#11._state read=SmallPersistentVector#14 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:325)
+    rf: T0:12
+    hb: T-1:0, T0:17
+  T1:97: Read^req Plain (as Volatile) AbstractList.Companion final at kotlin/collections/AbstractList.<unknown method>(AbstractList.kt:73)
+    hb: T-1:0, T0:17
+  T1:98: Read^rsp Plain (as Volatile) AbstractList.Companion final read=Companion#35 at kotlin/collections/AbstractList.<unknown method>(AbstractList.kt:73)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:99: Read^req Plain (as Volatile) SmallPersistentVector#14.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0, T0:17
+  T1:100: Read^rsp Plain (as Volatile) SmallPersistentVector#14.buffer final read=Object[]#15 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T0:15
+    hb: T-1:0, T0:17
+  T1:101: Read^req Plain (as Volatile) SmallPersistentVector#34.buffer final at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    hb: T-1:0, T0:17
+  T1:102: Read^rsp Plain (as Volatile) SmallPersistentVector#34.buffer final read=Object[]#33 at kotlinx/collections/immutable/implementations/immutableList/SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:22)
+    rf: T1:86
+    hb: T-1:0, T0:17
+  T1:103: Read^req Plain (as Volatile) StateFlowImpl._state$FU final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:327)
+    hb: T-1:0, T0:17
+  T1:104: Read^rsp Plain (as Volatile) StateFlowImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#18 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:327)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:105: Write Volatile StateFlowImpl#11._state write=SmallPersistentVector#34 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:328)
+    hb: T-1:0, T0:17
+  T1:106: Read^req Plain (as Volatile) StateFlowImpl#11.sequence at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:329)
+    hb: T-1:0, T0:17
+  T1:107: Read^rsp Plain (as Volatile) StateFlowImpl#11.sequence read=0 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:329)
+    rf: T0:12
+    hb: T-1:0, T0:17
+  T1:108: Write Plain (as Volatile) StateFlowImpl#11.sequence write=1 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:332)
+    hb: T-1:0, T0:17
+  T1:109: Read^req Plain (as Volatile) StateFlowImpl#11.AbstractSharedFlow.slots at kotlinx/coroutines/flow/internal/AbstractSharedFlow.<unknown method>(AbstractSharedFlow.kt:22)
+    hb: T-1:0, T0:17
+  T1:110: Read^rsp Plain (as Volatile) StateFlowImpl#11.AbstractSharedFlow.slots read=null at kotlinx/coroutines/flow/internal/AbstractSharedFlow.<unknown method>(AbstractSharedFlow.kt:22)
+    rf: T0:12
+    hb: T-1:0, T0:17
+  T1:111: Read^req Plain (as Volatile) Unit.INSTANCE final at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:339)
+    hb: T-1:0, T0:17
+  T1:112: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#24 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:339)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:113: Unlock StateFlowImpl#11
+    hb: T-1:0, T0:17
+  T1:114: Lock^req StateFlowImpl#11
+    hb: T-1:0, T0:17
+  T1:115: Lock^rsp StateFlowImpl#11
+    senders: T1:113
+    hb: T-1:0, T0:17
+  T1:116: Read^req Plain (as Volatile) StateFlowImpl#11.sequence at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:353)
+    hb: T-1:0, T0:17
+  T1:117: Read^rsp Plain (as Volatile) StateFlowImpl#11.sequence read=1 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:353)
+    rf: T1:108
+    hb: T-1:0, T0:17
+  T1:118: Write Plain (as Volatile) StateFlowImpl#11.sequence write=2 at kotlinx/coroutines/flow/StateFlowImpl.<unknown method>(StateFlow.kt:354)
+    hb: T-1:0, T0:17
+  T1:119: Unlock StateFlowImpl#11
+    hb: T-1:0, T0:17
+  T1:120: Alloc #36
+    hb: T-1:0, T0:17
+  T1:121: Write Plain (as Volatile) #36.DefaultPieceList$awaitFinished$2$1.$subscriptions final write=PieceListSubscriptions#5 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList$awaitFinished$2$1.<init>(PieceList.kt:0)
+    hb: T-1:0, T0:17
+  T1:122: Write Plain (as Volatile) #36.DefaultPieceList$awaitFinished$2$1.$sub final write=Subscription#32 at me/him188/ani/app/torrent/api/pieces/DefaultPieceList$awaitFinished$2$1.<init>(PieceList.kt:0)
+    hb: T-1:0, T0:17
+  T1:123: Alloc InvokeOnCancel#37
+    hb: T-1:0, T0:17
+  T1:124: Write Plain (as Volatile) InvokeOnCancel#37.handler final write=#36 at kotlinx/coroutines/InvokeOnCancel.<init>(CancellableContinuationImpl.kt:639)
+    hb: T-1:0, T0:17
+  T1:125: Read^req Plain (as Volatile) CancellableContinuationImpl._state$FU final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)
+    hb: T-1:0, T0:17
+  T1:126: Read^rsp Plain (as Volatile) CancellableContinuationImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#38 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:127: Read^req Volatile CancellableContinuationImpl#28._state at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)
+    hb: T-1:0, T0:17
+  T1:128: Read^rsp Volatile CancellableContinuationImpl#28._state read=Active#29 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:403)
+    rf: T1:54
+    hb: T-1:0, T0:17
+  T1:129: Read^req Plain (as Volatile) CancellableContinuationImpl._state$FU final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)
+    hb: T-1:0, T0:17
+  T1:130: Read^rsp Plain (as Volatile) CancellableContinuationImpl._state$FU final read=AtomicReferenceFieldUpdaterImpl#38 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:131: Read^req Volatile CancellableContinuationImpl#28._state compareAndSet(Active#29, InvokeOnCancel#37) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)
+    hb: T-1:0, T0:17
+  T1:132: Read^rsp Volatile CancellableContinuationImpl#28._state read=Active#29 compareAndSet(Active#29, InvokeOnCancel#37) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)
+    rf: T1:54
+    hb: T-1:0, T0:17
+  T1:133: Write Volatile CancellableContinuationImpl#28._state write=InvokeOnCancel#37 compareAndSet(Active#29, InvokeOnCancel#37) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:407)
+    hb: T-1:0, T0:17
+  T1:134: Read^req Plain (as Volatile) CancellableContinuationImpl#28.DispatchedTask.resumeMode at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:141)
+    hb: T-1:0, T0:17
+  T1:135: Read^rsp Plain (as Volatile) CancellableContinuationImpl#28.DispatchedTask.resumeMode read=1 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:141)
+    rf: T1:46
+    hb: T-1:0, T0:17
+  T1:136: Read^req Plain (as Volatile) CancellableContinuationImpl._decisionAndIndex$FU final at kotlinx/coroutines/CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)
+    hb: T-1:0, T0:17
+  T1:137: Read^rsp Plain (as Volatile) CancellableContinuationImpl._decisionAndIndex$FU final read=AtomicIntegerFieldUpdaterImpl#39 at kotlinx/coroutines/CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:138: Read^req Volatile CancellableContinuationImpl#28._decisionAndIndex at kotlinx/coroutines/CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)
+    hb: T-1:0, T0:17
+  T1:139: Read^rsp Volatile CancellableContinuationImpl#28._decisionAndIndex read=536870911 at kotlinx/coroutines/CancellableContinuationImpl.trySuspend(CancellableContinuationImpl.kt:0)
+    rf: T1:51
+    hb: T-1:0, T0:17
+  T1:140: Read^req Plain (as Volatile) CancellableContinuationImpl._decisionAndIndex$FU final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)
+    hb: T-1:0, T0:17
+  T1:141: Read^rsp Plain (as Volatile) CancellableContinuationImpl._decisionAndIndex$FU final read=AtomicIntegerFieldUpdaterImpl#39 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:142: Read^req Volatile CancellableContinuationImpl#28._decisionAndIndex compareAndSet(536870911, 1073741823) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)
+    hb: T-1:0, T0:17
+  T1:143: Read^rsp Volatile CancellableContinuationImpl#28._decisionAndIndex read=536870911 compareAndSet(536870911, 1073741823) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)
+    rf: T1:51
+    hb: T-1:0, T0:17
+  T1:144: Write Volatile CancellableContinuationImpl#28._decisionAndIndex write=1073741823 compareAndSet(536870911, 1073741823) at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:278)
+    hb: T-1:0, T0:17
+  T1:145: Read^req Plain (as Volatile) CancellableContinuationImpl._parentHandle$FU final at kotlinx/coroutines/CancellableContinuationImpl.getParentHandle(CancellableContinuationImpl.kt:0)
+    hb: T-1:0, T0:17
+  T1:146: Read^rsp Plain (as Volatile) CancellableContinuationImpl._parentHandle$FU final read=AtomicReferenceFieldUpdaterImpl#40 at kotlinx/coroutines/CancellableContinuationImpl.getParentHandle(CancellableContinuationImpl.kt:0)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:147: Read^req Volatile CancellableContinuationImpl#28._parentHandle at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:106)
+    hb: T-1:0, T0:17
+  T1:148: Read^rsp Volatile CancellableContinuationImpl#28._parentHandle read=null at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:106)
+    rf: T1:43
+    hb: T-1:0, T0:17
+  T1:149: Read^req Plain (as Volatile) CancellableContinuationImpl#28.context final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    hb: T-1:0, T0:17
+  T1:150: Read^rsp Plain (as Volatile) CancellableContinuationImpl#28.context final read=EmptyCoroutineContext#22 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:41)
+    rf: T1:50
+    hb: T-1:0, T0:17
+  T1:151: Read^req Plain (as Volatile) Job.Key final at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)
+    hb: T-1:0, T0:17
+  T1:152: Read^rsp Plain (as Volatile) Job.Key final read=Key#30 at kotlinx/coroutines/CancellableContinuationImpl.<unknown method>(CancellableContinuationImpl.kt:346)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:153: Actor End read()
+    hb: T-1:0, T0:17
+  T1:154: ThreadFinish [1]
+    hb: T-1:0, T0:17
+Coherence (adjacent atomic writes, including initialization):
+  #21.PieceFixture$read$await$1.$list: T1:24 -> T1:25
+  #21.PieceFixture$read$await$1.$piece: T1:24 -> T1:26
+  #23.PieceFixture$read$$inlined$Continuation$1.$context: T1:29 -> T1:30
+  #23.PieceFixture$read$$inlined$Continuation$1.this$0: T1:29 -> T1:31
+  #26.PieceFixture$read$await$1.I$0: T-1:0 -> T1:40
+  #31.DefaultPieceList$awaitFinished$2$sub$1.$cont: T1:61 -> T1:62
+  #31.DefaultPieceList$awaitFinished$2$sub$1.$subscriptions: T1:61 -> T1:63
+  #36.DefaultPieceList$awaitFinished$2$1.$sub: T1:120 -> T1:122
+  #36.DefaultPieceList$awaitFinished$2$1.$subscriptions: T1:120 -> T1:121
+  BufferIterator#19.AbstractListIterator.index: T0:54 -> T0:55
+  BufferIterator#19.AbstractListIterator.size: T0:54 -> T0:56
+  BufferIterator#19.buffer: T0:54 -> T0:57
+  CancellableContinuationImpl#28.DispatchedTask.resumeMode: T1:43 -> T1:46
+  CancellableContinuationImpl#28.Task.submissionTime: T1:43 -> T1:44
+  CancellableContinuationImpl#28.Task.taskContext: T1:43 -> T1:45
+  CancellableContinuationImpl#28._decisionAndIndex: T1:43 -> T1:51 -> T1:144
+  CancellableContinuationImpl#28._state: T1:43 -> T1:54 -> T1:133
+  CancellableContinuationImpl#28.context: T1:43 -> T1:50
+  CancellableContinuationImpl#28.delegate: T1:43 -> T1:47
+  DefaultPieceList#3.PieceList.endPieceIndex: T0:4
+  DefaultPieceList#3.PieceList.initialPieceIndex: T0:4
+  DefaultPieceList#3.states: T0:4
+  DefaultPieceList#3.subscriptions: T0:4
+  FindingPieceListLostWakeupTest#1.f: T0:2
+  InvokeOnCancel#37.handler: T1:123 -> T1:124
+  NullSurrogateKt.NULL: T-1:0
+  Object[]#33[0]: T1:81 -> T1:84
+  PieceFixture#2.pieces: T0:3
+  PieceFixture#2.waited: T0:3 -> T1:23
+  PieceListSubscriptions#5.subscriptions: T0:6
+  PieceState.FINISHED: T-1:0
+  PieceState[]#4[0]: T0:5 -> T0:37
+  SmallPersistentVector#14.buffer: T0:15
+  SmallPersistentVector#34.buffer: T1:85 -> T1:86
+  StateFlowImpl#11._state: T0:12 -> T1:105
+  StateFlowImpl#11.sequence: T0:12 -> T1:108 -> T1:118
+  StateFlowImpl._state$FU: T-1:0
+  Subscription#32.PieceListSubscriptions$Subscription.onStateChange: T1:72 -> T1:74
+  Subscription#32.PieceListSubscriptions$Subscription.pieceIndex: T1:72 -> T1:73
+
+---- FAILURE: sc(FindingPieceListLostWakeupTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingPieceListLostWakeupTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPieceListLostWakeupTest method=sc status=FAIL millis=11859

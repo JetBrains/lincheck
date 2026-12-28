@@ -1,0 +1,606 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| runTask() | cancel() |
+|           | isDone() |
+|           | getNow() |
+| -------------------- |
+| getNow()  |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| --------------------------------------- |
+|      Thread 1       |     Thread 2      |
+| --------------------------------------- |
+| runTask(): void     | cancel(): true    |
+|                     | isDone(): false   |
+|                     | getNow(): timeout |
+| --------------------------------------- |
+| getNow(): cancelled |                   |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------- |
+|               Thread 1               |          Thread 2          |
+| ----------------------------------------------------------------- |
+| runTask()                            |                            |
+|   task ➜ AnswerTask#1                |                            |
+|   task.run()                         |                            |
+|     cancelLock ➜ Object#1            |                            |
+|     MONITORENTER                     |                            |
+|     canceled ➜ false                 |                            |
+|     Thread.currentThread(): Thread#1 |                            |
+|     workThread = Thread#1            |                            |
+|     MONITOREXIT                      |                            |
+|     started ➜ ConditionVariable#1    |                            |
+|     started.open(): true             |                            |
+|     doWork(): 42                     |                            |
+|     result = 42                      |                            |
+|     cancelLock ➜ Object#1            |                            |
+|     MONITORENTER                     |                            |
+|     switch                           |                            |
+|                                      | cancel(): true             |
+|                                      |   task ➜ AnswerTask#1      |
+|                                      |   task.cancel(false): true |
+|                                      |   switch                   |
+|     switch                           |                            |
+|                                      |   result: true             |
+|                                      | isDone(): false            |
+|                                      | getNow(): timeout          |
+|     finished ➜ ConditionVariable#2   |                            |
+|     finished.open(): true            |                            |
+|     workThread = null                |                            |
+|     Thread.interrupted(): false      |                            |
+|     MONITOREXIT                      |                            |
+|   result: void                       |                            |
+| ----------------------------------------------------------------- |
+| getNow(): cancelled                  |                            |
+| ----------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        Thread 1                                                                         |                                                                       Thread 2                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| runTask()                                                                                                                                               |                                                                                                                                                       |
+|   task ➜ AnswerTask#1 at FindingRunnableFutureTaskCancelTest.runTask(FindingRunnableFutureTaskCancelTest.kt:15)                                         |                                                                                                                                                       |
+|   task.run() at FindingRunnableFutureTaskCancelTest.runTask(FindingRunnableFutureTaskCancelTest.kt:15)                                                  |                                                                                                                                                       |
+|     cancelLock ➜ Object#1 at RunnableFutureTask.run(RunnableFutureTask.java:122)                                                                        |                                                                                                                                                       |
+|     MONITORENTER at RunnableFutureTask.run(RunnableFutureTask.java:122)                                                                                 |                                                                                                                                                       |
+|     canceled ➜ false at RunnableFutureTask.run(RunnableFutureTask.java:123)                                                                             |                                                                                                                                                       |
+|     Thread.currentThread(): Thread#1 at RunnableFutureTask.run(RunnableFutureTask.java:126)                                                             |                                                                                                                                                       |
+|     workThread = Thread#1 at RunnableFutureTask.run(RunnableFutureTask.java:126)                                                                        |                                                                                                                                                       |
+|     MONITOREXIT at RunnableFutureTask.run(RunnableFutureTask.java:127)                                                                                  |                                                                                                                                                       |
+|     started ➜ ConditionVariable#1 at RunnableFutureTask.run(RunnableFutureTask.java:128)                                                                |                                                                                                                                                       |
+|     started.open(): true at RunnableFutureTask.run(RunnableFutureTask.java:128)                                                                         |                                                                                                                                                       |
+|       MONITORENTER at ConditionVariable.open(ConditionVariable.java:0)                                                                                  |                                                                                                                                                       |
+|       isOpen ➜ false at ConditionVariable.open(ConditionVariable.java:64)                                                                               |                                                                                                                                                       |
+|       isOpen = true at ConditionVariable.open(ConditionVariable.java:67)                                                                                |                                                                                                                                                       |
+|       NOTIFY at ConditionVariable.open(ConditionVariable.java:68)                                                                                       |                                                                                                                                                       |
+|       MONITOREXIT at ConditionVariable.open(ConditionVariable.java:69)                                                                                  |                                                                                                                                                       |
+|     doWork(): 42 at RunnableFutureTask.run(RunnableFutureTask.java:130)                                                                                 |                                                                                                                                                       |
+|       doWork(): 42 at AnswerTask.doWork(ExoSupport.kt:21)                                                                                               |                                                                                                                                                       |
+|     result = 42 at RunnableFutureTask.run(RunnableFutureTask.java:130)                                                                                  |                                                                                                                                                       |
+|     cancelLock ➜ Object#1 at RunnableFutureTask.run(RunnableFutureTask.java:135)                                                                        |                                                                                                                                                       |
+|     MONITORENTER at RunnableFutureTask.run(RunnableFutureTask.java:135)                                                                                 |                                                                                                                                                       |
+|     switch                                                                                                                                              |                                                                                                                                                       |
+|                                                                                                                                                         | cancel(): true                                                                                                                                        |
+|                                                                                                                                                         |   task ➜ AnswerTask#1 at FindingRunnableFutureTaskCancelTest.cancel(FindingRunnableFutureTaskCancelTest.kt:16)                                        |
+|                                                                                                                                                         |   task.cancel(false): true at FindingRunnableFutureTaskCancelTest.cancel(FindingRunnableFutureTaskCancelTest.kt:16)                                   |
+|                                                                                                                                                         |     cancelLock ➜ Object#1 at RunnableFutureTask.cancel(RunnableFutureTask.java:89)                                                                    |
+|                                                                                                                                                         |     MONITORENTER at RunnableFutureTask.cancel(RunnableFutureTask.java:89)                                                                             |
+|                                                                                                                                                         |     canceled ➜ false at RunnableFutureTask.cancel(RunnableFutureTask.java:90)                                                                         |
+|                                                                                                                                                         |     finished ➜ ConditionVariable#2 at RunnableFutureTask.cancel(RunnableFutureTask.java:90)                                                           |
+|                                                                                                                                                         |     finished.isOpen(): false at RunnableFutureTask.cancel(RunnableFutureTask.java:90)                                                                 |
+|                                                                                                                                                         |       MONITORENTER at ConditionVariable.isOpen(ConditionVariable.java:0)                                                                              |
+|                                                                                                                                                         |       isOpen ➜ false at ConditionVariable.isOpen(ConditionVariable.java:142)                                                                          |
+|                                                                                                                                                         |       MONITOREXIT at ConditionVariable.isOpen(ConditionVariable.java:142)                                                                             |
+|                                                                                                                                                         |     canceled = true at RunnableFutureTask.cancel(RunnableFutureTask.java:93)                                                                          |
+|                                                                                                                                                         |     cancelWork() at RunnableFutureTask.cancel(RunnableFutureTask.java:94)                                                                             |
+|                                                                                                                                                         |     workThread ➜ Thread#1 at RunnableFutureTask.cancel(RunnableFutureTask.java:95)                                                                    |
+|                                                                                                                                                         |     MONITOREXIT at RunnableFutureTask.cancel(RunnableFutureTask.java:104)                                                                             |
+|                                                                                                                                                         |   switch                                                                                                                                              |
+|     switch                                                                                                                                              |                                                                                                                                                       |
+|                                                                                                                                                         |   result: true                                                                                                                                        |
+|                                                                                                                                                         | isDone(): false                                                                                                                                       |
+|                                                                                                                                                         |   task ➜ AnswerTask#1 at FindingRunnableFutureTaskCancelTest.isDone(FindingRunnableFutureTaskCancelTest.kt:17)                                        |
+|                                                                                                                                                         |   task.isDone(): false at FindingRunnableFutureTaskCancelTest.isDone(FindingRunnableFutureTaskCancelTest.kt:17)                                       |
+|                                                                                                                                                         |     finished ➜ ConditionVariable#2 at RunnableFutureTask.isDone(RunnableFutureTask.java:110)                                                          |
+|                                                                                                                                                         |     finished.isOpen(): false at RunnableFutureTask.isDone(RunnableFutureTask.java:110)                                                                |
+|                                                                                                                                                         |       MONITORENTER at ConditionVariable.isOpen(ConditionVariable.java:0)                                                                              |
+|                                                                                                                                                         |       isOpen ➜ false at ConditionVariable.isOpen(ConditionVariable.java:142)                                                                          |
+|                                                                                                                                                         |       MONITOREXIT at ConditionVariable.isOpen(ConditionVariable.java:142)                                                                             |
+|                                                                                                                                                         |   result: false                                                                                                                                       |
+|                                                                                                                                                         | getNow(): timeout                                                                                                                                     |
+|                                                                                                                                                         |   task ➜ AnswerTask#1 at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)                                        |
+|                                                                                                                                                         |   RunnableFutureTaskTestKt.getNowOf(AnswerTask#1): "timeout" at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18) |
+|                                                                                                                                                         |     TimeUnit.MILLISECONDS ➜ MILLISECONDS at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)                                           |
+|                                                                                                                                                         |     task.get(0, MILLISECONDS): threw TimeoutException at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)                              |
+|                                                                                                                                                         |       TimeUnit.MILLISECONDS ➜ MILLISECONDS at RunnableFutureTask.get(RunnableFutureTask.java:80)                                                      |
+|                                                                                                                                                         |       MILLISECONDS.convert(0, MILLISECONDS): 0 at RunnableFutureTask.get(RunnableFutureTask.java:80)                                                  |
+|                                                                                                                                                         |         TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit ➜ IntArray#1 at TimeUnit.convert(TimeUnit.java:186)                                       |
+|                                                                                                                                                         |         ordinal(): 2 at TimeUnit.convert(TimeUnit.java:186)                                                                                           |
+|                                                                                                                                                         |         IntArray#1[2] ➜ 3 at TimeUnit.convert(TimeUnit.java:186)                                                                                      |
+|                                                                                                                                                         |         toMillis(0): 0 at TimeUnit.convert(TimeUnit.java:189)                                                                                         |
+|                                                                                                                                                         |           scale ➜ 1000000 at TimeUnit.toMillis(TimeUnit.java:293)                                                                                     |
+|                                                                                                                                                         |       finished ➜ ConditionVariable#2 at RunnableFutureTask.get(RunnableFutureTask.java:81)                                                            |
+|                                                                                                                                                         |       finished.block(0): false at RunnableFutureTask.get(RunnableFutureTask.java:81)                                                                  |
+|                                                                                                                                                         |         MONITORENTER at ConditionVariable.block(ConditionVariable.java:0)                                                                             |
+|                                                                                                                                                         |         isOpen ➜ false at ConditionVariable.block(ConditionVariable.java:104)                                                                         |
+|                                                                                                                                                         |         MONITOREXIT at ConditionVariable.block(ConditionVariable.java:104)                                                                            |
+|                                                                                                                                                         |   result: timeout                                                                                                                                     |
+|     finished ➜ ConditionVariable#2 at RunnableFutureTask.run(RunnableFutureTask.java:136)                                                               |                                                                                                                                                       |
+|     finished.open(): true at RunnableFutureTask.run(RunnableFutureTask.java:136)                                                                        |                                                                                                                                                       |
+|       MONITORENTER at ConditionVariable.open(ConditionVariable.java:0)                                                                                  |                                                                                                                                                       |
+|       isOpen ➜ false at ConditionVariable.open(ConditionVariable.java:64)                                                                               |                                                                                                                                                       |
+|       isOpen = true at ConditionVariable.open(ConditionVariable.java:67)                                                                                |                                                                                                                                                       |
+|       NOTIFY at ConditionVariable.open(ConditionVariable.java:68)                                                                                       |                                                                                                                                                       |
+|       MONITOREXIT at ConditionVariable.open(ConditionVariable.java:69)                                                                                  |                                                                                                                                                       |
+|     workThread = null at RunnableFutureTask.run(RunnableFutureTask.java:137)                                                                            |                                                                                                                                                       |
+|     Thread.interrupted(): false at RunnableFutureTask.run(RunnableFutureTask.java:140)                                                                  |                                                                                                                                                       |
+|     MONITOREXIT at RunnableFutureTask.run(RunnableFutureTask.java:141)                                                                                  |                                                                                                                                                       |
+|   result: void                                                                                                                                          |                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getNow(): cancelled                                                                                                                                     |                                                                                                                                                       |
+|   task ➜ AnswerTask#1 at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)                                          |                                                                                                                                                       |
+|   RunnableFutureTaskTestKt.getNowOf(AnswerTask#1): "cancelled" at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18) |                                                                                                                                                       |
+|     TimeUnit.MILLISECONDS ➜ MILLISECONDS at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)                                             |                                                                                                                                                       |
+|     task.get(0, MILLISECONDS): threw CancellationException at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)                           |                                                                                                                                                       |
+|       TimeUnit.MILLISECONDS ➜ MILLISECONDS at RunnableFutureTask.get(RunnableFutureTask.java:80)                                                        |                                                                                                                                                       |
+|       MILLISECONDS.convert(0, MILLISECONDS): 0 at RunnableFutureTask.get(RunnableFutureTask.java:80)                                                    |                                                                                                                                                       |
+|         TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit ➜ IntArray#1 at TimeUnit.convert(TimeUnit.java:186)                                         |                                                                                                                                                       |
+|         ordinal(): 2 at TimeUnit.convert(TimeUnit.java:186)                                                                                             |                                                                                                                                                       |
+|         IntArray#1[2] ➜ 3 at TimeUnit.convert(TimeUnit.java:186)                                                                                        |                                                                                                                                                       |
+|         toMillis(0): 0 at TimeUnit.convert(TimeUnit.java:189)                                                                                           |                                                                                                                                                       |
+|           scale ➜ 1000000 at TimeUnit.toMillis(TimeUnit.java:293)                                                                                       |                                                                                                                                                       |
+|       finished ➜ ConditionVariable#2 at RunnableFutureTask.get(RunnableFutureTask.java:81)                                                              |                                                                                                                                                       |
+|       finished.block(0): true at RunnableFutureTask.get(RunnableFutureTask.java:81)                                                                     |                                                                                                                                                       |
+|         MONITORENTER at ConditionVariable.block(ConditionVariable.java:0)                                                                               |                                                                                                                                                       |
+|         isOpen ➜ true at ConditionVariable.block(ConditionVariable.java:104)                                                                            |                                                                                                                                                       |
+|         MONITOREXIT at ConditionVariable.block(ConditionVariable.java:104)                                                                              |                                                                                                                                                       |
+|       getResult(): threw CancellationException at RunnableFutureTask.get(RunnableFutureTask.java:84)                                                    |                                                                                                                                                       |
+|         canceled ➜ true at RunnableFutureTask.getResult(RunnableFutureTask.java:172)                                                                    |                                                                                                                                                       |
+|   result: cancelled                                                                                                                                     |                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingRunnableFutureTaskCancelTest#1
+    hb: T-1:0
+  T0:3: Alloc AnswerTask#2
+    hb: T-1:0
+  T0:4: Alloc ConditionVariable#3
+    hb: T-1:0
+  T0:5: Alloc ConditionVariable#4
+    hb: T-1:0
+  T0:6: Alloc Object#5
+    hb: T-1:0
+  T0:7: Alloc SystemClock#6
+    hb: T-1:0
+  T0:8: ThreadFork [1]
+    hb: T-1:0
+  T0:9: Actor Start runTask()
+    hb: T-1:0
+  T0:10: Read^req Plain FindingRunnableFutureTaskCancelTest#1.task final at FindingRunnableFutureTaskCancelTest.runTask(FindingRunnableFutureTaskCancelTest.kt:15)
+    hb: T-1:0
+  T0:11: Read^rsp Plain FindingRunnableFutureTaskCancelTest#1.task final read=AnswerTask#2 at FindingRunnableFutureTaskCancelTest.runTask(FindingRunnableFutureTaskCancelTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:12: Read^req Plain AnswerTask#2.RunnableFutureTask.cancelLock final at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:122)
+    hb: T-1:0
+  T0:13: Read^rsp Plain AnswerTask#2.RunnableFutureTask.cancelLock final read=Object#5 at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:122)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Lock^req Object#5
+    hb: T-1:0
+  T0:15: Lock^rsp Object#5
+    senders: T0:6
+    hb: T-1:0
+  T0:16: Read^req Plain AnswerTask#2.RunnableFutureTask.canceled at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:123)
+    hb: T-1:0
+  T0:17: Read^rsp Plain AnswerTask#2.RunnableFutureTask.canceled read=false at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:123)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Write Plain AnswerTask#2.RunnableFutureTask.workThread write=TestThread#7 at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:126)
+    hb: T-1:0
+  T0:19: Unlock Object#5
+    hb: T-1:0
+  T0:20: Read^req Plain AnswerTask#2.RunnableFutureTask.started final at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:128)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AnswerTask#2.RunnableFutureTask.started final read=ConditionVariable#3 at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:128)
+    rf: T0:3
+    hb: T-1:0
+  T0:22: Lock^req ConditionVariable#3
+    hb: T-1:0
+  T0:23: Lock^rsp ConditionVariable#3
+    senders: T0:4
+    hb: T-1:0
+  T0:24: Read^req Plain ConditionVariable#3.isOpen at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:64)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ConditionVariable#3.isOpen read=false at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:64)
+    rf: T0:4
+    hb: T-1:0
+  T0:26: Write Plain ConditionVariable#3.isOpen write=true at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:67)
+    hb: T-1:0
+  T0:27: Notify ConditionVariable#3
+    hb: T-1:0
+  T0:28: Unlock ConditionVariable#3
+    hb: T-1:0
+  T0:29: Write Plain AnswerTask#2.RunnableFutureTask.result write=Integer#8(42) at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:130)
+    hb: T-1:0
+  T0:30: Read^req Plain AnswerTask#2.RunnableFutureTask.cancelLock final at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:135)
+    hb: T-1:0
+  T0:31: Read^rsp Plain AnswerTask#2.RunnableFutureTask.cancelLock final read=Object#5 at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:135)
+    rf: T0:3
+    hb: T-1:0
+  T0:32: Lock^req Object#5
+    hb: T-1:0
+  T0:33: Lock^rsp Object#5
+    senders: T1:21
+    hb: T-1:0, T1:21
+  T0:34: Read^req Plain AnswerTask#2.RunnableFutureTask.finished final at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:136)
+    hb: T-1:0, T1:21
+  T0:35: Read^rsp Plain AnswerTask#2.RunnableFutureTask.finished final read=ConditionVariable#4 at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:136)
+    rf: T0:3
+    hb: T-1:0, T1:21
+  T0:36: Lock^req ConditionVariable#4
+    hb: T-1:0, T1:21
+  T0:37: Lock^rsp ConditionVariable#4
+    senders: T1:53
+    hb: T-1:0, T1:53
+  T0:38: Read^req Plain ConditionVariable#4.isOpen at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:64)
+    hb: T-1:0, T1:53
+  T0:39: Read^rsp Plain ConditionVariable#4.isOpen read=false at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:64)
+    rf: T0:5
+    hb: T-1:0, T1:53
+  T0:40: Write Plain ConditionVariable#4.isOpen write=true at com/google/android/exoplayer2/util/ConditionVariable.open(ConditionVariable.java:67)
+    hb: T-1:0, T1:53
+  T0:41: Notify ConditionVariable#4
+    hb: T-1:0, T1:53
+  T0:42: Unlock ConditionVariable#4
+    hb: T-1:0, T1:53
+  T0:43: Write Plain AnswerTask#2.RunnableFutureTask.workThread write=null at com/google/android/exoplayer2/util/RunnableFutureTask.run(RunnableFutureTask.java:137)
+    hb: T-1:0, T1:53
+  T0:44: Unlock Object#5
+    hb: T-1:0, T1:53
+  T0:45: Actor End runTask()
+    hb: T-1:0, T1:53
+  T0:46: ThreadFinish [0]
+    hb: T-1:0, T1:53
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0, T1:53
+  T0:48: ThreadJoin^rsp []
+    senders: T1:71
+    hb: T-1:0, T1:71
+  T0:49: Actor Start getNow()
+    hb: T-1:0, T1:71
+  T0:50: Read^req Plain FindingRunnableFutureTaskCancelTest#1.task final at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)
+    hb: T-1:0, T1:71
+  T0:51: Read^rsp Plain FindingRunnableFutureTaskCancelTest#1.task final read=AnswerTask#2 at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:71
+  T0:52: Read^req Plain TimeUnit.MILLISECONDS final at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)
+    hb: T-1:0, T1:71
+  T0:53: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#9 at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:54: Read^req Plain TimeUnit.MILLISECONDS final at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:80)
+    hb: T-1:0, T1:71
+  T0:55: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#9 at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:80)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:56: Read^req Plain TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    hb: T-1:0, T1:71
+  T0:57: Read^rsp Plain TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit final read=int[]#10 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:58: Read^req Plain int[]#10[2] at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    hb: T-1:0, T1:71
+  T0:59: Read^rsp Plain int[]#10[2] read=3 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:60: Read^req Plain TimeUnit#9.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T1:71
+  T0:61: Read^rsp Plain TimeUnit#9.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:62: Read^req Plain AnswerTask#2.RunnableFutureTask.finished final at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:81)
+    hb: T-1:0, T1:71
+  T0:63: Read^rsp Plain AnswerTask#2.RunnableFutureTask.finished final read=ConditionVariable#4 at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:81)
+    rf: T0:3
+    hb: T-1:0, T1:71
+  T0:64: Lock^req ConditionVariable#4
+    hb: T-1:0, T1:71
+  T0:65: Lock^rsp ConditionVariable#4
+    senders: T0:42
+    hb: T-1:0, T1:71
+  T0:66: Read^req Plain ConditionVariable#4.isOpen at com/google/android/exoplayer2/util/ConditionVariable.block(ConditionVariable.java:104)
+    hb: T-1:0, T1:71
+  T0:67: Read^rsp Plain ConditionVariable#4.isOpen read=true at com/google/android/exoplayer2/util/ConditionVariable.block(ConditionVariable.java:104)
+    rf: T0:40
+    hb: T-1:0, T1:71
+  T0:68: Unlock ConditionVariable#4
+    hb: T-1:0, T1:71
+  T0:69: Read^req Plain AnswerTask#2.RunnableFutureTask.canceled at com/google/android/exoplayer2/util/RunnableFutureTask.getResult(RunnableFutureTask.java:172)
+    hb: T-1:0, T1:71
+  T0:70: Read^rsp Plain AnswerTask#2.RunnableFutureTask.canceled read=true at com/google/android/exoplayer2/util/RunnableFutureTask.getResult(RunnableFutureTask.java:172)
+    rf: T1:18
+    hb: T-1:0, T1:71
+  T0:71: Alloc CancellationException#11
+    hb: T-1:0, T1:71
+  T0:72: Write Plain CancellationException#11.Throwable.cause write=CancellationException#11 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:71
+  T0:73: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:71
+  T0:74: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#12 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:75: Write Plain CancellationException#11.Throwable.stackTrace write=StackTraceElement[]#12 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:71
+  T0:76: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:71
+  T0:77: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#13 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:78: Write Plain CancellationException#11.Throwable.suppressedExceptions write=EmptyList#13 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:71
+  T0:79: Lock^req CancellationException#11
+    hb: T-1:0, T1:71
+  T0:80: Lock^rsp CancellationException#11
+    senders: T0:71
+    hb: T-1:0, T1:71
+  T0:81: Read^req Plain CancellationException#11.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:71
+  T0:82: Read^rsp Plain CancellationException#11.Throwable.stackTrace read=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:75
+    hb: T-1:0, T1:71
+  T0:83: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:71
+  T0:84: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:85: Write Plain CancellationException#11.Throwable.stackTrace write=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:71
+  T0:86: Unlock CancellationException#11
+    hb: T-1:0, T1:71
+  T0:87: Actor End getNow()
+    hb: T-1:0, T1:71
+  T0:88: ThreadFinish [0]
+    hb: T-1:0, T1:71
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:8
+    hb: T-1:0, T0:8
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:8
+  T1:3: Read^req Plain FindingRunnableFutureTaskCancelTest#1.task final at FindingRunnableFutureTaskCancelTest.cancel(FindingRunnableFutureTaskCancelTest.kt:16)
+    hb: T-1:0, T0:8
+  T1:4: Read^rsp Plain FindingRunnableFutureTaskCancelTest#1.task final read=AnswerTask#2 at FindingRunnableFutureTaskCancelTest.cancel(FindingRunnableFutureTaskCancelTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:8
+  T1:5: Read^req Plain AnswerTask#2.RunnableFutureTask.cancelLock final at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:89)
+    hb: T-1:0, T0:8
+  T1:6: Read^rsp Plain AnswerTask#2.RunnableFutureTask.cancelLock final read=Object#5 at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:89)
+    rf: T0:3
+    hb: T-1:0, T0:8
+  T1:7: Lock^req Object#5
+    hb: T-1:0, T0:8
+  T1:8: Lock^rsp Object#5
+    senders: T0:19
+    hb: T-1:0, T0:19
+  T1:9: Read^req Plain AnswerTask#2.RunnableFutureTask.canceled at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:90)
+    hb: T-1:0, T0:19
+  T1:10: Read^rsp Plain AnswerTask#2.RunnableFutureTask.canceled read=false at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:11: Read^req Plain AnswerTask#2.RunnableFutureTask.finished final at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:90)
+    hb: T-1:0, T0:19
+  T1:12: Read^rsp Plain AnswerTask#2.RunnableFutureTask.finished final read=ConditionVariable#4 at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:13: Lock^req ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:14: Lock^rsp ConditionVariable#4
+    senders: T0:5
+    hb: T-1:0, T0:19
+  T1:15: Read^req Plain ConditionVariable#4.isOpen at com/google/android/exoplayer2/util/ConditionVariable.isOpen(ConditionVariable.java:142)
+    hb: T-1:0, T0:19
+  T1:16: Read^rsp Plain ConditionVariable#4.isOpen read=false at com/google/android/exoplayer2/util/ConditionVariable.isOpen(ConditionVariable.java:142)
+    rf: T0:5
+    hb: T-1:0, T0:19
+  T1:17: Unlock ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:18: Write Plain AnswerTask#2.RunnableFutureTask.canceled write=true at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:93)
+    hb: T-1:0, T0:19
+  T1:19: Read^req Plain AnswerTask#2.RunnableFutureTask.workThread at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:95)
+    hb: T-1:0, T0:19
+  T1:20: Read^rsp Plain AnswerTask#2.RunnableFutureTask.workThread read=TestThread#7 at com/google/android/exoplayer2/util/RunnableFutureTask.cancel(RunnableFutureTask.java:95)
+    rf: T0:18
+    hb: T-1:0, T0:19
+  T1:21: Unlock Object#5
+    hb: T-1:0, T0:19
+  T1:22: Actor End cancel()
+    hb: T-1:0, T0:19
+  T1:23: Actor Start isDone()
+    hb: T-1:0, T0:19
+  T1:24: Read^req Plain FindingRunnableFutureTaskCancelTest#1.task final at FindingRunnableFutureTaskCancelTest.isDone(FindingRunnableFutureTaskCancelTest.kt:17)
+    hb: T-1:0, T0:19
+  T1:25: Read^rsp Plain FindingRunnableFutureTaskCancelTest#1.task final read=AnswerTask#2 at FindingRunnableFutureTaskCancelTest.isDone(FindingRunnableFutureTaskCancelTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:19
+  T1:26: Read^req Plain AnswerTask#2.RunnableFutureTask.finished final at com/google/android/exoplayer2/util/RunnableFutureTask.isDone(RunnableFutureTask.java:110)
+    hb: T-1:0, T0:19
+  T1:27: Read^rsp Plain AnswerTask#2.RunnableFutureTask.finished final read=ConditionVariable#4 at com/google/android/exoplayer2/util/RunnableFutureTask.isDone(RunnableFutureTask.java:110)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:28: Lock^req ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:29: Lock^rsp ConditionVariable#4
+    senders: T1:17
+    hb: T-1:0, T0:19
+  T1:30: Read^req Plain ConditionVariable#4.isOpen at com/google/android/exoplayer2/util/ConditionVariable.isOpen(ConditionVariable.java:142)
+    hb: T-1:0, T0:19
+  T1:31: Read^rsp Plain ConditionVariable#4.isOpen read=false at com/google/android/exoplayer2/util/ConditionVariable.isOpen(ConditionVariable.java:142)
+    rf: T0:5
+    hb: T-1:0, T0:19
+  T1:32: Unlock ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:33: Actor End isDone()
+    hb: T-1:0, T0:19
+  T1:34: Actor Start getNow()
+    hb: T-1:0, T0:19
+  T1:35: Read^req Plain FindingRunnableFutureTaskCancelTest#1.task final at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)
+    hb: T-1:0, T0:19
+  T1:36: Read^rsp Plain FindingRunnableFutureTaskCancelTest#1.task final read=AnswerTask#2 at FindingRunnableFutureTaskCancelTest.getNow(FindingRunnableFutureTaskCancelTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:19
+  T1:37: Read^req Plain TimeUnit.MILLISECONDS final at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)
+    hb: T-1:0, T0:19
+  T1:38: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#9 at RunnableFutureTaskTestKt.getNowOf(RunnableFutureTaskTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:39: Read^req Plain TimeUnit.MILLISECONDS final at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:80)
+    hb: T-1:0, T0:19
+  T1:40: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#9 at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:80)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:41: Read^req Plain TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    hb: T-1:0, T0:19
+  T1:42: Read^rsp Plain TimeUnit$1.$SwitchMap$java$util$concurrent$TimeUnit final read=int[]#10 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:43: Read^req Plain int[]#10[2] at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    hb: T-1:0, T0:19
+  T1:44: Read^rsp Plain int[]#10[2] read=3 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:186)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:45: Read^req Plain TimeUnit#9.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T0:19
+  T1:46: Read^rsp Plain TimeUnit#9.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:47: Read^req Plain AnswerTask#2.RunnableFutureTask.finished final at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:81)
+    hb: T-1:0, T0:19
+  T1:48: Read^rsp Plain AnswerTask#2.RunnableFutureTask.finished final read=ConditionVariable#4 at com/google/android/exoplayer2/util/RunnableFutureTask.get(RunnableFutureTask.java:81)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:49: Lock^req ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:50: Lock^rsp ConditionVariable#4
+    senders: T1:32
+    hb: T-1:0, T0:19
+  T1:51: Read^req Plain ConditionVariable#4.isOpen at com/google/android/exoplayer2/util/ConditionVariable.block(ConditionVariable.java:104)
+    hb: T-1:0, T0:19
+  T1:52: Read^rsp Plain ConditionVariable#4.isOpen read=false at com/google/android/exoplayer2/util/ConditionVariable.block(ConditionVariable.java:104)
+    rf: T0:5
+    hb: T-1:0, T0:19
+  T1:53: Unlock ConditionVariable#4
+    hb: T-1:0, T0:19
+  T1:54: Alloc TimeoutException#14
+    hb: T-1:0, T0:19
+  T1:55: Write Plain TimeoutException#14.Throwable.cause write=TimeoutException#14 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:19
+  T1:56: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:19
+  T1:57: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#12 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:58: Write Plain TimeoutException#14.Throwable.stackTrace write=StackTraceElement[]#12 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:19
+  T1:59: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:19
+  T1:60: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#13 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:61: Write Plain TimeoutException#14.Throwable.suppressedExceptions write=EmptyList#13 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:19
+  T1:62: Lock^req TimeoutException#14
+    hb: T-1:0, T0:19
+  T1:63: Lock^rsp TimeoutException#14
+    senders: T1:54
+    hb: T-1:0, T0:19
+  T1:64: Read^req Plain TimeoutException#14.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:19
+  T1:65: Read^rsp Plain TimeoutException#14.Throwable.stackTrace read=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:58
+    hb: T-1:0, T0:19
+  T1:66: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:19
+  T1:67: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:68: Write Plain TimeoutException#14.Throwable.stackTrace write=StackTraceElement[]#12 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:19
+  T1:69: Unlock TimeoutException#14
+    hb: T-1:0, T0:19
+  T1:70: Actor End getNow()
+    hb: T-1:0, T0:19
+  T1:71: ThreadFinish [1]
+    hb: T-1:0, T0:19
+Coherence (adjacent atomic writes, including initialization):
+  AnswerTask#2.RunnableFutureTask.cancelLock: T0:3
+  AnswerTask#2.RunnableFutureTask.canceled: T0:3
+  AnswerTask#2.RunnableFutureTask.result: T0:3
+  AnswerTask#2.RunnableFutureTask.started: T0:3
+  AnswerTask#2.RunnableFutureTask.workThread: T0:3
+  ConditionVariable#3.isOpen: T0:4
+  FindingRunnableFutureTaskCancelTest#1.task: T0:2
+Additional coherence edges involving plain writes:
+  AnswerTask#2.RunnableFutureTask.canceled: T0:3 -> T1:18
+  AnswerTask#2.RunnableFutureTask.result: T0:3 -> T0:29
+  AnswerTask#2.RunnableFutureTask.workThread: T0:3 -> T0:18, T0:3 -> T0:43, T0:18 -> T0:43
+  CancellationException#11.Throwable.cause: T0:71 -> T0:72
+  CancellationException#11.Throwable.stackTrace: T0:71 -> T0:75, T0:71 -> T0:85, T0:75 -> T0:85
+  CancellationException#11.Throwable.suppressedExceptions: T0:71 -> T0:78
+  ConditionVariable#3.isOpen: T0:4 -> T0:26
+  ConditionVariable#4.isOpen: T0:5 -> T0:40
+  TimeoutException#14.Throwable.cause: T1:54 -> T1:55
+  TimeoutException#14.Throwable.stackTrace: T1:54 -> T1:58, T1:54 -> T1:68, T1:58 -> T1:68
+  TimeoutException#14.Throwable.suppressedExceptions: T1:54 -> T1:61
+
+---- FAILURE: jmm(FindingRunnableFutureTaskCancelTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingRunnableFutureTaskCancelTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRunnableFutureTaskCancelTest method=jmm status=FAIL millis=23493

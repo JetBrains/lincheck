@@ -1,0 +1,13 @@
+AArch64 AddGatingDekker-casal
+"As AddGatingDekker-llsc, with the CAS compiled to CASAL (LSE atomics)"
+{
+cursor=0; gating=0;
+0:X0=1; 0:X1=cursor; 0:X2=gating;
+1:X1=cursor; 1:X2=gating; 1:X5=0; 1:X6=1;
+}
+ P0             | P1                ;
+ DMB ISH        | CASAL W5,W6,[X2]  ;
+ STR W0,[X1]    | LDR W4,[X1]       ;
+ DMB ISH        | DMB ISHLD         ;
+ LDAR W3,[X2]   |                   ;
+exists (0:X3=0 /\ 1:X4=0)

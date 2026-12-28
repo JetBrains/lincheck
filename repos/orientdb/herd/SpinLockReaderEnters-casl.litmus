@@ -1,0 +1,11 @@
+AArch64 SpinLockReaderEnters-casl
+"Reader: LongAdder.increment() = Striped64.casBase, a weakCompareAndSetRelease (C2 with LSE: CASL), then the volatile load of tail (LDAR). Writer: tail.getAndSet (SWPAL), then the volatile load of base in LongAdder.sum() (LDAR)."
+{
+base=0; tail=0;
+0:X1=base; 0:X2=tail; 0:X5=0; 0:X6=1;
+1:X1=base; 1:X2=tail; 1:X6=1;
+}
+ P0                  | P1                  ;
+ CASL W5,W6,[X1]     | SWPAL W6,W7,[X2]    ;
+ LDAR W3,[X2]        | LDAR W4,[X1]        ;
+exists (0:X5=0 /\ 0:X3=0 /\ 1:X7=0 /\ 1:X4=0)

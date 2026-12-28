@@ -1,0 +1,147 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| pubValue() | pubValue() |
+| ----------------------- |
+
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| pubValue(): P | pubValue(): null |
+| -------------------------------- |
+
+The following interleaving leads to the error:
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| pubValue(): P |                  |
+|               | pubValue(): null |
+| -------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                             |                                            Thread 2                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pubValue(): P                                                                                   |                                                                                                 |
+|   pub ➜ SafePublicationLazyImpl#1 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36) |                                                                                                 |
+|   pub.getValue(): Token#1 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)         |                                                                                                 |
+|     name = "P" at Token.<init>(LazyTests.kt:25)                                                 |                                                                                                 |
+|   Token#1.getName(): "P" at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)          |                                                                                                 |
+|     name ➜ "P" at Token.getName(LazyTests.kt:25)                                                |                                                                                                 |
+|   result: P                                                                                     |                                                                                                 |
+|                                                                                                 | pubValue(): null                                                                                |
+|                                                                                                 |   pub ➜ SafePublicationLazyImpl#1 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36) |
+|                                                                                                 |   pub.getValue(): Token#1 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)         |
+|                                                                                                 |   Token#1.getName(): null at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)         |
+|                                                                                                 |     name ➜ null at Token.getName(LazyTests.kt:25)                                               |
+|                                                                                                 |   result: null                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapLazyPublicationTest#1
+    hb: T-1:0
+  T0:3: Alloc SafePublicationLazyImpl#2
+    hb: T-1:0
+  T0:4: Alloc ToolGapLazyPublicationTest$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc UNINITIALIZED_VALUE#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start pubValue()
+    hb: T-1:0
+  T0:8: Read^req Plain ToolGapLazyPublicationTest#1.pub final at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    hb: T-1:0
+  T0:9: Read^rsp Plain ToolGapLazyPublicationTest#1.pub final read=SafePublicationLazyImpl#2 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Alloc Token#5
+    hb: T-1:0
+  T0:11: Write Plain Token#5.name final write=String#6("P") at Token.<init>(LazyTests.kt:25)
+    hb: T-1:0
+  T0:12: Freeze Token#5.name
+    hb: T-1:0
+  T0:13: Read^req Plain Token#5.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0
+  T0:14: Read^rsp Plain Token#5.name final read=String#6("P") at Token.getName(LazyTests.kt:25)
+    rf: T0:11
+    hb: T-1:0
+  T0:15: Actor End pubValue()
+    hb: T-1:0
+  T0:16: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start pubValue()
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain ToolGapLazyPublicationTest#1.pub final at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain ToolGapLazyPublicationTest#1.pub final read=SafePublicationLazyImpl#2 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Plain Token#5.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Plain Token#5.name final read=null at Token.getName(LazyTests.kt:25)
+    rf: T0:10
+    hb: T-1:0, T0:6
+  T1:7: Actor End pubValue()
+    hb: T-1:0, T0:6
+  T1:8: ThreadFinish [1]
+    hb: T-1:0, T0:6
+Coherence (adjacent atomic writes, including initialization):
+  Token#5.name: T0:10
+  ToolGapLazyPublicationTest#1.pub: T0:2
+Additional coherence edges involving plain writes:
+  Token#5.name: T0:10 -> T0:11
+
+---- FAILURE: jmm(ToolGapLazyPublicationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ThreeCheckers.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapLazyPublicationTest method=jmm status=FAIL millis=4866

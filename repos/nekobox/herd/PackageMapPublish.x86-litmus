@@ -1,0 +1,7 @@
+X86_64 PackageMapPublish
+"Verifier. PackageCache.reload() on x86-64 (the Android emulator's usual CPU): plain stores of the last table slot, then of packageMap; plain loads of packageMap, then of the slot (plain MOVs). Run with: herd7 -model x86tso-mixed.cat"
+{ [cell]=0; [map]=0; }
+ P0                | P1                ;
+ movl $1,(cell)    | mov (map),%eax    ;
+ movl $1,(map)     | mov (cell),%ebx   ;
+exists (1:rax=1 /\ 1:rbx=0)

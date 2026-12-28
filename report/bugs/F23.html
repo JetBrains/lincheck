@@ -1,0 +1,1876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F23 HdrHistogram/HdrHistogram · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=hdrhistogram">HdrHistogram/HdrHistogram</a>
+  <span class="pager">
+    <a href="F95.html" id="prev" title="Previous (F95) — key ←">←&nbsp;F95</a>
+    <a href="F29.html" id="next" title="Next (F29) — key →">F29&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F23</span>HdrHistogram <code>ConcurrentPackedLongArray</code>: an <code>add</code> that races with a resize can be lost</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 5 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/HdrHistogram/HdrHistogram">HdrHistogram/HdrHistogram</a> <span class="muted">★ 2,319 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.hdrhistogram:HdrHistogram:2.2.2</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.HdrHistogram.packedarray.ConcurrentPackedLongArray</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/hdrhistogram/herd/PackedCtxLostAddLastLeaf.java.litmus">PackedCtxLostAddLastLeaf.java.litmus</a><a class="mono small" href="../../repos/hdrhistogram/herd/PackedCtxLostAddVolatileCtx.java.litmus">PackedCtxLostAddVolatileCtx.java.litmus</a><a class="mono small" href="../../repos/hdrhistogram/herd/PackedCtxLostAddLastLeaf-lse.litmus">PackedCtxLostAddLastLeaf-lse.litmus</a><a class="mono small" href="../../repos/hdrhistogram/herd/PackedCtxLostAddLastLeaf-llsc.litmus">PackedCtxLostAddLastLeaf-llsc.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker TIMEOUT">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">TIMEOUT</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingPackedArrayLastLeafLostAddTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingPackedArrayLastLeafLostAddTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingPackedArrayLastLeafLostAddTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">HdrSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/hdrhistogram/FindingPackedArrayLastLeafLostAddTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(0, 257)</td><td class='t1 e'></td></tr><tr><td class='t0'>add(128, 1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(0, 256)</td><td class='t1'>increment(136)</td></tr></tbody><tbody><tr><td class='t0'>get(0)</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/hdrhistogram/logs/FindingPackedArrayLastLeafLostAddTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(0, 257): void</td><td class='t1 e'></td></tr><tr><td class='t0'>add(128, 1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(0, 256): void</td><td class='t1'>increment(136): void</td></tr></tbody><tbody><tr><td class='t0'>get(0): 257</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPackedArrayLastLeafLostAddTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(0, 257)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingPackedArrayLastLeafLostAddTest#1.array final at FindingPackedArrayLastLeafLostAddTest.add(FindingPackedArrayLastLeafLostAddTest.kt:14)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingPackedArrayLastLeafLostAddTest#1.array final read=ConcurrentPackedLongArray#2 at FindingPackedArrayLastLeafLostAddTest.add(FindingPackedArrayLastLeafLostAddTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ConcurrentPackedLongArray#2.wrp at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionEnter(ConcurrentPackedLongArray.java:136)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ConcurrentPackedLongArray#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionEnter(ConcurrentPackedLongArray.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:9: Read^rsp Plain WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile WriterReaderPhaser#3.startEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=0 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Volatile WriterReaderPhaser#3.startEpoch write=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:13: Read^req Plain ConcurrentPackedLongArray#2.AbstractPackedLongArray.arrayContext at org/HdrHistogram/packedarray/AbstractPackedLongArray.getArrayContext(AbstractPackedLongArray.java:27)
+    hb: T-1:0
+  T0:14: Read^rsp Plain ConcurrentPackedLongArray#2.AbstractPackedLongArray.arrayContext read=ConcurrentPackedArrayContext#5 at org/HdrHistogram/packedarray/AbstractPackedLongArray.getArrayContext(AbstractPackedLongArray.java:27)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.isPacked final at org/HdrHistogram/packedarray/AbstractPackedArrayContext.isPacked(AbstractPackedArrayContext.java:958)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.isPacked final read=true at org/HdrHistogram/packedarray/AbstractPackedArrayContext.isPacked(AbstractPackedArrayContext.java:958)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain AbstractPackedArrayContext.$assertionsDisabled final at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getPackedIndex(AbstractPackedArrayContext.java:601)
+    hb: T-1:0
+  T0:18: Read^rsp Plain AbstractPackedArrayContext.$assertionsDisabled final read=true at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getPackedIndex(AbstractPackedArrayContext.java:601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.virtualLength at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getVirtualLength(AbstractPackedArrayContext.java:966)
+    hb: T-1:0
+  T0:20: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.virtualLength read=256 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getVirtualLength(AbstractPackedArrayContext.java:966)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicLongArray#6[0] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicLongArray#6[0] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=8 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:28: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:30: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=8 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:34: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(8, 10) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=8 compareAndSet(8, 10) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=10 compareAndSet(8, 10) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:38: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:39: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:43: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile AtomicLongArray#6[2] compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile AtomicLongArray#6[2] read=0 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Write Volatile AtomicLongArray#6[2] write=65535 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:47: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile AtomicLongArray#6[2] read=65535 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:46
+    hb: T-1:0
+  T0:51: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:52: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile AtomicLongArray#6[2] compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile AtomicLongArray#6[2] read=65535 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:46
+    hb: T-1:0
+  T0:55: Write Volatile AtomicLongArray#6[2] write=4294967295 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:56: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:57: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile AtomicLongArray#6[2] read=4294967295 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:55
+    hb: T-1:0
+  T0:60: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:61: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Volatile AtomicLongArray#6[2] compareAndSet(4294967295, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile AtomicLongArray#6[2] read=4294967295 compareAndSet(4294967295, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:55
+    hb: T-1:0
+  T0:64: Write Volatile AtomicLongArray#6[2] write=4294901760 compareAndSet(4294967295, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:65: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:66: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile AtomicLongArray#6[2] read=4294901760 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:64
+    hb: T-1:0
+  T0:69: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:70: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Volatile AtomicLongArray#6[2] compareAndSet(4294901760, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile AtomicLongArray#6[2] read=4294901760 compareAndSet(4294901760, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:64
+    hb: T-1:0
+  T0:73: Write Volatile AtomicLongArray#6[2] write=0 compareAndSet(4294901760, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:74: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:75: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Volatile AtomicLongArray#6[0] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile AtomicLongArray#6[0] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:79: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile AtomicLongArray#6[0] compareAndSet(0, 8) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile AtomicLongArray#6[0] read=0 compareAndSet(0, 8) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Write Volatile AtomicLongArray#6[0] write=8 compareAndSet(0, 8) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:83: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    hb: T-1:0
+  T0:84: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift read=7 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:86: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:73
+    hb: T-1:0
+  T0:89: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    hb: T-1:0
+  T0:90: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift read=7 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:92: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:93: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:73
+    hb: T-1:0
+  T0:95: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:96: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:98: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:73
+    hb: T-1:0
+  T0:99: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:100: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=10 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:37
+    hb: T-1:0
+  T0:101: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:105: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=10 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:37
+    hb: T-1:0
+  T0:107: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:108: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(10, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:110: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=10 compareAndSet(10, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:37
+    hb: T-1:0
+  T0:111: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=12 compareAndSet(10, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:112: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:113: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:114: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:115: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:73
+    hb: T-1:0
+  T0:116: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:117: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Read^req Volatile AtomicLongArray#6[2] compareAndSet(0, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile AtomicLongArray#6[2] read=0 compareAndSet(0, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:73
+    hb: T-1:0
+  T0:120: Write Volatile AtomicLongArray#6[2] write=281470681743360 compareAndSet(0, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:121: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:122: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile AtomicLongArray#6[2] read=281470681743360 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:120
+    hb: T-1:0
+  T0:125: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:126: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:127: Read^req Volatile AtomicLongArray#6[2] compareAndSet(281470681743360, -4294967296) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:128: Read^rsp Volatile AtomicLongArray#6[2] read=281470681743360 compareAndSet(281470681743360, -4294967296) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:120
+    hb: T-1:0
+  T0:129: Write Volatile AtomicLongArray#6[2] write=-4294967296 compareAndSet(281470681743360, -4294967296) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:130: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:131: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile AtomicLongArray#6[2] read=-4294967296 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:129
+    hb: T-1:0
+  T0:134: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:135: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:136: Read^req Volatile AtomicLongArray#6[2] compareAndSet(-4294967296, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:137: Read^rsp Volatile AtomicLongArray#6[2] read=-4294967296 compareAndSet(-4294967296, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:129
+    hb: T-1:0
+  T0:138: Write Volatile AtomicLongArray#6[2] write=-281474976710656 compareAndSet(-4294967296, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:139: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:140: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:141: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:142: Read^rsp Volatile AtomicLongArray#6[2] read=-281474976710656 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:138
+    hb: T-1:0
+  T0:143: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:144: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:145: Read^req Volatile AtomicLongArray#6[2] compareAndSet(-281474976710656, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:146: Read^rsp Volatile AtomicLongArray#6[2] read=-281474976710656 compareAndSet(-281474976710656, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:138
+    hb: T-1:0
+  T0:147: Write Volatile AtomicLongArray#6[2] write=0 compareAndSet(-281474976710656, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:148: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:149: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=12 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:111
+    hb: T-1:0
+  T0:150: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:151: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:153: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:154: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:155: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=12 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:111
+    hb: T-1:0
+  T0:156: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:157: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:158: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(12, 15) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:159: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=12 compareAndSet(12, 15) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:111
+    hb: T-1:0
+  T0:160: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=15 compareAndSet(12, 15) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:161: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:162: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:163: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile AtomicLongArray#6[3] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:165: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:166: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:167: Read^req Volatile AtomicLongArray#6[3] compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:168: Read^rsp Volatile AtomicLongArray#6[3] read=0 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:169: Write Volatile AtomicLongArray#6[3] write=65535 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:170: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:171: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:172: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:173: Read^rsp Volatile AtomicLongArray#6[3] read=65535 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:169
+    hb: T-1:0
+  T0:174: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:175: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:176: Read^req Volatile AtomicLongArray#6[3] compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:177: Read^rsp Volatile AtomicLongArray#6[3] read=65535 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:169
+    hb: T-1:0
+  T0:178: Write Volatile AtomicLongArray#6[3] write=4294967295 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:179: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:180: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:181: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:182: Read^rsp Volatile AtomicLongArray#6[3] read=4294967295 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:178
+    hb: T-1:0
+  T0:183: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:184: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Read^req Volatile AtomicLongArray#6[3] compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:186: Read^rsp Volatile AtomicLongArray#6[3] read=4294967295 compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:178
+    hb: T-1:0
+  T0:187: Write Volatile AtomicLongArray#6[3] write=281474976710655 compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:188: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:189: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:190: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:191: Read^rsp Volatile AtomicLongArray#6[3] read=281474976710655 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:187
+    hb: T-1:0
+  T0:192: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:193: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:194: Read^req Volatile AtomicLongArray#6[3] compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:195: Read^rsp Volatile AtomicLongArray#6[3] read=281474976710655 compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:187
+    hb: T-1:0
+  T0:196: Write Volatile AtomicLongArray#6[3] write=281474976645121 compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:197: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:198: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:199: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:200: Read^rsp Volatile AtomicLongArray#6[3] read=281474976645121 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:196
+    hb: T-1:0
+  T0:201: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:202: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:203: Read^req Volatile AtomicLongArray#6[3] compareAndSet(281474976645121, 281470682267649) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:204: Read^rsp Volatile AtomicLongArray#6[3] read=281474976645121 compareAndSet(281474976645121, 281470682267649) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:196
+    hb: T-1:0
+  T0:205: Write Volatile AtomicLongArray#6[3] write=281470682267649 compareAndSet(281474976645121, 281470682267649) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:206: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:207: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:208: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:209: Read^rsp Volatile AtomicLongArray#6[3] read=281470682267649 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:205
+    hb: T-1:0
+  T0:210: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:211: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:212: Read^req Volatile AtomicLongArray#6[3] compareAndSet(281470682267649, 42950197249) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:213: Read^rsp Volatile AtomicLongArray#6[3] read=281470682267649 compareAndSet(281470682267649, 42950197249) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:205
+    hb: T-1:0
+  T0:214: Write Volatile AtomicLongArray#6[3] write=42950197249 compareAndSet(281470682267649, 42950197249) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:215: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:216: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:217: Read^req Volatile AtomicLongArray#6[0] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:218: Read^rsp Volatile AtomicLongArray#6[0] read=8 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:82
+    hb: T-1:0
+  T0:219: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:220: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:221: Read^req Volatile AtomicLongArray#6[0] compareAndSet(8, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:222: Read^rsp Volatile AtomicLongArray#6[0] read=8 compareAndSet(8, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:82
+    hb: T-1:0
+  T0:223: Write Volatile AtomicLongArray#6[0] write=12 compareAndSet(8, 12) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:224: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:225: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:226: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:227: Read^rsp Volatile AtomicLongArray#6[3] read=42950197249 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:214
+    hb: T-1:0
+  T0:228: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:229: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:230: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:231: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:232: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:233: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:234: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:235: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:236: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:237: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:238: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:239: Read^rsp Volatile AtomicLongArray#6[3] read=42950197249 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:214
+    hb: T-1:0
+  T0:240: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:241: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:242: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:243: Read^rsp Volatile AtomicLongArray#6[3] read=42950197249 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:214
+    hb: T-1:0
+  T0:244: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:245: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:246: Read^req Volatile AtomicLongArray#6[3] compareAndSet(42950197249, 42949672961) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:247: Read^rsp Volatile AtomicLongArray#6[3] read=42950197249 compareAndSet(42950197249, 42949672961) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:214
+    hb: T-1:0
+  T0:248: Write Volatile AtomicLongArray#6[3] write=42949672961 compareAndSet(42950197249, 42949672961) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:249: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:250: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:251: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:252: Read^rsp Volatile AtomicLongArray#6[3] read=42949672961 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:248
+    hb: T-1:0
+  T0:253: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:254: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:255: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:256: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:257: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:258: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:259: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:260: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:261: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:262: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:263: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:264: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:265: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:266: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=15 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:160
+    hb: T-1:0
+  T0:267: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:268: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:269: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:270: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:271: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:272: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=15 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:160
+    hb: T-1:0
+  T0:273: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:274: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=15 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:160
+    hb: T-1:0
+  T0:275: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:276: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:277: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(15, 20) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:278: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=15 compareAndSet(15, 20) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:160
+    hb: T-1:0
+  T0:279: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=20 compareAndSet(15, 20) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:280: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.lazySetAtLongIndex(ConcurrentPackedArrayContext.java:74)
+    hb: T-1:0
+  T0:281: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.lazySetAtLongIndex(ConcurrentPackedArrayContext.java:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:282: Write Release AtomicLongArray#6[4] write=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.lazySetAtLongIndex(ConcurrentPackedArrayContext.java:74)
+    hb: T-1:0
+  T0:283: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:284: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=20 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:279
+    hb: T-1:0
+  T0:285: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:286: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:287: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:288: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:289: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:290: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=20 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:279
+    hb: T-1:0
+  T0:291: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:292: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:293: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(20, 23) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:294: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=20 compareAndSet(20, 23) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:279
+    hb: T-1:0
+  T0:295: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=23 compareAndSet(20, 23) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:296: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:297: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:298: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:299: Read^rsp Volatile AtomicLongArray#6[5] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:300: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:301: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:302: Read^req Volatile AtomicLongArray#6[5] compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:303: Read^rsp Volatile AtomicLongArray#6[5] read=0 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:304: Write Volatile AtomicLongArray#6[5] write=65535 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:305: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:306: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:307: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:308: Read^rsp Volatile AtomicLongArray#6[5] read=65535 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:304
+    hb: T-1:0
+  T0:309: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:310: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:311: Read^req Volatile AtomicLongArray#6[5] compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:312: Read^rsp Volatile AtomicLongArray#6[5] read=65535 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:304
+    hb: T-1:0
+  T0:313: Write Volatile AtomicLongArray#6[5] write=4294967295 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:314: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:315: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:316: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:317: Read^rsp Volatile AtomicLongArray#6[5] read=4294967295 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:313
+    hb: T-1:0
+  T0:318: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:319: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:320: Read^req Volatile AtomicLongArray#6[5] compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:321: Read^rsp Volatile AtomicLongArray#6[5] read=4294967295 compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:313
+    hb: T-1:0
+  T0:322: Write Volatile AtomicLongArray#6[5] write=281474976710655 compareAndSet(4294967295, 281474976710655) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:323: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:324: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:325: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:326: Read^rsp Volatile AtomicLongArray#6[5] read=281474976710655 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:322
+    hb: T-1:0
+  T0:327: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:328: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:329: Read^req Volatile AtomicLongArray#6[5] compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:330: Read^rsp Volatile AtomicLongArray#6[5] read=281474976710655 compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:322
+    hb: T-1:0
+  T0:331: Write Volatile AtomicLongArray#6[5] write=281474976645121 compareAndSet(281474976710655, 281474976645121) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:332: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:333: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:334: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:335: Read^rsp Volatile AtomicLongArray#6[5] read=281474976645121 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:331
+    hb: T-1:0
+  T0:336: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:337: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:338: Read^req Volatile AtomicLongArray#6[5] compareAndSet(281474976645121, 281470682398721) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:339: Read^rsp Volatile AtomicLongArray#6[5] read=281474976645121 compareAndSet(281474976645121, 281470682398721) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:331
+    hb: T-1:0
+  T0:340: Write Volatile AtomicLongArray#6[5] write=281470682398721 compareAndSet(281474976645121, 281470682398721) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:341: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:342: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:343: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:344: Read^rsp Volatile AtomicLongArray#6[5] read=281470682398721 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:340
+    hb: T-1:0
+  T0:345: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:346: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:347: Read^req Volatile AtomicLongArray#6[5] compareAndSet(281470682398721, 17180524545) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:348: Read^rsp Volatile AtomicLongArray#6[5] read=281470682398721 compareAndSet(281470682398721, 17180524545) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:340
+    hb: T-1:0
+  T0:349: Write Volatile AtomicLongArray#6[5] write=17180524545 compareAndSet(281470682398721, 17180524545) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:350: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:351: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:352: Read^req Volatile AtomicLongArray#6[3] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:353: Read^rsp Volatile AtomicLongArray#6[3] read=42949672961 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:248
+    hb: T-1:0
+  T0:354: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:355: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:356: Read^req Volatile AtomicLongArray#6[3] compareAndSet(42949672961, 85899345921) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:357: Read^rsp Volatile AtomicLongArray#6[3] read=42949672961 compareAndSet(42949672961, 85899345921) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:248
+    hb: T-1:0
+  T0:358: Write Volatile AtomicLongArray#6[3] write=85899345921 compareAndSet(42949672961, 85899345921) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:359: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:360: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:361: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:362: Read^rsp Volatile AtomicLongArray#6[5] read=17180524545 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:349
+    hb: T-1:0
+  T0:363: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:364: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:365: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:366: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:367: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:368: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:369: Read^req Volatile AtomicLongArray#6[2] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:370: Read^rsp Volatile AtomicLongArray#6[2] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:147
+    hb: T-1:0
+  T0:371: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:372: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:373: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:374: Read^rsp Volatile AtomicLongArray#6[5] read=17180524545 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:349
+    hb: T-1:0
+  T0:375: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:376: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:377: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:378: Read^rsp Volatile AtomicLongArray#6[5] read=17180524545 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:349
+    hb: T-1:0
+  T0:379: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:380: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:381: Read^req Volatile AtomicLongArray#6[5] compareAndSet(17180524545, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:382: Read^rsp Volatile AtomicLongArray#6[5] read=17180524545 compareAndSet(17180524545, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:349
+    hb: T-1:0
+  T0:383: Write Volatile AtomicLongArray#6[5] write=17179869185 compareAndSet(17180524545, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:384: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:385: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:386: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:387: Read^rsp Volatile AtomicLongArray#6[5] read=17179869185 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:383
+    hb: T-1:0
+  T0:388: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:389: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:390: Read^req Volatile AtomicLongArray#6[4] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:391: Read^rsp Volatile AtomicLongArray#6[4] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:282
+    hb: T-1:0
+  T0:392: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:393: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:394: Read^req Volatile AtomicLongArray#6[4] compareAndSet(0, 1) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:395: Read^rsp Volatile AtomicLongArray#6[4] read=0 compareAndSet(0, 1) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:282
+    hb: T-1:0
+  T0:396: Write Volatile AtomicLongArray#6[4] write=1 compareAndSet(0, 1) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:397: Read^req Plain ConcurrentPackedLongArray#2.wrp at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionExit(ConcurrentPackedLongArray.java:141)
+    hb: T-1:0
+  T0:398: Read^rsp Plain ConcurrentPackedLongArray#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionExit(ConcurrentPackedLongArray.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:399: Read^req Plain WriterReaderPhaser.evenEndEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:400: Read^rsp Plain WriterReaderPhaser.evenEndEpochUpdater final read=CASUpdater#8 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:401: Read^req Volatile WriterReaderPhaser#3.evenEndEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:402: Read^rsp Volatile WriterReaderPhaser#3.evenEndEpoch read=0 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:403: Write Volatile WriterReaderPhaser#3.evenEndEpoch write=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:404: Read^req Plain ConcurrentPackedLongArray#2.wrp at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionEnter(ConcurrentPackedLongArray.java:136)
+    hb: T-1:0
+  T0:405: Read^rsp Plain ConcurrentPackedLongArray#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/packedarray/ConcurrentPackedLongArray.criticalSectionEnter(ConcurrentPackedLongArray.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:406: Read^req Plain WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:407: Read^rsp Plain WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:408: Read^req Volatile WriterReaderPhaser#3.startEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:409: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T0:12
+    hb: T-1:0
+  T0:410: Write Volatile WriterReaderPhaser#3.startEpoch write=2 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:411: Read^req Plain ConcurrentPackedLongArray#2.AbstractPackedLongArray.arrayContext at org/HdrHistogram/packedarray/AbstractPackedLongArray.getArrayContext(AbstractPackedLongArray.java:27)
+    hb: T-1:0
+  T0:412: Read^rsp Plain ConcurrentPackedLongArray#2.AbstractPackedLongArray.arrayContext read=ConcurrentPackedArrayContext#5 at org/HdrHistogram/packedarray/AbstractPackedLongArray.getArrayContext(AbstractPackedLongArray.java:27)
+    rf: T-1:0
+    hb: T-1:0
+  T0:413: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.isPacked final at org/HdrHistogram/packedarray/AbstractPackedArrayContext.isPacked(AbstractPackedArrayContext.java:958)
+    hb: T-1:0
+  T0:414: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.isPacked final read=true at org/HdrHistogram/packedarray/AbstractPackedArrayContext.isPacked(AbstractPackedArrayContext.java:958)
+    rf: T-1:0
+    hb: T-1:0
+  T0:415: Read^req Plain AbstractPackedArrayContext.$assertionsDisabled final at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getPackedIndex(AbstractPackedArrayContext.java:601)
+    hb: T-1:0
+  T0:416: Read^rsp Plain AbstractPackedArrayContext.$assertionsDisabled final read=true at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getPackedIndex(AbstractPackedArrayContext.java:601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:417: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.virtualLength at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getVirtualLength(AbstractPackedArrayContext.java:966)
+    hb: T-1:0
+  T0:418: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.virtualLength read=256 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getVirtualLength(AbstractPackedArrayContext.java:966)
+    rf: T-1:0
+    hb: T-1:0
+  T0:419: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:420: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:421: Read^req Volatile AtomicLongArray#6[0] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:422: Read^rsp Volatile AtomicLongArray#6[0] read=12 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:223
+    hb: T-1:0
+  T0:423: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:424: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=23 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:295
+    hb: T-1:0
+  T0:425: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:426: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:427: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:428: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:429: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:430: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=23 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:295
+    hb: T-1:0
+  T0:431: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:432: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:433: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(23, 25) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:434: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=23 compareAndSet(23, 25) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:295
+    hb: T-1:0
+  T0:435: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=25 compareAndSet(23, 25) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:436: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:437: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:438: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:439: Read^rsp Volatile AtomicLongArray#6[5] read=17179869185 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:383
+    hb: T-1:0
+  T0:440: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:441: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:442: Read^req Volatile AtomicLongArray#6[5] compareAndSet(17179869185, -281457796841471) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:443: Read^rsp Volatile AtomicLongArray#6[5] read=17179869185 compareAndSet(17179869185, -281457796841471) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:383
+    hb: T-1:0
+  T0:444: Write Volatile AtomicLongArray#6[5] write=-281457796841471 compareAndSet(17179869185, -281457796841471) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:445: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:446: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:447: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:448: Read^rsp Volatile AtomicLongArray#6[6] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:449: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:450: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:451: Read^req Volatile AtomicLongArray#6[6] compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:452: Read^rsp Volatile AtomicLongArray#6[6] read=0 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:453: Write Volatile AtomicLongArray#6[6] write=65535 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:454: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:455: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:456: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:457: Read^rsp Volatile AtomicLongArray#6[5] read=-281457796841471 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:444
+    hb: T-1:0
+  T0:458: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:459: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:460: Read^req Volatile AtomicLongArray#6[5] compareAndSet(-281457796841471, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:461: Read^rsp Volatile AtomicLongArray#6[5] read=-281457796841471 compareAndSet(-281457796841471, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:444
+    hb: T-1:0
+  T0:462: Write Volatile AtomicLongArray#6[5] write=17179869185 compareAndSet(-281457796841471, 17179869185) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:463: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:464: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:465: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:466: Read^rsp Volatile AtomicLongArray#6[6] read=65535 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:453
+    hb: T-1:0
+  T0:467: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:468: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:469: Read^req Volatile AtomicLongArray#6[6] compareAndSet(65535, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:470: Read^rsp Volatile AtomicLongArray#6[6] read=65535 compareAndSet(65535, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:453
+    hb: T-1:0
+  T0:471: Write Volatile AtomicLongArray#6[6] write=0 compareAndSet(65535, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:472: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:473: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:474: Read^req Volatile AtomicLongArray#6[0] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:475: Read^rsp Volatile AtomicLongArray#6[0] read=12 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:223
+    hb: T-1:0
+  T0:476: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:477: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:478: Read^req Volatile AtomicLongArray#6[0] compareAndSet(12, 1507340) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:479: Read^rsp Volatile AtomicLongArray#6[0] read=12 compareAndSet(12, 1507340) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:223
+    hb: T-1:0
+  T0:480: Write Volatile AtomicLongArray#6[0] write=1507340 compareAndSet(12, 1507340) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:481: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    hb: T-1:0
+  T0:482: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift read=7 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    rf: T-1:0
+    hb: T-1:0
+  T0:483: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:484: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:485: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:486: Read^rsp Volatile AtomicLongArray#6[6] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:471
+    hb: T-1:0
+  T0:487: Read^req Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    hb: T-1:0
+  T0:488: Read^rsp Plain ConcurrentPackedArrayContext#5.AbstractPackedArrayContext.topLevelShift read=7 at org/HdrHistogram/packedarray/AbstractPackedArrayContext.getTopLevelShift(AbstractPackedArrayContext.java:988)
+    rf: T-1:0
+    hb: T-1:0
+  T0:489: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:490: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:491: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:492: Read^rsp Volatile AtomicLongArray#6[5] read=17179869185 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:462
+    hb: T-1:0
+  T0:493: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:494: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:495: Read^req Volatile AtomicLongArray#6[5] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:496: Read^rsp Volatile AtomicLongArray#6[5] read=17179869185 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:462
+    hb: T-1:0
+  T0:497: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:498: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=25 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:435
+    hb: T-1:0
+  T0:499: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:500: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:501: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:502: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:503: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:504: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=25 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:435
+    hb: T-1:0
+  T0:505: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:506: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:507: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(25, 27) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:508: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=25 compareAndSet(25, 27) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:435
+    hb: T-1:0
+  T0:509: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=27 compareAndSet(25, 27) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:510: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:511: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:512: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:513: Read^rsp Volatile AtomicLongArray#6[6] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:471
+    hb: T-1:0
+  T0:514: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:515: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:516: Read^req Volatile AtomicLongArray#6[6] compareAndSet(0, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:517: Read^rsp Volatile AtomicLongArray#6[6] read=0 compareAndSet(0, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:471
+    hb: T-1:0
+  T0:518: Write Volatile AtomicLongArray#6[6] write=4294901760 compareAndSet(0, 4294901760) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:519: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:520: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:521: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:522: Read^rsp Volatile AtomicLongArray#6[6] read=4294901760 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:518
+    hb: T-1:0
+  T0:523: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:524: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:525: Read^req Volatile AtomicLongArray#6[6] compareAndSet(4294901760, 281474976645120) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:526: Read^rsp Volatile AtomicLongArray#6[6] read=4294901760 compareAndSet(4294901760, 281474976645120) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:518
+    hb: T-1:0
+  T0:527: Write Volatile AtomicLongArray#6[6] write=281474976645120 compareAndSet(4294901760, 281474976645120) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:528: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:529: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:530: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:531: Read^rsp Volatile AtomicLongArray#6[6] read=281474976645120 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:527
+    hb: T-1:0
+  T0:532: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:533: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:534: Read^req Volatile AtomicLongArray#6[6] compareAndSet(281474976645120, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:535: Read^rsp Volatile AtomicLongArray#6[6] read=281474976645120 compareAndSet(281474976645120, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:527
+    hb: T-1:0
+  T0:536: Write Volatile AtomicLongArray#6[6] write=281470681743360 compareAndSet(281474976645120, 281470681743360) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:537: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:538: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:539: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:540: Read^rsp Volatile AtomicLongArray#6[6] read=281470681743360 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:536
+    hb: T-1:0
+  T0:541: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:542: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:543: Read^req Volatile AtomicLongArray#6[6] compareAndSet(281470681743360, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:544: Read^rsp Volatile AtomicLongArray#6[6] read=281470681743360 compareAndSet(281470681743360, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:536
+    hb: T-1:0
+  T0:545: Write Volatile AtomicLongArray#6[6] write=0 compareAndSet(281470681743360, 0) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:546: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:547: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=27 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:509
+    hb: T-1:0
+  T0:548: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:549: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:550: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    hb: T-1:0
+  T0:551: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.length(ConcurrentPackedArrayContext.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:552: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    hb: T-1:0
+  T0:553: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=27 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getPopulatedShortLength(ConcurrentPackedArrayContext.java:46)
+    rf: T0:509
+    hb: T-1:0
+  T0:554: Read^req Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:555: Read^rsp Plain ConcurrentPackedArrayContext.populatedShortLengthUpdater final read=AtomicIntegerFieldUpdaterImpl#7 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:556: Read^req Volatile ConcurrentPackedArrayContext#5.populatedShortLength compareAndSet(27, 30) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:557: Read^rsp Volatile ConcurrentPackedArrayContext#5.populatedShortLength read=27 compareAndSet(27, 30) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    rf: T0:509
+    hb: T-1:0
+  T0:558: Write Volatile ConcurrentPackedArrayContext#5.populatedShortLength write=30 compareAndSet(27, 30) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casPopulatedShortLength(ConcurrentPackedArrayContext.java:51)
+    hb: T-1:0
+  T0:559: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:560: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:561: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:562: Read^rsp Volatile AtomicLongArray#6[6] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:545
+    hb: T-1:0
+  T0:563: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:564: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:565: Read^req Volatile AtomicLongArray#6[6] compareAndSet(0, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:566: Read^rsp Volatile AtomicLongArray#6[6] read=0 compareAndSet(0, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:545
+    hb: T-1:0
+  T0:567: Write Volatile AtomicLongArray#6[6] write=-281474976710656 compareAndSet(0, -281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:568: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:569: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:570: Read^req Volatile AtomicLongArray#6[7] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:571: Read^rsp Volatile AtomicLongArray#6[7] read=0 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:572: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:573: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:574: Read^req Volatile AtomicLongArray#6[7] compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:575: Read^rsp Volatile AtomicLongArray#6[7] read=0 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:576: Write Volatile AtomicLongArray#6[7] write=65535 compareAndSet(0, 65535) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:577: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:578: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:579: Read^req Volatile AtomicLongArray#6[7] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:580: Read^rsp Volatile AtomicLongArray#6[7] read=65535 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:576
+    hb: T-1:0
+  T0:581: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:582: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:583: Read^req Volatile AtomicLongArray#6[7] compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:584: Read^rsp Volatile AtomicLongArray#6[7] read=65535 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:576
+    hb: T-1:0
+  T0:585: Write Volatile AtomicLongArray#6[7] write=4294967295 compareAndSet(65535, 4294967295) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:586: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:587: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:588: Read^req Volatile AtomicLongArray#6[6] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:589: Read^rsp Volatile AtomicLongArray#6[6] read=-281474976710656 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:567
+    hb: T-1:0
+  T0:590: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:591: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:592: Read^req Volatile AtomicLongArray#6[6] compareAndSet(-281474976710656, 281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:593: Read^rsp Volatile AtomicLongArray#6[6] read=-281474976710656 compareAndSet(-281474976710656, 281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:567
+    hb: T-1:0
+  T0:594: Write Volatile AtomicLongArray#6[6] write=281474976710656 compareAndSet(-281474976710656, 281474976710656) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:595: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:596: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:597: Read^req Volatile AtomicLongArray#6[7] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:598: Read^rsp Volatile AtomicLongArray#6[7] read=4294967295 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:585
+    hb: T-1:0
+  T0:599: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:600: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:601: Read^req Volatile AtomicLongArray#6[7] compareAndSet(4294967295, 4294901783) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:602: Read^rsp Volatile AtomicLongArray#6[7] read=4294967295 compareAndSet(4294967295, 4294901783) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    rf: T0:585
+    hb: T-1:0
+  T0:603: Write Volatile AtomicLongArray#6[7] write=4294901783 compareAndSet(4294967295, 4294901783) at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:604: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:605: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:606: Read^req Volatile AtomicLongArray#6[7] at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    hb: T-1:0
+  T0:607: Read^rsp Volatile AtomicLongArray#6[7] read=4294901783 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.getAtLongIndex(ConcurrentPackedArrayContext.java:64)
+    rf: T0:603
+    hb: T-1:0
+  T0:608: Read^req Plain ConcurrentPackedArrayContext#5.array at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)
+    hb: T-1:0
+  T0:609: Read^rsp Plain ConcurrentPackedArrayContext#5.array read=AtomicLongArray#6 at org/HdrHistogram/packedarray/ConcurrentPackedArrayContext.casAtLongIndex(ConcurrentPackedArrayContext.java:69)</pre>
+      <p class="cut">10375 more lines in the raw log.</p></details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hdrhistogram/tests/FindingPackedArrayLastLeafLostAddTest.kt</span><a class="raw" href="../../repos/hdrhistogram/tests/FindingPackedArrayLastLeafLostAddTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// HdrHistogram 2.2.2 — ConcurrentPackedLongArray: the scenario of FindingPackedArrayContextPublicationTest with an</span>
+<span class="c1">// add that lands in the leaf which ConcurrentPackedLongArray.resizeStorageArray initialises last: after the last</span>
+<span class="c1">// lazySet(leaf, 0) of the new array context only volatile reads precede the plain store of</span>
+<span class="c1">// AbstractPackedLongArray.arrayContext.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.packedarray.ConcurrentPackedLongArray</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingPackedArrayLastLeafLostAddTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">array</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">index</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">array</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">index</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">increment</span><span class="p">(</span><span class="n">index</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">array</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">index</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">array</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// The value 257 at index 0 has two bytes, each in a leaf of its own "set tree"; the leaf of the second byte is</span>
+<span class="w">    </span><span class="c1">// the last one that the new array context gets. add(0, 256) adds 0 to the first byte and 1 to the second byte;</span>
+<span class="w">    </span><span class="c1">// increment(136) needs a new leaf, finds no room and replaces the array context. In either order get(0) is 513.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingPackedArrayLastLeafLostAddTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">257L</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingPackedArrayLastLeafLostAddTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">128</span><span class="p">,</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingPackedArrayLastLeafLostAddTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">256L</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingPackedArrayLastLeafLostAddTest</span><span class="o">::</span><span class="n">increment</span><span class="p">,</span><span class="w"> </span><span class="m">136</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingPackedArrayLastLeafLostAddTest</span><span class="o">::</span><span class="k">get</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">HdrWarmUp</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hdrhistogram/tests/HdrSupport.kt</span><a class="raw" href="../../repos/hdrhistogram/tests/HdrSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// HdrHistogram 2.2.2 — helpers shared by the tests: comparable descriptions of a histogram, and a warm-up</span>
+<span class="c1">// that runs every scenario once on the plain JVM before a model checker is attached.</span>
+<span class="c1">// The warm-up also prints what the sequential runs produce (HDR_PROBE lines, in every log).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.AbstractHistogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.ConcurrentHistogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.Histogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.Recorder</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.SingleWriterRecorder</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.packedarray.ConcurrentPackedLongArray</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.nio.ByteBuffer</span>
+
+<span class="cm">/** Total count, counts of the values 0, 1, 2, 4, 8 and the recorded maximum of a histogram that covers 0..15. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">"n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c0="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">0L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c1="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c2="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">2L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c4="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">4L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c8="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">8L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="cm">/** Total count, counts of the values 1, 2, 4 and the recorded maximum of an interval histogram that covers 0..7. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">describeInterval</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">"n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c1="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c2="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">2L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c4="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">4L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="cm">/** Encodes the histogram and decodes the bytes again, as a histogram log writer and a log reader do. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">buffer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteBuffer</span><span class="p">.</span><span class="na">allocate</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getNeededByteBufferCapacity</span><span class="p">())</span>
+<span class="w">    </span><span class="n">h</span><span class="p">.</span><span class="na">encodeIntoByteBuffer</span><span class="p">(</span><span class="n">buffer</span><span class="p">)</span>
+<span class="w">    </span><span class="n">buffer</span><span class="p">.</span><span class="na">rewind</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Histogram</span><span class="p">.</span><span class="na">decodeFromByteBuffer</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="m">0L</span><span class="p">)</span>
+<span class="w">        </span><span class="n">StringBuilder</span><span class="p">().</span><span class="na">append</span><span class="p">(</span><span class="s">"decoded n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">decoded</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">            </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">decoded</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">()).</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">HdrWarmUp</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, publication scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">257L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">128</span><span class="p">,</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterIncrement0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterIncrement0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(128)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">128</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(136)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, last-leaf scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">257L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">128</span><span class="p">,</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">256L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterAdd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterAdd</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, expand scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">64</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(8)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, get(1000) of 64"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">64</span><span class="p">).</span><span class="na">get</span><span class="p">(</span><span class="m">1000</span><span class="p">).</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">e</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1) x2, record(0), shiftValuesLeft(1)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">0L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1) x2, shiftValuesLeft(1), record(0)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), record(4), shiftValuesLeft(1)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), record(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(0): record(4), record(8)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterFour</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">8L</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"highestTrackableValue "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterFour</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(0): record(8), record(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">8L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"highestTrackableValue "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Recorder(1,7,0): record(1), record(4), interval, record(2), interval"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">recorder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="nv">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">()</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"] ["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"]"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"SingleWriterRecorder(1,7,0): record(1), record(4), interval, record(2), interval"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">recorder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SingleWriterRecorder</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="nv">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">()</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"] ["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"]"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Sequential behaviour seen while reading AbstractHistogram.normalizeIndex (see RESULT.md, Notes).</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(32)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">32L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"auto-resizing Histogram(0): record(1), shiftValuesLeft(1), recordValue(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">4L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">recordBeyondRange</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">,</span><span class="w"> </span><span class="n">shiftFirst</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shiftFirst</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"no exception"</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"; n="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" c0="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" max="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">" highestTrackableValue="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">inline</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">probe</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">body</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"FAILED: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"HDR_PROBE "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">outcome</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F23</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

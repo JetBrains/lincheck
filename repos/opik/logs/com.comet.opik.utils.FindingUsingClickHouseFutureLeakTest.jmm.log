@@ -1,0 +1,718 @@
+18:10:29.368 [main] DEBUG reactor.util.Loggers -- Using Slf4j logging framework
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| subscribe() | cancel() |
+| ---------------------- |
+| complete()  |          |
+| closes()    |          |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| subscribe(): void | cancel(): void |
+| ---------------------------------- |
+| complete(): true  |                |
+| closes(): 0       |                |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------- |
+|     Thread 1     |                           Thread 2                           |
+| ------------------------------------------------------------------------------- |
+| subscribe()      |                                                              |
+|                  | cancel()                                                     |
+|                  |   q ➜ Query#1                                                |
+|                  |   q.cancel()                                                 |
+|                  |     subscriber ➜ CancellableSubscriber#1                     |
+|                  |     subscriber.getSubscription(): ResourceSubscriber#1       |
+|                  |     ResourceSubscriber#1.cancel() [recursive call x 3 times] |
+|                  |       resourceProvided ➜ false                               |
+|                  |       resourceSubscription ➜ ContextWriteSubscriber#1        |
+|                  |       cancelled = true                                       |
+|                  |       switch                                                 |
+|                  |       future ➜ CompletableFuture#1                           |
+|                  |       suppressCancellation ➜ true                            |
+|                  |       cancel()                                               |
+|                  |   result: void                                               |
+| ------------------------------------------------------------------------------- |
+| complete(): true |                                                              |
+| closes(): 0      |                                                              |
+| ------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                 Thread 1                                                                                                 |                                                            Thread 2                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| subscribe()                                                                                                                                                                                              |                                                                                                                                |
+|   q ➜ Query#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:43)                                                                                       |                                                                                                                                |
+|   q.subscribe() at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:43)                                                                                     |                                                                                                                                |
+|     mono ➜ MonoUsingWhen#1 at Query.subscribe(UsingClickHouseFutureTest.kt:54)                                                                                                                           |                                                                                                                                |
+|     subscriber ➜ CancellableSubscriber#1 at Query.subscribe(UsingClickHouseFutureTest.kt:54)                                                                                                             |                                                                                                                                |
+|     mono.subscribe(CancellableSubscriber#1) at Query.subscribe(UsingClickHouseFutureTest.kt:54)                                                                                                          |                                                                                                                                |
+|       resourceSupplier ➜ MonoContextWrite#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:70)                                                                                                            |                                                                                                                                |
+|       resourceSupplier ➜ MonoContextWrite#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                            |                                                                                                                                |
+|       Operators.toFluxOrMono(MonoContextWrite#1): MonoContextWrite#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                   |                                                                                                                                |
+|         Mono.fromDirect(MonoContextWrite#1): MonoContextWrite#1 at Operators.toFluxOrMono(Operators.java:994)                                                                                            |                                                                                                                                |
+|           ContextPropagationSupport.shouldWrapPublisher(MonoContextWrite#1): false at Mono.fromDirect(Mono.java:585)                                                                                     |                                                                                                                                |
+|             ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                  |                                                                                                                                |
+|               ContextPropagationSupport.isContextPropagationOnClasspath ➜ false at ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)                     |                                                                                                                                |
+|       resourceClosure ➜ Lambda#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                                       |                                                                                                                                |
+|       asyncComplete ➜ Lambda#2 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                                         |                                                                                                                                |
+|       asyncError ➜ Lambda#3 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                                            |                                                                                                                                |
+|       asyncCancel ➜ Lambda#2 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                                           |                                                                                                                                |
+|       resourceSupplier ➜ MonoContextWrite#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                            |                                                                                                                                |
+|       actual = CancellableSubscriber#1 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:163)                                                                                                |                                                                                                                                |
+|       resourceClosure = Lambda#1 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:164)                                                                                                      |                                                                                                                                |
+|       asyncComplete = Lambda#2 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:165)                                                                                                        |                                                                                                                                |
+|       asyncError = Lambda#3 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:166)                                                                                                           |                                                                                                                                |
+|       asyncCancel = Lambda#2 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:167)                                                                                                          |                                                                                                                                |
+|       isMonoSource = true at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:168)                                                                                                             |                                                                                                                                |
+|       resourceSupplier.subscribe(ResourceSubscriber#1) at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                 |                                                                                                                                |
+|         Operators.onLastAssembly(MonoContextWrite#1): MonoContextWrite#1 at Mono.subscribe(Mono.java:4542)                                                                                               |                                                                                                                                |
+|           Hooks.onLastOperatorHook ➜ null at Operators.onLastAssembly(Operators.java:977)                                                                                                                |                                                                                                                                |
+|         Operators.toCoreSubscriber(ResourceSubscriber#1): ResourceSubscriber#1 at Mono.subscribe(Mono.java:4543)                                                                                         |                                                                                                                                |
+|         loop(1 iterations) at Mono.subscribe(Mono.java:4553)                                                                                                                                             |                                                                                                                                |
+|           <iteration 1> at Mono.subscribe(Mono.java:4553)                                                                                                                                                |                                                                                                                                |
+|             subscribeOrReturn(ResourceSubscriber#1): ContextWriteSubscriber#1 at Mono.subscribe(Mono.java:4553)                                                                                          |                                                                                                                                |
+|               doOnContext ➜ Lambda#4 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39)                                                                                                     |                                                                                                                                |
+|               actual.currentContext(): Context0#1 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39) [recursive call x 2 times]                                                             |                                                                                                                                |
+|                 actual ➜ CancellableSubscriber#1 at MonoUsingWhen.ResourceSubscriber.currentContext(MonoUsingWhen.java:173)                                                                              |                                                                                                                                |
+|                 Context.empty(): Context0#1 at CoreSubscriber.currentContext(CoreSubscriber.java:45)                                                                                                     |                                                                                                                                |
+|                   Context0.INSTANCE ➜ Context0#1 at Context.empty(Context.java:47)                                                                                                                       |                                                                                                                                |
+|               doOnContext.apply(Context0#1): Context1#1 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39)                                                                                  |                                                                                                                                |
+|                 ctx.getOrDefault("reactor.onDiscard.local", null): null at Operators.lambda$discardLocalAdapter$1(Operators.java:394)                                                                    |                                                                                                                                |
+|                   hasKey("reactor.onDiscard.local"): false at ContextView.getOrDefault(ContextView.java:86)                                                                                              |                                                                                                                                |
+|                 ctx.put("reactor.onDiscard.local", Lambda#6): Context1#1 at Operators.lambda$discardLocalAdapter$1(Operators.java:396)                                                                   |                                                                                                                                |
+|                   key = "reactor.onDiscard.local" at Context1.<init>(Context1.java:32)                                                                                                                   |                                                                                                                                |
+|                   value = Lambda#6 at Context1.<init>(Context1.java:33)                                                                                                                                  |                                                                                                                                |
+|               actual = ResourceSubscriber#1 at FluxContextWrite.ContextWriteSubscriber.<init>(FluxContextWrite.java:69)                                                                                  |                                                                                                                                |
+|               context = Context1#1 at FluxContextWrite.ContextWriteSubscriber.<init>(FluxContextWrite.java:70)                                                                                           |                                                                                                                                |
+|               actualConditional = null at FluxContextWrite.ContextWriteSubscriber.<init>(FluxContextWrite.java:75)                                                                                       |                                                                                                                                |
+|             nextOptimizableSource(): null at Mono.subscribe(Mono.java:4559)                                                                                                                              |                                                                                                                                |
+|               optimizableOperator ➜ null at InternalMonoOperator.nextOptimizableSource(InternalMonoOperator.java:96)                                                                                     |                                                                                                                                |
+|         source(): MonoDefer#1 at Mono.subscribe(Mono.java:4561)                                                                                                                                          |                                                                                                                                |
+|           source ➜ MonoDefer#1 at InternalMonoOperator.source(InternalMonoOperator.java:91)                                                                                                              |                                                                                                                                |
+|         Operators.restoreContextOnSubscriberIfPublisherNonInternal(MonoDefer#1, ContextWriteSubscriber#1): ContextWriteSubscriber#1 at Mono.subscribe(Mono.java:4568)                                    |                                                                                                                                |
+|           ContextPropagationSupport.shouldWrapPublisher(MonoDefer#1): false at Operators.restoreContextOnSubscriberIfPublisherNonInternal(Operators.java:1009)                                           |                                                                                                                                |
+|             ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                  |                                                                                                                                |
+|               ContextPropagationSupport.isContextPropagationOnClasspath ➜ false at ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)                     |                                                                                                                                |
+|         publisher.subscribe(ContextWriteSubscriber#1) at Mono.subscribe(Mono.java:4569)                                                                                                                  |                                                                                                                                |
+|           supplier ➜ Lambda#7 at MonoDefer.subscribe(MonoDefer.java:46)                                                                                                                                  |                                                                                                                                |
+|           supplier.get(): MonoCompletionStage#1 at MonoDefer.subscribe(MonoDefer.java:46) [recursive call x 2 times]                                                                                     |                                                                                                                                |
+|             future ➜ CompletableFuture#1 at Query.mono$lambda$0(UsingClickHouseFutureTest.kt:51)                                                                                                         |                                                                                                                                |
+|             future = CompletableFuture#1 at MonoCompletionStage.<init>(MonoCompletionStage.java:49)                                                                                                      |                                                                                                                                |
+|             suppressCancellation = true at MonoCompletionStage.<init>(MonoCompletionStage.java:50)                                                                                                       |                                                                                                                                |
+|             Mono.onAssembly(MonoCompletionStage#1): MonoCompletionStage#1 at Mono.lambda$fromFuture$0(Mono.java:681)                                                                                     |                                                                                                                                |
+|               Hooks.onEachOperatorHook ➜ null at Mono.onAssembly(Mono.java:5344)                                                                                                                         |                                                                                                                                |
+|               Hooks.GLOBAL_TRACE ➜ false at Mono.onAssembly(Mono.java:5348)                                                                                                                              |                                                                                                                                |
+|           fromDirect(MonoCompletionStage#1): MonoCompletionStage#1 at MonoDefer.subscribe(MonoDefer.java:54)                                                                                             |                                                                                                                                |
+|             ContextPropagationSupport.shouldWrapPublisher(MonoCompletionStage#1): false at Mono.fromDirect(Mono.java:585)                                                                                |                                                                                                                                |
+|               ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                |                                                                                                                                |
+|                 ContextPropagationSupport.isContextPropagationOnClasspath ➜ false at ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)                   |                                                                                                                                |
+|           MonoCompletionStage#1.subscribe(ContextWriteSubscriber#1) at MonoDefer.subscribe(MonoDefer.java:54)                                                                                            |                                                                                                                                |
+|             Operators.restoreContextOnSubscriberIfAutoCPEnabled(MonoCompletionStage#1, ContextWriteSubscriber#1): ContextWriteSubscriber#1 at MonoCompletionStage.subscribe(MonoCompletionStage.java:55) |                                                                                                                                |
+|               ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)                                        |                                                                                                                                |
+|                 ContextPropagationSupport.isContextPropagationOnClasspath ➜ false at ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)                   |                                                                                                                                |
+|             future ➜ CompletableFuture#1 at MonoCompletionStage.subscribe(MonoCompletionStage.java:56)                                                                                                   |                                                                                                                                |
+|             suppressCancellation ➜ true at MonoCompletionStage.subscribe(MonoCompletionStage.java:56)                                                                                                    |                                                                                                                                |
+|             actual = ContextWriteSubscriber#1 at MonoCompletionStage.MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:82)                                                                 |                                                                                                                                |
+|             future = CompletableFuture#1 at MonoCompletionStage.MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:83)                                                                      |                                                                                                                                |
+|             suppressCancellation = true at MonoCompletionStage.MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:84)                                                                       |                                                                                                                                |
+|             wrapped.onSubscribe(MonoCompletionStageSubscription#1) at MonoCompletionStage.subscribe(MonoCompletionStage.java:56) [recursive call x 3 times]                                              |                                                                                                                                |
+|               s ➜ null at FluxContextWrite.ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:98)                                                                                                  |                                                                                                                                |
+|               Operators.validate(null, MonoCompletionStageSubscription#1): true at FluxContextWrite.ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:98)                                         |                                                                                                                                |
+|               s = MonoCompletionStageSubscription#1 at FluxContextWrite.ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:99)                                                                     |                                                                                                                                |
+|               actual ➜ ResourceSubscriber#1 at FluxContextWrite.ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:103)                                                                            |                                                                                                                                |
+|               subscription = ResourceSubscriber#1 at CancellableSubscriber.onSubscribe(UsingClickHouseFutureTest.kt:40)                                                                                  |                                                                                                                                |
+|               s.request(9223372036854775807) at CancellableSubscriber.onSubscribe(UsingClickHouseFutureTest.kt:40)                                                                                       |                                                                                                                                |
+|                 requested ➜ 0 at Operators.DeferredSubscription.request(Operators.java:1714)                                                                                                             |                                                                                                                                |
+|                 loop(1 iterations) at Operators.DeferredSubscription.request(Operators.java:1719)                                                                                                        |                                                                                                                                |
+|                   <iteration 1> at Operators.DeferredSubscription.request(Operators.java:1719)                                                                                                           |                                                                                                                                |
+|                     Operators.addCap(0, 9223372036854775807): 9223372036854775807 at Operators.DeferredSubscription.request(Operators.java:1722)                                                         |                                                                                                                                |
+|                     Operators$DeferredSubscription.REQUESTED ➜ CASUpdater#1 at Operators.DeferredSubscription.request(Operators.java:1723)                                                               |                                                                                                                                |
+|                     requested.compareAndSet(0, 9223372036854775807): true at Operators.DeferredSubscription.request(Operators.java:1723)                                                                 |                                                                                                                                |
+|                                                                                                                                                                                                          | cancel()                                                                                                                       |
+|                                                                                                                                                                                                          |   q ➜ Query#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:44)             |
+|                                                                                                                                                                                                          |   q.cancel() at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:44)              |
+|                                                                                                                                                                                                          |     subscriber ➜ CancellableSubscriber#1 at Query.cancel(UsingClickHouseFutureTest.kt:55)                                      |
+|                                                                                                                                                                                                          |     subscriber.getSubscription(): ResourceSubscriber#1 at Query.cancel(UsingClickHouseFutureTest.kt:55)                        |
+|                                                                                                                                                                                                          |       subscription ➜ ResourceSubscriber#1 at CancellableSubscriber.getSubscription(UsingClickHouseFutureTest.kt:38)            |
+|                                                                                                                                                                                                          |     ResourceSubscriber#1.cancel() at Query.cancel(UsingClickHouseFutureTest.kt:55) [recursive call x 3 times]                  |
+|                                                                                                                                                                                                          |       resourceProvided ➜ false at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:230)                              |
+|                                                                                                                                                                                                          |       resourceSubscription ➜ ContextWriteSubscriber#1 at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:231)       |
+|                                                                                                                                                                                                          |       cancelled = true at MonoCompletionStage.MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:150)             |
+|                                                                                                                                                                                                          |       switch                                                                                                                   |
+|   result: void                                                                                                                                                                                           |                                                                                                                                |
+|                                                                                                                                                                                                          |       future ➜ CompletableFuture#1 at MonoCompletionStage.MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:152) |
+|                                                                                                                                                                                                          |       suppressCancellation ➜ true at MonoCompletionStage.MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:153)  |
+|                                                                                                                                                                                                          |       cancel() at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:234)                                              |
+|                                                                                                                                                                                                          |         Operators$DeferredSubscription.REQUESTED ➜ CASUpdater#1 at Operators.DeferredSubscription.cancel(Operators.java:1688)  |
+|                                                                                                                                                                                                          |         requested.getAndSet(-2): 9223372036854775807 at Operators.DeferredSubscription.cancel(Operators.java:1688)             |
+|                                                                                                                                                                                                          |   result: void                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| complete(): true                                                                                                                                                                                         |                                                                                                                                |
+|   q ➜ Query#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:45)                                                                                       |                                                                                                                                |
+|   q.complete(): true at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:45)                                                                                |                                                                                                                                |
+|     future ➜ CompletableFuture#1 at Query.complete(UsingClickHouseFutureTest.kt:56)                                                                                                                      |                                                                                                                                |
+|     closes ➜ AtomicInteger#1 at Query.complete(UsingClickHouseFutureTest.kt:56)                                                                                                                          |                                                                                                                                |
+|     closes = AtomicInteger#1 at CountingResponse.<init>(UsingClickHouseFutureTest.kt:29)                                                                                                                 |                                                                                                                                |
+|     future.complete(CountingResponse#1): true at Query.complete(UsingClickHouseFutureTest.kt:56)                                                                                                         |                                                                                                                                |
+|       completeValue(CountingResponse#1): true at CompletableFuture.complete(CompletableFuture.java:2146)                                                                                                 |                                                                                                                                |
+|         RESULT ➜ FieldInstanceReadWrite#3 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                                                 |                                                                                                                                |
+|         result.compareAndSet(null, CountingResponse#1): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                              |                                                                                                                                |
+|       postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                                                                                          |                                                                                                                                |
+|         loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                 |                                                                                                                                |
+|           <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                    |                                                                                                                                |
+|             stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                   |                                                                                                                                |
+|   result: true                                                                                                                                                                                           |                                                                                                                                |
+| closes(): 0                                                                                                                                                                                              |                                                                                                                                |
+|   q ➜ Query#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)                                                                                       |                                                                                                                                |
+|   q.getCloses(): AtomicInteger#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)                                                                    |                                                                                                                                |
+|     closes ➜ AtomicInteger#1 at Query.getCloses(UsingClickHouseFutureTest.kt:48)                                                                                                                         |                                                                                                                                |
+|   AtomicInteger#1.get(): 0 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)                                                                          |                                                                                                                                |
+|   result: 0                                                                                                                                                                                              |                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingUsingClickHouseFutureLeakTest#1
+    hb: T-1:0
+  T0:3: Alloc Query#2
+    hb: T-1:0
+  T0:4: Alloc AtomicInteger#3
+    hb: T-1:0
+  T0:5: Alloc CompletableFuture#4
+    hb: T-1:0
+  T0:6: Alloc MonoUsingWhen#5
+    hb: T-1:0
+  T0:7: Alloc CancellableSubscriber#6
+    hb: T-1:0
+  T0:8: Alloc MonoContextWrite#7
+    hb: T-1:0
+  T0:9: Alloc AsyncUtils$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncUtils$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Mono$$Lambda#10
+    hb: T-1:0
+  T0:12: Alloc Operators$$Lambda#11
+    hb: T-1:0
+  T0:13: Alloc MonoDefer#12
+    hb: T-1:0
+  T0:14: Alloc Query$$Lambda#13
+    hb: T-1:0
+  T0:15: Alloc ImmediateScheduler#14
+    hb: T-1:0
+  T0:16: Alloc Operators$$Lambda#15
+    hb: T-1:0
+  T0:17: Alloc Mono$$Lambda#16
+    hb: T-1:0
+  T0:18: Alloc AsyncUtils$$Lambda#17
+    hb: T-1:0
+  T0:19: Alloc Query$$Lambda#18
+    hb: T-1:0
+  T0:20: ThreadFork [1]
+    hb: T-1:0
+  T0:21: Actor Start subscribe()
+    hb: T-1:0
+  T0:22: Read^req Plain FindingUsingClickHouseFutureLeakTest#1.q final at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:43)
+    hb: T-1:0
+  T0:23: Read^rsp Plain FindingUsingClickHouseFutureLeakTest#1.q final read=Query#2 at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:24: Read^req Plain Query#2.mono final at com/comet/opik/utils/Query.subscribe(UsingClickHouseFutureTest.kt:54)
+    hb: T-1:0
+  T0:25: Read^rsp Plain Query#2.mono final read=MonoUsingWhen#5 at com/comet/opik/utils/Query.subscribe(UsingClickHouseFutureTest.kt:54)
+    rf: T0:3
+    hb: T-1:0
+  T0:26: Read^req Plain Query#2.subscriber final at com/comet/opik/utils/Query.subscribe(UsingClickHouseFutureTest.kt:54)
+    hb: T-1:0
+  T0:27: Read^rsp Plain Query#2.subscriber final read=CancellableSubscriber#6 at com/comet/opik/utils/Query.subscribe(UsingClickHouseFutureTest.kt:54)
+    rf: T0:3
+    hb: T-1:0
+  T0:28: Read^req Plain MonoUsingWhen#5.resourceSupplier final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:70)
+    hb: T-1:0
+  T0:29: Read^rsp Plain MonoUsingWhen#5.resourceSupplier final read=MonoContextWrite#7 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:70)
+    rf: T0:6
+    hb: T-1:0
+  T0:30: Read^req Plain MonoUsingWhen#5.resourceSupplier final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:31: Read^rsp Plain MonoUsingWhen#5.resourceSupplier final read=MonoContextWrite#7 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:32: Read^req Plain ContextPropagationSupport.isContextPropagationOnClasspath final at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ContextPropagationSupport.isContextPropagationOnClasspath final read=false at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain MonoUsingWhen#5.resourceClosure final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:35: Read^rsp Plain MonoUsingWhen#5.resourceClosure final read=AsyncUtils$$Lambda#8 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:36: Read^req Plain MonoUsingWhen#5.asyncComplete final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:37: Read^rsp Plain MonoUsingWhen#5.asyncComplete final read=AsyncUtils$$Lambda#9 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:38: Read^req Plain MonoUsingWhen#5.asyncError final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:39: Read^rsp Plain MonoUsingWhen#5.asyncError final read=Mono$$Lambda#10 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:40: Read^req Plain MonoUsingWhen#5.asyncCancel final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:41: Read^rsp Plain MonoUsingWhen#5.asyncCancel final read=AsyncUtils$$Lambda#9 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:42: Read^req Plain MonoUsingWhen#5.resourceSupplier final at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    hb: T-1:0
+  T0:43: Read^rsp Plain MonoUsingWhen#5.resourceSupplier final read=MonoContextWrite#7 at reactor/core/publisher/MonoUsingWhen.subscribe(MonoUsingWhen.java:97)
+    rf: T0:6
+    hb: T-1:0
+  T0:44: Alloc ResourceSubscriber#19
+    hb: T-1:0
+  T0:45: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual final write=CancellableSubscriber#6 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:163)
+    hb: T-1:0
+  T0:46: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceClosure final write=AsyncUtils$$Lambda#8 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:164)
+    hb: T-1:0
+  T0:47: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncComplete final write=AsyncUtils$$Lambda#9 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:165)
+    hb: T-1:0
+  T0:48: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncError final write=Mono$$Lambda#10 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:166)
+    hb: T-1:0
+  T0:49: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncCancel final write=AsyncUtils$$Lambda#9 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:167)
+    hb: T-1:0
+  T0:50: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.isMonoSource final write=true at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.<init>(MonoUsingWhen.java:168)
+    hb: T-1:0
+  T0:51: Freeze ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual, ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncCancel, ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncComplete, ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncError, ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.isMonoSource, ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceClosure
+    hb: T-1:0
+  T0:52: Read^req Volatile Hooks.onLastOperatorHook at reactor/core/publisher/Operators.onLastAssembly(Operators.java:977)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile Hooks.onLastOperatorHook read=null at reactor/core/publisher/Operators.onLastAssembly(Operators.java:977)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Plain MonoContextWrite#7.doOnContext final at reactor/core/publisher/MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39)
+    hb: T-1:0
+  T0:55: Read^rsp Plain MonoContextWrite#7.doOnContext final read=Operators$$Lambda#11 at reactor/core/publisher/MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39)
+    rf: T0:8
+    hb: T-1:0
+  T0:56: Read^req Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual final at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.currentContext(MonoUsingWhen.java:173)
+    hb: T-1:0
+  T0:57: Read^rsp Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual final read=CancellableSubscriber#6 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.currentContext(MonoUsingWhen.java:173)
+    rf: T0:45
+    hb: T-1:0
+  T0:58: Read^req Plain Context0.INSTANCE final at reactor/util/context/Context.empty(Context.java:47)
+    hb: T-1:0
+  T0:59: Read^rsp Plain Context0.INSTANCE final read=Context0#20 at reactor/util/context/Context.empty(Context.java:47)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Alloc Context1#21
+    hb: T-1:0
+  T0:61: Write Plain Context1#21.key final write=String#22("reactor.onDiscard.local") at reactor/util/context/Context1.<init>(Context1.java:32)
+    hb: T-1:0
+  T0:62: Write Plain Context1#21.value final write=Operators$$Lambda#15 at reactor/util/context/Context1.<init>(Context1.java:33)
+    hb: T-1:0
+  T0:63: Freeze Context1#21.key, Context1#21.value
+    hb: T-1:0
+  T0:64: Alloc ContextWriteSubscriber#23
+    hb: T-1:0
+  T0:65: Write Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual final write=ResourceSubscriber#19 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.<init>(FluxContextWrite.java:69)
+    hb: T-1:0
+  T0:66: Write Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.context final write=Context1#21 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.<init>(FluxContextWrite.java:70)
+    hb: T-1:0
+  T0:67: Write Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actualConditional final write=null at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.<init>(FluxContextWrite.java:75)
+    hb: T-1:0
+  T0:68: Freeze ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual, ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actualConditional, ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.context
+    hb: T-1:0
+  T0:69: Read^req Plain MonoContextWrite#7.InternalMonoOperator.optimizableOperator final at reactor/core/publisher/InternalMonoOperator.nextOptimizableSource(InternalMonoOperator.java:96)
+    hb: T-1:0
+  T0:70: Read^rsp Plain MonoContextWrite#7.InternalMonoOperator.optimizableOperator final read=null at reactor/core/publisher/InternalMonoOperator.nextOptimizableSource(InternalMonoOperator.java:96)
+    rf: T0:8
+    hb: T-1:0
+  T0:71: Read^req Plain MonoContextWrite#7.MonoOperator.source final at reactor/core/publisher/InternalMonoOperator.source(InternalMonoOperator.java:91)
+    hb: T-1:0
+  T0:72: Read^rsp Plain MonoContextWrite#7.MonoOperator.source final read=MonoDefer#12 at reactor/core/publisher/InternalMonoOperator.source(InternalMonoOperator.java:91)
+    rf: T0:8
+    hb: T-1:0
+  T0:73: Read^req Plain ContextPropagationSupport.isContextPropagationOnClasspath final at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ContextPropagationSupport.isContextPropagationOnClasspath final read=false at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain MonoDefer#12.supplier final at reactor/core/publisher/MonoDefer.subscribe(MonoDefer.java:46)
+    hb: T-1:0
+  T0:76: Read^rsp Plain MonoDefer#12.supplier final read=Mono$$Lambda#16 at reactor/core/publisher/MonoDefer.subscribe(MonoDefer.java:46)
+    rf: T0:13
+    hb: T-1:0
+  T0:77: Read^req Plain Query#2.future final at com/comet/opik/utils/Query.mono$lambda$0(UsingClickHouseFutureTest.kt:51)
+    hb: T-1:0
+  T0:78: Read^rsp Plain Query#2.future final read=CompletableFuture#4 at com/comet/opik/utils/Query.mono$lambda$0(UsingClickHouseFutureTest.kt:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:79: Alloc MonoCompletionStage#24
+    hb: T-1:0
+  T0:80: Write Plain MonoCompletionStage#24.future final write=CompletableFuture#4 at reactor/core/publisher/MonoCompletionStage.<init>(MonoCompletionStage.java:49)
+    hb: T-1:0
+  T0:81: Write Plain MonoCompletionStage#24.suppressCancellation final write=true at reactor/core/publisher/MonoCompletionStage.<init>(MonoCompletionStage.java:50)
+    hb: T-1:0
+  T0:82: Freeze MonoCompletionStage#24.future, MonoCompletionStage#24.suppressCancellation
+    hb: T-1:0
+  T0:83: Read^req Plain Hooks.onEachOperatorHook at reactor/core/publisher/Mono.onAssembly(Mono.java:5344)
+    hb: T-1:0
+  T0:84: Read^rsp Plain Hooks.onEachOperatorHook read=null at reactor/core/publisher/Mono.onAssembly(Mono.java:5344)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain Hooks.GLOBAL_TRACE at reactor/core/publisher/Mono.onAssembly(Mono.java:5348)
+    hb: T-1:0
+  T0:86: Read^rsp Plain Hooks.GLOBAL_TRACE read=false at reactor/core/publisher/Mono.onAssembly(Mono.java:5348)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain ContextPropagationSupport.isContextPropagationOnClasspath final at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    hb: T-1:0
+  T0:88: Read^rsp Plain ContextPropagationSupport.isContextPropagationOnClasspath final read=false at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Plain ContextPropagationSupport.isContextPropagationOnClasspath final at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    hb: T-1:0
+  T0:90: Read^rsp Plain ContextPropagationSupport.isContextPropagationOnClasspath final read=false at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Plain MonoCompletionStage#24.future final at reactor/core/publisher/MonoCompletionStage.subscribe(MonoCompletionStage.java:56)
+    hb: T-1:0
+  T0:92: Read^rsp Plain MonoCompletionStage#24.future final read=CompletableFuture#4 at reactor/core/publisher/MonoCompletionStage.subscribe(MonoCompletionStage.java:56)
+    rf: T0:80
+    hb: T-1:0
+  T0:93: Read^req Plain MonoCompletionStage#24.suppressCancellation final at reactor/core/publisher/MonoCompletionStage.subscribe(MonoCompletionStage.java:56)
+    hb: T-1:0
+  T0:94: Read^rsp Plain MonoCompletionStage#24.suppressCancellation final read=true at reactor/core/publisher/MonoCompletionStage.subscribe(MonoCompletionStage.java:56)
+    rf: T0:81
+    hb: T-1:0
+  T0:95: Alloc MonoCompletionStageSubscription#25
+    hb: T-1:0
+  T0:96: Write Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.actual final write=ContextWriteSubscriber#23 at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:82)
+    hb: T-1:0
+  T0:97: Write Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future final write=CompletableFuture#4 at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:83)
+    hb: T-1:0
+  T0:98: Write Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation final write=true at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:84)
+    hb: T-1:0
+  T0:99: Freeze MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.actual, MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future, MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation
+    hb: T-1:0
+  T0:100: Read^req Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:98)
+    hb: T-1:0
+  T0:101: Read^rsp Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s read=null at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:98)
+    rf: T0:64
+    hb: T-1:0
+  T0:102: Write Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s write=MonoCompletionStageSubscription#25 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:99)
+    hb: T-1:0
+  T0:103: Read^req Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual final at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:103)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual final read=ResourceSubscriber#19 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:103)
+    rf: T0:65
+    hb: T-1:0
+  T0:105: Read^req Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.onSubscribe(MonoUsingWhen.java:221)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription read=null at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.onSubscribe(MonoUsingWhen.java:221)
+    rf: T0:44
+    hb: T-1:0
+  T0:107: Write Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription write=ContextWriteSubscriber#23 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.onSubscribe(MonoUsingWhen.java:222)
+    hb: T-1:0
+  T0:108: Read^req Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual final at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.onSubscribe(MonoUsingWhen.java:223)
+    hb: T-1:0
+  T0:109: Read^rsp Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual final read=CancellableSubscriber#6 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.onSubscribe(MonoUsingWhen.java:223)
+    rf: T0:45
+    hb: T-1:0
+  T0:110: Write Volatile CancellableSubscriber#6.subscription write=ResourceSubscriber#19 at com/comet/opik/utils/CancellableSubscriber.onSubscribe(UsingClickHouseFutureTest.kt:40)
+    hb: T-1:0
+  T0:111: Read^req Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1714)
+    hb: T-1:0
+  T0:112: Read^rsp Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested read=0 at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1714)
+    rf: T0:44
+    hb: T-1:0
+  T0:113: Read^req Plain Operators$DeferredSubscription.REQUESTED final at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1723)
+    hb: T-1:0
+  T0:114: Read^rsp Plain Operators$DeferredSubscription.REQUESTED final read=CASUpdater#26 at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1723)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1723)
+    hb: T-1:0
+  T0:116: Read^rsp Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested read=0 compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1723)
+    rf: T0:44
+    hb: T-1:0
+  T0:117: Write Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested write=9223372036854775807 compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators$DeferredSubscription.request(Operators.java:1723)
+    hb: T-1:0
+  T0:118: Read^req Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.request(FluxContextWrite.java:138)
+    hb: T-1:0
+  T0:119: Read^rsp Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s read=MonoCompletionStageSubscription#25 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.request(FluxContextWrite.java:138)
+    rf: T0:102
+    hb: T-1:0
+  T0:120: Read^req Volatile MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.cancelled at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.request(MonoCompletionStage.java:137)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.cancelled read=true at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.request(MonoCompletionStage.java:137)
+    rf: T1:15
+    hb: T-1:0, T1:15
+  T0:122: Actor End subscribe()
+    hb: T-1:0, T1:15
+  T0:123: ThreadFinish [0]
+    hb: T-1:0, T1:15
+  T0:124: ThreadJoin^req [1]
+    hb: T-1:0, T1:15
+  T0:125: ThreadJoin^rsp []
+    senders: T1:26
+    hb: T-1:0, T1:26
+  T0:126: Actor Start complete()
+    hb: T-1:0, T1:26
+  T0:127: Read^req Plain FindingUsingClickHouseFutureLeakTest#1.q final at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:45)
+    hb: T-1:0, T1:26
+  T0:128: Read^rsp Plain FindingUsingClickHouseFutureLeakTest#1.q final read=Query#2 at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:45)
+    rf: T0:2
+    hb: T-1:0, T1:26
+  T0:129: Read^req Plain Query#2.future final at com/comet/opik/utils/Query.complete(UsingClickHouseFutureTest.kt:56)
+    hb: T-1:0, T1:26
+  T0:130: Read^rsp Plain Query#2.future final read=CompletableFuture#4 at com/comet/opik/utils/Query.complete(UsingClickHouseFutureTest.kt:56)
+    rf: T0:3
+    hb: T-1:0, T1:26
+  T0:131: Read^req Plain Query#2.closes final at com/comet/opik/utils/Query.complete(UsingClickHouseFutureTest.kt:56)
+    hb: T-1:0, T1:26
+  T0:132: Read^rsp Plain Query#2.closes final read=AtomicInteger#3 at com/comet/opik/utils/Query.complete(UsingClickHouseFutureTest.kt:56)
+    rf: T0:3
+    hb: T-1:0, T1:26
+  T0:133: Alloc CountingResponse#27
+    hb: T-1:0, T1:26
+  T0:134: Write Plain CountingResponse#27.closes final write=AtomicInteger#3 at com/comet/opik/utils/CountingResponse.<init>(UsingClickHouseFutureTest.kt:29)
+    hb: T-1:0, T1:26
+  T0:135: Freeze CountingResponse#27.closes
+    hb: T-1:0, T1:26
+  T0:136: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:26
+  T0:137: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#28 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0, T1:26
+  T0:138: Read^req Volatile CompletableFuture#4.result compareAndSet(null, CountingResponse#27) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:26
+  T0:139: Read^rsp Volatile CompletableFuture#4.result read=null compareAndSet(null, CountingResponse#27) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T0:5
+    hb: T-1:0, T1:26
+  T0:140: Write Volatile CompletableFuture#4.result write=CountingResponse#27 compareAndSet(null, CountingResponse#27) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:26
+  T0:141: Read^req Volatile CompletableFuture#4.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T1:26
+  T0:142: Read^rsp Volatile CompletableFuture#4.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:5
+    hb: T-1:0, T1:26
+  T0:143: Actor End complete()
+    hb: T-1:0, T1:26
+  T0:144: Actor Start closes()
+    hb: T-1:0, T1:26
+  T0:145: Read^req Plain FindingUsingClickHouseFutureLeakTest#1.q final at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)
+    hb: T-1:0, T1:26
+  T0:146: Read^rsp Plain FindingUsingClickHouseFutureLeakTest#1.q final read=Query#2 at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)
+    rf: T0:2
+    hb: T-1:0, T1:26
+  T0:147: Read^req Plain Query#2.closes final at com/comet/opik/utils/Query.getCloses(UsingClickHouseFutureTest.kt:48)
+    hb: T-1:0, T1:26
+  T0:148: Read^rsp Plain Query#2.closes final read=AtomicInteger#3 at com/comet/opik/utils/Query.getCloses(UsingClickHouseFutureTest.kt:48)
+    rf: T0:3
+    hb: T-1:0, T1:26
+  T0:149: Read^req Volatile AtomicInteger#3.value at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)
+    hb: T-1:0, T1:26
+  T0:150: Read^rsp Volatile AtomicInteger#3.value read=0 at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)
+    rf: T0:4
+    hb: T-1:0, T1:26
+  T0:151: Actor End closes()
+    hb: T-1:0, T1:26
+  T0:152: ThreadFinish [0]
+    hb: T-1:0, T1:26
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:20
+    hb: T-1:0, T0:20
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:20
+  T1:3: Read^req Plain FindingUsingClickHouseFutureLeakTest#1.q final at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:44)
+    hb: T-1:0, T0:20
+  T1:4: Read^rsp Plain FindingUsingClickHouseFutureLeakTest#1.q final read=Query#2 at com/comet/opik/utils/FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:44)
+    rf: T0:2
+    hb: T-1:0, T0:20
+  T1:5: Read^req Plain Query#2.subscriber final at com/comet/opik/utils/Query.cancel(UsingClickHouseFutureTest.kt:55)
+    hb: T-1:0, T0:20
+  T1:6: Read^rsp Plain Query#2.subscriber final read=CancellableSubscriber#6 at com/comet/opik/utils/Query.cancel(UsingClickHouseFutureTest.kt:55)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:7: Read^req Volatile CancellableSubscriber#6.subscription at com/comet/opik/utils/CancellableSubscriber.getSubscription(UsingClickHouseFutureTest.kt:38)
+    hb: T-1:0, T0:20
+  T1:8: Read^rsp Volatile CancellableSubscriber#6.subscription read=ResourceSubscriber#19 at com/comet/opik/utils/CancellableSubscriber.getSubscription(UsingClickHouseFutureTest.kt:38)
+    rf: T0:110
+    hb: T-1:0, T0:110
+  T1:9: Read^req Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceProvided at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.cancel(MonoUsingWhen.java:230)
+    hb: T-1:0, T0:110
+  T1:10: Read^rsp Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceProvided read=false at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.cancel(MonoUsingWhen.java:230)
+    rf: T0:44
+    hb: T-1:0, T0:110
+  T1:11: Read^req Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.cancel(MonoUsingWhen.java:231)
+    hb: T-1:0, T0:110
+  T1:12: Read^rsp Plain ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription read=ContextWriteSubscriber#23 at reactor/core/publisher/MonoUsingWhen$ResourceSubscriber.cancel(MonoUsingWhen.java:231)
+    rf: T0:107
+    hb: T-1:0, T0:110
+  T1:13: Read^req Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.cancel(FluxContextWrite.java:143)
+    hb: T-1:0, T0:110
+  T1:14: Read^rsp Plain ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s read=MonoCompletionStageSubscription#25 at reactor/core/publisher/FluxContextWrite$ContextWriteSubscriber.cancel(FluxContextWrite.java:143)
+    rf: T0:102
+    hb: T-1:0, T0:110
+  T1:15: Write Volatile MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.cancelled write=true at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:150)
+    hb: T-1:0, T0:110
+  T1:16: Read^req Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future final at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:152)
+    hb: T-1:0, T0:110
+  T1:17: Read^rsp Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future final read=CompletableFuture#4 at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:152)
+    rf: T0:97
+    hb: T-1:0, T0:110
+  T1:18: Read^req Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation final at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:153)
+    hb: T-1:0, T0:110
+  T1:19: Read^rsp Plain MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation final read=true at reactor/core/publisher/MonoCompletionStage$MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:153)
+    rf: T0:98
+    hb: T-1:0, T0:110
+  T1:20: Read^req Plain Operators$DeferredSubscription.REQUESTED final at reactor/core/publisher/Operators$DeferredSubscription.cancel(Operators.java:1688)
+    hb: T-1:0, T0:110
+  T1:21: Read^rsp Plain Operators$DeferredSubscription.REQUESTED final read=CASUpdater#26 at reactor/core/publisher/Operators$DeferredSubscription.cancel(Operators.java:1688)
+    rf: T-1:0
+    hb: T-1:0, T0:110
+  T1:22: Read^req Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested getAndSet(-2) at reactor/core/publisher/Operators$DeferredSubscription.cancel(Operators.java:1688)
+    hb: T-1:0, T0:110
+  T1:23: Read^rsp Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested read=9223372036854775807 getAndSet(-2) at reactor/core/publisher/Operators$DeferredSubscription.cancel(Operators.java:1688)
+    rf: T0:117
+    hb: T-1:0, T0:117
+  T1:24: Write Volatile ResourceSubscriber#19.Operators$DeferredSubscription.requested write=-2 getAndSet(-2) at reactor/core/publisher/Operators$DeferredSubscription.cancel(Operators.java:1688)
+    hb: T-1:0, T0:117
+  T1:25: Actor End cancel()
+    hb: T-1:0, T0:117
+  T1:26: ThreadFinish [1]
+    hb: T-1:0, T0:117
+Coherence (adjacent atomic writes, including initialization):
+  CancellableSubscriber#6.subscription: T0:7 -> T0:110
+  CompletableFuture#4.result: T0:5 -> T0:140
+  Context0.INSTANCE: T-1:0
+  Context1#21.key: T0:60
+  Context1#21.value: T0:60
+  ContextPropagationSupport.isContextPropagationOnClasspath: T-1:0
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual: T0:64
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actualConditional: T0:64
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.context: T0:64
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s: T0:64
+  FindingUsingClickHouseFutureLeakTest#1.q: T0:2
+  Hooks.GLOBAL_TRACE: T-1:0
+  Hooks.onEachOperatorHook: T-1:0
+  Hooks.onLastOperatorHook: T-1:0
+  MonoCompletionStage#24.future: T0:79
+  MonoCompletionStage#24.suppressCancellation: T0:79
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.actual: T0:95
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.cancelled: T0:95 -> T1:15
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future: T0:95
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation: T0:95
+  MonoContextWrite#7.InternalMonoOperator.optimizableOperator: T0:8
+  MonoContextWrite#7.MonoOperator.source: T0:8
+  MonoContextWrite#7.doOnContext: T0:8
+  MonoDefer#12.supplier: T0:13
+  MonoUsingWhen#5.asyncCancel: T0:6
+  MonoUsingWhen#5.asyncComplete: T0:6
+  MonoUsingWhen#5.asyncError: T0:6
+  MonoUsingWhen#5.resourceClosure: T0:6
+  MonoUsingWhen#5.resourceSupplier: T0:6
+  Operators$DeferredSubscription.REQUESTED: T-1:0
+  Query#2.future: T0:3
+  Query#2.mono: T0:3
+  Query#2.subscriber: T0:3
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncCancel: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncComplete: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncError: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.isMonoSource: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceClosure: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceProvided: T0:44
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription: T0:44
+  ResourceSubscriber#19.Operators$DeferredSubscription.requested: T0:44 -> T0:117 -> T1:24
+Additional coherence edges involving plain writes:
+  Context1#21.key: T0:60 -> T0:61
+  Context1#21.value: T0:60 -> T0:62
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actual: T0:64 -> T0:65
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.actualConditional: T0:64 -> T0:67
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.context: T0:64 -> T0:66
+  ContextWriteSubscriber#23.FluxContextWrite$ContextWriteSubscriber.s: T0:64 -> T0:102
+  CountingResponse#27.closes: T0:133 -> T0:134
+  MonoCompletionStage#24.future: T0:79 -> T0:80
+  MonoCompletionStage#24.suppressCancellation: T0:79 -> T0:81
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.actual: T0:95 -> T0:96
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.future: T0:95 -> T0:97
+  MonoCompletionStageSubscription#25.MonoCompletionStage$MonoCompletionStageSubscription.suppressCancellation: T0:95 -> T0:98
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.actual: T0:44 -> T0:45
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncCancel: T0:44 -> T0:49
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncComplete: T0:44 -> T0:47
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.asyncError: T0:44 -> T0:48
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.isMonoSource: T0:44 -> T0:50
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceClosure: T0:44 -> T0:46
+  ResourceSubscriber#19.MonoUsingWhen$ResourceSubscriber.resourceSubscription: T0:44 -> T0:107
+
+---- FAILURE: jmm(com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest method=jmm status=FAIL millis=24654

@@ -1,0 +1,54 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| putBoth(2) |            |
+| ----------------------- |
+| putBoth(2) | put(1, 2)  |
+| putBoth(2) | snapshot() |
+| ----------------------- |
+| putBoth(1) |            |
+| ----------------------- |
+
+
+= Scenario 2 / 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| notified() |            |
+| ----------------------- |
+| put(1, 1)  | snapshot() |
+| remove(1)  | put(2, 2)  |
+| ----------------------- |
+| snapshot() |            |
+| ----------------------- |
+
+
+= Scenario 3 / 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| notified() |            |
+| ----------------------- |
+| put(1, 1)  | put(2, 1)  |
+| get(1)     | snapshot() |
+| ----------------------- |
+| put(2, 1)  |            |
+| ----------------------- |
+
+
+= Scenario 4 / 4 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| get(1)    |            |
+| ---------------------- |
+| put(2, 1) | notified() |
+| remove(1) | snapshot() |
+| ---------------------- |
+| remove(2) |            |
+| ---------------------- |
+
+HUNT_RESULT class=KeyValueStoreTest method=classic status=TIMEOUT millis=120000

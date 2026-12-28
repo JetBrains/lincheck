@@ -1,0 +1,27 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 2 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| execute(1) | execute(2) |
+| ----------------------- |
+| log()      |            |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 2 =
+| ------------------------------- |
+|      Thread 1      |  Thread 2  |
+| ------------------------------- |
+| executeYielding(1) | execute(2) |
+| ------------------------------- |
+| log()              |            |
+| ------------------------------- |
+
+HUNT_RESULT class=OrderedExecutorSmallTest method=jmm status=PASS millis=27493

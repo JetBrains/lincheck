@@ -1,0 +1,16 @@
+warm-up: after enqueue Downloading/transferring, after cancel Paused/idle, after resume Downloading/transferring
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for zed.rainxch.core.data.services.DefaultDownloadOrchestrator::runDownload(zed.rainxch.core.domain.system.DownloadSpec, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| enqueue() | cancel() |
+| state()   |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+HUNT_RESULT class=FindingOrchestratorCancelTest method=sc status=TIMEOUT millis=120000

@@ -1,0 +1,183 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| cloneBits() | set(1)   |
+| ---------------------- |
+| get(1)      |          |
+| ---------------------- |
+
+---- FAILURE: classic(FindingBitSetCloneTrimTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|     Thread 1      |   Thread 2   |
+| -------------------------------- |
+| cloneBits(): void | set(1): void |
+| -------------------------------- |
+| get(1): false     |              |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------- |
+|                      Thread 1                      | Thread 2 |
+| ------------------------------------------------------------- |
+| cloneBits()                                        |          |
+|   bits.clone(): ConcurrentBitSet#3                 |          |
+|     rwLock.tryOptimisticRead(): 256                |          |
+|     clone(): ConcurrentBitSet#2                    |          |
+|       sizeIsSticky ➜ false                         |          |
+|       trimToSize()                                 |          |
+|         wordsInUse ➜ 0                             |          |
+|         words ➜ LongArray#1                        |          |
+|         words ➜ LongArray#1                        |          |
+|         wordsInUse ➜ 0                             |          |
+|         Arrays.copyOf(LongArray#1, 0): LongArray#2 |          |
+|         switch                                     |          |
+|                                                    | set(1)   |
+|         words = LongArray#2                        |          |
+|         checkInvariants()                          |          |
+|       clone(): ConcurrentBitSet#2                  |          |
+|       words ➜ LongArray#2                          |          |
+|       words.clone(): LongArray#3                   |          |
+|       result.checkInvariants()                     |          |
+|     rwLock.validate(256): false                    |          |
+|     rwLock.readLock(): 513                         |          |
+|     clone(): ConcurrentBitSet#3                    |          |
+|     rwLock.unlockRead(513)                         |          |
+|   result: void                                     |          |
+| ------------------------------------------------------------- |
+| get(1): false                                      |          |
+| ------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                   Thread 1                                                   |                                           Thread 2                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| cloneBits()                                                                                                  |                                                                                               |
+|   bits.clone(): ConcurrentBitSet#3 at FindingBitSetCloneTrimTest.cloneBits(FindingBitSetCloneTrimTest.kt:20) |                                                                                               |
+|     rwLock.tryOptimisticRead(): 256 at ConcurrentBitSet.clone(ConcurrentBitSet.java:395)                     |                                                                                               |
+|       state ➜ 256 at StampedLock.tryOptimisticRead(StampedLock.java:623)                                     |                                                                                               |
+|     clone(): ConcurrentBitSet#2 at ConcurrentBitSet.clone(ConcurrentBitSet.java:396)                         |                                                                                               |
+|       sizeIsSticky ➜ false at BitSet.clone(BitSet.java:1098)                                                 |                                                                                               |
+|       trimToSize() at BitSet.clone(BitSet.java:1099)                                                         |                                                                                               |
+|         wordsInUse ➜ 0 at BitSet.trimToSize(BitSet.java:1117)                                                |                                                                                               |
+|         words ➜ LongArray#1 at BitSet.trimToSize(BitSet.java:1117)                                           |                                                                                               |
+|         words ➜ LongArray#1 at BitSet.trimToSize(BitSet.java:1118)                                           |                                                                                               |
+|         wordsInUse ➜ 0 at BitSet.trimToSize(BitSet.java:1118)                                                |                                                                                               |
+|         Arrays.copyOf(LongArray#1, 0): LongArray#2 at BitSet.trimToSize(BitSet.java:1118)                    |                                                                                               |
+|         switch                                                                                               |                                                                                               |
+|                                                                                                              | set(1)                                                                                        |
+|                                                                                                              |   bits.set(1) at FindingBitSetCloneTrimTest.set(FindingBitSetCloneTrimTest.kt:18)             |
+|                                                                                                              |     rwLock.writeLock(): 384 at ConcurrentBitSet.set(ConcurrentBitSet.java:67)                 |
+|                                                                                                              |       state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)               |
+|                                                                                                              |       casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                 |
+|                                                                                                              |         state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423) |
+|                                                                                                              |       U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                      |
+|                                                                                                              |     set(1) at ConcurrentBitSet.set(ConcurrentBitSet.java:69)                                  |
+|                                                                                                              |       BitSet.wordIndex(1): 0 at BitSet.set(BitSet.java:449)                                   |
+|                                                                                                              |       expandTo(0) at BitSet.set(BitSet.java:450)                                              |
+|                                                                                                              |         wordsInUse ➜ 0 at BitSet.expandTo(BitSet.java:354)                                    |
+|                                                                                                              |         ensureCapacity(1) at BitSet.expandTo(BitSet.java:355)                                 |
+|                                                                                                              |           words ➜ LongArray#1 at BitSet.ensureCapacity(BitSet.java:337)                       |
+|                                                                                                              |         wordsInUse = 1 at BitSet.expandTo(BitSet.java:356)                                    |
+|                                                                                                              |       words ➜ LongArray#1 at BitSet.set(BitSet.java:452)                                      |
+|                                                                                                              |       LongArray#1[0] ➜ 0 at BitSet.set(BitSet.java:452)                                       |
+|                                                                                                              |       LongArray#1[0] = 2 at BitSet.set(BitSet.java:452)                                       |
+|                                                                                                              |       checkInvariants() at BitSet.set(BitSet.java:454)                                        |
+|                                                                                                              |     rwLock.unlockWrite(384) at ConcurrentBitSet.set(ConcurrentBitSet.java:71)                 |
+|                                                                                                              |       state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                            |
+|                                                                                                              |       releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                 |
+|                                                                                                              |         unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)          |
+|                                                                                                              |         state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                         |
+|                                                                                                              |         head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                         |
+|                                                                                                              |         signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                    |
+|                                                                                                              |   result: void                                                                                |
+|         words = LongArray#2 at BitSet.trimToSize(BitSet.java:1118)                                           |                                                                                               |
+|         checkInvariants() at BitSet.trimToSize(BitSet.java:1119)                                             |                                                                                               |
+|       clone(): ConcurrentBitSet#2 at BitSet.clone(BitSet.java:1102)                                          |                                                                                               |
+|       words ➜ LongArray#2 at BitSet.clone(BitSet.java:1103)                                                  |                                                                                               |
+|       words.clone(): LongArray#3 at BitSet.clone(BitSet.java:1103)                                           |                                                                                               |
+|       result.checkInvariants() at BitSet.clone(BitSet.java:1104)                                             |                                                                                               |
+|     rwLock.validate(256): false at ConcurrentBitSet.clone(ConcurrentBitSet.java:397)                         |                                                                                               |
+|       U.loadFence() at StampedLock.validate(StampedLock.java:639)                                            |                                                                                               |
+|       state ➜ 512 at StampedLock.validate(StampedLock.java:640)                                              |                                                                                               |
+|     rwLock.readLock(): 513 at ConcurrentBitSet.clone(ConcurrentBitSet.java:399)                              |                                                                                               |
+|       state.getLongOpaque(): 512 at StampedLock.readLock(StampedLock.java:550)                               |                                                                                               |
+|       casState(512, 513): true at StampedLock.readLock(StampedLock.java:551)                                 |                                                                                               |
+|         state.compareAndSetLong(512, 513): true at StampedLock.casState(StampedLock.java:423)                |                                                                                               |
+|     clone(): ConcurrentBitSet#3 at ConcurrentBitSet.clone(ConcurrentBitSet.java:401)                         |                                                                                               |
+|       sizeIsSticky ➜ false at BitSet.clone(BitSet.java:1098)                                                 |                                                                                               |
+|       trimToSize() at BitSet.clone(BitSet.java:1099)                                                         |                                                                                               |
+|         wordsInUse ➜ 1 at BitSet.trimToSize(BitSet.java:1117)                                                |                                                                                               |
+|         words ➜ LongArray#2 at BitSet.trimToSize(BitSet.java:1117)                                           |                                                                                               |
+|         words ➜ LongArray#2 at BitSet.trimToSize(BitSet.java:1118)                                           |                                                                                               |
+|         wordsInUse ➜ 1 at BitSet.trimToSize(BitSet.java:1118)                                                |                                                                                               |
+|         Arrays.copyOf(LongArray#2, 1): LongArray#4 at BitSet.trimToSize(BitSet.java:1118)                    |                                                                                               |
+|         words = LongArray#4 at BitSet.trimToSize(BitSet.java:1118)                                           |                                                                                               |
+|         checkInvariants() at BitSet.trimToSize(BitSet.java:1119)                                             |                                                                                               |
+|       clone(): ConcurrentBitSet#3 at BitSet.clone(BitSet.java:1102)                                          |                                                                                               |
+|       words ➜ LongArray#4 at BitSet.clone(BitSet.java:1103)                                                  |                                                                                               |
+|       words.clone(): LongArray#5 at BitSet.clone(BitSet.java:1103)                                           |                                                                                               |
+|       result.checkInvariants() at BitSet.clone(BitSet.java:1104)                                             |                                                                                               |
+|     rwLock.unlockRead(513) at ConcurrentBitSet.clone(ConcurrentBitSet.java:403)                              |                                                                                               |
+|       loop(1 iterations) at StampedLock.unlockRead(StampedLock.java:670)                                     |                                                                                               |
+|         <iteration 1> at StampedLock.unlockRead(StampedLock.java:670)                                        |                                                                                               |
+|           state ➜ 513 at StampedLock.unlockRead(StampedLock.java:670)                                        |                                                                                               |
+|           casState(513, 512): true at StampedLock.unlockRead(StampedLock.java:673)                           |                                                                                               |
+|             state.compareAndSetLong(513, 512): true at StampedLock.casState(StampedLock.java:423)            |                                                                                               |
+|       head ➜ null at StampedLock.unlockRead(StampedLock.java:675)                                            |                                                                                               |
+|       signalNext(null) at StampedLock.unlockRead(StampedLock.java:675)                                       |                                                                                               |
+|   result: void                                                                                               |                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| get(1): false                                                                                                |                                                                                               |
+|   bits.get(1): false at FindingBitSetCloneTrimTest.get(FindingBitSetCloneTrimTest.kt:19)                     |                                                                                               |
+|     rwLock.tryOptimisticRead(): 512 at ConcurrentBitSet.get(ConcurrentBitSet.java:52)                        |                                                                                               |
+|       state ➜ 512 at StampedLock.tryOptimisticRead(StampedLock.java:623)                                     |                                                                                               |
+|     get(1): false at ConcurrentBitSet.get(ConcurrentBitSet.java:53)                                          |                                                                                               |
+|       checkInvariants() at BitSet.get(BitSet.java:628)                                                       |                                                                                               |
+|       BitSet.wordIndex(1): 0 at BitSet.get(BitSet.java:630)                                                  |                                                                                               |
+|       wordsInUse ➜ 1 at BitSet.get(BitSet.java:631)                                                          |                                                                                               |
+|       words ➜ LongArray#4 at BitSet.get(BitSet.java:631)                                                     |                                                                                               |
+|       LongArray#4[0] ➜ 0 at BitSet.get(BitSet.java:631)                                                      |                                                                                               |
+|     rwLock.validate(512): true at ConcurrentBitSet.get(ConcurrentBitSet.java:54)                             |                                                                                               |
+|       U.loadFence() at StampedLock.validate(StampedLock.java:639)                                            |                                                                                               |
+|       state ➜ 512 at StampedLock.validate(StampedLock.java:640)                                              |                                                                                               |
+|   result: false                                                                                              |                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingBitSetCloneTrimTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBitSetCloneTrimTest method=classic status=FAIL millis=30662

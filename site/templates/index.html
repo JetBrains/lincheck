@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Bugs{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<section class="tiles" id="tiles" aria-label="Totals"></section>
+
+<div class="layout">
+  <aside class="facets card" id="facets" aria-label="Filters">
+    <button class="facets-toggle" type="button" aria-controls="facets" aria-expanded="false">Filters</button>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw found"></i>classic finds it</span>
+      <span><i class="sw missed"></i>classic passes</span>
+      <span><i class="sw other"></i>classic not run, timeout, error</span>
+    </div>
+    <div class="facet"><div class="facet-h"><span title="Lincheck's default model checker (InterleavingTree)">Classic checker</span><span class="facet-col">bugs</span></div><div class="bars" id="f-classic" role="list"></div></div>
+    <div class="facet"><div class="facet-h"><span>Memory model</span><span class="facet-col">classic / all</span></div><div class="bars" id="f-model" role="list"></div></div>
+    <div class="facet"><div class="facet-h"><span>Severity</span><span class="facet-col">classic / all</span></div><div class="bars" id="f-sev" role="list"></div></div>
+    <div class="facet"><div class="facet-h"><span>Cause</span><span class="facet-col">classic / all</span></div><div class="bars" id="f-cause" role="list"></div></div>
+    <div class="facet"><div class="facet-h"><span>Upstream</span><span class="facet-col">classic / all</span></div><div class="bars" id="f-known" role="list"></div></div>
+    <div class="facet options">
+      <label class="check"><input type="checkbox" id="top100"> Top 100 most-starred only</label>
+      <label class="check"><input type="checkbox" id="empty"> Show repositories without bugs</label>
+    </div>
+  </aside>
+
+  <div class="results">
+    <section class="toolbar" aria-label="Search and grouping">
+      <input id="q" type="search" placeholder="Search title, class, repository or id   ( / )" aria-label="Search" autocomplete="off">
+      <div class="seg" data-key="group" role="group" aria-label="Group by">
+        <span class="seg-label">Group</span>
+        <button data-v="repo">Repository</button><button data-v="cause">Cause</button><button data-v="sev">Severity</button><button data-v="flat">None</button>
+      </div>
+    </section>
+    <div class="resultbar">
+      <span id="count"></span>
+      <span id="active" class="active-filters"></span>
+      <span class="chk-legend" aria-hidden="true"><b class="ck FAIL">C</b><b class="ck PASS">S</b><b class="ck">J</b> classic · sc · jmm: filled fails, outlined passes, dashed timeout or error, dotted not run</span>
+    </div>
+    <section id="list" class="list" aria-live="polite"></section>
+  </div>
+</div>
+<script id="data" type="application/json">{{ data }}</script>
+{% endblock %}
+{% block scripts %}<script src="static/app.js"></script>{% endblock %}

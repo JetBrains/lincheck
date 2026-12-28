@@ -1,0 +1,7 @@
+X86_64 PureLazyPublish
+"Lazy.pure as HotSpot compiles it on x86-64: plain MOVs on both sides (slot store, then publishing store; load of value, then load of the slot). Run with: herd7 -model x86tso-mixed.cat"
+{ [slot]=0; [value]=0; }
+ P0                 | P1                 ;
+ movl $7,(slot)     | mov (value),%eax   ;
+ movl $1,(value)    | mov (slot),%ebx    ;
+exists (1:rax=1 /\ 1:rbx=0)

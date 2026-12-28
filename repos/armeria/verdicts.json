@@ -1,0 +1,138 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the class's only operation returns \"\" instead of the date, so one response carries an empty, invalid Date header; only around the first update after class initialisation, nothing else affected",
+   "title": "`HttpTimestampSupplier.currentTime()` returns an empty `Date` value to a caller that races with the first update",
+   "structure": "com.linecorp.armeria.internal.common.util.HttpTimestampSupplier",
+   "summary": "The Date-header cache keeps the formatted date and its next update time in two plain fields, `timestamp` (initially \"\") and `nextUpdateNanos`. The updating thread stores the new `nextUpdateNanos` (HttpTimestampSupplier.java:85) before it formats and stores the date (lines 87-88); a concurrent caller in between sees a future update time (line 75) and returns the old `timestamp` (line 76), which before the first update is \"\". The server adds that value as the response's `date` header (HttpHeadersUtil.java:74-75, on by default), and the header builder accepts an empty value.",
+   "evidence": "classic (real interleaving) FAIL, re-run by the verifier: one call returns \"\", the other \"Tue, 14 Nov 2023 22:13:20 GMT\" with a constant clock; the trace switches after the format call and before the store of line 87. sc and jmm show the same outcome (both fields Plain in the jmm graph).",
+   "contract": "\"Returns the HTTP formatted timestamp for the current time.\" (HttpTimestampSupplier.java:39); the class Javadoc allows only \"Nanosecond level precision around the border of a second has minor approximations\" (lines 32-34), which covers the previous second but not an empty string.",
+   "upstream": "not found (only #2196, which introduced the class, and #2530, negative clock values); HttpTimestampSupplier.java on main is identical to 1.43.1 (2026-12-08)",
+   "repro": [
+    {
+     "class": "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingHttpTimestampEmptyTest.kt"
+   ],
+   "logs": [
+    "verify-logs/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log",
+    "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log",
+    "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.sc.log",
+    "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Internal class (package com.linecorp.armeria.internal), but it is the Date-header source of every server response by default (ServerBuilder.java:238) and of CORS preflight responses (CorsPolicy.java:134). The window is the format call of the first update after class initialisation; later updates return the previous second, which the Javadoc allows. Swapping the two stores would not suffice under the JMM (plain fields); one immutable holder in one field would. The classic report has the roles swapped relative to the story (Thread 2 updates)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "tryWrite/write report an element as accepted that is never delivered, and the subscriber gets onComplete as if it had consumed the stream completely; the element is released, nothing leaks",
+   "title": "`DefaultStreamMessage.tryWrite` returns `true` for an element that a concurrent `close()` drops: the subscriber gets the end of the stream without it",
+   "structure": "com.linecorp.armeria.common.stream.DefaultStreamMessage",
+   "summary": "tryWrite checks the volatile state (AbstractStreamWriter.java:59) and only then adds the element to the MPSC queue (line 64; DefaultStreamMessage.java:251, 324), while tryClose/close CAS the state OPEN->CLOSED and add a close event to the same queue (DefaultStreamMessage.java:470-471, 487-488). A close between the writer's check and its add puts the close event first; the subscriber stops at the close event (lines 383-390), signals onComplete/onError, and cleanupObjects releases the element (lines 318, 499-526), so tryWrite returned true for an element that is never delivered. The same code serves StreamMessage.streaming() and HttpResponse.streaming().",
+   "evidence": "classic (real interleaving) FAIL, re-run by the verifier for both variants: write(1)=true, close()=true, the subscriber receives only onError(cause) (tryClose(cause)) or only onComplete() (tryClose()); in the trace the close event takes slot 0 and the element slot 1, and cleanupObjects calls closeOrAbort(1). sc and jmm fail the same way for the tryClose(cause) variant.",
+   "contract": "StreamWriter.tryWrite: \"The written object will be transferred to the Subscriber.\" and \"@return true if the specified object has been scheduled for publication. false if the stream has been closed already.\" (StreamWriter.java:90-94); close(): \"Subscriber#onComplete() will be invoked to signal that the Subscriber has consumed the stream completely.\" (StreamWriter.java:127-128). Concurrent close is implied, not written: tryClose returns \"false if the stream has been closed already by another party\" (DefaultStreamMessage.java:466, 481); issue #3587: \"A DefaultStreamMessage is a thread-safe StreamMessageAndWriter for multiple producder\"; nothing restricts writers and closers to one thread.",
+   "upstream": "not found (issue/PR searches; #290 and #853/#854 are older, different races); DefaultStreamMessage.java, AbstractStreamWriter.java, StreamWriter.java and CancellableStreamMessage.java on main are identical to 1.43.1 (2026-12-08)",
+   "repro": [
+    {
+     "class": "FindingStreamWriteAfterCloseTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStreamWriteAfterCloseTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStreamWriteAfterCloseTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStreamWriteAfterCompleteTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStreamWriteAfterCloseTest.kt",
+    "FindingStreamWriteAfterCompleteTest.kt",
+    "StreamSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingStreamWriteAfterCloseTest.classic.log",
+    "verify-logs/FindingStreamWriteAfterCompleteTest.classic.log",
+    "FindingStreamWriteAfterCloseTest.classic.log",
+    "FindingStreamWriteAfterCloseTest.sc.log",
+    "FindingStreamWriteAfterCloseTest.jmm.log",
+    "FindingStreamWriteAfterCompleteTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Contract caveat: the delivery promise of true is written, the permission to close from another thread than the writer is implied (CAS-guarded state, multi-producer queue, 'closed already by another party', maintainer statement in #3587) but not written anywhere. The tryClose() variant (onComplete, 'consumed the stream completely') is the stronger one; it was run under classic only because SUCCESSFUL_CLOSE is a static object (addendum B3). Same check-then-add shape as the first run's vertx-outbound-queue-close (F48), except that here the element is released."
+  },
+  {
+   "key": "F3",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "by design",
+   "title": "`SlidingWindowCounter` counts a failure that loses the bucket-rotation CAS in the winner's sum, so the circuit opens one update early",
+   "structure": "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreaker",
+   "summary": "Two failures that both find the current bucket old build a new bucket each (SlidingWindowCounter.java:98, 106-107); the CAS loser puts its bucket into the reservoir as an instant bucket 'not to lose event' (lines 118-121), and the winner's trimAndSum (lines 128-145) can include it, so the breaker opens (NonBlockingCircuitBreaker.java:104-111) one update earlier than in a sequential run.",
+   "evidence": "classic, sc and jmm FAIL (agent's logs): tick(); failure() || failure(); state() = OPEN where the sequential answer is CLOSED.",
+   "contract": "None violated: docs site client/circuit-breaker.mdx:21-22 \"The state machine enters the OPEN state once the number of failures divided by the total number of requests exceeds a certain threshold\" (2 of 2 failures do); counterUpdateInterval is \"The duration that a CircuitBreaker stores events in a bucket\" (line 258) and \"the interval that a circuit breaker can see the latest accumulated count of events\" (CircuitBreakerBuilder.java:174): snapshot timing is not promised.",
+   "upstream": "not checked (by design)",
+   "repro": [
+    {
+     "class": "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "NonBlockingCircuitBreakerTest.kt"
+   ],
+   "logs": [
+    "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The concurrent outcome (OPEN) matches the documented rule better than the sequential one; the sequential CLOSED is an artefact of the bucket granularity."
+  }
+ ]
+}

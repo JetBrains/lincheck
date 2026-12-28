@@ -1,0 +1,38 @@
+{
+  "finding": "F1",
+  "caption": "An airlift DecayCounter (α = 1/60) holding count 1.0 at landmark 0, with the test clock at 50 s; T1 adds 1 while T2 duplicates the counter.",
+  "threads": [
+    {"id": "T1", "name": "adder"},
+    {"id": "T2", "name": "duplicator"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock (s)", "kind": "value"},
+    {"key": "count", "label": "count", "kind": "value"},
+    {"key": "landmark", "label": "landmarkInSeconds", "kind": "value"},
+    {"key": "lock", "label": "counter's lock", "kind": "value"},
+    {"key": "copy", "label": "T2's copy", "kind": "text"}
+  ],
+  "initial": {"clock": 0, "count": 0.0, "landmark": 0, "lock": "free", "copy": "—"},
+  "steps": [
+    {"thread": "init", "op": "add(1)", "action": "no rescale needed; adds 1 × e^0 to count",
+     "src": "DecayCounter.java:59-67", "set": {"count": 1.0}},
+    {"thread": "init", "op": "advance50()", "action": "the test moves its clock to 50 s: the next add() rescales",
+     "set": {"clock": 50}},
+    {"thread": "T2", "op": "duplicateCount()", "action": "duplicate() takes no lock and reads count",
+     "src": "DecayCounter.java:56", "reads": "count → 1.0", "set": {"copy": "count = 1.0, landmark = ?"}},
+    {"thread": "T1", "op": "add(1)", "action": "takes the lock; 50 − 0 ≥ 50, so it rescales: count = 1.0 / e^(50/60)",
+     "src": "DecayCounter.java:63-64, 92", "set": {"lock": "T1", "count": 0.4346}},
+    {"thread": "T1", "op": "add(1)", "action": "moves the landmark to the current second",
+     "src": "DecayCounter.java:93", "set": {"landmark": 50}},
+    {"thread": "T1", "op": "add(1)", "action": "adds 1 × e^0 = 1 to count and releases the lock",
+     "src": "DecayCounter.java:66-67", "set": {"count": 1.4346, "lock": "free"}},
+    {"thread": "T2", "op": "duplicateCount()", "action": "reads landmarkInSeconds, which add() has already moved, and builds the copy",
+     "src": "DecayCounter.java:56", "reads": "landmarkInSeconds → 50, paired with the count read before add()",
+     "mark": "stale", "set": {"copy": "count = 1.0, landmark = 50"}},
+    {"thread": "T2", "op": "duplicateCount()", "action": "the copy's getCount() divides its count by e^(α·(50 − 50)) = 1",
+     "src": "DecayCounter.java:119", "result": "1.0", "mark": "bad"},
+    {"thread": "after", "op": "count()", "action": "the original counter reports the value after the add",
+     "src": "DecayCounter.java:116-120", "result": "1.4346"}
+  ],
+  "outcome": "The copy reported 1.0. A copy taken before the add would report 0.4346 and one taken after it 1.4346. The copy paired the count from before the rescale with the landmark from after it, because duplicate() reads both fields without the lock that add() holds."
+}

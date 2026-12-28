@@ -1,0 +1,17 @@
+PROM_PROBE summary observe(1.0): n=1 sum=1.0
+PROM_PROBE histogram [8.0, 16.0, 64.0, 32.0]: s=-1 z=0 b=[2:2,3:2] n=4 sum=120.0
+PROM_PROBE histogram [8.0, 16.0, 32.0, 64.0]: s=-1 z=0 b=[2:2,3:2] n=4 sum=120.0
+PROM_PROBE histogram [0.0625, 0.03125, 0.00390625, 9.765625E-4]: s=-2 z=0 b=[-2:2,-1:2] n=4 sum=0.0986328125
+PROM_PROBE histogram [0.0625, 0.03125, 9.765625E-4, 0.00390625]: s=-2 z=0 b=[-2:2,-1:2] n=4 sum=0.0986328125
+PROM_PROBE histogram [0.0625, 0.03125, 0.00390625]: s=-1 z=0 b=[-4:1,-2:2] n=3 sum=0.09765625
+PROM_PROBE counter inc, clear, inc: [1.0]
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| name()   | name()   |
+| ------------------- |
+
+HUNT_RESULT class=ToolGapPackagePrivateReturnTypeTest method=classic status=PASS millis=13166

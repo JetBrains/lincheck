@@ -1,0 +1,108 @@
+{
+  "finding": "F1",
+  "caption": "StepLong with steps of 10 ms and one event in the step [0, 10); at time 10 two threads poll for the last completed step.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "poll(10)"
+    },
+    {
+      "id": "T2",
+      "name": "poll(10)"
+    }
+  ],
+  "state": [
+    {
+      "key": "boundary",
+      "label": "nextStepBoundary",
+      "kind": "value"
+    },
+    {
+      "key": "current",
+      "label": "current",
+      "kind": "value"
+    },
+    {
+      "key": "previous",
+      "label": "previous",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "boundary": 10,
+    "current": 0,
+    "previous": 0
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "incrementAndGet(0)",
+      "action": "0 is below the boundary 10, so no roll-over; adds 1 to the current step",
+      "src": "StepLong.java:66, 108",
+      "set": {
+        "current": 1
+      },
+      "result": "1"
+    },
+    {
+      "thread": "T2",
+      "op": "poll(10)",
+      "action": "10 reached the boundary: enters rollCountSlow, computes boundary 20 and reads lastBoundary 10",
+      "reads": "nextStepBoundary → 10",
+      "src": "StepLong.java:66, 74-75"
+    },
+    {
+      "thread": "T2",
+      "op": "poll(10)",
+      "action": "CAS nextStepBoundary 10 → 20; T2 is paused before it resets current and stores previous",
+      "src": "StepLong.java:79",
+      "set": {
+        "boundary": 20
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "poll(10)",
+      "action": "10 is below the new boundary 20, so the step looks rolled over already: no roll-over",
+      "reads": "nextStepBoundary → 20",
+      "src": "StepLong.java:66"
+    },
+    {
+      "thread": "T1",
+      "op": "poll(10)",
+      "action": "returns previous, which still holds the value of the step before [0, 10)",
+      "reads": "previous → 0",
+      "src": "StepLong.java:167",
+      "mark": "bad",
+      "result": "0"
+    },
+    {
+      "thread": "T2",
+      "op": "poll(10)",
+      "action": "takes the finished step's count and resets current",
+      "reads": "current → 1",
+      "src": "StepLong.java:80",
+      "set": {
+        "current": 0
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "poll(10)",
+      "action": "stores the finished step's value, too late for T1",
+      "src": "StepLong.java:84",
+      "set": {
+        "previous": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "poll(10)",
+      "action": "returns the value of the step [0, 10)",
+      "reads": "previous → 1",
+      "src": "StepLong.java:167",
+      "result": "1"
+    }
+  ],
+  "outcome": "The two polls for the same step [0, 10) returned 0 and 1. In any sequential order the first poll rolls the step over and both return 1; the 0 is the value of the step before, so a publisher that got it reports that step twice and never reports [0, 10)."
+}

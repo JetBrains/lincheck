@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "ThresholdCircuitBreaker with threshold 2 whose counter is already at 2 (closed); one thread adds 1 while another thread calls close().",
+  "threads": [
+    {"id": "T1", "name": "incrementAndCheckState(1)"},
+    {"id": "T2", "name": "close()"}
+  ],
+  "state": [
+    {"key": "state", "label": "state", "kind": "value"},
+    {"key": "used", "label": "counter (used)", "kind": "value"},
+    {"key": "decision", "label": "T1's decision", "kind": "text"}
+  ],
+  "initial": {"state": "CLOSED", "used": 0, "decision": "—"},
+  "steps": [
+    {"thread": "init", "op": "incrementAndCheckState(2)", "action": "adds 2 to the counter; 2 is not above the threshold 2, so the breaker stays closed",
+     "src": "ThresholdCircuitBreaker.java:136, 141", "set": {"used": 2}, "result": "true"},
+    {"thread": "T1", "op": "incrementAndCheckState(1)", "action": "adds 1 to the counter with accumulateAndGet",
+     "src": "ThresholdCircuitBreaker.java:136", "set": {"used": 3}},
+    {"thread": "T1", "op": "incrementAndCheckState(1)", "action": "3 is above 2: calls open(), which calls changeState(OPEN); its CAS has not run yet",
+     "src": "ThresholdCircuitBreaker.java:141-142; AbstractCircuitBreaker.java:163", "set": {"decision": "open (counter was 3)"}},
+    {"thread": "T2", "op": "close()", "action": "changeState(CLOSED) tries the CAS from OPEN to CLOSED; the state is CLOSED, so nothing changes",
+     "src": "AbstractCircuitBreaker.java:133, 117", "reads": "state → CLOSED"},
+    {"thread": "T2", "op": "close()", "action": "resets the counter to 0 and returns",
+     "src": "ThresholdCircuitBreaker.java:100", "set": {"used": 0}, "result": "void"},
+    {"thread": "T1", "op": "incrementAndCheckState(1)", "action": "runs its CAS from CLOSED to OPEN, which succeeds; the listeners are told that the breaker opened",
+     "src": "AbstractCircuitBreaker.java:117-118", "set": {"state": "OPEN"}, "mark": "bad"},
+    {"thread": "T1", "op": "incrementAndCheckState(1)", "action": "checkState() sees the open state",
+     "src": "ThresholdCircuitBreaker.java:144, 87", "result": "false"},
+    {"thread": "after", "op": "isOpen()", "action": "reads the state: the breaker is open with a counter of 0",
+     "src": "AbstractCircuitBreaker.java:155", "reads": "state → OPEN", "result": "true", "mark": "bad"}
+  ],
+  "outcome": "After the increment and close() both finished, the breaker is open and its counter is 0. If the increment came first, close() would have closed the breaker; if close() came first, the counter would be 1, not above 2. ThresholdCircuitBreaker never closes itself, so it stays open until the next close()."
+}

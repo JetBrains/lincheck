@@ -1,0 +1,109 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| load()   |          |
+| update() |          |
+| ------------------- |
+| update() | work()   |
+| update() | work()   |
+| update() |          |
+| ------------------- |
+| state()  |          |
+| ------------------- |
+
+
+= Scenario 2 / 7 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| isFinished() |          |
+| state()      |          |
+| ----------------------- |
+| state()      | work()   |
+| isFinished() | work()   |
+| load()       | work()   |
+| ----------------------- |
+| state()      |          |
+| ----------------------- |
+
+
+= Scenario 3 / 7 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| update()     |              |
+| update()     |              |
+| --------------------------- |
+| work()       | update()     |
+| work()       | isFinished() |
+| work()       | state()      |
+| --------------------------- |
+| isFinished() |              |
+| --------------------------- |
+
+
+= Scenario 4 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| work()   |          |
+| load()   |          |
+| ------------------- |
+| unload() | work()   |
+| update() | work()   |
+| unload() | work()   |
+| ------------------- |
+| state()  |          |
+| ------------------- |
+
+
+= Scenario 5 / 7 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| update()     |          |
+| update()     |          |
+| ----------------------- |
+| unload()     | work()   |
+| state()      | work()   |
+| update()     | work()   |
+| ----------------------- |
+| isFinished() |          |
+| ----------------------- |
+
+
+= Scenario 6 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| state()  |          |
+| load()   |          |
+| ------------------- |
+| load()   | work()   |
+| update() | work()   |
+| load()   | work()   |
+| ------------------- |
+| load()   |          |
+| ------------------- |
+
+
+= Scenario 7 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| update() |          |
+| update() |          |
+| ------------------- |
+| work()   | update() |
+| work()   | update() |
+| work()   | state()  |
+| ------------------- |
+| state()  |          |
+| ------------------- |
+
+
+= No failure found: 7 scenarios, 3500 invocations (fewest in one scenario: 500); exploration exhausted in 0 of 7 scenarios =
+HUNT_RESULT class=com.badlogic.gdx.assets.AssetManagerLoadingTest method=classic status=PASS millis=55316

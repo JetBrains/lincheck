@@ -1,0 +1,16 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| smartMatch(x)         |                       |
+| --------------------------------------------- |
+| smartMatch(user_name) | smartMatch(user_name) |
+| --------------------------------------------- |
+| smartMatch(user_name) |                       |
+| --------------------------------------------- |
+
+
+= No failure found: 1 scenario, 10000 invocations (fewest in one scenario: 10000); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=FindingSmartMatchWrongFieldTest method=classic status=PASS millis=60798

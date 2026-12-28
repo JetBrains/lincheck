@@ -1,0 +1,90 @@
+// Helpers shared by the kotlinx.coroutines hunt tests (not a test).
+import org.jetbrains.lincheck.jmmhunt.Model
+import org.jetbrains.lincheck.jmmhunt.explore
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+
+/** Prints the jar kotlinx.coroutines is loaded from: lib-first/…-1.11.0.jar must win over Lincheck's own 1.7.3. */
+fun printCoroutinesJar() {
+    val cls = kotlinx.coroutines.Job::class.java
+    println(
+        "HUNT_INFO kotlinx.coroutines.Job loaded from ${cls.protectionDomain?.codeSource?.location}, " +
+            "Implementation-Version=${cls.getPackage()?.implementationVersion}, " +
+            "bufferedChannel.segmentSize=${System.getProperty("kotlinx.coroutines.bufferedChannel.segmentSize")}"
+    )
+}
+
+/** Runs the named parts of one test method: every part runs and reports even when an earlier one fails. */
+class HuntParts(private val method: String) {
+    private val failed = ArrayList<String>()
+
+    fun part(name: String, block: () -> Unit) {
+        val start = System.currentTimeMillis()
+        try {
+            block()
+            println("HUNT_PART $method / $name: PASS in ${System.currentTimeMillis() - start} ms")
+        } catch (e: Throwable) {
+            failed.add(name)
+            println("HUNT_PART $method / $name: FAIL in ${System.currentTimeMillis() - start} ms: $e")
+        }
+    }
+
+    fun finish() {
+        if (failed.isNotEmpty()) throw AssertionError("failed parts of $method: $failed")
+    }
+}
+
+/**
+ * Explores a litmus block under [model].
+ * The block returns its outcome and throws on a forbidden one: the exploration then stops at that execution
+ * and the report carries its execution graph.
+ * The block runs once on real threads first, so that no class is initialized inside the checked code.
+ */
+fun huntLitmus(name: String, model: Model, invocations: Int, block: () -> String) {
+    println("HUNT_LITMUS $name [$model] warm-up on real threads: ${block()}")
+    val e = explore(model, invocations = invocations, stopOnException = true, block = block)
+    println(
+        "HUNT_LITMUS $name [$model] exhausted=${e.exhausted} " +
+            "completed=${e.values.size + e.exceptions.size} of at most $invocations"
+    )
+    println("  outcomes=${e.values.groupingBy { it }.eachCount()}")
+    if (e.exceptions.isNotEmpty()) println("  exceptions=${e.exceptions.map { it.toString() }}")
+    println("  stats=${e.stats}")
+    if (e.failure != null) println("  failure:\n${e.failure}")
+    check(e.failure == null) { "$name [$model]: the checker reported a failure, see the log" }
+    check(e.exceptions.isEmpty()) { "$name [$model]: ${e.exceptions.first()}" }
+    check(e.values.isNotEmpty()) { "$name [$model]: no execution completed" }
+}
+
+/** Runs a litmus block on real JVM threads: a sanity check of the block itself, not a model check. */
+fun huntStress(name: String, times: Int, block: () -> String) {
+    val outcomes = HashMap<String, Int>()
+    repeat(times) {
+        val outcome = block()
+        outcomes[outcome] = (outcomes[outcome] ?: 0) + 1
+    }
+    println("HUNT_STRESS $name: $times runs on real threads, outcomes=$outcomes")
+}
+
+/**
+ * Completion of a coroutine that a litmus block starts without a dispatcher,
+ * so the coroutine runs on the thread that starts or resumes it.
+ * [state] becomes 1 on normal completion, 2 on cancellation and 3 on any other failure.
+ * Errors are rethrown: the checker aborts a thread by throwing one.
+ */
+class HuntCompletion(
+    override val context: CoroutineContext,
+    private val state: AtomicInteger,
+) : Continuation<Unit> {
+    override fun resumeWith(result: Result<Unit>) {
+        val failure = result.exceptionOrNull()
+        when {
+            failure == null -> state.set(1)
+            failure is Error -> throw failure
+            failure is CancellationException -> state.set(2)
+            else -> state.set(3)
+        }
+    }
+}

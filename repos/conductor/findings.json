@@ -1,0 +1,261 @@
+{
+  "slug": "conductor",
+  "repo": "conductor-oss/conductor",
+  "artifacts": [
+    "org.conductoross:conductor-core:3.33.3",
+    "org.conductoross:conductor-common:3.33.3",
+    "org.conductoross:conductor-ai:3.33.3",
+    "org.conductoross:conductor-agentspan:3.33.3"
+  ],
+  "jdk": 21,
+  "source": "maven",
+  "commit": "ced7a993946ca618f7d8a0fd97455c7e06c6a4ec",
+  "inventory": [
+    {
+      "fqn": "com.netflix.conductor.core.sync.local.LocalOnlyLock",
+      "kind": "lock",
+      "mechanism": "static Caffeine LoadingCache of fair ReentrantLock per id; releaseLock synchronized on the cache; deleteLock = invalidate; lease job on a static ScheduledExecutorService",
+      "tested": "tests/LocalOnlyLockTest.kt, tests/FindingLocalOnlyLockDeleteTest.kt, tests/FindingLocalOnlyLockHolderDeleteTest.kt"
+    },
+    {
+      "fqn": "org.conductoross.conductor.ai.agentspan.runtime.service.AgentStreamRegistry",
+      "kind": "event bus",
+      "mechanism": "ConcurrentHashMaps of buffers, subscribers and AtomicLong id sequences; synchronized on the per-execution BoundedEventBuffer; LinkedBlockingQueue per LocalEventStream with volatile closed/lastEventId; SSE broadcast outside the monitor",
+      "tested": "tests/FindingAgentStreamResumeTest.kt, tests/AgentStreamRegistryTest.kt"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.dao.InMemoryWorkflowMessageQueueDAO",
+      "kind": "queue",
+      "mechanism": "synchronized methods around a HashMap of bounded LinkedLists",
+      "tested": "tests/InMemoryWorkflowMessageQueueDAOTest.kt"
+    },
+    {
+      "fqn": "com.netflix.conductor.service.ExecutionLockService",
+      "kind": "lock",
+      "mechanism": "facade over the configured Lock (enabled flag, timeToTry, lease)",
+      "tested": "no: thin facade; its call sites in WorkflowExecutorOps were read for F1"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.utils.SemaphoreUtil",
+      "kind": "rate limiter",
+      "mechanism": "java.util.concurrent.Semaphore (tryAcquire/release/availablePermits)",
+      "tested": "no: delegates every call to a JDK Semaphore"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.execution.tasks.SystemTaskWorker",
+      "kind": "pool",
+      "mechanism": "ReentrantReadWriteLock + ConcurrentHashMap of ExecutionConfig per queue, volatile flag, polling threads",
+      "tested": "no: real thread pools and pollers started by the class"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.execution.tasks.ExecutionConfig",
+      "kind": "pool",
+      "mechanism": "fixed thread pool + SemaphoreUtil",
+      "tested": "no: a thread pool and a JDK Semaphore"
+    },
+    {
+      "fqn": "com.netflix.conductor.redis.jedis.InMemoryJedisCommands",
+      "kind": "map",
+      "mechanism": "ConcurrentHashMaps with check-then-act compound commands (hincrBy, incrBy, zadd); evalsha is a no-op",
+      "tested": "no: documented 'for testing without a real Redis instance' (InMemoryJedisCommands.java:29)"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.events.ScriptEvaluator",
+      "kind": "cache",
+      "mechanism": "static volatile host access + static synchronized configuration + static executor; ConcurrentHashMap/LinkedHashMap source caches",
+      "tested": "no: static state shared by all instances, GraalJS contexts and a thread pool"
+    },
+    {
+      "fqn": "com.netflix.conductor.metrics.Monitors",
+      "kind": "registry",
+      "mechanism": "static ConcurrentHashMaps of meters",
+      "tested": "no: static maps delegating to ConcurrentHashMap and Micrometer"
+    },
+    {
+      "fqn": "com.netflix.conductor.postgres.dao.PostgresPollDataDAO",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap poll-data cache (check-then-put) + single-thread flush scheduler",
+      "tested": "no: needs a DataSource and starts a flush thread"
+    },
+    {
+      "fqn": "com.netflix.conductor.es7.dao.index.ElasticSearchRestDAOV7",
+      "kind": "buffer",
+      "mechanism": "ConcurrentHashMap of bulk requests per type, check-then-put, flushed by a scheduler; same pattern in the os2/os3 OpenSearchRestDAO copies",
+      "tested": "no: needs an Elasticsearch client; the constructor starts scheduler threads"
+    },
+    {
+      "fqn": "org.conductoross.conductor.es8.dao.index.Es8BulkIngestionSupport",
+      "kind": "buffer",
+      "mechanism": "ConcurrentHashMap + ThreadPoolExecutor + single-thread scheduler",
+      "tested": "no: needs an Elasticsearch client and starts threads"
+    },
+    {
+      "fqn": "com.netflix.conductor.es7.dao.index.BulkRequestBuilderWrapper",
+      "kind": "other",
+      "mechanism": "synchronized wrapper of a bulk request (also BulkRequestWrapper, and the os2 copies)",
+      "tested": "no: every method synchronized on one object"
+    },
+    {
+      "fqn": "org.conductoross.conductor.ai.agent.credentials.OAuthTokenProvider",
+      "kind": "lazy init",
+      "mechanism": "synchronized refresh + volatile token and expiry",
+      "tested": "no: HTTP token endpoint and wall clock"
+    },
+    {
+      "fqn": "org.conductoross.conductor.ai.agentspan.runtime.service.PlannerContextFetchTask",
+      "kind": "cache",
+      "mechanism": "Collections.synchronizedMap over an LRU LinkedHashMap",
+      "tested": "no: HTTP fetches and wall clock"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.events.DefaultEventQueueManager",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap of event queues refreshed by @Scheduled",
+      "tested": "no: needs event queue providers and event handler metadata"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.LifecycleAwareComponent",
+      "kind": "state machine",
+      "mechanism": "volatile running flag (also ConductorObservableQueue)",
+      "tested": "no: a single volatile flag"
+    },
+    {
+      "fqn": "com.netflix.conductor.contribs.queue.amqp.AMQPObservableQueue",
+      "kind": "queue",
+      "mechanism": "broker client callbacks (also the NATS, JetStream, Kafka and SQS observable queues)",
+      "tested": "no: needs a running broker"
+    },
+    {
+      "fqn": "com.netflix.conductor.contribs.queue.amqp.AMQPDeliveryChannelRegistry",
+      "kind": "registry",
+      "mechanism": "synchronized + ConcurrentHashMap of channels",
+      "tested": "no: needs an AMQP broker"
+    },
+    {
+      "fqn": "com.netflix.conductor.redislock.lock.RedisLock",
+      "kind": "lock",
+      "mechanism": "Redisson RLock",
+      "tested": "no: needs Redis"
+    },
+    {
+      "fqn": "com.netflix.conductor.redis.limit.RedisConcurrentExecutionLimitDAO",
+      "kind": "rate limiter",
+      "mechanism": "Redis sets through StringRedisTemplate (add, isMember, size, remove)",
+      "tested": "no: needs Redis"
+    },
+    {
+      "fqn": "io.orkes.conductor.mq.dao.BaseRedisQueueDAO",
+      "kind": "queue",
+      "mechanism": "ConcurrentHashMap key set of known queues; queue operations on Redis sorted sets through ConductorQueue implementations",
+      "tested": "no: needs Redis"
+    },
+    {
+      "fqn": "com.netflix.conductor.postgres.dao.PostgresLockDAO",
+      "kind": "lock",
+      "mechanism": "rows in a Postgres table",
+      "tested": "no: needs Postgres (known upstream issue #1938)"
+    },
+    {
+      "fqn": "com.netflix.conductor.sqlite.dao.SqliteQueueDAO",
+      "kind": "queue",
+      "mechanism": "JDBC + ConcurrentHashMap + single-thread scheduler",
+      "tested": "no: needs a SQLite database and starts a thread"
+    },
+    {
+      "fqn": "org.conductoross.conductor.ai.agentspan.runtime.service.SkillRegistryService",
+      "kind": "registry",
+      "mechanism": "synchronized methods around LinkedHashMaps",
+      "tested": "no: every access under one monitor; reads skill files"
+    },
+    {
+      "fqn": "com.netflix.conductor.cassandra.config.cache.CacheableMetadataDAO",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap caches refreshed by a single-thread scheduler",
+      "tested": "no: needs Cassandra"
+    },
+    {
+      "fqn": "com.netflix.conductor.contribs.tasks.kafka.KafkaProducerManager",
+      "kind": "cache",
+      "mechanism": "Guava cache of Kafka producers",
+      "tested": "no: delegates to a Guava cache; creates Kafka producers"
+    },
+    {
+      "fqn": "com.netflix.conductor.model.TaskModel",
+      "kind": "other",
+      "mechanism": "ConcurrentHashMap of workflow notifications",
+      "tested": "no: data holder; the map is a JDK ConcurrentHashMap"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.netflix.conductor.core.sync.local.LocalOnlyLock",
+      "test": "tests/LocalOnlyLockTest.kt, tests/FindingLocalOnlyLockDeleteTest.kt, tests/FindingLocalOnlyLockHolderDeleteTest.kt",
+      "operations": "acquireLock(id, 0 ms)/releaseLock/deleteLock by thread-identified clients; random scenarios without delete; one custom scenario and one litmus with delete",
+      "classic": "FAIL (both Finding tests; LocalOnlyLockTest PASS, 3000 invocations)",
+      "sc": "FAIL (false hang of a contended tryLock, tool gap; LocalOnlyLockTest FAIL after minimization into one thread, not evidence)",
+      "jmm": "FAIL (same as sc)",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.conductoross.conductor.ai.agentspan.runtime.service.AgentStreamRegistry",
+      "test": "tests/FindingAgentStreamResumeTest.kt, tests/AgentStreamRegistryTest.kt",
+      "operations": "openStream/send/complete + read and resume with getLastEventId; two custom scenarios",
+      "classic": "FAIL (FindingAgentStreamResumeTest); AgentStreamRegistryTest not run (first version TIMEOUT)",
+      "sc": "FAIL (FindingAgentStreamResumeTest); AgentStreamRegistryTest not run (first version TIMEOUT)",
+      "jmm": "FAIL (FindingAgentStreamResumeTest); AgentStreamRegistryTest PASS, 5 executions, exhausted",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.netflix.conductor.core.dao.InMemoryWorkflowMessageQueueDAO",
+      "test": "tests/InMemoryWorkflowMessageQueueDAOTest.kt",
+      "operations": "push (maxQueueSize 2)/pop(n)/size/delete over two workflow ids",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS (126 invocations, 6 of 6 scenarios exhausted)",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "LocalOnlyLock.deleteLock removes a lock that another thread holds, so two threads hold the lock of one workflow",
+      "structure": "com.netflix.conductor.core.sync.local.LocalOnlyLock",
+      "class": "BUG-SC",
+      "test": "tests/FindingLocalOnlyLockHolderDeleteTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL (tool gap: false hang of a contended tryLock, not evidence)",
+        "jmm": "FAIL (same tool gap, not evidence)"
+      },
+      "explanation": "deleteLock calls LOCKIDTOSEMAPHOREMAP.invalidate(lockId) (LocalOnlyLock.java:113) without checking whether the cached fair ReentrantLock is held; the next acquireLock gets a new ReentrantLock from the loader (lines 37, 58) and succeeds while the old holder keeps the removed one. Holder path (tests/FindingLocalOnlyLockHolderDeleteTest.kt, outcome 'T1=again T2=holds'): completeWorkflow ends with releaseLock then deleteLock (WorkflowExecutorOps.java:764-765), and a decide waiting in tryLock takes lock #1 in between. Non-holder path (tests/FindingLocalOnlyLockDeleteTest.kt, acquire(1): false; release(1); delete(1); acquire(1): true || acquire(2): true): terminateWorkflow ignores the result of acquireLock(id, 60000) (line 798) and always releases and deletes (lines 928-930). Plain interleavings of the cache and lock calls.",
+      "contract": "Lock.java:41 'Acquires a re-entrant lock on lockId'; Lock.java:70 deleteLock: 'Explicitly cleanup lock resources, if releasing it wouldn't do so.' (RedisLock.deleteLock is a no-op). ExecutionLockService.java:44-47 serialises decides with this lock; local_only is the default of server/src/main/resources/application.properties:20 and is documented 'Single-instance development only' (docs/devguide/running/deploy.md:327); docs/devguide/faq.md:138-151 names two concurrent decides of one workflow as the cause of a task scheduled twice and locking as the cure.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found for this path; related open issues: #1869 (re-entrant acquire leaves an orphan lease job that later deletes a held lock; fix PR #1898 keeps deleteLock unchanged) and #1938 (PostgresLockDAO non-holder release deletes a held lock)",
+      "confidence": "medium"
+    },
+    {
+      "key": "F2",
+      "title": "AgentStreamRegistry can buffer two concurrent events out of id order, and a client that resumes with its last event id loses the smaller one",
+      "structure": "org.conductoross.conductor.ai.agentspan.runtime.service.AgentStreamRegistry",
+      "class": "BUG-SC",
+      "test": "tests/FindingAgentStreamResumeTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "send() takes the event id from the execution's AtomicLong (AgentStreamRegistry.java:151-152) before it enters the buffer monitor (line 157) to add the event to the buffer and offer it to the in-process streams (lines 158-163). Two concurrent sends can enter the monitor in the opposite order of their ids: buffer and stream hold [2, 1]. A client that reads event 2, reconnects with getLastEventId() = '2' and is replayed buffer.eventsSince(2) (lines 120, 351-359) never gets event 1: open(); send(): 1 || send(): 2; resume(): first=2 replay=[]. The SSE path (register, lines 93-100; broadcast outside the monitor, lines 167-173) has the same filter, by reading only.",
+      "contract": "docs/documentation/api/agents.md:61 'Open an SSE stream of agent events. Supports Last-Event-ID reconnection.'; class Javadoc (AgentStreamRegistry.java:34-35) 'Events are buffered for reconnection replay via Last-Event-ID'; line 59 'Per-execution monotonic event ID sequence'; AgentEventStream.java:32 getLastEventId 'Last event ID delivered to the caller'; upstream test inProcessStreamReplaysAndThenCompletes resumes with openStream(\"wf-1\", \"1\").",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (issues mention only #2021/#2022, aliases never removed)",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Under sc/jmm a contended ReentrantLock.tryLock (timed or not) can block: the API-level lock model reads the state and, if it read free, waits for the lock's monitor instead of returning false; a holder that never unlocks makes the run report 'The execution has hung'",
+      "effect": "false failure",
+      "test": "tests/ToolGapTryLockBlocksTest.kt"
+    }
+  ]
+}

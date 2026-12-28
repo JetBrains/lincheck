@@ -1,0 +1,21 @@
+{
+ "verdicts": [],
+ "tool_gaps": [
+  {
+   "title": "A kotlinx.coroutines launch (startCoroutineCancellable through a CoroutineDispatcher) inside checked code diverges on its first replay under sc/jmm: 'Expected to replay event Read^req(CombinedContext@30::element) but got Read^req(CombinedContext@69::element)' at DispatchedTask.kt:91, then 'Check failed' and 'Concurrent test has hung'; on one thread as well as across threads",
+   "defect": "L19",
+   "genuine": true,
+   "test": "tests/ToolGapCoroutineHandoffTest.kt (sc); the agent's tests/ToolGapCoroutineLaunchReplayTest.kt",
+   "log": "verify-logs/ToolGapCoroutineHandoffTest.sc.log",
+   "notes": "Reduction under sc, each program primed in the same install (#Restarted = 0): stdlib createCoroutine + resume passes on one thread and across threads (the shape of the L19 fix's regression test CoroutineObjectsReplayTest.createCoroutineInsideExecution), kotlinx launch on a queue dispatcher fails on one thread and across threads. So the thread hand-off in the agent's title and in the \u00a76 pitfall is not needed. The coroutine and its DispatchedContinuation are created inside IntrinsicsKt.createCoroutineUnintercepted/intercepted, which Lincheck runs in an ignored section (TransformationUtils.kt:625-628, MethodCallTransformer.kt:59-63): L19's mechanism through kotlinx's startCoroutine. Not a regression: the experimental change was checked only with ChannelRendezvousTest (the experimental run) and its tests cover the runner's continuations and createCoroutine; this path is an open remainder of L19. Hypothesis, not traced: the allocation label of a discovered object caches its fields' initial values across executions (EventLabel.kt:244-246, 271-276), so the replay reads the previous execution's continuation and context. A stdlib-only interceptor variant was not run (compile error, budget spent). classic passes (agent's log)."
+  },
+  {
+   "title": "withTimeoutOrNull with a finite timeout schedules its timer on kotlinx.coroutines' DefaultExecutor thread, whose keep-alive never expires under the checkers' constant System.nanoTime(): livelock under classic, 'Concurrent test has hung' and TIMEOUT under sc/jmm",
+   "defect": "pitfall:withTimeoutOrNull-DefaultExecutor",
+   "genuine": true,
+   "test": "n/a (earlier version of tests/RootServiceLifecycleTest.kt with teardownTimeoutMs = 10 s)",
+   "log": "RootServiceLifecycleTest.classic.run1-timeout10s.log",
+   "notes": "Confirmed from the agent's logs, not re-run: classic shows the thread in INSTANCE.setEventLoop(DefaultExecutor#1) and loop(5001 iterations) at DefaultExecutor.kt:103. DefaultExecutor.run (DefaultExecutor.kt:97-111) leaves its loop only when shutdownNanos - nanoTime() reaches 0; nanoTime() is System.nanoTime() (AbstractTimeSource.kt:35-36), which Lincheck pins to 1337 (DeterministicTimeMethodDescriptor.kt:15-22). The GUIDE-RUN3 \u00a76 pitfall; no catalogue id. The logs also have 'Failed to retransform classes in batch ... VerifyError' at EventLoopImplBase.scheduleInvokeOnTimeout (no passes in those runs to discount). The workaround teardownTimeoutMs = Long.MAX_VALUE is right."
+  }
+ ]
+}

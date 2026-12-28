@@ -1,0 +1,31 @@
+{
+  "finding": "F3",
+  "caption": "ChromiumRequestSerializer with default options; listeners L0 and L1 share one Cronet request for url A; the main thread cancels L0 while the request ends.",
+  "threads": [
+    {"id": "T1", "name": "main thread: cancel(L0)"},
+    {"id": "T2", "name": "serializer executor: request ends"}
+  ],
+  "state": [
+    {"key": "jobs", "label": "jobs[A]", "kind": "value"},
+    {"key": "listeners", "label": "Job.listeners", "kind": "array"},
+    {"key": "told", "label": "listeners told", "kind": "text"}
+  ],
+  "initial": {"jobs": "none", "listeners": [], "told": "none"},
+  "steps": [
+    {"thread": "init", "op": "start(L0), start(L1)", "action": "both loads of url A share one Job and one Cronet request",
+     "src": "ChromiumRequestSerializer.java:139-147, 154-162", "set": {"jobs": "Job", "listeners": ["L0", "L1"]}},
+    {"thread": "T1", "op": "cancel(L0)", "action": "cancelRequest reads the Job from jobs and releases the lock",
+     "src": "ChromiumRequestSerializer.java:178-180", "reads": "jobs[A] → Job"},
+    {"thread": "T2", "op": "finish", "action": "onRequestFinished removes the Job from jobs and starts notifyFailure",
+     "src": "ChromiumRequestSerializer.java:361-368, 380", "set": {"jobs": "none"}},
+    {"thread": "T2", "op": "finish", "action": "the loop reads size = 2 and tells listeners.get(0)",
+     "src": "ChromiumRequestSerializer.java:415-417", "reads": "size → 2, listeners[0] → L0", "set": {"told": "L0"}},
+    {"thread": "T1", "op": "cancel(L0)", "action": "removeListener takes the lock and removes L0; the list is not empty, so the request goes on",
+     "src": "ChromiumRequestSerializer.java:266-274", "set": {"listeners": ["L1"]}, "result": "void"},
+    {"thread": "T2", "op": "finish", "action": "the loop calls listeners.get(1) on a list of size 1",
+     "src": "ChromiumRequestSerializer.java:416", "mark": "bad", "result": "IndexOutOfBoundsException"},
+    {"thread": "after", "op": "outcome()", "action": "L1 was never told; its load waits forever",
+     "result": "L0:f=1 L1:f=0"}
+  ],
+  "outcome": "The completion task threw IndexOutOfBoundsException and L1 was never told the result. In every sequential order L1 is told exactly once: either the cancel comes first and the loop sees [L1], or the loop comes first and tells L0 and L1."
+}

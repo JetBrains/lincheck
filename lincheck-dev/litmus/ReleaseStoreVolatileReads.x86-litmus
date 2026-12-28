@@ -1,0 +1,12 @@
+X86_64 ReleaseStoreVolatileReads
+"the same without the CAS: nothing pushes the release store"
+{
+[bin]=0; [val]=0; [tbl]=0;
+}
+ P0               | P1               ;
+ movl $7,(bin)    | movl $5,(val)    ;
+ movl (tbl),%ebx  | mfence           ;
+ movl (val),%edx  | movl (tbl),%ebx  ;
+                  | movl (bin),%edx  ;
+locations [0:rbx; 0:rdx; 1:rbx; 1:rdx;]
+exists (0:rdx=0 /\ 1:rdx=0)

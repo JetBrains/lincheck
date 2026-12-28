@@ -1,0 +1,9 @@
+github:google/iosched@738e1e008096fad5f36612325275e80c33dbe436
+androidx.annotation:annotation:1.3.0
+androidx.arch.core:core-common:2.1.0
+androidx.datastore:datastore-preferences-core:1.0.0-beta01
+androidx.lifecycle:lifecycle-common:2.4.1
+androidx.room:room-common:2.4.2
+javax.inject:javax.inject:1
+org.threeten:threetenbp:1.3.6
+https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.4.1/lifecycle-livedata-core-2.4.1.aar (classes.jar -> lib/lifecycle-livedata-core-2.4.1.jar, curl)

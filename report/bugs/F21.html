@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F21 apache/druid · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=druid">apache/druid</a>
+  <span class="pager">
+    <a href="F54.html" id="prev" title="Previous (F54) — key ←">←&nbsp;F54</a>
+    <a href="F55.html" id="next" title="Next (F55) — key →">F55&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F21</span>Druid <code>ExprEval.asString()</code> can return <code>null</code> for the shared boolean results <code>TRUE</code> and <code>FALSE</code></h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/druid">apache/druid</a> <span class="muted">★ 14,097 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.druid:druid-processing:37.0.0 (unchanged in 39.0.0)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.druid.math.expr.ExprEval (LongExprEval.TRUE / FALSE)</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/druid/herd/ExprEvalAsString.java.litmus">ExprEvalAsString.java.litmus</a><a class="mono small" href="../../repos/druid/herd/ExprEvalAsStringVolatileFlag.java.litmus">ExprEvalAsStringVolatileFlag.java.litmus</a><a class="mono small" href="../../repos/druid/herd/ExprEvalAsStringArm.litmus">ExprEvalAsStringArm.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">ExprEvalAsStringTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">ExprEvalAsStringTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">ExprEvalAsStringTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/druid/ExprEvalAsStringTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>asString()</td><td class='t1'>asString()</td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/druid/logs/ExprEvalAsStringTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>asString(): 1</td><td class='t1'>asString(): null</td></tr></tbody></table></div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ExprEvalAsStringTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start asString()
+    hb: T-1:0
+  T0:5: Read^req Plain ExprEvalAsStringTest#1.eval final at ExprEvalAsStringTest.&lt;unknown method&gt;(ExprEvalAsStringTest.kt:24)
+    hb: T-1:0
+  T0:6: Read^rsp Plain ExprEvalAsStringTest#1.eval final read=LongExprEval#2 at ExprEvalAsStringTest.&lt;unknown method&gt;(ExprEvalAsStringTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain LongExprEval#2.ExprEval.stringValueCached at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    hb: T-1:0
+  T0:8: Read^rsp Plain LongExprEval#2.ExprEval.stringValueCached read=false at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain LongExprEval#2.ExprEval.value final at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    hb: T-1:0
+  T0:10: Read^rsp Plain LongExprEval#2.ExprEval.value final read=Long#3(1) at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Plain LongExprEval#2.ExprEval.stringValue write=String#4(&quot;1&quot;) at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    hb: T-1:0
+  T0:12: Write Plain LongExprEval#2.ExprEval.stringValueCached write=true at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:738)
+    hb: T-1:0
+  T0:13: Read^req Plain LongExprEval#2.ExprEval.stringValue at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    hb: T-1:0
+  T0:14: Read^rsp Plain LongExprEval#2.ExprEval.stringValue read=String#4(&quot;1&quot;) at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    rf: T0:11
+    hb: T-1:0
+  T0:15: Actor End asString()
+    hb: T-1:0
+  T0:16: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start asString()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain ExprEvalAsStringTest#1.eval final at ExprEvalAsStringTest.&lt;unknown method&gt;(ExprEvalAsStringTest.kt:24)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain ExprEvalAsStringTest#1.eval final read=LongExprEval#2 at ExprEvalAsStringTest.&lt;unknown method&gt;(ExprEvalAsStringTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain LongExprEval#2.ExprEval.stringValueCached at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain LongExprEval#2.ExprEval.stringValueCached read=true at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    rf: T0:12
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain LongExprEval#2.ExprEval.stringValue at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain LongExprEval#2.ExprEval.stringValue read=null at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Actor End asString()
+    hb: T-1:0, T0:3
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  ExprEvalAsStringTest#1.eval: T0:2
+  LongExprEval#2.ExprEval.stringValue: T-1:0
+  LongExprEval#2.ExprEval.stringValueCached: T-1:0
+  LongExprEval#2.ExprEval.value: T-1:0
+Additional coherence edges involving plain writes:
+  LongExprEval#2.ExprEval.stringValue: T-1:0 -&gt; T0:11
+  LongExprEval#2.ExprEval.stringValueCached: T-1:0 -&gt; T0:12
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/druid/tests/ExprEvalAsStringTest.kt</span><a class="raw" href="../../repos/druid/tests/ExprEvalAsStringTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Druid, druid-processing 37.0.0 (ExprEval.java is byte-identical in 39.0.0 and on master) —</span>
+<span class="c1">// org.apache.druid.math.expr.ExprEval.asString() caches its result in two plain fields:</span>
+<span class="c1">//</span>
+<span class="c1">//     if (!stringValueCached) {                 // ExprEval.java:736</span>
+<span class="c1">//       stringValue = Evals.asString(value);    // ExprEval.java:737</span>
+<span class="c1">//       stringValueCached = true;               // ExprEval.java:738</span>
+<span class="c1">//     }</span>
+<span class="c1">//     return stringValue;                       // ExprEval.java:741</span>
+<span class="c1">//</span>
+<span class="c1">// ExprEval.ofLongBoolean(boolean) (ExprEval.java:375-378) hands the two static instances LongExprEval.TRUE and</span>
+<span class="c1">// LongExprEval.FALSE (ExprEval.java:903-904) to every thread that evaluates a boolean-valued expression.</span>
+<span class="c1">// A static instance cannot be reset between the executions the checker explores, so the test uses</span>
+<span class="c1">// ExprEval.ofLong(1L): a fresh object of the same private class LongExprEval in the same state as TRUE.</span>
+<span class="c1">// Two threads call asString(); every sequential execution returns "1" twice.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.math.expr.ExprEval</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ExprEvalAsStringTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">eval</span><span class="p">:</span><span class="w"> </span><span class="n">ExprEval</span><span class="o">&lt;*&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExprEval</span><span class="p">.</span><span class="na">ofLong</span><span class="p">(</span><span class="m">1L</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">asString</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">eval</span><span class="p">.</span><span class="na">asString</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ExprEvalAsStringTest</span><span class="o">::</span><span class="n">asString</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ExprEvalAsStringTest</span><span class="o">::</span><span class="n">asString</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Facts the test relies on, printed into every log; also loads the classes before the checker starts.</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">shared</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExprEval</span><span class="p">.</span><span class="na">ofLongBoolean</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExprEval</span><span class="p">.</span><span class="na">ofLong</span><span class="p">(</span><span class="m">1L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">sameInstance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">shared</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">ExprEval</span><span class="p">.</span><span class="na">ofLongBoolean</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">sameClass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">shared</span><span class="p">.</span><span class="na">javaClass</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">fresh</span><span class="p">.</span><span class="na">javaClass</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_FACT ExprEval.ofLongBoolean(true) returns one shared instance: </span><span class="si">$</span><span class="n">sameInstance</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_FACT class of ofLongBoolean(true): </span><span class="si">${</span><span class="n">shared</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">name</span><span class="si">}</span><span class="s">; class of ofLong(1): </span><span class="si">${</span><span class="n">fresh</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">name</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_FACT ofLong(1).asString() = </span><span class="si">${</span><span class="n">fresh</span><span class="p">.</span><span class="na">asString</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">sameInstance</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">sameClass</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"ExprEval.ofLongBoolean does not behave as the test assumes"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F21</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

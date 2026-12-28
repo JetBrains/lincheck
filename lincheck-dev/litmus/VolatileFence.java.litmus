@@ -1,0 +1,24 @@
+Java VolatileFence
+
+{
+x = 0; y = 0; flag = 0;
+0:X=x; 0:Y=y; 0:FLAG=flag;
+1:X=x; 1:Y=y; 1:FLAG=flag;
+}
+
+Thread0 {
+  X.set(1);
+  FLAG.setVolatile(42);
+  int r02 = FLAG.getVolatile();
+  int r03 = Y.get();
+}
+
+Thread1 {
+  Y.set(1);
+  FLAG.setVolatile(43);
+  int r12 = FLAG.getVolatile();
+  int r13 = X.get();
+}
+
+locations [0:r03; 1:r13;]
+exists (0:r03=0 /\ 1:r13=0)

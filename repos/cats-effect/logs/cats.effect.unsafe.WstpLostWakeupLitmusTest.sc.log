@@ -1,0 +1,35 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== wakeupProgram under SC
+exhausted=true completed=3
+values={notified=false pending=true=1, notified=true pending=true=1, notified=true pending=false=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 3    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 132.50
+#Events per event struct (avg) = 137.00
+#Events in exec graph    (max) = 136
+#Events in event struct  (max) = 144
+#Events ratio (struct / graph) = 1.034
+HUNT_PART wakeupProgram SC outcomes=[notified=false pending=true, notified=true pending=false, notified=true pending=true] exhausted=true
+HUNT_RESULT class=cats.effect.unsafe.WstpLostWakeupLitmusTest method=sc status=PASS millis=2027

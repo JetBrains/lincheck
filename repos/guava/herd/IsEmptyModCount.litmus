@@ -1,0 +1,13 @@
+AArch64 IsEmptyModCount
+"Guava LocalCache.isEmpty (F2). Reader: plain load of segment0.modCount, then volatile load (LDAR) of segment1.count. Writer: volatile store of segment1.count (STLR), lock of segment 0 (CASAL), plain store of segment0.modCount."
+{
+m0=2; c1=0; lock0=0;
+0:X1=c1; 0:X2=lock0; 0:X3=m0;
+1:X1=c1; 1:X3=m0;
+0:X5=1; 0:X6=0; 0:X7=1; 0:X8=3;
+}
+ P0                  | P1              ;
+ STLR W5,[X1]        | LDR W4,[X3]     ;
+ CASAL W6,W7,[X2]    | LDAR W5,[X1]    ;
+ STR W8,[X3]         |                 ;
+exists (1:X4=3 /\ 1:X5=0)

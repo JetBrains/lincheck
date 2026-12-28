@@ -1,0 +1,682 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Expected to replay event with label [0, 37] Read^req(Partitions@5::lock) but got Write(ArrayList@18::a, 6)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 37] Read^req(Partitions@5::lock) but got Write(ArrayList@18::a, 6)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1447)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:752)
+		at java.base/java.util.Arrays$ArrayList.<init>(Arrays.java:4137)
+		at java.base/java.util.Arrays.asList(Arrays.java:4122)
+		at kotlin.collections.ArraysUtilJVM.asList(ArraysUtilJVM.java:13)
+		at kotlin.collections.ArraysKt___ArraysJvmKt.asList(_ArraysJvm.kt:133)
+		at kotlin.collections.CollectionsKt__CollectionsKt.listOf(Collections.kt:81)
+		at PartitionsTest.reloadTwo(PartitionsTest.kt:27)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 38] Read^rsp(Partitions@5::lock, 19) but got ActorLabel(spanKind=End, threadId=0, actor=reloadTwo())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 38] Read^rsp(Partitions@5::lock, 19) but got ActorLabel(spanKind=End, threadId=0, actor=reloadTwo())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 39] Read^req(ReentrantLock@19::sync) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 39] Read^req(ReentrantLock@19::sync) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 2 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 3 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   | size()    |
+| ----------------------- |
+
+
+= Scenario 4 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 5 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 6 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 7 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| reloadTwo() |
+| reloadTwo() |
+| nodeIds()   |
+| reloadOne() |
+| ----------- |
+
+
+= Scenario 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+
+
+= Scenario 9 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 10 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 11 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 12 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| reloadTwo() |
+| reloadTwo() |
+| nodeIds()   |
+| reloadOne() |
+| ----------- |
+
+
+= Scenario 13 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+
+
+= Scenario 14 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 15 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| nodeIds()   | size()   |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 16 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 17 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+
+
+= Scenario 18 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+
+
+= Scenario 19 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+
+
+= Scenario 20 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+
+
+= Scenario 21 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   | size()    |
+| ----------------------- |
+
+
+= Scenario 22 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 23 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 24 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+
+
+= Scenario 25 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| reloadTwo() |
+| nodeIds()   |
+| size()      |
+| reloadOne() |
+| ----------- |
+
+
+= Scenario 26 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 27 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 28 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| ---------------------- |
+| nodeIds()   | size()   |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 29 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+
+
+= Scenario 30 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| reloadTwo() |
+| nodeIds()   |
+| size()      |
+| reloadOne() |
+| ----------- |
+
+
+= Scenario 31 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 32 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 33 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 34 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   | size()    |
+| ----------------------- |
+
+
+= Scenario 35 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 36 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 37 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| reloadTwo() |           |
+| ----------------------- |
+| nodeIds()   | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 38 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| reloadTwo() |          |
+| nodeIds()   |          |
+| ---------------------- |
+| reloadTwo() | size()   |
+| nodeIds()   |          |
+| ---------------------- |
+| reloadOne() |          |
+| ---------------------- |
+
+
+= Scenario 39 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+|             | size()    |
+| ----------------------- |
+| nodeIds()   |           |
+| reloadOne() |           |
+| ----------------------- |
+
+
+= Scenario 40 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| reloadTwo() |           |
+| ----------------------- |
+| reloadTwo() | nodeIds() |
+| nodeIds()   |           |
+| ----------------------- |
+| size()      |           |
+| reloadOne() |           |
+| ----------------------- |
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 37] Read^req(Partitions@5::lock) but got Write(ArrayList@18::a, 6)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1447)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:752)
+	at java.base/java.util.Arrays$ArrayList.<init>(Arrays.java:4137)
+	at java.base/java.util.Arrays.asList(Arrays.java:4122)
+	at kotlin.collections.ArraysUtilJVM.asList(ArraysUtilJVM.java:13)
+	at kotlin.collections.ArraysKt___ArraysJvmKt.asList(_ArraysJvm.kt:133)
+	at kotlin.collections.CollectionsKt__CollectionsKt.listOf(Collections.kt:81)
+	at PartitionsTest.reloadTwo(PartitionsTest.kt:27)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc PartitionsTest#1
+    hb: T-1:0
+  T0:3: Actor Start reloadTwo()
+    hb: T-1:0
+  T0:4: Read^req Volatile PartitionsTest#1.partitions final at PartitionsTest.<unknown method>(PartitionsTest.kt:27)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile PartitionsTest#1.partitions final read=Partitions#2 at PartitionsTest.<unknown method>(PartitionsTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Alloc RedisClusterNode[]#3
+    hb: T-1:0
+  T0:7: Alloc RedisClusterNode#4
+    hb: T-1:0
+  T0:8: Alloc RegularEnumSet#5
+    hb: T-1:0
+  T0:9: Write Volatile RegularEnumSet#5.EnumSet.elementType final write=Class#6 at java/util/EnumSet.<init>(EnumSet.java:97)
+    hb: T-1:0
+  T0:10: Write Volatile RegularEnumSet#5.EnumSet.universe final write=NodeFlag[]#7 at java/util/EnumSet.<init>(EnumSet.java:98)
+    hb: T-1:0
+  T0:11: Write Volatile RegularEnumSet#5.elements write=0 at java/util/RegularEnumSet.<init>(RegularEnumSet.java:43)
+    hb: T-1:0
+  T0:12: Write Volatile RedisClusterNode#4.flags final write=RegularEnumSet#5 at io/lettuce/core/cluster/models/partitions/RedisClusterNode.<init>(RedisClusterNode.java:72)
+    hb: T-1:0
+  T0:13: Alloc ArrayList#8
+    hb: T-1:0
+  T0:14: Write Volatile ArrayList#8.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:15: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile ArrayList#8.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:18: Write Volatile RedisClusterNode#4.aliases final write=ArrayList#8 at io/lettuce/core/cluster/models/partitions/RedisClusterNode.<init>(RedisClusterNode.java:74)
+    hb: T-1:0
+  T0:19: Write Volatile RedisClusterNode#4.nodeId write=String#10("n4") at io/lettuce/core/cluster/models/partitions/RedisClusterNode.setNodeId(RedisClusterNode.java:192)
+    hb: T-1:0
+  T0:20: Write Volatile RedisClusterNode[]#3[0] write=RedisClusterNode#4 at PartitionsTest.<unknown method>(PartitionsTest.kt:27)
+    hb: T-1:0
+  T0:21: Alloc RedisClusterNode#11
+    hb: T-1:0
+  T0:22: Alloc RegularEnumSet#12
+    hb: T-1:0
+  T0:23: Write Volatile RegularEnumSet#12.EnumSet.elementType final write=Class#6 at java/util/EnumSet.<init>(EnumSet.java:97)
+    hb: T-1:0
+  T0:24: Write Volatile RegularEnumSet#12.EnumSet.universe final write=NodeFlag[]#7 at java/util/EnumSet.<init>(EnumSet.java:98)
+    hb: T-1:0
+  T0:25: Write Volatile RegularEnumSet#12.elements write=0 at java/util/RegularEnumSet.<init>(RegularEnumSet.java:43)
+    hb: T-1:0
+  T0:26: Write Volatile RedisClusterNode#11.flags final write=RegularEnumSet#12 at io/lettuce/core/cluster/models/partitions/RedisClusterNode.<init>(RedisClusterNode.java:72)
+    hb: T-1:0
+  T0:27: Alloc ArrayList#13
+    hb: T-1:0
+  T0:28: Write Volatile ArrayList#13.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:29: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Write Volatile ArrayList#13.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:32: Write Volatile RedisClusterNode#11.aliases final write=ArrayList#13 at io/lettuce/core/cluster/models/partitions/RedisClusterNode.<init>(RedisClusterNode.java:74)
+    hb: T-1:0
+  T0:33: Write Volatile RedisClusterNode#11.nodeId write=String#14("n5") at io/lettuce/core/cluster/models/partitions/RedisClusterNode.setNodeId(RedisClusterNode.java:192)
+    hb: T-1:0
+  T0:34: Write Volatile RedisClusterNode[]#3[1] write=RedisClusterNode#11 at PartitionsTest.<unknown method>(PartitionsTest.kt:27)
+    hb: T-1:0
+  T0:35: Alloc ArrayList#15
+    hb: T-1:0
+  T0:36: Write Volatile ArrayList#15.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#13.AbstractList.modCount: T0:27 -> T0:28
+  ArrayList#13.elementData: T0:27 -> T0:31
+  ArrayList#15.AbstractList.modCount: T0:35 -> T0:36
+  ArrayList#8.AbstractList.modCount: T0:13 -> T0:14
+  ArrayList#8.elementData: T0:13 -> T0:17
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  PartitionsTest#1.partitions: T0:2
+  RedisClusterNode#11.aliases: T0:21 -> T0:32
+  RedisClusterNode#11.flags: T0:21 -> T0:26
+  RedisClusterNode#11.nodeId: T0:21 -> T0:33
+  RedisClusterNode#4.aliases: T0:7 -> T0:18
+  RedisClusterNode#4.flags: T0:7 -> T0:12
+  RedisClusterNode#4.nodeId: T0:7 -> T0:19
+  RedisClusterNode[]#3[0]: T0:6 -> T0:20
+  RedisClusterNode[]#3[1]: T0:6 -> T0:34
+  RegularEnumSet#12.EnumSet.elementType: T0:22 -> T0:23
+  RegularEnumSet#12.EnumSet.universe: T0:22 -> T0:24
+  RegularEnumSet#12.elements: T0:22 -> T0:25
+  RegularEnumSet#5.EnumSet.elementType: T0:8 -> T0:9
+  RegularEnumSet#5.EnumSet.universe: T0:8 -> T0:10
+  RegularEnumSet#5.elements: T0:8 -> T0:11
+
+---- FAILURE: sc(PartitionsTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at PartitionsTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=PartitionsTest method=sc status=FAIL millis=76300

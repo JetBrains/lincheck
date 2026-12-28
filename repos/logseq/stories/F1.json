@@ -1,0 +1,90 @@
+{
+  "finding": "F1",
+  "caption": "The global defkeywords registry holds :hunt/kw3; two shadow-cljs compiler threads expand (defkeywords :hunt/kw1 ...) from two different source files at the same time.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "compiler thread: frontend/worker/undo_redo.cljs"
+    },
+    {
+      "id": "T2",
+      "name": "compiler thread: frontend/worker/sync/const.cljs"
+    }
+  ],
+  "state": [
+    {
+      "key": "registry",
+      "label": "*defined-kws (registry)",
+      "kind": "text"
+    },
+    {
+      "key": "t1info",
+      "label": "T1: earlier definition of :hunt/kw1",
+      "kind": "value"
+    },
+    {
+      "key": "t2info",
+      "label": "T2: earlier definition of :hunt/kw1",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "registry": "{}",
+    "t1info": "-",
+    "t2info": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "(defkeywords :hunt/kw3 ...)",
+      "action": "an earlier expansion from frontend/common_keywords.cljs recorded :hunt/kw3 (the tests build this registry before the run)",
+      "src": "defkeywords.cljc:26",
+      "set": {
+        "registry": ":hunt/kw3 → common_keywords.cljs"
+      },
+      "result": "ok"
+    },
+    {
+      "thread": "T1",
+      "op": "(defkeywords :hunt/kw1 ...)",
+      "action": "reads the registry and looks up :hunt/kw1: not there, so the duplicate check of lines 23-25 is skipped",
+      "src": "defkeywords.cljc:22",
+      "reads": "@*defined-kws → {:hunt/kw3 …}",
+      "set": {
+        "t1info": "none"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "(defkeywords :hunt/kw1 ...)",
+      "action": "reads the same registry and looks up :hunt/kw1: not there either, so it skips the check too",
+      "src": "defkeywords.cljc:22",
+      "reads": "@*defined-kws → {:hunt/kw3 …}",
+      "set": {
+        "t2info": "none"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "(defkeywords :hunt/kw1 ...)",
+      "action": "vswap!: reads the registry, adds :hunt/kw1 under undo_redo.cljs and writes the new map back; the expansion returns normally",
+      "src": "defkeywords.cljc:26",
+      "set": {
+        "registry": ":hunt/kw3 → common_keywords.cljs, :hunt/kw1 → undo_redo.cljs"
+      },
+      "result": "ok"
+    },
+    {
+      "thread": "T2",
+      "op": "(defkeywords :hunt/kw1 ...)",
+      "action": "acts on its earlier check: vswap! reads the registry with T1's entry and replaces it with :hunt/kw1 under sync/const.cljs, without the error",
+      "src": "defkeywords.cljc:26",
+      "mark": "bad",
+      "set": {
+        "registry": ":hunt/kw3 → common_keywords.cljs, :hunt/kw1 → sync/const.cljs"
+      },
+      "result": "ok"
+    }
+  ],
+  "outcome": "Both expansions returned normally, so the build went on with :hunt/kw1 defined in two files. In either sequential order the second expansion finds the first one's entry at line 22 and throws \"keyword already defined somewhere else\"."
+}

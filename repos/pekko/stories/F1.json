@@ -1,0 +1,154 @@
+{
+  "finding": "F1",
+  "caption": "A BoundedNodeMessageQueue of capacity 4 holding messages 2 and 3; two consumer threads dequeue at the same time, as two actors of a balancing pool would.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "consumer 1"
+    },
+    {
+      "id": "T2",
+      "name": "consumer 2"
+    }
+  ],
+  "state": [
+    {
+      "key": "deq",
+      "label": "deq (dummy node)",
+      "kind": "value"
+    },
+    {
+      "key": "enq",
+      "label": "enq (last node)",
+      "kind": "value"
+    },
+    {
+      "key": "values",
+      "label": "value of D, A, B",
+      "kind": "array"
+    },
+    {
+      "key": "links",
+      "label": "next links",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "deq": "D",
+    "enq": "D",
+    "values": [
+      null,
+      null,
+      null
+    ],
+    "links": "D"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "enqueue(2)",
+      "action": "creates node A with message 2, CAS enq D → A, links D → A",
+      "src": "AbstractBoundedNodeQueue.java:112-120",
+      "set": {
+        "enq": "A",
+        "values": [
+          null,
+          "2",
+          null
+        ],
+        "links": "D → A"
+      }
+    },
+    {
+      "thread": "init",
+      "op": "enqueue(3)",
+      "action": "creates node B with message 3, CAS enq A → B, links A → B",
+      "src": "AbstractBoundedNodeQueue.java:112-120",
+      "set": {
+        "enq": "B",
+        "values": [
+          null,
+          "2",
+          "3"
+        ],
+        "links": "D → A → B"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "dequeue()",
+      "action": "reads deq = D and D.next = A, CAS deq D → A; then the scheduler switches to T2 before the copy",
+      "src": "AbstractBoundedNodeQueue.java:179-182",
+      "reads": "deq → D, D.next → A",
+      "set": {
+        "deq": "A"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "dequeue()",
+      "action": "reads deq = A and A.next = B, CAS deq A → B",
+      "src": "AbstractBoundedNodeQueue.java:179-182",
+      "reads": "deq → A, A.next → B",
+      "set": {
+        "deq": "B"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "dequeue()",
+      "action": "copies B's message into A, overwriting message 2; unlinks A, clears B and returns node A",
+      "src": "AbstractBoundedNodeQueue.java:183-186",
+      "set": {
+        "values": [
+          null,
+          "3",
+          null
+        ],
+        "links": "D → A;  B"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "dequeue()",
+      "action": "poll reads the value of the returned node A",
+      "src": "AbstractBoundedNodeQueue.java:170",
+      "reads": "A.value → 3",
+      "result": "3"
+    },
+    {
+      "thread": "T1",
+      "op": "dequeue()",
+      "action": "resumes: copies A's value into D, unlinks D, clears A and returns node D",
+      "src": "AbstractBoundedNodeQueue.java:183-186",
+      "reads": "A.value → 3 (T2 wrote it; message 2 is gone)",
+      "set": {
+        "values": [
+          "3",
+          null,
+          null
+        ],
+        "links": "D;  A;  B"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "dequeue()",
+      "action": "poll reads the value of the returned node D: the same message T2 got",
+      "src": "AbstractBoundedNodeQueue.java:170",
+      "reads": "D.value → 3",
+      "result": "3",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "dequeue()",
+      "action": "deq = B has no next node and enq = B: the queue looks empty",
+      "src": "AbstractBoundedNodeQueue.java:179-188",
+      "reads": "deq → B, B.next → null, enq → B",
+      "result": "null"
+    }
+  ],
+  "outcome": "Both consumers received message 3, message 2 was never delivered, and the last dequeue found the queue empty. In every sequential order one consumer receives 2 and the other 3."
+}

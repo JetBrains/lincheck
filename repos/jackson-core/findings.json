@@ -1,0 +1,57 @@
+{
+  "slug": "jackson-core",
+  "repo": "FasterXML/jackson-core",
+  "artifacts": [
+    "com.fasterxml.jackson.core:jackson-core:2.23.0"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "com.fasterxml.jackson.core.util.RecyclerPool$LockFreePoolBase",
+      "test": "tests/LockFreePoolTest.kt",
+      "operations": "release(id) via withPool+releaseToPool / acquire() via acquireAndLinkPooled, pooled values are BufferRecycler subclasses",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer",
+      "test": "tests/ByteQuadsCanonicalizerTest.kt",
+      "operations": "learn(q) (makeChild/findName/addName/release, one thread) / peek(q) (makeChild/findName)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer",
+      "test": "tests/ByteQuadsMergeLitmusTest.kt",
+      "operations": "litmus: two concurrent parse+release (merge) of different names, then a lookup of both",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.core.sym.CharsToNameCanonicalizer",
+      "test": "tests/CharsToNameCanonicalizerTest.kt",
+      "operations": "learn(q) (makeChild/findSymbol/release, one thread) / peek(q) (makeChild/findSymbol, never merged)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.fasterxml.jackson.core.util.BufferRecycler",
+      "test": "tests/BufferRecyclerTest.kt",
+      "operations": "releaseByteBuffer (one thread) / allocByteBuffer",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [],
+  "tool_gaps": []
+}

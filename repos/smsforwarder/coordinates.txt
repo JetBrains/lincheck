@@ -1,0 +1,3 @@
+github:pppscn/SmsForwarder@a142f9270624e96b15ecfae53035581354fb6434
+# Android app, not published as a library. The sparse clone of 2026-12-12 got the pinned commit as HEAD of main.
+# No class qualified for a class-level test (RESULT.md, Scope and Inventory), so nothing was fetched or compiled.

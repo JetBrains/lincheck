@@ -1,0 +1,1 @@
+org.cache2k:cache2k-core:2.6.1.Final

@@ -1,0 +1,38 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "after the last reset has finished, getBitmapAt returns the previous video's frame or nothing: the update of video B is lost or mixed with video A's frames until the next video change (cosmetic in the UI)",
+      "title": "Overlapping seekbar-preview resets leave the previous video's frame, or no frame, in NewPipe's seekbar preview",
+      "structure": "org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder",
+      "summary": "Each resetFrom stores a fresh id in a plain field (SeekbarPreviewThumbnailHolder.java:48) and runs resetFromAsync on its own new executor (50-60). The task clears the shared map before it checks the id (66-68, 86), and per storyboard image checks the id outside the monitor (145) before it copies its frames under the monitor (146-148). So a task A that passed line 145 can copy A's frames after task B cleared the map, and a task A that starts late can clear B's frames and then abort at line 86, leaving the map empty.",
+      "evidence": "classic re-run by the verifier FAIL (verify-logs/FindingSeekbarPreviewResetTest.classic.log): both outcomes with traces; 'a': task A passes line 145, main stores B's id, task B clears/checks/putAll, task A putAll overwrites key 0 with A's supplier. sc re-run FAIL, exhaustive, 11 executions b=7 none=3 a=1; control 1 execution b. Real threads without Lincheck calling the unmodified resetFrom (real executor, no MethodHandle/VarHandle): back to back b=9756 none=244 of 10000, gated b=765 none=2235 of 3000, control 1000/1000 b (verify-logs/VerifySeekbarRealThreadsTest.realThreads.log). Plain interleaving; no memory model involved.",
+      "contract": "\"This ensures that if the reset is still undergoing and another reset starts, only the last reset is processed\" (SeekbarPreviewThumbnailHolder.java:40-41); \"Check if we are still the latest request / If not abort method execution\" (lines 143-144); no Javadoc.",
+      "upstream": "not found (issue/PR search: only crash reports #10477, #11461, #11526, #13450, #10594, #11226; PRs #6434, #11596); file identical in v0.29.3 (newest release) and on the dev and refactor heads; last change 18d6ba3503 (2026-06-11)",
+      "repro": [
+        {"class": "FindingSeekbarPreviewResetTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingSeekbarPreviewResetTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingSeekbarPreviewResetTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "VerifySeekbarRealThreadsTest", "method": "realThreads", "expect": "FAIL"}
+      ],
+      "tests": ["FindingSeekbarPreviewResetTest.kt", "VerifySeekbarRealThreadsTest.kt"],
+      "logs": [
+        "verify-logs/FindingSeekbarPreviewResetTest.classic.log",
+        "verify-logs/FindingSeekbarPreviewResetTest.sc.log",
+        "FindingSeekbarPreviewResetTest.jmm.log",
+        "verify-logs/VerifySeekbarRealThreadsTest.realThreads.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Application code tested from java-src/ (unmodified upstream file) with six stubs; none touches the racing steps (checked one by one in VERIFY.md). FindingSeekbarPreviewResetTest emulates resetFrom with a plain VarHandle.set of the id and a MethodHandle call of the private resetFromAsync on a new Thread (equivalent: plain store, then a thread started after it); the verifier's VerifySeekbarRealThreadsTest drives the real resetFrom and reproduces 'none' on real threads; outcome 'a' (a preemption between lines 145 and 146) rests on the Lincheck traces. In the app, 'none' needs task A to start only after task B downloaded its storyboard, 'a' a preemption in a window of a few instructions: low likelihood, cosmetic effect. The first real-thread run timed out (larger counts, ran beside two other runs); the re-run with smaller counts finished in 24 s."
+    }
+  ],
+  "tool_gaps": []
+}

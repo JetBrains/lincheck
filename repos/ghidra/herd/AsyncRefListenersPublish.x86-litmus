@@ -1,0 +1,7 @@
+X86_64 AsyncRefListenersPublish
+"AsyncRefListenersPublish on x86-64: plain stores and loads are MOVs (no compiler reordering assumed). Run with: herd7 -model x86tso-mixed.cat"
+{ [elem]=0; [listeners]=0; }
+ P0                    | P1                     ;
+ movl $1,(elem)        | mov (listeners),%eax   ;
+ movl $1,(listeners)   | mov (elem),%ebx        ;
+exists (1:rax=1 /\ 1:rbx=0)

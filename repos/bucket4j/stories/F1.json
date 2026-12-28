@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "A SynchronizedBucket with two limits, 3 of 10 and 2 of 2 tokens left (2 available); T1 consumes 2 tokens while T2 takes a binary snapshot and restores a bucket from it.",
+  "threads": [
+    {"id": "T1", "name": "tryConsume(2)"},
+    {"id": "T2", "name": "snapshot and restore"}
+  ],
+  "state": [
+    {"key": "lock", "label": "bucket lock owner", "kind": "value"},
+    {"key": "left0", "label": "limit 0: tokens left (slot 1)", "kind": "value"},
+    {"key": "left1", "label": "limit 1: tokens left (slot 4)", "kind": "value"},
+    {"key": "snap", "label": "snapshot bytes: tokens left", "kind": "text"}
+  ],
+  "initial": {"lock": "free", "left0": 3, "left1": 2, "snap": "(none)"},
+  "steps": [
+    {"thread": "T1", "op": "tryConsume(2)", "action": "takes the lock; the yearly refill changes nothing; min(3, 2) = 2 tokens are available",
+     "src": "SynchronizedBucket.java:96-99", "reads": "available → 2", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "tryConsume(2)", "action": "charges limit 0 first: slot 1 becomes 3 - 2 = 1; limit 1 is not charged yet",
+     "src": "BucketState64BitsInteger.java:325, 625", "set": {"left0": 1}},
+    {"thread": "T2", "op": "toBinarySnapshot()", "action": "the serializer writes bucket.state out without taking the lock, copying the live array slot by slot",
+     "src": "SynchronizedBucket.java:462-469, DataOutputSerializationAdapter.java:99-104", "reads": "slot 1 → 1 (new), slot 4 → 2 (old)",
+     "set": {"snap": "limit 0: 1, limit 1: 2"}, "mark": "bad"},
+    {"thread": "T2", "op": "fromBinarySnapshot(..).getAvailableTokens()", "action": "restores a bucket from the bytes; its tokens are the smaller of the two limits",
+     "src": "BucketState64BitsInteger.java:315-321", "reads": "min(1, 2) → 1", "result": "1", "mark": "bad"},
+    {"thread": "T1", "op": "tryConsume(2)", "action": "charges limit 1: slot 4 becomes 2 - 2 = 0, then releases the lock",
+     "src": "BucketState64BitsInteger.java:625, SynchronizedBucket.java:106", "set": {"left1": 0, "lock": "free"}, "result": "true"}
+  ],
+  "outcome": "The restored bucket has 1 token. The bucket itself only ever had 2 available (before the consumption) or 0 (after it), so no order of the two operations gives a snapshot worth 1 token."
+}

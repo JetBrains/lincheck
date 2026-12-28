@@ -1,0 +1,31 @@
+{"verdicts": [
+  {"key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "clear() loses the removal of an entry whose put() had completed (a core operation does not do what it promises); through ObjectMapper.clearCaches()/TypeFactory.clearCache() the surviving entry keeps the Class reference, the class-loader leak those methods exist to prevent; the map stays consistent, nothing is corrupted",
+   "title": "LRUMap.clear() (PrivateMaxEntriesMap.clear) leaves an entry whose put() has already returned, when that put found the eviction lock held by a draining thread",
+   "structure": "com.fasterxml.jackson.databind.util.internal.PrivateMaxEntriesMap",
+   "summary": "put() stores its node in the ConcurrentHashMap data at once and leaves the AddTask that links it into the eviction deque in writeBuffer when tryLock fails because another thread is between its last writeBuffer.poll() and unlock() (PrivateMaxEntriesMap.java:655-658, 367-387, 439-447). clear() removes from data only the nodes it polls from the deque (579-582) and runs the pending tasks afterwards (590-593), so AddTask.run (514-522) turns the missed node into a normal live entry. After both puts have returned, clear() then get(2) returns 1.",
+   "evidence": "classic (real classes, plain interleaving, one thread switch inside Thread 2's unlock) FAILs with put(2,1): null || put(3,2): null; then clear(): void, get(2): 1 (out/logs and out/verify-logs FindingLRUMapClearTest.classic.log); the same result without -XX:ActiveProcessorCount=1, with 4 read buffers (64 slots) and loopBound 500 (verify-logs/VerifyLRUMapClearLoopBoundTest.classic.log); sc and jmm FAIL with the same results; the random LRUMapTest classic run shows a non-linearizable concurrent variant (put(3,1) || get(3): 1; clear(), then putIfAbsent(3,1): 1)",
+   "contract": "LookupCache.java:64-67 'Method for removing all contents this cache has.'; LRUMap.java:22 'Is thread-safe and does NOT require external synchronization'; PrivateMaxEntriesMap.java:72-74, 89-90 (implements ConcurrentMap and 'all of the optional methods of the Map ... interfaces'); java.util.Map.clear (JDK 17 java/util/Map.java:332-333): 'The map will be empty after this call returns.' Nothing weakens clear(): the 'best-effort bounding' / 'eventually consistent' comment (PrivateMaxEntriesMap.java:92-111, same in upstream ConcurrentLinkedHashMap) concerns the eviction policy only.",
+   "upstream": "not found (jackson-databind issues/PRs searched for 'PrivateMaxEntriesMap clear', 'LRUMap clear', 'clearCaches' (#4953 added clearCaches); ConcurrentLinkedHashMap issues searched for 'clear'). clear() unchanged on jackson-databind 2.x (file last changed 2c94ecc197, 2025-02-13) and 3.x, and in ConcurrentLinkedHashMap master (ConcurrentLinkedHashMap.java:626-651); Caffeine's BoundedLocalCache.clear() (master :2214-2256) applies the pending writes first and then removes every node of data.values()",
+   "repro": [
+     {"class": "FindingLRUMapClearTest", "method": "classic", "expect": "FAIL"},
+     {"class": "FindingLRUMapClearTest", "method": "sc", "expect": "FAIL"},
+     {"class": "FindingLRUMapClearTest", "method": "jmm", "expect": "FAIL"},
+     {"class": "VerifyLRUMapClearLoopBoundTest", "method": "classic", "expect": "FAIL"}
+   ],
+   "tests": ["FindingLRUMapClearTest.kt", "VerifyLRUMapClearLoopBoundTest.kt", "LRUMapTest.kt"],
+   "logs": ["FindingLRUMapClearTest.classic.log", "FindingLRUMapClearTest.sc.log", "FindingLRUMapClearTest.jmm.log",
+            "LRUMapTest.classic.log",
+            "verify-logs/FindingLRUMapClearTest.classic.log", "verify-logs/FindingLRUMapClearTest.sc.log",
+            "verify-logs/FindingLRUMapClearTest.jmm.log", "verify-logs/VerifyLRUMapClearLoopBoundTest.classic.log"],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-XX:ActiveProcessorCount=1",
+   "lincheck_issues": [],
+   "notes": "jvm_args applies to FindingLRUMapClearTest: it gives PrivateMaxEntriesMap one read buffer (NUMBER_OF_READ_BUFFERS = min(4, ceilingNextPowerOfTwo(NCPU)), lines 132/141), so clear()'s 64-slot loop (585-587) stays under Lincheck's default loopBound of 50; the CPU count changes nothing else that matters, and VerifyLRUMapClearLoopBoundTest (loopBound 500) fails classic without the flag. Without the flag FindingLRUMapClearTest reports a false hang (new loop-bound gap) followed by 'Non-determinism found' (L29): verify-logs/no-cpu-flag/FindingLRUMapClearTest.jmm.log. The random LRUMapTest sc/jmm TIMEOUTs are L26. SerializerCache is not affected (all its LRUMap accesses hold its monitor). The same clear() is in the original ConcurrentLinkedHashMap (tested in parallel by the clhm agent; its directory was not read)."}
+]}

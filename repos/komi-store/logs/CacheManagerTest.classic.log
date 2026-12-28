@@ -1,0 +1,77 @@
+warm-up: get(k2)=v2, after invalidate get(k2)=null getStale(k3)=v3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------------------ |
+|       Thread 1       |      Thread 2       |
+| ------------------------------------------ |
+| getStale(2)          | getStale(2)         |
+| getStale(2) + cancel | clearAll() + cancel |
+| ------------------------------------------ |
+
+
+= Scenario 2 / 8 =
+| ------------------------------------------ |
+|      Thread 1       |       Thread 2       |
+| ------------------------------------------ |
+| clearAll() + cancel | clearAll() + cancel  |
+| get(3)              | getStale(3) + cancel |
+| ------------------------------------------ |
+
+
+= Scenario 3 / 8 =
+| --------------------------- |
+|  Thread 1   |   Thread 2    |
+| --------------------------- |
+| getStale(2) | get(2)        |
+| get(2)      | invalidate(3) |
+| --------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------------------ |
+|  Thread 1   |        Thread 2        |
+| ------------------------------------ |
+| getStale(2) | get(2)                 |
+| clearAll()  | invalidate(2) + cancel |
+| ------------------------------------ |
+
+
+= Scenario 5 / 8 =
+| ---------------------------------------- |
+|    Thread 1     |        Thread 2        |
+| ---------------------------------------- |
+| get(2) + cancel | get(2)                 |
+| clearAll()      | invalidate(2) + cancel |
+| ---------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| -------------------------------------------- |
+|        Thread 1        |      Thread 2       |
+| -------------------------------------------- |
+| clearAll()             | getStale(2)         |
+| invalidate(2) + cancel | clearAll() + cancel |
+| -------------------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------------------------ |
+|       Thread 1       |      Thread 2       |
+| ------------------------------------------ |
+| getStale(2) + cancel | get(2) + cancel     |
+| clearAll() + cancel  | clearAll() + cancel |
+| ------------------------------------------ |
+
+
+= Scenario 8 / 8 =
+| ------------------------------------- |
+|      Thread 1       |    Thread 2     |
+| ------------------------------------- |
+| getStale(2)         | invalidate(2)   |
+| clearAll() + cancel | get(3) + cancel |
+| ------------------------------------- |
+
+
+= No failure found: 8 scenarios, 3200 invocations (fewest in one scenario: 400); exploration exhausted in 0 of 8 scenarios =
+HUNT_RESULT class=CacheManagerTest method=classic status=PASS millis=118367

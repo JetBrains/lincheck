@@ -1,0 +1,34 @@
+{
+  "finding": "F4",
+  "caption": "ChromiumRequestSerializer with default options and an empty Job pool; L0 loads url A, the main thread cancels L0 while A's request ends, then L2 loads url B.",
+  "threads": [
+    {"id": "T1", "name": "main thread: cancel(L0)"},
+    {"id": "T2", "name": "serializer executor: A ends"}
+  ],
+  "state": [
+    {"key": "jobs", "label": "jobs", "kind": "text"},
+    {"key": "pool", "label": "Job pool", "kind": "text"},
+    {"key": "listeners", "label": "J.listeners", "kind": "array"},
+    {"key": "cancelled", "label": "J.isCancelled", "kind": "value"},
+    {"key": "reqB", "label": "B's Cronet request", "kind": "value"}
+  ],
+  "initial": {"jobs": "{}", "pool": "empty", "listeners": [], "cancelled": false, "reqB": "-"},
+  "steps": [
+    {"thread": "init", "op": "startA(L0)", "action": "a new Job J for url A; A's Cronet request starts",
+     "src": "ChromiumRequestSerializer.java:139-147, 154-162", "set": {"jobs": "{A: J}", "listeners": ["L0"]}},
+    {"thread": "T1", "op": "cancelA(L0)", "action": "cancelRequest reads J from jobs and releases the lock",
+     "src": "ChromiumRequestSerializer.java:178-180", "reads": "jobs[A] → J"},
+    {"thread": "T2", "op": "finish", "action": "onRequestFinished removes J from jobs and tells L0",
+     "src": "ChromiumRequestSerializer.java:361-368, 380", "set": {"jobs": "{}"}},
+    {"thread": "T2", "op": "finish", "action": "J goes back to the pool; clearListeners empties the list and resets isCancelled",
+     "src": "ChromiumRequestSerializer.java:388, 442-449", "set": {"pool": "J", "listeners": []}, "result": "failed"},
+    {"thread": "T1", "op": "cancelA(L0)", "action": "removeListener on the pooled J: L0 is not in the list, the guard is off, the list is empty, so it sets isCancelled",
+     "src": "ChromiumRequestSerializer.java:270-275", "reads": "listeners.remove(L0) → false", "set": {"cancelled": true}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "startB(L2)", "action": "JobPool.get hands out J for url B; init does not reset isCancelled",
+     "src": "ChromiumRequestSerializer.java:140-146, 233-236, 461-467", "set": {"jobs": "{B: J}", "pool": "empty", "listeners": ["L2"]}},
+    {"thread": "after", "op": "startB(L2)", "action": "B's request starts; publishRequestOrShouldCancel sees isCancelled and startRequest cancels it",
+     "src": "ChromiumRequestSerializer.java:154-162, 170-171, 256-258", "set": {"reqB": "cancelled"}, "mark": "bad"},
+    {"thread": "after", "op": "stateB()", "action": "the test reads the state of B's request", "result": "cancelled"}
+  ],
+  "outcome": "B's Cronet request was cancelled at once, so L2's load fails although nobody cancelled it. In every sequential order the pool's clearListeners resets the Job and B's request stays live."
+}

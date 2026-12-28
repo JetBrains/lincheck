@@ -1,0 +1,55 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   | size()   |
+|          | size()   |
+| ------------------- |
+
+
+= Scenario 2 / 5 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| size()         | size()         |
+| size()         | containsKey(3) |
+| ------------------------------- |
+| containsKey(3) |                |
+| ------------------------------- |
+
+
+= Scenario 3 / 5 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(3) | containsKey(4) |
+| size()         | size()         |
+| ------------------------------- |
+| containsKey(3) |                |
+| ------------------------------- |
+
+
+= Scenario 4 / 5 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(4) | size()         |
+| size()         | containsKey(3) |
+| ------------------------------- |
+| containsKey(4) |                |
+| ------------------------------- |
+
+
+= Scenario 5 / 5 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| size()         | containsKey(3) |
+| containsKey(4) | containsKey(3) |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+HUNT_RESULT class=TreeMultimapSizeTest method=jmm status=PASS millis=22428

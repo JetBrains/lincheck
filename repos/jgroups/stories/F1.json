@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "A JGroups ConcurrentBlockingRingBuffer of two slots, filled with 1 and 2; T1 is the single consumer and polls, T2 is a producer and offers 3; the consumer then polls and offers alone.",
+  "threads": [
+    {"id": "T1", "name": "consumer"},
+    {"id": "T2", "name": "producer"}
+  ],
+  "state": [
+    {"key": "size", "label": "size (claimed slots)", "kind": "value"},
+    {"key": "wi", "label": "wi (next slot to write)", "kind": "value"},
+    {"key": "ri", "label": "ri (next slot to read)", "kind": "value"},
+    {"key": "buffer", "label": "array", "kind": "array"}
+  ],
+  "initial": {"size": 0, "wi": 0, "ri": 0, "buffer": [null, null]},
+  "steps": [
+    {"thread": "init", "op": "offer(1), offer(2)", "action": "each offer raises size, takes a slot from wi and writes it; the buffer is full and wi points at slot 0 again",
+     "src": "ConcurrentBlockingRingBuffer.java:117-120", "set": {"size": 2, "wi": 0, "buffer": ["1", "2"]}, "result": "true, true"},
+    {"thread": "T1", "op": "poll()", "action": "reads 1 from slot ri = 0 and gives the slot back by lowering size; it has not cleared the slot yet",
+     "src": "ConcurrentBlockingRingBuffer.java:148, 151", "reads": "array[0] → 1, size → 2", "set": {"size": 1}},
+    {"thread": "T2", "op": "offer(3)", "action": "raises size from 1 to 2 (below the capacity), gets slot 0 from wi and writes 3 into it",
+     "src": "ConcurrentBlockingRingBuffer.java:117-120", "reads": "size → 1, wi → 0", "set": {"size": 2, "wi": 1, "buffer": ["3", "2"]}, "result": "true"},
+    {"thread": "T1", "op": "poll()", "action": "clears slot 0, which erases the 3, and moves ri to slot 1",
+     "src": "ConcurrentBlockingRingBuffer.java:156-157", "set": {"ri": 1, "buffer": [null, "2"]}, "mark": "bad", "result": "1"},
+    {"thread": "after", "op": "poll()", "action": "takes 2 from slot 1 and moves ri back to slot 0; size is now 1 although the buffer is empty",
+     "src": "ConcurrentBlockingRingBuffer.java:148-157", "set": {"size": 1, "ri": 0, "buffer": [null, null]}, "result": "2"},
+    {"thread": "after", "op": "poll()", "action": "slot 0 is empty, so poll returns null: the 3 that offer reported is gone",
+     "src": "ConcurrentBlockingRingBuffer.java:148-150", "reads": "array[0] → null", "mark": "bad", "result": "null"},
+    {"thread": "after", "op": "offer(4)", "action": "raises size from 1 to 2, gets slot 1 from wi and writes 4 into it",
+     "src": "ConcurrentBlockingRingBuffer.java:117-120", "set": {"size": 2, "wi": 0, "buffer": [null, "4"]}, "result": "true"},
+    {"thread": "after", "op": "poll()", "action": "looks at slot ri = 0 again, finds it empty and returns null, although 4 is in slot 1",
+     "src": "ConcurrentBlockingRingBuffer.java:148-150", "reads": "array[0] → null", "mark": "bad", "result": "null"},
+    {"thread": "after", "op": "offer(5)", "action": "size is at the capacity 2, so offer reports a full buffer; slot 0 will never be written again",
+     "src": "ConcurrentBlockingRingBuffer.java:117-118, 125", "reads": "size → 2", "mark": "bad", "result": "false"}
+  ],
+  "outcome": "offer(3) returned true, yet no poll ever returns 3, and afterwards poll() keeps returning null while offer() reports a full buffer that holds one element. In every sequential order a successful offer(3) is followed by poll() calls that return 2 and then 3."
+}

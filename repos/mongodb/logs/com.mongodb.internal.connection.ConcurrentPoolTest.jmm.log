@@ -1,0 +1,104 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| ---------------------------- |
+|    Thread 1     |  Thread 2  |
+| ---------------------------- |
+| getImmediate(0) |            |
+| discard(0)      |            |
+| ---------------------------- |
+| ready()         | release(2) |
+| getImmediate(1) | get(2)     |
+| ---------------------------- |
+| release(3)      |            |
+| ---------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| ready()    |            |
+| discard(0) |            |
+| ----------------------- |
+| prune()    | release(2) |
+| ready()    | prune()    |
+| ----------------------- |
+| discard(3) |            |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| ---------------------------- |
+|    Thread 1     |  Thread 2  |
+| ---------------------------- |
+| getImmediate(0) |            |
+| release(0)      |            |
+| ---------------------------- |
+| ready()         | release(2) |
+| getImmediate(1) | discard(2) |
+| ---------------------------- |
+| prune()         |            |
+| ---------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------------- |
+|    Thread 1     |  Thread 2  |
+| ---------------------------- |
+| discard(0)      |            |
+| discard(0)      |            |
+| ---------------------------- |
+| release(1)      | discard(2) |
+| getImmediate(1) | discard(2) |
+| ---------------------------- |
+| getImmediate(3) |            |
+| ---------------------------- |
+
+
+= Scenario 5 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| prune()    |            |
+| pause()    |            |
+| ----------------------- |
+| pause()    | prune()    |
+| release(1) | discard(2) |
+| ----------------------- |
+| pause()    |            |
+| ----------------------- |
+
+
+= Scenario 6 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| ready()    |            |
+| get(0)     |            |
+| ----------------------- |
+| prune()    | discard(2) |
+| discard(1) | release(2) |
+| ----------------------- |
+| prune()    |            |
+| ----------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| discard(0)      |                 |
+| pause()         |                 |
+| --------------------------------- |
+| ready()         | get(2)          |
+| release(1)      | getImmediate(2) |
+| --------------------------------- |
+| getImmediate(3) |                 |
+| --------------------------------- |
+
+HUNT_RESULT class=com.mongodb.internal.connection.ConcurrentPoolTest method=jmm status=TIMEOUT millis=120000

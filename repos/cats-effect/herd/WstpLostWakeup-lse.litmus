@@ -1,0 +1,12 @@
+AArch64 WstpLostWakeup-lse
+"cats-effect WSTP: submitter = lazySet(tail) [DMB ISH; STR] then volatile load of state [LDAR]; parker = getAndAdd(state) [LDADDAL] then volatile load of tail [LDAR]"
+{
+tail=0; state=0;
+0:X1=tail; 0:X2=state; 0:X5=1;
+1:X1=tail; 1:X2=state; 1:X5=1;
+}
+ P0              | P1                   ;
+ DMB ISH         | LDADDAL W5,W6,[X2]   ;
+ STR W5,[X1]     | LDAR W4,[X1]         ;
+ LDAR W3,[X2]    |                      ;
+exists (0:X3=0 /\ 1:X4=0)

@@ -1,0 +1,24 @@
+Java CasThenVolatileReadBothSides
+
+{
+x = 0; y = 0; c = 0;
+0:X=x; 0:Y=y; 0:C=c;
+1:X=x; 1:Y=y; 1:C=c;
+}
+
+Thread0 {
+  int r00 = X.compareAndExchange(0, 1);
+  int r01 = C.getVolatile();
+  acquireFence();
+  int r03 = Y.get();
+}
+
+Thread1 {
+  int r10 = Y.compareAndExchange(0, 1);
+  int r11 = C.getVolatile();
+  acquireFence();
+  int r13 = X.get();
+}
+
+locations [0:r00; 0:r01; 0:r03; 1:r10; 1:r11; 1:r13;]
+exists (0:r00=0 /\ 0:r03=0 /\ 1:r10=0 /\ 1:r13=0)

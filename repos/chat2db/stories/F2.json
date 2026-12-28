@@ -1,0 +1,101 @@
+{
+  "finding": "F2",
+  "caption": "FileResultSnapshotStore with one registered snapshot S and no lease; thread T1 releases S while thread T2 starts a download of it.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "client: release(S)"
+    },
+    {
+      "id": "T2",
+      "name": "download starts: hold(S), exists(S)"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "snapshots map",
+      "kind": "text"
+    },
+    {
+      "key": "leases",
+      "label": "S.leases",
+      "kind": "value"
+    },
+    {
+      "key": "content",
+      "label": "S's cells, cursors, files",
+      "kind": "text"
+    },
+    {
+      "key": "t1",
+      "label": "T1's decision",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "map": "S",
+    "leases": 0,
+    "content": "present",
+    "t1": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "release(S)",
+      "action": "finds S and reads its lease count; nobody holds S, so it is to be deleted now",
+      "src": "FileResultSnapshotStore.java:498-499",
+      "reads": "leases → 0",
+      "set": {
+        "t1": "delete now"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "hold(S)",
+      "action": "finds S, still in the map, and takes a lease: the count goes from 0 to 1",
+      "src": "FileResultSnapshotStore.java:471-473, ResultSnapshot.java:115",
+      "set": {
+        "leases": 1
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "exists(S)",
+      "action": "the download sees its snapshot",
+      "src": "FileResultSnapshotStore.java:451",
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "release(S)",
+      "action": "removes S from the map without reading the lease count again, although T2 now holds a lease",
+      "src": "FileResultSnapshotStore.java:504",
+      "mark": "bad",
+      "set": {
+        "map": "-"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "release(S)",
+      "action": "clears the cells, drops the cursor readers, closes the cursor holds, deletes the directory and rewrites the index",
+      "src": "FileResultSnapshotStore.java:508-514",
+      "set": {
+        "content": "deleted"
+      },
+      "mark": "bad",
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "exists(S)",
+      "action": "S is gone although T2 still holds a lease; T2's next read fails with 'snapshot expired'",
+      "src": "FileResultSnapshotStore.java:451, 565",
+      "result": "false",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "T2 took a lease and saw S, and S was deleted anyway. If hold came first, release would only have deferred the delete and S would survive; if release came first, T2's exists(S) would have returned false."
+}

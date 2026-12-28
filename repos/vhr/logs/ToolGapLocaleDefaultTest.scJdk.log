@@ -1,0 +1,12 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| jdkLocale() | jdkLocale() |
+| ------------------------- |
+
+
+= No failure found: 1 scenario, 1 invocation (fewest in one scenario: 1); exploration exhausted in 1 of 1 scenarios =
+HUNT_RESULT class=ToolGapLocaleDefaultTest method=scJdk status=PASS millis=8655

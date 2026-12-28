@@ -1,0 +1,27 @@
+{"verdicts": [
+  {"key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "borrowObject exceeds maxTotalPerKey, destroyObject runs twice on one object, the per-key and total counts stay one too low, and a borrowed object is dropped from the pool (its return throws, the object leaks)",
+   "title": "GenericKeyedObjectPool: returnObject and invalidateObject of the same borrowed object both destroy it; the key's count drops to -1 and the pool then exceeds maxTotalPerKey",
+   "structure": "org.apache.commons.pool2.impl.GenericKeyedObjectPool",
+   "summary": "returnObject does not hold the pooled object's monitor between deallocate() (GenericKeyedObjectPool.java:1628, state IDLE) and the invalidate() inside its destroy(key, p, always = true) (line 983); an invalidateObject in that window sees a non-INVALID state (lines 1447-1449) and destroys the object too, and destroy with always = true (lines 966-998) decrements createCount and numTotal again (lines 988-990). With createCount at -1, create admits an extra object (lines 845-847) and deregister drops the key's deque while one of its objects is borrowed (lines 933-946), so a key capped at one object ends with two live objects and one of them is forgotten. GenericObjectPool had the same race (POOL-419) and was fixed in 2.13.0 by running returnObject inside synchronized (p); the keyed pool was not changed.",
+   "evidence": "classic FAIL (borrow(): ok then borrow(): OVERFLOW with maxTotalPerKey = 1; agent's log and verifier re-run); plain JUnit run on the real JVM with two threads (forcedInterleaving, the invalidation forced into the window after deallocate()): destroyObject called 2 times for one object, createdCount 3, third borrow returned an object, returnObject of a borrowed object throws 'Returned object not currently part of this pool'; the same scenario on GenericObjectPool passes classic and destroys once in the forced run",
+   "contract": "'This class is intended to be thread-safe.' (GenericKeyedObjectPool.java:82); maxTotalPerKey is 'the limit on the number of object instances allocated by the pool (checked out or idle), per key' (GenericKeyedObjectPool.java:1243-1244); returnObject throws IllegalStateException 'if an attempt is made to return an object to the pool that is in any state other than allocated (i.e. borrowed)' (KeyedObjectPool.java:316-318). Concurrent return + invalidate of one object is not forbidden; for the identical race in GenericObjectPool (POOL-419, resolution Fixed, 2.13.0) the maintainer wrote 'we don't explicitly disallow this anywhere, so we need to address these kinds of issues when they are reported'.",
+   "upstream": "not found for GenericKeyedObjectPool; same race fixed only in GenericObjectPool as POOL-419 (fix 2.13.0, commit 078f737490805b38b8993287c6b3bcfbd27332da, touches GenericObjectPool.java only); GenericKeyedObjectPool.returnObject unchanged on POOL_2_X and master (pool3) as of 2026-12-08; 2.13.1 is the newest release",
+   "repro": [
+     {"class": "FindingKeyedReturnInvalidateTest", "method": "classic", "expect": "FAIL"},
+     {"class": "FindingKeyedReturnInvalidateTest", "method": "forcedInterleaving", "expect": "PASS"}
+   ],
+   "tests": ["FindingKeyedReturnInvalidateTest.kt", "PoolFixtures.kt", "ControlPoolReturnInvalidateTest.kt"],
+   "logs": ["FindingKeyedReturnInvalidateTest.classic.log", "FindingKeyedReturnInvalidateTest.forcedInterleaving.log",
+            "verify-logs/FindingKeyedReturnInvalidateTest.classic.log", "verify-logs/FindingKeyedReturnInvalidateTest.forcedInterleaving.log"],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": ["L15"],
+   "notes": "forcedInterleaving is a plain JUnit method that asserts the double destroy, so PASS means the bug is shown; it forces the window with a DefaultPooledObject subclass (returned by the factory's wrap) that runs the invalidation in a second thread after super.deallocate(). The sc/jmm methods of the finding test fail in the single-threaded initial borrow on the Instant written by DefaultPooledObject's constructor (defect L15) and say nothing about the bug. The interface's usage pattern is one of returnObject or invalidateObject per borrow (KeyedObjectPool.java:149-154, example at 41-44), so the trigger is unusual client code; the verdict rests on the maintainers' acceptance of the same race in the twin class (POOL-419; also POOL-231 for concurrent invalidations in both pools). The agent's other tool gaps get no entries: Instant replay = L15 (confirmed by re-run), class initialisation in the first execution = L16 (logs overwritten, not re-checked), LinkedBlockingDeque sc/jmm TIMEOUT = L26 (confirmed from the logs)."}
+]}

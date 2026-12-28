@@ -1,0 +1,119 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(ReferenceResourceShutdownTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| hold(): true     |                  |
+| ----------------------------------- |
+| shutdown(): void | shutdown(): void |
+| ----------------------------------- |
+| cleanups(): 1    |                  |
+| refCount(): 0    |                  |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------- |
+|   Thread 1    |               Thread 2               |
+| ---------------------------------------------------- |
+| hold(): true  |                                      |
+| ---------------------------------------------------- |
+|               | shutdown()                           |
+|               |   res.shutdown(9223372036854775807)  |
+|               |     available ➜ true                 |
+|               |     switch                           |
+| shutdown()    |                                      |
+|               |     available = false                |
+|               |     System.currentTimeMillis(): 1337 |
+|               |     firstShutdownTimestamp = 1337    |
+|               |     release()                        |
+|               |   result: void                       |
+| ---------------------------------------------------- |
+| cleanups(): 1 |                                      |
+| refCount(): 0 |                                      |
+| ---------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                      |                                                      Thread 2                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hold(): true                                                                                                       |                                                                                                                    |
+|   res.hold(): true at ReferenceResourceShutdownTest.hold(ReferenceResourceShutdownTest.kt:30)                      |                                                                                                                    |
+|     MONITORENTER at ReferenceResource.hold(ReferenceResource.java:0)                                               |                                                                                                                    |
+|     isAvailable(): true at ReferenceResource.hold(ReferenceResource.java:28)                                       |                                                                                                                    |
+|       available ➜ true at ReferenceResource.isAvailable(ReferenceResource.java:40)                                 |                                                                                                                    |
+|     refCount.getAndIncrement(): 1 at ReferenceResource.hold(ReferenceResource.java:29)                             |                                                                                                                    |
+|     MONITOREXIT at ReferenceResource.hold(ReferenceResource.java:30)                                               |                                                                                                                    |
+|   result: true                                                                                                     |                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                    | shutdown()                                                                                                         |
+|                                                                                                                    |   res.shutdown(9223372036854775807) at ReferenceResourceShutdownTest.shutdown(ReferenceResourceShutdownTest.kt:34) |
+|                                                                                                                    |     available ➜ true at ReferenceResource.shutdown(ReferenceResource.java:44)                                      |
+|                                                                                                                    |     switch                                                                                                         |
+| shutdown()                                                                                                         |                                                                                                                    |
+|   res.shutdown(9223372036854775807) at ReferenceResourceShutdownTest.shutdown(ReferenceResourceShutdownTest.kt:34) |                                                                                                                    |
+|     available ➜ true at ReferenceResource.shutdown(ReferenceResource.java:44)                                      |                                                                                                                    |
+|     available = false at ReferenceResource.shutdown(ReferenceResource.java:45)                                     |                                                                                                                    |
+|     System.currentTimeMillis(): 1337 at ReferenceResource.shutdown(ReferenceResource.java:46)                      |                                                                                                                    |
+|     firstShutdownTimestamp = 1337 at ReferenceResource.shutdown(ReferenceResource.java:46)                         |                                                                                                                    |
+|     release() at ReferenceResource.shutdown(ReferenceResource.java:47)                                             |                                                                                                                    |
+|       refCount.decrementAndGet(): 1 at ReferenceResource.release(ReferenceResource.java:57)                        |                                                                                                                    |
+|   result: void                                                                                                     |                                                                                                                    |
+|                                                                                                                    |     available = false at ReferenceResource.shutdown(ReferenceResource.java:45)                                     |
+|                                                                                                                    |     System.currentTimeMillis(): 1337 at ReferenceResource.shutdown(ReferenceResource.java:46)                      |
+|                                                                                                                    |     firstShutdownTimestamp = 1337 at ReferenceResource.shutdown(ReferenceResource.java:46)                         |
+|                                                                                                                    |     release() at ReferenceResource.shutdown(ReferenceResource.java:47)                                             |
+|                                                                                                                    |       refCount.decrementAndGet(): 0 at ReferenceResource.release(ReferenceResource.java:57)                        |
+|                                                                                                                    |       MONITORENTER at ReferenceResource.release(ReferenceResource.java:61)                                         |
+|                                                                                                                    |       cleanup(0): true at ReferenceResource.release(ReferenceResource.java:63)                                     |
+|                                                                                                                    |         cleanups ➜ 0 at CountingResource.cleanup(ReferenceResourceShutdownTest.kt:21)                              |
+|                                                                                                                    |         cleanups = 1 at CountingResource.cleanup(ReferenceResourceShutdownTest.kt:21)                              |
+|                                                                                                                    |       cleanupOver = true at ReferenceResource.release(ReferenceResource.java:63)                                   |
+|                                                                                                                    |       MONITOREXIT at ReferenceResource.release(ReferenceResource.java:64)                                          |
+|                                                                                                                    |   result: void                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cleanups(): 1                                                                                                      |                                                                                                                    |
+|   res.cleanups ➜ 1 at ReferenceResourceShutdownTest.cleanups(ReferenceResourceShutdownTest.kt:46)                  |                                                                                                                    |
+|   result: 1                                                                                                        |                                                                                                                    |
+| refCount(): 0                                                                                                      |                                                                                                                    |
+|   res.getRefCount(): 0 at ReferenceResourceShutdownTest.refCount(ReferenceResourceShutdownTest.kt:49)              |                                                                                                                    |
+|     refCount.get(): 0 at ReferenceResource.getRefCount(ReferenceResource.java:68)                                  |                                                                                                                    |
+|   result: 0                                                                                                        |                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at ReferenceResourceShutdownTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ReferenceResourceShutdownTest method=classic status=FAIL millis=5045

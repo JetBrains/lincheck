@@ -1,0 +1,193 @@
+{
+ "slug": "retrofit",
+ "repo": "lysine-dev/retrofit",
+ "source": "maven",
+ "commit": "3ab0f1a2c18666adb79ebf4eacef6fbc40d3e801",
+ "artifacts": [
+  "com.squareup.retrofit2:retrofit:3.0.0",
+  "com.squareup.retrofit2:adapter-rxjava:3.0.0"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "retrofit2.Retrofit",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap<Method, Object> holding a lock Object or the parsed ServiceMethod; synchronized on the per-method lock; remove-on-failure and retry (loadServiceMethod)",
+   "tested": "tests/ServiceMethodCacheTest.kt, tests/ServiceMethodCacheRacesTest.kt, tests/FindingServiceMethodCacheCastTest.kt"
+  },
+  {
+   "fqn": "retrofit2.OkHttpCall",
+   "kind": "state machine",
+   "mechanism": "synchronized (this) for executed/rawCall/creationFailure (lazily created raw call), volatile canceled read outside the lock",
+   "tested": "tests/OkHttpCallTest.kt"
+  },
+  {
+   "fqn": "retrofit2.OkHttpCall.ExceptionCatchingResponseBody",
+   "kind": "other",
+   "mechanism": "plain thrownException field",
+   "tested": "no: written and read by the converting thread only"
+  },
+  {
+   "fqn": "retrofit2.DefaultCallAdapterFactory.ExecutorCallbackCall",
+   "kind": "other",
+   "mechanism": "delegates to OkHttpCall; the callback executor re-checks delegate.isCanceled()",
+   "tested": "no: delegation only; its executor is Android's main thread"
+  },
+  {
+   "fqn": "retrofit2.CompletableFutureCallAdapterFactory.CallCancelCompletableFuture",
+   "kind": "future",
+   "mechanism": "CompletableFuture subclass, cancel(true) also cancels the call (twin in adapter-java8 Java8CallAdapterFactory)",
+   "tested": "no: delegation to the JDK CompletableFuture"
+  },
+  {
+   "fqn": "retrofit2.adapter.guava.GuavaCallAdapterFactory.CallCancelListenableFuture",
+   "kind": "future",
+   "mechanism": "Guava AbstractFuture; interruptTask() cancels the call",
+   "tested": "no: delegation to Guava"
+  },
+  {
+   "fqn": "retrofit2.DefaultMethodSupport",
+   "kind": "lazy init",
+   "mechanism": "plain static Constructor<Lookup> cache, setAccessible(true) before the plain publication (Java 8 variant, lines 38-43)",
+   "tested": "no: runs only on JDK 8-13 and Android; JDK 17/21 load the multi-release Java 16 variant (InvocationHandler.invokeDefault) and Lookup(Class, int) does not exist on 14+; static state. Untested suspicion: unsafe publication of the override flag"
+  },
+  {
+   "fqn": "retrofit2.Platform",
+   "kind": "lazy init",
+   "mechanism": "static final fields set in the static initializer",
+   "tested": "no: class initialization is synchronized by the JVM"
+  },
+  {
+   "fqn": "retrofit2.Utils",
+   "kind": "other",
+   "mechanism": "plain static boolean checkForKotlinUnit, only goes from true to false",
+   "tested": "no: idempotent"
+  },
+  {
+   "fqn": "retrofit2.KotlinExtensions",
+   "kind": "future",
+   "mechanism": "suspendCancellableCoroutine + invokeOnCancellation { cancel() } (await, awaitNullable, awaitResponse)",
+   "tested": "no: suspend API; the coordination is kotlinx.coroutines' CancellableContinuation"
+  },
+  {
+   "fqn": "retrofit2.adapter.rxjava.CallArbiter",
+   "kind": "state machine",
+   "mechanism": "CAS on AtomicInteger (WAITING/REQUESTED/HAS_RESPONSE/TERMINATED), volatile response and unsubscribed",
+   "tested": "tests/CallArbiterTest.kt"
+  },
+  {
+   "fqn": "retrofit2.adapter.rxjava.CallEnqueueOnSubscribe",
+   "kind": "other",
+   "mechanism": "builds a CallArbiter and enqueues the call (CallExecuteOnSubscribe: executes it)",
+   "tested": "no: covered through CallArbiter"
+  },
+  {
+   "fqn": "retrofit2.adapter.rxjava3.CallEnqueueObservable.CallCallback",
+   "kind": "listeners",
+   "mechanism": "volatile disposed, plain terminated (same code in rxjava2)",
+   "tested": "no: terminated is confined to the callback thread; dispose is best effort by the RxJava contract"
+  },
+  {
+   "fqn": "retrofit2.adapter.rxjava3.CallExecuteObservable.CallDisposable",
+   "kind": "other",
+   "mechanism": "volatile disposed flag + call.cancel() (same code in rxjava2)",
+   "tested": "no: a single volatile flag"
+  },
+  {
+   "fqn": "retrofit2.mock.BehaviorCall",
+   "kind": "state machine",
+   "mechanism": "synchronized executed, volatile canceled and task (Future of a thread-pool task)",
+   "tested": "no: test-support module; a cancel racing a running task is 'an attempt' by contract; needs a thread pool and Thread.sleep"
+  },
+  {
+   "fqn": "retrofit2.mock.NetworkBehavior",
+   "kind": "other",
+   "mechanism": "independent volatile settings, java.util.Random",
+   "tested": "no: independent volatile fields; Random is thread-safe"
+  },
+  {
+   "fqn": "retrofit2.mock.Calls.FakeCall",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean executed and canceled",
+   "tested": "no: two independent atomics"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "retrofit2.Retrofit",
+   "test": "tests/ServiceMethodCacheTest.kt",
+   "operations": "loadServiceMethod of a valid method (good) and of an unparsable one (bad), 8 random scenarios x 500",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "retrofit2.Retrofit",
+   "test": "tests/ServiceMethodCacheRacesTest.kt",
+   "operations": "good || good, post good; bad || bad, post bad (custom)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "retrofit2.Retrofit",
+   "test": "tests/FindingServiceMethodCacheCastTest.kt",
+   "operations": "bad, bad || bad (custom)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "retrofit2.OkHttpCall",
+   "test": "tests/OkHttpCallTest.kt",
+   "operations": "execute, enqueue, cancel, isCanceled, isExecuted, request, callbackResult, rawCalls; @Validate cancel reaches the raw call; 8 random + cancel||execute, cancel||enqueue",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "retrofit2.adapter.rxjava.CallArbiter",
+   "test": "tests/CallArbiterTest.kt",
+   "operations": "request(1), emitResponse (one emitter thread), delivered; 8 random + request||emitResponse",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Retrofit.loadServiceMethod: a caller waiting on another caller's parsing lock gets a ClassCastException instead of the parsing error when a third call has already put a new lock into the cache",
+   "structure": "retrofit2.Retrofit",
+   "class": "BUG-SC",
+   "test": "tests/FindingServiceMethodCacheCastTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "T1 puts its lock L1 into serviceMethodCache (Retrofit.java:228-229) and parses (line 235); T2 reads L1 (line 217) and blocks on synchronized (lookup) (line 254). T1's parse fails: it removes the entry (line 238), rethrows and releases L1; T1's next call puts a new lock L2 (lines 217-229). T2 takes L1, reads L2 from the map (line 255), sees it is not null (line 256) and casts it: return (ServiceMethod<?>) result (line 260) -> ClassCastException. The remove-on-failure path breaks the assumption 'Once we can take the lock, the map is guaranteed to contain the model or null' (line 250) and the field's 'may only progress forward' (lines 66-68). ConcurrentHashMap operations and monitors only: a plain interleaving.",
+   "contract": "CHANGELOG.md, [2.11.0] Fixed (line 64 at trunk 4ae48f58): 'Ensure that exceptions thrown from failure to parse method annotations can be observed by multiple threads/callers. Previously only the first caller would see the actual parsing exception and other callers would get a cryptic ClassCastException.' Upstream test RetrofitTest.annotationParsingFailureObservedByWaitingThreads (retrofit/java-test/src/test/java/retrofit2/RetrofitTest.java:1722) asserts IllegalArgumentException for the waiting caller (two callers only).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known, not fixed: PR #4126 'Check the Object from the serviceMethodCache again' (open since 2024-04-11) describes this three-caller case with a failing test; #4113 (two-caller case) was closed by PR #4114 in 2.11.0; code unchanged in 3.0.0 and on trunk 4ae48f58",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "MethodTooLargeException: retrofit2/RequestFactory$Builder.parseParameterAnnotation is too large for the sc/jmm instrumentation ('Unable to transform ..., proceeding without instrumentation'); classic instruments it. Harmless here (the builder touches only its own objects and immutable shared state)",
+   "effect": "uninstrumented class (no false result seen)",
+   "test": "tests/ServiceMethodCacheRacesTest.kt"
+  },
+  {
+   "title": "L26 (partly fixed): the experimental checker is too slow on Retrofit's annotation parsing (reflection, okhttp HttpUrl, exceptions): random ServiceMethodCacheTest times out in its first scenario under sc and jmm, ServiceMethodCacheRacesTest scenario 1 (good || good) does not finish in 120 s under jmm; F1's three failing parses take 86 s (jmm) / 48 s (sc) vs 25 s (classic). classic also times out on the random test after 7 x 500 invocations without hitting F1",
+   "effect": "timeout",
+   "test": "tests/ServiceMethodCacheTest.kt"
+  }
+ ]
+}

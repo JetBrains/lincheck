@@ -1,0 +1,132 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| run()       | cancel() |
+| ---------------------- |
+| callbacks() |          |
+| ---------------------- |
+
+---- FAILURE: classic(FindingTaskCancelAfterSuccessTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------------------------------------- |
+|                       Thread 1                        |    Thread 2    |
+| ---------------------------------------------------------------------- |
+| run(): void                                           | cancel(): void |
+| ---------------------------------------------------------------------- |
+| callbacks(): onSuccess=1 onFail=0 onCancel=1 onDone=2 |                |
+| ---------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------- |
+|                       Thread 1                        |                        Thread 2                        |
+| -------------------------------------------------------------------------------------------------------------- |
+|                                                       | cancel()                                               |
+|                                                       |   task.cancel(false)                                   |
+|                                                       |     MONITORENTER                                       |
+|                                                       |     state.get(): 0                                     |
+|                                                       |     switch                                             |
+| run()                                                 |                                                        |
+|                                                       |     state.set(4)                                       |
+|                                                       |     MONITOREXIT                                        |
+|                                                       |     getDeliver(): DirectExecutor#1                     |
+|                                                       |     ThreadUtils.Task$5.<init>(RecordingTask#1): Task$5 |
+|                                                       |     deliver.execute(Task$5)                            |
+|                                                       |   result: void                                         |
+| -------------------------------------------------------------------------------------------------------------- |
+| callbacks(): onSuccess=1 onFail=0 onCancel=1 onDone=2 |                                                        |
+| -------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                           |                                                      Thread 2                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                             | cancel()                                                                                                            |
+|                                                                                                                                                             |   task.cancel(false) at FindingTaskCancelAfterSuccessTest.<unknown method>(FindingTaskCancelAfterSuccessTest.kt:18) |
+|                                                                                                                                                             |     MONITORENTER at ThreadUtils.Task.cancel(ThreadUtils.java:1265)                                                  |
+|                                                                                                                                                             |     state.get(): 0 at ThreadUtils.Task.cancel(ThreadUtils.java:1266)                                                |
+|                                                                                                                                                             |     switch                                                                                                          |
+| run()                                                                                                                                                       |                                                                                                                     |
+|   task.run() at FindingTaskCancelAfterSuccessTest.<unknown method>(FindingTaskCancelAfterSuccessTest.kt:15)                                                 |                                                                                                                     |
+|     isSchedule ➜ false at ThreadUtils.Task.run(ThreadUtils.java:1199)                                                                                       |                                                                                                                     |
+|     state.compareAndSet(0, 1): true at ThreadUtils.Task.run(ThreadUtils.java:1210)                                                                          |                                                                                                                     |
+|     Thread.currentThread(): Thread#1 at ThreadUtils.Task.run(ThreadUtils.java:1211)                                                                         |                                                                                                                     |
+|     runner = Thread#1 at ThreadUtils.Task.run(ThreadUtils.java:1211)                                                                                        |                                                                                                                     |
+|     mTimeoutListener ➜ null at ThreadUtils.Task.run(ThreadUtils.java:1212)                                                                                  |                                                                                                                     |
+|     doInBackground(): 1 at ThreadUtils.Task.run(ThreadUtils.java:1227)                                                                                      |                                                                                                                     |
+|       doInBackground(): 1 at RecordingTask.doInBackground(Support.kt:26)                                                                                    |                                                                                                                     |
+|     isSchedule ➜ false at ThreadUtils.Task.run(ThreadUtils.java:1228)                                                                                       |                                                                                                                     |
+|     state.compareAndSet(1, 3): true at ThreadUtils.Task.run(ThreadUtils.java:1237)                                                                          |                                                                                                                     |
+|     getDeliver(): DirectExecutor#1 at ThreadUtils.Task.run(ThreadUtils.java:1238)                                                                           |                                                                                                                     |
+|       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1322)                                                                      |                                                                                                                     |
+|       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1325)                                                                      |                                                                                                                     |
+|     ThreadUtils.Task$3.<init>(RecordingTask#1, 1): Task$3 at ThreadUtils.Task.run(ThreadUtils.java:1238)                                                    |                                                                                                                     |
+|       Object.<init>(): Task$3 at ThreadUtils.Task$3.<init>(ThreadUtils.java:1238)                                                                           |                                                                                                                     |
+|     deliver.execute(Task$3) at ThreadUtils.Task.run(ThreadUtils.java:1238)                                                                                  |                                                                                                                     |
+|       command.run() at DirectExecutor.execute(Support.kt:15)                                                                                                |                                                                                                                     |
+|         onSuccess(1) at ThreadUtils.Task$3.run(ThreadUtils.java:1241)                                                                                       |                                                                                                                     |
+|           onSuccess(1) at RecordingTask.onSuccess(Support.kt:26)                                                                                            |                                                                                                                     |
+|             success.incrementAndGet(): 1 at RecordingTask.onSuccess(Support.kt:37)                                                                          |                                                                                                                     |
+|         onDone() at ThreadUtils.Task$3.run(ThreadUtils.java:1242)                                                                                           |                                                                                                                     |
+|           done.incrementAndGet(): 1 at RecordingTask.onDone(Support.kt:40)                                                                                  |                                                                                                                     |
+|   result: void                                                                                                                                              |                                                                                                                     |
+|                                                                                                                                                             |     state.set(4) at ThreadUtils.Task.cancel(ThreadUtils.java:1267)                                                  |
+|                                                                                                                                                             |     MONITOREXIT at ThreadUtils.Task.cancel(ThreadUtils.java:1268)                                                   |
+|                                                                                                                                                             |     getDeliver(): DirectExecutor#1 at ThreadUtils.Task.cancel(ThreadUtils.java:1275)                                |
+|                                                                                                                                                             |       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1322)                              |
+|                                                                                                                                                             |       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1325)                              |
+|                                                                                                                                                             |     ThreadUtils.Task$5.<init>(RecordingTask#1): Task$5 at ThreadUtils.Task.cancel(ThreadUtils.java:1275)            |
+|                                                                                                                                                             |       Object.<init>(): Task$5 at ThreadUtils.Task$5.<init>(ThreadUtils.java:1275)                                   |
+|                                                                                                                                                             |     deliver.execute(Task$5) at ThreadUtils.Task.cancel(ThreadUtils.java:1275)                                       |
+|                                                                                                                                                             |       command.run() at DirectExecutor.execute(Support.kt:15)                                                        |
+|                                                                                                                                                             |         onCancel() at ThreadUtils.Task$5.run(ThreadUtils.java:1278)                                                 |
+|                                                                                                                                                             |           cancel.incrementAndGet(): 1 at RecordingTask.onCancel(Support.kt:38)                                      |
+|                                                                                                                                                             |         onDone() at ThreadUtils.Task$5.run(ThreadUtils.java:1279)                                                   |
+|                                                                                                                                                             |           done.incrementAndGet(): 2 at RecordingTask.onDone(Support.kt:40)                                          |
+|                                                                                                                                                             |   result: void                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| callbacks(): onSuccess=1 onFail=0 onCancel=1 onDone=2                                                                                                       |                                                                                                                     |
+|   task.outcome(): "onSuccess=1 onFail=0 onCancel=1 onDone=2" at FindingTaskCancelAfterSuccessTest.<unknown method>(FindingTaskCancelAfterSuccessTest.kt:20) |                                                                                                                     |
+|     success.get(): 1 at RecordingTask.outcome(Support.kt:43)                                                                                                |                                                                                                                     |
+|     failed.get(): 0 at RecordingTask.outcome(Support.kt:43)                                                                                                 |                                                                                                                     |
+|     cancel.get(): 1 at RecordingTask.outcome(Support.kt:43)                                                                                                 |                                                                                                                     |
+|     done.get(): 2 at RecordingTask.outcome(Support.kt:43)                                                                                                   |                                                                                                                     |
+|   result: onSuccess=1 onFail=0 onCancel=1 onDone=2                                                                                                          |                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingTaskCancelAfterSuccessTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTaskCancelAfterSuccessTest method=classic status=FAIL millis=5713

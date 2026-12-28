@@ -1,0 +1,914 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "RateLimiterConfigLostUpdate"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-15-18-42.bin.gz"
+    Test results: "./repos/resilience4j/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     97,517    1.65%  Interesting  changeLimitForPeriod was lost
+    5, 0    101,871    1.72%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,707,063   96.62%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:42; at Wed, 2026-11-18 15:19:30)
+(Sampling Rate: 3.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     89,873    1.63%  Interesting  changeLimitForPeriod was lost
+    5, 0     89,635    1.62%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,337,823   96.75%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 15:19:27)
+(Sampling Rate: 3.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     67,162    1.30%  Interesting  changeLimitForPeriod was lost
+    5, 0     66,478    1.29%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,035,531   97.41%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 15:19:27)
+(Sampling Rate: 3.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     60,683    1.23%  Interesting  changeLimitForPeriod was lost
+    5, 0     75,115    1.53%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,787,613   97.24%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:35; at Wed, 2026-11-18 15:19:27)
+(Sampling Rate: 3.51 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=334245153]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     66,474    1.22%  Interesting  changeLimitForPeriod was lost
+    5, 0     66,288    1.22%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,312,889   97.56%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     45,031    0.72%  Interesting  changeLimitForPeriod was lost
+    5, 0     48,024    0.76%  Interesting  changeTimeoutDuration was lost
+    5, 7  6,192,276   98.52%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:32; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.55 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1111976642]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      6,709    0.19%  Interesting  changeLimitForPeriod was lost
+    5, 0     14,405    0.40%  Interesting  changeTimeoutDuration was lost
+    5, 7  3,550,617   99.41%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.36 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     22,414    0.43%  Interesting  changeLimitForPeriod was lost
+    5, 0     13,456    0.26%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,174,261   99.31%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:29; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.35 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=666514057]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     52,245    0.90%  Interesting  changeLimitForPeriod was lost
+    5, 0     58,595    1.01%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,672,731   98.08%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.36 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     20,988    0.43%  Interesting  changeLimitForPeriod was lost
+    5, 0     12,576    0.26%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,848,887   99.31%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:26; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.36 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      6,078    0.16%  Interesting  changeLimitForPeriod was lost
+    5, 0     14,255    0.38%  Interesting  changeTimeoutDuration was lost
+    5, 7  3,725,478   99.46%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 15:19:28)
+(Sampling Rate: 3.27 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      6,389    0.14%  Interesting  changeLimitForPeriod was lost
+    5, 0     16,494    0.36%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,552,368   99.50%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.20 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=639349873]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     67,668    1.51%  Interesting  changeLimitForPeriod was lost
+    5, 0     66,747    1.49%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,344,496   97.00%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.17 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=360614859]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     22,514    0.43%  Interesting  changeLimitForPeriod was lost
+    5, 0     12,995    0.25%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,254,914   99.33%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:20; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.14 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     21,140    0.43%  Interesting  changeLimitForPeriod was lost
+    5, 0     14,367    0.29%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,846,944   99.27%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1982242886]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     39,157    0.74%  Interesting  changeLimitForPeriod was lost
+    5, 0     38,171    0.72%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,247,487   98.55%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:17; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.15 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1703926044]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     46,905    0.87%  Interesting  changeLimitForPeriod was lost
+    5, 0     50,847    0.95%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,265,079   98.18%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      7,885    0.16%  Interesting  changeLimitForPeriod was lost
+    5, 0     19,325    0.40%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,855,241   99.44%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     69,962    1.24%  Interesting  changeLimitForPeriod was lost
+    5, 0     62,550    1.10%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,528,179   97.66%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.18 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1834428743]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      6,765    0.17%  Interesting  changeLimitForPeriod was lost
+    5, 0     14,605    0.37%  Interesting  changeTimeoutDuration was lost
+    5, 7  3,878,041   99.45%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:11; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.14 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     88,165    1.84%  Interesting  changeLimitForPeriod was lost
+    5, 0    104,358    2.18%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,587,528   95.97%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.14 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1705119430]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     42,380    0.87%  Interesting  changeLimitForPeriod was lost
+    5, 0     47,074    0.97%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,758,601   98.15%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:08; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: Interpreter
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7      7,807    0.16%  Interesting  changeLimitForPeriod was lost
+    5, 0     17,902    0.37%  Interesting  changeTimeoutDuration was lost
+    5, 7  4,785,062   99.47%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     56,872    0.99%  Interesting  changeLimitForPeriod was lost
+    5, 0     46,888    0.81%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,659,331   98.20%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     39,230    0.64%  Interesting  changeLimitForPeriod was lost
+    5, 0     35,619    0.58%  Interesting  changeTimeoutDuration was lost
+    5, 7  6,015,922   98.77%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.18 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     20,730    0.40%  Interesting  changeLimitForPeriod was lost
+    5, 0     12,428    0.24%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,166,733   99.36%   Acceptable  both changes are in effect
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 15:19:29)
+(Sampling Rate: 3.19 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C1
+    changeTimeout: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     73,670    1.14%  Interesting  changeLimitForPeriod was lost
+    5, 0     69,143    1.07%  Interesting  changeTimeoutDuration was lost
+    5, 7  6,337,078   97.80%   Acceptable  both changes are in effect
+
+(ETA: now)
+(Sampling Rate: 3.23 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Scheduling class:
+    changeLimit: package group 0, core group 0
+    changeTimeout: package group 0, core group 1
+
+  CPU allocation: 
+    changeLimit: CPU #0 (package #0, core #0, thread #0)
+    changeTimeout: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    changeLimit: C2
+    changeTimeout: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=838135697]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7     21,296    0.41%  Interesting  changeLimitForPeriod was lost
+    5, 0     12,546    0.24%  Interesting  changeTimeoutDuration was lost
+    5, 7  5,125,089   99.34%   Acceptable  both changes are in effect
+
+(ETA: now)
+(Sampling Rate: 3.23 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 3.16 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.RateLimiterConfigLostUpdate
+
+  Results across all configurations:
+
+  RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+    2, 7    1,173,709    0.82%  Interesting  changeLimitForPeriod was lost
+    5, 0    1,202,757    0.84%  Interesting  changeTimeoutDuration was lost
+    5, 7  141,553,262   98.35%   Acceptable  both changes are in effect
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/resilience4j/out/jcstress/results/index.html

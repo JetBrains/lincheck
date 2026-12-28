@@ -1,0 +1,90 @@
+{
+ "newpipe-f1": {
+  "severity": "medium",
+  "severity_reason": "Lead: the lost frames are seekbar preview thumbnails; playback and user data are unaffected, so the effect is an auxiliary operation that is wrong for a while.",
+  "lead_decision": "Severity lowered from high: the effect the reproducer shows is a missing preview thumbnail."
+ },
+ "penpot-f1": {
+  "severity": "low",
+  "severity_reason": "Lead: the effect is one extra heartbeat write to the database, a diagnostic record.",
+  "lead_decision": "Severity lowered from high: the only effect is one extra heartbeat row."
+ },
+ "arthas-f1": {
+  "severity": "medium",
+  "severity_reason": "Lead: event replay has been disabled since 4.1.4; the live effect is that storeEvent throws, and the exception is caught and logged.",
+  "lead_decision": "Severity lowered from high: the replay path is latent, the live path only throws an auxiliary, logged exception."
+ },
+ "arthas-f4": {
+  "severity": "low",
+  "severity_reason": "Lead: latent; no caller since 4.1.4.",
+  "lead_decision": "Severity lowered from high: no caller reaches it in the current release (related #3118, PR #3253)."
+ },
+ "halo-f6": {
+  "severity": "critical",
+  "severity_reason": "Lead: a live session's index entry is lost until the session expires, so logging out all sessions misses it; rated as keycloak's SAML logout finding.",
+  "lead_decision": "Severity raised from high for parity with the keycloak logout finding."
+ },
+ "chat2db-f2": {
+  "severity": "high",
+  "severity_reason": "Lead: the deleted content is a copy of a query result; the download fails with 'snapshot expired' (a core operation throws) and a re-run recovers.",
+  "lead_decision": "Severity lowered from critical: no original data is lost."
+ },
+ "jeecgboot-f3": {
+  "attribution": "Spring Cloud Gateway: JeecgBoot's MyInMemoryRouteDefinitionRepository is a copy of its InMemoryRouteDefinitionRepository, and the same test fails on the Spring Cloud Gateway class."
+ },
+ "telegram-f2": {
+  "attribution": "X-Core (TGX-Android/X-Core): ReferenceList comes from it unchanged; no current Telegram caller removes and re-adds a listener during an iteration."
+ },
+ "alibaba-druid-f2": {
+  "attribution": "Spring Framework: druid's ConcurrentLruCache is a copy of Spring's, where this was fixed as gh-37268 (Spring 7.0.10); druid never calls remove(), so the bug is latent in druid."
+ },
+ "alibaba-druid-f3": {
+  "attribution": "Spring Framework: druid's ConcurrentLruCache is a copy of Spring's, where this was fixed as gh-37287 (Spring 7.0.10)."
+ },
+ "openapi-generator-s1": {
+  "lead_decision": "Found incidentally while testing the generator's concurrency; a single-thread bug, included as with arthas F4 and hutool F6."
+ },
+ "openapi-generator-s2": {
+  "lead_decision": "Found incidentally while testing the generator's concurrency; a single-thread bug, included as with arthas F4 and hutool F6."
+ },
+ "fastjson-f1": {
+  "severity": "critical",
+  "severity_reason": "Lead: the JSONPath lookup table of a bean class is corrupted for the life of the JVM, so a path evaluates to null for good; rated as halo's lost index entry.",
+  "lead_decision": "Severity raised from high: the corruption is permanent and silent."
+ },
+ "eventbus-f1": {
+  "lead_decision": "Critical kept: handlers that must run one at a time run concurrently (mutual exclusion broken); the bus's own state stays intact."
+ },
+ "spark-f3": {
+  "lead_decision": "Critical kept (the verifier's rating): the documented sequential execution of listeners is broken, and a failing listener can be skipped or its exception lost so that the task succeeds; rated as eventbus F1."
+ },
+ "kernelsu-f1": {
+  "severity": "low",
+  "severity_reason": "Lead: latent in the current app: the two callers need confirmation dialogs on different screens, only one screen shows at a time and the repository page disables its button while downloading; if reached, one screen does not react while the completion notification still offers Install.",
+  "lead_decision": "Severity lowered from high: practically unreachable in the current UI (same treatment as floci F1 and signal F2)."
+ },
+ "kernelsu-f2": {
+  "severity": "medium",
+  "severity_reason": "Lead: the dropped file keeps its descriptor only until garbage collection (RandomAccessFile.finalize closes it); root-only files go through a shell backend whose close does nothing.",
+  "lead_decision": "Severity lowered from high: the leak is bounded by garbage collection."
+ },
+ "kotlin-f2": {
+  "fp_kind": "tool",
+  "lincheck_issues": [
+   "L43"
+  ],
+  "notes": "Lead: kotlin.* is not instrumented (L43); the verifier of the tool gaps confirmed the cause."
+ },
+ "kotlin-f3": {
+  "fp_kind": "tool",
+  "lincheck_issues": [
+   "L43"
+  ],
+  "notes": "Lead: kotlin.* is not instrumented (L43); the verifier of the tool gaps confirmed the cause."
+ },
+ "gson-f1": {
+  "lincheck_issues": [
+   "L38"
+  ]
+ }
+}

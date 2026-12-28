@@ -1,0 +1,199 @@
+LOGSEQ_WARMUP millis=3491
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------------------------------------- |
+|          Thread 1           |        Thread 2        |
+| ---------------------------------------------------- |
+| defineKw1InUndoRedo()       | defineKw2InSyncConst() |
+| ---------------------------------------------------- |
+| defineKw1InCommonKeywords() |                        |
+| ---------------------------------------------------- |
+
+[WARN] Unable to transform clojure/lang/AFn, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: clojure/lang/AFn.applyToHelper (Lclojure/lang/IFn;Lclojure/lang/ISeq;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:170)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterReadField(ManagedStrategy.kt:1372)
+		at sun.nio.ch.lincheck.Injections.afterReadField(Injections.java:734)
+		at Logseq.getCONFIG(LogseqSupport.kt:73)
+		at DefkeywordsImpl.define(LogseqSupport.kt:54)
+		at FindingDefkeywordsLostUpdateTest.defineKw2InSyncConst(FindingDefkeywordsLostUpdateTest.kt:23)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+---- FAILURE: classic(FindingDefkeywordsLostUpdateTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|            Thread 1             |          Thread 2          |
+| ------------------------------------------------------------ |
+| defineKw1InUndoRedo(): ok       | defineKw2InSyncConst(): ok |
+| ------------------------------------------------------------ |
+| defineKw1InCommonKeywords(): ok |                            |
+| ------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------- |
+|            Thread 1             |                                        Thread 2                                         |
+| ------------------------------------------------------------------------------------------------------------------------- |
+|                                 | defineKw2InSyncConst(): ok                                                              |
+|                                 |   INSTANCE.getORIGINAL(): DefkeywordsImpl#1                                             |
+|                                 |   DefkeywordsImpl#1.define(2, 2): "ok"                                                  |
+|                                 |     INSTANCE.form(2, 2): PersistentList#1                                               |
+|                                 |     INSTANCE.keyword(2): Keyword#1                                                      |
+|                                 |     INSTANCE.getCONFIG(): PersistentArrayMap#1                                          |
+|                                 |     macro.invoke(PersistentList#1, null, Keyword#1, PersistentArrayMap#1): Cons#2       |
+|                                 |       valAt(Keyword#1, null): null                                                      |
+|                                 |       assoc(Keyword#1, PersistentArrayMap#2): PersistentArrayMap#5                      |
+|                                 |         indexOf(Keyword#1): -1                                                          |
+|                                 |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318) |
+|                                 |             <iteration 1>                                                               |
+|                                 |               switch                                                                    |
+| defineKw1InUndoRedo(): ok       |                                                                                         |
+|                                 |               Array<Object>#2[0] ➜ Keyword#2                                            |
+|                                 |             <iteration 2>                                                               |
+|                                 |         System.arraycopy(Array<Object>#2, 0, Array<Object>#5, 0, 2)                     |
+|                                 |         create(Array<Object>#5): PersistentArrayMap#5                                   |
+|                                 |   result: ok                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------- |
+| defineKw1InCommonKeywords(): ok |                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                     Thread 1                                                                      |                                                                   Thread 2                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                                                                                   | defineKw2InSyncConst(): ok                                                                                                                   |
+|                                                                                                                                                   |   INSTANCE.getORIGINAL(): DefkeywordsImpl#1 at FindingDefkeywordsLostUpdateTest.defineKw2InSyncConst(FindingDefkeywordsLostUpdateTest.kt:23) |
+|                                                                                                                                                   |   DefkeywordsImpl#1.define(2, 2): "ok" at FindingDefkeywordsLostUpdateTest.defineKw2InSyncConst(FindingDefkeywordsLostUpdateTest.kt:23)      |
+|                                                                                                                                                   |     INSTANCE.form(2, 2): PersistentList#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                           |
+|                                                                                                                                                   |       Array<Object[]>#1[2] ➜ Array<Object>#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                 |
+|                                                                                                                                                   |       Array<Object>#1[2] ➜ PersistentList#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                  |
+|                                                                                                                                                   |     INSTANCE.keyword(2): Keyword#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                  |
+|                                                                                                                                                   |       Array<Keyword>#1[2] ➜ Keyword#1 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                        |
+|                                                                                                                                                   |     INSTANCE.getCONFIG(): PersistentArrayMap#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                      |
+|                                                                                                                                                   |     macro.invoke(PersistentList#1, null, Keyword#1, PersistentArrayMap#1): Cons#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)   |
+|                                                                                                                                                   |       valAt(Keyword#1, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                                  |
+|                                                                                                                                                   |         indexOf(Keyword#1): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                                      |
+|                                                                                                                                                   |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |
+|                                                                                                                                                   |             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                         |
+|                                                                                                                                                   |               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                      |
+|                                                                                                                                                   |             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                         |
+|                                                                                                                                                   |       assoc(Keyword#1, PersistentArrayMap#2): PersistentArrayMap#5 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                   |
+|                                                                                                                                                   |         indexOf(Keyword#1): -1 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                                      |
+|                                                                                                                                                   |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |
+|                                                                                                                                                   |             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                         |
+|                                                                                                                                                   |               switch                                                                                                                         |
+| defineKw1InUndoRedo(): ok                                                                                                                         |                                                                                                                                              |
+|   INSTANCE.getORIGINAL(): DefkeywordsImpl#1 at FindingDefkeywordsLostUpdateTest.defineKw1InUndoRedo(FindingDefkeywordsLostUpdateTest.kt:20)       |                                                                                                                                              |
+|   DefkeywordsImpl#1.define(1, 1): "ok" at FindingDefkeywordsLostUpdateTest.defineKw1InUndoRedo(FindingDefkeywordsLostUpdateTest.kt:20)            |                                                                                                                                              |
+|     INSTANCE.form(1, 1): PersistentList#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                |                                                                                                                                              |
+|       Array<Object[]>#1[1] ➜ Array<Object>#3 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                      |                                                                                                                                              |
+|       Array<Object>#3[1] ➜ PersistentList#2 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                       |                                                                                                                                              |
+|     INSTANCE.keyword(1): Keyword#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                       |                                                                                                                                              |
+|       Array<Keyword>#1[1] ➜ Keyword#3 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                             |                                                                                                                                              |
+|     INSTANCE.getCONFIG(): PersistentArrayMap#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                           |                                                                                                                                              |
+|     macro.invoke(PersistentList#2, null, Keyword#3, PersistentArrayMap#1): Cons#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)        |                                                                                                                                              |
+|       valAt(Keyword#3, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                                       |                                                                                                                                              |
+|         indexOf(Keyword#3): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                                           |                                                                                                                                              |
+|           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                              |                                                                                                                                              |
+|               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                           |                                                                                                                                              |
+|             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                              |                                                                                                                                              |
+|       assoc(Keyword#3, PersistentArrayMap#3): PersistentArrayMap#4 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                        |                                                                                                                                              |
+|         indexOf(Keyword#3): -1 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                                           |                                                                                                                                              |
+|           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                              |                                                                                                                                              |
+|               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                           |                                                                                                                                              |
+|             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                              |                                                                                                                                              |
+|         System.arraycopy(Array<Object>#2, 0, Array<Object>#4, 0, 2) at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                      |                                                                                                                                              |
+|         create(Array<Object>#4): PersistentArrayMap#4 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)                                    |                                                                                                                                              |
+|           meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                                                   |                                                                                                                                              |
+|           PersistentArrayMap.<init>(null, Array<Object>#4): PersistentArrayMap#4 at PersistentArrayMap.create(PersistentArrayMap.java:62)         |                                                                                                                                              |
+|             APersistentMap.<init>(): PersistentArrayMap#4 at PersistentArrayMap.<init>(PersistentArrayMap.java:207)                               |                                                                                                                                              |
+|               AFn.<init>(): PersistentArrayMap#4 at APersistentMap.<init>(APersistentMap.java:16)                                                 |                                                                                                                                              |
+|   result: ok                                                                                                                                      |                                                                                                                                              |
+|                                                                                                                                                   |               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                      |
+|                                                                                                                                                   |             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                         |
+|                                                                                                                                                   |         System.arraycopy(Array<Object>#2, 0, Array<Object>#5, 0, 2) at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                 |
+|                                                                                                                                                   |         create(Array<Object>#5): PersistentArrayMap#5 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)                               |
+|                                                                                                                                                   |           meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                                              |
+|                                                                                                                                                   |           PersistentArrayMap.<init>(null, Array<Object>#5): PersistentArrayMap#5 at PersistentArrayMap.create(PersistentArrayMap.java:62)    |
+|                                                                                                                                                   |             APersistentMap.<init>(): PersistentArrayMap#5 at PersistentArrayMap.<init>(PersistentArrayMap.java:207)                          |
+|                                                                                                                                                   |               AFn.<init>(): PersistentArrayMap#5 at APersistentMap.<init>(APersistentMap.java:16)                                            |
+|                                                                                                                                                   |   result: ok                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| defineKw1InCommonKeywords(): ok                                                                                                                   |                                                                                                                                              |
+|   INSTANCE.getORIGINAL(): DefkeywordsImpl#1 at FindingDefkeywordsLostUpdateTest.defineKw1InCommonKeywords(FindingDefkeywordsLostUpdateTest.kt:26) |                                                                                                                                              |
+|   DefkeywordsImpl#1.define(3, 1): "ok" at FindingDefkeywordsLostUpdateTest.defineKw1InCommonKeywords(FindingDefkeywordsLostUpdateTest.kt:26)      |                                                                                                                                              |
+|     INSTANCE.form(3, 1): PersistentList#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                |                                                                                                                                              |
+|       Array<Object[]>#1[3] ➜ Array<Object>#6 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                      |                                                                                                                                              |
+|       Array<Object>#6[1] ➜ PersistentList#3 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                       |                                                                                                                                              |
+|     INSTANCE.keyword(1): Keyword#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                       |                                                                                                                                              |
+|       Array<Keyword>#1[1] ➜ Keyword#3 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                             |                                                                                                                                              |
+|     INSTANCE.getCONFIG(): PersistentArrayMap#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                           |                                                                                                                                              |
+|     macro.invoke(PersistentList#3, null, Keyword#3, PersistentArrayMap#1): Cons#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)        |                                                                                                                                              |
+|       valAt(Keyword#3, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                                       |                                                                                                                                              |
+|         indexOf(Keyword#3): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                                           |                                                                                                                                              |
+|           loop(3 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|             <iterations 1-3> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|       assoc(Keyword#3, PersistentArrayMap#6): PersistentArrayMap#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                        |                                                                                                                                              |
+|         indexOf(Keyword#3): -1 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                                           |                                                                                                                                              |
+|           loop(3 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|             <iterations 1-3> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                           |                                                                                                                                              |
+|         System.arraycopy(Array<Object>#5, 0, Array<Object>#7, 0, 4) at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                      |                                                                                                                                              |
+|         create(Array<Object>#7): PersistentArrayMap#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)                                    |                                                                                                                                              |
+|           meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                                                   |                                                                                                                                              |
+|           PersistentArrayMap.<init>(null, Array<Object>#7): PersistentArrayMap#7 at PersistentArrayMap.create(PersistentArrayMap.java:62)         |                                                                                                                                              |
+|             APersistentMap.<init>(): PersistentArrayMap#7 at PersistentArrayMap.<init>(PersistentArrayMap.java:207)                               |                                                                                                                                              |
+|               AFn.<init>(): PersistentArrayMap#7 at APersistentMap.<init>(APersistentMap.java:16)                                                 |                                                                                                                                              |
+|   result: ok                                                                                                                                      |                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDefkeywordsLostUpdateTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDefkeywordsLostUpdateTest method=classic status=FAIL millis=13648

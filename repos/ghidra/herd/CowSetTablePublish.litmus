@@ -1,0 +1,13 @@
+AArch64 CowSetTablePublish
+"The NullPointerException outcome of FindingCowWeakSetSizeTest under jmm: the reader sees the new WeakHashMap but its table field still null (WeakHashMap.java:356). The table is stored in the constructor WeakHashMap(int, float) (WeakHashMap.java:219), which also writes the final fields queue and loadFactor, so every tier ends it with a barrier (C1/C2: MemBarRelease when the constructor wrote a final field, parse1.cpp:1000-1004 and c1_GraphBuilder.cpp:1486-1490; interpreter: DMB ISHST at every _return, templateTable_aarch64.cpp:2202-2206 of jdk17u). Written here as DMB ISHST, the weakest of them."
+{
+table=0; storage=0;
+0:X1=table; 0:X2=storage;
+1:X1=table; 1:X2=storage;
+0:X5=1;
+}
+ P0             | P1                   ;
+ STR W5,[X1]    | LDR W3,[X2]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W5,[X2]    | LDR W4,[X1,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

@@ -1,0 +1,20 @@
+Java MpscOfferFull
+
+{
+c = 0; p = 1;
+0:C=c; 0:P=p;
+1:C=c; 1:P=p;
+}
+
+Thread0 {
+  C.setRelease(1);
+  int r = P.getVolatile();
+}
+
+Thread1 {
+  P.setVolatile(2);
+  int r = C.getVolatile();
+}
+
+exists
+(0:r=1 /\ 1:r=0)

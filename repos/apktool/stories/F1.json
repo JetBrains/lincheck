@@ -1,0 +1,28 @@
+{
+  "finding": "F1",
+  "caption": "ResId's process-wide cache, a HashMap with 16 slots that holds neither id; two threads, each decoding resources of its own APK, ask for one new id each.",
+  "threads": [
+    {"id": "T1", "name": "decoder of app A"},
+    {"id": "T2", "name": "decoder of app B"}
+  ],
+  "state": [
+    {"key": "slots", "label": "table slots 2 and 3", "kind": "array"},
+    {"key": "modCount", "label": "modCount", "kind": "value"},
+    {"key": "size", "label": "size", "kind": "value"},
+    {"key": "mc2", "label": "T2's saved modCount (mc)", "kind": "value"}
+  ],
+  "initial": {"slots": [null, null], "modCount": 4, "size": 0, "mc2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "of(0x7f010003)", "action": "computeIfAbsent hashes the id to slot 2 and finds the slot empty: the id is new",
+     "src": "HashMap.java:1191-1199", "reads": "slot 2 → null"},
+    {"thread": "T2", "op": "of(0x7f010003)", "action": "saves modCount in the local mc and calls the mapping function ResId::new",
+     "src": "HashMap.java:1219-1220", "reads": "modCount → 4", "set": {"mc2": 4}},
+    {"thread": "T1", "op": "of(0x7f010002)", "action": "finds slot 3 empty, saves modCount 4, builds its ResId and passes the check",
+     "src": "HashMap.java:1199-1221", "reads": "slot 3 → null, modCount → 4 (twice)"},
+    {"thread": "T1", "op": "of(0x7f010002)", "action": "stores its node in slot 3, sets modCount to mc + 1 and size to 1",
+     "src": "HashMap.java:1232-1237", "set": {"slots": [null, "0x7f010002"], "modCount": 5, "size": 1}, "result": "0x7f010002"},
+    {"thread": "T2", "op": "of(0x7f010003)", "action": "compares its saved mc with modCount: they differ, so computeIfAbsent throws",
+     "src": "HashMap.java:1221, ResId.java:34", "reads": "modCount → 5", "mark": "bad", "result": "ConcurrentModificationException"}
+  ],
+  "outcome": "Thread 1 got its id and thread 2's ResId.of threw ConcurrentModificationException. Run one after the other, in either order, both calls return their ids: two lookups of different ids never conflict."
+}

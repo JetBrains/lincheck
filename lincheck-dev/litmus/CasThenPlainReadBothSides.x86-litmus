@@ -1,0 +1,13 @@
+X86_64 CasThenPlainReadBothSides
+"a CAS alone is no fence for a later plain read (LDAXR/STLXR on Arm without LSE)"
+{
+[x]=0; [y]=0;
+}
+ P0                      | P1                      ;
+ movl $0,%eax            | movl $0,%eax            ;
+ movl $1,%ecx            | movl $1,%ecx            ;
+ lock cmpxchgl (x),%ecx  | lock cmpxchgl (y),%ecx  ;
+ movl %eax,%ebx          | movl %eax,%ebx          ;
+ movl (y),%edx           | movl (x),%edx           ;
+locations [0:rbx; 0:rdx; 1:rbx; 1:rdx;]
+exists (0:rbx=0 /\ 0:rdx=0 /\ 1:rbx=0 /\ 1:rdx=0)

@@ -1,0 +1,138 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| plainLookup()   |                 |
+| libraryLookup() |                 |
+| --------------------------------- |
+| plainLookup()   | libraryLookup() |
+| --------------------------------- |
+
+---- FAILURE: classic(ToolGapPreexistingKeyHashTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------- |
+|           Thread 1           |         Thread 2         |
+| ------------------------------------------------------- |
+| plainLookup(): missing       |                          |
+| libraryLookup(): missing     |                          |
+| ------------------------------------------------------- |
+| plainLookup(): missing [0,1] | libraryLookup(): missing |
+| ------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------- |
+|         Thread 1         |         Thread 2         |
+| --------------------------------------------------- |
+| plainLookup(): missing   |                          |
+| libraryLookup(): missing |                          |
+| --------------------------------------------------- |
+|                          | libraryLookup(): missing |
+| plainLookup(): missing   |                          |
+| --------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        Thread 1                                                                         |                                                                        Thread 2                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| plainLookup(): missing                                                                                                                                  |                                                                                                                                                         |
+|   ClassKey.<init>(Integer.class): ClassKey#1 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                          |                                                                                                                                                         |
+|     Object.<init>(): ClassKey#1 at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)                                                                 |                                                                                                                                                         |
+|   PLAIN.get(ClassKey#1): null at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                         |                                                                                                                                                         |
+|     getNode(ClassKey#1): null at HashMap.get(HashMap.java:556)                                                                                          |                                                                                                                                                         |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ClassKey#1): 0 at HashMap.getNode(HashMap.java:568)                                                                                          |                                                                                                                                                         |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                      |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+| libraryLookup(): missing                                                                                                                                |                                                                                                                                                         |
+|   DefaultConverterLoader.loadDefaultReadConverter(): HashMap#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)      |                                                                                                                                                         |
+|     DefaultConverterLoader.loadAllConverter(): HashMap#2 at DefaultConverterLoader.loadDefaultReadConverter(DefaultConverterLoader.java:181)            |                                                                                                                                                         |
+|       DefaultConverterLoader.allConverter ➜ HashMap#2 at DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)                       |                                                                                                                                                         |
+|   ConverterKeyBuild.buildKey(Integer.class, STRING): ConverterKey#1 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37) |                                                                                                                                                         |
+|     BOXING_MAP.get(Integer.class): null at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                        |                                                                                                                                                         |
+|       getNode(Integer.class): null at HashMap.get(HashMap.java:556)                                                                                     |                                                                                                                                                         |
+|         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                      |                                                                                                                                                         |
+|         hash(Integer.class): 0 at HashMap.getNode(HashMap.java:568)                                                                                     |                                                                                                                                                         |
+|         Array<Node>#2[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                    |                                                                                                                                                         |
+|     ConverterKeyBuild.ConverterKey.<init>(Integer.class, STRING): ConverterKey#1 at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:42)               |                                                                                                                                                         |
+|       Object.<init>(): ConverterKey#1 at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                               |                                                                                                                                                         |
+|   HashMap#2.get(ConverterKey#1): null at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)                               |                                                                                                                                                         |
+|     getNode(ConverterKey#1): null at HashMap.get(HashMap.java:556)                                                                                      |                                                                                                                                                         |
+|       table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ConverterKey#1): 3481 at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                         |
+|         getClazz(): Integer.class at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                                 |                                                                                                                                                         |
+|         getCellDataTypeEnum(): STRING at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                             |                                                                                                                                                         |
+|       Array<Node>#3[25] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                         |
+|       first.next ➜ null at HashMap.getNode(HashMap.java:572)                                                                                            |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                         | libraryLookup(): missing                                                                                                                                |
+|                                                                                                                                                         |   DefaultConverterLoader.loadDefaultReadConverter(): HashMap#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)      |
+|                                                                                                                                                         |     DefaultConverterLoader.loadAllConverter(): HashMap#2 at DefaultConverterLoader.loadDefaultReadConverter(DefaultConverterLoader.java:181)            |
+|                                                                                                                                                         |       DefaultConverterLoader.allConverter ➜ HashMap#2 at DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)                       |
+|                                                                                                                                                         |   ConverterKeyBuild.buildKey(Integer.class, STRING): ConverterKey#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37) |
+|                                                                                                                                                         |     BOXING_MAP.get(Integer.class): null at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                        |
+|                                                                                                                                                         |       getNode(Integer.class): null at HashMap.get(HashMap.java:556)                                                                                     |
+|                                                                                                                                                         |         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                         |         hash(Integer.class): 0 at HashMap.getNode(HashMap.java:568)                                                                                     |
+|                                                                                                                                                         |         Array<Node>#2[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                    |
+|                                                                                                                                                         |     ConverterKeyBuild.ConverterKey.<init>(Integer.class, STRING): ConverterKey#2 at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:42)               |
+|                                                                                                                                                         |       Object.<init>(): ConverterKey#2 at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                               |
+|                                                                                                                                                         |   HashMap#2.get(ConverterKey#2): null at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)                               |
+|                                                                                                                                                         |     getNode(ConverterKey#2): null at HashMap.get(HashMap.java:556)                                                                                      |
+|                                                                                                                                                         |       table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                        |
+|                                                                                                                                                         |       hash(ConverterKey#2): 3481 at HashMap.getNode(HashMap.java:568)                                                                                   |
+|                                                                                                                                                         |         getClazz(): Integer.class at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                                 |
+|                                                                                                                                                         |         getCellDataTypeEnum(): STRING at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                             |
+|                                                                                                                                                         |       Array<Node>#3[25] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                                                   |
+|                                                                                                                                                         |       first.next ➜ null at HashMap.getNode(HashMap.java:572)                                                                                            |
+|                                                                                                                                                         |   result: missing                                                                                                                                       |
+| plainLookup(): missing                                                                                                                                  |                                                                                                                                                         |
+|   ClassKey.<init>(Integer.class): ClassKey#2 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                          |                                                                                                                                                         |
+|     Object.<init>(): ClassKey#2 at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)                                                                 |                                                                                                                                                         |
+|   PLAIN.get(ClassKey#2): null at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                         |                                                                                                                                                         |
+|     getNode(ClassKey#2): null at HashMap.get(HashMap.java:556)                                                                                          |                                                                                                                                                         |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ClassKey#2): 0 at HashMap.getNode(HashMap.java:568)                                                                                          |                                                                                                                                                         |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                      |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ToolGapPreexistingKeyHashTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapPreexistingKeyHashTest method=classic status=FAIL millis=9816

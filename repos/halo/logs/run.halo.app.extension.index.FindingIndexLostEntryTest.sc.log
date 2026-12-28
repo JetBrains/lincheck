@@ -1,0 +1,25 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| insert(1, 1) |              |
+| --------------------------- |
+| update(1, 2) | insert(2, 1) |
+| --------------------------- |
+| equal(1)     |              |
+| equal(2)     |              |
+| keyOf(2)     |              |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+HUNT_RESULT class=run.halo.app.extension.index.FindingIndexLostEntryTest method=sc status=TIMEOUT millis=120000

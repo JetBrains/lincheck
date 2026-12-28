@@ -1,0 +1,204 @@
+{
+ "slug": "gkd",
+ "repo": "gkd-kit/gkd",
+ "source": "upstream",
+ "commit": "301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+ "artifacts": [
+  "github:gkd-kit/gkd@301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.12.0"
+ ],
+ "artifacts_note": "FileLogWriter.kt copied unmodified from the pinned commit to kotlin-src/ with one stub (LogPlatformStub.kt: LogLevel and writePlatformLog, verbatim from LogPlatform.kt / LogPlatform.jvm.kt); kotlinx-serialization-core only for the @Serializable annotation. gkd builds with Kotlin 2.4.21, the kit's kotlinc is 2.2.0.",
+ "kotlinc_args": "-Xskip-metadata-version-check",
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "li.gkd.app.logging.FileLogWriter",
+   "kind": "buffer",
+   "mechanism": "synchronized on an Object + wait()/notifyAll() over a Kotlin ArrayDeque; eviction or drop when full; one worker thread; second lock filesLock for the files; timed wait in flush, timed join in close (FileLogWriter.kt:60-74, 76-128, 148-182, 190-247)",
+   "tested": "tests/FileLogWriterDrainTest.kt, tests/FileLogWriterFlushTest.kt"
+  },
+  {
+   "fqn": "li.gkd.app.logging.LogUtils",
+   "kind": "lazy init",
+   "mechanism": "static object; Kotlin lazy writer and a plain closed flag under synchronized(lock) (LogUtils.kt:7-10, 68-112)",
+   "tested": "no: static singleton over appStorage(); one monitor; delegates to FileLogWriter"
+  },
+  {
+   "fqn": "li.gkd.app.matching.input.MatchEventQueue",
+   "kind": "queue",
+   "mechanism": "@Synchronized methods over a Kotlin ArrayDeque, drop-oldest at capacity (MatchEventQueue.kt:4-45)",
+   "tested": "no: every method synchronized on the instance, no waiting; linearizable by inspection"
+  },
+  {
+   "fqn": "li.gkd.app.matching.AndroidMatchHost",
+   "kind": "scheduler",
+   "mechanism": "synchronized(eventDeque) offer + one consumer Job relaunched from invokeOnCompletion; @Volatile latestStateEvent/rootNode; static AtomicLong ids (AndroidMatchHost.kt:79-81, 197, 327-361, 445)",
+   "tested": "no: Android accessibility service; coroutines on a dispatcher"
+  },
+  {
+   "fqn": "li.gkd.app.matching.MatchCoordinator",
+   "kind": "scheduler",
+   "mechanism": "synchronized(lock) around a MatchScheduleMachine, WeakHashMap identities, plain counters; work launched on a SupervisorJob scope (MatchCoordinator.kt:36-55, 129-617)",
+   "tested": "no: needs a coroutine scope and the matching runtime; coroutine launches diverge under sc/jmm (GUIDE-RUN3 §6); all state under one monitor"
+  },
+  {
+   "fqn": "li.gkd.app.matching.diagnostics.MatchDiagnostics",
+   "kind": "buffer",
+   "mechanism": "synchronized(lock) over ArrayDeques with drop counters; @Volatile enabled/systemRecorder as fast-path flags re-checked inside the lock (MatchDiagnostics.kt:165-180, 237-240, 424-425, 555-556)",
+   "tested": "no: 960-line recorder; same single-monitor shape as FileLogWriter without a worker thread"
+  },
+  {
+   "fqn": "li.gkd.app.matching.diagnostics.MatchQueryEvidence",
+   "kind": "buffer",
+   "mechanism": "synchronized(lock) over plain lists; @Volatile incomplete (MatchQueryEvidence.kt:4-12)",
+   "tested": "no: all mutation under one monitor; the volatile field is a published flag"
+  },
+  {
+   "fqn": "li.gkd.app.matching.diagnostics.MatchSystemRecorder",
+   "kind": "buffer",
+   "mechanism": "synchronized(lock) over a bounded step list; @Volatile sealed (MatchSystemRecording.kt:45-62)",
+   "tested": "no: same shape"
+  },
+  {
+   "fqn": "li.gkd.app.matching.diagnostics.MatchDiagnosticFiles",
+   "kind": "other",
+   "mechanism": "work queue: static object; synchronized(lock) map of pending captures + kotlinx Mutex + conflated Channel drained by a coroutine on Dispatchers.IO (MatchDiagnosticFiles.kt:100-190)",
+   "tested": "no: static, applicationScope() coroutine, app storage"
+  },
+  {
+   "fqn": "li.gkd.app.development.matching.MatchDebugRuns",
+   "kind": "registry",
+   "mechanism": "static object; synchronized(lock) over runs/jobs maps (MatchDebugRuns.kt:39-130)",
+   "tested": "no: static; needs MatchingRuntime.coordinator"
+  },
+  {
+   "fqn": "li.gkd.app.rule.ResolvedRule",
+   "kind": "state machine",
+   "mechanism": "rule state under synchronized(runtime), the shared RuleRuntime (ResolvedRule.kt:28-216)",
+   "tested": "no: needs parsed subscription rules; one monitor"
+  },
+  {
+   "fqn": "li.gkd.app.rule.RuleRuntime",
+   "kind": "other",
+   "mechanism": "kotlinx.atomicfu atomic trigger and change time, @Synchronized writers (RuleRuntime.kt:29-55)",
+   "tested": "no: two atomic references, serialised writes, single atomic reads"
+  },
+  {
+   "fqn": "li.gkd.app.settings.PersistedValue",
+   "kind": "cache",
+   "mechanism": "write-behind: kotlinx Mutex + atomicfu SynchronizedObject + MutableStateFlow + conflated Channel + version counter (SettingsRepository.kt:38-170)",
+   "tested": "no: private class; suspend operations on a coroutine scope writing through SettingsStorage"
+  },
+  {
+   "fqn": "li.gkd.app.state.MutexState",
+   "kind": "lock",
+   "mechanism": "kotlinx Mutex + MutableStateFlow busy flag (MutexState.kt)",
+   "tested": "no: delegates to kotlinx.coroutines"
+  },
+  {
+   "fqn": "li.gkd.app.ui.share.ActivityResultRequests",
+   "kind": "future",
+   "mechanism": "kotlinx Mutex with an owner + synchronized(stateLock) over a pending-request flow (ActivityResultRequests.kt:130-180)",
+   "tested": "no: Android activity-result API"
+  },
+  {
+   "fqn": "li.gkd.app.permission.PermissionHostCommands",
+   "kind": "registry",
+   "mechanism": "synchronized(this) over a command flow and a plain nextCommandId (PermissionHostCommands.kt:32, 66-150)",
+   "tested": "no: Android permission host; one monitor"
+  },
+  {
+   "fqn": "li.gkd.app.permission.PermissionRequestCoordinator",
+   "kind": "state machine",
+   "mechanism": "synchronized(lock) over plain flags and the active prompt (PermissionRequestCoordinator.kt:26-34, 42-172)",
+   "tested": "no: Android; one monitor"
+  },
+  {
+   "fqn": "li.gkd.app.matching.input.AndroidForegroundState",
+   "kind": "state machine",
+   "mechanism": "static object; synchronized(lock) + @Volatile foregroundPending (AndroidForegroundState.kt:62-66, 130-132)",
+   "tested": "no: Android, static state"
+  },
+  {
+   "fqn": "li.gkd.app.matching.query.MatchNodeReader",
+   "kind": "pool",
+   "mechanism": "ThreadPoolExecutor over an ArrayBlockingQueue, Semaphore admission, CopyOnWriteArrayList of threads (MatchNodeReader.kt:40-62)",
+   "tested": "no: real threads and timed Future.get; delegates to the JDK"
+  },
+  {
+   "fqn": "li.gkd.app.priv.AutomationService",
+   "kind": "lock",
+   "mechanism": "synchronized(connectLock) connect sequence (AutomationService.kt:155-182)",
+   "tested": "no: Android privileged service"
+  },
+  {
+   "fqn": "li.gkd.app.development.AndroidServerDiagnostics",
+   "kind": "other",
+   "mechanism": "@Volatile stopping + synchronized(sessionLock) (AndroidServerDiagnostics.kt:15-71)",
+   "tested": "no: Android, app storage"
+  },
+  {
+   "fqn": "li.gkd.app.platform.screenshot.MediaProjectionScreenshotSession",
+   "kind": "state machine",
+   "mechanism": "@Volatile closed (MediaProjectionScreenshotSession.kt:53)",
+   "tested": "no: Android MediaProjection"
+  },
+  {
+   "fqn": "li.gkd.app.external.ExternalCalls",
+   "kind": "other",
+   "mechanism": "static object; synchronized(lock) around a token file (ExternalCalls.kt:9-39)",
+   "tested": "no: static, file I/O, one monitor"
+  },
+  {
+   "fqn": "li.gkd.app.DesktopRuntime",
+   "kind": "lazy init",
+   "mechanism": "companion: @Volatile current + synchronized(Companion) (DesktopRuntime.kt:63, 116, 246)",
+   "tested": "no: desktop application singleton"
+  },
+  {
+   "fqn": "li.gkd.app.window.WindowsWindowFrameController",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap liveControllers + @Volatile layout (WindowsWindowFrameController.kt:34, 38, 308, 325)",
+   "tested": "no: Windows window handles; delegates to the JDK map"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "li.gkd.app.logging.FileLogWriter",
+   "test": "tests/FileLogWriterDrainTest.kt",
+   "operations": "T1/T2 append against the worker's drain; programs 'slots' (queue of 1) and 'bytes' (256-byte budget) with eviction and drops, then a stop entry; post: nothing lost or doubled, per-thread order, ERROR entry written, loss totals grow; control: an execution with a drop",
+   "classic": "PASS (control caught; 150 + 100 invocations)",
+   "sc": "FAIL (hang without trace in the control, tool gap G2)",
+   "jmm": "FAIL (hang without trace in the control and in 'slots', tool gap G2)",
+   "verdict": "NO-FINDING",
+   "note": "classic only; sc/jmm cannot complete the executions (G2)"
+  },
+  {
+   "fqn": "li.gkd.app.logging.FileLogWriter",
+   "test": "tests/FileLogWriterFlushTest.kt",
+   "operations": "T1 append a1 then flush(), a1 must be in the file; T2 append b1, b2; same post checks",
+   "classic": "FAIL (livelock in flush's timed wait, tool gap G1)",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "TOOL-GAP"
+  }
+ ],
+ "candidates": [],
+ "tool_gaps": [
+  {
+   "title": "G1 (new): a timed Object.wait returns at once without releasing the monitor (MonitorTransformers.kt:264-313 replaces wait(J)V/wait(JI)V by Injections.waitWithTimeout; ManagedStrategy.wait: 'if (withTimeout) return // timeouts occur instantly', ManagedStrategy.kt:1224-1226, shared by classic and the experimental strategy), so a guarded 'while (!cond) m.wait(t)' inside synchronized spins with the monitor held and every checker reports a livelock; hits FileLogWriter.flush (TimeUnit.timedWait, FileLogWriter.kt:160). Related, read in the code only: a timed Thread.join gets a hook that returns at once (ManagedStrategy.kt:750-755) and then the original join(millis) runs natively (ThreadTransformers.kt:126-185), which kept FileLogWriter.close (worker.join(5000)) out of the tests. Not L34 (timed park).",
+   "effect": "false failure",
+   "test": "tests/ToolGapTimedWaitTest.kt"
+  },
+  {
+   "title": "G2: sc and jmm report 'Concurrent test has hung' without a trace on FileLogWriter's append/drain programs (only synchronized, untimed wait/notifyAll, Thread.start/join and java.io.File writes; classic needs 0.2-0.4 s per invocation); jmm completes a few executions first; not reduced (budget); possibly L26 or L33",
+   "effect": "hang",
+   "test": "tests/FileLogWriterDrainTest.kt"
+  },
+  {
+   "title": "G3 (limitation): java.nio.file calls made in analysed code are faked and throw 'File operations are not supported in Lincheck' (DeterministicFileMethodDescriptor); java.io.File and kotlin.io work; worked around in the test",
+   "effect": "crash",
+   "test": "n/a (out/logs/first-run/FileLogWriterDrainTest.classic.nio-crash.log)"
+  }
+ ]
+}

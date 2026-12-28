@@ -1,0 +1,392 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | add()    |
+|          | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+= Invalid execution results =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| get(): 0 | add(): void |
+|          | get(): 0    |
+| ---------------------- |
+| get(): 0 |             |
+| ---------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                       Thread 1                                        |                            Thread 2                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| get(): 0                                                                              |                                                                |
+|   switch                                                                              |                                                                |
+|                                                                                       | add()                                                          |
+|                                                                                       |   switch                                                       |
+|   counter ➜ Counter#1                                                                 |                                                                |
+|   counter.get(): 0                                                                    |                                                                |
+|     switch                                                                            |                                                                |
+|                                                                                       |   switch                                                       |
+|     _cat ➜ CAT#1                                                                      |                                                                |
+|     _cat.sum(0): 0                                                                    |                                                                |
+|       switch                                                                          |                                                                |
+|                                                                                       |   counter ➜ Counter#1                                          |
+|                                                                                       |   counter.add(1)                                               |
+|                                                                                       |     add_if_mask(1, 0): 0                                       |
+|                                                                                       |       switch                                                   |
+|       _sum_cache ➜ -9223372036854775808                                               |                                                                |
+|       switch                                                                          |                                                                |
+|                                                                                       |       _cat ➜ CAT#1                                             |
+|                                                                                       |       ConcurrentAutoTable.hash(): 0                            |
+|                                                                                       |       _cat.add_if_mask(1, 0, 0, Counter#1): 0                  |
+|                                                                                       |         switch                                                 |
+|       _next ➜ null                                                                    |                                                                |
+|       switch                                                                          |                                                                |
+|                                                                                       |         _t ➜ LongArray#1                                       |
+|                                                                                       |         switch                                                 |
+|       _t ➜ LongArray#1                                                                |                                                                |
+|       loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204) |                                                                |
+|         <iteration 1>                                                                 |                                                                |
+|           switch                                                                      |                                                                |
+|                                                                                       |         LongArray#1[0] ➜ 0                                     |
+|                                                                                       |         CAS(LongArray#1, 0, 0, 1): true                        |
+|                                                                                       |           switch                                               |
+|           LongArray#1[0] ➜ 0                                                          |                                                                |
+|         <iteration 2>                                                                 |                                                                |
+|           switch                                                                      |                                                                |
+|                                                                                       |           ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1           |
+|                                                                                       |           ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 |
+|                                                                                       |             switch                                             |
+|           LongArray#1[1] ➜ 0                                                          |                                                                |
+|         <iteration 3>                                                                 |                                                                |
+|           switch                                                                      |                                                                |
+|                                                                                       |             ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true |
+|                                                                                       |             switch                                             |
+|           LongArray#1[2] ➜ 0                                                          |                                                                |
+|         <iteration 4>                                                                 |                                                                |
+|           switch                                                                      |                                                                |
+|                                                                                       |             ConcurrentAutoTable$CAT._Lbase ➜ 16                |
+|                                                                                       |             switch                                             |
+|           LongArray#1[3] ➜ 0                                                          |                                                                |
+|         <iteration 5>                                                                 |                                                                |
+|       switch                                                                          |                                                                |
+|                                                                                       |             ConcurrentAutoTable$CAT._Lscale ➜ 8                |
+|                                                                                       |           A[0].compareAndSwapLong(0, 1): true                  |
+|                                                                                       |         _sum_cache ➜ -9223372036854775808                      |
+|                                                                                       |   switch                                                       |
+|       _sum_cache = 0                                                                  |                                                                |
+|   result: 0                                                                           |                                                                |
+|                                                                                       |   result: void                                                 |
+|                                                                                       | get(): 0                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| get(): 0                                                                              |                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                               Thread 1                                               |                                                             Thread 2                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): 0                                                                                             |                                                                                                                                  |
+|   switch                                                                                             |                                                                                                                                  |
+|                                                                                                      | add()                                                                                                                            |
+|                                                                                                      |   switch                                                                                                                         |
+|   counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)            |                                                                                                                                  |
+|   counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)               |                                                                                                                                  |
+|     switch                                                                                           |                                                                                                                                  |
+|                                                                                                      |   switch                                                                                                                         |
+|     _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                  |
+|     _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                  |
+|       switch                                                                                         |                                                                                                                                  |
+|                                                                                                      |   counter ➜ Counter#1 at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)                                        |
+|                                                                                                      |   counter.add(1) at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)                                             |
+|                                                                                                      |     add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)                                                 |
+|                                                                                                      |       switch                                                                                                                     |
+|       _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200) |                                                                                                                                  |
+|       switch                                                                                         |                                                                                                                                  |
+|                                                                                                      |       _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                               |
+|                                                                                                      |       ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                              |
+|                                                                                                      |         Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)                               |
+|                                                                                                      |       _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                    |
+|                                                                                                      |         switch                                                                                                                   |
+|       _next ➜ null at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:202)                      |                                                                                                                                  |
+|       switch                                                                                         |                                                                                                                                  |
+|                                                                                                      |         _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)                                    |
+|                                                                                                      |         switch                                                                                                                   |
+|       _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)                  |                                                                                                                                  |
+|       loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                |                                                                                                                                  |
+|         <iteration 1> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                  |
+|           switch                                                                                     |                                                                                                                                  |
+|                                                                                                      |         LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)                                  |
+|                                                                                                      |         CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)                     |
+|                                                                                                      |           switch                                                                                                                 |
+|           LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                  |
+|         <iteration 2> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                  |
+|           switch                                                                                     |                                                                                                                                  |
+|                                                                                                      |           ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                |
+|                                                                                                      |           ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)      |
+|                                                                                                      |             switch                                                                                                               |
+|           LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                  |
+|         <iteration 3> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                  |
+|           switch                                                                                     |                                                                                                                                  |
+|                                                                                                      |             ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:121) |
+|                                                                                                      |             switch                                                                                                               |
+|           LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                  |
+|         <iteration 4> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                  |
+|           switch                                                                                     |                                                                                                                                  |
+|                                                                                                      |             ConcurrentAutoTable$CAT._Lbase ➜ 16 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                |
+|                                                                                                      |             switch                                                                                                               |
+|           LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                  |
+|         <iteration 5> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                  |
+|       switch                                                                                         |                                                                                                                                  |
+|                                                                                                      |             ConcurrentAutoTable$CAT._Lscale ➜ 8 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                |
+|                                                                                                      |           A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                       |
+|                                                                                                      |         _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)                   |
+|                                                                                                      |   switch                                                                                                                         |
+|       _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)                    |                                                                                                                                  |
+|   result: 0                                                                                          |                                                                                                                                  |
+|                                                                                                      |   result: void                                                                                                                   |
+|                                                                                                      | get(): 0                                                                                                                         |
+|                                                                                                      |   counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)                                        |
+|                                                                                                      |   counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)                                           |
+|                                                                                                      |     _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                         |
+|                                                                                                      |     _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                       |
+|                                                                                                      |       _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                                                |
+|                                                                                                      |   result: 0                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): 0                                                                                             |                                                                                                                                  |
+|   counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)            |                                                                                                                                  |
+|   counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)               |                                                                                                                                  |
+|     _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                  |
+|     _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                  |
+|       _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                    |                                                                                                                                  |
+|   result: 0                                                                                          |                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCounterStaleSumTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start get()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._next final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._next final read=null at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._t read=long[]#4 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile long[]#4[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile long[]#4[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile long[]#4[1] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile long[]#4[1] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile long[]#4[2] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile long[]#4[2] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile long[]#4[3] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile long[]#4[3] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache write=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:206)
+    hb: T-1:0
+  T0:24: Actor End get()
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:27: ThreadJoin^rsp []
+    senders: T1:33
+    hb: T-1:0, T1:33
+  T0:28: Actor Start get()
+    hb: T-1:0, T1:33
+  T0:29: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0, T1:33
+  T0:30: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:33
+  T0:31: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T1:33
+  T0:32: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T1:33
+  T0:33: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T1:33
+  T0:34: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:23
+    hb: T-1:0, T1:33
+  T0:35: Actor End get()
+    hb: T-1:0, T1:33
+  T0:36: ThreadFinish [0]
+    hb: T-1:0, T1:33
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._t read=long[]#4 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile long[]#4[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile long[]#4[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile ConcurrentAutoTable$CAT._unsafe final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile ConcurrentAutoTable$CAT._unsafe final read=Unsafe#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile ConcurrentAutoTable$CAT._Lbase final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile ConcurrentAutoTable$CAT._Lbase final read=16 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile ConcurrentAutoTable$CAT._Lscale final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile ConcurrentAutoTable$CAT._Lscale final read=8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile long[]#4[0] compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile long[]#4[0] read=0 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Write Volatile long[]#4[0] write=1 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:22: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Actor End add()
+    hb: T-1:0, T0:3
+  T1:25: Actor Start get()
+    hb: T-1:0, T0:3
+  T1:26: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:28: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T0:3
+  T1:31: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:23
+    hb: T-1:0, T0:23
+  T1:32: Actor End get()
+    hb: T-1:0, T0:23
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:23
+Coherence (adjacent atomic writes, including initialization):
+  CAT#3.ConcurrentAutoTable$CAT._next: T-1:0
+  CAT#3.ConcurrentAutoTable$CAT._sum_cache: T-1:0 -> T0:23
+  CAT#3.ConcurrentAutoTable$CAT._t: T-1:0
+  ConcurrentAutoTable$CAT.$assertionsDisabled: T-1:0
+  ConcurrentAutoTable$CAT._Lbase: T-1:0
+  ConcurrentAutoTable$CAT._Lscale: T-1:0
+  ConcurrentAutoTable$CAT._unsafe: T-1:0
+  Counter#2.ConcurrentAutoTable._cat: T-1:0
+  FindingCounterStaleSumTest#1.counter: T0:2
+  long[]#4[0]: T-1:0 -> T1:21
+  long[]#4[1]: T-1:0
+  long[]#4[2]: T-1:0
+  long[]#4[3]: T-1:0
+
+---- FAILURE: sc(FindingCounterStaleSumTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCounterStaleSumTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCounterStaleSumTest method=sc status=FAIL millis=11469

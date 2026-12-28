@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F298 signalapp/Signal-Android · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=signal">signalapp/Signal-Android</a>
+  <span class="pager">
+    <a href="F200.html" id="prev" title="Previous (F200) — key ←">←&nbsp;F200</a>
+    <a href="F300.html" id="next" title="Next (F300) — key →">F300&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F298</span>ResettableLazy.getValue() returns its private UNINITIALIZED marker, and the caller&#x27;s cast throws ClassCastException, when reset() runs between the check and the return</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=check-then-act">Check-then-act</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/signalapp/Signal-Android">signalapp/Signal-Android</a> <span class="muted">★ 29,782 · Kotlin · top 100 #73</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f, androidx.annotation:annotation-jvm:1.10.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.signal.core.util.ResettableLazy</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingResettableLazyResetTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingResettableLazyResetTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">ResettableLazyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingResettableLazyResetTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingResettableLazyResetTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingResettableLazyResetTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">ResettableLazyTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/verify-logs/FindingResettableLazyResetTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1'>reset(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0'>      value ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader &#x27;bootstrap&#x27;)</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 1 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset() at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 2 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 2 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingResettableLazyResetTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1'>reset(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0'>      value ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader &#x27;bootstrap&#x27;)</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 1 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset() at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 2 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 2 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/ResettableLazyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>reset()</td></tr><tr><td class='t0'>isInitialized()</td><td class='t1'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Scenario 2 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>isInitialized()</td></tr><tr><td class='t0'>reset()</td><td class='t1'>get()</td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Invalid interleaving found, trying to minimize the scenario.</div><div class='lc-h'>Scenario 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>isInitialized()</td></tr><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>get()</td></tr><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td></tr><tr><td class='t0'>reset()</td></tr><tr><td class='t0'>reset()</td></tr><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 4</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>get()</td></tr><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 5</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td></tr><tr><td class='t0'>reset()</td></tr><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 6</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>reset()</td><td class='t1'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 7</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td></tr><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>isInitialized()</td></tr><tr><td class='t0'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 9</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>reset()</td><td class='t1'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 10</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 11</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 12</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 13</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>get()</td></tr></tbody><tbody><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 14</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>get()</td></tr></tbody><tbody><tr><td class='t0'>reset()</td></tr></tbody></table></div><div class='lc-h'>Scenario 15</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>reset(): void</td><td class='t1'>get(): ClassCastException #1</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>get(): ClassCastException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  getValue(): threw ClassCastException</td></tr><tr><td class='t0 e'></td><td class='t1'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    holder.getValue(ResettableLazyTest#1, KProperty1Impl#1): Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      initializer.invoke(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>      value = 1</td></tr><tr><td class='t0 e'></td><td class='t1'>      MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ClassCastException #1</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader &#x27;bootstrap&#x27;)</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>get(): ClassCastException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  getValue(): threw ClassCastException at ResettableLazyTest.get(ResettableLazyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at ResettableLazyTest.getValue(ResettableLazyTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    holder.getValue(ResettableLazyTest#1, KProperty1Impl#1): Object#1 at ResettableLazyTest.getValue(ResettableLazyTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td></tr><tr><td class='t0 e'></td><td class='t1'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>      initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td></tr><tr><td class='t0 e'></td><td class='t1'>        created ➜ 0 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>        created = 1 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>        created ➜ 1 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>      value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td></tr><tr><td class='t0 e'></td><td class='t1'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>reset()</td><td class='t1 e'></td></tr><tr><td class='t0'>  holder.reset() at ResettableLazyTest.reset(ResettableLazyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ClassCastException #1</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingResettableLazyResetTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1'>reset(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  holder ➜ ResettableLazy#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    UNINITIALIZED ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      value ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    value = Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      value ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader &#x27;bootstrap&#x27;)</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 1 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer ➜ Lambda#1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Unit.INSTANCE ➜ Unit at ResettableLazy.getValue(ResettableLazy.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset() at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    UNINITIALIZED ➜ Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 2 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer ➜ Lambda#1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Unit.INSTANCE ➜ Unit at ResettableLazy.getValue(ResettableLazy.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 2 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingResettableLazyResetTest#1
+    hb: T-1:0
+  T0:3: Alloc ResettableLazy#2
+    hb: T-1:0
+  T0:4: Alloc FindingResettableLazyResetTest$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc Object#4
+    hb: T-1:0
+  T0:6: Actor Start get()
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Lock^req ResettableLazy#2
+    hb: T-1:0
+  T0:18: Lock^rsp ResettableLazy#2
+    senders: T0:3
+    hb: T-1:0
+  T0:19: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T0:3
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) ResettableLazy#2.initializer final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) ResettableLazy#2.initializer final read=FindingResettableLazyResetTest$$Lambda#3 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    rf: T0:3
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.created read=0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Write Plain (as Volatile) FindingResettableLazyResetTest#1.created write=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.created read=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:27
+    hb: T-1:0
+  T0:30: Write Volatile ResettableLazy#2.value write=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) Unit.INSTANCE final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#8 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Unlock ResettableLazy#2
+    hb: T-1:0
+  T0:34: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile ResettableLazy#2.value read=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T0:30
+    hb: T-1:0
+  T0:36: Actor End get()
+    hb: T-1:0
+  T0:37: ThreadFinish [0]
+    hb: T-1:0
+  T0:38: ThreadFork [1]
+    hb: T-1:0
+  T0:39: Actor Start get()
+    hb: T-1:0
+  T0:40: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:41: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ResettableLazy#2.value read=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T0:30
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T1:7
+    hb: T-1:0, T1:7
+  T0:52: Actor End get()
+    hb: T-1:0, T1:7
+  T0:53: ThreadFinish [0]
+    hb: T-1:0, T1:7
+  T0:54: ThreadJoin^req [1]
+    hb: T-1:0, T1:7
+  T0:55: ThreadJoin^rsp []
+    senders: T1:9
+    hb: T-1:0, T1:9
+  T0:56: Actor Start get()
+    hb: T-1:0, T1:9
+  T0:57: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:58: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:9
+  T0:59: Read^req Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:60: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:61: Read^req Plain (as Volatile) KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:62: Read^rsp Plain (as Volatile) KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:63: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0, T1:9
+  T0:64: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T1:7
+    hb: T-1:0, T1:9
+  T0:65: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0, T1:9
+  T0:66: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:67: Lock^req ResettableLazy#2
+    hb: T-1:0, T1:9
+  T0:68: Lock^rsp ResettableLazy#2
+    senders: T0:33
+    hb: T-1:0, T1:9
+  T0:69: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0, T1:9
+  T0:70: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T1:7
+    hb: T-1:0, T1:9
+  T0:71: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0, T1:9
+  T0:72: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:73: Read^req Plain (as Volatile) ResettableLazy#2.initializer final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0, T1:9
+  T0:74: Read^rsp Plain (as Volatile) ResettableLazy#2.initializer final read=FindingResettableLazyResetTest$$Lambda#3 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    rf: T0:3
+    hb: T-1:0, T1:9
+  T0:75: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:76: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.created read=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:27
+    hb: T-1:0, T1:9
+  T0:77: Write Plain (as Volatile) FindingResettableLazyResetTest#1.created write=2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:78: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:79: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.created read=2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:77
+    hb: T-1:0, T1:9
+  T0:80: Write Volatile ResettableLazy#2.value write=Integer#9(2) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0, T1:9
+  T0:81: Read^req Plain (as Volatile) Unit.INSTANCE final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    hb: T-1:0, T1:9
+  T0:82: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#8 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:83: Unlock ResettableLazy#2
+    hb: T-1:0, T1:9
+  T0:84: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0, T1:9
+  T0:85: Read^rsp Volatile ResettableLazy#2.value read=Integer#9(2) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T0:80
+    hb: T-1:0, T1:9
+  T0:86: Actor End get()
+    hb: T-1:0, T1:9
+  T0:87: ThreadFinish [0]
+    hb: T-1:0, T1:9
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:38
+    hb: T-1:0, T0:38
+  T1:2: Actor Start reset()
+    hb: T-1:0, T0:38
+  T1:3: Read^req Plain (as Volatile) FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)
+    hb: T-1:0, T0:38
+  T1:4: Read^rsp Plain (as Volatile) FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:38
+  T1:5: Read^req Plain (as Volatile) ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    hb: T-1:0, T0:38
+  T1:6: Read^rsp Plain (as Volatile) ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:7: Write Volatile ResettableLazy#2.value write=Object#4 at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    hb: T-1:0, T0:38
+  T1:8: Actor End reset()
+    hb: T-1:0, T0:38
+  T1:9: ThreadFinish [1]
+    hb: T-1:0, T0:38
+Coherence (adjacent atomic writes, including initialization):
+  FindingResettableLazyResetTest#1.created: T0:2 -&gt; T0:27 -&gt; T0:77
+  FindingResettableLazyResetTest#1.holder: T0:2
+  FindingResettableLazyResetTest.$$delegatedProperties: T-1:0
+  KProperty[]#5[0]: T-1:0
+  ResettableLazy#2.initializer: T0:3
+  ResettableLazy#2.value: T0:3 -&gt; T0:30 -&gt; T1:7 -&gt; T0:80
+  ResettableLazy.UNINITIALIZED: T-1:0
+  Unit.INSTANCE: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingResettableLazyResetTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>reset()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1'>reset(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder ➜ ResettableLazy#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      value ➜ Object#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader &#x27;bootstrap&#x27;)</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 1 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer ➜ Lambda#1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Unit.INSTANCE ➜ Unit at ResettableLazy.getValue(ResettableLazy.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): threw ClassCastException at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>reset()</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  holder.reset() at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    UNINITIALIZED ➜ Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: ClassCastException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  getValue(): 2 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder ➜ ResettableLazy#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    $$delegatedProperties ➜ Array&lt;KProperty&gt;#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Array&lt;KProperty&gt;#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      UNINITIALIZED ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer ➜ Lambda#1 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      initializer.invoke(): 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created = 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>        created ➜ 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 2 at ResettableLazy.getValue(ResettableLazy.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Unit.INSTANCE ➜ Unit at ResettableLazy.getValue(ResettableLazy.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 2 at ResettableLazy.getValue(ResettableLazy.kt:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingResettableLazyResetTest#1
+    hb: T-1:0
+  T0:3: Alloc ResettableLazy#2
+    hb: T-1:0
+  T0:4: Alloc FindingResettableLazyResetTest$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc Object#4
+    hb: T-1:0
+  T0:6: Actor Start get()
+    hb: T-1:0
+  T0:7: Read^req Plain FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:12: Read^rsp Plain KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Lock^req ResettableLazy#2
+    hb: T-1:0
+  T0:18: Lock^rsp ResettableLazy#2
+    senders: T0:3
+    hb: T-1:0
+  T0:19: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T0:3
+    hb: T-1:0
+  T0:21: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain ResettableLazy#2.initializer final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ResettableLazy#2.initializer final read=FindingResettableLazyResetTest$$Lambda#3 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    rf: T0:3
+    hb: T-1:0
+  T0:25: Read^req Plain FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:26: Read^rsp Plain FindingResettableLazyResetTest#1.created read=0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Write Plain FindingResettableLazyResetTest#1.created write=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:28: Read^req Plain FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0
+  T0:29: Read^rsp Plain FindingResettableLazyResetTest#1.created read=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:27
+    hb: T-1:0
+  T0:30: Write Volatile ResettableLazy#2.value write=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0
+  T0:31: Read^req Plain Unit.INSTANCE final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Unlock ResettableLazy#2
+    hb: T-1:0
+  T0:34: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile ResettableLazy#2.value read=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T0:30
+    hb: T-1:0
+  T0:36: Actor End get()
+    hb: T-1:0
+  T0:37: ThreadFinish [0]
+    hb: T-1:0
+  T0:38: ThreadFork [1]
+    hb: T-1:0
+  T0:39: Actor Start get()
+    hb: T-1:0
+  T0:40: Read^req Plain FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:41: Read^rsp Plain FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:42: Read^req Plain FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:43: Read^rsp Plain FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0
+  T0:45: Read^rsp Plain KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ResettableLazy#2.value read=Integer#7(1) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T0:30
+    hb: T-1:0
+  T0:48: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T1:7
+    hb: T-1:0, T1:7
+  T0:52: Actor End get()
+    hb: T-1:0, T1:7
+  T0:53: ThreadFinish [0]
+    hb: T-1:0, T1:7
+  T0:54: ThreadJoin^req [1]
+    hb: T-1:0, T1:7
+  T0:55: ThreadJoin^rsp []
+    senders: T1:9
+    hb: T-1:0, T1:9
+  T0:56: Actor Start get()
+    hb: T-1:0, T1:9
+  T0:57: Read^req Plain FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:58: Read^rsp Plain FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:9
+  T0:59: Read^req Plain FindingResettableLazyResetTest.$$delegatedProperties final at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:60: Read^rsp Plain FindingResettableLazyResetTest.$$delegatedProperties final read=KProperty[]#5 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:61: Read^req Plain KProperty[]#5[0] at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    hb: T-1:0, T1:9
+  T0:62: Read^rsp Plain KProperty[]#5[0] read=KProperty1Impl#6 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:63: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0, T1:9
+  T0:64: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T1:7
+    hb: T-1:0, T1:9
+  T0:65: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    hb: T-1:0, T1:9
+  T0:66: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:29)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:67: Lock^req ResettableLazy#2
+    hb: T-1:0, T1:9
+  T0:68: Lock^rsp ResettableLazy#2
+    senders: T0:33
+    hb: T-1:0, T1:9
+  T0:69: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0, T1:9
+  T0:70: Read^rsp Volatile ResettableLazy#2.value read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T1:7
+    hb: T-1:0, T1:9
+  T0:71: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    hb: T-1:0, T1:9
+  T0:72: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:73: Read^req Plain ResettableLazy#2.initializer final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0, T1:9
+  T0:74: Read^rsp Plain ResettableLazy#2.initializer final read=FindingResettableLazyResetTest$$Lambda#3 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    rf: T0:3
+    hb: T-1:0, T1:9
+  T0:75: Read^req Plain FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:76: Read^rsp Plain FindingResettableLazyResetTest#1.created read=1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:27
+    hb: T-1:0, T1:9
+  T0:77: Write Plain FindingResettableLazyResetTest#1.created write=2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:78: Read^req Plain FindingResettableLazyResetTest#1.created at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    hb: T-1:0, T1:9
+  T0:79: Read^rsp Plain FindingResettableLazyResetTest#1.created read=2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)
+    rf: T0:77
+    hb: T-1:0, T1:9
+  T0:80: Write Volatile ResettableLazy#2.value write=Integer#9(2) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:32)
+    hb: T-1:0, T1:9
+  T0:81: Read^req Plain Unit.INSTANCE final at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    hb: T-1:0, T1:9
+  T0:82: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:83: Unlock ResettableLazy#2
+    hb: T-1:0, T1:9
+  T0:84: Read^req Volatile ResettableLazy#2.value at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    hb: T-1:0, T1:9
+  T0:85: Read^rsp Volatile ResettableLazy#2.value read=Integer#9(2) at org/signal/core/util/ResettableLazy.getValue(ResettableLazy.kt:38)
+    rf: T0:80
+    hb: T-1:0, T1:9
+  T0:86: Actor End get()
+    hb: T-1:0, T1:9
+  T0:87: ThreadFinish [0]
+    hb: T-1:0, T1:9
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:38
+    hb: T-1:0, T0:38
+  T1:2: Actor Start reset()
+    hb: T-1:0, T0:38
+  T1:3: Read^req Plain FindingResettableLazyResetTest#1.holder final at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)
+    hb: T-1:0, T0:38
+  T1:4: Read^rsp Plain FindingResettableLazyResetTest#1.holder final read=ResettableLazy#2 at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:38
+  T1:5: Read^req Plain ResettableLazy.UNINITIALIZED final at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    hb: T-1:0, T0:38
+  T1:6: Read^rsp Plain ResettableLazy.UNINITIALIZED final read=Object#4 at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:7: Write Volatile ResettableLazy#2.value write=Object#4 at org/signal/core/util/ResettableLazy.reset(ResettableLazy.kt:42)
+    hb: T-1:0, T0:38
+  T1:8: Actor End reset()
+    hb: T-1:0, T0:38
+  T1:9: ThreadFinish [1]
+    hb: T-1:0, T0:38
+Coherence (adjacent atomic writes, including initialization):
+  FindingResettableLazyResetTest#1.created: T0:2
+  FindingResettableLazyResetTest#1.holder: T0:2
+  FindingResettableLazyResetTest.$$delegatedProperties: T-1:0
+  KProperty[]#5[0]: T-1:0
+  ResettableLazy#2.initializer: T0:3
+  ResettableLazy#2.value: T0:3 -&gt; T0:30 -&gt; T1:7 -&gt; T0:80
+  ResettableLazy.UNINITIALIZED: T-1:0
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  FindingResettableLazyResetTest#1.created: T0:2 -&gt; T0:27, T0:2 -&gt; T0:77, T0:27 -&gt; T0:77
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/signal/tests/FindingResettableLazyResetTest.kt</span><a class="raw" href="../../repos/signal/tests/FindingResettableLazyResetTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Signal-Android @a012ce59 — ResettableLazy.getValue() returns the UNINITIALIZED sentinel when reset() runs</span>
+<span class="c1">// between its check (ResettableLazy.kt:29) and its return (line 38); the caller's cast then throws ClassCastException.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.signal.core.util.ResettableLazy</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingResettableLazyResetTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Written only by the initializer, which ResettableLazy runs under its own monitor.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">holder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResettableLazy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">++</span><span class="n">created</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">holder</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">reset</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">holder</span><span class="p">.</span><span class="na">reset</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// The value is initialised (1); one thread reads it while another resets it.</span>
+<span class="w">    </span><span class="c1">// Every sequential order gives get() = 1 or 2; no order makes get() throw.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResettableLazyResetTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResettableLazyResetTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResettableLazyResetTest</span><span class="o">::</span><span class="n">reset</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResettableLazyResetTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads ResettableLazy and its companion (the UNINITIALIZED sentinel) once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FindingResettableLazyResetTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">reset</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/signal/tests/ResettableLazyTest.kt</span><a class="raw" href="../../repos/signal/tests/ResettableLazyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Signal-Android @a012ce59 — core-util-jvm org.signal.core.util.ResettableLazy:</span>
+<span class="c1">// a double-checked lazy value (volatile field + synchronized initialisation) with an unsynchronized reset().</span>
+<span class="c1">// The value is read through a delegated property, as AppDependencies and NetworkDependenciesModule read theirs.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.signal.core.util.ResettableLazy</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ResettableLazyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Written only by the initializer, which ResettableLazy runs under its own monitor.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">holder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResettableLazy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">++</span><span class="n">created</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">holder</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">reset</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">holder</span><span class="p">.</span><span class="na">reset</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isInitialized</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">holder</span><span class="p">.</span><span class="na">isInitialized</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads ResettableLazy and its companion (the UNINITIALIZED sentinel) once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResettableLazyTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">reset</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">warm</span><span class="p">.</span><span class="na">isInitialized</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F298</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

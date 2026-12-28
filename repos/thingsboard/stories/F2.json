@@ -1,0 +1,34 @@
+{
+  "finding": "F2",
+  "caption": "TbMsgPackProcessingContext of a rule-engine pack with messages 0 and 1; T1 reports that message 0 failed, T2 that message 1 succeeded, T3 is the consumer.",
+  "threads": [
+    {"id": "T1", "name": "rule engine (message 0 fails)"},
+    {"id": "T2", "name": "rule engine (message 1 succeeds)"},
+    {"id": "T3", "name": "consumer"}
+  ],
+  "state": [
+    {"key": "pending", "label": "pendingMap", "kind": "array"},
+    {"key": "count", "label": "pendingCount", "kind": "value"},
+    {"key": "failed", "label": "failedMap", "kind": "array"},
+    {"key": "success", "label": "successMap", "kind": "array"},
+    {"key": "latch", "label": "processingTimeoutLatch", "kind": "value"}
+  ],
+  "initial": {"pending": ["0", "1"], "count": 2, "failed": [], "success": [], "latch": "closed"},
+  "steps": [
+    {"thread": "T1", "op": "onFailure(0)", "action": "removes message 0 from the pending map",
+     "src": "TbMsgPackProcessingContext.java:81", "set": {"pending": ["1"]}},
+    {"thread": "T1", "op": "onFailure(0)", "action": "counts it: 2 → 1, not the last message; message 0 is now in neither map",
+     "src": "TbMsgPackProcessingContext.java:83", "set": {"count": 1}},
+    {"thread": "T2", "op": "onSuccess(1)", "action": "removes message 1, counts it: 1 → 0, and records it as a success",
+     "src": "TbMsgPackProcessingContext.java:67-70", "set": {"pending": [], "count": 0, "success": ["1"]}},
+    {"thread": "T2", "op": "onSuccess(1)", "action": "its count reached zero, so it opens the latch",
+     "src": "TbMsgPackProcessingContext.java:73-75", "set": {"latch": "open"}, "result": "void"},
+    {"thread": "T3", "op": "analyze()", "action": "the wait on the latch returns true: the pack is complete",
+     "src": "TbMsgPackProcessingContext.java:57", "reads": "latch → open"},
+    {"thread": "T3", "op": "analyze()", "action": "builds the processing result: nothing pending, nothing failed, so isSuccess() is true and the pack is committed",
+     "src": "TbRuleEngineProcessingResult.java:30", "reads": "failedMap → empty", "result": "commit", "mark": "bad"},
+    {"thread": "T1", "op": "onFailure(0)", "action": "records message 0 as failed, after the consumer has decided",
+     "src": "TbMsgPackProcessingContext.java:84-85", "set": {"failed": ["0"]}, "result": "void", "mark": "stale"}
+  ],
+  "outcome": "The consumer commits a pack in which message 0 failed, so a retry strategy never resubmits it. Had the consumer looked after both reports, it would have found message 0 in the failed map; before them, the latch would still have been closed."
+}

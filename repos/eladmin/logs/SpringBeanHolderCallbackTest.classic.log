@@ -1,0 +1,106 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| register(0) |          |
+| ---------------------- |
+| register(1) | inject() |
+| ---------------------- |
+| runs()      |          |
+| ---------------------- |
+
+
+= Scenario 2 / 10 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| register(0) | inject() |
+| register(1) |          |
+| ---------------------- |
+| runs()      |          |
+| ---------------------- |
+
+
+= Scenario 3 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| register(0) |             |
+| ------------------------- |
+| runs()      | register(0) |
+| register(0) | runs()      |
+| ------------------------- |
+| register(1) |             |
+| ------------------------- |
+
+
+= Scenario 4 / 10 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| runs()      |          |
+| ---------------------- |
+| inject()    | inject() |
+| inject()    | inject() |
+| ---------------------- |
+| register(0) |          |
+| ---------------------- |
+
+
+= Scenario 5 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| inject()    |             |
+| ------------------------- |
+| runs()      | inject()    |
+| register(1) | register(0) |
+| ------------------------- |
+| inject()    |             |
+| ------------------------- |
+
+
+= Scenario 6 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| register(0) |             |
+| ------------------------- |
+| inject()    | runs()      |
+| inject()    | register(1) |
+| ------------------------- |
+| inject()    |             |
+| ------------------------- |
+
+
+= Scenario 7 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| runs()      |             |
+| ------------------------- |
+| runs()      | runs()      |
+| runs()      | register(0) |
+| ------------------------- |
+| register(1) |             |
+| ------------------------- |
+
+
+= Scenario 8 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| inject()    |             |
+| ------------------------- |
+| register(0) | runs()      |
+| runs()      | register(1) |
+| ------------------------- |
+| inject()    |             |
+| ------------------------- |
+
+HUNT_RESULT class=SpringBeanHolderCallbackTest method=classic status=TIMEOUT millis=120000

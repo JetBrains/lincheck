@@ -1,0 +1,170 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek(2)  | get(2)   |
+| ------------------- |
+
+---- FAILURE: classic(FindingLirsPeekPromoteNpeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------------- |
+|             Thread 1             | Thread 2  |
+| -------------------------------------------- |
+| peek(2): NullPointerException #1 | get(2): 2 |
+| -------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------- |
+|                       Thread 1                        | Thread 2  |
+| ----------------------------------------------------------------- |
+| peek(2): NullPointerException #1                      |           |
+|   cache.peek(2): threw NullPointerException           |           |
+|     find(2): Entry#1                                  |           |
+|     Entry#1.getValue(): threw NullPointerException    |           |
+|       value ➜ null                                    |           |
+|       switch                                          |           |
+|                                                       | get(2): 2 |
+|       reference ➜ null                                |           |
+|       WeakReference.get(): threw NullPointerException |           |
+|   result: NullPointerException #1                     |           |
+| ----------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "java.lang.ref.WeakReference.get()" because "<local10>" is null
+	at org.h2.mvstore.cache.CacheLongKeyLIRS$Entry.getValue(CacheLongKeyLIRS.java:1182)
+	at org.h2.mvstore.cache.CacheLongKeyLIRS.peek(CacheLongKeyLIRS.java:129)
+	at FindingLirsPeekPromoteNpeTest.peek(FindingLirsPeekPromoteNpeTest.kt:15)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                              |                                                   Thread 2                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| peek(2): NullPointerException #1                                                                                                   |                                                                                                               |
+|   cache.peek(2): threw NullPointerException at FindingLirsPeekPromoteNpeTest.<unknown method>(FindingLirsPeekPromoteNpeTest.kt:15) |                                                                                                               |
+|     find(2): Entry#1 at CacheLongKeyLIRS.peek(CacheLongKeyLIRS.java:128)                                                           |                                                                                                               |
+|       getHash(2): 1722258072 at CacheLongKeyLIRS.find(CacheLongKeyLIRS.java:104)                                                   |                                                                                                               |
+|       getSegment(1722258072): Segment#1 at CacheLongKeyLIRS.find(CacheLongKeyLIRS.java:105)                                        |                                                                                                               |
+|         getSegmentIndex(1722258072): 0 at CacheLongKeyLIRS.getSegment(CacheLongKeyLIRS.java:253)                                   |                                                                                                               |
+|         Array<Segment>#1[0] ➜ Segment#1 at CacheLongKeyLIRS.getSegment(CacheLongKeyLIRS.java:253)                                  |                                                                                                               |
+|       Segment#1.find(2, 1722258072): Entry#1 at CacheLongKeyLIRS.find(CacheLongKeyLIRS.java:105)                                   |                                                                                                               |
+|         Array<Entry>#1[0] ➜ Entry#1 at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:976)                                    |                                                                                                               |
+|         loop(1 iterations) at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:977)                                             |                                                                                                               |
+|           <iteration 1> at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:977)                                                |                                                                                                               |
+|     Entry#1.getValue(): threw NullPointerException at CacheLongKeyLIRS.peek(CacheLongKeyLIRS.java:129)                             |                                                                                                               |
+|       value ➜ null at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                                                  |                                                                                                               |
+|       switch                                                                                                                       |                                                                                                               |
+|                                                                                                                                    | get(2): 2                                                                                                     |
+|                                                                                                                                    |   cache.get(2): 2 at FindingLirsPeekPromoteNpeTest.<unknown method>(FindingLirsPeekPromoteNpeTest.kt:16)      |
+|                                                                                                                                    |     getHash(2): 1722258072 at CacheLongKeyLIRS.get(CacheLongKeyLIRS.java:246)                                 |
+|                                                                                                                                    |     getSegment(1722258072): Segment#1 at CacheLongKeyLIRS.get(CacheLongKeyLIRS.java:247)                      |
+|                                                                                                                                    |       getSegmentIndex(1722258072): 0 at CacheLongKeyLIRS.getSegment(CacheLongKeyLIRS.java:253)                |
+|                                                                                                                                    |       Array<Segment>#1[0] ➜ Segment#1 at CacheLongKeyLIRS.getSegment(CacheLongKeyLIRS.java:253)               |
+|                                                                                                                                    |     Segment#1.find(2, 1722258072): Entry#1 at CacheLongKeyLIRS.get(CacheLongKeyLIRS.java:248)                 |
+|                                                                                                                                    |       Array<Entry>#1[0] ➜ Entry#1 at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:976)                 |
+|                                                                                                                                    |       loop(1 iterations) at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:977)                          |
+|                                                                                                                                    |         <iteration 1> at CacheLongKeyLIRS.Segment.find(CacheLongKeyLIRS.java:977)                             |
+|                                                                                                                                    |     Segment#1.get(Entry#1): 2 at CacheLongKeyLIRS.get(CacheLongKeyLIRS.java:249)                              |
+|                                                                                                                                    |       MONITORENTER at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:0)                                   |
+|                                                                                                                                    |       Entry#1.getValue(): 2 at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:723)                        |
+|                                                                                                                                    |         value ➜ null at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                           |
+|                                                                                                                                    |         reference ➜ WeakReference#1 at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)            |
+|                                                                                                                                    |         reference.get(): 2 at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                     |
+|                                                                                                                                    |       access(Entry#1) at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:729)                              |
+|                                                                                                                                    |         Entry#1.isHot(): false at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:742)                  |
+|                                                                                                                                    |           queueNext ➜ Entry#2 at CacheLongKeyLIRS.Entry.isHot(CacheLongKeyLIRS.java:1178)                     |
+|                                                                                                                                    |         Entry#1.getValue(): 2 at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:758)                   |
+|                                                                                                                                    |           value ➜ null at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                         |
+|                                                                                                                                    |           reference ➜ WeakReference#1 at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)          |
+|                                                                                                                                    |           reference.get(): 2 at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                   |
+|                                                                                                                                    |         removeFromQueue(Entry#1) at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:760)                |
+|                                                                                                                                    |           Entry#1.queuePrev ➜ Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1025) |
+|                                                                                                                                    |           Entry#1.queueNext ➜ Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1025) |
+|                                                                                                                                    |           queue2.queueNext = Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1025)  |
+|                                                                                                                                    |           Entry#1.queueNext ➜ Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1026) |
+|                                                                                                                                    |           Entry#1.queuePrev ➜ Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1026) |
+|                                                                                                                                    |           queue2.queuePrev = Entry#2 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1026)  |
+|                                                                                                                                    |           Entry#1.queueNext = null at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1027)    |
+|                                                                                                                                    |           Entry#1.queuePrev = null at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1027)    |
+|                                                                                                                                    |           Entry#1.value ➜ null at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1028)        |
+|                                                                                                                                    |           queue2Size ➜ 1 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1031)              |
+|                                                                                                                                    |           queue2Size = 0 at CacheLongKeyLIRS.Segment.removeFromQueue(CacheLongKeyLIRS.java:1031)              |
+|                                                                                                                                    |         Entry#1.reference ➜ WeakReference#1 at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:761)     |
+|                                                                                                                                    |         Entry#1.value = 2 at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:762)                       |
+|                                                                                                                                    |         Entry#1.reference = null at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:763)                |
+|                                                                                                                                    |         usedMemory ➜ 256 at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:764)                        |
+|                                                                                                                                    |         usedMemory = 384 at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:764)                        |
+|                                                                                                                                    |         Entry#1.stackNext ➜ null at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:766)                |
+|                                                                                                                                    |         addToQueue(Entry#3, Entry#1) at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:777)            |
+|                                                                                                                                    |           Entry#1.queuePrev = Entry#3 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1013)      |
+|                                                                                                                                    |           queue.queueNext ➜ Entry#4 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1014)        |
+|                                                                                                                                    |           Entry#1.queueNext = Entry#4 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1014)      |
+|                                                                                                                                    |           Entry#1.queueNext ➜ Entry#4 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1015)      |
+|                                                                                                                                    |           Entry#4.queuePrev = Entry#1 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1015)      |
+|                                                                                                                                    |           queue.queueNext = Entry#1 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1016)        |
+|                                                                                                                                    |           Entry#1.value ➜ 2 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1017)                |
+|                                                                                                                                    |           queueSize ➜ 1 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1018)                    |
+|                                                                                                                                    |           queueSize = 2 at CacheLongKeyLIRS.Segment.addToQueue(CacheLongKeyLIRS.java:1018)                    |
+|                                                                                                                                    |         addToStack(Entry#1) at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:780)                     |
+|                                                                                                                                    |           Entry#1.stackPrev = Entry#5 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:984)       |
+|                                                                                                                                    |           stack.stackNext ➜ Entry#4 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:985)         |
+|                                                                                                                                    |           Entry#1.stackNext = Entry#4 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:985)       |
+|                                                                                                                                    |           Entry#1.stackNext ➜ Entry#4 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:986)       |
+|                                                                                                                                    |           Entry#4.stackPrev = Entry#1 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:986)       |
+|                                                                                                                                    |           stack.stackNext = Entry#1 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:987)         |
+|                                                                                                                                    |           stackSize ➜ 2 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:988)                     |
+|                                                                                                                                    |           stackSize = 3 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:988)                     |
+|                                                                                                                                    |           stackMoveCounter ➜ 3 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:989)              |
+|                                                                                                                                    |           stackMoveCounter = 4 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:989)              |
+|                                                                                                                                    |           Entry#1.topMove = 3 at CacheLongKeyLIRS.Segment.addToStack(CacheLongKeyLIRS.java:989)               |
+|                                                                                                                                    |         pruneStack() at CacheLongKeyLIRS.Segment.access(CacheLongKeyLIRS.java:783)                            |
+|                                                                                                                                    |           loop(1 iterations) at CacheLongKeyLIRS.Segment.pruneStack(CacheLongKeyLIRS.java:955)                |
+|                                                                                                                                    |             <iteration 1> at CacheLongKeyLIRS.Segment.pruneStack(CacheLongKeyLIRS.java:955)                   |
+|                                                                                                                                    |               stack.stackPrev ➜ Entry#6 at CacheLongKeyLIRS.Segment.pruneStack(CacheLongKeyLIRS.java:955)     |
+|                                                                                                                                    |               Entry#6.isHot(): true at CacheLongKeyLIRS.Segment.pruneStack(CacheLongKeyLIRS.java:959)         |
+|                                                                                                                                    |                 queueNext ➜ null at CacheLongKeyLIRS.Entry.isHot(CacheLongKeyLIRS.java:1178)                  |
+|                                                                                                                                    |       hits ➜ 0 at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:730)                                     |
+|                                                                                                                                    |       hits = 1 at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:730)                                     |
+|                                                                                                                                    |       MONITOREXIT at CacheLongKeyLIRS.Segment.get(CacheLongKeyLIRS.java:732)                                  |
+|                                                                                                                                    |   result: 2                                                                                                   |
+|       reference ➜ null at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)                                              |                                                                                                               |
+|       WeakReference.get(): threw NullPointerException at CacheLongKeyLIRS.Entry.getValue(CacheLongKeyLIRS.java:1182)               |                                                                                                               |
+|   result: NullPointerException #1                                                                                                  |                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingLirsPeekPromoteNpeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLirsPeekPromoteNpeTest method=classic status=FAIL millis=3843

@@ -1,0 +1,13 @@
+AArch64 DrainLostOwnTask
+"CLHM 1.4.2 drain status, the shape of the checker's failing execution, as C2 compiles it on AArch64 with LSE. P0 holds the eviction lock: drainStatus.lazySet(PROCESSING) (DMB ISH; STR, ConcurrentLinkedHashMap.java:415), poll of its own write task (casItem = CASAL), volatile load of the last queue node's next pointer (LDAR). P1, a writer: ConcurrentLinkedQueue append (CASAL on next), drainStatus.lazySet(REQUIRED) (DMB ISH; STR, line 403)."
+{
+s=0; n=0; i=1;
+0:X1=s; 0:X2=n; 0:X3=i; 0:X8=2; 0:X5=1; 0:X6=0;
+1:X1=s; 1:X2=n; 1:X8=1; 1:X5=0; 1:X6=1;
+}
+ P0                | P1                ;
+ DMB ISH           | CASAL W5,W6,[X2]  ;
+ STR W8,[X1]       | DMB ISH           ;
+ CASAL W5,W6,[X3]  | STR W8,[X1]       ;
+ LDAR W4,[X2]      |                   ;
+exists (0:X5=1 /\ 0:X4=0 /\ [s]=2)

@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "ApkChangedObservers with /data/app/p2 watched for listener 2; thread 1 removes listener 2 while thread 2 registers listener 3 for the same folder.",
+  "threads": [
+    {"id": "T1", "name": "stop(listener2): record 2 removed"},
+    {"id": "T2", "name": "start(p2, listener3): record 3 created"}
+  ],
+  "state": [
+    {"key": "map", "label": "registry (folder → observer)", "kind": "text"},
+    {"key": "obs", "label": "observer A: listeners", "kind": "text"},
+    {"key": "watch", "label": "observer A watching", "kind": "value"},
+    {"key": "mark", "label": "T1 pathToRemove", "kind": "text"}
+  ],
+  "initial": {"map": "", "obs": "-", "watch": "no", "mark": ""},
+  "steps": [
+    {"thread": "init", "op": "start(p2, listener2)", "action": "creates observer A for /data/app/p2, starts its watch, puts it into the map and adds listener 2",
+     "src": "ApkChangedObservers.kt:22-27", "set": {"map": "p2 → A", "obs": "[2]", "watch": "yes"}},
+    {"thread": "T2", "op": "start(p2, listener3)", "action": "getOrPut looks /data/app/p2 up and gets observer A",
+     "src": "ApkChangedObservers.kt:22"},
+    {"thread": "T1", "op": "stop(listener2)", "action": "removes listener 2 from observer A",
+     "src": "ApkChangedObservers.kt:35", "set": {"obs": "[]"}},
+    {"thread": "T1", "op": "stop(listener2)", "action": "hasListeners() is false: marks /data/app/p2 for removal",
+     "src": "ApkChangedObservers.kt:37-38", "reads": "observer A empty", "set": {"mark": "p2"}},
+    {"thread": "T2", "op": "start(p2, listener3)", "action": "adds listener 3 to observer A, which it got in its lookup",
+     "src": "ApkChangedObservers.kt:27", "set": {"obs": "[3]"}, "result": "void"},
+    {"thread": "T1", "op": "stop(listener2)", "action": "removes /data/app/p2 from the map and stops observer A's watch, although listener 3 is in it",
+     "src": "ApkChangedObservers.kt:42-43", "mark": "bad", "set": {"map": "", "watch": "no", "mark": ""}, "result": "void"},
+    {"thread": "after", "op": "state()", "action": "the registry is empty; listener 3 is on a stopped observer that no one references",
+     "result": "\"\""}
+  ],
+  "outcome": "Listener 3 was registered by a start() that returned, but it is in no watched observer. In either order of the two calls, the registry ends with p2:[3]."
+}

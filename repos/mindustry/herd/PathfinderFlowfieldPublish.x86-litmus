@@ -1,0 +1,8 @@
+X86_64 PathfinderFlowfieldPublish
+"PathfinderFlowfieldPublish on x86-64: plain stores and loads, and the volatile load of hasComplete, are MOVs (no compiler reordering assumed). Run with: herd7 -model x86tso-mixed.cat"
+{ [weights]=0; [initialized]=0; [hasComplete]=0; }
+ P0                      | P1                      ;
+ movl $1,(weights)       | mov (initialized),%eax  ;
+ movl $1,(initialized)   | mov (hasComplete),%ecx  ;
+                         | mov (weights),%ebx      ;
+exists (1:rax=1 /\ 1:rbx=0)

@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "An empty FastConcurrentDirectDeque (one empty start node S); thread T1 calls pollFirst() while thread T2 calls addFirst(0) and then addLast(42).",
+  "threads": [
+    {"id": "T1", "name": "pollFirst"},
+    {"id": "T2", "name": "addFirst, addLast"}
+  ],
+  "state": [
+    {"key": "list", "label": "linked nodes", "kind": "text"},
+    {"key": "items", "label": "deque contents", "kind": "array"},
+    {"key": "p", "label": "T1's node p", "kind": "value"}
+  ],
+  "initial": {"list": "S", "items": [], "p": "-"},
+  "steps": [
+    {"thread": "T1", "op": "pollFirst()", "action": "first() returns the node whose prev is null: the empty start node S",
+     "src": "FastConcurrentDirectDeque.java:707-717, 915", "set": {"p": "S"}},
+    {"thread": "T2", "op": "addFirst(0)", "action": "sets N0.next = S and CASes S.prev from null to N0: 0 is now the first element",
+     "src": "FastConcurrentDirectDeque.java:325-326", "set": {"list": "N0(0) → S", "items": ["0"]}, "result": "void"},
+    {"thread": "T2", "op": "addLast(42)", "action": "S is the last node: sets N42.prev = S and CASes S.next from null to N42",
+     "src": "FastConcurrentDirectDeque.java:357-358", "set": {"list": "N0(0) → S → N42(42)", "items": ["0", "42"]}, "result": "void"},
+    {"thread": "T1", "op": "pollFirst()", "action": "S has no item, so the loop moves forward to succ(S); it never looks at S.prev, where N0 now hangs",
+     "reads": "S.item → null, S.next → N42", "src": "FastConcurrentDirectDeque.java:917, 683", "set": {"p": "N42"}},
+    {"thread": "T1", "op": "pollFirst()", "action": "reads item 42 and CASes it to null: takes the last element while 0 is first",
+     "reads": "N42.item → 42", "src": "FastConcurrentDirectDeque.java:917-920", "set": {"items": ["0"]}, "result": "42", "mark": "bad"},
+    {"thread": "after", "op": "pollFirst()", "action": "the first element 0 is still there",
+     "src": "FastConcurrentDirectDeque.java:914-920", "set": {"items": [], "p": "-"}, "result": "0"}
+  ],
+  "outcome": "pollFirst() returned 42 although 0 was in front of 42 from the moment 42 was added. In any sequential order pollFirst() returns null (before addFirst(0)) or 0; the JDK fixed this in 2017 (JDK-8188900), Undertow's older copy did not get the fix."
+}

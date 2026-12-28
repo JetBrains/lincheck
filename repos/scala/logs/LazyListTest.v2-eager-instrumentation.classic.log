@@ -1,0 +1,11 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+HUNT_PART name=same-cells status=PASS millis=31595
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+HUNT_PART name=walk-vs-drop status=PASS millis=15011
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+HUNT_PART name=random-6x1000 status=PASS millis=47145
+HUNT_RESULT class=LazyListTest method=classic status=PASS millis=93996

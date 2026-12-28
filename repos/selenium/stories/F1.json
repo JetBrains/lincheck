@@ -1,0 +1,110 @@
+{
+  "finding": "F1",
+  "caption": "One SessionSlot of a Grid Node with the session s1 running; thread T1 forwards a WebDriver command of s1 while thread T2 stops the session.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "request thread (command)"
+    },
+    {
+      "id": "T2",
+      "name": "session stop (DELETE or timeout)"
+    }
+  ],
+  "state": [
+    {
+      "key": "reserved",
+      "label": "reserved",
+      "kind": "value"
+    },
+    {
+      "key": "session",
+      "label": "currentSession",
+      "kind": "value"
+    },
+    {
+      "key": "s1",
+      "label": "session s1",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "reserved": false,
+    "session": null,
+    "s1": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "start()",
+      "action": "reserves the slot with a CAS, and apply stores the new session s1",
+      "src": "SessionSlot.java:111, 206",
+      "set": {
+        "reserved": true,
+        "session": "s1",
+        "s1": "running"
+      },
+      "result": "started"
+    },
+    {
+      "thread": "T1",
+      "op": "execute()",
+      "action": "checks the session: it is not null, so execute does not throw",
+      "src": "SessionSlot.java:178",
+      "reads": "currentSession → s1"
+    },
+    {
+      "thread": "T2",
+      "op": "stop()",
+      "action": "the slot is reserved, so stop reads the session's data and stops s1",
+      "src": "SessionSlot.java:149, 154-156, 161",
+      "reads": "currentSession → s1",
+      "set": {
+        "s1": "stopped"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "stop()",
+      "action": "clears the session field",
+      "src": "SessionSlot.java:166",
+      "set": {
+        "session": null
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "stop()",
+      "action": "releases the slot and starts to build the SessionClosedEvent",
+      "src": "SessionSlot.java:168, 173",
+      "set": {
+        "reserved": false
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "execute()",
+      "action": "reads the session field a second time to forward the command and calls execute on null",
+      "src": "SessionSlot.java:182",
+      "reads": "currentSession → null",
+      "result": "NullPointerException",
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "stop()",
+      "action": "fires the SessionClosedEvent and returns",
+      "src": "SessionSlot.java:173",
+      "result": "stopped"
+    },
+    {
+      "thread": "after",
+      "op": "execute()",
+      "action": "sees no session and throws the exception meant for a stopped session",
+      "src": "SessionSlot.java:178-179",
+      "reads": "currentSession → null",
+      "result": "NoSuchSessionException"
+    }
+  ],
+  "outcome": "T1's command failed with NullPointerException, which the Node turns into 500 unknown error. In every sequential order the command either runs before the stop and reaches s1, or runs after it and fails with NoSuchSessionException (404 invalid session id)."
+}

@@ -1,0 +1,26 @@
+Java ListAddStaleArrayUnderLock
+
+{
+e = 0; s = 0; p = 0; l = 0;
+0:E=e; 0:S=s; 0:P=p; 0:L=l;
+1:E=e; 1:S=s; 1:P=p; 1:L=l;
+}
+
+Thread0 {
+  E.set(1);
+  P.set(1);
+  int l0 = L.getVolatile();
+  int e0 = E.get();
+  int s0 = S.get();
+}
+
+Thread1 {
+  int p1 = P.get();
+  int e1 = E.get();
+  E.set(2);
+  S.set(1);
+  L.setVolatile(1);
+}
+
+exists
+(1:p1=1 /\ 1:e1=1 /\ 0:l0=1 /\ 0:e0=1 /\ 0:s0=1)

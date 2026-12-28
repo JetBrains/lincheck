@@ -1,0 +1,79 @@
+{
+  "slug": "butterknife",
+  "repo": "JakeWharton/butterknife",
+  "source": "mixed",
+  "commit": "fcdebedf3276096db2f51bf6372b849b5a9c75ed",
+  "artifacts": [
+    "com.jakewharton:butterknife:10.2.3",
+    "com.jakewharton:butterknife-runtime:10.2.3",
+    "com.jakewharton:butterknife-reflect:10.2.3",
+    "github:JakeWharton/butterknife@fcdebedf3276096db2f51bf6372b849b5a9c75ed"
+  ],
+  "jdk": 17,
+  "note": "Deprecated Android view-binding library. Read only: 10.2.3 sources jars from Maven Central (identical to the pinned commit; tag 10.2.3 = 888791b1c9943ade0823d295b3b7839ce5c0fe85, the pinned commit adds only CHANGELOG/gradle.properties changes) and the unpublished compiler, Gradle plugin and lint modules from the pinned commit. 62 production files; the survey grep found no coordination primitive (a comment, a local AtomicBoolean do-once guard in the Gradle plugin, AbstractProcessor's synchronized init). The binding cache ButterKnife.BINDINGS (plain static LinkedHashMap, get/containsKey then put, ButterKnife.java:83, 189-190, 211) is confirmed main-thread only: every bind overload and findBindingConstructorForClass is @UiThread (96-158, 187). DebouncingOnClickListener.enabled (plain static flag reset via Handler(mainLooper).post) and Utils.VALUE (shared TypedValue, '@UiThread // Implicit synchronization') are UI-thread state too. No class can be tested without breaking its @UiThread contract or faking Handler/Looper, so nothing was compiled or run (0 hunt-* calls; jdk 17 is nominal). Two races outside the contract (BINDINGS with two UI threads, DebouncingOnClickListener on a non-main looper) are recorded in RESULT.md as observations O1/O2, not candidates.",
+  "inventory": [
+    {
+      "fqn": "butterknife.ButterKnife",
+      "kind": "cache",
+      "mechanism": "static plain LinkedHashMap BINDINGS; unsynchronized get/containsKey then put (ButterKnife.java:83, 189-190, 211); lookup of <Class>_ViewBinding by class loading and reflection (201-207); plain static debug flag (80)",
+      "tested": "no: @UiThread on every entry point (ButterKnife.java:96-158, 187), main-thread only; see RESULT.md O1"
+    },
+    {
+      "fqn": "butterknife.internal.DebouncingOnClickListener",
+      "kind": "state machine",
+      "mechanism": "plain static boolean enabled checked and cleared in onClick (DebouncingOnClickListener.java:15, 18-19), set again by a Runnable posted to a static Handler(Looper.getMainLooper()) (12-13, 24)",
+      "tested": "no: runs on the UI (click-dispatch) thread; relies on android.os.Handler/Looper, which must not be stubbed; see RESULT.md O2"
+    },
+    {
+      "fqn": "butterknife.internal.Utils",
+      "kind": "other",
+      "mechanism": "static final TypedValue VALUE shared scratch buffer, no lock (Utils.java:20, 22-50)",
+      "tested": "no: documented '@UiThread // Implicit synchronization for use of shared resource VALUE' (Utils.java:22, 41); needs Android Resources/Theme"
+    },
+    {
+      "fqn": "butterknife.CompositeUnbinder",
+      "kind": "state machine",
+      "mechanism": "plain List<Unbinder> unbinders; unbind() throws if null, else unbinds and nulls it (CompositeUnbinder.java:8, 14-22)",
+      "tested": "no: Unbinder.unbind is @UiThread (Unbinder.java:7); a second unbind throwing is intended"
+    },
+    {
+      "fqn": "butterknife.ButterKnife (butterknife-reflect)",
+      "kind": "other",
+      "mechanism": "no cache: walks the class hierarchy by reflection on every bind (ButterKnife.java:138-228); plain static debug flag (55)",
+      "tested": "no: @UiThread (ButterKnife.java:68-130); no shared state but the debug flag"
+    },
+    {
+      "fqn": "generated <Target>_ViewBinding",
+      "kind": "state machine",
+      "mechanism": "plain target field checked and nulled in unbind() (template BindingSet.java:272-310)",
+      "tested": "no: generated code (out of scope); implements Unbinder.unbind, which is @UiThread"
+    },
+    {
+      "fqn": "butterknife.compiler.ButterKnifeProcessor",
+      "kind": "other",
+      "mechanism": "synchronized init inherited from AbstractProcessor (ButterKnifeProcessor.java:134); plain instance fields (125-132)",
+      "tested": "no: javac drives a processor from one thread"
+    },
+    {
+      "fqn": "butterknife.plugin.ButterKnifePlugin",
+      "kind": "other",
+      "mechanism": "per-variant local AtomicBoolean once, compareAndSet(false, true) in a variant.outputs.all {} callback (ButterKnifePlugin.kt:62, 66)",
+      "tested": "no: Gradle configuration callback, needs Gradle and the Android Gradle plugin; nothing shared across threads"
+    },
+    {
+      "fqn": "butterknife.plugin.R2Generator / FinalRClassBuilder / ResourceSymbolListReader",
+      "kind": "other",
+      "mechanism": "plain per-instance state (FinalRClassBuilder.kt:27, ResourceSymbolListReader.kt:7)",
+      "tested": "no: one Gradle task action on one thread"
+    },
+    {
+      "fqn": "butterknife.lint.InvalidR2UsageDetector",
+      "kind": "other",
+      "mechanism": "static final ImmutableSet (InvalidR2UsageDetector.java:32-34)",
+      "tested": "no: no mutable shared state; needs the lint runtime"
+    }
+  ],
+  "structures": [],
+  "candidates": [],
+  "tool_gaps": []
+}

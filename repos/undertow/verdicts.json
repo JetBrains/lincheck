@@ -1,0 +1,162 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "pollFirst(), a core Deque operation, removes and returns the last element (42) while the first one (0) is present (same rating as ignite F2, the same bug in Ignite's copy); undertow-core itself uses the deque only as a FIFO queue",
+   "title": "FastConcurrentDirectDeque.pollFirst() returns the last element while an earlier first element is still in the deque (JDK-8188900 in Undertow's copy)",
+   "structure": "io.undertow.util.FastConcurrentDirectDeque",
+   "summary": "pollFirst calls first() once and then only follows next links (FastConcurrentDirectDeque.java:914-924, succ 681-686). Standing on the empty start node, it misses node 0 that addFirst links in front (CAS of S.prev, line 326) and finds node 42 that addLast links behind (CAS of S.next, line 358), which it removes while 0 is first. The copy is 'the version used in JDK 9 b156' (lines 85-86): its peekFirst/peekLast/pollFirst/pollLast (882-936) are exactly the lines the JDK replaced in 2017 (commit 10dded5f) with a first.prev/last.next recheck.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingDirectDequePollFirstTest.classic.log): pollFirst()=42 || addFirst(0), addLast(42); then pollFirst()=0. One switch after first() returned the start node; volatile reads and CASes only. The scenario is the JDK's own testBug8188900. Mirror symptom in the agent's DirectDequeTest.classic.log: pollLast()=null on a deque that always holds an element.",
+   "contract": "FastConcurrentDirectDeque.java:48-50 'an unbounded concurrent deque based on linked nodes. Concurrent insertion, removal, and access operations execute safely across multiple threads.'; 71-72 'This class and its iterator implement all of the optional methods of the Deque and Iterator interfaces.'; design note 233-235 'We believe (without full proof) that all single-element deque operations (e.g., addFirst, peekLast, pollLast) are linearizable'; Deque.pollFirst 'Retrieves and removes the first element of this deque, or returns null if this deque is empty.' (JDK 17 Deque.java:302-303)",
+   "upstream": "fixed in the JDK: JDK-8188900 (Resolved/Fixed, JDK 10; openjdk/jdk@10dded5f, 2017-10-14); not reported to Undertow (JIRA and GitHub searches); FastConcurrentDirectDeque.java and PortableConcurrentDirectDeque.java on main byte-identical to 2.4.4",
+   "repro": [
+    {
+     "class": "FindingDirectDequePollFirstTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDirectDequePollFirstTest.kt"
+   ],
+   "logs": [
+    "FindingDirectDequePollFirstTest.classic.log",
+    "verify-logs/FindingDirectDequePollFirstTest.classic.log",
+    "DirectDequeTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Copy of a known JDK bug (JDK-8188900), brought in by PR #486 (merged 2017-02-13), eight months before the JDK fix. Reach: undertow-core 2.4.4 uses ConcurrentDirectDeque only as a FIFO queue (InMemorySessionManager, LRUCache, DirectBufferCache, ActiveRequestTrackerHandler: offerLast/poll/removeToken/add/remove(Object)/iteration); no addFirst/offerFirst/push/pollLast/peekLast call, so only direct users of the public class hit it. PortableConcurrentDirectDeque (905-957) has the same loops; not run (not selected by ConcurrentDirectDeque.newInstance() on Java 17, ConcurrentDirectDeque.java:33-47). The JDK's 2017 fix alone would not cover the pollLast()=null symptom if the switch falls after the recheck; jdk17u also rechecks before 'return null' (ConcurrentLinkedDeque.java:946-950)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "add(), the core operation of the cache, throws NullPointerException to the caller; needs a caller's remove, clear or an expired-entry removal in get next to an evicting add (e.g. ModClusterContainer.failoverDomains)",
+   "title": "LRUCache.add() throws NullPointerException when concurrent removals empty the access queue between its size check and its eviction poll",
+   "structure": "io.undertow.server.handlers.cache.LRUCache",
+   "summary": "add checks cache.size() > maxEntries (LRUCache.java:101) and then evicts accessQueue.poll() (103-105) without a null check, so oldest.key() throws when the queue is empty. remove(key) takes the entry out of the map and its node out of the queue (157-163, removeToken FastConcurrentDirectDeque.java:858-866); two removes between the size check and the poll leave nothing to poll.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingLruCacheNpeTest.classic.log): capacity 1, add(5); add(2) throws NullPointerException at LRUCache.add(LRUCache.java:105) || remove(5)=50, remove(2)=20. One switch inside the poll; the poll itself is linearizable (returns null after both removes), so it does not depend on F1/F4. Volatile/CAS accesses only.",
+   "contract": "LRUCache.java:31 'A non-blocking cache where entries are indexed by a key.'; no exception documented for add. Undertow's InMemorySessionManager guards the same kind of poll: 'if(key == null) { break; }' (InMemorySessionManager.java:154-157)",
+   "upstream": "not found (Undertow JIRA text searches LRUCache, accessQueue, cache NullPointerException, LRU cache, cache eviction; GitHub issue/PR search LRUCache); LRUCache.java on main byte-identical to 2.4.4",
+   "repro": [
+    {
+     "class": "FindingLruCacheNpeTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingLruCacheNpeTest.kt"
+   ],
+   "logs": [
+    "FindingLruCacheNpeTest.classic.log",
+    "verify-logs/FindingLruCacheNpeTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "By counting queue nodes, only a caller's remove (157-168), clear (170-173) or get dropping an expired entry (117-121) can empty the queue under an evicting add; adds and LRU re-queues alone cannot. In undertow-core: ModClusterContainer.failoverDomains (LRUCache(100, 5 min), remove 204, add 295, get 459). CachingResourceManager adds and removes under its write lock (166, 188; 135, 155, 215) and is not affected; PathHandler never removes."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "resource leak: the cache's bound is lost permanently - entries that an add polled back are never evicted, the size never returns to maxEntries, and in FIFO mode (PathHandler's cache, keyed by request path) every new key is kept",
+   "title": "Concurrent LRUCache.add()s can poll their own new entry instead of the oldest; such entries are never evicted, and the cache stays over capacity for good",
+   "structure": "io.undertow.server.handlers.cache.LRUCache",
+   "summary": "add puts its entry into the map (LRUCache.java:95) before bumpAccess queues it (100, 146), then polls the queue when cache.size() > maxEntries and skips the eviction if the polled entry is its own (101-104). When another add ran in between, both see the cache over capacity but poll their own entries; the entries stay in the map with emptied queue nodes, and only get re-queues an entry (every 5th hit, LRU mode only, 124-127). With capacity 1 every later add of a new key polls its own entry back while the queue is empty; after a re-queue, adds evict one queued entry per insert, so the size never comes down.",
+   "evidence": "classic FAIL, all one thread switch: agent's test re-run (verify-logs/FindingLruCacheNoEvictionTest.classic.log): add(2) || add(3); add(4), add(5), size()=4 with capacity 1. Verifier's follow-ups: VerifyLruCacheOrphansLruTest - same race, add(4), add(5), get(2)x4 (=20, the 4th re-queues), add(6), add(7), get(2)=null, get(3)=30, size()=4 (eviction resumes but takes the re-queued entry, size stays 4); VerifyLruCacheOrphansFifoTest - FIFO mode, get(2)x5=20, then size()=6; VerifyLruCacheFullOrphanTest - capacity 1 holding 5, add(2) || add(3), add(4), add(6), size()=2 (a full cache is hit too). Sequentially size is always 1. Volatile/CAS accesses only; every poll in the traces is linearizable.",
+   "contract": "LRUCache.java:33-35 'To reduce contention, entry allocation and eviction execute in a sampling fashion (entry hits modulo N). Eviction follows an LRU approach (oldest sampled entries are removed first) when the cache is out of capacity.'; 54-57 'Max active entries that are present in the cache.' The sampling concerns when hits re-queue entries (124-127); nothing calls the bound approximate, and the outcome is a permanent, not a temporary, overshoot",
+   "upstream": "not found (Undertow JIRA and GitHub searches as F2, plus LearningPushHandler and PathHandler cache: only UNDERTOW-2382 / PR #1639, the CVE-2024-3653 fix that moved LearningPushHandler's push maps to LRUCache to bound their memory); LRUCache.java on main byte-identical to 2.4.4",
+   "repro": [
+    {
+     "class": "FindingLruCacheNoEvictionTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyLruCacheOrphansLruTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyLruCacheOrphansFifoTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyLruCacheFullOrphanTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingLruCacheNoEvictionTest.kt",
+    "VerifyLruCacheOrphansLruTest.kt",
+    "VerifyLruCacheOrphansFifoTest.kt",
+    "VerifyLruCacheFullOrphanTest.kt"
+   ],
+   "logs": [
+    "FindingLruCacheNoEvictionTest.classic.log",
+    "verify-logs/FindingLruCacheNoEvictionTest.classic.log",
+    "verify-logs/VerifyLruCacheOrphansLruTest.classic.log",
+    "verify-logs/VerifyLruCacheOrphansFifoTest.classic.log",
+    "verify-logs/VerifyLruCacheFullOrphanTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Title corrected: 'never evicts again' holds in FIFO mode and in LRU mode until a get re-queues an entry; the permanent part is the exceeded bound. An entry outside the queue leaves the map only via remove, clear or a get after its expiry (lazy, only for the key read). Only capacity 1 was run; for capacity N an add polls its own entry only after every older queued entry was polled by other adds, so a full large cache needs N concurrent evicting adds - easiest while the cache fills; each occurrence leaves one more unevictable entry (reasoned). Callers without a lock: PathHandler(cacheSize) (FIFO, PathHandler.java:62, 83-94), LearningPushHandler push caches (pushes.add, line 192). CachingResourceManager adds under a write lock and is not affected. The over-eviction interleaving of the same race (both adds evict) is allowed for a cache and not reported."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "pollFirst(), a core Deque operation, removes and returns an element that is no longer the first (same effect as the first run's F65 and ignite F1, rated high); undertow-core never inserts at the front of the deque",
+   "title": "FastConcurrentDirectDeque.pollFirst() removes an element that is no longer the first (JDK-8256833 in Undertow's copy)",
+   "structure": "io.undertow.util.FastConcurrentDirectDeque",
+   "summary": "pollFirst finds the first node with an item and CASes the item (FastConcurrentDirectDeque.java:914-924) without ever checking that its start node is still first. An addFirst in between links a new first node with its CAS of S.prev (lines 325-326), so pollFirst removes the element that is now second. The JDK rechecks first.prev after reading the item but still has a window between the recheck and the CAS (JDK-8256833, open); Undertow's copy has no recheck, so porting the JDK's 2017 fix for F1 would not remove this.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingDirectDequeRemovesSecondTest.classic.log): addLast(1); pollFirst()=1 || addFirst(2), peekLast()=1. One switch after succ(S) returned N1 and before N1's item is read; no order of the parallel part gives pollFirst=1 with peekLast=1. Volatile reads and CASes only.",
+   "contract": "FastConcurrentDirectDeque.java:48-50 'Concurrent insertion, removal, and access operations execute safely across multiple threads.'; design note 233-235 'We believe (without full proof) that all single-element deque operations (e.g., addFirst, peekLast, pollLast) are linearizable'; Deque.pollFirst 'Retrieves and removes the first element of this deque, or returns null if this deque is empty.' (JDK 17 Deque.java:302-303)",
+   "upstream": "known in the JDK: JDK-8256833 (Open, fix version tbd; first run F65); not reported to Undertow; main byte-identical to 2.4.4",
+   "repro": [
+    {
+     "class": "FindingDirectDequeRemovesSecondTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDirectDequeRemovesSecondTest.kt"
+   ],
+   "logs": [
+    "FindingDirectDequeRemovesSecondTest.classic.log",
+    "verify-logs/FindingDirectDequeRemovesSecondTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Reported by the agent inside F1 without a key; split off as in ignite (F1 = JDK-8256833, F2 = JDK-8188900). In this run the switch falls before the item read, where the JDK's recheck (jdk17u ConcurrentLinkedDeque.java:917-920) would restart; the JDK fails only with the switch between recheck and CAS. Present-in-copy confirmation of a known JDK bug. Same reach caveat as F1. explanations/F4.md and stories/F4.json written by the verifier."
+  }
+ ]
+}

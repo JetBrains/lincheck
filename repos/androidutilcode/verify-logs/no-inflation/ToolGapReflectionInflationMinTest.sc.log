@@ -1,0 +1,36 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[sc] warm-up 0 (reflective call #16 inflates): exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1} | checker exceptions in program threads: [] | report broken: false | accessor inflated afterwards: false
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[sc] warm-up 11 (reflective call #5 inflates): exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1} | checker exceptions in program threads: [] | report broken: false | accessor inflated afterwards: false
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[sc] warm-up 12 (reflective call #4 inflates): exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1} | checker exceptions in program threads: [] | report broken: false | accessor inflated afterwards: false
+HUNT_RESULT class=ToolGapReflectionInflationMinTest method=sc status=PASS millis=15468

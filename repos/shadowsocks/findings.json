@@ -1,0 +1,179 @@
+{
+ "slug": "shadowsocks",
+ "repo": "shadowsocks/shadowsocks-android",
+ "source": "upstream",
+ "commit": "ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56",
+ "artifacts": [
+  "github:shadowsocks/shadowsocks-android@ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.github.shadowsocks.bg.TrafficMonitor",
+   "kind": "counter",
+   "mechanism": "own listener thread stores plain current.txTotal/rxTotal and plain dirty (TrafficMonitor.kt:47-54); main thread reads them in requestUpdate (70-76) and persistStats (97-100); no lock, no volatile",
+   "tested": "tests/FindingTrafficLostUpdateTest.kt, tests/FindingTrafficStaleTotalsTest.kt, tests/FindingTrafficPersistTornTest.kt"
+  },
+  {
+   "fqn": "com.github.shadowsocks.net.LocalSocketListener",
+   "kind": "other",
+   "mechanism": "Thread subclass; @Volatile running checked between connections; shutdown shuts the socket down and waits for the end through a Channel(1) (lines 45-81)",
+   "tested": "in part: run() loop and accept run in the three TrafficMonitor tests; shutdown handshake not tested (Android Os.shutdown, coroutine on the caller's scope; volatile flag + channel, correct by reading)"
+  },
+  {
+   "fqn": "com.github.shadowsocks.net.ConcurrentLocalSocketListener",
+   "kind": "scheduler",
+   "mechanism": "launch { super.accept(socket) } on Dispatchers.IO + SupervisorJob (line 33); shutdown cancels the scope (line 38)",
+   "tested": "no: connections run on Dispatchers.IO, a thread pool the test cannot control; by reading, a connection accepted after cancel() is never closed explicitly (shutdown only)"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.LocalDnsWorker",
+   "kind": "scheduler",
+   "mechanism": "ConcurrentLocalSocketListener; one coroutine per DNS query (line 24)",
+   "tested": "no: Dispatchers.IO and the Android DNS resolver"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.VpnService",
+   "kind": "other",
+   "mechanism": "ProtectWorker (ConcurrentLocalSocketListener); @Volatile underlyingNetwork written by the network callback (line 142), read by protect requests (line 75)",
+   "tested": "no: Android VpnService, descriptor passing over local sockets"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.GuardedProcessPool",
+   "kind": "other",
+   "mechanism": "coroutine scope on Dispatchers.Main.immediate; thread {} stream readers; Channel<Int> exit code fed by runBlocking (lines 60-69); withTimeoutOrNull",
+   "tested": "no: real child processes, Android main dispatcher, timed waits, runBlocking"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.BaseService",
+   "kind": "state machine",
+   "mechanism": "Data/Binder: plain state, bandwidthListeners map, looper job, used on Dispatchers.Main.immediate (line 119); getState() (line 122) reads plain data?.state on a Binder thread",
+   "tested": "no: Android Service/Binder; the Binder-thread read is a benign stale enum read"
+  },
+  {
+   "fqn": "com.github.shadowsocks.net.DefaultNetworkListener",
+   "kind": "event bus",
+   "mechanism": "GlobalScope.actor(Dispatchers.Unconfined) (line 51) owns the listener map; plain fallback flag (line 104) written in register (139-142), read in get()",
+   "tested": "no: static object around ConnectivityManager callbacks; coroutine actor"
+  },
+  {
+   "fqn": "com.github.shadowsocks.aidl.ShadowsocksConnection",
+   "kind": "listeners",
+   "mechanism": "plain callback (line 68) written on the main thread (136, 155), read by the AIDL callback on Binder threads (71, 77, 81), forwarded with GlobalScope.launch(Dispatchers.Main.immediate)",
+   "tested": "no: Android ServiceConnection/Binder and the main dispatcher; a stale read only delivers or drops one event around connect/disconnect"
+  },
+  {
+   "fqn": "com.github.shadowsocks.plugin.PluginManager",
+   "kind": "cache",
+   "mechanism": "fetchPlugins: synchronized(this) around the cache and its invalidation by a package-change receiver (lines 103-112)",
+   "tested": "no: one monitor around every access; PackageManager"
+  },
+  {
+   "fqn": "com.github.shadowsocks.AppManager",
+   "kind": "cache",
+   "mechanism": "getCachedApps: synchronized(AppManager) around the cache and its invalidation (lines 77-98)",
+   "tested": "no: one monitor around every access; an Activity"
+  },
+  {
+   "fqn": "com.github.shadowsocks.preference.RoomPreferenceDataStore",
+   "kind": "listeners",
+   "mechanism": "plain HashSet of listeners iterated by fireChangeListener (lines 77-80)",
+   "tested": "no: not documented or used as thread-safe (main thread); Room DAO"
+  },
+  {
+   "fqn": "com.github.shadowsocks.subscription.SubscriptionService",
+   "kind": "state machine",
+   "mechanism": "worker job, counter updated in withContext(Dispatchers.Main) (lines 155-157), idle LiveData",
+   "tested": "no: Android Service, HTTP, coroutines"
+  },
+  {
+   "fqn": "com.github.shadowsocks.Core (+ PrivateDatabase, PublicDatabase, DnsResolverCompat, ResolvedPlugin, utils.parseNumericAddress)",
+   "kind": "lazy init",
+   "mechanism": "Kotlin by lazy (stdlib, synchronized) of system services, Room databases, resolvers, reflection",
+   "tested": "no: stdlib lazy around Android objects; nothing of their own"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.github.shadowsocks.bg.TrafficMonitor",
+   "test": "tests/FindingTrafficLostUpdateTest.kt",
+   "operations": "listener handles report (5,7) || requestUpdate(); then requestUpdate()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.TrafficMonitor",
+   "test": "tests/FindingTrafficStaleTotalsTest.kt",
+   "operations": "listener handles report (5,0) || requestUpdate(); then requestUpdate()",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.github.shadowsocks.bg.TrafficMonitor",
+   "test": "tests/FindingTrafficPersistTornTest.kt",
+   "operations": "listener handles report (5,7) || persistStats(id)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "TrafficMonitor.requestUpdate can lose a stat report for good: it clears the plain dirty flag after copying, between the listener's two updates",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "class": "BUG-SC",
+   "test": "tests/FindingTrafficLostUpdateTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "The listener thread stores current.txTotal = tx; dirty = true (TrafficMonitor.kt:48-49) and then current.rxTotal = rx; dirty = true (52-53), all plain; requestUpdate on the main thread reads dirty (70), copies current (71) and clears dirty (75), all plain. A copy between 48 and 52 with the clear after 53 publishes tx 5, rx 0 and erases the second flag; ss-local repeats the same totals every 500 ms while idle, so dirty stays false (51) and the screen keeps the old received total until the traffic changes. SC explored all 24 executions: 4 lose the report for good (5,0,true / 5,0,true), 4 show half of it once.",
+   "contract": "none found; evident from the code: dirty signals a change of current (TrafficMonitor.kt:47-54, 70-76) and the service updates the screen only when a poll reports updated (BaseService.kt:153); the totals are exact byte counts from ss-local",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (issue search: TrafficMonitor, traffic stats, traffic statistics, traffic not updated; #1186 is an unrelated 2017 rate-display report)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "TrafficMonitor.requestUpdate can see the plain dirty flag set and still read the old totals (publication through a plain flag), then clear the flag",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "class": "BUG-JMM-WEAK",
+   "test": "tests/FindingTrafficStaleTotalsTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "With a report that changes tx only, the listener stores current.txTotal = 5 (TrafficMonitor.kt:48, plain, T1:30) and dirty = true (49, plain, T1:33). In the jmm graph the poll's plain read of dirty (70, T0:116) reads T1:33, but its plain read of current.txTotal in TrafficStats.copy (71, T0:124) reads the constructor's 0 (TrafficStats.kt:33, T0:81); it then clears dirty (75) and the second poll reads false: 0,0,true / 0,0,false in 100 of 301 relaxed executions, none of 8 SC executions. Message passing through a plain flag; no allocation between the two stores, and the if (dirty) branch does not order the load on Arm.",
+   "contract": "none found; evident as F1",
+   "herd": "herd/TrafficMonitorStaleTotals.java.litmus: JAM21 Sometimes; herd/TrafficMonitorStaleTotals.litmus: Arm Sometimes; herd/TrafficMonitorStaleTotals.x86-litmus: x86-TSO Never (not run on jcstress)",
+   "upstream": "not found (as F1)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "On stop, TrafficMonitor.persistStats reads the totals while the listener may still store the last report, so the profile gets half a report",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "class": "BUG-SC",
+   "test": "tests/FindingTrafficPersistTornTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "ProxyInstance.shutdown calls thread.shutdown(scope), which only clears the volatile running flag, shuts the server socket and launches a coroutine that waits for the listener (LocalSocketListener.kt:69-81), and then persistStats (ProxyInstance.kt:140-141) without waiting. A connection already accepted is handled to the end (running is read only between connections, line 56), so the listener's plain stores at TrafficMonitor.kt:48 and 52 race with persistStats' plain loads at 98 and 99. SC explored all 16 executions: (105,200) and (100,207) each in 4; the monitor is dropped at once (ProxyInstance.kt:143), so the missing bytes are never added.",
+   "contract": "ProxyInstance.kt:141 comment 'Make sure update total traffic when stopping the runner'; TrafficMonitor.kt:93 check(persisted == null || persisted == current) { \"Data loss occurred\" }",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (as F1)",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": []
+}

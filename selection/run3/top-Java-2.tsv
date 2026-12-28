@@ -1,0 +1,100 @@
+dianping/cat	18917	Java	false	CAT 作为服务端项目基础组件，提供了 Java, C/C++, Node.js, Python, Go 等多语言客户端，已经在美团点评的基础架构中间件框架（MVC框架，RPC框架，数据库框架，缓存框架等，消息队列，配置系统等）深度集成，为美团点评各业务线提供系统丰富的性能指标、
+Baseflow/PhotoView	18786	Java	false	Implementation of ImageView for Android that supports zooming, by various touch gestures.
+LMAX-Exchange/disruptor	18513	Java	false	High Performance Inter-Thread Messaging Library
+APIJSON/APIJSON	18380	Java	false	🏆 Real-Time no-code, powerful and secure ORM 🚀  providing APIs and Docs without coding by Backend, and Frontend(Client) can customize respon
+ashishps1/awesome-leetcode-resources	18174	Java	false	Awesome LeetCode resources to learn Data Structures and Algorithms and prepare for Coding Interviews.
+ben-manes/caffeine	17964	Java	false	A high performance caching library for Java
+itwanger/toBeBetterJavaer	17886	Java	false	一份通俗易懂、风趣幽默的Java学习指南，内容涵盖Java基础、Java并发编程、Java虚拟机、Java企业级开发、Java面试等核心知识点。学Java，就认准二哥的Java进阶之路😄
+forezp/SpringCloudLearning	17882	Java	false	《史上最简单的Spring Cloud教程源码》
+gyoogle/tech-interview-for-developer	17712	Java	false	👶🏻 신입 개발자 전공 지식 & 기술 면접 백과사전 📖
+Tencent/tinker	17678	Java	false	Tinker is a hot-fix solution library for Android, it supports dex, library and resources update without reinstall apk.
+questdb/questdb	17603	Java	false	QuestDB is a high performance, open-source, time-series database
+justauth/JustAuth	17549	Java	false	🏆Gitee 最有价值开源项目 🚀:100: 小而全而美的第三方登录开源组件。目前已支持Github、Gitee、微博、钉钉、百度、Coding、腾讯云开发者平台、OSChina、支付宝、QQ、微信、淘宝、Google、Facebook、抖音、领英、小米、微软、今日头条、Team
+neo4j/neo4j	17547	Java	false	Graphs for Everyone
+infinilabs/analysis-ik	17509	Java	false	🚌 The IK Analysis plugin integrates Lucene IK analyzer into Elasticsearch and OpenSearch, support customized dictionary.
+material-components/material-components-android	17506	Java	false	[MAINTENANCE MODE] Modular and customizable Material Design UI components for Android
+baomidou/mybatis-plus	17489	Java	false	An powerful enhanced toolkit of MyBatis for simplify development
+openzipkin/zipkin	17479	Java	false	Zipkin is a distributed tracing system
+alibaba/DataX	17417	Java	false	DataX是阿里云DataWorks数据集成的开源版本。
+heibaiying/BigData-Notes	17022	Java	false	大数据入门指南  :star:
+Grasscutters/Grasscutter	16803	Java	false	A server software reimplementation for a certain anime game.
+prestodb/presto	16783	Java	false	The official home of the Presto distributed SQL query engine for big data
+nostra13/Android-Universal-Image-Loader	16781	Java	false	Powerful and flexible library for loading, caching and displaying images on Android.
+winterbe/java8-tutorial	16695	Java	false	Modern Java - A Guide to Java 8
+cryptomator/cryptomator	16685	Java	false	Cryptomator for Windows, macOS, and Linux: Secure client-side encryption for your cloud storage, ensuring privacy and control over your data
+shuzheng/zheng	16623	Java	false	基于Spring+SpringMVC+Mybatis分布式敏捷开发系统架构，提供整套公共微服务服务模块：集中权限管理（单点登录）、内容管理、支付中心、用户管理（支持第三方登录）、微信平台、存储系统、配置中心、日志分析、任务和通知等，支持服务治理、监控和追踪，努力为中小型企业打造全
+JeffLi1993/springboot-learning-example	16543	Java	false	spring boot 实践学习案例，是 spring boot 初学者及核心技术巩固的最佳实践。
+zaproxy/zaproxy	16426	Java	false	The ZAP by Checkmarx Core project
+apache/doris	16308	Java	false	Apache Doris is a real-time analytics and hybrid search database for AI agents.
+android-hacker/VirtualXposed	16107	Java	false	A simple app to use Xposed without root, unlock the bootloader or modify system image, etc.
+quarkusio/quarkus	16033	Java	false	Quarkus: Supersonic Subatomic Java. 
+open-metadata/OpenMetadata	16023	Java	false	The Open Context Layer for Data and AI ,  OpenMetadata is the open platform for building trusted data context and business semantics for hum
+Konloch/bytecode-viewer	15730	Java	false	A Java 8+ Jar & Android APK Reverse Engineering Suite (Decompiler, Editor, Debugger & More)
+apache/hadoop	15730	Java	false	Apache Hadoop
+microg/GmsCore	15700	Java	false	Free implementation of Play Services
+dyc87112/SpringBoot-Learning	15670	Java	false	《Spring Boot基础教程》，2.x版本持续连载中！点击下方链接直达教程目录！
+android10/Android-CleanArchitecture	15534	Java	false	This is a sample app that is part of a series of blog posts I have written about how to architect an android application using Uncle Bob's c
+mockito/mockito	15452	Java	false	Most popular Mocking framework for unit tests written in Java
+theonedev/onedev	15404	Java	false	The Unified and Autonomous Development Platform
+apache/pulsar	15380	Java	false	Apache Pulsar - distributed pub-sub messaging system
+languagetool-org/languagetool	15356	Java	false	Style and Grammar Checker for 25+ Languages
+supertokens/supertokens-core	15337	Java	false	Open source alternative to Auth0 / Firebase Auth / AWS Cognito 
+java-decompiler/jd-gui	15246	Java	false	A standalone Java Decompiler GUI
+zhisheng17/flink-learning	15102	Java	false	flink learning blog. http://www.54tianzhisheng.cn/  含 Flink 入门、概念、原理、实战、性能调优、源码解析等内容。涉及 Flink Connector、Metrics、Library、DataStream API、Table
+elastic/logstash	14987	Java	false	Logstash - transport and process your logs, events, or other data
+kekingcn/kkFileView	14902	Java	false	Universal File Online Preview Project based on Spring-Boot
+arduino/Arduino	14732	Java	false	Arduino IDE 1.x
+DuGuQiuBai/Java	14692	Java	false	27天成为Java大神
+eclipse-vertx/vert.x	14686	Java	false	Vert.x is a tool-kit for building reactive applications on the JVM
+xpipe-io/xpipe	14683	Java	false	Access your entire server infrastructure from your local desktop
+apache/dolphinscheduler	14592	Java	false	Apache DolphinScheduler is the modern data orchestration platform. Agile to create high performance workflow with low-code
+Tencent/QMUI_Android	14472	Java	false	提高 Android UI 开发效率的 UI 库
+GoogleContainerTools/jib	14464	Java	false	🏗 Build container images for your Java applications.
+hdodenhof/CircleImageView	14453	Java	false	A circular ImageView for Android
+alibaba/ARouter	14444	Java	false	💪 A framework for assisting in the renovation of Android componentization (帮助 Android App 进行组件化改造的路由框架)
+janishar/mit-deep-learning-book-pdf	14324	Java	false	MIT Deep Learning Book in PDF format (complete and parts) by Ian Goodfellow, Yoshua Bengio and Aaron Courville
+deeplearning4j/deeplearning4j	14295	Java	false	Suite of tools for deploying and training deep learning models using the JVM. Highlights include model import for keras, tensorflow, and onn
+LawnchairLauncher/lawnchair	14152	Java	false	No clever tagline needed.
+opensearch-project/OpenSearch	14140	Java	false	🔎 Open source distributed and RESTful search engine.
+Netflix/zuul	14111	Java	false	Zuul is a gateway service that provides dynamic routing, monitoring, resiliency, security, and more.
+apache/druid	14104	Java	false	Apache Druid: a high performance real-time analytics database.
+sqshq/piggymetrics	13957	Java	false	Microservice Architecture with Spring Boot, Spring Cloud and Docker
+pinpoint-apm/pinpoint	13878	Java	false	APM, (Application Performance Management) tool for large-scale distributed systems. 
+beemdevelopment/Aegis	13797	Java	false	A free, secure and open source app for Android to manage your 2-step verification tokens.
+seaswalker/spring-analysis	13765	Java	false	Spring源码阅读
+JessYanCoding/AndroidAutoSize	13717	Java	false	🔥 A low-cost Android screen adaptation solution (今日头条屏幕适配方案终极版，一个极低成本的 Android 屏幕适配方案).
+metersphere/metersphere	13681	Java	false	MeterSphere 是新一代的开源持续测试工具，内置 AI 助手，让软件测试工作更简单、更高效，不再成为持续交付的瓶颈。
+trinodb/trino	13583	Java	false	Official repository of Trino, the distributed SQL query engine for big data, formerly known as PrestoSQL (https://trino.io)
+LuckSiege/PictureSelector	13568	Java	false	Picture Selector Library for Android or 图片选择器
+tink-crypto/tink	13526	Java	true	Tink is a multi-language, cross-platform, open source library that provides cryptographic APIs that are secure, easy to use correctly, and h
+lgvalle/Material-Animations	13525	Java	false	Android Transition animations explanation with examples.
+langchain4j/langchain4j	13504	Java	false	LangChain4j is an idiomatic, open-source Java library for building LLM-powered applications on the JVM. It offers a unified API over popular
+projectlombok/lombok	13479	Java	false	Very spicy additions to the Java programming language.
+plantuml/plantuml	13476	Java	false	Generate diagrams from textual description
+macrozheng/mall-learning	13430	Java	false	mall学习教程，架构、业务、技术要点全方位解析。mall项目（60k+star）是一套电商系统，使用现阶段主流技术实现。涵盖了SpringBoot、MyBatis、Elasticsearch、RabbitMQ、Redis、MongoDB、MySQL等技术，采用Docker容器化
+debezium/debezium	13430	Java	false	Change data capture for a variety of databases. Please log issues at https://github.com/debezium/dbz/issues.
+Bigkoo/Android-PickerView	13407	Java	false	This is a picker view for android , support linkage effect, timepicker and optionspicker.（时间选择器、省市区三级联动）
+macrozheng/mall-swarm	13223	Java	false	mall-swarm是一套微服务商城系统，采用了 Spring Cloud Alibaba、Spring Boot 3.5、Sa-Token、MyBatis、Elasticsearch、Docker、Kubernetes等核心技术，同时提供了基于Vue的管理后台方便快速搭建系统。
+pxb1988/dex2jar	13157	Java	false	Tools to work with android .dex and java .class files
+alibaba/COLA	13114	Java	false	🥤 COLA: Clean Object-oriented & Layered Architecture
+youth5201314/banner	12995	Java	false	🔥🔥🔥Banner 2.0 来了！Android广告图片轮播控件，内部基于ViewPager2实现，Indicator和UI都可以自定义。
+PaperMC/Paper	12881	Java	false	The most widely used, high performance Minecraft server that aims to fix gameplay and mechanics inconsistencies
+codecentric/spring-boot-admin	12853	Java	false	Admin UI for administration of spring boot applications
+apache/zookeeper	12843	Java	false	Apache ZooKeeper
+Netflix/eureka	12761	Java	false	AWS Service registry for resilient mid-tier load balancing and failover.
+Netflix/conductor	12748	Java	true	Conductor is a microservices orchestration engine.
+google/guice	12739	Java	false	Guice (pronounced 'juice') is a lightweight dependency injection framework for Java 11 and above, brought to you by Google.
+meta/stetho	12632	Java	true	Stetho is a debug bridge for Android applications, enabling the powerful Chrome Developer Tools and much more.
+greenrobot/greenDAO	12582	Java	false	greenDAO is a light & fast ORM solution for Android that maps objects to SQLite databases.
+zhihu/Matisse	12484	Java	false	:fireworks: A well-designed local image and video selector for Android
+daimajia/AndroidViewAnimations	12429	Java	false	Cute view animation collection.
+redis/jedis	12385	Java	false	Redis Java client
+amitshekhariitbhu/android-interview-questions	12361	Java	false	Your Cheat Sheet For Android Interview - Android Interview Questions and Answers
+StarRocks/starrocks	12340	Java	false	The world's fastest open query engine for sub-second analytics both on and off the data lakehouse. With the flexibility to support nearly an
+daimajia/AndroidSwipeLayout	12338	Java	false	The Most Powerful Swipe Layout!
+provectus/kafka-ui	12334	Java	false	Open-Source Web UI for Apache Kafka Management
+pagehelper-org/Mybatis-PageHelper	12304	Java	false	Mybatis通用分页插件
+LaurieWired/GhidraMCP	12230	Java	false	MCP Server for Ghidra
+OpenRefine/OpenRefine	12179	Java	false	OpenRefine is a free, open source power tool for working with messy data and improving it
+ZCShou/GoGoGo	12093	Java	false	一个基于 Android 调试 API + 百度地图实现的虚拟定位工具，并且同时实现了一个可以自由移动的摇杆
+grpc/grpc-java	12085	Java	false	The Java gRPC implementation. HTTP/2 based RPC

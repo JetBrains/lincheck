@@ -1,0 +1,31 @@
+HUNT_NOTE availableProcessors=1 pool byteCount=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+exhausted=true completed=8
+values={a=2 b=3 drained=[1]=2, a=2 b=1 drained=[]=1, a=2 b=8192 drained=[1]=1, a=8192 b=3 drained=[2, 1]=2, a=3 b=2 drained=[1]=1, a=3 b=8192 drained=[2, 1]=1}
+exceptions={}
+
+#Total invocations   = 17         
+    #consistent      = 8    
+    #inconsistent    = 9
+    #blocked         = 0
+#Discarded early     = 4
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 9
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 452.88
+#Events per event struct (avg) = 486.65
+#Events in exec graph    (max) = 812
+#Events in event struct  (max) = 879
+#Events ratio (struct / graph) = 1.075
+HUNT_RESULT class=SegmentPoolTest method=jmm status=PASS millis=36352

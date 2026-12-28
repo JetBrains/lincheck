@@ -1,0 +1,4966 @@
+{
+ "lincheck": "64b0c39d",
+ "timeout_seconds": 300,
+ "checks": [
+  {
+   "kind": "finding",
+   "id": "F01",
+   "key": "jctools-mpsc-offer",
+   "slug": "jctools",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingMpscOfferFullTest",
+     "file": "repos/jctools/tests/FindingMpscOfferFullTest.kt",
+     "status": "PASS",
+     "millis": 32906,
+     "log": "review/classic-64b0c39d-logs/jctools/FindingMpscOfferFullTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F02",
+   "key": "netty-mpscint-offer",
+   "slug": "netty",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingMpscIntQueueOfferFullTest",
+     "file": "repos/netty/tests/FindingMpscIntQueueOfferFullTest.kt",
+     "status": "PASS",
+     "millis": 90527,
+     "log": "review/classic-64b0c39d-logs/netty/FindingMpscIntQueueOfferFullTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F03",
+   "key": "rxjava-unicast-subject",
+   "slug": "rxjava",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingUnicastSubjectStaleObserverTest",
+     "file": "repos/rxjava/tests/FindingUnicastSubjectStaleObserverTest.kt",
+     "status": "PASS",
+     "millis": 60769,
+     "log": "review/classic-64b0c39d-logs/rxjava/FindingUnicastSubjectStaleObserverTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F04",
+   "key": "cats-effect-lost-wakeup",
+   "slug": "cats-effect",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "cats.effect.unsafe.WstpLostWakeupLitmusTest",
+     "file": "repos/cats-effect/tests/WstpLostWakeupLitmusTest.kt",
+     "status": "PASS",
+     "millis": 17051,
+     "log": "review/classic-64b0c39d-logs/cats-effect/cats.effect.unsafe.WstpLostWakeupLitmusTest.classic.log"
+    },
+    {
+     "cls": "cats.effect.unsafe.WstpWakeupRmwControlLitmusTest",
+     "file": "repos/cats-effect/tests/WstpWakeupRmwControlLitmusTest.kt",
+     "status": "PASS",
+     "millis": 17080,
+     "log": "review/classic-64b0c39d-logs/cats-effect/cats.effect.unsafe.WstpWakeupRmwControlLitmusTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F05",
+   "key": "caffeine-put-get",
+   "slug": "caffeine",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingBoundedCacheStoreBufferingTest",
+     "file": "repos/caffeine/tests/FindingBoundedCacheStoreBufferingTest.kt",
+     "status": "PASS",
+     "millis": 248148,
+     "log": "review/classic-64b0c39d-logs/caffeine/FindingBoundedCacheStoreBufferingTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F06",
+   "key": "disruptor-capacity-check",
+   "slug": "disruptor",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingAddGatingSequencesCapacityCheckTest",
+     "file": "repos/disruptor/tests/FindingAddGatingSequencesTest.kt",
+     "status": "PASS",
+     "millis": 193357,
+     "log": "review/classic-64b0c39d-logs/disruptor/FindingAddGatingSequencesCapacityCheckTest.classic.log"
+    },
+    {
+     "cls": "FindingAddGatingSequencesTest",
+     "file": "repos/disruptor/tests/FindingAddGatingSequencesTest.kt",
+     "status": "PASS",
+     "millis": 191479,
+     "log": "review/classic-64b0c39d-logs/disruptor/FindingAddGatingSequencesTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F08",
+   "key": "jdk-skiplist-stale-get",
+   "slug": "jdk",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingSkipListStaleGetTest",
+     "file": "repos/jdk/tests/FindingSkipListStaleGetTest.kt",
+     "status": "PASS",
+     "millis": 36490,
+     "log": "review/classic-64b0c39d-logs/jdk/FindingSkipListStaleGetTest.classic.log"
+    },
+    {
+     "cls": "FindingSkipListStaleGetOneSidedTest",
+     "file": "repos/jdk/tests/FindingSkipListStaleGetOneSidedTest.kt",
+     "status": "PASS",
+     "millis": 33209,
+     "log": "review/classic-64b0c39d-logs/jdk/FindingSkipListStaleGetOneSidedTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F10",
+   "key": "cassandra-accumulator-add",
+   "slug": "cassandra",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingAccumulatorLostAddTest",
+     "file": "repos/cassandra/tests/FindingAccumulatorLostAddTest.kt",
+     "status": "PASS",
+     "millis": 48222,
+     "log": "review/classic-64b0c39d-logs/cassandra/FindingAccumulatorLostAddTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F11",
+   "key": "disruptor-add-gating",
+   "slug": "disruptor",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingAddGatingSequencesTest",
+     "file": "repos/disruptor/tests/FindingAddGatingSequencesTest.kt",
+     "status": "PASS",
+     "millis": 191479,
+     "log": "review/classic-64b0c39d-logs/disruptor/FindingAddGatingSequencesTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F12",
+   "key": "spring-subscriber-error",
+   "slug": "spring",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingSubscriberErrorLostTest",
+     "file": "repos/spring/tests/FindingSubscriberErrorLostTest.kt",
+     "status": "PASS",
+     "millis": 58779,
+     "log": "review/classic-64b0c39d-logs/spring/FindingSubscriberErrorLostTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F13",
+   "key": "agrona-m2m-peek",
+   "slug": "agrona",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingManyToManyPeekNotHeadTest",
+     "file": "repos/agrona/tests/FindingManyToManyPeekNotHeadTest.kt",
+     "status": "PASS",
+     "millis": 56427,
+     "log": "review/classic-64b0c39d-logs/agrona/FindingManyToManyPeekNotHeadTest.classic.log"
+    },
+    {
+     "cls": "FindingManyToManyPeekNullTest",
+     "file": "repos/agrona/tests/FindingManyToManyPeekNullTest.kt",
+     "status": "PASS",
+     "millis": 44330,
+     "log": "review/classic-64b0c39d-logs/agrona/FindingManyToManyPeekNullTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F15",
+   "key": "quasar-array-queue-wedge",
+   "slug": "quasar",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "ScArrayClearVsEnqTest",
+     "file": "repos/quasar/tests/ScArrayClearVsEnqTest.kt",
+     "status": "PASS",
+     "millis": 35445,
+     "log": "review/classic-64b0c39d-logs/quasar/ScArrayClearVsEnqTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F16",
+   "key": "quasar-ticker-duplicate",
+   "slug": "quasar",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "CircularBufferSeqlockTest",
+     "file": "repos/quasar/tests/CircularBufferSeqlockTest.kt",
+     "status": "PASS",
+     "millis": 79423,
+     "log": "review/classic-64b0c39d-logs/quasar/CircularBufferSeqlockTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F17",
+   "key": "pulsar-bitset-get-grow",
+   "slug": "pulsar",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingBitSetGetDuringGrowTest",
+     "file": "repos/pulsar/tests/FindingBitSetGetDuringGrowTest.kt",
+     "status": "PASS",
+     "millis": 105614,
+     "log": "review/classic-64b0c39d-logs/pulsar/FindingBitSetGetDuringGrowTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F18",
+   "key": "zio-hub-slide-poll",
+   "slug": "zio",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingBoundedHubSlidePollTest",
+     "file": "repos/zio/tests/FindingBoundedHubSlidePollTest.kt",
+     "status": "PASS",
+     "millis": 38483,
+     "log": "review/classic-64b0c39d-logs/zio/FindingBoundedHubSlidePollTest.classic.log"
+    },
+    {
+     "cls": "FindingBoundedHubSlidePollUpTo1Test",
+     "file": "repos/zio/tests/FindingBoundedHubSlidePollUpTo1Test.kt",
+     "status": "PASS",
+     "millis": 78534,
+     "log": "review/classic-64b0c39d-logs/zio/FindingBoundedHubSlidePollUpTo1Test.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F19",
+   "key": "sentinel-rulemanager-publication",
+   "slug": "sentinel",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "RuleManagerPublicationTest",
+     "file": "repos/sentinel/tests/RuleManagerTests.kt",
+     "status": "PASS",
+     "millis": 15845,
+     "log": "review/classic-64b0c39d-logs/sentinel/RuleManagerPublicationTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F20",
+   "key": "ktor-cached-pipeline",
+   "slug": "ktor",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingCachedPipelinePublicationTest",
+     "file": "repos/ktor/tests/FindingCachedPipelinePublicationTest.kt",
+     "status": "PASS",
+     "millis": 1183,
+     "log": "review/classic-64b0c39d-logs/ktor/FindingCachedPipelinePublicationTest.classic.log"
+    },
+    {
+     "cls": "CachedPipelinePublicationLitmusTest",
+     "file": "repos/ktor/tests/CachedPipelinePublicationLitmusTest.kt",
+     "status": "PASS",
+     "millis": 1210,
+     "log": "review/classic-64b0c39d-logs/ktor/CachedPipelinePublicationLitmusTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F21",
+   "key": "druid-expreval-asstring",
+   "slug": "druid",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "ExprEvalAsStringTest",
+     "file": "repos/druid/tests/ExprEvalAsStringTest.kt",
+     "status": "PASS",
+     "millis": 13569,
+     "log": "review/classic-64b0c39d-logs/druid/ExprEvalAsStringTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F23",
+   "key": "hdr-packed-context-publication",
+   "slug": "hdrhistogram",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingPackedArrayLastLeafLostAddTest",
+     "file": "repos/hdrhistogram/tests/FindingPackedArrayLastLeafLostAddTest.kt",
+     "status": "PASS",
+     "millis": 70569,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingPackedArrayLastLeafLostAddTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F24",
+   "key": "zio-ringbuffer-offerall",
+   "slug": "zio",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingRingBufferOfferAllTest",
+     "file": "repos/zio/tests/FindingRingBufferOfferAllTest.kt",
+     "status": "FAIL",
+     "millis": 29491,
+     "log": "review/classic-64b0c39d-logs/zio/FindingRingBufferOfferAllTest.classic.log"
+    },
+    {
+     "cls": "FindingRingBufferOfferAllHangTest",
+     "file": "repos/zio/tests/FindingRingBufferOfferAllHangTest.kt",
+     "status": "FAIL",
+     "millis": 23269,
+     "log": "review/classic-64b0c39d-logs/zio/FindingRingBufferOfferAllHangTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F25",
+   "key": "neo4j-readonly-checker",
+   "slug": "neo4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingReadOnlyCheckerLostUpdateTest",
+     "file": "repos/neo4j/tests/ReadOnlyCheckerTests.kt",
+     "status": "FAIL",
+     "millis": 29280,
+     "log": "review/classic-64b0c39d-logs/neo4j/FindingReadOnlyCheckerLostUpdateTest.classic.log"
+    },
+    {
+     "cls": "org.neo4j.dbms.database.readonly.ReadOnlyCheckerStubTest",
+     "file": "repos/neo4j/tests/ReadOnlyCheckerStubTest.kt",
+     "status": "FAIL",
+     "millis": 16011,
+     "log": "review/classic-64b0c39d-logs/neo4j/org.neo4j.dbms.database.readonly.ReadOnlyCheckerStubTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F26",
+   "key": "hikaricp-double-close",
+   "slug": "hikaricp",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStaleCloseStatementLeakTest",
+     "file": "repos/hikaricp/tests/FindingStaleCloseStatementLeakTest.kt",
+     "status": "FAIL",
+     "millis": 20378,
+     "log": "review/classic-64b0c39d-logs/hikaricp/FindingStaleCloseStatementLeakTest.classic.log"
+    },
+    {
+     "cls": "FindingStaleCloseFastListTest",
+     "file": "repos/hikaricp/tests/FindingStaleCloseFastListTest.kt",
+     "status": "FAIL",
+     "millis": 20939,
+     "log": "review/classic-64b0c39d-logs/hikaricp/FindingStaleCloseFastListTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F27",
+   "key": "clojure-range-truncated",
+   "slug": "clojure",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingRangeTruncatedTest",
+     "file": "repos/clojure/tests/FindingRangeTruncatedTest.kt",
+     "status": "FAIL",
+     "millis": 16873,
+     "log": "review/classic-64b0c39d-logs/clojure/FindingRangeTruncatedTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F28",
+   "key": "rocketmq-adaptive-lock",
+   "slug": "rocketmq",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "AdaptiveLockTwoInsidePollTest",
+     "file": "repos/rocketmq/tests/AdaptiveLockTwoInsidePollTest.kt",
+     "status": "FAIL",
+     "millis": 46247,
+     "log": "review/classic-64b0c39d-logs/rocketmq/AdaptiveLockTwoInsidePollTest.classic.log"
+    },
+    {
+     "cls": "AdaptiveLockUnlockSwapTest",
+     "file": "repos/rocketmq/tests/AdaptiveLockUnlockSwapTest.kt",
+     "status": "TIMEOUT",
+     "millis": 300000,
+     "log": "review/classic-64b0c39d-logs/rocketmq/AdaptiveLockUnlockSwapTest.classic.log"
+    },
+    {
+     "cls": "AdaptiveLockSwapTest",
+     "file": "repos/rocketmq/tests/AdaptiveLockSwapTest.kt",
+     "status": "FAIL",
+     "millis": 104062,
+     "log": "review/classic-64b0c39d-logs/rocketmq/AdaptiveLockSwapTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F29",
+   "key": "hdr-packed-array-livelock",
+   "slug": "hdrhistogram",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPackedArrayExpandLivelockTest",
+     "file": "repos/hdrhistogram/tests/FindingPackedArrayExpandLivelockTest.kt",
+     "status": "FAIL",
+     "millis": 13253,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingPackedArrayExpandLivelockTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F30",
+   "key": "hdr-shift-loses-record",
+   "slug": "hdrhistogram",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingShiftLosesRecordTest",
+     "file": "repos/hdrhistogram/tests/FindingShiftLosesRecordTest.kt",
+     "status": "FAIL",
+     "millis": 11564,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingShiftLosesRecordTest.classic.log"
+    },
+    {
+     "cls": "FindingShiftStaleMaxTest",
+     "file": "repos/hdrhistogram/tests/FindingShiftStaleMaxTest.kt",
+     "status": "FAIL",
+     "millis": 11027,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingShiftStaleMaxTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F31",
+   "key": "redisson-semaphore-lost-wakeup",
+   "slug": "redisson",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.redisson.pubsub.FindingLockEntryLostWakeupTest",
+     "file": "repos/redisson/tests/LockEntryHandoffTests.kt",
+     "status": "FAIL",
+     "millis": 28492,
+     "log": "review/classic-64b0c39d-logs/redisson/org.redisson.pubsub.FindingLockEntryLostWakeupTest.classic.log"
+    },
+    {
+     "cls": "RedissonFindingsSuite",
+     "file": "repos/redisson/tests/RedissonFindingsSuite.kt",
+     "status": "FAIL",
+     "millis": 50682,
+     "log": "review/classic-64b0c39d-logs/redisson/RedissonFindingsSuite.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F32",
+   "key": "sentinel-rulemanager-exception",
+   "slug": "sentinel",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingRuleManagerRegexCacheNpeTest",
+     "file": "repos/sentinel/tests/RuleManagerTests.kt",
+     "status": "FAIL",
+     "millis": 32129,
+     "log": "review/classic-64b0c39d-logs/sentinel/FindingRuleManagerRegexCacheNpeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F33",
+   "key": "grpc-okhttp-idle-manager",
+   "slug": "grpc",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "MaxConnectionIdleActiveCloseTest",
+     "file": "repos/grpc/tests/MaxConnectionIdleOkHttpTests.kt",
+     "status": "FAIL",
+     "millis": 7746,
+     "log": "review/classic-64b0c39d-logs/grpc/MaxConnectionIdleActiveCloseTest.classic.log"
+    },
+    {
+     "cls": "MaxConnectionIdleLostTimerTest",
+     "file": "repos/grpc/tests/MaxConnectionIdleOkHttpTests.kt",
+     "status": "FAIL",
+     "millis": 5867,
+     "log": "review/classic-64b0c39d-logs/grpc/MaxConnectionIdleLostTimerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F34",
+   "key": "cassandra-queue-remove",
+   "slug": "cassandra",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest",
+     "file": "repos/cassandra/tests/FindingManyToOneRemoveLosesOffersTest.kt",
+     "status": "FAIL",
+     "millis": 11962,
+     "log": "review/classic-64b0c39d-logs/cassandra/org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F35",
+   "key": "reactor-unicast-npe",
+   "slug": "reactor",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSinkUnicastCancelNpeTest",
+     "file": "repos/reactor/tests/FindingSinkUnicastCancelNpeTest.kt",
+     "status": "FAIL",
+     "millis": 32616,
+     "log": "review/classic-64b0c39d-logs/reactor/FindingSinkUnicastCancelNpeTest.classic.log"
+    },
+    {
+     "cls": "FindingSinkUnicastSubscribeNpeTest",
+     "file": "repos/reactor/tests/FindingSinkUnicastSubscribeNpeTest.kt",
+     "status": "FAIL",
+     "millis": 27000,
+     "log": "review/classic-64b0c39d-logs/reactor/FindingSinkUnicastSubscribeNpeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F36",
+   "key": "netty-skiplist-contains",
+   "slug": "netty",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSkipListContainsKeyTest",
+     "file": "repos/netty/tests/FindingSkipListContainsKeyTest.kt",
+     "status": "FAIL",
+     "millis": 19980,
+     "log": "review/classic-64b0c39d-logs/netty/FindingSkipListContainsKeyTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F37",
+   "key": "resilience4j-window-of-one",
+   "slug": "resilience4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLockFreeCountWindowOfOneTest",
+     "file": "repos/resilience4j/tests/FindingLockFreeCountWindowOfOneTest.kt",
+     "status": "FAIL",
+     "millis": 24371,
+     "log": "review/classic-64b0c39d-logs/resilience4j/FindingLockFreeCountWindowOfOneTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F38",
+   "key": "resilience4j-ratelimiter-config",
+   "slug": "resilience4j",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingRateLimiterConfigLostUpdateTest",
+     "file": "repos/resilience4j/tests/FindingRateLimiterConfigLostUpdateTest.kt",
+     "status": "PASS",
+     "millis": 31807,
+     "log": "review/classic-64b0c39d-logs/resilience4j/FindingRateLimiterConfigLostUpdateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL",
+   "note": "Known blind spot of the classic checker, defect L24(a): it has no switch point inside `AtomicReference.updateAndGet`, where the lost update happens. jcstress shows the lost update on x86-64 (1.65% of 143.9 M samples)."
+  },
+  {
+   "kind": "finding",
+   "id": "F39",
+   "key": "spring-subscriber-close",
+   "slug": "spring",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSubscriberCloseNoCancelTest",
+     "file": "repos/spring/tests/FindingSubscriberCloseNoCancelTest.kt",
+     "status": "FAIL",
+     "millis": 15933,
+     "log": "review/classic-64b0c39d-logs/spring/FindingSubscriberCloseNoCancelTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F40",
+   "key": "skywalking-lost-shutdown",
+   "slug": "skywalking",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLostShutdownTest",
+     "file": "repos/skywalking/tests/FindingLostShutdownTest.kt",
+     "status": "FAIL",
+     "millis": 24170,
+     "log": "review/classic-64b0c39d-logs/skywalking/FindingLostShutdownTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F41",
+   "key": "skywalking-buffer-lost-element",
+   "slug": "skywalking",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBufferLostElementTest",
+     "file": "repos/skywalking/tests/FindingBufferLostElementTest.kt",
+     "status": "FAIL",
+     "millis": 29008,
+     "log": "review/classic-64b0c39d-logs/skywalking/FindingBufferLostElementTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F42",
+   "key": "skywalking-pool-factory",
+   "slug": "skywalking",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPoolFactoryGetTest",
+     "file": "repos/skywalking/tests/FindingPoolFactoryGetTest.kt",
+     "status": "FAIL",
+     "millis": 17706,
+     "log": "review/classic-64b0c39d-logs/skywalking/FindingPoolFactoryGetTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F43",
+   "key": "zio-unbounded-hub-unsubscribe",
+   "slug": "zio",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingUnboundedHubPollUnsubscribeTest",
+     "file": "repos/zio/tests/FindingUnboundedHubPollUnsubscribeTest.kt",
+     "status": "FAIL",
+     "millis": 10251,
+     "log": "review/classic-64b0c39d-logs/zio/FindingUnboundedHubPollUnsubscribeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F44",
+   "key": "sentinel-property-listener",
+   "slug": "sentinel",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "PropertyListenerStaleLoadTest",
+     "file": "repos/sentinel/tests/PropertyListenerTests.kt",
+     "status": "FAIL",
+     "millis": 11165,
+     "log": "review/classic-64b0c39d-logs/sentinel/PropertyListenerStaleLoadTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F45",
+   "key": "ec-multireader-trim",
+   "slug": "eclipse-collections",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingMultiReaderHashBagTrimToSizeTest",
+     "file": "repos/eclipse-collections/tests/FindingMultiReaderHashBagTrimToSizeTest.kt",
+     "status": "FAIL",
+     "millis": 22412,
+     "log": "review/classic-64b0c39d-logs/eclipse-collections/FindingMultiReaderHashBagTrimToSizeTest.classic.log"
+    },
+    {
+     "cls": "FindingMultiReaderHashBagTrimVsAddTest",
+     "file": "repos/eclipse-collections/tests/FindingMultiReaderHashBagTrimVsAddTest.kt",
+     "status": "FAIL",
+     "millis": 24197,
+     "log": "review/classic-64b0c39d-logs/eclipse-collections/FindingMultiReaderHashBagTrimVsAddTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F46",
+   "key": "ec-syncstack-minoptional",
+   "slug": "eclipse-collections",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSynchronizedStackMinOptionalTest",
+     "file": "repos/eclipse-collections/tests/FindingSynchronizedStackMinOptionalTest.kt",
+     "status": "FAIL",
+     "millis": 15865,
+     "log": "review/classic-64b0c39d-logs/eclipse-collections/FindingSynchronizedStackMinOptionalTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F47",
+   "key": "ec-chm-tostring",
+   "slug": "eclipse-collections",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingConcurrentHashMapToStringTest",
+     "file": "repos/eclipse-collections/tests/FindingConcurrentHashMapToStringTest.kt",
+     "status": "FAIL",
+     "millis": 15289,
+     "log": "review/classic-64b0c39d-logs/eclipse-collections/FindingConcurrentHashMapToStringTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F48",
+   "key": "vertx-outbound-queue-close",
+   "slug": "vertx",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "OutboundMessageQueueLitmusTest",
+     "file": "repos/vertx/tests/OutboundMessageQueueLitmusTest.kt",
+     "status": "FAIL",
+     "millis": 146700,
+     "log": "review/classic-64b0c39d-logs/vertx/OutboundMessageQueueLitmusTest.classic.log"
+    },
+    {
+     "cls": "FindingMessageQueueClearTest",
+     "file": "repos/vertx/tests/FindingMessageQueueClearTest.kt",
+     "status": "FAIL",
+     "millis": 21843,
+     "log": "review/classic-64b0c39d-logs/vertx/FindingMessageQueueClearTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F49",
+   "key": "vertx-taskqueue-close",
+   "slug": "vertx",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "TaskQueueCloseLitmusTest",
+     "file": "repos/vertx/tests/TaskQueueCloseLitmusTest.kt",
+     "status": "FAIL",
+     "millis": 29017,
+     "log": "review/classic-64b0c39d-logs/vertx/TaskQueueCloseLitmusTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F50",
+   "key": "kafka-wakeup-lost",
+   "slug": "kafka",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingWakeupLostAtTimeoutTest",
+     "file": "repos/kafka/tests/FindingWakeupLostAtTimeoutTest.kt",
+     "status": "FAIL",
+     "millis": 15318,
+     "log": "review/classic-64b0c39d-logs/kafka/FindingWakeupLostAtTimeoutTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F51",
+   "key": "kafka-wakeup-double",
+   "slug": "kafka",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "WakeupTriggerTest",
+     "file": "repos/kafka/tests/WakeupTriggerTest.kt",
+     "status": "PASS",
+     "millis": 15343,
+     "log": "review/classic-64b0c39d-logs/kafka/WakeupTriggerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL",
+   "note": "Known blind spot of the classic checker, defect L24(a): `WakeupTrigger` uses `AtomicReference.getAndUpdate`, inside which the classic checker has no switch point. The experimental checker under sequential consistency shows the interleaving."
+  },
+  {
+   "kind": "finding",
+   "id": "F52",
+   "key": "elasticsearch-cache-ghost",
+   "slug": "elasticsearch",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCacheGhostEntryTest",
+     "file": "repos/elasticsearch/tests/FindingCacheGhostEntryTest.kt",
+     "status": "FAIL",
+     "millis": 18903,
+     "log": "review/classic-64b0c39d-logs/elasticsearch/FindingCacheGhostEntryTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F53",
+   "key": "redisson-lru-orphan",
+   "slug": "redisson",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruOrphanedEntryTest",
+     "file": "repos/redisson/tests/LruCacheMapTests.kt",
+     "status": "FAIL",
+     "millis": 37274,
+     "log": "review/classic-64b0c39d-logs/redisson/FindingLruOrphanedEntryTest.classic.log"
+    },
+    {
+     "cls": "RedissonFindingsSuite",
+     "file": "repos/redisson/tests/RedissonFindingsSuite.kt",
+     "status": "FAIL",
+     "millis": 50682,
+     "log": "review/classic-64b0c39d-logs/redisson/RedissonFindingsSuite.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F54",
+   "key": "druid-awaitable-counter",
+   "slug": "druid",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ConcurrentAwaitableCounterTest",
+     "file": "repos/druid/tests/ConcurrentAwaitableCounterTest.kt",
+     "status": "FAIL",
+     "millis": 21911,
+     "log": "review/classic-64b0c39d-logs/druid/ConcurrentAwaitableCounterTest.classic.log"
+    },
+    {
+     "cls": "ConcurrentAwaitableCounterLitmusTest",
+     "file": "repos/druid/tests/ConcurrentAwaitableCounterLitmusTest.kt",
+     "status": "FAIL",
+     "millis": 19433,
+     "log": "review/classic-64b0c39d-logs/druid/ConcurrentAwaitableCounterLitmusTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F55",
+   "key": "druid-nullable-aggregator",
+   "slug": "druid",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "NullableNumericAggregatorTest",
+     "file": "repos/druid/tests/NullableNumericAggregatorTest.kt",
+     "status": "FAIL",
+     "millis": 9838,
+     "log": "review/classic-64b0c39d-logs/druid/NullableNumericAggregatorTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F56",
+   "key": "hdr-autoresize-highest-trackable",
+   "slug": "hdrhistogram",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingAutoResizeStaleHighestTrackableTest",
+     "file": "repos/hdrhistogram/tests/FindingAutoResizeStaleHighestTrackableTest.kt",
+     "status": "FAIL",
+     "millis": 14005,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingAutoResizeStaleHighestTrackableTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F57",
+   "key": "tomcat-stringcache-reset",
+   "slug": "tomcat",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "StringCacheResetTest",
+     "file": "repos/tomcat/tests/StringCacheTests.kt",
+     "status": "FAIL",
+     "millis": 15695,
+     "log": "review/classic-64b0c39d-logs/tomcat/StringCacheResetTest.classic.log"
+    },
+    {
+     "cls": "StringCacheRetrainTest",
+     "file": "repos/tomcat/tests/StringCacheTests.kt",
+     "status": "FAIL",
+     "millis": 19368,
+     "log": "review/classic-64b0c39d-logs/tomcat/StringCacheRetrainTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F58",
+   "key": "metrics-sliding-window-ticks",
+   "slug": "metrics",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "SlidingWindowMeterTickOverlapTest",
+     "file": "repos/metrics/tests/SlidingTimeWindowMeterTests.kt",
+     "status": "FAIL",
+     "millis": 18809,
+     "log": "review/classic-64b0c39d-logs/metrics/SlidingWindowMeterTickOverlapTest.classic.log"
+    },
+    {
+     "cls": "SlidingWindowMeterWipedWindowTest",
+     "file": "repos/metrics/tests/SlidingTimeWindowMeterTests.kt",
+     "status": "FAIL",
+     "millis": 25466,
+     "log": "review/classic-64b0c39d-logs/metrics/SlidingWindowMeterWipedWindowTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F59",
+   "key": "metrics-shared-registries-default",
+   "slug": "metrics",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.codahale.metrics.SharedMetricRegistriesDefaultTest",
+     "file": "repos/metrics/tests/SharedMetricRegistriesDefaultTest.kt",
+     "status": "FAIL",
+     "millis": 22405,
+     "log": "review/classic-64b0c39d-logs/metrics/com.codahale.metrics.SharedMetricRegistriesDefaultTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F60",
+   "key": "pulsar-bitset-scan-clear",
+   "slug": "pulsar",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBitSetScanDuringClearTest",
+     "file": "repos/pulsar/tests/FindingBitSetScanDuringClearTest.kt",
+     "status": "FAIL",
+     "millis": 20922,
+     "log": "review/classic-64b0c39d-logs/pulsar/FindingBitSetScanDuringClearTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F61",
+   "key": "pulsar-bitset-clone",
+   "slug": "pulsar",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBitSetCloneTrimTest",
+     "file": "repos/pulsar/tests/FindingBitSetCloneTrimTest.kt",
+     "status": "FAIL",
+     "millis": 30662,
+     "log": "review/classic-64b0c39d-logs/pulsar/FindingBitSetCloneTrimTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F62",
+   "key": "quasar-arrayqueue-duplicate",
+   "slug": "quasar",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ArrayQueueStaleSlotTest",
+     "file": "repos/quasar/tests/ArrayQueueStaleSlotTest.kt",
+     "status": "FAIL",
+     "millis": 32046,
+     "log": "review/classic-64b0c39d-logs/quasar/ArrayQueueStaleSlotTest.classic.log"
+    },
+    {
+     "cls": "ArrayQueueStaleSlotCap2Test",
+     "file": "repos/quasar/tests/ArrayQueueStaleSlotCap2Test.kt",
+     "status": "FAIL",
+     "millis": 31610,
+     "log": "review/classic-64b0c39d-logs/quasar/ArrayQueueStaleSlotCap2Test.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F63",
+   "key": "quasar-ticker-lost-message",
+   "slug": "quasar",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "CircularBufferTwoProducersTest",
+     "file": "repos/quasar/tests/CircularBufferTwoProducersTest.kt",
+     "status": "FAIL",
+     "millis": 22942,
+     "log": "review/classic-64b0c39d-logs/quasar/CircularBufferTwoProducersTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F64",
+   "key": "reactor-best-effort-error",
+   "slug": "reactor",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSinkBestEffortErrorReplayTest",
+     "file": "repos/reactor/tests/FindingSinkBestEffortErrorReplayTest.kt",
+     "status": "FAIL",
+     "millis": 33705,
+     "log": "review/classic-64b0c39d-logs/reactor/FindingSinkBestEffortErrorReplayTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F65",
+   "key": "jdk-deque-pollfirst",
+   "slug": "jdk",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDequePollFirstTest",
+     "file": "repos/jdk/tests/FindingDequePollFirstTest.kt",
+     "status": "FAIL",
+     "millis": 9725,
+     "log": "review/classic-64b0c39d-logs/jdk/FindingDequePollFirstTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F66",
+   "key": "ec-syncstack-getlast",
+   "slug": "eclipse-collections",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSynchronizedStackGetLastTest",
+     "file": "repos/eclipse-collections/tests/FindingSynchronizedStackGetLastTest.kt",
+     "status": "FAIL",
+     "millis": 16776,
+     "log": "review/classic-64b0c39d-logs/eclipse-collections/FindingSynchronizedStackGetLastTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F67",
+   "key": "metrics-registry-getoradd",
+   "slug": "metrics",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "MetricRegistryGetOrAddVsRemoveTest",
+     "file": "repos/metrics/tests/MetricRegistryTests.kt",
+     "status": "FAIL",
+     "millis": 37905,
+     "log": "review/classic-64b0c39d-logs/metrics/MetricRegistryGetOrAddVsRemoveTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F68",
+   "key": "sentinel-leaparray-rollover",
+   "slug": "sentinel",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "LeapArrayRollOverTest",
+     "file": "repos/sentinel/tests/LeapArrayRollOverTest.kt",
+     "status": "FAIL",
+     "millis": 12946,
+     "log": "review/classic-64b0c39d-logs/sentinel/LeapArrayRollOverTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F69",
+   "key": "resilience4j-time-window",
+   "slug": "resilience4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "LockFreeSlidingTimeWindowMetricsTest",
+     "file": "repos/resilience4j/tests/SlidingWindowMetricsTests.kt",
+     "status": "FAIL",
+     "millis": 132044,
+     "log": "review/classic-64b0c39d-logs/resilience4j/LockFreeSlidingTimeWindowMetricsTest.classic.log"
+    }
+   ],
+   "expected": "FAIL",
+   "note": "The test generates random scenarios (no minimized test). The first run of this pass timed out at 300 s (`LockFreeSlidingTimeWindowMetricsTest.classic.timeout-300s.txt`, on a loaded machine); the re-run with a 1500 s timeout failed after 132 s, as in the study (41 s)."
+  },
+  {
+   "kind": "finding",
+   "id": "F70",
+   "key": "spring-lru-overshoot",
+   "slug": "spring",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruOvershootTest",
+     "file": "repos/spring/tests/FindingLruOvershootTest.kt",
+     "status": "FAIL",
+     "millis": 22597,
+     "log": "review/classic-64b0c39d-logs/spring/FindingLruOvershootTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F71",
+   "key": "agrona-dynamic-agent",
+   "slug": "agrona",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDynamicCompositeAgentLostRemoveTest",
+     "file": "repos/agrona/tests/FindingDynamicCompositeAgentLostRemoveTest.kt",
+     "status": "FAIL",
+     "millis": 10819,
+     "log": "review/classic-64b0c39d-logs/agrona/FindingDynamicCompositeAgentLostRemoveTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F72",
+   "key": "quasar-arrayqueue-cached-head",
+   "slug": "quasar",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ArrayQueueCachedIndexTest",
+     "file": "repos/quasar/tests/ArrayQueueCachedIndexTest.kt",
+     "status": "FAIL",
+     "millis": 22990,
+     "log": "review/classic-64b0c39d-logs/quasar/ArrayQueueCachedIndexTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F73",
+   "key": "zio-hub-pollupto-empty",
+   "slug": "zio",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedHubPollUpToTest",
+     "file": "repos/zio/tests/FindingBoundedHubPollUpToTest.kt",
+     "status": "FAIL",
+     "millis": 34321,
+     "log": "review/classic-64b0c39d-logs/zio/FindingBoundedHubPollUpToTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F74",
+   "key": "neo4j-reverse-snapshot",
+   "slug": "neo4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStaleReverseSnapshotTest",
+     "file": "repos/neo4j/tests/OutOfOrderSequenceTests.kt",
+     "status": "FAIL",
+     "millis": 976,
+     "log": "review/classic-64b0c39d-logs/neo4j/FindingStaleReverseSnapshotTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F75",
+   "key": "grpc-okhttp-ping-strikes",
+   "slug": "grpc",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "io.grpc.internal.KeepAliveEnforcerOkHttpTest",
+     "file": "repos/grpc/tests/KeepAliveEnforcerOkHttpTest.kt",
+     "status": "FAIL",
+     "millis": 6006,
+     "log": "review/classic-64b0c39d-logs/grpc/io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F76",
+   "key": "hystrix-request-variable-npe",
+   "slug": "hystrix",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "RequestVariableShutdownRaceTest",
+     "file": "repos/hystrix/tests/RequestVariableTests.kt",
+     "status": "FAIL",
+     "millis": 20019,
+     "log": "review/classic-64b0c39d-logs/hystrix/RequestVariableShutdownRaceTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F77",
+   "key": "vertx-node-selector",
+   "slug": "vertx",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "DefaultNodeSelectorLitmusTest",
+     "file": "repos/vertx/tests/DefaultNodeSelectorLitmusTest.kt",
+     "status": "FAIL",
+     "millis": 226777,
+     "log": "review/classic-64b0c39d-logs/vertx/DefaultNodeSelectorLitmusTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F78",
+   "key": "dubbo-quantile-sample",
+   "slug": "dubbo",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingQuantileScrapeLosesSampleTest",
+     "file": "repos/dubbo/tests/FindingQuantileScrapeLosesSampleTest.kt",
+     "status": "FAIL",
+     "millis": 14021,
+     "log": "review/classic-64b0c39d-logs/dubbo/FindingQuantileScrapeLosesSampleTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F79",
+   "key": "dubbo-counter-rollover",
+   "slug": "dubbo",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCounterWindowRolloverTest",
+     "file": "repos/dubbo/tests/FindingCounterWindowRolloverTest.kt",
+     "status": "FAIL",
+     "millis": 11078,
+     "log": "review/classic-64b0c39d-logs/dubbo/FindingCounterWindowRolloverTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F80",
+   "key": "redisson-putifabsent-no-eviction",
+   "slug": "redisson",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruPutIfAbsentNoEvictionTest",
+     "file": "repos/redisson/tests/LruCacheMapTests.kt",
+     "status": "FAIL",
+     "millis": 26935,
+     "log": "review/classic-64b0c39d-logs/redisson/FindingLruPutIfAbsentNoEvictionTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F81",
+   "key": "intellij-threestate-bitset",
+   "slug": "intellij",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingThreeStateBitSetGetClearTest",
+     "file": "repos/intellij/tests/FindingThreeStateBitSetGetClearTest.kt",
+     "status": "FAIL",
+     "millis": 11175,
+     "log": "review/classic-64b0c39d-logs/intellij/FindingThreeStateBitSetGetClearTest.classic.log"
+    },
+    {
+     "cls": "FindingThreeStateBitSetTornGetTest",
+     "file": "repos/intellij/tests/FindingThreeStateBitSetTornGetTest.kt",
+     "status": "FAIL",
+     "millis": 12209,
+     "log": "review/classic-64b0c39d-logs/intellij/FindingThreeStateBitSetTornGetTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F82",
+   "key": "intellij-cow-list-remove",
+   "slug": "intellij",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.intellij.util.containers.FindingLockFreeCowListRemoveTest",
+     "file": "repos/intellij/tests/FindingLockFreeCowListRemoveTest.kt",
+     "status": "FAIL",
+     "millis": 12540,
+     "log": "review/classic-64b0c39d-logs/intellij/com.intellij.util.containers.FindingLockFreeCowListRemoveTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F83",
+   "key": "hdr-normalize-index",
+   "slug": "hdrhistogram",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingRecordAboveRangeAfterShiftTest",
+     "file": "repos/hdrhistogram/tests/FindingRecordAboveRangeAfterShiftTest.kt",
+     "status": "FAIL",
+     "millis": 551,
+     "log": "review/classic-64b0c39d-logs/hdrhistogram/FindingRecordAboveRangeAfterShiftTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F84",
+   "key": "tomcat-mbean-listener",
+   "slug": "tomcat",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "BaseModelMBeanListenersTest",
+     "file": "repos/tomcat/tests/BaseModelMBeanListenersTest.kt",
+     "status": "FAIL",
+     "millis": 19497,
+     "log": "review/classic-64b0c39d-logs/tomcat/BaseModelMBeanListenersTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F85",
+   "key": "tomcat-limitlatch",
+   "slug": "tomcat",
+   "status": "TIMEOUT",
+   "tests": [
+    {
+     "cls": "LimitLatchTwoAcquirersTest",
+     "file": "repos/tomcat/tests/LimitLatchTwoAcquirersTest.kt",
+     "status": "TIMEOUT",
+     "millis": 300000,
+     "log": "review/classic-64b0c39d-logs/tomcat/LimitLatchTwoAcquirersTest.classic.log"
+    }
+   ],
+   "expected": "FAIL",
+   "note": "The checker runs time out, as in the study: the two acquirers stay parked. The bug is shown with real threads (`LimitLatchRealThreadsTest`), with the window held open through the latch's own debug-log call."
+  },
+  {
+   "kind": "finding",
+   "id": "F86",
+   "key": "metrics-child-registry-mirror",
+   "slug": "metrics",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "MetricRegistryChildMirrorTest",
+     "file": "repos/metrics/tests/MetricRegistryTests.kt",
+     "status": "FAIL",
+     "millis": 23474,
+     "log": "review/classic-64b0c39d-logs/metrics/MetricRegistryChildMirrorTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F88",
+   "key": "rxjava-size-negative",
+   "slug": "rxjava",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSpscLinkedArrayQueueNegativeSizeTest",
+     "file": "repos/rxjava/tests/FindingSpscLinkedArrayQueueNegativeSizeTest.kt",
+     "status": "FAIL",
+     "millis": 28602,
+     "log": "review/classic-64b0c39d-logs/rxjava/FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F89",
+   "key": "hystrix-rolling-number-cumulative-sum",
+   "slug": "hystrix",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.netflix.hystrix.util.RollingNumberCumulativeSumRollTest",
+     "file": "repos/hystrix/tests/HystrixRollingNumberTests.kt",
+     "status": "PASS",
+     "millis": 82023,
+     "log": "review/classic-64b0c39d-logs/hystrix/com.netflix.hystrix.util.RollingNumberCumulativeSumRollTest.classic.log"
+    },
+    {
+     "cls": "com.netflix.hystrix.util.RollingNumberCumulativeSumRollNoYieldTest",
+     "file": "repos/hystrix/tests/HystrixRollingNumberTests.kt",
+     "status": "FAIL",
+     "millis": 19151,
+     "log": "review/classic-64b0c39d-logs/hystrix/com.netflix.hystrix.util.RollingNumberCumulativeSumRollNoYieldTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F90",
+   "key": "failsafe-f2",
+   "slug": "failsafe",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingTimedStatsTornReadTest",
+     "file": "repos/failsafe/tests/FindingTimedStatsTornReadTest.kt",
+     "status": "PASS",
+     "millis": 27298,
+     "log": "review/classic-64b0c39d-logs/failsafe/FindingTimedStatsTornReadTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F91",
+   "key": "groovy-f1",
+   "slug": "groovy",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingReaderMapRehashTest",
+     "file": "repos/groovy/tests/FindingReaderMapRehashTest.kt",
+     "status": "PASS",
+     "millis": 18554,
+     "log": "review/classic-64b0c39d-logs/groovy/FindingReaderMapRehashTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F92",
+   "key": "h2-f3",
+   "slug": "h2",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingLirsPeekEvictNpeTest",
+     "file": "repos/h2/tests/FindingLirsPeekEvictNpeTest.kt",
+     "status": "PASS",
+     "millis": 17979,
+     "log": "review/classic-64b0c39d-logs/h2/FindingLirsPeekEvictNpeTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F93",
+   "key": "high-scale-lib-f2",
+   "slug": "high-scale-lib",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingNbhmGetMessagePassingTest",
+     "file": "repos/high-scale-lib/tests/FindingNbhmGetMessagePassingTest.kt",
+     "status": "PASS",
+     "millis": 23087,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbhmGetMessagePassingTest.classic.log"
+    },
+    {
+     "cls": "FindingNbhmlGetMessagePassingTest",
+     "file": "repos/high-scale-lib/tests/FindingNbhmlGetMessagePassingTest.kt",
+     "status": "PASS",
+     "millis": 24171,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbhmlGetMessagePassingTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F94",
+   "key": "micrometer-f5",
+   "slug": "micrometer",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest",
+     "file": "repos/micrometer/tests/FindingCompositeChildrenDirectAddTest.kt",
+     "status": "PASS",
+     "millis": 130241,
+     "log": "review/classic-64b0c39d-logs/micrometer/io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F95",
+   "key": "rsocket-f1",
+   "slug": "rsocket",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingUnboundedProcessorLostFrameTest",
+     "file": "repos/rsocket/tests/FindingUnboundedProcessorLostFrameTest.kt",
+     "status": "PASS",
+     "millis": 115237,
+     "log": "review/classic-64b0c39d-logs/rsocket/FindingUnboundedProcessorLostFrameTest.classic.log"
+    }
+   ],
+   "expected": "PASS"
+  },
+  {
+   "kind": "finding",
+   "id": "F96",
+   "key": "airlift-f1",
+   "slug": "airlift",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDecayCounterDuplicateTest",
+     "file": "repos/airlift/tests/FindingDecayCounterDuplicateTest.kt",
+     "status": "FAIL",
+     "millis": 12110,
+     "log": "review/classic-64b0c39d-logs/airlift/FindingDecayCounterDuplicateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F97",
+   "key": "airlift-f2",
+   "slug": "airlift",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDecayCounterMergeDeadlockTest",
+     "file": "repos/airlift/tests/FindingDecayCounterMergeDeadlockTest.kt",
+     "status": "FAIL",
+     "millis": 13864,
+     "log": "review/classic-64b0c39d-logs/airlift/FindingDecayCounterMergeDeadlockTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F98",
+   "key": "airlift-f3",
+   "slug": "airlift",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingDynamicSizeBoundQueueSizeTest",
+     "file": "repos/airlift/tests/FindingDynamicSizeBoundQueueSizeTest.kt",
+     "status": "PASS",
+     "millis": 19085,
+     "log": "review/classic-64b0c39d-logs/airlift/FindingDynamicSizeBoundQueueSizeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL",
+   "note": "Known blind spot of the classic checker, defect L24(a): no switch point before `AtomicLong.getAndAccumulate`, so the window between lines 111 and 117 is unreachable. The experimental checker under sequential consistency shows the interleaving."
+  },
+  {
+   "kind": "finding",
+   "id": "F99",
+   "key": "armeria-f1",
+   "slug": "armeria",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest",
+     "file": "repos/armeria/tests/FindingHttpTimestampEmptyTest.kt",
+     "status": "FAIL",
+     "millis": 9441,
+     "log": "review/classic-64b0c39d-logs/armeria/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F100",
+   "key": "armeria-f2",
+   "slug": "armeria",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStreamWriteAfterCloseTest",
+     "file": "repos/armeria/tests/FindingStreamWriteAfterCloseTest.kt",
+     "status": "FAIL",
+     "millis": 25954,
+     "log": "review/classic-64b0c39d-logs/armeria/FindingStreamWriteAfterCloseTest.classic.log"
+    },
+    {
+     "cls": "FindingStreamWriteAfterCompleteTest",
+     "file": "repos/armeria/tests/FindingStreamWriteAfterCompleteTest.kt",
+     "status": "FAIL",
+     "millis": 22551,
+     "log": "review/classic-64b0c39d-logs/armeria/FindingStreamWriteAfterCompleteTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F101",
+   "key": "artemis-f1",
+   "slug": "artemis",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLongHashMapGetDuringRehashTest",
+     "file": "repos/artemis/tests/FindingLongHashMapGetDuringRehashTest.kt",
+     "status": "FAIL",
+     "millis": 12904,
+     "log": "review/classic-64b0c39d-logs/artemis/FindingLongHashMapGetDuringRehashTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F102",
+   "key": "artemis-f2",
+   "slug": "artemis",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSizeAwareMetricStuckOverTest",
+     "file": "repos/artemis/tests/FindingSizeAwareMetricStuckOverTest.kt",
+     "status": "FAIL",
+     "millis": 10471,
+     "log": "review/classic-64b0c39d-logs/artemis/FindingSizeAwareMetricStuckOverTest.classic.log"
+    },
+    {
+     "cls": "VerifySizeAwareMetricCallbacksTest",
+     "file": "repos/artemis/tests/VerifySizeAwareMetricCallbacksTest.kt",
+     "status": "FAIL",
+     "millis": 26408,
+     "log": "review/classic-64b0c39d-logs/artemis/VerifySizeAwareMetricCallbacksTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F103",
+   "key": "aws-sdk-f1",
+   "slug": "aws-sdk",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSimplePublisherCompleteBeforeSubscribeTest",
+     "file": "repos/aws-sdk/tests/FindingSimplePublisherCompleteBeforeSubscribeTest.kt",
+     "status": "FAIL",
+     "millis": 16764,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/FindingSimplePublisherCompleteBeforeSubscribeTest.classic.log"
+    },
+    {
+     "cls": "VerifySimplePublisherInputStreamSubscriberTest",
+     "file": "repos/aws-sdk/tests/VerifySimplePublisherInputStreamSubscriberTest.kt",
+     "status": "FAIL",
+     "millis": 22650,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/VerifySimplePublisherInputStreamSubscriberTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F104",
+   "key": "aws-sdk-f2",
+   "slug": "aws-sdk",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruCacheSelfEvictionTest",
+     "file": "repos/aws-sdk/tests/FindingLruCacheSelfEvictionTest.kt",
+     "status": "FAIL",
+     "millis": 15753,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/FindingLruCacheSelfEvictionTest.classic.log"
+    },
+    {
+     "cls": "VerifyLruCacheClosedValueTest",
+     "file": "repos/aws-sdk/tests/VerifyLruCacheClosedValueTest.kt",
+     "status": "FAIL",
+     "millis": 17062,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/VerifyLruCacheClosedValueTest.classic.log"
+    },
+    {
+     "cls": "LruCacheTest",
+     "file": "repos/aws-sdk/tests/LruCacheTest.kt",
+     "status": "FAIL",
+     "millis": 28830,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/LruCacheTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F105",
+   "key": "bucket4j-f1",
+   "slug": "bucket4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSynchronizedSnapshotTornTest",
+     "file": "repos/bucket4j/tests/FindingSynchronizedSnapshotTornTest.kt",
+     "status": "FAIL",
+     "millis": 21386,
+     "log": "review/classic-64b0c39d-logs/bucket4j/FindingSynchronizedSnapshotTornTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F106",
+   "key": "clhm-f1",
+   "slug": "clhm",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.googlecode.concurrentlinkedhashmap.FindingRemoveValueWindowTest",
+     "file": "repos/clhm/tests/FindingRemoveValueWindowTest.kt",
+     "status": "FAIL",
+     "millis": 12696,
+     "log": "review/classic-64b0c39d-logs/clhm/com.googlecode.concurrentlinkedhashmap.FindingRemoveValueWindowTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F107",
+   "key": "clhm-f4",
+   "slug": "clhm",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.googlecode.concurrentlinkedhashmap.FindingClearKeepsPendingPutTest",
+     "file": "repos/clhm/tests/FindingClearKeepsPendingPutTest.kt",
+     "status": "FAIL",
+     "millis": 9428,
+     "log": "review/classic-64b0c39d-logs/clhm/com.googlecode.concurrentlinkedhashmap.FindingClearKeepsPendingPutTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F108",
+   "key": "commons-lang-f1",
+   "slug": "commons-lang",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingThresholdCloseRaceTest",
+     "file": "repos/commons-lang/tests/FindingThresholdCloseRaceTest.kt",
+     "status": "FAIL",
+     "millis": 10772,
+     "log": "review/classic-64b0c39d-logs/commons-lang/FindingThresholdCloseRaceTest.classic.log"
+    },
+    {
+     "cls": "ThresholdCircuitBreakerTest",
+     "file": "repos/commons-lang/tests/ThresholdCircuitBreakerTest.kt",
+     "status": "PASS",
+     "millis": 17234,
+     "log": "review/classic-64b0c39d-logs/commons-lang/ThresholdCircuitBreakerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F109",
+   "key": "commons-pool-f1",
+   "slug": "commons-pool",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingKeyedReturnInvalidateTest",
+     "file": "repos/commons-pool/tests/FindingKeyedReturnInvalidateTest.kt",
+     "status": "FAIL",
+     "millis": 32433,
+     "log": "review/classic-64b0c39d-logs/commons-pool/FindingKeyedReturnInvalidateTest.classic.log"
+    },
+    {
+     "cls": "ControlPoolReturnInvalidateTest",
+     "file": "repos/commons-pool/tests/ControlPoolReturnInvalidateTest.kt",
+     "status": "PASS",
+     "millis": 153352,
+     "log": "review/classic-64b0c39d-logs/commons-pool/ControlPoolReturnInvalidateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F110",
+   "key": "concurrency-limits-f1",
+   "slug": "concurrency-limits",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLifoLostWakeupTest",
+     "file": "repos/concurrency-limits/tests/FindingLifoLostWakeupTest.kt",
+     "status": "FAIL",
+     "millis": 21479,
+     "log": "review/classic-64b0c39d-logs/concurrency-limits/FindingLifoLostWakeupTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F111",
+   "key": "concurrency-limits-f2",
+   "slug": "concurrency-limits",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPartitionedOverLimitTest",
+     "file": "repos/concurrency-limits/tests/FindingPartitionedOverLimitTest.kt",
+     "status": "FAIL",
+     "millis": 21434,
+     "log": "review/classic-64b0c39d-logs/concurrency-limits/FindingPartitionedOverLimitTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F112",
+   "key": "conversant-f1",
+   "slug": "conversant",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDisruptorPeekNullTest",
+     "file": "repos/conversant/tests/FindingDisruptorPeekNullTest.kt",
+     "status": "FAIL",
+     "millis": 16047,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingDisruptorPeekNullTest.classic.log"
+    },
+    {
+     "cls": "FindingDisruptorPeekUnpublishedTest",
+     "file": "repos/conversant/tests/FindingDisruptorPeekUnpublishedTest.kt",
+     "status": "FAIL",
+     "millis": 13592,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingDisruptorPeekUnpublishedTest.classic.log"
+    },
+    {
+     "cls": "FindingMpmcPeekNullTest",
+     "file": "repos/conversant/tests/FindingMpmcPeekNullTest.kt",
+     "status": "FAIL",
+     "millis": 13139,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingMpmcPeekNullTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F113",
+   "key": "conversant-f2",
+   "slug": "conversant",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPushPullPeekTest",
+     "file": "repos/conversant/tests/FindingPushPullPeekTest.kt",
+     "status": "FAIL",
+     "millis": 11173,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingPushPullPeekTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F114",
+   "key": "ctrie-f1",
+   "slug": "ctrie",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSnapshotTombIdentityTest",
+     "file": "repos/ctrie/tests/FindingSnapshotTombIdentityTest.kt",
+     "status": "FAIL",
+     "millis": 14745,
+     "log": "review/classic-64b0c39d-logs/ctrie/FindingSnapshotTombIdentityTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F115",
+   "key": "ctrie-f2",
+   "slug": "ctrie",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingClearTwiceTest",
+     "file": "repos/ctrie/tests/FindingClearTwiceTest.kt",
+     "status": "FAIL",
+     "millis": 19195,
+     "log": "review/classic-64b0c39d-logs/ctrie/FindingClearTwiceTest.classic.log"
+    },
+    {
+     "cls": "VerifyScalaTrieMapDoubleClearTest",
+     "file": "repos/ctrie/tests/VerifyScalaTrieMapDoubleClearTest.kt",
+     "status": "FAIL",
+     "millis": 31384,
+     "log": "review/classic-64b0c39d-logs/ctrie/VerifyScalaTrieMapDoubleClearTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F116",
+   "key": "failsafe-f1",
+   "slug": "failsafe",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCircuitBreakerStaleClosedStateTest",
+     "file": "repos/failsafe/tests/FindingCircuitBreakerStaleClosedStateTest.kt",
+     "status": "FAIL",
+     "millis": 10862,
+     "log": "review/classic-64b0c39d-logs/failsafe/FindingCircuitBreakerStaleClosedStateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F117",
+   "key": "h2-f1",
+   "slug": "h2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "VerifyLirsResizeLostRemoveTest",
+     "file": "repos/h2/tests/VerifyLirsResizeLostRemoveTest.kt",
+     "status": "FAIL",
+     "millis": 6975,
+     "log": "review/classic-64b0c39d-logs/h2/VerifyLirsResizeLostRemoveTest.classic.log"
+    },
+    {
+     "cls": "VerifyLirsResizeStaleOverwriteTest",
+     "file": "repos/h2/tests/VerifyLirsResizeStaleOverwriteTest.kt",
+     "status": "FAIL",
+     "millis": 7270,
+     "log": "review/classic-64b0c39d-logs/h2/VerifyLirsResizeStaleOverwriteTest.classic.log"
+    },
+    {
+     "cls": "FindingLirsResizeLostUpdateTest",
+     "file": "repos/h2/tests/FindingLirsResizeLostUpdateTest.kt",
+     "status": "FAIL",
+     "millis": 7674,
+     "log": "review/classic-64b0c39d-logs/h2/FindingLirsResizeLostUpdateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F118",
+   "key": "h2-f2",
+   "slug": "h2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLirsPeekPromoteNpeTest",
+     "file": "repos/h2/tests/FindingLirsPeekPromoteNpeTest.kt",
+     "status": "FAIL",
+     "millis": 8338,
+     "log": "review/classic-64b0c39d-logs/h2/FindingLirsPeekPromoteNpeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F119",
+   "key": "hbase-f1",
+   "slug": "hbase",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingIdLockStaleHolderTest",
+     "file": "repos/hbase/tests/FindingIdLockStaleHolderTest.kt",
+     "status": "FAIL",
+     "millis": 10382,
+     "log": "review/classic-64b0c39d-logs/hbase/FindingIdLockStaleHolderTest.classic.log"
+    },
+    {
+     "cls": "FindingIdLockRollbackPatternTest",
+     "file": "repos/hbase/tests/FindingIdLockRollbackPatternTest.kt",
+     "status": "FAIL",
+     "millis": 31925,
+     "log": "review/classic-64b0c39d-logs/hbase/FindingIdLockRollbackPatternTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F120",
+   "key": "high-scale-lib-f1",
+   "slug": "high-scale-lib",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "VerifyCounterOwnAddTest",
+     "file": "repos/high-scale-lib/tests/VerifyCounterOwnAddTest.kt",
+     "status": "FAIL",
+     "millis": 9181,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/VerifyCounterOwnAddTest.classic.log"
+    },
+    {
+     "cls": "FindingCounterStaleSumTest",
+     "file": "repos/high-scale-lib/tests/FindingCounterStaleSumTest.kt",
+     "status": "FAIL",
+     "millis": 6206,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingCounterStaleSumTest.classic.log"
+    },
+    {
+     "cls": "FindingNbsiSizeStaleTest",
+     "file": "repos/high-scale-lib/tests/FindingNbsiSizeStaleTest.kt",
+     "status": "FAIL",
+     "millis": 7586,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbsiSizeStaleTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F121",
+   "key": "high-scale-lib-f3",
+   "slug": "high-scale-lib",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingNbhmlZeroKeyTest",
+     "file": "repos/high-scale-lib/tests/FindingNbhmlZeroKeyTest.kt",
+     "status": "FAIL",
+     "millis": 10321,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbhmlZeroKeyTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F122",
+   "key": "high-scale-lib-f4",
+   "slug": "high-scale-lib",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingNbsiResurrectTest",
+     "file": "repos/high-scale-lib/tests/FindingNbsiResurrectTest.kt",
+     "status": "FAIL",
+     "millis": 8342,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbsiResurrectTest.classic.log"
+    },
+    {
+     "cls": "NonBlockingSetIntTest",
+     "file": "repos/high-scale-lib/tests/NonBlockingSetIntTest.kt",
+     "status": "FAIL",
+     "millis": 123229,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/NonBlockingSetIntTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F123",
+   "key": "httpcore5-f1",
+   "slug": "httpcore5",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.apache.hc.core5.pool.FindingRouteSegmentedLostWakeupTest",
+     "file": "repos/httpcore5/tests/FindingRouteSegmentedLostWakeupTest.kt",
+     "status": "FAIL",
+     "millis": 26596,
+     "log": "review/classic-64b0c39d-logs/httpcore5/org.apache.hc.core5.pool.FindingRouteSegmentedLostWakeupTest.classic.log"
+    },
+    {
+     "cls": "org.apache.hc.core5.pool.VerifyRouteSegmentedRecoveryTest",
+     "file": "repos/httpcore5/tests/VerifyRouteSegmentedRecoveryTest.kt",
+     "status": "FAIL",
+     "millis": 33338,
+     "log": "review/classic-64b0c39d-logs/httpcore5/org.apache.hc.core5.pool.VerifyRouteSegmentedRecoveryTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F124",
+   "key": "httpcore5-f2",
+   "slug": "httpcore5",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingComplexFutureLostCancelTest",
+     "file": "repos/httpcore5/tests/FindingComplexFutureLostCancelTest.kt",
+     "status": "FAIL",
+     "millis": 10118,
+     "log": "review/classic-64b0c39d-logs/httpcore5/FindingComplexFutureLostCancelTest.classic.log"
+    },
+    {
+     "cls": "VerifyComplexFutureCancelVsCompletedTest",
+     "file": "repos/httpcore5/tests/VerifyComplexFutureCancelVsCompletedTest.kt",
+     "status": "FAIL",
+     "millis": 9815,
+     "log": "review/classic-64b0c39d-logs/httpcore5/VerifyComplexFutureCancelVsCompletedTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F125",
+   "key": "httpcore5-f3",
+   "slug": "httpcore5",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBasicFutureDoneNotCancelledTest",
+     "file": "repos/httpcore5/tests/FindingBasicFutureDoneNotCancelledTest.kt",
+     "status": "FAIL",
+     "millis": 10893,
+     "log": "review/classic-64b0c39d-logs/httpcore5/FindingBasicFutureDoneNotCancelledTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F126",
+   "key": "ignite-f1",
+   "slug": "ignite",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDeque8PollFirstTest",
+     "file": "repos/ignite/tests/FindingDeque8PollFirstTest.kt",
+     "status": "FAIL",
+     "millis": 11898,
+     "log": "review/classic-64b0c39d-logs/ignite/FindingDeque8PollFirstTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F127",
+   "key": "ignite-f2",
+   "slug": "ignite",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDeque8AddFirstAddLastTest",
+     "file": "repos/ignite/tests/FindingDeque8AddFirstAddLastTest.kt",
+     "status": "FAIL",
+     "millis": 11557,
+     "log": "review/classic-64b0c39d-logs/ignite/FindingDeque8AddFirstAddLastTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F128",
+   "key": "ignite-f3",
+   "slug": "ignite",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedMapPinnedEntryTest",
+     "file": "repos/ignite/tests/FindingBoundedMapPinnedEntryTest.kt",
+     "status": "FAIL",
+     "millis": 16722,
+     "log": "review/classic-64b0c39d-logs/ignite/FindingBoundedMapPinnedEntryTest.classic.log"
+    },
+    {
+     "cls": "VerifyBoundedMapPinnedForeverTest",
+     "file": "repos/ignite/tests/VerifyBoundedMapPinnedForeverTest.kt",
+     "status": "FAIL",
+     "millis": 15114,
+     "log": "review/classic-64b0c39d-logs/ignite/VerifyBoundedMapPinnedForeverTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F129",
+   "key": "jackson-databind-f1",
+   "slug": "jackson-databind",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLRUMapClearTest",
+     "file": "repos/jackson-databind/tests/FindingLRUMapClearTest.kt",
+     "status": "FAIL",
+     "millis": 14660,
+     "log": "review/classic-64b0c39d-logs/jackson-databind/FindingLRUMapClearTest.classic.log"
+    },
+    {
+     "cls": "VerifyLRUMapClearLoopBoundTest",
+     "file": "repos/jackson-databind/tests/VerifyLRUMapClearLoopBoundTest.kt",
+     "status": "FAIL",
+     "millis": 12104,
+     "log": "review/classic-64b0c39d-logs/jackson-databind/VerifyLRUMapClearLoopBoundTest.classic.log"
+    },
+    {
+     "cls": "LRUMapTest",
+     "file": "repos/jackson-databind/tests/LRUMapTest.kt",
+     "status": "FAIL",
+     "millis": 152538,
+     "log": "review/classic-64b0c39d-logs/jackson-databind/LRUMapTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F130",
+   "key": "jetty-f1",
+   "slug": "jetty",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingConcurrentPoolAcquireSkipsTest",
+     "file": "repos/jetty/tests/FindingConcurrentPoolAcquireSkipsTest.kt",
+     "status": "FAIL",
+     "millis": 10538,
+     "log": "review/classic-64b0c39d-logs/jetty/FindingConcurrentPoolAcquireSkipsTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F131",
+   "key": "jgroups-f1",
+   "slug": "jgroups",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingRingBufferLostOfferTest",
+     "file": "repos/jgroups/tests/FindingRingBufferLostOfferTest.kt",
+     "status": "FAIL",
+     "millis": 11890,
+     "log": "review/classic-64b0c39d-logs/jgroups/FindingRingBufferLostOfferTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F132",
+   "key": "lettuce-f1",
+   "slug": "lettuce",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingConnectionProviderCloseNullTest",
+     "file": "repos/lettuce/tests/FindingConnectionProviderCloseNullTest.kt",
+     "status": "FAIL",
+     "millis": 16888,
+     "log": "review/classic-64b0c39d-logs/lettuce/FindingConnectionProviderCloseNullTest.classic.log"
+    },
+    {
+     "cls": "FindingConnectionProviderForEachNullTest",
+     "file": "repos/lettuce/tests/FindingConnectionProviderForEachNullTest.kt",
+     "status": "FAIL",
+     "millis": 30686,
+     "log": "review/classic-64b0c39d-logs/lettuce/FindingConnectionProviderForEachNullTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F133",
+   "key": "lettuce-f2",
+   "slug": "lettuce",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest",
+     "file": "repos/lettuce/tests/FindingSlidingWindowStaleTailTest.kt",
+     "status": "FAIL",
+     "millis": 12497,
+     "log": "review/classic-64b0c39d-logs/lettuce/io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest.classic.log"
+    },
+    {
+     "cls": "io.lettuce.core.failover.metrics.LockFreeSlidingTimeWindowMetricsTest",
+     "file": "repos/lettuce/tests/LockFreeSlidingTimeWindowMetricsTest.kt",
+     "status": "PASS",
+     "millis": 69650,
+     "log": "review/classic-64b0c39d-logs/lettuce/io.lettuce.core.failover.metrics.LockFreeSlidingTimeWindowMetricsTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F134",
+   "key": "lettuce-f3",
+   "slug": "lettuce",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPartitionsReloadTornReadTest",
+     "file": "repos/lettuce/tests/FindingPartitionsReloadTornReadTest.kt",
+     "status": "FAIL",
+     "millis": 25627,
+     "log": "review/classic-64b0c39d-logs/lettuce/FindingPartitionsReloadTornReadTest.classic.log"
+    },
+    {
+     "cls": "FindingPartitionsReloadPickTest",
+     "file": "repos/lettuce/tests/FindingPartitionsReloadPickTest.kt",
+     "status": "FAIL",
+     "millis": 25572,
+     "log": "review/classic-64b0c39d-logs/lettuce/FindingPartitionsReloadPickTest.classic.log"
+    },
+    {
+     "cls": "PartitionsTest",
+     "file": "repos/lettuce/tests/PartitionsTest.kt",
+     "status": "FAIL",
+     "millis": 288453,
+     "log": "review/classic-64b0c39d-logs/lettuce/PartitionsTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F135",
+   "key": "log4j2-f1",
+   "slug": "log4j2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingFixedDateFormatMidnightTest",
+     "file": "repos/log4j2/tests/FindingFixedDateFormatMidnightTest.kt",
+     "status": "FAIL",
+     "millis": 21516,
+     "log": "review/classic-64b0c39d-logs/log4j2/FindingFixedDateFormatMidnightTest.classic.log"
+    },
+    {
+     "cls": "FixedDateFormatInOrderTest",
+     "file": "repos/log4j2/tests/FixedDateFormatInOrderTest.kt",
+     "status": "PASS",
+     "millis": 52586,
+     "log": "review/classic-64b0c39d-logs/log4j2/FixedDateFormatInOrderTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F136",
+   "key": "log4j2-f2",
+   "slug": "log4j2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLazyBooleanStaleDefaultTest",
+     "file": "repos/log4j2/tests/FindingLazyBooleanStaleDefaultTest.kt",
+     "status": "FAIL",
+     "millis": 14435,
+     "log": "review/classic-64b0c39d-logs/log4j2/FindingLazyBooleanStaleDefaultTest.classic.log"
+    },
+    {
+     "cls": "LazyBooleanTest",
+     "file": "repos/log4j2/tests/LazyBooleanTest.kt",
+     "status": "PASS",
+     "millis": 41327,
+     "log": "review/classic-64b0c39d-logs/log4j2/LazyBooleanTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F137",
+   "key": "logback-f1",
+   "slug": "logback",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingAppenderAddedDuringLoggingTest",
+     "file": "repos/logback/tests/FindingAppenderAddedDuringLoggingTest.kt",
+     "status": "FAIL",
+     "millis": 14286,
+     "log": "review/classic-64b0c39d-logs/logback/FindingAppenderAddedDuringLoggingTest.classic.log"
+    },
+    {
+     "cls": "COWArrayListTest",
+     "file": "repos/logback/tests/COWArrayListTest.kt",
+     "status": "FAIL",
+     "millis": 78587,
+     "log": "review/classic-64b0c39d-logs/logback/COWArrayListTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F138",
+   "key": "logback-f2",
+   "slug": "logback",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCOWArrayListClearTest",
+     "file": "repos/logback/tests/FindingCOWArrayListClearTest.kt",
+     "status": "FAIL",
+     "millis": 29846,
+     "log": "review/classic-64b0c39d-logs/logback/FindingCOWArrayListClearTest.classic.log"
+    },
+    {
+     "cls": "VerifyClearFixedOrderTest",
+     "file": "repos/logback/tests/VerifyClearFixedOrderTest.kt",
+     "status": "PASS",
+     "millis": 16295,
+     "log": "review/classic-64b0c39d-logs/logback/VerifyClearFixedOrderTest.classic.log"
+    },
+    {
+     "cls": "AppenderAttachableImplTest",
+     "file": "repos/logback/tests/AppenderAttachableImplTest.kt",
+     "status": "FAIL",
+     "millis": 63097,
+     "log": "review/classic-64b0c39d-logs/logback/AppenderAttachableImplTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F139",
+   "key": "logback-f3",
+   "slug": "logback",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBatchedGateDoublePassTest",
+     "file": "repos/logback/tests/FindingBatchedGateDoublePassTest.kt",
+     "status": "FAIL",
+     "millis": 11913,
+     "log": "review/classic-64b0c39d-logs/logback/FindingBatchedGateDoublePassTest.classic.log"
+    },
+    {
+     "cls": "BatchedFixedIntervalInvocationGateTest",
+     "file": "repos/logback/tests/BatchedFixedIntervalInvocationGateTest.kt",
+     "status": "FAIL",
+     "millis": 14778,
+     "log": "review/classic-64b0c39d-logs/logback/BatchedFixedIntervalInvocationGateTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F140",
+   "key": "micrometer-f1",
+   "slug": "micrometer",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingTimeWindowMaxDoubleRotateTest",
+     "file": "repos/micrometer/tests/FindingTimeWindowMaxDoubleRotateTest.kt",
+     "status": "FAIL",
+     "millis": 14431,
+     "log": "review/classic-64b0c39d-logs/micrometer/FindingTimeWindowMaxDoubleRotateTest.classic.log"
+    },
+    {
+     "cls": "TimeWindowMaxTest",
+     "file": "repos/micrometer/tests/TimeWindowMaxTest.kt",
+     "status": "FAIL",
+     "millis": 100155,
+     "log": "review/classic-64b0c39d-logs/micrometer/TimeWindowMaxTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F141",
+   "key": "micrometer-f2",
+   "slug": "micrometer",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStepValueStalePollTest",
+     "file": "repos/micrometer/tests/FindingStepValueStalePollTest.kt",
+     "status": "FAIL",
+     "millis": 14177,
+     "log": "review/classic-64b0c39d-logs/micrometer/FindingStepValueStalePollTest.classic.log"
+    },
+    {
+     "cls": "StepValueTest",
+     "file": "repos/micrometer/tests/StepValueTest.kt",
+     "status": "FAIL",
+     "millis": 79675,
+     "log": "review/classic-64b0c39d-logs/micrometer/StepValueTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F142",
+   "key": "micrometer-f3",
+   "slug": "micrometer",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStepBucketHistogramLostCountTest",
+     "file": "repos/micrometer/tests/FindingStepBucketHistogramLostCountTest.kt",
+     "status": "FAIL",
+     "millis": 16219,
+     "log": "review/classic-64b0c39d-logs/micrometer/FindingStepBucketHistogramLostCountTest.classic.log"
+    },
+    {
+     "cls": "StepBucketHistogramTest",
+     "file": "repos/micrometer/tests/StepBucketHistogramTest.kt",
+     "status": "FAIL",
+     "millis": 112906,
+     "log": "review/classic-64b0c39d-logs/micrometer/StepBucketHistogramTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F143",
+   "key": "micrometer-f4",
+   "slug": "micrometer",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCompositeAddLostChildTest",
+     "file": "repos/micrometer/tests/FindingCompositeAddLostChildTest.kt",
+     "status": "FAIL",
+     "millis": 63210,
+     "log": "review/classic-64b0c39d-logs/micrometer/FindingCompositeAddLostChildTest.classic.log"
+    },
+    {
+     "cls": "FindingCompositeAddLostChildPermanentTest",
+     "file": "repos/micrometer/tests/FindingCompositeAddLostChildPermanentTest.kt",
+     "status": "FAIL",
+     "millis": 102133,
+     "log": "review/classic-64b0c39d-logs/micrometer/FindingCompositeAddLostChildPermanentTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F144",
+   "key": "micronaut-f1",
+   "slug": "micronaut",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingClhmRetiredEntryTest",
+     "file": "repos/micronaut/tests/FindingClhmRetiredEntryTest.kt",
+     "status": "FAIL",
+     "millis": 19392,
+     "log": "review/classic-64b0c39d-logs/micronaut/FindingClhmRetiredEntryTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F145",
+   "key": "mongodb-f1",
+   "slug": "mongodb",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.mongodb.internal.connection.FindingPoolReleaseCloseTest",
+     "file": "repos/mongodb/tests/FindingPoolReleaseCloseTest.kt",
+     "status": "FAIL",
+     "millis": 12363,
+     "log": "review/classic-64b0c39d-logs/mongodb/com.mongodb.internal.connection.FindingPoolReleaseCloseTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F146",
+   "key": "mongodb-f2",
+   "slug": "mongodb",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.mongodb.internal.connection.FindingPoolGetCloseTest",
+     "file": "repos/mongodb/tests/FindingPoolGetCloseTest.kt",
+     "status": "FAIL",
+     "millis": 24742,
+     "log": "review/classic-64b0c39d-logs/mongodb/com.mongodb.internal.connection.FindingPoolGetCloseTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F147",
+   "key": "mongodb-f3",
+   "slug": "mongodb",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.mongodb.internal.connection.FindingRttSamplesOvershootTest",
+     "file": "repos/mongodb/tests/FindingRttSamplesOvershootTest.kt",
+     "status": "FAIL",
+     "millis": 19102,
+     "log": "review/classic-64b0c39d-logs/mongodb/com.mongodb.internal.connection.FindingRttSamplesOvershootTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F148",
+   "key": "mutiny-f1",
+   "slug": "mutiny",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingHalfSerializerDoubleCompletionTest",
+     "file": "repos/mutiny/tests/FindingHalfSerializerDoubleCompletionTest.kt",
+     "status": "FAIL",
+     "millis": 20198,
+     "log": "review/classic-64b0c39d-logs/mutiny/FindingHalfSerializerDoubleCompletionTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F149",
+   "key": "mutiny-f2",
+   "slug": "mutiny",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStrictMultiSubscriberPlaceholderTest",
+     "file": "repos/mutiny/tests/FindingStrictMultiSubscriberPlaceholderTest.kt",
+     "status": "FAIL",
+     "millis": 22854,
+     "log": "review/classic-64b0c39d-logs/mutiny/FindingStrictMultiSubscriberPlaceholderTest.classic.log"
+    },
+    {
+     "cls": "VerifyStrictMultiSubscriberBarePlaceholderTest",
+     "file": "repos/mutiny/tests/VerifyStrictMultiSubscriberBarePlaceholderTest.kt",
+     "status": "FAIL",
+     "millis": 24834,
+     "log": "review/classic-64b0c39d-logs/mutiny/VerifyStrictMultiSubscriberBarePlaceholderTest.classic.log"
+    },
+    {
+     "cls": "HalfSerializerTest",
+     "file": "repos/mutiny/tests/HalfSerializerTest.kt",
+     "status": "FAIL",
+     "millis": 22948,
+     "log": "review/classic-64b0c39d-logs/mutiny/HalfSerializerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F150",
+   "key": "mutiny-f3",
+   "slug": "mutiny",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest",
+     "file": "repos/mutiny/tests/FindingSwitchIfEmptyDoubleRequestTest.kt",
+     "status": "FAIL",
+     "millis": 18400,
+     "log": "review/classic-64b0c39d-logs/mutiny/io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.classic.log"
+    },
+    {
+     "cls": "io.smallrye.mutiny.operators.multi.VerifySwitchOnEmptyOverDeliveryTest",
+     "file": "repos/mutiny/tests/VerifySwitchOnEmptyOverDeliveryTest.kt",
+     "status": "FAIL",
+     "millis": 19934,
+     "log": "review/classic-64b0c39d-logs/mutiny/io.smallrye.mutiny.operators.multi.VerifySwitchOnEmptyOverDeliveryTest.classic.log"
+    },
+    {
+     "cls": "io.smallrye.mutiny.operators.multi.SwitchIfEmptySubscriberTest",
+     "file": "repos/mutiny/tests/SwitchIfEmptySubscriberTest.kt",
+     "status": "FAIL",
+     "millis": 18339,
+     "log": "review/classic-64b0c39d-logs/mutiny/io.smallrye.mutiny.operators.multi.SwitchIfEmptySubscriberTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F151",
+   "key": "okio-f1",
+   "slug": "okio",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingThrottlerRateOnlyTest",
+     "file": "repos/okio/tests/FindingThrottlerRateOnlyTest.kt",
+     "status": "FAIL",
+     "millis": 20505,
+     "log": "review/classic-64b0c39d-logs/okio/FindingThrottlerRateOnlyTest.classic.log"
+    },
+    {
+     "cls": "FindingThrottlerRateOnlyRestoreTest",
+     "file": "repos/okio/tests/FindingThrottlerRateOnlyRestoreTest.kt",
+     "status": "FAIL",
+     "millis": 43399,
+     "log": "review/classic-64b0c39d-logs/okio/FindingThrottlerRateOnlyRestoreTest.classic.log"
+    },
+    {
+     "cls": "ThrottlerTest",
+     "file": "repos/okio/tests/ThrottlerTest.kt",
+     "status": "FAIL",
+     "millis": 87856,
+     "log": "review/classic-64b0c39d-logs/okio/ThrottlerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F152",
+   "key": "pekko-f1",
+   "slug": "pekko",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedMessageQueueMultiConsumerTest",
+     "file": "repos/pekko/tests/FindingBoundedMessageQueueMultiConsumerTest.kt",
+     "status": "FAIL",
+     "millis": 22918,
+     "log": "review/classic-64b0c39d-logs/pekko/FindingBoundedMessageQueueMultiConsumerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F153",
+   "key": "prometheus-f1",
+   "slug": "prometheus",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingHistogramReplaySkipsScaleDownTest",
+     "file": "repos/prometheus/tests/FindingHistogramReplaySkipsScaleDownTest.kt",
+     "status": "FAIL",
+     "millis": 62245,
+     "log": "review/classic-64b0c39d-logs/prometheus/FindingHistogramReplaySkipsScaleDownTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F154",
+   "key": "prometheus-f2",
+   "slug": "prometheus",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingCounterClearRaceTest",
+     "file": "repos/prometheus/tests/FindingCounterClearRaceTest.kt",
+     "status": "FAIL",
+     "millis": 68661,
+     "log": "review/classic-64b0c39d-logs/prometheus/FindingCounterClearRaceTest.classic.log"
+    },
+    {
+     "cls": "FindingCounterClearOrphanTest",
+     "file": "repos/prometheus/tests/FindingCounterClearOrphanTest.kt",
+     "status": "FAIL",
+     "millis": 103611,
+     "log": "review/classic-64b0c39d-logs/prometheus/FindingCounterClearOrphanTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F155",
+   "key": "scala-r1",
+   "slug": "scala",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingTrieMapClearTwiceTest",
+     "file": "repos/scala/tests/FindingTrieMapClearTwiceTest.kt",
+     "status": "FAIL",
+     "millis": 43032,
+     "log": "review/classic-64b0c39d-logs/scala/FindingTrieMapClearTwiceTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F156",
+   "key": "skywalking-java-f1",
+   "slug": "skywalking-java",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSamplingEnableNpeTest",
+     "file": "repos/skywalking-java/tests/FindingSamplingEnableNpeTest.kt",
+     "status": "FAIL",
+     "millis": 13056,
+     "log": "review/classic-64b0c39d-logs/skywalking-java/FindingSamplingEnableNpeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F157",
+   "key": "skywalking-java-f3",
+   "slug": "skywalking-java",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBufferLostElementTest",
+     "file": "repos/skywalking-java/tests/FindingBufferLostElementTest.kt",
+     "status": "FAIL",
+     "millis": 31033,
+     "log": "review/classic-64b0c39d-logs/skywalking-java/FindingBufferLostElementTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F158",
+   "key": "skywalking-java-f4",
+   "slug": "skywalking-java",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.apache.skywalking.apm.commons.datacarrier.consumer.FindingLostShutdownTest",
+     "file": "repos/skywalking-java/tests/FindingLostShutdownTest.kt",
+     "status": "FAIL",
+     "millis": 22978,
+     "log": "review/classic-64b0c39d-logs/skywalking-java/org.apache.skywalking.apm.commons.datacarrier.consumer.FindingLostShutdownTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F159",
+   "key": "spectator-f1",
+   "slug": "spectator",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingStepLongPollPollTest",
+     "file": "repos/spectator/tests/FindingStepLongPollPollTest.kt",
+     "status": "FAIL",
+     "millis": 10915,
+     "log": "review/classic-64b0c39d-logs/spectator/FindingStepLongPollPollTest.classic.log"
+    },
+    {
+     "cls": "FindingStepDoubleUpdateRollPollTest",
+     "file": "repos/spectator/tests/FindingStepDoubleUpdateRollPollTest.kt",
+     "status": "FAIL",
+     "millis": 11071,
+     "log": "review/classic-64b0c39d-logs/spectator/FindingStepDoubleUpdateRollPollTest.classic.log"
+    },
+    {
+     "cls": "FindingStepLongPollStaleTest",
+     "file": "repos/spectator/tests/FindingStepLongPollStaleTest.kt",
+     "status": "FAIL",
+     "millis": 10861,
+     "log": "review/classic-64b0c39d-logs/spectator/FindingStepLongPollStaleTest.classic.log"
+    },
+    {
+     "cls": "FindingStepDoublePollStaleTest",
+     "file": "repos/spectator/tests/FindingStepDoublePollStaleTest.kt",
+     "status": "FAIL",
+     "millis": 9727,
+     "log": "review/classic-64b0c39d-logs/spectator/FindingStepDoublePollStaleTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F160",
+   "key": "spectator-f2",
+   "slug": "spectator",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.netflix.spectator.api.FindingCompositeRegistryAddTest",
+     "file": "repos/spectator/tests/FindingCompositeRegistryAddTest.kt",
+     "status": "FAIL",
+     "millis": 34832,
+     "log": "review/classic-64b0c39d-logs/spectator/com.netflix.spectator.api.FindingCompositeRegistryAddTest.classic.log"
+    },
+    {
+     "cls": "com.netflix.spectator.api.CompositeRegistrySwapTest",
+     "file": "repos/spectator/tests/CompositeRegistrySwapTest.kt",
+     "status": "FAIL",
+     "millis": 29198,
+     "log": "review/classic-64b0c39d-logs/spectator/com.netflix.spectator.api.CompositeRegistrySwapTest.classic.log"
+    },
+    {
+     "cls": "com.netflix.spectator.api.FindingCompositeRegistryStaleBindingTest",
+     "file": "repos/spectator/tests/FindingCompositeRegistryStaleBindingTest.kt",
+     "status": "FAIL",
+     "millis": 36339,
+     "log": "review/classic-64b0c39d-logs/spectator/com.netflix.spectator.api.FindingCompositeRegistryStaleBindingTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F161",
+   "key": "twitter-util-f1",
+   "slug": "twitter-util",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingPromiseBecomeInterruptTest",
+     "file": "repos/twitter-util/tests/FindingPromiseBecomeInterruptTest.kt",
+     "status": "FAIL",
+     "millis": 11325,
+     "log": "review/classic-64b0c39d-logs/twitter-util/FindingPromiseBecomeInterruptTest.classic.log"
+    },
+    {
+     "cls": "FindingPromiseBecomeInterruptHandlerTest",
+     "file": "repos/twitter-util/tests/FindingPromiseBecomeInterruptHandlerTest.kt",
+     "status": "FAIL",
+     "millis": 15207,
+     "log": "review/classic-64b0c39d-logs/twitter-util/FindingPromiseBecomeInterruptHandlerTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F162",
+   "key": "undertow-f1",
+   "slug": "undertow",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDirectDequePollFirstTest",
+     "file": "repos/undertow/tests/FindingDirectDequePollFirstTest.kt",
+     "status": "FAIL",
+     "millis": 10301,
+     "log": "review/classic-64b0c39d-logs/undertow/FindingDirectDequePollFirstTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F163",
+   "key": "undertow-f2",
+   "slug": "undertow",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruCacheNpeTest",
+     "file": "repos/undertow/tests/FindingLruCacheNpeTest.kt",
+     "status": "FAIL",
+     "millis": 14465,
+     "log": "review/classic-64b0c39d-logs/undertow/FindingLruCacheNpeTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F164",
+   "key": "undertow-f3",
+   "slug": "undertow",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLruCacheNoEvictionTest",
+     "file": "repos/undertow/tests/FindingLruCacheNoEvictionTest.kt",
+     "status": "FAIL",
+     "millis": 14648,
+     "log": "review/classic-64b0c39d-logs/undertow/FindingLruCacheNoEvictionTest.classic.log"
+    },
+    {
+     "cls": "VerifyLruCacheOrphansLruTest",
+     "file": "repos/undertow/tests/VerifyLruCacheOrphansLruTest.kt",
+     "status": "FAIL",
+     "millis": 18109,
+     "log": "review/classic-64b0c39d-logs/undertow/VerifyLruCacheOrphansLruTest.classic.log"
+    },
+    {
+     "cls": "VerifyLruCacheOrphansFifoTest",
+     "file": "repos/undertow/tests/VerifyLruCacheOrphansFifoTest.kt",
+     "status": "FAIL",
+     "millis": 18266,
+     "log": "review/classic-64b0c39d-logs/undertow/VerifyLruCacheOrphansFifoTest.classic.log"
+    },
+    {
+     "cls": "VerifyLruCacheFullOrphanTest",
+     "file": "repos/undertow/tests/VerifyLruCacheFullOrphanTest.kt",
+     "status": "FAIL",
+     "millis": 16794,
+     "log": "review/classic-64b0c39d-logs/undertow/VerifyLruCacheFullOrphanTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F165",
+   "key": "undertow-f4",
+   "slug": "undertow",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDirectDequeRemovesSecondTest",
+     "file": "repos/undertow/tests/FindingDirectDequeRemovesSecondTest.kt",
+     "status": "FAIL",
+     "millis": 10331,
+     "log": "review/classic-64b0c39d-logs/undertow/FindingDirectDequeRemovesSecondTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F166",
+   "key": "vavr-f1",
+   "slug": "vavr",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingFutureCancelTest",
+     "file": "repos/vavr/tests/FindingFutureCancelTest.kt",
+     "status": "FAIL",
+     "millis": 19696,
+     "log": "review/classic-64b0c39d-logs/vavr/FindingFutureCancelTest.classic.log"
+    },
+    {
+     "cls": "VerifyFutureCancelValueTest",
+     "file": "repos/vavr/tests/VerifyFutureCancelValueTest.kt",
+     "status": "FAIL",
+     "millis": 20080,
+     "log": "review/classic-64b0c39d-logs/vavr/VerifyFutureCancelValueTest.classic.log"
+    },
+    {
+     "cls": "PromiseTest",
+     "file": "repos/vavr/tests/PromiseTest.kt",
+     "status": "PASS",
+     "millis": 35918,
+     "log": "review/classic-64b0c39d-logs/vavr/PromiseTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F167",
+   "key": "xodus-f1",
+   "slug": "xodus",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBitTreeSnapshotSizeTest",
+     "file": "repos/xodus/tests/FindingBitTreeSnapshotSizeTest.kt",
+     "status": "FAIL",
+     "millis": 17933,
+     "log": "review/classic-64b0c39d-logs/xodus/FindingBitTreeSnapshotSizeTest.classic.log"
+    },
+    {
+     "cls": "PersistentBitTreeLongSetTest",
+     "file": "repos/xodus/tests/PersistentBitTreeLongSetTest.kt",
+     "status": "FAIL",
+     "millis": 29061,
+     "log": "review/classic-64b0c39d-logs/xodus/PersistentBitTreeLongSetTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F168",
+   "key": "bucket4j-f2",
+   "slug": "bucket4j",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSynchronizedListenableTest",
+     "file": "repos/bucket4j/tests/FindingSynchronizedListenableTest.kt",
+     "status": "FAIL",
+     "millis": 14970,
+     "log": "review/classic-64b0c39d-logs/bucket4j/FindingSynchronizedListenableTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F169",
+   "key": "ctrie-f3",
+   "slug": "ctrie",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingLNodeConditionalOpsClassicTest",
+     "file": "repos/ctrie/tests/ClassicSequentialSpecTest.kt",
+     "status": "FAIL",
+     "millis": 13200,
+     "log": "review/classic-64b0c39d-logs/ctrie/FindingLNodeConditionalOpsClassicTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F170",
+   "key": "ctrie-f4",
+   "slug": "ctrie",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingReplaceIdentityClassicTest",
+     "file": "repos/ctrie/tests/ClassicSequentialSpecTest.kt",
+     "status": "FAIL",
+     "millis": 14744,
+     "log": "review/classic-64b0c39d-logs/ctrie/FindingReplaceIdentityClassicTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F171",
+   "key": "failsafe-f3",
+   "slug": "failsafe",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBulkheadAbandonedWaiterTest",
+     "file": "repos/failsafe/tests/FindingBulkheadAbandonedWaiterTest.kt",
+     "status": "FAIL",
+     "millis": 13023,
+     "log": "review/classic-64b0c39d-logs/failsafe/FindingBulkheadAbandonedWaiterTest.classic.log"
+    },
+    {
+     "cls": "BulkheadTest",
+     "file": "repos/failsafe/tests/BulkheadTest.kt",
+     "status": "FAIL",
+     "millis": 27197,
+     "log": "review/classic-64b0c39d-logs/failsafe/BulkheadTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F172",
+   "key": "groovy-f2",
+   "slug": "groovy",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "VerifyReaderMapPutAllSequentialTest",
+     "file": "repos/groovy/tests/VerifyReaderMapPutAllSequentialTest.kt",
+     "status": "FAIL",
+     "millis": 11136,
+     "log": "review/classic-64b0c39d-logs/groovy/VerifyReaderMapPutAllSequentialTest.classic.log"
+    },
+    {
+     "cls": "FindingReaderMapPutAllTest",
+     "file": "repos/groovy/tests/FindingReaderMapPutAllTest.kt",
+     "status": "FAIL",
+     "millis": 10532,
+     "log": "review/classic-64b0c39d-logs/groovy/FindingReaderMapPutAllTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "finding",
+   "id": "F173",
+   "key": "ignite-f4",
+   "slug": "ignite",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedMapReplaceTest",
+     "file": "repos/ignite/tests/FindingBoundedMapReplaceTest.kt",
+     "status": "FAIL",
+     "millis": 17165,
+     "log": "review/classic-64b0c39d-logs/ignite/FindingBoundedMapReplaceTest.classic.log"
+    }
+   ],
+   "expected": "FAIL"
+  },
+  {
+   "kind": "rejected",
+   "id": "jctools-mpmc-peek",
+   "key": "jctools-mpmc-peek",
+   "slug": "jctools",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "guava-immutable-network",
+   "key": "guava-immutable-network",
+   "slug": "guava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "skywalking-buffer-handoff",
+   "key": "skywalking-buffer-handoff",
+   "slug": "skywalking",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "questdb-mcsequence-cache",
+   "key": "questdb-mcsequence-cache",
+   "slug": "questdb",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "netty-refcnt",
+   "key": "netty-refcnt",
+   "slug": "netty",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "WRONG-TEST"
+  },
+  {
+   "kind": "rejected",
+   "id": "cassandra-rejected-1",
+   "key": "cassandra-rejected-1",
+   "slug": "cassandra",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "spring-rejected-1",
+   "key": "spring-rejected-1",
+   "slug": "spring",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "spring-rejected-2",
+   "key": "spring-rejected-2",
+   "slug": "spring",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "guava-rejected-1",
+   "key": "guava-rejected-1",
+   "slug": "guava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "resilience4j-rejected-1",
+   "key": "resilience4j-rejected-1",
+   "slug": "resilience4j",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "netty-rejected-1",
+   "key": "netty-rejected-1",
+   "slug": "netty",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "WRONG-TEST"
+  },
+  {
+   "kind": "rejected",
+   "id": "skywalking-rejected-1",
+   "key": "skywalking-rejected-1",
+   "slug": "skywalking",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "disruptor-rejected-1",
+   "key": "disruptor-rejected-1",
+   "slug": "disruptor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "neo4j-rejected-1",
+   "key": "neo4j-rejected-1",
+   "slug": "neo4j",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "clojure-rejected-1",
+   "key": "clojure-rejected-1",
+   "slug": "clojure",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "hystrix-rejected-1",
+   "key": "hystrix-rejected-1",
+   "slug": "hystrix",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "hystrix-rejected-2",
+   "key": "hystrix-rejected-2",
+   "slug": "hystrix",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "hystrix-rejected-3",
+   "key": "hystrix-rejected-3",
+   "slug": "hystrix",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "sentinel-rejected-1",
+   "key": "sentinel-rejected-1",
+   "slug": "sentinel",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "jdk-rejected-1",
+   "key": "jdk-rejected-1",
+   "slug": "jdk",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "jdk-rejected-2",
+   "key": "jdk-rejected-2",
+   "slug": "jdk",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "jdk-rejected-3",
+   "key": "jdk-rejected-3",
+   "slug": "jdk",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "eclipse-collections-rejected-1",
+   "key": "eclipse-collections-rejected-1",
+   "slug": "eclipse-collections",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "hikaricp-rejected-1",
+   "key": "hikaricp-rejected-1",
+   "slug": "hikaricp",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "kafka-rejected-1",
+   "key": "kafka-rejected-1",
+   "slug": "kafka",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "dubbo-rejected-1",
+   "key": "dubbo-rejected-1",
+   "slug": "dubbo",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "intellij-rejected-1",
+   "key": "intellij-rejected-1",
+   "slug": "intellij",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "akka-rejected-1",
+   "key": "akka-rejected-1",
+   "slug": "akka",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "caffeine-rejected-1",
+   "key": "caffeine-rejected-1",
+   "slug": "caffeine",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "pulsar-rejected-1",
+   "key": "pulsar-rejected-1",
+   "slug": "pulsar",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "clojure-rejected-2",
+   "key": "clojure-rejected-2",
+   "slug": "clojure",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "eclipse-collections-rejected-2",
+   "key": "eclipse-collections-rejected-2",
+   "slug": "eclipse-collections",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "jctools-rejected-1",
+   "key": "jctools-rejected-1",
+   "slug": "jctools",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "resilience4j-rejected-2",
+   "key": "resilience4j-rejected-2",
+   "slug": "resilience4j",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "jdk-rejected-4",
+   "key": "jdk-rejected-4",
+   "slug": "jdk",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "disruptor-rejected-2",
+   "key": "disruptor-rejected-2",
+   "slug": "disruptor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "pulsar-rejected-2",
+   "key": "pulsar-rejected-2",
+   "slug": "pulsar",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "agrona-rejected-1",
+   "key": "agrona-rejected-1",
+   "slug": "agrona",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "rxjava-rejected-1",
+   "key": "rxjava-rejected-1",
+   "slug": "rxjava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "akka-rejected-2",
+   "key": "akka-rejected-2",
+   "slug": "akka",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "neo4j-rejected-2",
+   "key": "neo4j-rejected-2",
+   "slug": "neo4j",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "vertx-rejected-1",
+   "key": "vertx-rejected-1",
+   "slug": "vertx",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "ktor-rejected-1",
+   "key": "ktor-rejected-1",
+   "slug": "ktor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "metrics-rejected-1",
+   "key": "metrics-rejected-1",
+   "slug": "metrics",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "netty-rejected-2",
+   "key": "netty-rejected-2",
+   "slug": "netty",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "agrona-rejected-2",
+   "key": "agrona-rejected-2",
+   "slug": "agrona",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "agrona-rejected-3",
+   "key": "agrona-rejected-3",
+   "slug": "agrona",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "agrona-rejected-4",
+   "key": "agrona-rejected-4",
+   "slug": "agrona",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "rxjava-rejected-2",
+   "key": "rxjava-rejected-2",
+   "slug": "rxjava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "reactor-rejected-1",
+   "key": "reactor-rejected-1",
+   "slug": "reactor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "disruptor-rejected-3",
+   "key": "disruptor-rejected-3",
+   "slug": "disruptor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "neo4j-rejected-3",
+   "key": "neo4j-rejected-3",
+   "slug": "neo4j",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "questdb-rejected-1",
+   "key": "questdb-rejected-1",
+   "slug": "questdb",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "quasar-rejected-1",
+   "key": "quasar-rejected-1",
+   "slug": "quasar",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "caffeine-rejected-2",
+   "key": "caffeine-rejected-2",
+   "slug": "caffeine",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "rocketmq-rejected-1",
+   "key": "rocketmq-rejected-1",
+   "slug": "rocketmq",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "intellij-rejected-2",
+   "key": "intellij-rejected-2",
+   "slug": "intellij",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "scala-rejected-1",
+   "key": "scala-rejected-1",
+   "slug": "scala",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "dubbo-rejected-2",
+   "key": "dubbo-rejected-2",
+   "slug": "dubbo",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "pulsar-rejected-3",
+   "key": "pulsar-rejected-3",
+   "slug": "pulsar",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "akka-rejected-3",
+   "key": "akka-rejected-3",
+   "slug": "akka",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "caffeine-rejected-3",
+   "key": "caffeine-rejected-3",
+   "slug": "caffeine",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "rxjava-rejected-3",
+   "key": "rxjava-rejected-3",
+   "slug": "rxjava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "spring-rejected-3",
+   "key": "spring-rejected-3",
+   "slug": "spring",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "spring-rejected-4",
+   "key": "spring-rejected-4",
+   "slug": "spring",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "skywalking-rejected-2",
+   "key": "skywalking-rejected-2",
+   "slug": "skywalking",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "netty-rejected-3",
+   "key": "netty-rejected-3",
+   "slug": "netty",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "reactor-rejected-2",
+   "key": "reactor-rejected-2",
+   "slug": "reactor",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "rxjava-volatile-size-array-list",
+   "key": "rxjava-volatile-size-array-list",
+   "slug": "rxjava",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "tomcat-basemodelmbean-jmm-aioobe",
+   "key": "tomcat-basemodelmbean-jmm-aioobe",
+   "slug": "tomcat",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "hazelcast-f1",
+   "key": "hazelcast-f1",
+   "slug": "hazelcast",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "hazelcast-f2",
+   "key": "hazelcast-f2",
+   "slug": "hazelcast",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "hazelcast-f3",
+   "key": "hazelcast-f3",
+   "slug": "hazelcast",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "ehcache-f1",
+   "key": "ehcache-f1",
+   "slug": "ehcache",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "ehcache-f2",
+   "key": "ehcache-f2",
+   "slug": "ehcache",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "ehcache-f3",
+   "key": "ehcache-f3",
+   "slug": "ehcache",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "HeapStoreTest",
+     "file": "repos/ehcache/tests/HeapStoreTest.kt",
+     "status": "PASS",
+     "millis": 36881,
+     "log": "review/classic-64b0c39d-logs/ehcache/HeapStoreTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "ehcache-f4",
+   "key": "ehcache-f4",
+   "slug": "ehcache",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "cache2k-f1",
+   "key": "cache2k-f1",
+   "slug": "cache2k",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.cache2k.core.FindingEvictionCapacityExceededTest",
+     "file": "repos/cache2k/tests/FindingEvictionCapacityExceededTest.kt",
+     "status": "FAIL",
+     "millis": 25411,
+     "log": "review/classic-64b0c39d-logs/cache2k/org.cache2k.core.FindingEvictionCapacityExceededTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "cache2k-f2",
+   "key": "cache2k-f2",
+   "slug": "cache2k",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "ignite-f5",
+   "key": "ignite-f5",
+   "slug": "ignite",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedMapOverEvictTest",
+     "file": "repos/ignite/tests/FindingBoundedMapOverEvictTest.kt",
+     "status": "FAIL",
+     "millis": 16684,
+     "log": "review/classic-64b0c39d-logs/ignite/FindingBoundedMapOverEvictTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "h2-f4",
+   "key": "h2-f4",
+   "slug": "h2",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingLirsPeekNewEntryNpeTest",
+     "file": "repos/h2/tests/FindingLirsPeekNewEntryNpeTest.kt",
+     "status": "PASS",
+     "millis": 15604,
+     "log": "review/classic-64b0c39d-logs/h2/FindingLirsPeekNewEntryNpeTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "h2-f5",
+   "key": "h2-f5",
+   "slug": "h2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "CacheLongKeyLIRSTest",
+     "file": "repos/h2/tests/CacheLongKeyLIRSTest.kt",
+     "status": "FAIL",
+     "millis": 11307,
+     "log": "review/classic-64b0c39d-logs/h2/CacheLongKeyLIRSTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "orientdb-f1",
+   "key": "orientdb-f1",
+   "slug": "orientdb",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "clhm-f2",
+   "key": "clhm-f2",
+   "slug": "clhm",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "com.googlecode.concurrentlinkedhashmap.FindingDrainStatusLostReaderTest",
+     "file": "repos/clhm/tests/FindingDrainStatusLostReaderTest.kt",
+     "status": "PASS",
+     "millis": 35910,
+     "log": "review/classic-64b0c39d-logs/clhm/com.googlecode.concurrentlinkedhashmap.FindingDrainStatusLostReaderTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "clhm-f3",
+   "key": "clhm-f3",
+   "slug": "clhm",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "com.googlecode.concurrentlinkedhashmap.FindingDrainStatusLostTest",
+     "file": "repos/clhm/tests/FindingDrainStatusLostTest.kt",
+     "status": "PASS",
+     "millis": 38829,
+     "log": "review/classic-64b0c39d-logs/clhm/com.googlecode.concurrentlinkedhashmap.FindingDrainStatusLostTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "xodus-f2",
+   "key": "xodus-f2",
+   "slug": "xodus",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingHashMapWritersTest",
+     "file": "repos/xodus/tests/FindingHashMapWritersTest.kt",
+     "status": "FAIL",
+     "millis": 10869,
+     "log": "review/classic-64b0c39d-logs/xodus/FindingHashMapWritersTest.classic.log"
+    },
+    {
+     "cls": "PersistentHashMapWritersTest",
+     "file": "repos/xodus/tests/PersistentHashMapWritersTest.kt",
+     "status": "FAIL",
+     "millis": 15976,
+     "log": "review/classic-64b0c39d-logs/xodus/PersistentHashMapWritersTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "xodus-f3",
+   "key": "xodus-f3",
+   "slug": "xodus",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingObjectCacheDefaultValueTest",
+     "file": "repos/xodus/tests/FindingObjectCacheDefaultValueTest.kt",
+     "status": "PASS",
+     "millis": 11445,
+     "log": "review/classic-64b0c39d-logs/xodus/FindingObjectCacheDefaultValueTest.classic.log"
+    },
+    {
+     "cls": "FindingObjectCacheMessagePassingTest",
+     "file": "repos/xodus/tests/FindingObjectCacheMessagePassingTest.kt",
+     "status": "PASS",
+     "millis": 21733,
+     "log": "review/classic-64b0c39d-logs/xodus/FindingObjectCacheMessagePassingTest.classic.log"
+    },
+    {
+     "cls": "ConcurrentObjectCacheTest",
+     "file": "repos/xodus/tests/ConcurrentObjectCacheTest.kt",
+     "status": "PASS",
+     "millis": 36949,
+     "log": "review/classic-64b0c39d-logs/xodus/ConcurrentObjectCacheTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "xodus-g1",
+   "key": "xodus-g1",
+   "slug": "xodus",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ToolGapHashCodeOneTest",
+     "file": "repos/xodus/tests/ToolGapHashCodeOneTest.kt",
+     "status": "FAIL",
+     "millis": 9227,
+     "log": "review/classic-64b0c39d-logs/xodus/ToolGapHashCodeOneTest.classic.log"
+    },
+    {
+     "cls": "FindingHashMapLostUpdateTest",
+     "file": "repos/xodus/tests/FindingHashMapLostUpdateTest.kt",
+     "status": "FAIL",
+     "millis": 10477,
+     "log": "review/classic-64b0c39d-logs/xodus/FindingHashMapLostUpdateTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE",
+   "note": "Expected: defect L31 (a value-based `hashCode()` of 1 becomes 0) is in the instrumentation and affects every checker. `FindingHashMapLostUpdateTest` is the test of a real finding."
+  },
+  {
+   "kind": "rejected",
+   "id": "jetty-g1",
+   "key": "jetty-g1",
+   "slug": "jetty",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "ToolGapAtomicSubclassCasTest",
+     "file": "repos/jetty/tests/ToolGapAtomicSubclassCasTest.kt",
+     "status": "PASS",
+     "millis": 7740,
+     "log": "review/classic-64b0c39d-logs/jetty/ToolGapAtomicSubclassCasTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "armeria-f3",
+   "key": "armeria-f3",
+   "slug": "armeria",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest",
+     "file": "repos/armeria/tests/NonBlockingCircuitBreakerTest.kt",
+     "status": "FAIL",
+     "millis": 73862,
+     "log": "review/classic-64b0c39d-logs/armeria/com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "rsocket-f2",
+   "key": "rsocket-f2",
+   "slug": "rsocket",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingUnboundedProcessorPriorityOrderTest",
+     "file": "repos/rsocket/tests/FindingUnboundedProcessorPriorityOrderTest.kt",
+     "status": "FAIL",
+     "millis": 39579,
+     "log": "review/classic-64b0c39d-logs/rsocket/FindingUnboundedProcessorPriorityOrderTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "micronaut-f2",
+   "key": "micronaut-f2",
+   "slug": "micronaut",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "ClhmDrainStatusTest",
+     "file": "repos/micronaut/tests/ClhmDrainStatusTest.kt",
+     "status": "PASS",
+     "millis": 140319,
+     "log": "review/classic-64b0c39d-logs/micronaut/ClhmDrainStatusTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "okio-f2",
+   "key": "okio-f2",
+   "slug": "okio",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "PipeTest",
+     "file": "repos/okio/tests/PipeTest.kt",
+     "status": "PASS",
+     "millis": 286055,
+     "log": "review/classic-64b0c39d-logs/okio/PipeTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "micrometer-f6",
+   "key": "micrometer-f6",
+   "slug": "micrometer",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "StepValueTest",
+     "file": "repos/micrometer/tests/StepValueTest.kt",
+     "status": "FAIL",
+     "millis": 79675,
+     "log": "review/classic-64b0c39d-logs/micrometer/StepValueTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE",
+   "note": "The classic failure is the real interleaving bug F141 (`StepValue` stale poll) in the same test class, not the rejected `LongAdder` report."
+  },
+  {
+   "kind": "rejected",
+   "id": "opentelemetry-c1",
+   "key": "opentelemetry-c1",
+   "slug": "opentelemetry",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "log4j2-f3",
+   "key": "log4j2-f3",
+   "slug": "log4j2",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingPureLazyUnsafePublicationTest",
+     "file": "repos/log4j2/tests/FindingPureLazyUnsafePublicationTest.kt",
+     "status": "PASS",
+     "millis": 11086,
+     "log": "review/classic-64b0c39d-logs/log4j2/FindingPureLazyUnsafePublicationTest.classic.log"
+    },
+    {
+     "cls": "SafeLazyPublicationTest",
+     "file": "repos/log4j2/tests/SafeLazyPublicationTest.kt",
+     "status": "PASS",
+     "millis": 77936,
+     "log": "review/classic-64b0c39d-logs/log4j2/SafeLazyPublicationTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "log4j2-f4",
+   "key": "log4j2-f4",
+   "slug": "log4j2",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSafeLazyLostSetTest",
+     "file": "repos/log4j2/tests/FindingSafeLazyLostSetTest.kt",
+     "status": "FAIL",
+     "millis": 11680,
+     "log": "review/classic-64b0c39d-logs/log4j2/FindingSafeLazyLostSetTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "logback-f4",
+   "key": "logback-f4",
+   "slug": "logback",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "LoggerAppenderPublicationTest",
+     "file": "repos/logback/tests/LoggerAppenderPublicationTest.kt",
+     "status": "PASS",
+     "millis": 98788,
+     "log": "review/classic-64b0c39d-logs/logback/LoggerAppenderPublicationTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "skywalking-java-f2",
+   "key": "skywalking-java-f2",
+   "slug": "skywalking-java",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSamplingCasRaceTest",
+     "file": "repos/skywalking-java/tests/FindingSamplingCasRaceTest.kt",
+     "status": "FAIL",
+     "millis": 11297,
+     "log": "review/classic-64b0c39d-logs/skywalking-java/FindingSamplingCasRaceTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "mongodb-f4",
+   "key": "mongodb-f4",
+   "slug": "mongodb",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "com.mongodb.internal.connection.FindingRttSamplesResetTest",
+     "file": "repos/mongodb/tests/FindingRttSamplesResetTest.kt",
+     "status": "FAIL",
+     "millis": 19485,
+     "log": "review/classic-64b0c39d-logs/mongodb/com.mongodb.internal.connection.FindingRttSamplesResetTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "lettuce-f4",
+   "key": "lettuce-f4",
+   "slug": "lettuce",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBoundedPoolMaxTotalTest",
+     "file": "repos/lettuce/tests/FindingBoundedPoolMaxTotalTest.kt",
+     "status": "FAIL",
+     "millis": 16145,
+     "log": "review/classic-64b0c39d-logs/lettuce/FindingBoundedPoolMaxTotalTest.classic.log"
+    },
+    {
+     "cls": "BoundedAsyncPoolTest",
+     "file": "repos/lettuce/tests/BoundedAsyncPoolTest.kt",
+     "status": "FAIL",
+     "millis": 25358,
+     "log": "review/classic-64b0c39d-logs/lettuce/BoundedAsyncPoolTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "aws-sdk-f3",
+   "key": "aws-sdk-f3",
+   "slug": "aws-sdk",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingSimplePublisherLostDeliveryTest",
+     "file": "repos/aws-sdk/tests/FindingSimplePublisherLostDeliveryTest.kt",
+     "status": "PASS",
+     "millis": 71646,
+     "log": "review/classic-64b0c39d-logs/aws-sdk/FindingSimplePublisherLostDeliveryTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "commons-lang-f2",
+   "key": "commons-lang-f2",
+   "slug": "commons-lang",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "org.apache.commons.lang3.concurrent.FindingEventCountCloseRaceTest",
+     "file": "repos/commons-lang/tests/FindingEventCountCloseRaceTest.kt",
+     "status": "FAIL",
+     "millis": 13031,
+     "log": "review/classic-64b0c39d-logs/commons-lang/org.apache.commons.lang3.concurrent.FindingEventCountCloseRaceTest.classic.log"
+    },
+    {
+     "cls": "org.apache.commons.lang3.concurrent.EventCountCircuitBreakerTest",
+     "file": "repos/commons-lang/tests/EventCountCircuitBreakerTest.kt",
+     "status": "PASS",
+     "millis": 46551,
+     "log": "review/classic-64b0c39d-logs/commons-lang/org.apache.commons.lang3.concurrent.EventCountCircuitBreakerTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "commons-lang-f3",
+   "key": "commons-lang-f3",
+   "slug": "commons-lang",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingRangeHashCodePublicationTest",
+     "file": "repos/commons-lang/tests/FindingRangeHashCodePublicationTest.kt",
+     "status": "PASS",
+     "millis": 10760,
+     "log": "review/classic-64b0c39d-logs/commons-lang/FindingRangeHashCodePublicationTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "conversant-f3",
+   "key": "conversant-f3",
+   "slug": "conversant",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingTailCacheRelayTest",
+     "file": "repos/conversant/tests/FindingTailCacheRelayTest.kt",
+     "status": "PASS",
+     "millis": 41942,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingTailCacheRelayTest.classic.log"
+    }
+   ],
+   "verdict": "UNVERIFIED"
+  },
+  {
+   "kind": "rejected",
+   "id": "conversant-f4",
+   "key": "conversant-f4",
+   "slug": "conversant",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingPushPullIndexSbTest",
+     "file": "repos/conversant/tests/FindingPushPullIndexSbTest.kt",
+     "status": "PASS",
+     "millis": 48266,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingPushPullIndexSbTest.classic.log"
+    },
+    {
+     "cls": "FindingDisruptorIndexSbTest",
+     "file": "repos/conversant/tests/FindingDisruptorIndexSbTest.kt",
+     "status": "PASS",
+     "millis": 48323,
+     "log": "review/classic-64b0c39d-logs/conversant/FindingDisruptorIndexSbTest.classic.log"
+    },
+    {
+     "cls": "PushPullConcurrentQueueTest",
+     "file": "repos/conversant/tests/PushPullConcurrentQueueTest.kt",
+     "status": "PASS",
+     "millis": 38042,
+     "log": "review/classic-64b0c39d-logs/conversant/PushPullConcurrentQueueTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "concurrent-trees-f1",
+   "key": "concurrent-trees-f1",
+   "slug": "concurrent-trees",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingInvertedLongestPrefixTest",
+     "file": "repos/concurrent-trees/tests/FindingInvertedLongestPrefixTest.kt",
+     "status": "FAIL",
+     "millis": 29845,
+     "log": "review/classic-64b0c39d-logs/concurrent-trees/FindingInvertedLongestPrefixTest.classic.log"
+    },
+    {
+     "cls": "VerifyLongestPrefixAfterRemoveTest",
+     "file": "repos/concurrent-trees/tests/VerifyLongestPrefixAfterRemoveTest.kt",
+     "status": "PASS",
+     "millis": 150188,
+     "log": "review/classic-64b0c39d-logs/concurrent-trees/VerifyLongestPrefixAfterRemoveTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "concurrent-trees-f2",
+   "key": "concurrent-trees-f2",
+   "slug": "concurrent-trees",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingSuffixTreePutVisibilityTest",
+     "file": "repos/concurrent-trees/tests/FindingSuffixTreePutVisibilityTest.kt",
+     "status": "FAIL",
+     "millis": 40469,
+     "log": "review/classic-64b0c39d-logs/concurrent-trees/FindingSuffixTreePutVisibilityTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "concurrent-trees-f3",
+   "key": "concurrent-trees-f3",
+   "slug": "concurrent-trees",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "RadixTreePrefixScanTest",
+     "file": "repos/concurrent-trees/tests/RadixTreePrefixScanTest.kt",
+     "status": "FAIL",
+     "millis": 34704,
+     "log": "review/classic-64b0c39d-logs/concurrent-trees/RadixTreePrefixScanTest.classic.log"
+    },
+    {
+     "cls": "ConcurrentRadixTreeTest",
+     "file": "repos/concurrent-trees/tests/ConcurrentRadixTreeTest.kt",
+     "status": "PASS",
+     "millis": 66853,
+     "log": "review/classic-64b0c39d-logs/concurrent-trees/ConcurrentRadixTreeTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "high-scale-lib-l1",
+   "key": "high-scale-lib-l1",
+   "slug": "high-scale-lib",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "NonBlockingHashMapLongTest",
+     "file": "repos/high-scale-lib/tests/NonBlockingHashMapLongTest.kt",
+     "status": "PASS",
+     "millis": 44216,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/NonBlockingHashMapLongTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "high-scale-lib-l2",
+   "key": "high-scale-lib-l2",
+   "slug": "high-scale-lib",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "NonBlockingSetIntTest",
+     "file": "repos/high-scale-lib/tests/NonBlockingSetIntTest.kt",
+     "status": "FAIL",
+     "millis": 123229,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/NonBlockingSetIntTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE",
+   "note": "The classic failure is the real interleaving bug F122 (a removed element resurrected while the set grows) in the same test class, not the rejected NullPointerException report."
+  },
+  {
+   "kind": "rejected",
+   "id": "high-scale-lib-s1",
+   "key": "high-scale-lib-s1",
+   "slug": "high-scale-lib",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "NonBlockingHashMapTest",
+     "file": "repos/high-scale-lib/tests/NonBlockingHashMapTest.kt",
+     "status": "PASS",
+     "millis": 45928,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/NonBlockingHashMapTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "high-scale-lib-s2",
+   "key": "high-scale-lib-s2",
+   "slug": "high-scale-lib",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingNbsiResurrectTest",
+     "file": "repos/high-scale-lib/tests/FindingNbsiResurrectTest.kt",
+     "status": "FAIL",
+     "millis": 8342,
+     "log": "review/classic-64b0c39d-logs/high-scale-lib/FindingNbsiResurrectTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY",
+   "note": "The classic failure is the real interleaving bug F122 on the same test, not the rejected relaxed-memory outcome."
+  },
+  {
+   "kind": "rejected",
+   "id": "airlift-f4",
+   "key": "airlift-f4",
+   "slug": "airlift",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingDynamicSizeBoundQueueOfferAfterPollTest",
+     "file": "repos/airlift/tests/FindingDynamicSizeBoundQueueOfferAfterPollTest.kt",
+     "status": "FAIL",
+     "millis": 14654,
+     "log": "review/classic-64b0c39d-logs/airlift/FindingDynamicSizeBoundQueueOfferAfterPollTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "parseq-f1",
+   "key": "parseq-f1",
+   "slug": "parseq",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "LINCHECK-FALSE-POSITIVE"
+  },
+  {
+   "kind": "rejected",
+   "id": "twitter-util-f2",
+   "key": "twitter-util-f2",
+   "slug": "twitter-util",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "Utf8BytesTest",
+     "file": "repos/twitter-util/tests/Utf8BytesTest.kt",
+     "status": "PASS",
+     "millis": 10996,
+     "log": "review/classic-64b0c39d-logs/twitter-util/Utf8BytesTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  },
+  {
+   "kind": "rejected",
+   "id": "ratis-f1",
+   "key": "ratis-f1",
+   "slug": "ratis",
+   "status": "NO-LINCHECK-TEST",
+   "tests": [],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "lucene-f1",
+   "key": "lucene-f1",
+   "slug": "lucene",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "FindingBlockingFloatHeapPollTest",
+     "file": "repos/lucene/tests/FindingBlockingFloatHeapPollTest.kt",
+     "status": "FAIL",
+     "millis": 15325,
+     "log": "review/classic-64b0c39d-logs/lucene/FindingBlockingFloatHeapPollTest.classic.log"
+    },
+    {
+     "cls": "VerifyBlockingFloatHeapAfterPollTest",
+     "file": "repos/lucene/tests/VerifyBlockingFloatHeapAfterPollTest.kt",
+     "status": "FAIL",
+     "millis": 15092,
+     "log": "review/classic-64b0c39d-logs/lucene/VerifyBlockingFloatHeapAfterPollTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "jgroups-f2",
+   "key": "jgroups-f2",
+   "slug": "jgroups",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ConcurrentBlockingRingBufferSpscTest",
+     "file": "repos/jgroups/tests/RingBufferQueuesTest.kt",
+     "status": "FAIL",
+     "millis": 55098,
+     "log": "review/classic-64b0c39d-logs/jgroups/ConcurrentBlockingRingBufferSpscTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "jgroups-f3",
+   "key": "jgroups-f3",
+   "slug": "jgroups",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "ConcurrentLinkedBlockingQueueTest",
+     "file": "repos/jgroups/tests/RingBufferQueuesTest.kt",
+     "status": "FAIL",
+     "millis": 293392,
+     "log": "review/classic-64b0c39d-logs/jgroups/ConcurrentLinkedBlockingQueueTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "concurrency-limits-f3",
+   "key": "concurrency-limits-f3",
+   "slug": "concurrency-limits",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "PercentileWindowLostSampleTest",
+     "file": "repos/concurrency-limits/tests/PercentileWindowLostSampleTest.kt",
+     "status": "FAIL",
+     "millis": 13401,
+     "log": "review/classic-64b0c39d-logs/concurrency-limits/PercentileWindowLostSampleTest.classic.log"
+    }
+   ],
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "kind": "rejected",
+   "id": "concurrency-limits-f4",
+   "key": "concurrency-limits-f4",
+   "slug": "concurrency-limits",
+   "status": "FAIL",
+   "tests": [
+    {
+     "cls": "PercentileWindowLostSampleTest",
+     "file": "repos/concurrency-limits/tests/PercentileWindowLostSampleTest.kt",
+     "status": "FAIL",
+     "millis": 13401,
+     "log": "review/classic-64b0c39d-logs/concurrency-limits/PercentileWindowLostSampleTest.classic.log"
+    }
+   ],
+   "verdict": "LINCHECK-FALSE-POSITIVE",
+   "note": "The classic failure is the lost-sample race that the maintainer accepted as noise (concurrency-limits PR #119), documented by the test. The rejected report was the sc/jmm one, caused by the unmodelled `Arrays.sort` (defect L21)."
+  },
+  {
+   "kind": "rejected",
+   "id": "bucket4j-f3",
+   "key": "bucket4j-f3",
+   "slug": "bucket4j",
+   "status": "PASS",
+   "tests": [
+    {
+     "cls": "FindingSynchronizedConfigurationCorrTest",
+     "file": "repos/bucket4j/tests/FindingSynchronizedConfigurationCorrTest.kt",
+     "status": "PASS",
+     "millis": 54333,
+     "log": "review/classic-64b0c39d-logs/bucket4j/FindingSynchronizedConfigurationCorrTest.classic.log"
+    }
+   ],
+   "verdict": "SPEC-ONLY"
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution3.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution5.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution7.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution8.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution8.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution9.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution10.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution12.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+	at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:97)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution12.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LockFreeSlidingTimeWindowMetricsTest#1
+    hb: T-1:0
+  T0:3: Actor Start record(1, 3)
+    hb: T-1:0
+  T0:4: Read^req Plain LockFreeSlidingTimeWindowMetricsTest#1.MetricsTestBase.metrics final at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+    hb: T-1:0
+  T0:5: Read^rsp Plain LockFreeSlidingTimeWindowMetricsTest#1.MetricsTestBase.metrics final read=LockFreeSlidingTimeWindowMetrics#2 at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain TimeUnit.MILLISECONDS final at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+    hb: T-1:0
+  T0:7: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#3 at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:28)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain Metrics$Outcome.$VALUES final at io/github/resilience4j/core/metrics/Metrics$Outcome.values(Metrics.java:41)
+    hb: T-1:0
+  T0:9: Read^rsp Plain Metrics$Outcome.$VALUES final read=Outcome[]#4 at io/github/resilience4j/core/metrics/Metrics$Outcome.values(Metrics.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Actor End record(1, 3)
+    hb: T-1:0
+  T0:11: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+
+---- FAILURE: jmm(LockFreeSlidingTimeWindowMetricsTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at MetricsTestBase.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LockFreeSlidingTimeWindowMetricsTest method=jmm status=FAIL millis=3911

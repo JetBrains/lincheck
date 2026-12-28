@@ -1,0 +1,227 @@
+{
+  "slug": "micrometer",
+  "repo": "micrometer-metrics/micrometer",
+  "artifacts": [
+    "io.micrometer:micrometer-core:1.18.0"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "io.micrometer.core.instrument.distribution.TimeWindowMax",
+      "test": "tests/TimeWindowMaxTest.kt",
+      "operations": "random (8 scenarios x 1000 invocations, 2x2 +1 +1): record(v), v in 2..4; poll(); tick() (clock +1 ms); ring of 2 buckets rotating every 1 ms",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.distribution.TimeWindowMax",
+      "test": "tests/FindingTimeWindowMaxDoubleRotateTest.kt",
+      "operations": "custom: record(5), tick(); then poll() || poll()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.step.StepValue (through StepLong)",
+      "test": "tests/StepValueTest.kt",
+      "operations": "random (8 x 1000, 2x2 +1 +1): add(v), v in 2..4; poll(); tick(); step 1 ms. classic and sc: the F2 shape; jmm: a LongAdder add lost inside Striped64 (F6, checker defect)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.step.StepValue (through StepLong)",
+      "test": "tests/FindingStepValueStalePollTest.kt",
+      "operations": "custom: add(5), tick(); then poll() || poll()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.distribution.StepBucketHistogram",
+      "test": "tests/StepBucketHistogramTest.kt",
+      "operations": "random (8 x 1000, 2x2 +1 +1): record(v), v in 5..15; snapshot() (bucket counts of takeSnapshot); tick(); step 1 ms, buckets 10 and 20. All three: snapshot() || snapshot() at a boundary returns [1, 0] and [0, 0] (the F2 window in this subclass)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.distribution.StepBucketHistogram",
+      "test": "tests/FindingStepBucketHistogramLostCountTest.kt",
+      "operations": "custom: record(5), tick(); then snapshot() || record(5); then tick(), snapshot()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.composite.CompositeMeterRegistry (with MeterRegistry.getOrCreateMeter)",
+      "test": "tests/FindingCompositeAddLostChildTest.kt",
+      "operations": "custom: inc() (composite.counter(\"c\").increment()) || addR2() (composite.add(r2)); then r2Count(). With the IdentityHashMap.NULL_KEY guarantee and loopBound 500 / 100 iterations before a switch; earlier runs without them in out/logs/toolgap-identityhashmap-nullkey/ and out/logs/run2-nullkey-workaround/",
+      "classic": "FAIL",
+      "sc": "CRASH",
+      "jmm": "CRASH",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.composite.AbstractCompositeMeter (through CompositeMeterRegistry.add)",
+      "test": "tests/FindingCompositeChildrenPublicationTest.kt",
+      "operations": "custom: inc(); then addR2() || inc(); then r1Count()",
+      "classic": "TIMEOUT",
+      "sc": "CRASH",
+      "jmm": "CRASH",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "io.micrometer.core.instrument.composite.AbstractCompositeMeter (CompositeCounter)",
+      "test": "tests/FindingCompositeChildrenDirectAddTest.kt",
+      "operations": "custom: addR2() ((CompositeMeter) counter).add(r2), r2 already holding its counter || inc(); then r1Count()",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "TimeWindowMax rotates twice for one elapsed step when two threads rotate at the same boundary, so poll() returns 0 while a sample still counts",
+      "structure": "io.micrometer.core.instrument.distribution.TimeWindowMax",
+      "class": "BUG-SC",
+      "test": "tests/FindingTimeWindowMaxDoubleRotateTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "rotate() computes timeSinceLastRotateMillis from the volatile lastRotateTimestampMillis (TimeWindowMax.java:131-132) before it takes the rotating flag with a CAS (line 138), and never re-reads it inside the synchronized block (lines 144-164). A thread switched out between lines 132 and 138 wins the CAS after another thread's rotation has finished and freed the flag (line 168), and rotates again with its stale elapsed time: it clears the bucket that still holds the sample (line 157) and moves lastRotateTimestampMillis one step ahead of the clock (line 162). Plain interleaving; the random test shows the same with record() || poll().",
+      "contract": "DistributionStatisticConfig.java:408-413 'Samples are accumulated to such statistics in ring buffers which rotate after this expiry, with a buffer length of bufferLength, hence complete expiry happens after this expiry * buffer length.' (a sample of time 0 with expiry 1 ms and 2 buckets counts until time 2; poll() at time 1 returned 0). TimeWindowMax backs max() of StepTimer, CumulativeTimer, StepDistributionSummary, CumulativeDistributionSummary and the Dropwizard meters.",
+      "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+      "upstream": "not found (issues searched for TimeWindowMax, rotate race, concurrent rotation); #2647 and PR #7754 (closed, not merged) are about long idle gaps; main has the same rotate() as 1.18.0",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "StepValue.poll() returns the value of the step before the last completed one while another thread rolls the step over",
+      "structure": "io.micrometer.core.instrument.step.StepValue (StepLong, StepDouble, StepCounter and the other step meters)",
+      "class": "BUG-SC",
+      "test": "tests/FindingStepValueStalePollTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "rollCount (StepValue.java:68-79) moves lastInitPos with a CAS (line 71), takes and resets the finished step's value (line 72, StepLong.java:33 sumThenReset) and only then stores the volatile previous (line 77). A concurrent poll() that runs after the CAS sees lastInitPos at the new step, skips the roll-over and returns previous (line 86) before line 77 runs: the value of the step before. Plain interleaving (thread switch between lines 71 and 77). Same window as spectator F1 (Netflix StepLong) in this run.",
+      "contract": "StepValue.java:24-26 'Tracks 'values' for periods (steps) of time. The previous step's value is obtained by calling poll.'; StepValue.java:82 '@return The value for the last completed interval.'; StepCounter.java:23-25 'count() will report the number of events in the last complete interval'. Concurrent polls happen: StepMeterRegistry.java:126-129 and 191-196 (poller thread calls count() on every meter each step) alongside publish() and user reads.",
+      "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+      "upstream": "not found (issues searched for StepValue, rollCount, step race, poll concurrent); main has the same rollCount as 1.18.0",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "StepBucketHistogram loses a sample recorded while the step rolls over: the roll-over reads the bucket counts and then resets them in two passes",
+      "structure": "io.micrometer.core.instrument.distribution.StepBucketHistogram",
+      "class": "BUG-SC",
+      "test": "tests/FindingStepBucketHistogramLostCountTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "valueSupplier (StepBucketHistogram.java:63-72) reads every bucket with values.get(i) (FixedBoundaryHistogram.java:89) and then writes values.set(i, 0) (line 47) under synchronized (fixedBoundaryHistogram), but recordLong (StepBucketHistogram.java:48-50) increments with incrementAndGet (FixedBoundaryHistogram.java:54) without the lock. An increment between the read and the reset is erased without being read, so the sample is in neither step's snapshot. Plain interleaving.",
+      "contract": "StepBucketHistogram.java:26-28 'A Histogram implementation which inherits the behaviour of step meters, i.e. read and reset behaviour.' with StepValue.java:82 '@return The value for the last completed interval.' Used by the SignalFx registry (upstream SignalfxTimer.java, SignalfxDistributionSummary.java).",
+      "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+      "upstream": "not found (issues searched for StepBucketHistogram; #4954, #3774, #3845 are unrelated); main has the same code as 1.18.0",
+      "confidence": "medium"
+    },
+    {
+      "key": "F4",
+      "title": "A registry added to a CompositeMeterRegistry while another thread creates a meter never gets that meter",
+      "structure": "io.micrometer.core.instrument.composite.CompositeMeterRegistry (with MeterRegistry.getOrCreateMeter)",
+      "class": "BUG-SC",
+      "test": "tests/FindingCompositeAddLostChildTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "CRASH",
+        "jmm": "CRASH"
+      },
+      "explanation": "getOrCreateMeter runs the meter-added listeners (MeterRegistry.java:738-740) before meterMap.put (line 741). The composite's listener links the new meter to nonCompositeDescendants under registriesLock (CompositeMeterRegistry.java:68-71); add(registry) takes the same lock, but updateDescendants links the new registry only to the meters getMeters() finds in meterMap (lines 229-233, MeterRegistry.java:420) and then sets nonCompositeDescendants (line 238). A meter whose listener ran before the add and whose put comes after it is linked to neither, for good. Plain interleaving (classic trace: thread switch inside meterMap.put).",
+      "contract": "docs/modules/ROOT/pages/concepts/registry.adoc (default branch) line 68 'It is OK to add registries _after_ meters have been created with code like Metrics.counter(...). These meters are added to each registry, as it is bound to the global composite.'; line 34 'The simple registry counter is incremented, along with counters for any other registries in the composite.' (line 37 advises registering meters after configuration and says only that earlier recordings are not reflected).",
+      "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+      "upstream": "not found as an open issue; #280 (2017, same race from the add side) was closed by commit b432595; PR #1628 (2019, fix of #1622) moved meterMap.put after the listeners, the order that leaves this window; main has the same code",
+      "confidence": "high"
+    },
+    {
+      "key": "F5",
+      "title": "CompositeCounter.increment() throws NullPointerException while a registry is linked in: the new children map is published through a plain field",
+      "structure": "io.micrometer.core.instrument.composite.AbstractCompositeMeter (all composite meters)",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingCompositeChildrenDirectAddTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "add (AbstractCompositeMeter.java:76-88) copies children into a new IdentityHashMap (line 79), puts the new child (line 80, plain stores of key slot, value slot and size, JDK IdentityHashMap.java:449-451) and stores the map in the plain field children (line 81, declared at line 37); the childrenGuard CAS orders only writers. CompositeCounter.increment (CompositeCounter.java:30-34) reads children plainly (AbstractCompositeMeter.java:50) and iterates: under the JMM it can see the new map and key r2 but the initial null of the value slot, and calls increment on null (CompositeCounter.java:32). Unsafe publication; the same reordering can hide the slots of an old child (lost increment).",
+      "contract": "registry.adoc (default branch) line 34 'The simple registry counter is incremented, along with counters for any other registries in the composite.' and line 68 (adding registries after meters are created is OK); an increment() that throws NullPointerException into application code violates the evident contract of Counter.increment.",
+      "herd": "herd/CompositeChildrenPublish.java.litmus: JAM21 Sometimes; herd/CompositeChildrenPublish.litmus: Arm Sometimes; herd/CompositeChildrenPublish.x86-litmus: x86-TSO Never; with children volatile (herd/CompositeChildrenPublishVolatile.*): JAM21 Never, Arm Never",
+      "upstream": "not found (issues searched for AbstractCompositeMeter, children visibility, composite NullPointerException); the field was plain in v1.14.0-v1.17.0 and is plain on main; #6846 (IdentityHashMap for JIT) and #7345 (spin locks) do not discuss visibility",
+      "confidence": "medium"
+    },
+    {
+      "key": "F6",
+      "title": "StepValueTest jmm: a LongAdder add is lost inside Striped64.longAccumulate (poll() returns 9 after adds of 3, 3, 3, 4)",
+      "structure": "java.util.concurrent.atomic.LongAdder (StepLong.current)",
+      "class": "LINCHECK-FALSE-POSITIVE",
+      "test": "tests/StepValueTest.kt",
+      "checkers": {
+        "classic": "FAIL (F2 shape)",
+        "sc": "FAIL (F2 shape)",
+        "jmm": "FAIL"
+      },
+      "explanation": "Thread 0 creates Cell#8 with value 3 (T0:44 allocation, T0:45 volatile write in Striped64$Cell.<init>, Striped64.java:126), takes cellsBusy with a CAS (T0:52) and stores the cell in slot 0 of cells with a plain write (T0:57, Striped64.java:248). Thread 1 reads that cell, reads its value as 0, the allocation default (T1:45, LongAdder.java:90), and its CAS(0, 4) succeeds (T1:50); the coherence order Cell#8.value: T0:44 -> T1:50 -> T0:45 lets the constructor's write of 3 overwrite the add of 4 (3+3+3+4 = 13, poll() returned 9). This is open defect L11 ('a CAS reads the default 0 of a freshly attached Cell') together with L10 (the cell is published through a plain slot), the same report as repos/jdk FindingLongAdderLostAddTest and the Hystrix LongAdder test.",
+      "contract": "none needed: LongAdder.sum is exact without concurrent updates; the failure is the checker's",
+      "herd": "not run (known checker defect L10/L11)",
+      "upstream": "not applicable (Lincheck defect L10/L11)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "New defect: the snapshot tracker records the static IdentityHashMap.NULL_KEY read by maskNull/unmaskNull and stores it as a key of its own IdentityHashMap, where it unmasks to null; NullPointerException at SnapshotTracker.restoreValues (SnapshotTracker.kt:118) after the first invocation. Worked around with a guarantee that ignores java.util.IdentityHashMap.maskNull/unmaskNull (Support.kt ignoreIdentityHashMapNullKey)",
+      "effect": "crash",
+      "test": "tests/FindingCompositeAddLostChildTest.kt (first version, logs in out/logs/toolgap-identityhashmap-nullkey/, all three checkers)"
+    },
+    {
+      "title": "Experimental checker replay error inside MeterRegistry.getMeters (Arrays.asList + Collections.unmodifiableList, called from CompositeMeterRegistry.updateDescendants): 'Expected to replay event ... Alloc(UnmodifiableRandomAccessList@109) but got Write(ArrayList@108::a, 106)', then 'Check failed.'; the Arrays$ArrayList allocation-replay shape noted under L20 (guava FuturesLitmusTest) / L15. No verdict for sc/jmm on the full CompositeMeterRegistry.add path; F5 was tested by calling AbstractCompositeMeter.add directly",
+      "effect": "crash",
+      "test": "tests/FindingCompositeAddLostChildTest.kt (sc, jmm), tests/FindingCompositeChildrenPublicationTest.kt (jmm)"
+    },
+    {
+      "title": "sc: NullPointerException in ExecutionImpl.add (Execution.kt:198) at thread start, then 'The execution has hung' for both threads, on the full CompositeMeterRegistry.add path",
+      "effect": "crash",
+      "test": "tests/FindingCompositeChildrenPublicationTest.kt (sc)"
+    },
+    {
+      "title": "L32: classic reported a livelock for the registriesLock spin (CompositeMeterRegistry.java:195-206) while the lock holder's IdentityHashMap scans (64-slot tables, 32 iterations) were preempted as 'active lock detected'; fixed in the tests with loopIterationsBeforeThreadSwitch = 100, loopBound = 500 (Support.kt longFiniteLoops)",
+      "effect": "hang",
+      "test": "tests/FindingCompositeAddLostChildTest.kt (second version, logs in out/logs/run2-nullkey-workaround/)"
+    },
+    {
+      "title": "L10/L11: LongAdder add lost under jmm (a CAS on a freshly attached Striped64 Cell reads the allocation default 0 although the constructor's volatile write precedes the cellsBusy CAS and the slot store), F6",
+      "effect": "false failure",
+      "test": "tests/StepValueTest.kt (jmm)"
+    },
+    {
+      "title": "classic did not finish the full-path composite publication scenario (registry add + composite meter increments with the raised loop bounds) within the 120 s checker timeout",
+      "effect": "hang",
+      "test": "tests/FindingCompositeChildrenPublicationTest.kt (classic, TIMEOUT)"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tick()     |            |
+| ----------------------- |
+| tick()     | tick()     |
+| refresh(2) | refresh(2) |
+| ----------------------- |
+| refresh(2) |            |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field realmId
+[WARN] Failed to get object field offset for field lastSessionRefresh
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| refresh(3) |            |
+| ----------------------- |
+| tick()     | tick()     |
+| refresh(3) | refresh(2) |
+| ----------------------- |
+| tick()     |            |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tick()     |            |
+| ----------------------- |
+| refresh(2) | refresh(2) |
+| tick()     | refresh(2) |
+| ----------------------- |
+| refresh(2) |            |
+| ----------------------- |
+
+HUNT_RESULT class=LastSessionRefreshStoreTest method=classic status=TIMEOUT millis=120000

@@ -1,0 +1,20 @@
+Java ConfigurationCorr
+"SynchronizedBucket.configuration: written plain under the lock (SynchronizedBucket.java:417), then the lock is released; read plain twice without the lock by getConfiguration() (line 425)"
+{
+c = 0; l = 0;
+0:C=c; 0:L=l;
+1:C=c;
+}
+
+Thread0 {
+  C.set(1);
+  L.setVolatile(0);
+}
+
+Thread1 {
+  int r1 = C.get();
+  int r2 = C.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

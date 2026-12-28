@@ -1,0 +1,58 @@
+// Copyright 2026 The Bazel Authors. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//    http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+package com.google.devtools.build.lib.concurrent.safeexecutor;
+
+import com.google.common.util.concurrent.FutureCallback;
+import com.google.common.util.concurrent.ListenableFuture;
+
+/**
+ * A rejection-safe executor interface that handles execution rejections at submission boundaries.
+ *
+ * <p>There are 3 particularly common operations that are deadlock prone in the presence of task
+ * rejections and executor shutdowns.
+ *
+ * <ul>
+ *   <li>{@code Executor.execute}: since {@code RejectedExecutionException} is a {@code
+ *       RuntimeException}, there's no systematic enforcement of its handling. {@link #execute}
+ *       requires an explicit {@link RejectionHandlingRunnable} instead of a plain {@code Runnable}
+ *       so that a handler, in case of task rejection, can be specified.
+ *   <li>{@code Futures.addCallback}: Guava handles these by detecting {@code
+ *       RejectedExecutionException} and logging, but does nothing further. Implementations forward
+ *       the rejection to the callback's {@code onFailure} method.
+ *   <li>Upon {@code shutdownNow}, most executors return enqueued, but not yet started tasks to the
+ *       caller for processing. Implementations (such as {@code SafeExecutorOwner}) ensure that
+ *       rejection notifications for those dropped tasks are dispatched.
+ * </ul>
+ */
+public interface SafeExecutor {
+
+  /**
+   * Returns a SafeExecutor singleton backed by direct inline execution that never rejects tasks.
+   */
+  static SafeExecutor safeDirectExecutor() {
+    return SafeDirectExecutor.INSTANCE;
+  }
+
+  /**
+   * Safely executes a RejectionHandlingRunnable task, forwarding submission rejections (e.g. {@code
+   * RejectedExecutionException}) to {@code task.handleRejection(t)}.
+   */
+  void execute(RejectionHandlingRunnable task);
+
+  /**
+   * Safely adds a callback to a future, routing listener submission dispatches through SafeExecutor
+   * protection.
+   */
+  <T> void addCallback(ListenableFuture<T> future, FutureCallback<? super T> callback);
+}

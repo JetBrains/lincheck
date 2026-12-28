@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F131 belaban/JGroups · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=jgroups">belaban/JGroups</a>
+  <span class="pager">
+    <a href="F167.html" id="prev" title="Previous (F167) — key ←">←&nbsp;F167</a>
+    <a href="F101.html" id="next" title="Next (F101) — key →">F101&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F131</span>ConcurrentBlockingRingBuffer: poll() of a full buffer erases the element of a concurrent offer() that returned true, and the buffer then stays stuck (poll() always null, offer() always false)</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=lock-free">Lock-free protocol gap</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 9 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/belaban/JGroups">belaban/JGroups</a> <span class="muted">★ 1,079 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.jgroups:jgroups:5.5.8.Final</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.jgroups.util.ConcurrentBlockingRingBuffer</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingRingBufferLostOfferTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingRingBufferLostOfferTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingRingBufferLostOfferTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingRingBufferLostOfferTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingRingBufferLostOfferTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log5" class="">
+      <b class="ck FAIL"></b>realThreads<span class="tab-src">VerifyRingBufferRealThreadsTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingRingBufferLostOfferTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">VerifyRingBufferRealThreadsTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jgroups/logs/FindingRingBufferLostOfferTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4)</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jgroups/verify-logs/FindingRingBufferLostOfferTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4)</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/jgroups/FindingRingBufferLostOfferTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4)</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jgroups/logs/FindingRingBufferLostOfferTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4)</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  q ➜ ConcurrentBlockingRingBuffer#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    size ➜ AtomicInteger#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR ➜ Lambda#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    array[0].get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    DECR ➜ Lambda#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.get(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>      updateFunction.applyAsInt(1): 2</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    capacity ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi ➜ AtomicInteger#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR_INDEX ➜ Lambda#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    array ➜ AtomicReferenceArray#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>switch</td></tr><tr><td class='t0'>    array[0].set(null)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0'>      capacity ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_full ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_empty ➜ false at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DECR ➜ Lambda#3 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td></tr><tr><td class='t0 e'></td><td class='t1'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>switch</td></tr><tr><td class='t0'>    array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0'>      capacity ➜ 2 at ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_full ➜ false at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DECR ➜ Lambda#3 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>      capacity ➜ 2 at ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_full ➜ false at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingRingBufferLostOfferTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$171#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile AtomicInteger#3.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:15: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$172#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:26: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile AtomicReferenceArray#7[0] write=Integer#8(1) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentBlockingRingBuffer#2.block_on_empty final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.block_on_empty final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Actor End offer(1)
+    hb: T-1:0
+  T0:32: Actor Start offer(2)
+    hb: T-1:0
+  T0:33: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:35: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$171#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:14
+    hb: T-1:0
+  T0:41: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:14
+    hb: T-1:0
+  T0:43: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:44: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$172#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:25
+    hb: T-1:0
+  T0:52: Read^req Volatile AtomicInteger#5.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:25
+    hb: T-1:0
+  T0:54: Write Volatile AtomicInteger#5.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:55: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Write Volatile AtomicReferenceArray#7[1] write=Integer#9(2) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:58: Actor End offer(2)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start poll()
+    hb: T-1:0
+  T0:62: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile AtomicReferenceArray#7[0] read=Integer#8(1) at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:28
+    hb: T-1:0
+  T0:70: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile ConcurrentBlockingRingBuffer.DECR final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile ConcurrentBlockingRingBuffer.DECR final read=ConcurrentBlockingRingBuffer$$Lambda$25#10 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:43
+    hb: T-1:0
+  T0:76: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:43
+    hb: T-1:0
+  T0:78: Write Volatile AtomicInteger#3.value write=1 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:79: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:82: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Write Volatile AtomicReferenceArray#7[0] write=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:84: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Write Volatile ConcurrentBlockingRingBuffer#2.ri write=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0
+  T0:89: Read^req Volatile ConcurrentBlockingRingBuffer#2.block_on_full final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.block_on_full final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Actor End poll()
+    hb: T-1:0
+  T0:92: ThreadFinish [0]
+    hb: T-1:0
+  T0:93: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:94: ThreadJoin^rsp []
+    senders: T1:29
+    hb: T-1:0, T1:29
+  T0:95: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:96: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:97: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:98: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:99: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:100: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:101: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:102: Read^req Volatile AtomicReferenceArray#7[1] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:103: Read^rsp Volatile AtomicReferenceArray#7[1] read=Integer#9(2) at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:57
+    hb: T-1:0, T1:29
+  T0:104: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0, T1:29
+  T0:105: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:106: Read^req Volatile ConcurrentBlockingRingBuffer.DECR final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0, T1:29
+  T0:107: Read^rsp Volatile ConcurrentBlockingRingBuffer.DECR final read=ConcurrentBlockingRingBuffer$$Lambda$25#10 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:108: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:109: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T1:13
+    hb: T-1:0, T1:29
+  T0:110: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:111: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:13
+    hb: T-1:0, T1:29
+  T0:112: Write Volatile AtomicInteger#3.value write=1 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:113: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:114: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:115: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:116: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:117: Write Volatile AtomicReferenceArray#7[1] write=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:118: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0, T1:29
+  T0:119: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:120: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    hb: T-1:0, T1:29
+  T0:121: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:122: Write Volatile ConcurrentBlockingRingBuffer#2.ri write=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0, T1:29
+  T0:123: Read^req Volatile ConcurrentBlockingRingBuffer#2.block_on_full final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    hb: T-1:0, T1:29
+  T0:124: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.block_on_full final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:125: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:126: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:127: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:128: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:129: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:130: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:131: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:132: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:122
+    hb: T-1:0, T1:29
+  T0:133: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:134: Read^rsp Volatile AtomicReferenceArray#7[0] read=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:83
+    hb: T-1:0, T1:29
+  T0:135: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:136: Actor Start offer(4)
+    hb: T-1:0, T1:29
+  T0:137: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T1:29
+  T0:138: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:139: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:140: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:141: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:142: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$171#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:143: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:144: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:112
+    hb: T-1:0, T1:29
+  T0:145: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:146: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:112
+    hb: T-1:0, T1:29
+  T0:147: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:148: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T1:29
+  T0:149: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:150: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T1:29
+  T0:151: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:152: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T1:29
+  T0:153: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$172#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:154: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:155: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T1:24
+    hb: T-1:0, T1:29
+  T0:156: Read^req Volatile AtomicInteger#5.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:157: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:24
+    hb: T-1:0, T1:29
+  T0:158: Write Volatile AtomicInteger#5.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:159: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:29
+  T0:160: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:161: Write Volatile AtomicReferenceArray#7[1] write=Integer#11(4) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:29
+  T0:162: Actor End offer(4)
+    hb: T-1:0, T1:29
+  T0:163: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:164: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:165: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:166: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:167: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:168: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:169: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:122
+    hb: T-1:0, T1:29
+  T0:170: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:171: Read^rsp Volatile AtomicReferenceArray#7[0] read=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:83
+    hb: T-1:0, T1:29
+  T0:172: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:173: Actor Start offer(5)
+    hb: T-1:0, T1:29
+  T0:174: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T1:29
+  T0:175: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:176: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:177: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:178: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:179: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$171#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:180: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:181: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:147
+    hb: T-1:0, T1:29
+  T0:182: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:183: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:147
+    hb: T-1:0, T1:29
+  T0:184: Write Volatile AtomicInteger#3.value write=2 compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:185: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T1:29
+  T0:186: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:187: Actor End offer(5)
+    hb: T-1:0, T1:29
+  T0:188: ThreadFinish [0]
+    hb: T-1:0, T1:29
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start offer(3)
+    hb: T-1:0, T0:60
+  T1:3: Read^req Volatile FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Volatile FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:7: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:60
+  T1:8: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$171#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:9: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:78
+    hb: T-1:0, T0:78
+  T1:11: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:78
+    hb: T-1:0, T0:78
+  T1:13: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:14: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T0:78
+  T1:15: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:16: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:78
+  T1:17: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:18: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:78
+  T1:19: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$172#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:20: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:78
+  T1:21: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:54
+    hb: T-1:0, T0:78
+  T1:22: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:23: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:54
+    hb: T-1:0, T0:78
+  T1:24: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:25: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:78
+  T1:26: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:27: Write Volatile AtomicReferenceArray#7[0] write=Integer#12(3) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:78
+  T1:28: Actor End offer(3)
+    hb: T-1:0, T0:78
+  T1:29: ThreadFinish [1]
+    hb: T-1:0, T0:78
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -&gt; T0:14 -&gt; T0:43 -&gt; T0:78 -&gt; T1:13 -&gt; T0:112 -&gt; T0:147 -&gt; T0:184
+  AtomicInteger#5.value: T-1:0 -&gt; T0:25 -&gt; T0:54 -&gt; T1:24 -&gt; T0:158
+  AtomicReferenceArray#7[0]: T-1:0 -&gt; T0:28 -&gt; T1:27 -&gt; T0:83
+  AtomicReferenceArray#7[1]: T-1:0 -&gt; T0:57 -&gt; T0:117 -&gt; T0:161
+  ConcurrentBlockingRingBuffer#2.INCR: T-1:0
+  ConcurrentBlockingRingBuffer#2.INCR_INDEX: T-1:0
+  ConcurrentBlockingRingBuffer#2.array: T-1:0
+  ConcurrentBlockingRingBuffer#2.block_on_empty: T-1:0
+  ConcurrentBlockingRingBuffer#2.block_on_full: T-1:0
+  ConcurrentBlockingRingBuffer#2.capacity: T-1:0
+  ConcurrentBlockingRingBuffer#2.ri: T-1:0 -&gt; T0:88 -&gt; T0:122
+  ConcurrentBlockingRingBuffer#2.size: T-1:0
+  ConcurrentBlockingRingBuffer#2.wi: T-1:0
+  ConcurrentBlockingRingBuffer.DECR: T-1:0
+  FindingRingBufferLostOfferTest#1.q: T0:2
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jgroups/logs/FindingRingBufferLostOfferTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4)</td><td class='t1 e'></td></tr><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_empty ➜ false at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DECR ➜ Lambda#3 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>      capacity ➜ 2 at ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_full ➜ false at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>offer(3): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td></tr><tr><td class='t0 e'></td><td class='t1'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>      updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>    array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DECR ➜ Lambda#3 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>      capacity ➜ 2 at ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)</td><td class='t1 e'></td></tr><tr><td class='t0'>    block_on_full ➜ false at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(4): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(1): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>poll(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0'>offer(5): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q ➜ ConcurrentBlockingRingBuffer#1 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.get(): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.applyAsInt(2): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicInteger#1.weakCompareAndSetVolatile(2, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)</td><td class='t1 e'></td></tr><tr><td class='t0'>    capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingRingBufferLostOfferTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:9: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$170#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile AtomicInteger#3.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:15: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:18: Read^rsp Plain ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:20: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$171#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:26: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile AtomicReferenceArray#7[0] write=Integer#8(1) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:29: Read^req Plain ConcurrentBlockingRingBuffer#2.block_on_empty final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    hb: T-1:0
+  T0:30: Read^rsp Plain ConcurrentBlockingRingBuffer#2.block_on_empty final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Actor End offer(1)
+    hb: T-1:0
+  T0:32: Actor Start offer(2)
+    hb: T-1:0
+  T0:33: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0
+  T0:34: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:35: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:36: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$170#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:14
+    hb: T-1:0
+  T0:41: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:14
+    hb: T-1:0
+  T0:43: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:44: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0
+  T0:45: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:47: Read^rsp Plain ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$171#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:25
+    hb: T-1:0
+  T0:52: Read^req Volatile AtomicInteger#5.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:25
+    hb: T-1:0
+  T0:54: Write Volatile AtomicInteger#5.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:55: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:56: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Write Volatile AtomicReferenceArray#7[1] write=Integer#9(2) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0
+  T0:58: Actor End offer(2)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start poll()
+    hb: T-1:0
+  T0:62: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0
+  T0:63: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile AtomicReferenceArray#7[0] read=Integer#8(1) at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:28
+    hb: T-1:0
+  T0:70: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0
+  T0:71: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain ConcurrentBlockingRingBuffer.DECR final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0
+  T0:73: Read^rsp Plain ConcurrentBlockingRingBuffer.DECR final read=ConcurrentBlockingRingBuffer$$Lambda$25#10 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:43
+    hb: T-1:0
+  T0:76: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:43
+    hb: T-1:0
+  T0:78: Write Volatile AtomicInteger#3.value write=1 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:79: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:80: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:82: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Write Volatile AtomicReferenceArray#7[0] write=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0
+  T0:84: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0
+  T0:85: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    hb: T-1:0
+  T0:87: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Write Plain ConcurrentBlockingRingBuffer#2.ri write=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0
+  T0:89: Read^req Plain ConcurrentBlockingRingBuffer#2.block_on_full final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    hb: T-1:0
+  T0:90: Read^rsp Plain ConcurrentBlockingRingBuffer#2.block_on_full final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Actor End poll()
+    hb: T-1:0
+  T0:92: ThreadFinish [0]
+    hb: T-1:0
+  T0:93: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:94: ThreadJoin^rsp []
+    senders: T1:29
+    hb: T-1:0, T1:29
+  T0:95: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:96: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:97: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:98: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:99: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:100: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:101: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:102: Read^req Volatile AtomicReferenceArray#7[1] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:103: Read^rsp Volatile AtomicReferenceArray#7[1] read=Integer#9(2) at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:57
+    hb: T-1:0, T1:29
+  T0:104: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0, T1:29
+  T0:105: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:106: Read^req Plain ConcurrentBlockingRingBuffer.DECR final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    hb: T-1:0, T1:29
+  T0:107: Read^rsp Plain ConcurrentBlockingRingBuffer.DECR final read=ConcurrentBlockingRingBuffer$$Lambda$25#10 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:108: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:109: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T1:13
+    hb: T-1:0, T1:29
+  T0:110: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:111: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:13
+    hb: T-1:0, T1:29
+  T0:112: Write Volatile AtomicInteger#3.value write=1 compareAndSet(2, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:113: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:114: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:115: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:116: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:117: Write Volatile AtomicReferenceArray#7[1] write=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)
+    hb: T-1:0, T1:29
+  T0:118: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0, T1:29
+  T0:119: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=1 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    rf: T0:88
+    hb: T-1:0, T1:29
+  T0:120: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    hb: T-1:0, T1:29
+  T0:121: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.advance(ConcurrentBlockingRingBuffer.java:316)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:122: Write Plain ConcurrentBlockingRingBuffer#2.ri write=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)
+    hb: T-1:0, T1:29
+  T0:123: Read^req Plain ConcurrentBlockingRingBuffer#2.block_on_full final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    hb: T-1:0, T1:29
+  T0:124: Read^rsp Plain ConcurrentBlockingRingBuffer#2.block_on_full final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:158)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:125: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:126: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:127: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:128: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:129: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:130: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:131: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:132: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:122
+    hb: T-1:0, T1:29
+  T0:133: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:134: Read^rsp Volatile AtomicReferenceArray#7[0] read=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:83
+    hb: T-1:0, T1:29
+  T0:135: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:136: Actor Start offer(4)
+    hb: T-1:0, T1:29
+  T0:137: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T1:29
+  T0:138: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:139: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:140: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:141: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:142: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$170#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:143: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:144: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:112
+    hb: T-1:0, T1:29
+  T0:145: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:146: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:112
+    hb: T-1:0, T1:29
+  T0:147: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:148: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T1:29
+  T0:149: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:150: Read^req Plain ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T1:29
+  T0:151: Read^rsp Plain ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:152: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T1:29
+  T0:153: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$171#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:154: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:155: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T1:24
+    hb: T-1:0, T1:29
+  T0:156: Read^req Volatile AtomicInteger#5.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:157: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:24
+    hb: T-1:0, T1:29
+  T0:158: Write Volatile AtomicInteger#5.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:159: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:29
+  T0:160: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:161: Write Volatile AtomicReferenceArray#7[1] write=Integer#11(4) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:29
+  T0:162: Actor End offer(4)
+    hb: T-1:0, T1:29
+  T0:163: Actor Start poll()
+    hb: T-1:0, T1:29
+  T0:164: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    hb: T-1:0, T1:29
+  T0:165: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:166: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:167: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:168: Read^req Plain ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:169: Read^rsp Plain ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:122
+    hb: T-1:0, T1:29
+  T0:170: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:29
+  T0:171: Read^rsp Volatile AtomicReferenceArray#7[0] read=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T0:83
+    hb: T-1:0, T1:29
+  T0:172: Actor End poll()
+    hb: T-1:0, T1:29
+  T0:173: Actor Start offer(5)
+    hb: T-1:0, T1:29
+  T0:174: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T1:29
+  T0:175: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:29
+  T0:176: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:177: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:178: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T1:29
+  T0:179: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$170#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:180: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:29
+  T0:181: Read^rsp Volatile AtomicInteger#3.value read=2 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:147
+    hb: T-1:0, T1:29
+  T0:182: Read^req Volatile AtomicInteger#3.value compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:183: Read^rsp Volatile AtomicInteger#3.value read=2 compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:147
+    hb: T-1:0, T1:29
+  T0:184: Write Volatile AtomicInteger#3.value write=2 compareAndSet(2, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:29
+  T0:185: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T1:29
+  T0:186: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:187: Actor End offer(5)
+    hb: T-1:0, T1:29
+  T0:188: ThreadFinish [0]
+    hb: T-1:0, T1:29
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start offer(3)
+    hb: T-1:0, T0:60
+  T1:3: Read^req Plain FindingRingBufferLostOfferTest#1.q final at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Plain FindingRingBufferLostOfferTest#1.q final read=ConcurrentBlockingRingBuffer#2 at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Plain ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Plain ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:7: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:60
+  T1:8: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$170#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:9: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:78
+    hb: T-1:0, T0:78
+  T1:11: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:78
+    hb: T-1:0, T0:78
+  T1:13: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:14: Read^req Plain ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T0:78
+  T1:15: Read^rsp Plain ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:16: Read^req Plain ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:78
+  T1:17: Read^rsp Plain ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:18: Read^req Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:78
+  T1:19: Read^rsp Plain ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$171#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:20: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:78
+  T1:21: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:54
+    hb: T-1:0, T0:78
+  T1:22: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:23: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:54
+    hb: T-1:0, T0:78
+  T1:24: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:78
+  T1:25: Read^req Plain ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:78
+  T1:26: Read^rsp Plain ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:27: Write Volatile AtomicReferenceArray#7[0] write=Integer#12(3) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:78
+  T1:28: Actor End offer(3)
+    hb: T-1:0, T0:78
+  T1:29: ThreadFinish [1]
+    hb: T-1:0, T0:78
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -&gt; T0:14 -&gt; T0:43 -&gt; T0:78 -&gt; T1:13 -&gt; T0:112 -&gt; T0:147 -&gt; T0:184
+  AtomicInteger#5.value: T-1:0 -&gt; T0:25 -&gt; T0:54 -&gt; T1:24 -&gt; T0:158
+  AtomicReferenceArray#7[0]: T-1:0 -&gt; T0:28 -&gt; T1:27 -&gt; T0:83
+  AtomicReferenceArray#7[1]: T-1:0 -&gt; T0:57 -&gt; T0:117 -&gt; T0:161
+  ConcurrentBlockingRingBuffer#2.INCR: T-1:0
+  ConcurrentBlockingRingBuffer#2.INCR_INDEX: T-1:0
+  ConcurrentBlockingRingBuffer#2.array: T-1:0
+  ConcurrentBlockingRingBuffer#2.block_on_empty: T-1:0
+  ConcurrentBlockingRingBuffer#2.block_on_full: T-1:0
+  ConcurrentBlockingRingBuffer#2.capacity: T-1:0
+  ConcurrentBlockingRingBuffer#2.ri: T-1:0
+  ConcurrentBlockingRingBuffer#2.size: T-1:0
+  ConcurrentBlockingRingBuffer#2.wi: T-1:0
+  ConcurrentBlockingRingBuffer.DECR: T-1:0
+  FindingRingBufferLostOfferTest#1.q: T0:2
+Additional coherence edges involving plain writes:
+  ConcurrentBlockingRingBuffer#2.ri: T-1:0 -&gt; T0:88, T-1:0 -&gt; T0:122, T0:88 -&gt; T0:122
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log5" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jgroups/verify-logs/VerifyRingBufferRealThreadsTest.realThreads.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>capacity=1 seconds=2.1 accepted=3 received=2 quiescent: size=1 contents=[null] pollable=0 size_after_polls=1 offer_after=false undeliverable=1
+capacity=16 seconds=2.1 accepted=32 received=16 quiescent: size=16 contents=[null, null, null, null, 1, 1, 1, null, 1, null, 1, 1, 1, 1, 1, 1] pollable=0 size_after_polls=16 offer_after=false undeliverable=16
+java.lang.IllegalStateException: ring buffer corrupted:
+capacity=1 seconds=2.1 accepted=3 received=2 quiescent: size=1 contents=[null] pollable=0 size_after_polls=1 offer_after=false undeliverable=1
+capacity=16 seconds=2.1 accepted=32 received=16 quiescent: size=16 contents=[null, null, null, null, 1, 1, 1, null, 1, null, 1, 1, 1, 1, 1, 1] pollable=0 size_after_polls=16 offer_after=false undeliverable=16</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/jgroups/tests/FindingRingBufferLostOfferTest.kt</span><a class="raw" href="../../repos/jgroups/tests/FindingRingBufferLostOfferTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// JGroups 5.5.8.Final — ConcurrentBlockingRingBuffer: an offer() that returned true is lost when it runs inside</span>
+<span class="c1">// a poll() of a full buffer, and the buffer stays wedged afterwards (poll() sees "empty", offer() sees "full").</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jgroups.util.ConcurrentBlockingRingBuffer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingRingBufferLostOfferTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Non-blocking (block_on_empty = block_on_full = false), capacity 2.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentBlockingRingBuffer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">offer</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"consumer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">poll</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// A full buffer [1, 2]; the single consumer polls while one producer offers 3.</span>
+<span class="w">    </span><span class="c1">// The operations after the parallel part show what is left in the buffer.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingRingBufferLostOfferTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/jgroups/tests/VerifyRingBufferRealThreadsTest.kt</span><a class="raw" href="../../repos/jgroups/tests/VerifyRingBufferRealThreadsTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Verifier's reproducer for F1 with real threads and no Lincheck: two producers offer() and the single consumer</span>
+<span class="c1">// poll()s a ConcurrentBlockingRingBuffer as fast as they can. Every poll() of a full buffer opens the window between</span>
+<span class="c1">// size.getAndUpdate(DECR) and array.set(ri, null) (ConcurrentBlockingRingBuffer.java:151, 156).</span>
+<span class="c1">// The run ends after a time budget or when the consumer stops receiving; then all threads are joined and the</span>
+<span class="c1">// quiescent buffer is checked: with no offer() in flight, size() &gt; 0 together with poll() == null is corrupted state.</span>
+<span class="c1">// The method fails when that state (lost elements, wedged buffer) is reached.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jgroups.util.ConcurrentBlockingRingBuffer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicBoolean</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicLong</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">VerifyRingBufferRealThreadsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">stress</span><span class="p">(</span><span class="n">capacity</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">budgetMillis</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentBlockingRingBuffer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">capacity</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">stop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicBoolean</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">accepted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicLong</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">progress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicLong</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">received</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">producers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">var</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">                </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">stop</span><span class="p">.</span><span class="na">get</span><span class="p">())</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="m">1</span><span class="p">))</span><span class="w"> </span><span class="n">n</span><span class="o">++</span>
+<span class="w">                </span><span class="n">accepted</span><span class="p">.</span><span class="na">addAndGet</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">consumer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">stop</span><span class="p">.</span><span class="na">get</span><span class="p">())</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">progress</span><span class="p">.</span><span class="na">lazySet</span><span class="p">(</span><span class="o">++</span><span class="n">n</span><span class="p">)</span>
+<span class="w">            </span><span class="n">received</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">lastChange</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Thread</span><span class="p">.</span><span class="na">sleep</span><span class="p">(</span><span class="m">100</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">progress</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">lastChange</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lastChange</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">2</span><span class="n">_000_000_000L</span><span class="p">)</span><span class="w"> </span><span class="k">break</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">budgetMillis</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">1</span><span class="n">_000_000L</span><span class="p">)</span><span class="w"> </span><span class="k">break</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">stop</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+<span class="w">        </span><span class="n">producers</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">join</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">consumer</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">seconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">1</span><span class="n">e9</span>
+<span class="w">        </span><span class="c1">// Quiescent: no offer() in flight; the main thread is now the only consumer.</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sizeAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">size</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">contents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">contents</span><span class="p">().</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">left</span><span class="o">++</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sizeAfterPoll</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">size</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">offerAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"capacity=</span><span class="si">$</span><span class="n">capacity</span><span class="s"> seconds=%.1f accepted=</span><span class="si">${</span><span class="n">accepted</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s"> received=</span><span class="si">$</span><span class="n">received</span><span class="s"> "</span><span class="p">.</span><span class="na">format</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">"quiescent: size=</span><span class="si">$</span><span class="n">sizeAfter</span><span class="s"> contents=</span><span class="si">$</span><span class="n">contents</span><span class="s"> pollable=</span><span class="si">$</span><span class="n">left</span><span class="s"> size_after_polls=</span><span class="si">$</span><span class="n">sizeAfterPoll</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">"offer_after=</span><span class="si">$</span><span class="n">offerAfter</span><span class="s"> undeliverable=</span><span class="si">${</span><span class="n">accepted</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">received</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">left</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sizeAfterPoll</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">accepted</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">received</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">left</span><span class="p">)</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">realThreads</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">bad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOfNotNull</span><span class="p">(</span><span class="n">stress</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">20</span><span class="n">_000</span><span class="p">),</span><span class="w"> </span><span class="n">stress</span><span class="p">(</span><span class="m">16</span><span class="p">,</span><span class="w"> </span><span class="m">20</span><span class="n">_000</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">bad</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"ring buffer corrupted:\n"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bad</span><span class="p">.</span><span class="na">joinToString</span><span class="p">(</span><span class="s">"\n"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F131</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

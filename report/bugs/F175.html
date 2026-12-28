@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F175 alibaba/fastjson · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=fastjson">alibaba/fastjson</a>
+  <span class="pager">
+    <a href="F174.html" id="prev" title="Previous (F174) — key ←">←&nbsp;F174</a>
+    <a href="F41.html" id="next" title="Next (F41) — key →">F41&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F175</span>JSONPath.eval can throw NullPointerException while another thread initialises the same shared path: init() publishes the segment array through a plain field before its slot is visible</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/alibaba/fastjson">alibaba/fastjson</a> <span class="muted">★ 25,539 · Java · top 100 #94</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.alibaba:fastjson:1.2.84</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.alibaba.fastjson.JSONPath</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/fastjson/herd/JsonPathSlotPublish.java.litmus">JsonPathSlotPublish.java.litmus</a><a class="mono small" href="../../repos/fastjson/herd/JsonPathSlotPublish-c1.litmus">JsonPathSlotPublish-c1.litmus</a><a class="mono small" href="../../repos/fastjson/herd/JsonPathSlotPublish.litmus">JsonPathSlotPublish.litmus</a><a class="mono small" href="../../repos/fastjson/herd/JsonPathSegmentsReread.java.litmus">JsonPathSegmentsReread.java.litmus</a><a class="mono small" href="../../repos/fastjson/herd/JsonPathSegmentsReread.litmus">JsonPathSegmentsReread.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingJsonPathEvalTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck TIMEOUT"></b>classic<span class="tab-src">FindingJsonPathEvalTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck PASS"></b>sc<span class="tab-src">FindingJsonPathSlotOnlyTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingJsonPathSlotOnlyTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingJsonPathSlotOnlyTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">FindingJsonPathEvalTest.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">FastjsonSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/fastjson/logs/FindingJsonPathEvalTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval()</td><td class='t1'>eval()</td></tr></tbody><tbody><tr><td class='t0'>eval()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>No failure found: 1 scenario, 10000 invocations (fewest in one scenario: 10000); exploration exhausted in 0 of 1 scenarios</div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word TIMEOUT">TIMEOUT</span>
+      <a class="raw" href="../../repos/fastjson/verify-logs/FindingJsonPathEvalTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval()</td><td class='t1'>eval()</td></tr></tbody><tbody><tr><td class='t0'>eval()</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/fastjson/verify-logs/FindingJsonPathSlotOnlyTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval()</td><td class='t1'>eval()</td></tr></tbody><tbody><tr><td class='t0'>eval()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>No failure found: 1 scenario, 43 invocations (fewest in one scenario: 43); exploration exhausted in 1 of 1 scenarios</div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/fastjson/verify-logs/FindingJsonPathSlotOnlyTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval()</td><td class='t1'>eval()</td></tr></tbody><tbody><tr><td class='t0'>eval()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval(): 2</td><td class='t1'>eval(): NullPointerException #1</td></tr></tbody><tbody><tr><td class='t0'>eval(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval(): 2</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>eval(): NullPointerException #1</td></tr></tbody><tbody><tr><td class='t0'>eval(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;com.alibaba.fastjson.JSONPath$Segment.eval(com.alibaba.fastjson.JSONPath, Object, Object)&quot; because &quot;&lt;local27&gt;&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>eval(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  path ➜ JSONPath#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  root ➜ HashMap#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  path.eval(HashMap#1): 2 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    init() at JSONPath.eval(JSONPath.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>      segments ➜ null at JSONPath.init(JSONPath.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>      path ➜ &quot;$.a&quot; at JSONPath.init(JSONPath.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>      path ➜ &quot;$.a&quot; at JSONPath.init(JSONPath.java:86)</td><td class='t1 e'></td></tr><tr><td class='t0'>      path = &quot;$.a&quot; at JSONPath.JSONPathParser.&lt;init&gt;(JSONPath.java:906)</td><td class='t1 e'></td></tr><tr><td class='t0'>      next() at JSONPath.JSONPathParser.&lt;init&gt;(JSONPath.java:907)</td><td class='t1 e'></td></tr><tr><td class='t0'>        path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>        pos ➜ 0 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>        pos = 1 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ch = &#x27;$&#x27; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>      parser.explain(): Array&lt;Segment&gt;#2 at JSONPath.init(JSONPath.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.explain(JSONPath.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>        path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.explain(JSONPath.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(2 iterations) at JSONPath.JSONPathParser.explain(JSONPath.java:1975)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at JSONPath.JSONPathParser.explain(JSONPath.java:1975)</td><td class='t1 e'></td></tr><tr><td class='t0'>            readSegement(): PropertySegment#1 at JSONPath.JSONPathParser.explain(JSONPath.java:1975)</td><td class='t1 e'></td></tr><tr><td class='t0'>              level ➜ 0 at JSONPath.JSONPathParser.readSegement(JSONPath.java:923)</td><td class='t1 e'></td></tr><tr><td class='t0'>              path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.readSegement(JSONPath.java:923)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(2 iterations) at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  isEOF(): false at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    pos ➜ 1 at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  skipWhitespace() at JSONPath.JSONPathParser.readSegement(JSONPath.java:932)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    loop(1 iterations) at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      &lt;iteration 1&gt; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                        ch ➜ &#x27;$&#x27; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  ch ➜ &#x27;$&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:934)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  next() at JSONPath.JSONPathParser.readSegement(JSONPath.java:935)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    pos ➜ 1 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    pos = 2 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    ch = &#x27;.&#x27; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  skipWhitespace() at JSONPath.JSONPathParser.readSegement(JSONPath.java:936)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    loop(1 iterations) at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      &lt;iteration 1&gt; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                        ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:937)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 2&gt; at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  isEOF(): false at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    pos ➜ 2 at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  skipWhitespace() at JSONPath.JSONPathParser.readSegement(JSONPath.java:932)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    loop(1 iterations) at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      &lt;iteration 1&gt; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                        ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:934)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:944)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;.&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:945)</td><td class='t1 e'></td></tr><tr><td class='t0'>              next() at JSONPath.JSONPathParser.readSegement(JSONPath.java:947)</td><td class='t1 e'></td></tr><tr><td class='t0'>                path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                pos ➜ 2 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                pos = 3 at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ch = &#x27;a&#x27; at JSONPath.JSONPathParser.next(JSONPath.java:911)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:948)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:962)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:979)</td><td class='t1 e'></td></tr><tr><td class='t0'>              isDigitFirst(&#x27;a&#x27;): false at JSONPath.JSONPathParser.readSegement(JSONPath.java:979)</td><td class='t1 e'></td></tr><tr><td class='t0'>              readName(): &quot;a&quot; at JSONPath.JSONPathParser.readSegement(JSONPath.java:983)</td><td class='t1 e'></td></tr><tr><td class='t0'>                skipWhitespace() at JSONPath.JSONPathParser.readName(JSONPath.java:1904)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  loop(1 iterations) at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    &lt;iteration 1&gt; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.skipWhitespace(JSONPath.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readName(JSONPath.java:1906)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readName(JSONPath.java:1906)</td><td class='t1 e'></td></tr><tr><td class='t0'>                loop(1 iterations) at JSONPath.JSONPathParser.readName(JSONPath.java:1911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  &lt;iteration 1&gt; at JSONPath.JSONPathParser.readName(JSONPath.java:1911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    isEOF(): true at JSONPath.JSONPathParser.readName(JSONPath.java:1911)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      pos ➜ 3 at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                isEOF(): true at JSONPath.JSONPathParser.readName(JSONPath.java:1930)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  pos ➜ 3 at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readName(JSONPath.java:1930)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readName(JSONPath.java:1931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                buf.append(&#x27;a&#x27;): StringBuilder#1 at JSONPath.JSONPathParser.readName(JSONPath.java:1931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                buf.toString(): &quot;a&quot; at JSONPath.JSONPathParser.readName(JSONPath.java:1934)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ch ➜ &#x27;a&#x27; at JSONPath.JSONPathParser.readSegement(JSONPath.java:984)</td><td class='t1 e'></td></tr><tr><td class='t0'>              propertyName = &quot;a&quot; at JSONPath.PropertySegment.&lt;init&gt;(JSONPath.java:2342)</td><td class='t1 e'></td></tr><tr><td class='t0'>              TypeUtils.fnv1a_64(&quot;a&quot;): -5808556873153909620 at JSONPath.PropertySegment.&lt;init&gt;(JSONPath.java:2343)</td><td class='t1 e'></td></tr><tr><td class='t0'>                loop(2 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  &lt;iterations 1-2&gt; at TypeUtils.fnv1a_64(TypeUtils.java:3094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              propertyNameHash = -5808556873153909620 at JSONPath.PropertySegment.&lt;init&gt;(JSONPath.java:2343)</td><td class='t1 e'></td></tr><tr><td class='t0'>              deep = false at JSONPath.PropertySegment.&lt;init&gt;(JSONPath.java:2344)</td><td class='t1 e'></td></tr><tr><td class='t0'>            JSONPath.PropertySegment.access$100(PropertySegment#1): false at JSONPath.JSONPathParser.explain(JSONPath.java:1982)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x0.deep ➜ false at JSONPath.PropertySegment.access$100(JSONPath.java:2335)</td><td class='t1 e'></td></tr><tr><td class='t0'>            JSONPath.PropertySegment.access$400(PropertySegment#1): &quot;a&quot; at JSONPath.JSONPathParser.explain(JSONPath.java:1982)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x0.propertyName ➜ &quot;a&quot; at JSONPath.PropertySegment.access$400(JSONPath.java:2335)</td><td class='t1 e'></td></tr><tr><td class='t0'>            level ➜ 0 at JSONPath.JSONPathParser.explain(JSONPath.java:1987)</td><td class='t1 e'></td></tr><tr><td class='t0'>            level ➜ 0 at JSONPath.JSONPathParser.explain(JSONPath.java:1992)</td><td class='t1 e'></td></tr><tr><td class='t0'>            level = 1 at JSONPath.JSONPathParser.explain(JSONPath.java:1992)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Segment&gt;#1[0] = PropertySegment#1 at JSONPath.JSONPathParser.explain(JSONPath.java:1992)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 2&gt; at JSONPath.JSONPathParser.explain(JSONPath.java:1975)</td><td class='t1 e'></td></tr><tr><td class='t0'>            readSegement(): null at JSONPath.JSONPathParser.explain(JSONPath.java:1975)</td><td class='t1 e'></td></tr><tr><td class='t0'>              level ➜ 1 at JSONPath.JSONPathParser.readSegement(JSONPath.java:923)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  isEOF(): true at JSONPath.JSONPathParser.readSegement(JSONPath.java:931)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    pos ➜ 3 at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    path ➜ &quot;$.a&quot; at JSONPath.JSONPathParser.isEOF(JSONPath.java:919)</td><td class='t1 e'></td></tr><tr><td class='t0'>        level ➜ 1 at JSONPath.JSONPathParser.explain(JSONPath.java:1995)</td><td class='t1 e'></td></tr><tr><td class='t0'>        level ➜ 1 at JSONPath.JSONPathParser.explain(JSONPath.java:1999)</td><td class='t1 e'></td></tr><tr><td class='t0'>        level ➜ 1 at JSONPath.JSONPathParser.explain(JSONPath.java:2000)</td><td class='t1 e'></td></tr><tr><td class='t0'>        System.arraycopy(Array&lt;Segment&gt;#1, 0, Array&lt;Segment&gt;#2, 0, 1) at JSONPath.JSONPathParser.explain(JSONPath.java:2000)</td><td class='t1 e'></td></tr><tr><td class='t0'>      segments = Array&lt;Segment&gt;#2 at JSONPath.init(JSONPath.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>      JSONPath.JSONPathParser.access$000(JSONPathParser#1): false at JSONPath.init(JSONPath.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        x0.hasRefSegment ➜ false at JSONPath.JSONPathParser.access$000(JSONPath.java:895)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hasRefSegment = false at JSONPath.init(JSONPath.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>    loop(2 iterations) at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 1&gt; at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Segment&gt;#2[0] ➜ PropertySegment#1 at JSONPath.eval(JSONPath.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segment.eval(JSONPath#1, HashMap#1, HashMap#1): 2 at JSONPath.eval(JSONPath.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>          deep ➜ false at JSONPath.PropertySegment.eval(JSONPath.java:2348)</td><td class='t1 e'></td></tr><tr><td class='t0'>          propertyName ➜ &quot;a&quot; at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>          propertyNameHash ➜ -5808556873153909620 at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>          path.getPropertyValue(HashMap#1, &quot;a&quot;, -5808556873153909620): 2 at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>            map.get(&quot;a&quot;): 2 at JSONPath.getPropertyValue(JSONPath.java:3859)</td><td class='t1 e'></td></tr><tr><td class='t0'>              getNode(&quot;a&quot;): Node#1 at HashMap.get(HashMap.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>                table ➜ Array&lt;Node&gt;#1 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>                hash(&quot;a&quot;): 97 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Array&lt;Node&gt;#1[1] ➜ Node#1 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>                first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>                first.key ➜ &quot;a&quot; at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>              e.value ➜ 2 at HashMap.get(HashMap.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 2&gt; at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>eval(): NullPointerException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  path ➜ JSONPath#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>  root ➜ HashMap#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>  path.eval(HashMap#1): threw NullPointerException at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>    init() at JSONPath.eval(JSONPath.java:116)</td></tr><tr><td class='t0 e'></td><td class='t1'>      segments ➜ Array&lt;Segment&gt;#2 at JSONPath.init(JSONPath.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    loop(1 iterations) at JSONPath.eval(JSONPath.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>      &lt;iteration 1&gt; at JSONPath.eval(JSONPath.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Array&lt;Segment&gt;#2[0] ➜ null at JSONPath.eval(JSONPath.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>        JSONPath.Segment.eval(JSONPath#1, HashMap#1, HashMap#1): threw NullPointerException at JSONPath.eval(JSONPath.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>  e.getMessage(): &quot;Cannot invoke &quot;com.alibaba.fastjson.JSONPath$Segment.eval(com.alibaba.fastjson.JSONPath, Object, Object)&quot; because &quot;&lt;local27&gt;&quot; is null&quot; at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>  StringsKt.startsWith(&quot;Cannot invoke &quot;com.alibaba.fastjson.JSONPath$Segment.eval(com.alibaba.fastjson.JSONPath, Object, Object)&quot; because &quot;&lt;local27&gt;&quot; is null&quot;, &quot;Cannot read the array length&quot;, false, 2, null): false at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>  StringsKt.startsWith(&quot;Cannot invoke &quot;com.alibaba.fastjson.JSONPath$Segment.eval(com.alibaba.fastjson.JSONPath, Object, Object)&quot; because &quot;&lt;local27&gt;&quot; is null&quot;, &quot;Cannot load from object array&quot;, false, 2, null): false at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: NullPointerException #1</td></tr></tbody><tbody><tr><td class='t0'>eval(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  path ➜ JSONPath#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  root ➜ HashMap#1 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  path.eval(HashMap#1): 2 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    init() at JSONPath.eval(JSONPath.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>      segments ➜ Array&lt;Segment&gt;#2 at JSONPath.init(JSONPath.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>    loop(2 iterations) at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 1&gt; at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Segment&gt;#2[0] ➜ PropertySegment#1 at JSONPath.eval(JSONPath.java:120)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segment.eval(JSONPath#1, HashMap#1, HashMap#1): 2 at JSONPath.eval(JSONPath.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>          deep ➜ false at JSONPath.PropertySegment.eval(JSONPath.java:2348)</td><td class='t1 e'></td></tr><tr><td class='t0'>          propertyName ➜ &quot;a&quot; at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>          propertyNameHash ➜ -5808556873153909620 at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>          path.getPropertyValue(HashMap#1, &quot;a&quot;, -5808556873153909620): 2 at JSONPath.PropertySegment.eval(JSONPath.java:2354)</td><td class='t1 e'></td></tr><tr><td class='t0'>            map.get(&quot;a&quot;): 2 at JSONPath.getPropertyValue(JSONPath.java:3859)</td><td class='t1 e'></td></tr><tr><td class='t0'>              getNode(&quot;a&quot;): Node#1 at HashMap.get(HashMap.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>                table ➜ Array&lt;Node&gt;#1 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>                hash(&quot;a&quot;): 97 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Array&lt;Node&gt;#1[1] ➜ Node#1 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>                first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>                first.key ➜ &quot;a&quot; at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>              e.value ➜ 2 at HashMap.get(HashMap.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 2&gt; at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>        segments ➜ Array&lt;Segment&gt;#2 at JSONPath.eval(JSONPath.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingJsonPathSlotOnlyTest#1
+    hb: T-1:0
+  T0:3: Alloc JSONPath#2
+    hb: T-1:0
+  T0:4: Alloc HashMap#3
+    hb: T-1:0
+  T0:5: Alloc SerializeConfig#4
+    hb: T-1:0
+  T0:6: Alloc ParserConfig#5
+    hb: T-1:0
+  T0:7: Alloc Node[]#6
+    hb: T-1:0
+  T0:8: Alloc ASMSerializerFactory#7
+    hb: T-1:0
+  T0:9: Alloc IdentityHashMap#8
+    hb: T-1:0
+  T0:10: Alloc IdentityHashMap#9
+    hb: T-1:0
+  T0:11: Alloc long[]#10
+    hb: T-1:0
+  T0:12: Alloc ArrayList#11
+    hb: T-1:0
+  T0:13: Alloc IdentityHashMap#12
+    hb: T-1:0
+  T0:14: Alloc IdentityHashMap#13
+    hb: T-1:0
+  T0:15: Alloc ConcurrentHashMap#14
+    hb: T-1:0
+  T0:16: Alloc SymbolTable#15
+    hb: T-1:0
+  T0:17: Alloc ASMDeserializerFactory#16
+    hb: T-1:0
+  T0:18: Alloc long[]#17
+    hb: T-1:0
+  T0:19: Alloc long[]#18
+    hb: T-1:0
+  T0:20: Alloc UnmodifiableSet#19
+    hb: T-1:0
+  T0:21: Alloc ArrayList#20
+    hb: T-1:0
+  T0:22: Alloc #21
+    hb: T-1:0
+  T0:23: Alloc Node#22
+    hb: T-1:0
+  T0:24: Alloc AtomicLong#23
+    hb: T-1:0
+  T0:25: Alloc Entry[]#24
+    hb: T-1:0
+  T0:26: Alloc Entry[]#25
+    hb: T-1:0
+  T0:27: Alloc Object[]#26
+    hb: T-1:0
+  T0:28: Alloc Entry[]#27
+    hb: T-1:0
+  T0:29: Alloc Entry[]#28
+    hb: T-1:0
+  T0:30: Alloc String[]#29
+    hb: T-1:0
+  T0:31: Alloc AtomicLong#30
+    hb: T-1:0
+  T0:32: Alloc HashSet#31
+    hb: T-1:0
+  T0:33: Alloc Entry#32
+    hb: T-1:0
+  T0:34: Alloc Entry#33
+    hb: T-1:0
+  T0:35: Alloc Entry#34
+    hb: T-1:0
+  T0:36: Alloc Entry#35
+    hb: T-1:0
+  T0:37: Alloc Entry#36
+    hb: T-1:0
+  T0:38: Alloc Entry#37
+    hb: T-1:0
+  T0:39: Alloc Entry#38
+    hb: T-1:0
+  T0:40: Alloc Entry#39
+    hb: T-1:0
+  T0:41: Alloc Entry#40
+    hb: T-1:0
+  T0:42: Alloc Entry#41
+    hb: T-1:0
+  T0:43: Alloc Entry#42
+    hb: T-1:0
+  T0:44: Alloc Entry#43
+    hb: T-1:0
+  T0:45: Alloc Entry#44
+    hb: T-1:0
+  T0:46: Alloc Entry#45
+    hb: T-1:0
+  T0:47: Alloc Entry#46
+    hb: T-1:0
+  T0:48: Alloc Entry#47
+    hb: T-1:0
+  T0:49: Alloc Entry#48
+    hb: T-1:0
+  T0:50: Alloc Entry#49
+    hb: T-1:0
+  T0:51: Alloc Entry#50
+    hb: T-1:0
+  T0:52: Alloc Entry#51
+    hb: T-1:0
+  T0:53: Alloc Entry#52
+    hb: T-1:0
+  T0:54: Alloc Entry#53
+    hb: T-1:0
+  T0:55: Alloc Entry#54
+    hb: T-1:0
+  T0:56: Alloc Entry#55
+    hb: T-1:0
+  T0:57: Alloc Entry#56
+    hb: T-1:0
+  T0:58: Alloc Entry#57
+    hb: T-1:0
+  T0:59: Alloc Entry#58
+    hb: T-1:0
+  T0:60: Alloc Entry#59
+    hb: T-1:0
+  T0:61: Alloc Entry#60
+    hb: T-1:0
+  T0:62: Alloc Entry#61
+    hb: T-1:0
+  T0:63: Alloc Entry#62
+    hb: T-1:0
+  T0:64: Alloc Entry#63
+    hb: T-1:0
+  T0:65: Alloc Entry#64
+    hb: T-1:0
+  T0:66: Alloc Entry#65
+    hb: T-1:0
+  T0:67: Alloc Entry#66
+    hb: T-1:0
+  T0:68: Alloc Entry#67
+    hb: T-1:0
+  T0:69: Alloc Entry#68
+    hb: T-1:0
+  T0:70: Alloc Entry#69
+    hb: T-1:0
+  T0:71: Alloc Entry#70
+    hb: T-1:0
+  T0:72: Alloc Entry#71
+    hb: T-1:0
+  T0:73: Alloc Entry#72
+    hb: T-1:0
+  T0:74: Alloc Entry#73
+    hb: T-1:0
+  T0:75: Alloc Entry#74
+    hb: T-1:0
+  T0:76: Alloc Entry#75
+    hb: T-1:0
+  T0:77: Alloc Entry#76
+    hb: T-1:0
+  T0:78: Alloc Entry#77
+    hb: T-1:0
+  T0:79: Alloc Entry#78
+    hb: T-1:0
+  T0:80: Alloc Entry#79
+    hb: T-1:0
+  T0:81: Alloc Entry#80
+    hb: T-1:0
+  T0:82: Alloc Entry#81
+    hb: T-1:0
+  T0:83: Alloc Entry#82
+    hb: T-1:0
+  T0:84: Alloc Entry#83
+    hb: T-1:0
+  T0:85: Alloc Entry#84
+    hb: T-1:0
+  T0:86: Alloc Entry#85
+    hb: T-1:0
+  T0:87: Alloc Entry#86
+    hb: T-1:0
+  T0:88: Alloc Entry#87
+    hb: T-1:0
+  T0:89: Alloc Entry#88
+    hb: T-1:0
+  T0:90: Alloc Entry#89
+    hb: T-1:0
+  T0:91: Alloc Entry#90
+    hb: T-1:0
+  T0:92: Alloc Entry#91
+    hb: T-1:0
+  T0:93: Alloc Entry#92
+    hb: T-1:0
+  T0:94: Alloc Entry#93
+    hb: T-1:0
+  T0:95: Alloc Entry#94
+    hb: T-1:0
+  T0:96: Alloc Entry#95
+    hb: T-1:0
+  T0:97: Alloc Entry#96
+    hb: T-1:0
+  T0:98: Alloc Entry#97
+    hb: T-1:0
+  T0:99: Alloc Entry#98
+    hb: T-1:0
+  T0:100: Alloc Entry#99
+    hb: T-1:0
+  T0:101: Alloc Entry#100
+    hb: T-1:0
+  T0:102: Alloc Entry#101
+    hb: T-1:0
+  T0:103: Alloc Entry#102
+    hb: T-1:0
+  T0:104: Alloc Entry#103
+    hb: T-1:0
+  T0:105: Alloc Entry#104
+    hb: T-1:0
+  T0:106: Alloc Entry#105
+    hb: T-1:0
+  T0:107: Alloc Entry#106
+    hb: T-1:0
+  T0:108: Alloc Entry#107
+    hb: T-1:0
+  T0:109: Alloc Entry#108
+    hb: T-1:0
+  T0:110: Alloc Entry#109
+    hb: T-1:0
+  T0:111: Alloc Entry#110
+    hb: T-1:0
+  T0:112: Alloc Entry#111
+    hb: T-1:0
+  T0:113: Alloc Entry#112
+    hb: T-1:0
+  T0:114: Alloc Entry#113
+    hb: T-1:0
+  T0:115: Alloc Entry#114
+    hb: T-1:0
+  T0:116: Alloc Entry#115
+    hb: T-1:0
+  T0:117: Alloc Entry#116
+    hb: T-1:0
+  T0:118: Alloc Entry#117
+    hb: T-1:0
+  T0:119: Alloc Entry#118
+    hb: T-1:0
+  T0:120: Alloc Entry#119
+    hb: T-1:0
+  T0:121: Alloc Entry#120
+    hb: T-1:0
+  T0:122: Alloc Entry#121
+    hb: T-1:0
+  T0:123: Alloc Entry#122
+    hb: T-1:0
+  T0:124: Alloc Entry#123
+    hb: T-1:0
+  T0:125: Alloc Entry#124
+    hb: T-1:0
+  T0:126: Alloc Entry#125
+    hb: T-1:0
+  T0:127: Alloc Entry#126
+    hb: T-1:0
+  T0:128: Alloc Entry#127
+    hb: T-1:0
+  T0:129: Alloc Entry#128
+    hb: T-1:0
+  T0:130: Alloc Entry#129
+    hb: T-1:0
+  T0:131: Alloc Entry#130
+    hb: T-1:0
+  T0:132: Alloc Entry#131
+    hb: T-1:0
+  T0:133: Alloc Entry#132
+    hb: T-1:0
+  T0:134: Alloc Entry#133
+    hb: T-1:0
+  T0:135: Alloc Entry#134
+    hb: T-1:0
+  T0:136: Alloc Entry#135
+    hb: T-1:0
+  T0:137: Alloc Entry#136
+    hb: T-1:0
+  T0:138: Alloc Entry#137
+    hb: T-1:0
+  T0:139: Alloc Entry#138
+    hb: T-1:0
+  T0:140: Alloc Entry#139
+    hb: T-1:0
+  T0:141: Alloc Entry#140
+    hb: T-1:0
+  T0:142: Alloc Entry#141
+    hb: T-1:0
+  T0:143: Alloc Entry#142
+    hb: T-1:0
+  T0:144: Alloc Entry#143
+    hb: T-1:0
+  T0:145: Alloc Entry#144
+    hb: T-1:0
+  T0:146: Alloc Entry#145
+    hb: T-1:0
+  T0:147: Alloc Entry#146
+    hb: T-1:0
+  T0:148: Alloc Entry#147
+    hb: T-1:0
+  T0:149: Alloc Entry#148
+    hb: T-1:0
+  T0:150: Alloc HashMap#149
+    hb: T-1:0
+  T0:151: Alloc AppendableSerializer#150
+    hb: T-1:0
+  T0:152: Alloc ObjectArrayCodec#151
+    hb: T-1:0
+  T0:153: Alloc PrimitiveArraySerializer#152
+    hb: T-1:0
+  T0:154: Alloc ReferenceCodec#153
+    hb: T-1:0
+  T0:155: Alloc AtomicCodec#154
+    hb: T-1:0
+  T0:156: Alloc IntegerCodec#155
+    hb: T-1:0
+  T0:157: Alloc ToStringSerializer#156
+    hb: T-1:0
+  T0:158: Alloc BigDecimalCodec#157
+    hb: T-1:0
+  T0:159: Alloc BooleanCodec#158
+    hb: T-1:0
+  T0:160: Alloc CollectionCodec#159
+    hb: T-1:0
+  T0:161: Alloc MiscCodec#160
+    hb: T-1:0
+  T0:162: Alloc StringCodec#161
+    hb: T-1:0
+  T0:163: Alloc FloatCodec#162
+    hb: T-1:0
+  T0:164: Alloc BigIntegerCodec#163
+    hb: T-1:0
+  T0:165: Alloc MiscCodec#164
+    hb: T-1:0
+  T0:166: Alloc DoubleSerializer#165
+    hb: T-1:0
+  T0:167: Alloc CharacterCodec#166
+    hb: T-1:0
+  T0:168: Alloc LongCodec#167
+    hb: T-1:0
+  T0:169: Alloc JavaObjectDeserializer#168
+    hb: T-1:0
+  T0:170: Alloc SqlDateDeserializer#169
+    hb: T-1:0
+  T0:171: Alloc NumberDeserializer#170
+    hb: T-1:0
+  T0:172: Alloc MapDeserializer#171
+    hb: T-1:0
+  T0:173: Alloc StackTraceElementDeserializer#172
+    hb: T-1:0
+  T0:174: Alloc CharArrayCodec#173
+    hb: T-1:0
+  T0:175: Alloc CalendarCodec#174
+    hb: T-1:0
+  T0:176: Alloc TimeDeserializer#175
+    hb: T-1:0
+  T0:177: Alloc SqlDateDeserializer#176
+    hb: T-1:0
+  T0:178: Alloc DateCodec#177
+    hb: T-1:0
+  T0:179: Alloc JSONPDeserializer#178
+    hb: T-1:0
+  T0:180: ThreadFork [1]
+    hb: T-1:0
+  T0:181: Actor Start eval()
+    hb: T-1:0
+  T0:182: Read^req Plain FindingJsonPathSlotOnlyTest#1.path final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0
+  T0:183: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.path final read=JSONPath#2 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:184: Read^req Plain FindingJsonPathSlotOnlyTest#1.root final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0
+  T0:185: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.root final read=HashMap#3 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:186: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    hb: T-1:0
+  T0:187: Read^rsp Plain JSONPath#2.segments read=null at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    rf: T0:3
+    hb: T-1:0
+  T0:188: Read^req Plain JSONPath#2.path final at com/alibaba/fastjson/JSONPath.init(JSONPath.java:83)
+    hb: T-1:0
+  T0:189: Read^rsp Plain JSONPath#2.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath.init(JSONPath.java:83)
+    rf: T0:3
+    hb: T-1:0
+  T0:190: Read^req Plain JSONPath#2.path final at com/alibaba/fastjson/JSONPath.init(JSONPath.java:86)
+    hb: T-1:0
+  T0:191: Read^rsp Plain JSONPath#2.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath.init(JSONPath.java:86)
+    rf: T0:3
+    hb: T-1:0
+  T0:192: Alloc JSONPathParser#180
+    hb: T-1:0
+  T0:193: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.path final write=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.&lt;init&gt;(JSONPath.java:906)
+    hb: T-1:0
+  T0:194: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:195: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:193
+    hb: T-1:0
+  T0:196: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:197: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=0 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:192
+    hb: T-1:0
+  T0:198: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.pos write=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:199: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.ch write=&#x27;$&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:200: Freeze JSONPathParser#180.JSONPath$JSONPathParser.path
+    hb: T-1:0
+  T0:201: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1968)
+    hb: T-1:0
+  T0:202: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1968)
+    rf: T0:193
+    hb: T-1:0
+  T0:203: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1968)
+    hb: T-1:0
+  T0:204: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1968)
+    rf: T0:193
+    hb: T-1:0
+  T0:205: Alloc Segment[]#181
+    hb: T-1:0
+  T0:206: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    hb: T-1:0
+  T0:207: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=0 at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    rf: T0:192
+    hb: T-1:0
+  T0:208: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    hb: T-1:0
+  T0:209: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    rf: T0:193
+    hb: T-1:0
+  T0:210: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:211: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:198
+    hb: T-1:0
+  T0:212: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:213: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:193
+    hb: T-1:0
+  T0:214: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    hb: T-1:0
+  T0:215: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;$&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    rf: T0:199
+    hb: T-1:0
+  T0:216: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:934)
+    hb: T-1:0
+  T0:217: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;$&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:934)
+    rf: T0:199
+    hb: T-1:0
+  T0:218: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:219: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:193
+    hb: T-1:0
+  T0:220: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:221: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:198
+    hb: T-1:0
+  T0:222: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.pos write=2 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:223: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.ch write=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:224: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    hb: T-1:0
+  T0:225: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    rf: T0:223
+    hb: T-1:0
+  T0:226: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:937)
+    hb: T-1:0
+  T0:227: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:937)
+    rf: T0:223
+    hb: T-1:0
+  T0:228: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:229: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=2 at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:222
+    hb: T-1:0
+  T0:230: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:231: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:193
+    hb: T-1:0
+  T0:232: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    hb: T-1:0
+  T0:233: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    rf: T0:223
+    hb: T-1:0
+  T0:234: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:934)
+    hb: T-1:0
+  T0:235: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:934)
+    rf: T0:223
+    hb: T-1:0
+  T0:236: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:944)
+    hb: T-1:0
+  T0:237: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:944)
+    rf: T0:223
+    hb: T-1:0
+  T0:238: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:945)
+    hb: T-1:0
+  T0:239: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;.&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:945)
+    rf: T0:223
+    hb: T-1:0
+  T0:240: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:241: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:193
+    hb: T-1:0
+  T0:242: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:243: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=2 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    rf: T0:222
+    hb: T-1:0
+  T0:244: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.pos write=3 at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:245: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.ch write=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.next(JSONPath.java:911)
+    hb: T-1:0
+  T0:246: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:948)
+    hb: T-1:0
+  T0:247: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:948)
+    rf: T0:245
+    hb: T-1:0
+  T0:248: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:962)
+    hb: T-1:0
+  T0:249: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:962)
+    rf: T0:245
+    hb: T-1:0
+  T0:250: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:979)
+    hb: T-1:0
+  T0:251: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:979)
+    rf: T0:245
+    hb: T-1:0
+  T0:252: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    hb: T-1:0
+  T0:253: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.skipWhitespace(JSONPath.java:1037)
+    rf: T0:245
+    hb: T-1:0
+  T0:254: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1906)
+    hb: T-1:0
+  T0:255: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1906)
+    rf: T0:245
+    hb: T-1:0
+  T0:256: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1906)
+    hb: T-1:0
+  T0:257: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1906)
+    rf: T0:245
+    hb: T-1:0
+  T0:258: Alloc StringBuilder#182
+    hb: T-1:0
+  T0:259: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:260: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=3 at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:244
+    hb: T-1:0
+  T0:261: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:262: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:193
+    hb: T-1:0
+  T0:263: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:264: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=3 at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:244
+    hb: T-1:0
+  T0:265: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:266: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:193
+    hb: T-1:0
+  T0:267: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1930)
+    hb: T-1:0
+  T0:268: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1930)
+    rf: T0:245
+    hb: T-1:0
+  T0:269: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1931)
+    hb: T-1:0
+  T0:270: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readName(JSONPath.java:1931)
+    rf: T0:245
+    hb: T-1:0
+  T0:271: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.ch at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:984)
+    hb: T-1:0
+  T0:272: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.ch read=&#x27;a&#x27; at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:984)
+    rf: T0:245
+    hb: T-1:0
+  T0:273: Alloc PropertySegment#183
+    hb: T-1:0
+  T0:274: Write Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final write=String#184(&quot;a&quot;) at com/alibaba/fastjson/JSONPath$PropertySegment.&lt;init&gt;(JSONPath.java:2342)
+    hb: T-1:0
+  T0:275: Write Plain PropertySegment#183.JSONPath$PropertySegment.propertyNameHash final write=-5808556873153909620 at com/alibaba/fastjson/JSONPath$PropertySegment.&lt;init&gt;(JSONPath.java:2343)
+    hb: T-1:0
+  T0:276: Write Plain PropertySegment#183.JSONPath$PropertySegment.deep final write=false at com/alibaba/fastjson/JSONPath$PropertySegment.&lt;init&gt;(JSONPath.java:2344)
+    hb: T-1:0
+  T0:277: Freeze PropertySegment#183.JSONPath$PropertySegment.deep, PropertySegment#183.JSONPath$PropertySegment.propertyName, PropertySegment#183.JSONPath$PropertySegment.propertyNameHash
+    hb: T-1:0
+  T0:278: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.deep final at com/alibaba/fastjson/JSONPath$PropertySegment.access$100(JSONPath.java:2335)
+    hb: T-1:0
+  T0:279: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.deep final read=false at com/alibaba/fastjson/JSONPath$PropertySegment.access$100(JSONPath.java:2335)
+    rf: T0:276
+    hb: T-1:0
+  T0:280: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final at com/alibaba/fastjson/JSONPath$PropertySegment.access$400(JSONPath.java:2335)
+    hb: T-1:0
+  T0:281: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final read=String#184(&quot;a&quot;) at com/alibaba/fastjson/JSONPath$PropertySegment.access$400(JSONPath.java:2335)
+    rf: T0:274
+    hb: T-1:0
+  T0:282: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1987)
+    hb: T-1:0
+  T0:283: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=0 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1987)
+    rf: T0:192
+    hb: T-1:0
+  T0:284: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1992)
+    hb: T-1:0
+  T0:285: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=0 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1992)
+    rf: T0:192
+    hb: T-1:0
+  T0:286: Write Plain JSONPathParser#180.JSONPath$JSONPathParser.level write=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1992)
+    hb: T-1:0
+  T0:287: Write Plain Segment[]#181[0] write=PropertySegment#183 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1992)
+    hb: T-1:0
+  T0:288: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    hb: T-1:0
+  T0:289: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.readSegement(JSONPath.java:923)
+    rf: T0:286
+    hb: T-1:0
+  T0:290: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.pos at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:291: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.pos read=3 at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:244
+    hb: T-1:0
+  T0:292: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.path final at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    hb: T-1:0
+  T0:293: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.path final read=String#179(&quot;$.a&quot;) at com/alibaba/fastjson/JSONPath$JSONPathParser.isEOF(JSONPath.java:919)
+    rf: T0:193
+    hb: T-1:0
+  T0:294: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1995)
+    hb: T-1:0
+  T0:295: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1995)
+    rf: T0:286
+    hb: T-1:0
+  T0:296: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1999)
+    hb: T-1:0
+  T0:297: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:1999)
+    rf: T0:286
+    hb: T-1:0
+  T0:298: Alloc Segment[]#185
+    hb: T-1:0
+  T0:299: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.level at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:2000)
+    hb: T-1:0
+  T0:300: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.level read=1 at com/alibaba/fastjson/JSONPath$JSONPathParser.explain(JSONPath.java:2000)
+    rf: T0:286
+    hb: T-1:0
+  T0:301: Read^req Plain Segment[]#181[0]
+    hb: T-1:0
+  T0:302: Read^rsp Plain Segment[]#181[0] read=PropertySegment#183
+    rf: T0:287
+    hb: T-1:0
+  T0:303: Write Plain Segment[]#185[0] write=PropertySegment#183
+    hb: T-1:0
+  T0:304: Write Plain JSONPath#2.segments write=Segment[]#185 at com/alibaba/fastjson/JSONPath.init(JSONPath.java:87)
+    hb: T-1:0
+  T0:305: Read^req Plain JSONPathParser#180.JSONPath$JSONPathParser.hasRefSegment at com/alibaba/fastjson/JSONPath$JSONPathParser.access$000(JSONPath.java:895)
+    hb: T-1:0
+  T0:306: Read^rsp Plain JSONPathParser#180.JSONPath$JSONPathParser.hasRefSegment read=false at com/alibaba/fastjson/JSONPath$JSONPathParser.access$000(JSONPath.java:895)
+    rf: T0:192
+    hb: T-1:0
+  T0:307: Write Plain JSONPath#2.hasRefSegment write=false at com/alibaba/fastjson/JSONPath.init(JSONPath.java:88)
+    hb: T-1:0
+  T0:308: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    hb: T-1:0
+  T0:309: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    rf: T0:304
+    hb: T-1:0
+  T0:310: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0
+  T0:311: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:304
+    hb: T-1:0
+  T0:312: Read^req Plain Segment[]#185[0] at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0
+  T0:313: Read^rsp Plain Segment[]#185[0] read=PropertySegment#183 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:303
+    hb: T-1:0
+  T0:314: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.deep final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2348)
+    hb: T-1:0
+  T0:315: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.deep final read=false at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2348)
+    rf: T0:276
+    hb: T-1:0
+  T0:316: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    hb: T-1:0
+  T0:317: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final read=String#184(&quot;a&quot;) at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    rf: T0:274
+    hb: T-1:0
+  T0:318: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.propertyNameHash final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    hb: T-1:0
+  T0:319: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.propertyNameHash final read=-5808556873153909620 at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    rf: T0:275
+    hb: T-1:0
+  T0:320: Read^req Plain HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:321: Read^rsp Plain HashMap#3.table read=Node[]#6 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:4
+    hb: T-1:0
+  T0:322: Read^req Plain Node[]#6[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:323: Read^rsp Plain Node[]#6[1] read=Node#22 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:7
+    hb: T-1:0
+  T0:324: Read^req Plain Node#22.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:325: Read^rsp Plain Node#22.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:23
+    hb: T-1:0
+  T0:326: Read^req Plain Node#22.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:327: Read^rsp Plain Node#22.HashMap$Node.key final read=String#184(&quot;a&quot;) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:23
+    hb: T-1:0
+  T0:328: Read^req Plain Node#22.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0
+  T0:329: Read^rsp Plain Node#22.HashMap$Node.value read=Integer#186(2) at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:23
+    hb: T-1:0
+  T0:330: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    hb: T-1:0
+  T0:331: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    rf: T0:304
+    hb: T-1:0
+  T0:332: Actor End eval()
+    hb: T-1:0
+  T0:333: ThreadFinish [0]
+    hb: T-1:0
+  T0:334: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:335: ThreadJoin^rsp []
+    senders: T1:16
+    hb: T-1:0, T1:16
+  T0:336: Actor Start eval()
+    hb: T-1:0, T1:16
+  T0:337: Read^req Plain FindingJsonPathSlotOnlyTest#1.path final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0, T1:16
+  T0:338: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.path final read=JSONPath#2 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:16
+  T0:339: Read^req Plain FindingJsonPathSlotOnlyTest#1.root final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0, T1:16
+  T0:340: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.root final read=HashMap#3 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:16
+  T0:341: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    hb: T-1:0, T1:16
+  T0:342: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    rf: T0:304
+    hb: T-1:0, T1:16
+  T0:343: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    hb: T-1:0, T1:16
+  T0:344: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    rf: T0:304
+    hb: T-1:0, T1:16
+  T0:345: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0, T1:16
+  T0:346: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:304
+    hb: T-1:0, T1:16
+  T0:347: Read^req Plain Segment[]#185[0] at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0, T1:16
+  T0:348: Read^rsp Plain Segment[]#185[0] read=PropertySegment#183 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:303
+    hb: T-1:0, T1:16
+  T0:349: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.deep final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2348)
+    hb: T-1:0, T1:16
+  T0:350: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.deep final read=false at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2348)
+    rf: T0:276
+    hb: T-1:0, T1:16
+  T0:351: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    hb: T-1:0, T1:16
+  T0:352: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.propertyName final read=String#184(&quot;a&quot;) at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    rf: T0:274
+    hb: T-1:0, T1:16
+  T0:353: Read^req Plain PropertySegment#183.JSONPath$PropertySegment.propertyNameHash final at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    hb: T-1:0, T1:16
+  T0:354: Read^rsp Plain PropertySegment#183.JSONPath$PropertySegment.propertyNameHash final read=-5808556873153909620 at com/alibaba/fastjson/JSONPath$PropertySegment.eval(JSONPath.java:2354)
+    rf: T0:275
+    hb: T-1:0, T1:16
+  T0:355: Read^req Plain HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:16
+  T0:356: Read^rsp Plain HashMap#3.table read=Node[]#6 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:4
+    hb: T-1:0, T1:16
+  T0:357: Read^req Plain Node[]#6[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:16
+  T0:358: Read^rsp Plain Node[]#6[1] read=Node#22 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:7
+    hb: T-1:0, T1:16
+  T0:359: Read^req Plain Node#22.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:16
+  T0:360: Read^rsp Plain Node#22.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:23
+    hb: T-1:0, T1:16
+  T0:361: Read^req Plain Node#22.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:16
+  T0:362: Read^rsp Plain Node#22.HashMap$Node.key final read=String#184(&quot;a&quot;) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:23
+    hb: T-1:0, T1:16
+  T0:363: Read^req Plain Node#22.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T1:16
+  T0:364: Read^rsp Plain Node#22.HashMap$Node.value read=Integer#186(2) at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:23
+    hb: T-1:0, T1:16
+  T0:365: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    hb: T-1:0, T1:16
+  T0:366: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    rf: T0:304
+    hb: T-1:0, T1:16
+  T0:367: Actor End eval()
+    hb: T-1:0, T1:16
+  T0:368: ThreadFinish [0]
+    hb: T-1:0, T1:16
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:180
+    hb: T-1:0, T0:180
+  T1:2: Actor Start eval()
+    hb: T-1:0, T0:180
+  T1:3: Read^req Plain FindingJsonPathSlotOnlyTest#1.path final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0, T0:180
+  T1:4: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.path final read=JSONPath#2 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:180
+  T1:5: Read^req Plain FindingJsonPathSlotOnlyTest#1.root final at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    hb: T-1:0, T0:180
+  T1:6: Read^rsp Plain FindingJsonPathSlotOnlyTest#1.root final read=HashMap#3 at FindingJsonPathSlotOnlyTest.&lt;unknown method&gt;(FindingJsonPathSlotOnlyTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:180
+  T1:7: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    hb: T-1:0, T0:180
+  T1:8: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.init(JSONPath.java:79)
+    rf: T0:304
+    hb: T-1:0, T0:180
+  T1:9: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    hb: T-1:0, T0:180
+  T1:10: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:119)
+    rf: T0:304
+    hb: T-1:0, T0:180
+  T1:11: Read^req Plain JSONPath#2.segments at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0, T0:180
+  T1:12: Read^rsp Plain JSONPath#2.segments read=Segment[]#185 at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:304
+    hb: T-1:0, T0:180
+  T1:13: Read^req Plain Segment[]#185[0] at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    hb: T-1:0, T0:180
+  T1:14: Read^rsp Plain Segment[]#185[0] read=null at com/alibaba/fastjson/JSONPath.eval(JSONPath.java:120)
+    rf: T0:298
+    hb: T-1:0, T0:180
+  T1:15: Actor End eval()
+    hb: T-1:0, T0:180
+  T1:16: ThreadFinish [1]
+    hb: T-1:0, T0:180
+Coherence (adjacent atomic writes, including initialization):
+  FindingJsonPathSlotOnlyTest#1.path: T0:2
+  FindingJsonPathSlotOnlyTest#1.root: T0:2
+  HashMap#3.table: T0:4
+  JSONPath#2.hasRefSegment: T0:3
+  JSONPath#2.path: T0:3
+  JSONPath#2.segments: T0:3
+  JSONPathParser#180.JSONPath$JSONPathParser.ch: T0:192
+  JSONPathParser#180.JSONPath$JSONPathParser.hasRefSegment: T0:192
+  JSONPathParser#180.JSONPath$JSONPathParser.level: T0:192
+  JSONPathParser#180.JSONPath$JSONPathParser.path: T0:192
+  JSONPathParser#180.JSONPath$JSONPathParser.pos: T0:192
+  Node#22.HashMap$Node.hash: T0:23
+  Node#22.HashMap$Node.key: T0:23
+  Node#22.HashMap$Node.value: T0:23
+  Node[]#6[1]: T0:7
+  PropertySegment#183.JSONPath$PropertySegment.deep: T0:273
+  PropertySegment#183.JSONPath$PropertySegment.propertyName: T0:273
+  PropertySegment#183.JSONPath$PropertySegment.propertyNameHash: T0:273
+  Segment[]#181[0]: T0:205
+  Segment[]#185[0]: T0:298
+Additional coherence edges involving plain writes:
+  JSONPath#2.hasRefSegment: T0:3 -&gt; T0:307
+  JSONPath#2.segments: T0:3 -&gt; T0:304
+  JSONPathParser#180.JSONPath$JSONPathParser.ch: T0:192 -&gt; T0:199, T0:192 -&gt; T0:223, T0:192 -&gt; T0:245, T0:199 -&gt; T0:223, T0:199 -&gt; T0:245, T0:223 -&gt; T0:245
+  JSONPathParser#180.JSONPath$JSONPathParser.level: T0:192 -&gt; T0:286
+  JSONPathParser#180.JSONPath$JSONPathParser.path: T0:192 -&gt; T0:193
+  JSONPathParser#180.JSONPath$JSONPathParser.pos: T0:192 -&gt; T0:198, T0:192 -&gt; T0:222, T0:192 -&gt; T0:244, T0:198 -&gt; T0:222, T0:198 -&gt; T0:244, T0:222 -&gt; T0:244
+  PropertySegment#183.JSONPath$PropertySegment.deep: T0:273 -&gt; T0:276
+  PropertySegment#183.JSONPath$PropertySegment.propertyName: T0:273 -&gt; T0:274
+  PropertySegment#183.JSONPath$PropertySegment.propertyNameHash: T0:273 -&gt; T0:275
+  Segment[]#181[0]: T0:205 -&gt; T0:287
+  Segment[]#185[0]: T0:298 -&gt; T0:303
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/fastjson/tests/FindingJsonPathSlotOnlyTest.kt</span><a class="raw" href="../../repos/fastjson/tests/FindingJsonPathSlotOnlyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// fastjson 1.2.84 — F3, the second shape only (verifier). Two threads evaluate a fresh, shared JSONPath "$.a".</span>
+<span class="c1">// FindingJsonPathEvalTest.jmm reports the reader re-reading the plain field `segments` as null after it got the array</span>
+<span class="c1">// (JSONPath.java:119-120): read-read incoherence of one plain field, which no hardware shows. Here a</span>
+<span class="c1">// NullPointerException of that kind ("Cannot read the array length" at line 119, "Cannot load from object array" at</span>
+<span class="c1">// line 120) is counted as the value 2, so the test fails only if the checker produces the other shape: the reader gets</span>
+<span class="c1">// the published array (line 87) but its slot 0 is still the default null of `new Segment[level]` (explain(),</span>
+<span class="c1">// JSONPath.java:1999-2001), and eval() throws at `segment.eval(...)` (line 121). Any other exception is rethrown.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.JSONPath</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingJsonPathSlotOnlyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JSONPath</span><span class="p">(</span><span class="s">"</span><span class="err">$</span><span class="s">.a"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">util</span><span class="p">.</span><span class="na">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="p">().</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">put</span><span class="p">(</span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">eval</span><span class="p">():</span><span class="w"> </span><span class="kt">Any?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">path</span><span class="p">.</span><span class="na">eval</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">NullPointerException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">message</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">e</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">"Cannot read the array length"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">"Cannot load from object array"</span><span class="p">))</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">e</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathSlotOnlyTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathSlotOnlyTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathSlotOnlyTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Fj</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/fastjson/tests/FindingJsonPathEvalTest.kt</span><a class="raw" href="../../repos/fastjson/tests/FindingJsonPathEvalTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// fastjson 1.2.84 — a shared JSONPath that two threads evaluate for the first time. init() stores the parsed</span>
+<span class="c1">// segments with a plain store (`this.segments = parser.explain()`, JSONPath.java:87); explain() fills the array it</span>
+<span class="c1">// returns with System.arraycopy right before (lines 1999-2001). A second thread that reads the new array may read its</span>
+<span class="c1">// default null slot and eval() throws NullPointerException at `segment.eval(...)` (lines 119-121).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.JSONPath</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingJsonPathEvalTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JSONPath</span><span class="p">(</span><span class="s">"</span><span class="err">$</span><span class="s">.a"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">util</span><span class="p">.</span><span class="na">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="p">().</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">put</span><span class="p">(</span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">eval</span><span class="p">():</span><span class="w"> </span><span class="kt">Any?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="na">eval</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// A fresh path; two threads evaluate it for the first time.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathEvalTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathEvalTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingJsonPathEvalTest</span><span class="o">::</span><span class="n">eval</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Fj</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/fastjson/tests/FastjsonSupport.kt</span><a class="raw" href="../../repos/fastjson/tests/FastjsonSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// fastjson 1.2.84 — helpers shared by the tests: the bean whose serializer and deserializer are tested, the bean</span>
+<span class="c1">// descriptions they are built from (built once, as SerializeConfig/ParserConfig do before they cache a serializer),</span>
+<span class="c1">// and a warm-up that loads, initialises and runs every tested call once outside the explored executions.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.JSONPath</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.parser.ParserConfig</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.parser.deserializer.JavaBeanDeserializer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.serializer.JavaBeanSerializer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.serializer.SerializeBeanInfo</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.util.IdentityHashMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.util.JavaBeanInfo</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.fastjson.util.TypeUtils</span>
+
+<span class="cm">/** A bean with two properties; sorted by name, `id` is field 0 and `userName` is field 1. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">User</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">userName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+<span class="p">}</span>
+
+<span class="cm">/** A bean with one property: the smallest serializer, so that the classic checker reaches deeper interleavings. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Tag</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">Fj</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cm">/** The description `SerializeConfig.createJavaBeanSerializer(User.class)` builds its serializer from. */</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">serializeInfo</span><span class="p">:</span><span class="w"> </span><span class="n">SerializeBeanInfo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">buildBeanInfo</span><span class="p">(</span><span class="n">User</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The same for [Tag]. */</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">tagInfo</span><span class="p">:</span><span class="w"> </span><span class="n">SerializeBeanInfo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">buildBeanInfo</span><span class="p">(</span><span class="n">Tag</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The description `ParserConfig.createJavaBeanDeserializer(User.class, User.class)` builds its deserializer from. */</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">beanInfo</span><span class="p">:</span><span class="w"> </span><span class="n">JavaBeanInfo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaBeanInfo</span><span class="p">.</span><span class="na">build</span><span class="p">(</span><span class="n">User</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="n">User</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">parserConfig</span><span class="p">:</span><span class="w"> </span><span class="n">ParserConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ParserConfig</span><span class="p">.</span><span class="na">getGlobalInstance</span><span class="p">()</span>
+
+<span class="w">    </span><span class="cm">/** Property names looked up by hash in the serializer tests: two fields, a snake-case alias, a miss. */</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">serializerName</span><span class="p">(</span><span class="n">k</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="m">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"id"</span>
+<span class="w">        </span><span class="m">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"userName"</span>
+<span class="w">        </span><span class="m">2</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"user_name"</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"x"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** JSON keys for `smartMatch`: snake case of `userName`, upper case of `id`, a miss. */</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">smartKey</span><span class="p">(</span><span class="n">k</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="m">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"user_name"</span>
+<span class="w">        </span><span class="m">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"ID"</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"x"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">ser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaBeanSerializer</span><span class="p">(</span><span class="n">serializeInfo</span><span class="p">)</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0.</span><span class="p">.</span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="n">ser</span><span class="p">.</span><span class="na">getFieldSerializer</span><span class="p">(</span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">fnv1a_64</span><span class="p">(</span><span class="n">serializerName</span><span class="p">(</span><span class="n">k</span><span class="p">)))</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">tagSer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaBeanSerializer</span><span class="p">(</span><span class="n">tagInfo</span><span class="p">)</span>
+<span class="w">        </span><span class="n">tagSer</span><span class="p">.</span><span class="na">getFieldSerializer</span><span class="p">(</span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">fnv1a_64</span><span class="p">(</span><span class="s">"id"</span><span class="p">));</span><span class="w"> </span><span class="n">tagSer</span><span class="p">.</span><span class="na">getFieldSerializer</span><span class="p">(</span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">fnv1a_64</span><span class="p">(</span><span class="s">"Id"</span><span class="p">))</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">deser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaBeanDeserializer</span><span class="p">(</span><span class="n">parserConfig</span><span class="p">,</span><span class="w"> </span><span class="n">beanInfo</span><span class="p">)</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0.</span><span class="p">.</span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="n">deser</span><span class="p">.</span><span class="na">smartMatch</span><span class="p">(</span><span class="n">smartKey</span><span class="p">(</span><span class="n">k</span><span class="p">))</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0.</span><span class="p">.</span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="n">deser</span><span class="p">.</span><span class="na">getFieldDeserializer</span><span class="p">(</span><span class="n">TypeUtils</span><span class="p">.</span><span class="na">fnv1a_64</span><span class="p">(</span><span class="n">serializerName</span><span class="p">(</span><span class="n">k</span><span class="p">)))</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">util</span><span class="p">.</span><span class="na">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="n">map</span><span class="o">[</span><span class="s">"a"</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JSONPath</span><span class="p">(</span><span class="s">"</span><span class="err">$</span><span class="s">.a"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">path</span><span class="p">.</span><span class="na">eval</span><span class="p">(</span><span class="n">map</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="n">map</span><span class="p">))</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">ihm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IdentityHashMap</span><span class="o">&lt;</span><span class="kt">Any</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">Any</span><span class="p">()</span>
+<span class="w">        </span><span class="n">ihm</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">ihm</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">key</span><span class="p">);</span><span class="w"> </span><span class="n">ihm</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="kt">Any</span><span class="p">())</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F175</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

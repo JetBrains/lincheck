@@ -1,0 +1,34 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== one timer thread under JMM
+exhausted=true completed=27
+values={ran=2 doneAfter=true violation=false=7, ran=1 doneAfter=true violation=false=13, ran=0 doneAfter=true violation=false=7}
+exceptions={}
+
+#Total invocations   = 39         
+    #consistent      = 27    
+    #inconsistent    = 12
+    #blocked         = 0
+#Discarded early     = 6
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 12
+    #coher.  phase   = 12
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 176.56
+#Events per event struct (avg) = 216.23
+#Events in exec graph    (max) = 214
+#Events in event struct  (max) = 255
+#Events ratio (struct / graph) = 1.225
+HUNT_RESULT class=org.apache.flink.streaming.runtime.tasks.ProcessingTimeQuiesceTest method=jmm status=PASS millis=13261

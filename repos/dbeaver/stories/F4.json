@@ -1,0 +1,120 @@
+{
+  "finding": "F4",
+  "caption": "AbstractObjectCache (SimpleObjectCache) holding t2=1; thread T1 merges [t2=9, t3=9] read from the database while thread T2 caches a newly created t3=1.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "refresh (mergeCache)"
+    },
+    {
+      "id": "T2",
+      "name": "DDL command (cacheObject)"
+    }
+  ],
+  "state": [
+    {
+      "key": "cur",
+      "label": "objectList points to",
+      "kind": "value"
+    },
+    {
+      "key": "l1",
+      "label": "list L1",
+      "kind": "array"
+    },
+    {
+      "key": "l2",
+      "label": "list L2 (merged)",
+      "kind": "array"
+    },
+    {
+      "key": "lock",
+      "label": "cacheSync held by",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "cur": "null",
+    "l1": [],
+    "l2": [],
+    "lock": "nobody"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "put(2, 1)",
+      "action": "cacheObject creates list L1 and adds t2=1",
+      "src": "AbstractObjectCache.java:108-112",
+      "set": {
+        "cur": "L1",
+        "l1": [
+          "t2=1"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "reload()",
+      "action": "mergeCache takes cacheSync and copies the new objects into L2",
+      "src": "AbstractObjectCache.java:208-211",
+      "set": {
+        "lock": "T1",
+        "l2": [
+          "t2=9",
+          "t3=9"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "reload()",
+      "action": "t2=9 has the name of the cached t2=1, so L2 keeps t2=1; no cached t3, so t3=9 stays",
+      "src": "AbstractObjectCache.java:212-222",
+      "set": {
+        "l2": [
+          "t2=1",
+          "t3=9"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "reload()",
+      "action": "leaves the synchronized block without installing L2",
+      "src": "AbstractObjectCache.java:224",
+      "set": {
+        "lock": "nobody"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "put(3, 1)",
+      "action": "cacheObject takes cacheSync and adds t3=1 to L1, the list the cache still uses",
+      "src": "AbstractObjectCache.java:107-112",
+      "set": {
+        "l1": [
+          "t2=1",
+          "t3=1"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "reload()",
+      "action": "setCache takes cacheSync again and replaces L1 by L2",
+      "src": "AbstractObjectCache.java:225, 181-187",
+      "set": {
+        "cur": "L2"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "list()",
+      "action": "lists the cache",
+      "src": "AbstractObjectCache.java:72-76",
+      "result": "t2=1,t3=9"
+    }
+  ],
+  "outcome": "The cache lists t2=1,t3=9: the t3=1 that T2 cached is gone. Sequentially the result is t2=1,t3=1 (the merge keeps the cached t3) or t2=1,t3=9,t3=1. mergeCache builds the list under cacheSync but installs it after releasing the lock, against its Javadoc: already cached objects with the same name stay in the cache."
+}

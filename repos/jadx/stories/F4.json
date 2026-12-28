@@ -1,0 +1,101 @@
+{
+  "finding": "F4",
+  "caption": "An InsnNode with a flag, so it has a storage S whose attribute map is the shared empty map; thread 1 adds the first attribute while thread 2 asks for it. Weakly ordered (Arm) memory, JIT-compiled writer.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "writer (addAttr)"
+    },
+    {
+      "id": "T2",
+      "name": "reader (contains)"
+    }
+  ],
+  "state": [
+    {
+      "key": "attrs",
+      "label": "S.attributes (visible)",
+      "kind": "value"
+    },
+    {
+      "key": "table",
+      "label": "new map's table (visible)",
+      "kind": "value"
+    },
+    {
+      "key": "sb1",
+      "label": "T1 stores not visible to T2 yet",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "attrs": "EMPTY_ATTRIBUTES",
+    "table": "-",
+    "sb1": []
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "add()",
+      "action": "enters S's lock; attributes is the shared empty map",
+      "src": "AttributeStorage.java:142-143",
+      "reads": "attributes → EMPTY_ATTRIBUTES"
+    },
+    {
+      "thread": "T1",
+      "op": "add()",
+      "action": "creates the IdentityHashMap and its table array and stores the table into the map: the store is still in flight",
+      "src": "IdentityHashMap.java:259",
+      "set": {
+        "table": "null",
+        "sb1": [
+          "map.table = Object[8]"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "add()",
+      "action": "stores the new map into the plain field attributes; this store becomes visible first",
+      "src": "AttributeStorage.java:144",
+      "set": {
+        "attrs": "new map"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "has()",
+      "action": "reads storage and then attributes without a lock: gets the new map",
+      "src": "AttrNode.java:103, AttributeStorage.java:94",
+      "reads": "attributes → new map"
+    },
+    {
+      "thread": "T2",
+      "op": "has()",
+      "action": "IdentityHashMap.containsKey reads the map's table, whose store is still in flight",
+      "src": "IdentityHashMap.java:355",
+      "reads": "table → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "has()",
+      "action": "reads the length of the null table and throws",
+      "src": "IdentityHashMap.java:356",
+      "result": "NullPointerException",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "add()",
+      "action": "the table store becomes visible; the attribute is put into the map and the lock is released",
+      "src": "AttributeStorage.java:146-150",
+      "set": {
+        "table": "Object[8]",
+        "sb1": []
+      },
+      "result": "void"
+    }
+  ],
+  "outcome": "contains threw NullPointerException. In every interleaving the map is complete before it is stored in attributes, so contains can only return true or false; seeing the map without its table needs the writer's two stores to become visible out of order."
+}

@@ -1,0 +1,567 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| enqueue(2) |           |
+| enqueue(3) |           |
+| ---------------------- |
+| dequeue()  | dequeue() |
+| ---------------------- |
+| dequeue()  |           |
+| ---------------------- |
+
+= Invalid execution results =
+| ---------------------------------- |
+|     Thread 1     |    Thread 2     |
+| ---------------------------------- |
+| enqueue(2): void |                 |
+| enqueue(3): void |                 |
+| ---------------------------------- |
+| dequeue(): 2     | dequeue(): null |
+| ---------------------------------- |
+| dequeue(): null  |                 |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| enqueue(2)      |                 |
+| enqueue(3)      |                 |
+| --------------------------------- |
+| dequeue(): 2    |                 |
+|                 | dequeue(): null |
+| --------------------------------- |
+| dequeue(): null |                 |
+| --------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                     |                                                                     Thread 2                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| enqueue(2)                                                                                                                                       |                                                                                                                                                  |
+|   q ➜ BoundedNodeMessageQueue#1 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)        |                                                                                                                                                  |
+|   Product.$init$(Envelope#5) at Envelope.<init>(AbstractDispatcher.scala:35)                                                                     |                                                                                                                                                  |
+|   q.enqueue(null, Envelope#5) at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)          |                                                                                                                                                  |
+|     add(Envelope#5): true at BoundedNodeMessageQueue.enqueue(Mailbox.scala:443)                                                                  |                                                                                                                                                  |
+|       loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                      |                                                                                                                                                  |
+|         <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                         |                                                                                                                                                  |
+|           getEnq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                    |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.enqHandle ➜ FieldInstanceReadWrite#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)   |                                                                                                                                                  |
+|             _enqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                   |                                                                                                                                                  |
+|           Node#1.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)                                                    |                                                                                                                                                  |
+|           getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)   |                                                                                                                                                  |
+|             _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                   |                                                                                                                                                  |
+|           Node#1.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                  |
+|           capacity ➜ 4 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                        |                                                                                                                                                  |
+|           Node#6.value = Envelope#5 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:113)                                           |                                                                                                                                                  |
+|           Node#6.count = 1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:116)                                                    |                                                                                                                                                  |
+|           casEnq(Node#1, Node#6): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:119)                                        |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.enqHandle ➜ FieldInstanceReadWrite#1 at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)   |                                                                                                                                                  |
+|             _enqDoNotCallMeDirectly.compareAndSet(Node#1, Node#6): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)     |                                                                                                                                                  |
+|       Node#1.setNext(Node#6) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:120)                                                  |                                                                                                                                                  |
+|         nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                        |                                                                                                                                                  |
+|         _nextDoNotCallMeDirectly.setRelease(Node#6) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                  |
+|   result: void                                                                                                                                   |                                                                                                                                                  |
+| enqueue(3)                                                                                                                                       |                                                                                                                                                  |
+|   q ➜ BoundedNodeMessageQueue#1 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)        |                                                                                                                                                  |
+|   Product.$init$(Envelope#6) at Envelope.<init>(AbstractDispatcher.scala:35)                                                                     |                                                                                                                                                  |
+|   q.enqueue(null, Envelope#6) at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)          |                                                                                                                                                  |
+|     add(Envelope#6): true at BoundedNodeMessageQueue.enqueue(Mailbox.scala:443)                                                                  |                                                                                                                                                  |
+|       loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                      |                                                                                                                                                  |
+|         <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                         |                                                                                                                                                  |
+|           getEnq(): Node#6 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                    |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.enqHandle ➜ FieldInstanceReadWrite#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)   |                                                                                                                                                  |
+|             _enqDoNotCallMeDirectly.getVolatile(): Node#6 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                   |                                                                                                                                                  |
+|           _enqDoNotCallMeDirectly.count ➜ 1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)                                   |                                                                                                                                                  |
+|           getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)   |                                                                                                                                                  |
+|             _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                   |                                                                                                                                                  |
+|           Node#1.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                  |
+|           capacity ➜ 4 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                        |                                                                                                                                                  |
+|           Node#7.value = Envelope#6 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:113)                                           |                                                                                                                                                  |
+|           Node#7.count = 2 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:116)                                                    |                                                                                                                                                  |
+|           casEnq(Node#6, Node#7): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:119)                                        |                                                                                                                                                  |
+|             AbstractBoundedNodeQueue.enqHandle ➜ FieldInstanceReadWrite#1 at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)   |                                                                                                                                                  |
+|             _enqDoNotCallMeDirectly.compareAndSet(Node#6, Node#7): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)     |                                                                                                                                                  |
+|       Node#6.setNext(Node#7) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:120)                                                  |                                                                                                                                                  |
+|         nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                        |                                                                                                                                                  |
+|         _nextDoNotCallMeDirectly.setRelease(Node#7) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                  |
+|   result: void                                                                                                                                   |                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dequeue(): 2                                                                                                                                     |                                                                                                                                                  |
+|   q ➜ BoundedNodeMessageQueue#1 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)        |                                                                                                                                                  |
+|   q.dequeue(): Envelope#5 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)              |                                                                                                                                                  |
+|     poll(): Envelope#5 at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                     |                                                                                                                                                  |
+|       pollNode(): Node#1 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                     |                                                                                                                                                  |
+|         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                               |                                                                                                                                                  |
+|           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                  |                                                                                                                                                  |
+|             getDeq(): Node#1 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |                                                                                                                                                  |
+|               AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69) |                                                                                                                                                  |
+|               _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                 |                                                                                                                                                  |
+|             Node#1.next(): Node#6 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                                        |                                                                                                                                                  |
+|               nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)                     |                                                                                                                                                  |
+|               _nextDoNotCallMeDirectly.getAcquire(): Node#6 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)             |                                                                                                                                                  |
+|             casDeq(Node#1, Node#6): true at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:182)                                 |                                                                                                                                                  |
+|               AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73) |                                                                                                                                                  |
+|               _deqDoNotCallMeDirectly.compareAndSet(Node#1, Node#6): true at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)   |                                                                                                                                                  |
+|         _deqDoNotCallMeDirectly.value ➜ Envelope#5 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                       |                                                                                                                                                  |
+|         Node#1.value = Envelope#5 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                                        |                                                                                                                                                  |
+|         Node#1.setNext(null) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:184)                                             |                                                                                                                                                  |
+|           nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                      |                                                                                                                                                  |
+|           _nextDoNotCallMeDirectly.setRelease(null) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                  |
+|         _deqDoNotCallMeDirectly.value = null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)                             |                                                                                                                                                  |
+|       Node#1.value ➜ Envelope#5 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)                                              |                                                                                                                                                  |
+|   Envelope#5.message(): 2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)              |                                                                                                                                                  |
+|     message ➜ 2 at Envelope.message(AbstractDispatcher.scala:35)                                                                                 |                                                                                                                                                  |
+|   result: 2                                                                                                                                      |                                                                                                                                                  |
+|                                                                                                                                                  | dequeue(): null                                                                                                                                  |
+|                                                                                                                                                  |   q ➜ BoundedNodeMessageQueue#1 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)        |
+|                                                                                                                                                  |   q.dequeue(): null at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)                    |
+|                                                                                                                                                  |     poll(): null at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                           |
+|                                                                                                                                                  |       pollNode(): Node#6 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                     |
+|                                                                                                                                                  |         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                               |
+|                                                                                                                                                  |           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                  |
+|                                                                                                                                                  |             getDeq(): Node#6 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |
+|                                                                                                                                                  |               AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69) |
+|                                                                                                                                                  |               _deqDoNotCallMeDirectly.getVolatile(): Node#6 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                 |
+|                                                                                                                                                  |             _deqDoNotCallMeDirectly.next(): Node#7 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                       |
+|                                                                                                                                                  |               nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)                     |
+|                                                                                                                                                  |               _nextDoNotCallMeDirectly.getAcquire(): Node#7 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)             |
+|                                                                                                                                                  |             casDeq(Node#6, Node#7): true at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:182)                                 |
+|                                                                                                                                                  |               AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73) |
+|                                                                                                                                                  |               _deqDoNotCallMeDirectly.compareAndSet(Node#6, Node#7): true at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)   |
+|                                                                                                                                                  |         _enqDoNotCallMeDirectly.value ➜ Envelope#6 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                       |
+|                                                                                                                                                  |         Node#6.value = Envelope#6 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                                        |
+|                                                                                                                                                  |         Node#6.setNext(null) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:184)                                             |
+|                                                                                                                                                  |           nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                      |
+|                                                                                                                                                  |           _nextDoNotCallMeDirectly.setRelease(null) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |
+|                                                                                                                                                  |         _enqDoNotCallMeDirectly.value = null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)                             |
+|                                                                                                                                                  |       Node#6.value ➜ null at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)                                                    |
+|                                                                                                                                                  |   result: null                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dequeue(): null                                                                                                                                  |                                                                                                                                                  |
+|   q ➜ BoundedNodeMessageQueue#1 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)        |                                                                                                                                                  |
+|   q.dequeue(): null at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)                    |                                                                                                                                                  |
+|     poll(): null at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                           |                                                                                                                                                  |
+|       pollNode(): null at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                       |                                                                                                                                                  |
+|         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                               |                                                                                                                                                  |
+|           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                  |                                                                                                                                                  |
+|             getDeq(): Node#7 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |                                                                                                                                                  |
+|               AbstractBoundedNodeQueue.deqHandle ➜ FieldInstanceReadWrite#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69) |                                                                                                                                                  |
+|               _deqDoNotCallMeDirectly.getVolatile(): Node#7 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                 |                                                                                                                                                  |
+|             _enqDoNotCallMeDirectly.next(): null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                         |                                                                                                                                                  |
+|               nextHandle ➜ FieldInstanceReadWrite#3 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)                     |                                                                                                                                                  |
+|               _nextDoNotCallMeDirectly.getAcquire(): null at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)               |                                                                                                                                                  |
+|             getEnq(): Node#7 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:188)                                             |                                                                                                                                                  |
+|               AbstractBoundedNodeQueue.enqHandle ➜ FieldInstanceReadWrite#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56) |                                                                                                                                                  |
+|               _enqDoNotCallMeDirectly.getVolatile(): Node#7 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                 |                                                                                                                                                  |
+|   result: null                                                                                                                                   |                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBoundedMessageQueueMultiConsumerTest#1
+    hb: T-1:0
+  T0:3: Actor Start enqueue(2)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final read=BoundedNodeMessageQueue#2 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Alloc Envelope#3
+    hb: T-1:0
+  T0:7: Freeze Envelope#3.message, Envelope#3.sender
+    hb: T-1:0
+  T0:8: Read^req Plain AbstractBoundedNodeQueue.enqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0
+  T0:9: Read^rsp Plain AbstractBoundedNodeQueue.enqHandle final read=FieldInstanceReadWrite#4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#5 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain Node#5.AbstractBoundedNodeQueue$Node.count at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)
+    hb: T-1:0
+  T0:13: Read^rsp Plain Node#5.AbstractBoundedNodeQueue$Node.count read=0 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:15: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#5 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain Node#5.AbstractBoundedNodeQueue$Node.count at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    hb: T-1:0
+  T0:19: Read^rsp Plain Node#5.AbstractBoundedNodeQueue$Node.count read=0 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue.capacity final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    hb: T-1:0
+  T0:21: Read^rsp Plain BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue.capacity final read=4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Alloc Node#7
+    hb: T-1:0
+  T0:23: Write Plain Node#7.AbstractBoundedNodeQueue$Node.value write=Envelope#3 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:113)
+    hb: T-1:0
+  T0:24: Write Plain Node#7.AbstractBoundedNodeQueue$Node.count write=1 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:116)
+    hb: T-1:0
+  T0:25: Read^req Plain AbstractBoundedNodeQueue.enqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:26: Read^rsp Plain AbstractBoundedNodeQueue.enqHandle final read=FieldInstanceReadWrite#4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#5 compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly write=Node#7 compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:30: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:31: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Release Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=Node#7 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:33: Actor End enqueue(2)
+    hb: T-1:0
+  T0:34: Actor Start enqueue(3)
+    hb: T-1:0
+  T0:35: Read^req Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)
+    hb: T-1:0
+  T0:36: Read^rsp Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final read=BoundedNodeMessageQueue#2 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:37: Alloc Envelope#9
+    hb: T-1:0
+  T0:38: Freeze Envelope#9.message, Envelope#9.sender
+    hb: T-1:0
+  T0:39: Read^req Plain AbstractBoundedNodeQueue.enqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0
+  T0:40: Read^rsp Plain AbstractBoundedNodeQueue.enqHandle final read=FieldInstanceReadWrite#4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#7 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T0:29
+    hb: T-1:0
+  T0:43: Read^req Plain Node#7.AbstractBoundedNodeQueue$Node.count at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)
+    hb: T-1:0
+  T0:44: Read^rsp Plain Node#7.AbstractBoundedNodeQueue$Node.count read=1 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)
+    rf: T0:24
+    hb: T-1:0
+  T0:45: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:46: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#5 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain Node#5.AbstractBoundedNodeQueue$Node.count at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    hb: T-1:0
+  T0:50: Read^rsp Plain Node#5.AbstractBoundedNodeQueue$Node.count read=0 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue.capacity final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    hb: T-1:0
+  T0:52: Read^rsp Plain BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue.capacity final read=4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Alloc Node#10
+    hb: T-1:0
+  T0:54: Write Plain Node#10.AbstractBoundedNodeQueue$Node.value write=Envelope#9 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:113)
+    hb: T-1:0
+  T0:55: Write Plain Node#10.AbstractBoundedNodeQueue$Node.count write=2 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:116)
+    hb: T-1:0
+  T0:56: Read^req Plain AbstractBoundedNodeQueue.enqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:57: Read^rsp Plain AbstractBoundedNodeQueue.enqHandle final read=FieldInstanceReadWrite#4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#7 compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    rf: T0:29
+    hb: T-1:0
+  T0:60: Write Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly write=Node#10 compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)
+    hb: T-1:0
+  T0:61: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:62: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Write Release Node#7.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=Node#10 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:64: Actor End enqueue(3)
+    hb: T-1:0
+  T0:65: ThreadFinish [0]
+    hb: T-1:0
+  T0:66: ThreadFork [1]
+    hb: T-1:0
+  T0:67: Actor Start dequeue()
+    hb: T-1:0
+  T0:68: Read^req Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    hb: T-1:0
+  T0:69: Read^rsp Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final read=BoundedNodeMessageQueue#2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:70: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:71: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#5 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0
+  T0:75: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Acquire Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0
+  T0:77: Read^rsp Acquire Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly read=Node#7 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T0:32
+    hb: T-1:0
+  T0:78: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0
+  T0:79: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#5 compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Write Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly write=Node#7 compareAndSet(Node#5, Node#7) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0
+  T0:83: Read^req Plain Node#7.AbstractBoundedNodeQueue$Node.value at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    hb: T-1:0
+  T0:84: Read^rsp Plain Node#7.AbstractBoundedNodeQueue$Node.value read=Envelope#3 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    rf: T0:23
+    hb: T-1:0
+  T0:85: Write Plain Node#5.AbstractBoundedNodeQueue$Node.value write=Envelope#3 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    hb: T-1:0
+  T0:86: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:87: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Write Release Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0
+  T0:89: Write Plain Node#7.AbstractBoundedNodeQueue$Node.value write=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)
+    hb: T-1:0
+  T0:90: Read^req Plain Node#5.AbstractBoundedNodeQueue$Node.value at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Node#5.AbstractBoundedNodeQueue$Node.value read=Envelope#3 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)
+    rf: T0:85
+    hb: T-1:0
+  T0:92: Read^req Plain Envelope#3.message final at org/apache/pekko/dispatch/Envelope.message(AbstractDispatcher.scala:35)
+    hb: T-1:0
+  T0:93: Read^rsp Plain Envelope#3.message final read=Integer#11(2) at org/apache/pekko/dispatch/Envelope.message(AbstractDispatcher.scala:35)
+    rf: T0:6
+    hb: T-1:0
+  T0:94: Actor End dequeue()
+    hb: T-1:0
+  T0:95: ThreadFinish [0]
+    hb: T-1:0
+  T0:96: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:97: ThreadJoin^rsp []
+    senders: T1:28
+    hb: T-1:0, T1:28
+  T0:98: Actor Start dequeue()
+    hb: T-1:0, T1:28
+  T0:99: Read^req Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    hb: T-1:0, T1:28
+  T0:100: Read^rsp Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final read=BoundedNodeMessageQueue#2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:28
+  T0:101: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0, T1:28
+  T0:102: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:103: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0, T1:28
+  T0:104: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#10 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T1:17
+    hb: T-1:0, T1:28
+  T0:105: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0, T1:28
+  T0:106: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:107: Read^req Acquire Node#10.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0, T1:28
+  T0:108: Read^rsp Acquire Node#10.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly read=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T0:53
+    hb: T-1:0, T1:28
+  T0:109: Read^req Plain AbstractBoundedNodeQueue.enqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0, T1:28
+  T0:110: Read^rsp Plain AbstractBoundedNodeQueue.enqHandle final read=FieldInstanceReadWrite#4 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:111: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    hb: T-1:0, T1:28
+  T0:112: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#10 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)
+    rf: T0:60
+    hb: T-1:0, T1:28
+  T0:113: Actor End dequeue()
+    hb: T-1:0, T1:28
+  T0:114: ThreadFinish [0]
+    hb: T-1:0, T1:28
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:66
+    hb: T-1:0, T0:66
+  T1:2: Actor Start dequeue()
+    hb: T-1:0, T0:66
+  T1:3: Read^req Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    hb: T-1:0, T0:66
+  T1:4: Read^rsp Plain FindingBoundedMessageQueueMultiConsumerTest#1.q final read=BoundedNodeMessageQueue#2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:66
+  T1:5: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0, T0:66
+  T1:6: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:7: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    hb: T-1:0, T0:66
+  T1:8: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#7 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)
+    rf: T0:82
+    hb: T-1:0, T0:82
+  T1:9: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0, T0:82
+  T1:10: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:11: Read^req Acquire Node#7.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    hb: T-1:0, T0:82
+  T1:12: Read^rsp Acquire Node#7.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly read=Node#10 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:220)
+    rf: T0:63
+    hb: T-1:0, T0:82
+  T1:13: Read^req Plain AbstractBoundedNodeQueue.deqHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0, T0:82
+  T1:14: Read^rsp Plain AbstractBoundedNodeQueue.deqHandle final read=FieldInstanceReadWrite#6 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:15: Read^req Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0, T0:82
+  T1:16: Read^rsp Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#7 compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    rf: T0:82
+    hb: T-1:0, T0:82
+  T1:17: Write Volatile BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly write=Node#10 compareAndSet(Node#7, Node#10) at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)
+    hb: T-1:0, T0:82
+  T1:18: Read^req Plain Node#10.AbstractBoundedNodeQueue$Node.value at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    hb: T-1:0, T0:82
+  T1:19: Read^rsp Plain Node#10.AbstractBoundedNodeQueue$Node.value read=Envelope#9 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    rf: T0:54
+    hb: T-1:0, T0:82
+  T1:20: Write Plain Node#7.AbstractBoundedNodeQueue$Node.value write=Envelope#9 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)
+    hb: T-1:0, T0:82
+  T1:21: Read^req Plain AbstractBoundedNodeQueue$Node.nextHandle final at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0, T0:82
+  T1:22: Read^rsp Plain AbstractBoundedNodeQueue$Node.nextHandle final read=FieldInstanceReadWrite#8 at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:23: Write Release Node#7.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:224)
+    hb: T-1:0, T0:82
+  T1:24: Write Plain Node#10.AbstractBoundedNodeQueue$Node.value write=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)
+    hb: T-1:0, T0:82
+  T1:25: Read^req Plain Node#7.AbstractBoundedNodeQueue$Node.value at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)
+    hb: T-1:0, T0:82
+  T1:26: Read^rsp Plain Node#7.AbstractBoundedNodeQueue$Node.value read=null at org/apache/pekko/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)
+    rf: T0:89
+    hb: T-1:0, T0:82
+  T1:27: Actor End dequeue()
+    hb: T-1:0, T0:82
+  T1:28: ThreadFinish [1]
+    hb: T-1:0, T0:82
+Coherence (adjacent atomic writes, including initialization):
+  AbstractBoundedNodeQueue$Node.nextHandle: T-1:0
+  AbstractBoundedNodeQueue.deqHandle: T-1:0
+  AbstractBoundedNodeQueue.enqHandle: T-1:0
+  BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly: T-1:0 -> T0:82 -> T1:17
+  BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly: T-1:0 -> T0:29 -> T0:60
+  BoundedNodeMessageQueue#2.AbstractBoundedNodeQueue.capacity: T-1:0
+  Envelope#3.message: T0:6
+  FindingBoundedMessageQueueMultiConsumerTest#1.q: T0:2
+  Node#10.AbstractBoundedNodeQueue$Node.count: T0:53
+  Node#10.AbstractBoundedNodeQueue$Node.value: T0:53
+  Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly: T-1:0 -> T0:32 -> T0:88
+  Node#5.AbstractBoundedNodeQueue$Node.count: T-1:0
+  Node#5.AbstractBoundedNodeQueue$Node.value: T-1:0
+  Node#7.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly: T0:22 -> T0:63 -> T1:23
+  Node#7.AbstractBoundedNodeQueue$Node.count: T0:22
+  Node#7.AbstractBoundedNodeQueue$Node.value: T0:22
+Additional coherence edges involving plain writes:
+  Node#10.AbstractBoundedNodeQueue$Node.count: T0:53 -> T0:55
+  Node#10.AbstractBoundedNodeQueue$Node.value: T0:53 -> T0:54, T0:53 -> T1:24, T0:54 -> T1:24
+  Node#5.AbstractBoundedNodeQueue$Node.value: T-1:0 -> T0:85
+  Node#7.AbstractBoundedNodeQueue$Node.count: T0:22 -> T0:24
+  Node#7.AbstractBoundedNodeQueue$Node.value: T0:22 -> T0:23, T0:22 -> T0:89, T0:22 -> T1:20, T0:23 -> T0:89, T0:23 -> T1:20
+
+---- FAILURE: jmm(FindingBoundedMessageQueueMultiConsumerTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBoundedMessageQueueMultiConsumerTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBoundedMessageQueueMultiConsumerTest method=jmm status=FAIL millis=9191

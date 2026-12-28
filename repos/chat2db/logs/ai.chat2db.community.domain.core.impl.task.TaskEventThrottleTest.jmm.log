@@ -1,0 +1,82 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| tryAcquire(0) | tryAcquire(0) |
+| advance()     | advance()     |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| tryAcquire(1) | tryAcquire(1) |
+| advance()     | advance()     |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 6 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| tryAcquire(0) |           |
+| ------------------------- |
+| advance()     | advance() |
+| tryAcquire(0) | advance() |
+| ------------------------- |
+| advance()     |           |
+| ------------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| tryAcquire(0) | advance()     |
+| tryAcquire(0) | tryAcquire(1) |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 5 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| advance()     | tryAcquire(1) |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+
+
+= Scenario 6 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(0) | tryAcquire(0) |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= No failure found: 6 scenarios, 1220 invocations (fewest in one scenario: 5); exploration exhausted in 3 of 6 scenarios =
+HUNT_RESULT class=ai.chat2db.community.domain.core.impl.task.TaskEventThrottleTest method=jmm status=PASS millis=97908

@@ -1,0 +1,13 @@
+AArch64 SubscriberLostWakeup-lse
+"SubscriberInputStream as HotSpot C2 compiles it with LSE: consumer = lazySet(null) to parkedThread (DMB ISH; STR), volatile addAndGet on workAmount (modelled as CASAL 1->0), volatile load of parkedThread (LDAR); producer = plain load of workAmount, weakCompareAndSetRelease 0->1 (CASL), volatile load of parkedThread (LDAR)"
+{
+p=2; w=1;
+0:X1=p; 0:X2=w; 0:X7=1; 0:X8=0; 0:X9=0;
+1:X1=p; 1:X2=w; 1:X5=0; 1:X6=1;
+}
+ P0                  | P1               ;
+ DMB ISH             | LDR W3,[X2]      ;
+ STR W9,[X1]         | CASL W5,W6,[X2]  ;
+ CASAL W7,W8,[X2]    | LDAR W4,[X1]     ;
+ LDAR W10,[X1]       |                  ;
+exists (0:X7=1 /\ 0:X10=0 /\ 1:X5=0 /\ 1:X4=2)

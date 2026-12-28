@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "A new ConfigFuzzyWatchContext (empty HashSet of watchers); two application threads register watchers w1 and w2 at the same time.",
+  "threads": [
+    {"id": "T1", "name": "application thread 1"},
+    {"id": "T2", "name": "application thread 2"}
+  ],
+  "state": [
+    {"key": "table", "label": "HashMap.table (in the set)", "kind": "text"},
+    {"key": "size", "label": "HashMap.size", "kind": "value"},
+    {"key": "t1", "label": "T1's new table (not published)", "kind": "text"}
+  ],
+  "initial": {"table": "null", "size": 0, "t1": ""},
+  "steps": [
+    {"thread": "T1", "op": "addWatcher(w1)", "action": "HashSet.add reaches HashMap.putVal: no table yet, so it calls resize()",
+     "src": "ConfigFuzzyWatchContext.java:317; HashMap.java:626-627", "reads": "table → null"},
+    {"thread": "T1", "op": "addWatcher(w1)", "action": "resize() reads the old table and threshold to size the first table",
+     "src": "HashMap.java:676-678", "reads": "table → null, threshold → 0"},
+    {"thread": "T2", "op": "addWatcher(w2)", "action": "runs the whole add: creates its own table, stores w2, publishes the table",
+     "src": "ConfigFuzzyWatchContext.java:317; HashMap.java:626-629", "set": {"table": "tab2: [w2]", "size": 1}, "result": "true"},
+    {"thread": "T1", "op": "addWatcher(w1)", "action": "resize() creates its table and writes it over T2's",
+     "src": "HashMap.java:700-703", "set": {"t1": "tab1: []", "table": "tab1: []"}, "mark": "bad"},
+    {"thread": "T1", "op": "addWatcher(w1)", "action": "stores w1 in its table and increments size",
+     "src": "HashMap.java:629, 660", "set": {"table": "tab1: [w1]", "size": 2, "t1": ""}, "result": "true"},
+    {"thread": "after", "op": "registered()", "action": "the set's lookups use tab1: w2 is not there",
+     "src": "FindingFuzzyWatchLostWatcherTest.kt:32-35", "reads": "contains(w1) → true, contains(w2) → false", "result": "w1=true w2=false"}
+  ],
+  "outcome": "Both addWatcher calls returned true, but the context holds only w1, so w2 never receives an event. Sequentially both watchers are registered."
+}

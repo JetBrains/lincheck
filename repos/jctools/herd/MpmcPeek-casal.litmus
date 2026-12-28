@@ -1,0 +1,13 @@
+AArch64 MpmcPeek-casal
+"JCTools MpmcArrayQueue: poll = CAS(consumerIndex) then plain store null to the slot; peek = volatile load of the slot, then volatile load of consumerIndex"
+{
+cidx=0; elem=1;
+0:X1=cidx; 0:X2=elem;
+1:X1=cidx; 1:X2=elem;
+0:X5=0; 0:X6=1;
+}
+ P0                  | P1              ;
+ CASAL W5,W6,[X1]    | LDAR W3,[X2]    ;
+ MOV W7,#0           | LDAR W4,[X1]    ;
+ STR W7,[X2]         |                 ;
+exists (1:X3=0 /\ 1:X4=0)

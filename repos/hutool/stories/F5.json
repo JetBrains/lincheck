@@ -1,0 +1,40 @@
+{
+  "finding": "F5",
+  "caption": "An empty SimpleCache over a HashMap whose supplier returns 1, 2, 3, ...; thread 1 calls get(2, supplier), remove(2), get(2, supplier); thread 2 calls get(2, supplier) once.",
+  "threads": [
+    {"id": "T1", "name": "get, remove, get"},
+    {"id": "T2", "name": "get"}
+  ],
+  "state": [
+    {"key": "cache", "label": "cached value of key 2", "kind": "value"},
+    {"key": "locks", "label": "keyLockMap[2]", "kind": "value"},
+    {"key": "owners", "label": "who holds which lock of key 2", "kind": "text"},
+    {"key": "calls", "label": "supplier calls so far", "kind": "value"}
+  ],
+  "initial": {"cache": null, "locks": null, "owners": "-", "calls": 0},
+  "steps": [
+    {"thread": "T2", "op": "get(2)", "action": "no value; computeIfAbsent creates lock L1 and puts it into the map; T2 is paused before locking it",
+     "src": "SimpleCache.java:99, 105", "reads": "get(2) → null", "set": {"locks": "L1"}},
+    {"thread": "T1", "op": "get(2)", "action": "no value; gets the same L1 from the map and locks it",
+     "src": "SimpleCache.java:99, 105-106", "reads": "get(2) → null; keyLockMap[2] → L1", "set": {"owners": "T1: L1"}},
+    {"thread": "T1", "op": "get(2)", "action": "checks again, finds no value, calls the supplier and stores 1",
+     "src": "SimpleCache.java:109-116", "reads": "get(2) → null", "set": {"calls": 1, "cache": 1}},
+    {"thread": "T1", "op": "get(2)", "action": "unlocks L1 and removes it from the map; T2 still holds a reference to L1",
+     "src": "SimpleCache.java:119-120", "set": {"locks": null, "owners": "-"}, "result": "1"},
+    {"thread": "T1", "op": "remove(2)", "action": "removes the value under the cache's write lock",
+     "src": "SimpleCache.java:153-155", "set": {"cache": null}, "result": "1"},
+    {"thread": "T1", "op": "get(2)", "action": "no value and no lock in the map: creates a second lock L2 for key 2 and locks it",
+     "src": "SimpleCache.java:99, 105-106", "reads": "get(2) → null", "set": {"locks": "L2", "owners": "T1: L2"}},
+    {"thread": "T2", "op": "get(2)", "action": "locks L1, which is no longer in the map: two threads now hold a lock of key 2",
+     "src": "SimpleCache.java:106", "mark": "bad", "set": {"owners": "T1: L2, T2: L1"}},
+    {"thread": "T2", "op": "get(2)", "action": "checks again, finds no value and calls the supplier",
+     "src": "SimpleCache.java:109-112", "reads": "get(2) → null", "set": {"calls": 2}},
+    {"thread": "T1", "op": "get(2)", "action": "its double check also finds no value; calls the supplier and stores 3",
+     "src": "SimpleCache.java:109-116", "reads": "get(2) → null", "set": {"calls": 3, "cache": 3}},
+    {"thread": "T1", "op": "get(2)", "action": "unlocks L2 and removes it from the map",
+     "src": "SimpleCache.java:119-120", "set": {"locks": null, "owners": "T2: L1"}, "result": "3"},
+    {"thread": "T2", "op": "get(2)", "action": "stores its own value over T1's 3 and unlocks L1",
+     "src": "SimpleCache.java:116, 119-120", "set": {"cache": 2, "owners": "-"}, "result": "2"}
+  ],
+  "outcome": "The supplier ran three times around a single remove, and the two overlapping calls returned different values for key 2 (3 and 2); thread 1's 3 is no longer in the cache. With one lock per key, the second of the two later calls would have found the first one's value."
+}

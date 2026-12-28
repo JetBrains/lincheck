@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "TimeWindowMax with a ring of 2 buckets that rotates every 1 ms; 5 was recorded at time 0, the clock is at 1, and two threads call poll().",
+  "threads": [
+    {"id": "T1", "name": "poll()"},
+    {"id": "T2", "name": "poll()"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock", "kind": "value"},
+    {"key": "ring", "label": "ringBuffer", "kind": "array"},
+    {"key": "current", "label": "currentBucket", "kind": "value"},
+    {"key": "last", "label": "lastRotateTimestampMillis", "kind": "value"},
+    {"key": "rotating", "label": "rotating", "kind": "value"}
+  ],
+  "initial": {"clock": 0, "ring": [0, 0], "current": 0, "last": 0, "rotating": 0},
+  "steps": [
+    {"thread": "init", "op": "record(5)", "action": "no rotation at time 0; stores 5 in both buckets",
+     "src": "TimeWindowMax.java:86-88, 127", "set": {"ring": [5, 5]}},
+    {"thread": "init", "op": "tick()", "action": "the clock moves one step", "set": {"clock": 1}},
+    {"thread": "T2", "op": "poll()", "action": "rotate() computes the elapsed time from the timestamp: one full step; stops before the CAS",
+     "src": "TimeWindowMax.java:131-133", "reads": "wallTime → 1, lastRotateTimestampMillis → 0 (elapsed 1)"},
+    {"thread": "T1", "op": "poll()", "action": "computes the same elapsed time and wins the CAS of the rotating flag",
+     "src": "TimeWindowMax.java:131-138", "reads": "lastRotateTimestampMillis → 0", "set": {"rotating": 1}},
+    {"thread": "T1", "op": "poll()", "action": "rotates once: clears bucket 0, moves to bucket 1, advances the timestamp, frees the flag",
+     "src": "TimeWindowMax.java:157-162, 168", "set": {"ring": [0, 5], "current": 1, "last": 1, "rotating": 0}},
+    {"thread": "T1", "op": "poll()", "action": "reads the current bucket under the lock",
+     "src": "TimeWindowMax.java:102-103, 111", "reads": "ringBuffer[1] → 5", "result": "5.0"},
+    {"thread": "T2", "op": "poll()", "action": "the flag is free again, so its CAS succeeds; it still holds the elapsed time of step 3",
+     "src": "TimeWindowMax.java:138", "mark": "stale", "set": {"rotating": 1}},
+    {"thread": "T2", "op": "poll()", "action": "rotates a second time for the same step: clears bucket 1, which holds the sample, and moves the timestamp ahead of the clock",
+     "src": "TimeWindowMax.java:157-162, 168", "mark": "bad", "set": {"ring": [0, 0], "current": 0, "last": 2, "rotating": 0}},
+    {"thread": "T2", "op": "poll()", "action": "reads the current bucket under the lock",
+     "src": "TimeWindowMax.java:102-103, 111", "reads": "ringBuffer[0] → 0", "result": "0.0"}
+  ],
+  "outcome": "One poll() returned 5.0 and the other 0.0 at time 1. The sample of time 0 counts for 1 ms × 2 buckets = 2 ms, so at time 1 every poll() must return 5.0; the ring rotated twice for one elapsed step."
+}

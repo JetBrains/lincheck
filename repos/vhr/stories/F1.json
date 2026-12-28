@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "vhr-web's login (LoginFilter with a ConcurrentSessionControlAuthenticationStrategy limited to 1 session per user, SessionRegistryImpl empty); user admin logs in from browser sessions s2 and s3 at the same time.",
+  "threads": [
+    {"id": "T1", "name": "login from session s2"},
+    {"id": "T2", "name": "login from session s3"}
+  ],
+  "state": [
+    {"key": "sessionIds", "label": "registry: sessions", "kind": "text"},
+    {"key": "principals", "label": "registry: admin's session set", "kind": "text"},
+    {"key": "expired", "label": "expired sessions", "kind": "text"}
+  ],
+  "initial": {"sessionIds": "(none)", "principals": "(none)", "expired": "(none)"},
+  "steps": [
+    {"thread": "T2", "op": "POST /doLogin (s3)", "action": "checks the verification code and authenticates admin",
+     "src": "LoginFilter.java:77-78"},
+    {"thread": "T2", "op": "POST /doLogin (s3)", "action": "the session strategy counts admin's sessions: 0 is below the limit 1, so it expires nothing",
+     "src": "ConcurrentSessionControlAuthenticationStrategy.java:105-110", "reads": "admin's session set → none (SessionRegistryImpl.java:79-81)"},
+    {"thread": "T2", "op": "POST /doLogin (s3)", "action": "successfulAuthentication registers s3: stores it in the session map",
+     "src": "LoginFilter.java:97, SessionRegistryImpl.java:137", "set": {"sessionIds": "s3"}},
+    {"thread": "T2", "op": "POST /doLogin (s3)", "action": "starts to add s3 to admin's session set, but has not done it yet",
+     "src": "SessionRegistryImpl.java:138"},
+    {"thread": "T1", "op": "POST /doLogin (s2)", "action": "authenticates admin; the session strategy counts admin's sessions: still 0, so it expires nothing",
+     "src": "ConcurrentSessionControlAuthenticationStrategy.java:105-110", "reads": "admin's session set → none: s3 has passed its check but is not in the set yet"},
+    {"thread": "T1", "op": "POST /doLogin (s2)", "action": "registers s2: stores it and creates admin's session set {s2}",
+     "src": "LoginFilter.java:97, SessionRegistryImpl.java:137-143", "set": {"sessionIds": "s2, s3", "principals": "{s2}"}, "result": "ok"},
+    {"thread": "T2", "op": "POST /doLogin (s3)", "action": "finishes the registration: adds s3 to the existing set",
+     "src": "SessionRegistryImpl.java:138-143", "set": {"principals": "{s2, s3}"}, "result": "ok", "mark": "bad"},
+    {"thread": "after", "op": "activeSessions()", "action": "admin's registered sessions that are not expired: ConcurrentSessionFilter lets both browsers through",
+     "src": "SessionRegistryImpl.java:79-93", "result": "s2,s3", "mark": "bad"}
+  ],
+  "outcome": "Both logins returned ok and both sessions stay active, although SecurityConfig allows one session per user. In any sequential order the second login finds the first session and expires it (ConcurrentSessionControlAuthenticationStrategy.java:111-125, 158-160), so only one session stays active. Spring Security's own setup for maximumSessions(1) (check, then RegisterSessionAuthenticationStrategy) gives the same result without any vhr code."
+}

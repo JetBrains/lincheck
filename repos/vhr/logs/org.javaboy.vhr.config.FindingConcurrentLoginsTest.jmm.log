@@ -1,0 +1,982 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------------- |
+|     Thread 1     | Thread 2  |
+| ---------------------------- |
+| loginS2()        | loginS3() |
+| ---------------------------- |
+| activeSessions() |           |
+| ---------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] Expected to replay event with label [0, 149] Write(LinkedCaseInsensitiveMap@91::locale, 0) but got Freeze(LinkedCaseInsensitiveMap@91::targetMap, LinkedCaseInsensitiveMap@91::caseInsensitiveKeys, LinkedCaseInsensitiveMap@91::locale)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 149] Write(LinkedCaseInsensitiveMap@91::locale, 0) but got Freeze(LinkedCaseInsensitiveMap@91::targetMap, LinkedCaseInsensitiveMap@91::caseInsensitiveKeys, LinkedCaseInsensitiveMap@91::locale)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1498)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:117)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:132)
+		at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:86)
+		at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:76)
+		at org.springframework.mock.web.MockHttpServletRequest.<init>(MockHttpServletRequest.java:228)
+		at org.javaboy.vhr.config.VhrLogin.login(LoginSupport.kt:114)
+		at org.javaboy.vhr.config.FindingConcurrentLoginsTest.loginS2(FindingConcurrentLoginsTest.kt:17)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 150] Freeze(LinkedCaseInsensitiveMap@91::targetMap, LinkedCaseInsensitiveMap@91::caseInsensitiveKeys, LinkedCaseInsensitiveMap@91::locale) but got Freeze(MockHttpServletRequest@82::servletContext, MockHttpServletRequest@82::attributes, MockHttpServletRequest@82::parameters, MockHttpServletRequest@82::locales, MockHttpServletRequest@82::headers, MockHttpServletRequest@82::userRoles, MockHttpServletRequest@82::parts)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 150] Freeze(LinkedCaseInsensitiveMap@91::targetMap, LinkedCaseInsensitiveMap@91::caseInsensitiveKeys, LinkedCaseInsensitiveMap@91::locale) but got Freeze(MockHttpServletRequest@82::servletContext, MockHttpServletRequest@82::attributes, MockHttpServletRequest@82::parameters, MockHttpServletRequest@82::locales, MockHttpServletRequest@82::headers, MockHttpServletRequest@82::userRoles, MockHttpServletRequest@82::parts)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1498)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:117)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at org.springframework.mock.web.MockHttpServletRequest.<init>(MockHttpServletRequest.java:319)
+		at org.javaboy.vhr.config.VhrLogin.login(LoginSupport.kt:114)
+		at org.javaboy.vhr.config.FindingConcurrentLoginsTest.loginS2(FindingConcurrentLoginsTest.kt:17)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 151] Write(MockHttpServletRequest@82::headers, 91) but got ActorLabel(spanKind=End, threadId=0, actor=loginS2())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 151] Write(MockHttpServletRequest@82::headers, 91) but got ActorLabel(spanKind=End, threadId=0, actor=loginS2())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 152] Write(MockHttpServletRequest@82::contextPath, 94) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 152] Write(MockHttpServletRequest@82::contextPath, 94) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+= Invalid execution results =
+| ------------------------------------------------------------------- |
+|             Thread 1             |             Thread 2             |
+| ------------------------------------------------------------------- |
+| loginS2(): ClassCastException #1 | loginS3(): ClassCastException #2 |
+| ------------------------------------------------------------------- |
+| activeSessions():                |                                  |
+| ------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.ClassCastException: class java.lang.String cannot be cast to class java.util.Locale (java.lang.String and java.util.Locale are in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at org.springframework.mock.web.MockHttpServletResponse.<init>(MockHttpServletResponse.java:112)
+	at org.javaboy.vhr.config.VhrLogin.login(LoginSupport.kt:119)
+	at org.javaboy.vhr.config.FindingConcurrentLoginsTest.loginS2(FindingConcurrentLoginsTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+#2: java.lang.ClassCastException: class java.lang.String cannot be cast to class java.util.Locale (java.lang.String and java.util.Locale are in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:131)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:86)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:76)
+	at org.springframework.mock.web.MockHttpServletRequest.<init>(MockHttpServletRequest.java:228)
+	at org.javaboy.vhr.config.VhrLogin.login(LoginSupport.kt:114)
+	at org.javaboy.vhr.config.FindingConcurrentLoginsTest.loginS3(FindingConcurrentLoginsTest.kt:18)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+The execution trace is unavailable: the replay of the failing execution to collect the trace timed out.
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingConcurrentLoginsTest#1
+    hb: T-1:0
+  T0:3: Alloc VhrLogin#2
+    hb: T-1:0
+  T0:4: Alloc MockServletContext#3
+    hb: T-1:0
+  T0:5: Alloc SessionRegistryImpl#4
+    hb: T-1:0
+  T0:6: Alloc LoginFilter#5
+    hb: T-1:0
+  T0:7: Alloc Slf4jLog#6
+    hb: T-1:0
+  T0:8: Alloc DefaultResourceLoader#7
+    hb: T-1:0
+  T0:9: Alloc HashMap#8
+    hb: T-1:0
+  T0:10: Alloc HashMap#9
+    hb: T-1:0
+  T0:11: Alloc LinkedHashMap#10
+    hb: T-1:0
+  T0:12: Alloc LinkedHashMap#11
+    hb: T-1:0
+  T0:13: Alloc LinkedHashSet#12
+    hb: T-1:0
+  T0:14: Alloc MockSessionCookieConfig#13
+    hb: T-1:0
+  T0:15: Alloc LinkedHashMap#14
+    hb: T-1:0
+  T0:16: Alloc LinkedHashMap#15
+    hb: T-1:0
+  T0:17: Alloc Slf4jLog#16
+    hb: T-1:0
+  T0:18: Alloc ConcurrentHashMap#17
+    hb: T-1:0
+  T0:19: Alloc ConcurrentHashMap#18
+    hb: T-1:0
+  T0:20: Alloc PerRequestContextStrategy#19
+    hb: T-1:0
+  T0:21: Alloc WebAuthenticationDetailsSource#20
+    hb: T-1:0
+  T0:22: Alloc AbstractAuthenticationProcessingFilter$$Lambda#21
+    hb: T-1:0
+  T0:23: Alloc FakeAuthenticationManager#22
+    hb: T-1:0
+  T0:24: Alloc MessageSourceAccessor#23
+    hb: T-1:0
+  T0:25: Alloc NullRememberMeServices#24
+    hb: T-1:0
+  T0:26: Alloc PathPatternRequestMatcher#25
+    hb: T-1:0
+  T0:27: Alloc ConcurrentSessionControlAuthenticationStrategy#26
+    hb: T-1:0
+  T0:28: Alloc VhrLogin$$Lambda#27
+    hb: T-1:0
+  T0:29: Alloc VhrLogin$$Lambda#28
+    hb: T-1:0
+  T0:30: Alloc NoOpContextRepository#29
+    hb: T-1:0
+  T0:31: Alloc Slf4jLog#30
+    hb: T-1:0
+  T0:32: Alloc HashSet#31
+    hb: T-1:0
+  T0:33: Alloc NOPLogger#32
+    hb: T-1:0
+  T0:34: Alloc LinkedHashSet#33
+    hb: T-1:0
+  T0:35: Alloc ConcurrentHashMap#34
+    hb: T-1:0
+  T0:36: Alloc Node[]#35
+    hb: T-1:0
+  T0:37: Alloc Entry#36
+    hb: T-1:0
+  T0:38: Alloc Node[]#37
+    hb: T-1:0
+  T0:39: Alloc LinkedHashMap#38
+    hb: T-1:0
+  T0:40: Alloc LinkedHashMap#39
+    hb: T-1:0
+  T0:41: Alloc SpringSecurityMessageSource#40
+    hb: T-1:0
+  T0:42: Alloc PathPattern#41
+    hb: T-1:0
+  T0:43: Alloc AnyRequestMatcher#42
+    hb: T-1:0
+  T0:44: Alloc MessageSourceAccessor#43
+    hb: T-1:0
+  T0:45: Alloc SessionLimit$$Lambda#44
+    hb: T-1:0
+  T0:46: Alloc HashMap#45
+    hb: T-1:0
+  T0:47: Alloc LinkedHashMap#46
+    hb: T-1:0
+  T0:48: Alloc Node#47
+    hb: T-1:0
+  T0:49: Alloc File#48
+    hb: T-1:0
+  T0:50: Alloc ConcurrentHashMap#49
+    hb: T-1:0
+  T0:51: Alloc ConcurrentHashMap#50
+    hb: T-1:0
+  T0:52: Alloc MessageSourceControl#51
+    hb: T-1:0
+  T0:53: Alloc LinkedHashSet#52
+    hb: T-1:0
+  T0:54: Alloc Slf4jLog#53
+    hb: T-1:0
+  T0:55: Alloc ConcurrentHashMap#54
+    hb: T-1:0
+  T0:56: Alloc #55
+    hb: T-1:0
+  T0:57: Alloc Options#56
+    hb: T-1:0
+  T0:58: Alloc SeparatorPathElement#57
+    hb: T-1:0
+  T0:59: Alloc SpringSecurityMessageSource#58
+    hb: T-1:0
+  T0:60: Alloc MockRequestDispatcher#59
+    hb: T-1:0
+  T0:61: Alloc LinkedHashMap#60
+    hb: T-1:0
+  T0:62: Alloc LiteralPathElement#61
+    hb: T-1:0
+  T0:63: Alloc ConcurrentHashMap#62
+    hb: T-1:0
+  T0:64: Alloc ConcurrentHashMap#63
+    hb: T-1:0
+  T0:65: Alloc MessageSourceControl#64
+    hb: T-1:0
+  T0:66: Alloc LinkedHashSet#65
+    hb: T-1:0
+  T0:67: Alloc ConcurrentHashMap#66
+    hb: T-1:0
+  T0:68: Alloc Slf4jLog#67
+    hb: T-1:0
+  T0:69: Alloc Entry#68
+    hb: T-1:0
+  T0:70: Alloc Node[]#69
+    hb: T-1:0
+  T0:71: Alloc LinkedHashMap#70
+    hb: T-1:0
+  T0:72: Alloc Object#71
+    hb: T-1:0
+  T0:73: Alloc Entry#72
+    hb: T-1:0
+  T0:74: Alloc Node[]#73
+    hb: T-1:0
+  T0:75: ThreadFork [1]
+    hb: T-1:0
+  T0:76: Actor Start loginS2()
+    hb: T-1:0
+  T0:77: Read^req Plain FindingConcurrentLoginsTest#1.app final at org/javaboy/vhr/config/FindingConcurrentLoginsTest.loginS2(FindingConcurrentLoginsTest.kt:17)
+    hb: T-1:0
+  T0:78: Read^rsp Plain FindingConcurrentLoginsTest#1.app final read=VhrLogin#2 at org/javaboy/vhr/config/FindingConcurrentLoginsTest.loginS2(FindingConcurrentLoginsTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:79: Read^req Plain VhrLogin#2.servletContext final at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:112)
+    hb: T-1:0
+  T0:80: Read^rsp Plain VhrLogin#2.servletContext final read=MockServletContext#3 at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:112)
+    rf: T0:3
+    hb: T-1:0
+  T0:81: Alloc MockHttpSession#74
+    hb: T-1:0
+  T0:82: Write Plain MockHttpSession#74.creationTime final write=1337 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:60)
+    hb: T-1:0
+  T0:83: Write Plain MockHttpSession#74.lastAccessedTime write=1337 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:64)
+    hb: T-1:0
+  T0:84: Alloc LinkedHashMap#75
+    hb: T-1:0
+  T0:85: Write Plain LinkedHashMap#75.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:86: Freeze LinkedHashMap#75.HashMap.loadFactor
+    hb: T-1:0
+  T0:87: Write Plain LinkedHashMap#75.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0
+  T0:88: Freeze LinkedHashMap#75.accessOrder
+    hb: T-1:0
+  T0:89: Write Plain MockHttpSession#74.attributes final write=LinkedHashMap#75 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:68)
+    hb: T-1:0
+  T0:90: Write Plain MockHttpSession#74.invalid write=false at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:70)
+    hb: T-1:0
+  T0:91: Write Plain MockHttpSession#74.isNew write=true at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:72)
+    hb: T-1:0
+  T0:92: Write Plain MockHttpSession#74.servletContext final write=MockServletContext#3 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:97)
+    hb: T-1:0
+  T0:93: Write Plain MockHttpSession#74.id write=String#77("s2") at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:98)
+    hb: T-1:0
+  T0:94: Freeze MockHttpSession#74.attributes, MockHttpSession#74.creationTime, MockHttpSession#74.servletContext
+    hb: T-1:0
+  T0:95: Read^req Plain VhrLogin#2.servletContext final at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:114)
+    hb: T-1:0
+  T0:96: Read^rsp Plain VhrLogin#2.servletContext final read=MockServletContext#3 at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:114)
+    rf: T0:3
+    hb: T-1:0
+  T0:97: Alloc MockHttpServletRequest#78
+    hb: T-1:0
+  T0:98: Write Plain MockHttpServletRequest#78.active write=true at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:165)
+    hb: T-1:0
+  T0:99: Alloc LinkedHashMap#79
+    hb: T-1:0
+  T0:100: Write Plain LinkedHashMap#79.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:101: Freeze LinkedHashMap#79.HashMap.loadFactor
+    hb: T-1:0
+  T0:102: Write Plain LinkedHashMap#79.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0
+  T0:103: Freeze LinkedHashMap#79.accessOrder
+    hb: T-1:0
+  T0:104: Write Plain MockHttpServletRequest#78.attributes final write=LinkedHashMap#79 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:172)
+    hb: T-1:0
+  T0:105: Alloc LinkedHashMap#80
+    hb: T-1:0
+  T0:106: Write Plain LinkedHashMap#80.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:107: Write Plain LinkedHashMap#80.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:108: Freeze LinkedHashMap#80.HashMap.loadFactor
+    hb: T-1:0
+  T0:109: Write Plain LinkedHashMap#80.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0
+  T0:110: Freeze LinkedHashMap#80.accessOrder
+    hb: T-1:0
+  T0:111: Write Plain MockHttpServletRequest#78.parameters final write=LinkedHashMap#80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:184)
+    hb: T-1:0
+  T0:112: Write Plain MockHttpServletRequest#78.protocol write=String#81("HTTP/1.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:186)
+    hb: T-1:0
+  T0:113: Write Plain MockHttpServletRequest#78.scheme write=String#82("http") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:188)
+    hb: T-1:0
+  T0:114: Write Plain MockHttpServletRequest#78.serverName write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:190)
+    hb: T-1:0
+  T0:115: Write Plain MockHttpServletRequest#78.serverPort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:192)
+    hb: T-1:0
+  T0:116: Write Plain MockHttpServletRequest#78.remoteAddr write=String#84("127.0.0.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:194)
+    hb: T-1:0
+  T0:117: Write Plain MockHttpServletRequest#78.remoteHost write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:196)
+    hb: T-1:0
+  T0:118: Alloc LinkedList#85
+    hb: T-1:0
+  T0:119: Write Plain LinkedList#85.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:120: Write Plain LinkedList#85.size write=0 at java/util/LinkedList.<init>(LinkedList.java:87)
+    hb: T-1:0
+  T0:121: Write Plain MockHttpServletRequest#78.locales final write=LinkedList#85 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:199)
+    hb: T-1:0
+  T0:122: Write Plain MockHttpServletRequest#78.secure write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:201)
+    hb: T-1:0
+  T0:123: Write Plain MockHttpServletRequest#78.remotePort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:203)
+    hb: T-1:0
+  T0:124: Write Plain MockHttpServletRequest#78.localName write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:205)
+    hb: T-1:0
+  T0:125: Write Plain MockHttpServletRequest#78.localAddr write=String#84("127.0.0.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:207)
+    hb: T-1:0
+  T0:126: Write Plain MockHttpServletRequest#78.localPort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:209)
+    hb: T-1:0
+  T0:127: Write Plain MockHttpServletRequest#78.asyncStarted write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:211)
+    hb: T-1:0
+  T0:128: Write Plain MockHttpServletRequest#78.asyncSupported write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:213)
+    hb: T-1:0
+  T0:129: Read^req Plain DispatcherType.REQUEST final at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    hb: T-1:0
+  T0:130: Read^rsp Plain DispatcherType.REQUEST final read=DispatcherType#86 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Write Plain MockHttpServletRequest#78.dispatcherType write=DispatcherType#86 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    hb: T-1:0
+  T0:132: Alloc LinkedCaseInsensitiveMap#87
+    hb: T-1:0
+  T0:133: Alloc #88
+    hb: T-1:0
+  T0:134: Write Plain #88.LinkedCaseInsensitiveMap$1.this$0 final write=LinkedCaseInsensitiveMap#87 at org/springframework/util/LinkedCaseInsensitiveMap$1.<init>(LinkedCaseInsensitiveMap.java:116)
+    hb: T-1:0
+  T0:135: Write Plain #88.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:136: Write Plain #88.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:137: Freeze #88.HashMap.loadFactor
+    hb: T-1:0
+  T0:138: Write Plain #88.LinkedHashMap.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:349)
+    hb: T-1:0
+  T0:139: Freeze #88.LinkedHashMap.accessOrder
+    hb: T-1:0
+  T0:140: Freeze #88.LinkedCaseInsensitiveMap$1.this$0
+    hb: T-1:0
+  T0:141: Write Plain LinkedCaseInsensitiveMap#87.targetMap final write=#88 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:115)
+    hb: T-1:0
+  T0:142: Alloc HashMap#89
+    hb: T-1:0
+  T0:143: Write Plain HashMap#89.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:144: Write Plain HashMap#89.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:145: Freeze HashMap#89.loadFactor
+    hb: T-1:0
+  T0:146: Write Plain LinkedCaseInsensitiveMap#87.caseInsensitiveKeys final write=HashMap#89 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:130)
+    hb: T-1:0
+  T0:147: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:148: Read^rsp Volatile Locale.defaultLocale read=String#90("") at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:149: Write Plain LinkedCaseInsensitiveMap#87.locale final write=null at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:131)
+    hb: T-1:0
+  T0:150: Freeze LinkedCaseInsensitiveMap#87.caseInsensitiveKeys, LinkedCaseInsensitiveMap#87.locale, LinkedCaseInsensitiveMap#87.targetMap
+    hb: T-1:0
+  T0:151: Write Plain MockHttpServletRequest#78.headers final write=LinkedCaseInsensitiveMap#87 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:228)
+    hb: T-1:0
+  T0:152: Write Plain MockHttpServletRequest#78.contextPath write=String#90("") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:234)
+    hb: T-1:0
+  T0:153: Alloc HashSet#91
+    hb: T-1:0
+  T0:154: Alloc HashMap#92
+    hb: T-1:0
+  T0:155: Write Plain HashMap#92.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:156: Freeze HashMap#92.loadFactor
+    hb: T-1:0
+  T0:157: Write Plain HashSet#91.map write=HashMap#92 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0
+  T0:158: Write Plain MockHttpServletRequest#78.userRoles final write=HashSet#91 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:240)
+    hb: T-1:0
+  T0:159: Write Plain MockHttpServletRequest#78.servletPath write=String#90("") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:250)
+    hb: T-1:0
+  T0:160: Write Plain MockHttpServletRequest#78.requestedSessionIdFromCookie write=true at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:256)
+    hb: T-1:0
+  T0:161: Write Plain MockHttpServletRequest#78.requestedSessionIdFromURL write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:258)
+    hb: T-1:0
+  T0:162: Alloc LinkedHashMap#93
+    hb: T-1:0
+  T0:163: Write Plain LinkedHashMap#93.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:164: Freeze LinkedHashMap#93.HashMap.loadFactor
+    hb: T-1:0
+  T0:165: Write Plain LinkedHashMap#93.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0
+  T0:166: Freeze LinkedHashMap#93.accessOrder
+    hb: T-1:0
+  T0:167: Alloc LinkedMultiValueMap#94
+    hb: T-1:0
+  T0:168: Write Plain LinkedMultiValueMap#94.MultiValueMapAdapter.targetMap final write=LinkedHashMap#93 at org/springframework/util/MultiValueMapAdapter.<init>(MultiValueMapAdapter.java:52)
+    hb: T-1:0
+  T0:169: Freeze LinkedMultiValueMap#94.MultiValueMapAdapter.targetMap
+    hb: T-1:0
+  T0:170: Write Plain MockHttpServletRequest#78.parts final write=LinkedMultiValueMap#94 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:260)
+    hb: T-1:0
+  T0:171: Write Plain MockHttpServletRequest#78.servletContext final write=MockServletContext#3 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:315)
+    hb: T-1:0
+  T0:172: Write Plain MockHttpServletRequest#78.method write=String#95("POST") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:316)
+    hb: T-1:0
+  T0:173: Write Plain MockHttpServletRequest#78.requestURI write=String#96("/doLogin") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:317)
+    hb: T-1:0
+  T0:174: Read^req Plain MockHttpServletRequest#78.locales final at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:318)
+    hb: T-1:0
+  T0:175: Read^rsp Plain MockHttpServletRequest#78.locales final read=LinkedList#85 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:318)
+    rf: T0:121
+    hb: T-1:0
+  T0:176: Read^req Plain Locale.ENGLISH final at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:318)
+    hb: T-1:0
+  T0:177: Read^rsp Plain Locale.ENGLISH final read=Locale#97 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:178: Read^req Plain LinkedList#85.last at java/util/LinkedList.linkLast(LinkedList.java:145)
+    hb: T-1:0
+  T0:179: Read^rsp Plain LinkedList#85.last read=null at java/util/LinkedList.linkLast(LinkedList.java:145)
+    rf: T0:118
+    hb: T-1:0
+  T0:180: Alloc Node#98
+    hb: T-1:0
+  T0:181: Write Plain Node#98.LinkedList$Node.item write=Locale#97 at java/util/LinkedList$Node.<init>(LinkedList.java:980)
+    hb: T-1:0
+  T0:182: Write Plain Node#98.LinkedList$Node.next write=null at java/util/LinkedList$Node.<init>(LinkedList.java:981)
+    hb: T-1:0
+  T0:183: Write Plain Node#98.LinkedList$Node.prev write=null at java/util/LinkedList$Node.<init>(LinkedList.java:982)
+    hb: T-1:0
+  T0:184: Write Plain LinkedList#85.last write=Node#98 at java/util/LinkedList.linkLast(LinkedList.java:147)
+    hb: T-1:0
+  T0:185: Write Plain LinkedList#85.first write=Node#98 at java/util/LinkedList.linkLast(LinkedList.java:149)
+    hb: T-1:0
+  T0:186: Read^req Plain LinkedList#85.size at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0
+  T0:187: Read^rsp Plain LinkedList#85.size read=0 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    rf: T0:120
+    hb: T-1:0
+  T0:188: Write Plain LinkedList#85.size write=1 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0
+  T0:189: Read^req Plain LinkedList#85.AbstractList.modCount at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0
+  T0:190: Read^rsp Plain LinkedList#85.AbstractList.modCount read=0 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    rf: T0:119
+    hb: T-1:0
+  T0:191: Write Plain LinkedList#85.AbstractList.modCount write=1 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0
+  T0:192: Freeze MockHttpServletRequest#78.attributes, MockHttpServletRequest#78.headers, MockHttpServletRequest#78.locales, MockHttpServletRequest#78.parameters, MockHttpServletRequest#78.parts, MockHttpServletRequest#78.servletContext, MockHttpServletRequest#78.userRoles
+    hb: T-1:0
+  T0:193: Alloc String[]#99
+    hb: T-1:0
+  T0:194: Write Plain String[]#99[0] write=String#100("admin") at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:116)
+    hb: T-1:0
+  T0:195: Alloc String[]#101
+    hb: T-1:0
+  T0:196: Write Plain String[]#101[0] write=String#102("123") at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:117)
+    hb: T-1:0
+  T0:197: Alloc String[]#103
+    hb: T-1:0
+  T0:198: Write Plain String[]#103[0] write=String#104("ABCD") at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:118)
+    hb: T-1:0
+  T0:199: Alloc MockHttpServletResponse#105
+    hb: T-1:0
+  T0:200: Write Plain MockHttpServletResponse#105.outputStreamAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:83)
+    hb: T-1:0
+  T0:201: Write Plain MockHttpServletResponse#105.writerAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:85)
+    hb: T-1:0
+  T0:202: Write Plain MockHttpServletResponse#105.defaultCharacterEncoding write=String#106("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:87)
+    hb: T-1:0
+  T0:203: Read^req Plain MockHttpServletResponse#105.defaultCharacterEncoding at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0
+  T0:204: Read^rsp Plain MockHttpServletResponse#105.defaultCharacterEncoding read=String#106("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    rf: T0:202
+    hb: T-1:0
+  T0:205: Write Plain MockHttpServletResponse#105.characterEncoding write=String#106("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0
+  T0:206: Write Plain MockHttpServletResponse#105.characterEncodingSet write=false at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:96)
+    hb: T-1:0
+  T0:207: Alloc ByteArrayOutputStream#107
+    hb: T-1:0
+  T0:208: Write Plain MockHttpServletResponse#105.content final write=ByteArrayOutputStream#107 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:98)
+    hb: T-1:0
+  T0:209: Write Plain MockHttpServletResponse#105.contentLength write=0 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:104)
+    hb: T-1:0
+  T0:210: Write Plain MockHttpServletResponse#105.bufferSize write=4096 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:108)
+    hb: T-1:0
+  T0:211: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:212: Read^rsp Volatile Locale.defaultLocale read=String#90("") at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:213: Freeze MockHttpServletResponse#105.content, MockHttpServletResponse#105.cookies, MockHttpServletResponse#105.headers, MockHttpServletResponse#105.includedUrls
+    hb: T-1:0
+  T0:214: Actor End loginS2()
+    hb: T-1:0
+  T0:215: ThreadFinish [0]
+    hb: T-1:0
+  T0:216: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:217: ThreadJoin^rsp []
+    senders: T1:78
+    hb: T-1:0, T1:78
+  T0:218: Actor Start activeSessions()
+    hb: T-1:0, T1:78
+  T0:219: Read^req Plain FindingConcurrentLoginsTest#1.app final at org/javaboy/vhr/config/FindingConcurrentLoginsTest.activeSessions(FindingConcurrentLoginsTest.kt:19)
+    hb: T-1:0, T1:78
+  T0:220: Read^rsp Plain FindingConcurrentLoginsTest#1.app final read=VhrLogin#2 at org/javaboy/vhr/config/FindingConcurrentLoginsTest.activeSessions(FindingConcurrentLoginsTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:78
+  T0:221: Read^req Plain VhrLogin#2.registry final at org/javaboy/vhr/config/VhrLogin.activeSessions(LoginSupport.kt:130)
+    hb: T-1:0, T1:78
+  T0:222: Read^rsp Plain VhrLogin#2.registry final read=SessionRegistryImpl#4 at org/javaboy/vhr/config/VhrLogin.activeSessions(LoginSupport.kt:130)
+    rf: T0:3
+    hb: T-1:0, T1:78
+  T0:223: Alloc Hr#108
+    hb: T-1:0, T1:78
+  T0:224: Write Plain Hr#108.username write=String#100("admin") at org/javaboy/vhr/model/Hr.setUsername(Hr.java:125)
+    hb: T-1:0, T1:78
+  T0:225: Write Plain Hr#108.enabled write=Boolean#109(true) at org/javaboy/vhr/model/Hr.setEnabled(Hr.java:97)
+    hb: T-1:0, T1:78
+  T0:226: Alloc ArrayList#110
+    hb: T-1:0, T1:78
+  T0:227: Write Plain ArrayList#110.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:78
+  T0:228: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:78
+  T0:229: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#111 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:78
+  T0:230: Write Plain ArrayList#110.elementData write=Object[]#111 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:78
+  T0:231: Write Plain Hr#108.roles write=ArrayList#110 at org/javaboy/vhr/model/Hr.setRoles(Hr.java:53)
+    hb: T-1:0, T1:78
+  T0:232: Read^req Plain SessionRegistryImpl#4.principals final at org/springframework/security/core/session/SessionRegistryImpl.getAllSessions(SessionRegistryImpl.java:79)
+    hb: T-1:0, T1:78
+  T0:233: Read^rsp Plain SessionRegistryImpl#4.principals final read=ConcurrentHashMap#17 at org/springframework/security/core/session/SessionRegistryImpl.getAllSessions(SessionRegistryImpl.java:79)
+    rf: T0:5
+    hb: T-1:0, T1:78
+  T0:234: Alloc Object[]#112
+    hb: T-1:0, T1:78
+  T0:235: Read^req Plain Hr#108.username at org/javaboy/vhr/model/Hr.hashCode(Hr.java:45)
+    hb: T-1:0, T1:78
+  T0:236: Read^rsp Plain Hr#108.username read=String#100("admin") at org/javaboy/vhr/model/Hr.hashCode(Hr.java:45)
+    rf: T0:224
+    hb: T-1:0, T1:78
+  T0:237: Write Plain Object[]#112[0] write=String#100("admin") at org/javaboy/vhr/model/Hr.hashCode(Hr.java:45)
+    hb: T-1:0, T1:78
+  T0:238: Read^req Volatile ConcurrentHashMap#17.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T1:78
+  T0:239: Read^rsp Volatile ConcurrentHashMap#17.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:18
+    hb: T-1:0, T1:78
+  T0:240: Read^req Plain Collections.EMPTY_LIST final at java/util/Collections.emptyList(Collections.java:4552)
+    hb: T-1:0, T1:78
+  T0:241: Read^rsp Plain Collections.EMPTY_LIST final read=EmptyList#113 at java/util/Collections.emptyList(Collections.java:4552)
+    rf: T-1:0
+    hb: T-1:0, T1:78
+  T0:242: Alloc ArrayList#114
+    hb: T-1:0, T1:78
+  T0:243: Write Plain ArrayList#114.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:78
+  T0:244: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:78
+  T0:245: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#111 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:78
+  T0:246: Write Plain ArrayList#114.elementData write=Object[]#111 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:78
+  T0:247: Read^req Plain ArrayList#114.AbstractList.modCount at java/util/ArrayList.sort(ArrayList.java:1720)
+    hb: T-1:0, T1:78
+  T0:248: Read^rsp Plain ArrayList#114.AbstractList.modCount read=0 at java/util/ArrayList.sort(ArrayList.java:1720)
+    rf: T0:243
+    hb: T-1:0, T1:78
+  T0:249: Read^req Plain ArrayList#114.elementData at java/util/ArrayList.sort(ArrayList.java:1721)
+    hb: T-1:0, T1:78
+  T0:250: Read^rsp Plain ArrayList#114.elementData read=Object[]#111 at java/util/ArrayList.sort(ArrayList.java:1721)
+    rf: T0:246
+    hb: T-1:0, T1:78
+  T0:251: Read^req Plain ArrayList#114.size at java/util/ArrayList.sort(ArrayList.java:1721)
+    hb: T-1:0, T1:78
+  T0:252: Read^rsp Plain ArrayList#114.size read=0 at java/util/ArrayList.sort(ArrayList.java:1721)
+    rf: T0:242
+    hb: T-1:0, T1:78
+  T0:253: Read^req Plain ArrayList#114.AbstractList.modCount at java/util/ArrayList.sort(ArrayList.java:1722)
+    hb: T-1:0, T1:78
+  T0:254: Read^rsp Plain ArrayList#114.AbstractList.modCount read=0 at java/util/ArrayList.sort(ArrayList.java:1722)
+    rf: T0:243
+    hb: T-1:0, T1:78
+  T0:255: Read^req Plain ArrayList#114.AbstractList.modCount at java/util/ArrayList.sort(ArrayList.java:1724)
+    hb: T-1:0, T1:78
+  T0:256: Read^rsp Plain ArrayList#114.AbstractList.modCount read=0 at java/util/ArrayList.sort(ArrayList.java:1724)
+    rf: T0:243
+    hb: T-1:0, T1:78
+  T0:257: Write Plain ArrayList#114.AbstractList.modCount write=1 at java/util/ArrayList.sort(ArrayList.java:1724)
+    hb: T-1:0, T1:78
+  T0:258: Alloc StringBuilder#115
+    hb: T-1:0, T1:78
+  T0:259: Read^req Plain ArrayList#114.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:78
+  T0:260: Read^rsp Plain ArrayList#114.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:242
+    hb: T-1:0, T1:78
+  T0:261: Actor End activeSessions()
+    hb: T-1:0, T1:78
+  T0:262: ThreadFinish [0]
+    hb: T-1:0, T1:78
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:75
+    hb: T-1:0, T0:75
+  T1:2: Actor Start loginS3()
+    hb: T-1:0, T0:75
+  T1:3: Read^req Plain FindingConcurrentLoginsTest#1.app final at org/javaboy/vhr/config/FindingConcurrentLoginsTest.loginS3(FindingConcurrentLoginsTest.kt:18)
+    hb: T-1:0, T0:75
+  T1:4: Read^rsp Plain FindingConcurrentLoginsTest#1.app final read=VhrLogin#2 at org/javaboy/vhr/config/FindingConcurrentLoginsTest.loginS3(FindingConcurrentLoginsTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:75
+  T1:5: Read^req Plain VhrLogin#2.servletContext final at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:112)
+    hb: T-1:0, T0:75
+  T1:6: Read^rsp Plain VhrLogin#2.servletContext final read=MockServletContext#3 at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:112)
+    rf: T0:3
+    hb: T-1:0, T0:75
+  T1:7: Alloc MockHttpSession#116
+    hb: T-1:0, T0:75
+  T1:8: Write Plain MockHttpSession#116.creationTime final write=1337 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:60)
+    hb: T-1:0, T0:75
+  T1:9: Write Plain MockHttpSession#116.lastAccessedTime write=1337 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:64)
+    hb: T-1:0, T0:75
+  T1:10: Alloc LinkedHashMap#117
+    hb: T-1:0, T0:75
+  T1:11: Write Plain LinkedHashMap#117.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:75
+  T1:12: Freeze LinkedHashMap#117.HashMap.loadFactor
+    hb: T-1:0, T0:75
+  T1:13: Write Plain LinkedHashMap#117.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0, T0:75
+  T1:14: Freeze LinkedHashMap#117.accessOrder
+    hb: T-1:0, T0:75
+  T1:15: Write Plain MockHttpSession#116.attributes final write=LinkedHashMap#117 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:68)
+    hb: T-1:0, T0:75
+  T1:16: Write Plain MockHttpSession#116.invalid write=false at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:70)
+    hb: T-1:0, T0:75
+  T1:17: Write Plain MockHttpSession#116.isNew write=true at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:72)
+    hb: T-1:0, T0:75
+  T1:18: Write Plain MockHttpSession#116.servletContext final write=MockServletContext#3 at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:97)
+    hb: T-1:0, T0:75
+  T1:19: Write Plain MockHttpSession#116.id write=String#118("s3") at org/springframework/mock/web/MockHttpSession.<init>(MockHttpSession.java:98)
+    hb: T-1:0, T0:75
+  T1:20: Freeze MockHttpSession#116.attributes, MockHttpSession#116.creationTime, MockHttpSession#116.servletContext
+    hb: T-1:0, T0:75
+  T1:21: Read^req Plain VhrLogin#2.servletContext final at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:114)
+    hb: T-1:0, T0:75
+  T1:22: Read^rsp Plain VhrLogin#2.servletContext final read=MockServletContext#3 at org/javaboy/vhr/config/VhrLogin.login(LoginSupport.kt:114)
+    rf: T0:3
+    hb: T-1:0, T0:75
+  T1:23: Alloc MockHttpServletRequest#119
+    hb: T-1:0, T0:75
+  T1:24: Write Plain MockHttpServletRequest#119.active write=true at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:165)
+    hb: T-1:0, T0:75
+  T1:25: Alloc LinkedHashMap#120
+    hb: T-1:0, T0:75
+  T1:26: Write Plain LinkedHashMap#120.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:75
+  T1:27: Freeze LinkedHashMap#120.HashMap.loadFactor
+    hb: T-1:0, T0:75
+  T1:28: Write Plain LinkedHashMap#120.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0, T0:75
+  T1:29: Freeze LinkedHashMap#120.accessOrder
+    hb: T-1:0, T0:75
+  T1:30: Write Plain MockHttpServletRequest#119.attributes final write=LinkedHashMap#120 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:172)
+    hb: T-1:0, T0:75
+  T1:31: Alloc LinkedHashMap#121
+    hb: T-1:0, T0:75
+  T1:32: Write Plain LinkedHashMap#121.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:75
+  T1:33: Write Plain LinkedHashMap#121.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:75
+  T1:34: Freeze LinkedHashMap#121.HashMap.loadFactor
+    hb: T-1:0, T0:75
+  T1:35: Write Plain LinkedHashMap#121.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0, T0:75
+  T1:36: Freeze LinkedHashMap#121.accessOrder
+    hb: T-1:0, T0:75
+  T1:37: Write Plain MockHttpServletRequest#119.parameters final write=LinkedHashMap#121 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:184)
+    hb: T-1:0, T0:75
+  T1:38: Write Plain MockHttpServletRequest#119.protocol write=String#81("HTTP/1.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:186)
+    hb: T-1:0, T0:75
+  T1:39: Write Plain MockHttpServletRequest#119.scheme write=String#82("http") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:188)
+    hb: T-1:0, T0:75
+  T1:40: Write Plain MockHttpServletRequest#119.serverName write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:190)
+    hb: T-1:0, T0:75
+  T1:41: Write Plain MockHttpServletRequest#119.serverPort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:192)
+    hb: T-1:0, T0:75
+  T1:42: Write Plain MockHttpServletRequest#119.remoteAddr write=String#84("127.0.0.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:194)
+    hb: T-1:0, T0:75
+  T1:43: Write Plain MockHttpServletRequest#119.remoteHost write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:196)
+    hb: T-1:0, T0:75
+  T1:44: Alloc LinkedList#122
+    hb: T-1:0, T0:75
+  T1:45: Write Plain LinkedList#122.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:75
+  T1:46: Write Plain LinkedList#122.size write=0 at java/util/LinkedList.<init>(LinkedList.java:87)
+    hb: T-1:0, T0:75
+  T1:47: Write Plain MockHttpServletRequest#119.locales final write=LinkedList#122 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:199)
+    hb: T-1:0, T0:75
+  T1:48: Write Plain MockHttpServletRequest#119.secure write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:201)
+    hb: T-1:0, T0:75
+  T1:49: Write Plain MockHttpServletRequest#119.remotePort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:203)
+    hb: T-1:0, T0:75
+  T1:50: Write Plain MockHttpServletRequest#119.localName write=String#83("localhost") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:205)
+    hb: T-1:0, T0:75
+  T1:51: Write Plain MockHttpServletRequest#119.localAddr write=String#84("127.0.0.1") at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:207)
+    hb: T-1:0, T0:75
+  T1:52: Write Plain MockHttpServletRequest#119.localPort write=80 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:209)
+    hb: T-1:0, T0:75
+  T1:53: Write Plain MockHttpServletRequest#119.asyncStarted write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:211)
+    hb: T-1:0, T0:75
+  T1:54: Write Plain MockHttpServletRequest#119.asyncSupported write=false at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:213)
+    hb: T-1:0, T0:75
+  T1:55: Read^req Plain DispatcherType.REQUEST final at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    hb: T-1:0, T0:75
+  T1:56: Read^rsp Plain DispatcherType.REQUEST final read=DispatcherType#86 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    rf: T-1:0
+    hb: T-1:0, T0:75
+  T1:57: Write Plain MockHttpServletRequest#119.dispatcherType write=DispatcherType#86 at org/springframework/mock/web/MockHttpServletRequest.<init>(MockHttpServletRequest.java:217)
+    hb: T-1:0, T0:75
+  T1:58: Alloc LinkedCaseInsensitiveMap#123
+    hb: T-1:0, T0:75
+  T1:59: Alloc #124
+    hb: T-1:0, T0:75
+  T1:60: Write Plain #124.LinkedCaseInsensitiveMap$1.this$0 final write=LinkedCaseInsensitiveMap#123 at org/springframework/util/LinkedCaseInsensitiveMap$1.<init>(LinkedCaseInsensitiveMap.java:116)
+    hb: T-1:0, T0:75
+  T1:61: Write Plain #124.HashMap.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:75
+  T1:62: Write Plain #124.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:75
+  T1:63: Freeze #124.HashMap.loadFactor
+    hb: T-1:0, T0:75
+  T1:64: Write Plain #124.LinkedHashMap.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:349)
+    hb: T-1:0, T0:75
+  T1:65: Freeze #124.LinkedHashMap.accessOrder
+    hb: T-1:0, T0:75
+  T1:66: Freeze #124.LinkedCaseInsensitiveMap$1.this$0
+    hb: T-1:0, T0:75
+  T1:67: Write Plain LinkedCaseInsensitiveMap#123.targetMap final write=#124 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:115)
+    hb: T-1:0, T0:75
+  T1:68: Alloc HashMap#125
+    hb: T-1:0, T0:75
+  T1:69: Write Plain HashMap#125.loadFactor final write=Float#76(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:75
+  T1:70: Write Plain HashMap#125.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:75
+  T1:71: Freeze HashMap#125.loadFactor
+    hb: T-1:0, T0:75
+  T1:72: Write Plain LinkedCaseInsensitiveMap#123.caseInsensitiveKeys final write=HashMap#125 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:130)
+    hb: T-1:0, T0:75
+  T1:73: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0, T0:75
+  T1:74: Read^rsp Volatile Locale.defaultLocale read=String#90("") at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0, T0:75
+  T1:75: Freeze LinkedCaseInsensitiveMap#123.caseInsensitiveKeys, LinkedCaseInsensitiveMap#123.locale, LinkedCaseInsensitiveMap#123.targetMap
+    hb: T-1:0, T0:75
+  T1:76: Freeze MockHttpServletRequest#119.attributes, MockHttpServletRequest#119.headers, MockHttpServletRequest#119.locales, MockHttpServletRequest#119.parameters, MockHttpServletRequest#119.parts, MockHttpServletRequest#119.servletContext, MockHttpServletRequest#119.userRoles
+    hb: T-1:0, T0:75
+  T1:77: Actor End loginS3()
+    hb: T-1:0, T0:75
+  T1:78: ThreadFinish [1]
+    hb: T-1:0, T0:75
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  #124.HashMap.loadFactor: T1:59 -> T1:61
+  #124.HashMap.threshold: T1:59 -> T1:62
+  #124.LinkedCaseInsensitiveMap$1.this$0: T1:59 -> T1:60
+  #124.LinkedHashMap.accessOrder: T1:59 -> T1:64
+  #88.HashMap.loadFactor: T0:133 -> T0:135
+  #88.HashMap.threshold: T0:133 -> T0:136
+  #88.LinkedCaseInsensitiveMap$1.this$0: T0:133 -> T0:134
+  #88.LinkedHashMap.accessOrder: T0:133 -> T0:138
+  ArrayList#110.AbstractList.modCount: T0:226 -> T0:227
+  ArrayList#110.elementData: T0:226 -> T0:230
+  ArrayList#114.AbstractList.modCount: T0:242 -> T0:243, T0:242 -> T0:257, T0:243 -> T0:257
+  ArrayList#114.elementData: T0:242 -> T0:246
+  HashMap#125.loadFactor: T1:68 -> T1:69
+  HashMap#125.threshold: T1:68 -> T1:70
+  HashMap#89.loadFactor: T0:142 -> T0:143
+  HashMap#89.threshold: T0:142 -> T0:144
+  HashMap#92.loadFactor: T0:154 -> T0:155
+  HashSet#91.map: T0:153 -> T0:157
+  Hr#108.enabled: T0:223 -> T0:225
+  Hr#108.roles: T0:223 -> T0:231
+  Hr#108.username: T0:223 -> T0:224
+  LinkedCaseInsensitiveMap#123.caseInsensitiveKeys: T1:58 -> T1:72
+  LinkedCaseInsensitiveMap#123.targetMap: T1:58 -> T1:67
+  LinkedCaseInsensitiveMap#87.caseInsensitiveKeys: T0:132 -> T0:146
+  LinkedCaseInsensitiveMap#87.locale: T0:132 -> T0:149
+  LinkedCaseInsensitiveMap#87.targetMap: T0:132 -> T0:141
+  LinkedHashMap#117.HashMap.loadFactor: T1:10 -> T1:11
+  LinkedHashMap#117.accessOrder: T1:10 -> T1:13
+  LinkedHashMap#120.HashMap.loadFactor: T1:25 -> T1:26
+  LinkedHashMap#120.accessOrder: T1:25 -> T1:28
+  LinkedHashMap#121.HashMap.loadFactor: T1:31 -> T1:32
+  LinkedHashMap#121.HashMap.threshold: T1:31 -> T1:33
+  LinkedHashMap#121.accessOrder: T1:31 -> T1:35
+  LinkedHashMap#75.HashMap.loadFactor: T0:84 -> T0:85
+  LinkedHashMap#75.accessOrder: T0:84 -> T0:87
+  LinkedHashMap#79.HashMap.loadFactor: T0:99 -> T0:100
+  LinkedHashMap#79.accessOrder: T0:99 -> T0:102
+  LinkedHashMap#80.HashMap.loadFactor: T0:105 -> T0:106
+  LinkedHashMap#80.HashMap.threshold: T0:105 -> T0:107
+  LinkedHashMap#80.accessOrder: T0:105 -> T0:109
+  LinkedHashMap#93.HashMap.loadFactor: T0:162 -> T0:163
+  LinkedHashMap#93.accessOrder: T0:162 -> T0:165
+  LinkedList#122.AbstractList.modCount: T1:44 -> T1:45
+  LinkedList#122.size: T1:44 -> T1:46
+  LinkedList#85.AbstractList.modCount: T0:118 -> T0:119, T0:118 -> T0:191, T0:119 -> T0:191
+  LinkedList#85.first: T0:118 -> T0:185
+  LinkedList#85.last: T0:118 -> T0:184
+  LinkedList#85.size: T0:118 -> T0:120, T0:118 -> T0:188, T0:120 -> T0:188
+  LinkedMultiValueMap#94.MultiValueMapAdapter.targetMap: T0:167 -> T0:168
+  MockHttpServletRequest#119.active: T1:23 -> T1:24
+  MockHttpServletRequest#119.asyncStarted: T1:23 -> T1:53
+  MockHttpServletRequest#119.asyncSupported: T1:23 -> T1:54
+  MockHttpServletRequest#119.attributes: T1:23 -> T1:30
+  MockHttpServletRequest#119.dispatcherType: T1:23 -> T1:57
+  MockHttpServletRequest#119.localAddr: T1:23 -> T1:51
+  MockHttpServletRequest#119.localName: T1:23 -> T1:50
+  MockHttpServletRequest#119.localPort: T1:23 -> T1:52
+  MockHttpServletRequest#119.locales: T1:23 -> T1:47
+  MockHttpServletRequest#119.parameters: T1:23 -> T1:37
+  MockHttpServletRequest#119.protocol: T1:23 -> T1:38
+  MockHttpServletRequest#119.remoteAddr: T1:23 -> T1:42
+  MockHttpServletRequest#119.remoteHost: T1:23 -> T1:43
+  MockHttpServletRequest#119.remotePort: T1:23 -> T1:49
+  MockHttpServletRequest#119.scheme: T1:23 -> T1:39
+  MockHttpServletRequest#119.secure: T1:23 -> T1:48
+  MockHttpServletRequest#119.serverName: T1:23 -> T1:40
+  MockHttpServletRequest#119.serverPort: T1:23 -> T1:41
+  MockHttpServletRequest#78.active: T0:97 -> T0:98
+  MockHttpServletRequest#78.asyncStarted: T0:97 -> T0:127
+  MockHttpServletRequest#78.asyncSupported: T0:97 -> T0:128
+  MockHttpServletRequest#78.attributes: T0:97 -> T0:104
+  MockHttpServletRequest#78.contextPath: T0:97 -> T0:152
+  MockHttpServletRequest#78.dispatcherType: T0:97 -> T0:131
+  MockHttpServletRequest#78.headers: T0:97 -> T0:151
+  MockHttpServletRequest#78.localAddr: T0:97 -> T0:125
+  MockHttpServletRequest#78.localName: T0:97 -> T0:124
+  MockHttpServletRequest#78.localPort: T0:97 -> T0:126
+  MockHttpServletRequest#78.locales: T0:97 -> T0:121
+  MockHttpServletRequest#78.method: T0:97 -> T0:172
+  MockHttpServletRequest#78.parameters: T0:97 -> T0:111
+  MockHttpServletRequest#78.parts: T0:97 -> T0:170
+  MockHttpServletRequest#78.protocol: T0:97 -> T0:112
+  MockHttpServletRequest#78.remoteAddr: T0:97 -> T0:116
+  MockHttpServletRequest#78.remoteHost: T0:97 -> T0:117
+  MockHttpServletRequest#78.remotePort: T0:97 -> T0:123
+  MockHttpServletRequest#78.requestURI: T0:97 -> T0:173
+  MockHttpServletRequest#78.requestedSessionIdFromCookie: T0:97 -> T0:160
+  MockHttpServletRequest#78.requestedSessionIdFromURL: T0:97 -> T0:161
+  MockHttpServletRequest#78.scheme: T0:97 -> T0:113
+  MockHttpServletRequest#78.secure: T0:97 -> T0:122
+  MockHttpServletRequest#78.serverName: T0:97 -> T0:114
+  MockHttpServletRequest#78.serverPort: T0:97 -> T0:115
+  MockHttpServletRequest#78.servletContext: T0:97 -> T0:171
+  MockHttpServletRequest#78.servletPath: T0:97 -> T0:159
+  MockHttpServletRequest#78.userRoles: T0:97 -> T0:158
+  MockHttpServletResponse#105.bufferSize: T0:199 -> T0:210
+  MockHttpServletResponse#105.characterEncoding: T0:199 -> T0:205
+  MockHttpServletResponse#105.characterEncodingSet: T0:199 -> T0:206
+  MockHttpServletResponse#105.content: T0:199 -> T0:208
+  MockHttpServletResponse#105.contentLength: T0:199 -> T0:209
+  MockHttpServletResponse#105.defaultCharacterEncoding: T0:199 -> T0:202
+  MockHttpServletResponse#105.outputStreamAccessAllowed: T0:199 -> T0:200
+  MockHttpServletResponse#105.writerAccessAllowed: T0:199 -> T0:201
+  MockHttpSession#116.attributes: T1:7 -> T1:15
+  MockHttpSession#116.creationTime: T1:7 -> T1:8
+  MockHttpSession#116.id: T1:7 -> T1:19
+  MockHttpSession#116.invalid: T1:7 -> T1:16
+  MockHttpSession#116.isNew: T1:7 -> T1:17
+  MockHttpSession#116.lastAccessedTime: T1:7 -> T1:9
+  MockHttpSession#116.servletContext: T1:7 -> T1:18
+  MockHttpSession#74.attributes: T0:81 -> T0:89
+  MockHttpSession#74.creationTime: T0:81 -> T0:82
+  MockHttpSession#74.id: T0:81 -> T0:93
+  MockHttpSession#74.invalid: T0:81 -> T0:90
+  MockHttpSession#74.isNew: T0:81 -> T0:91
+  MockHttpSession#74.lastAccessedTime: T0:81 -> T0:83
+  MockHttpSession#74.servletContext: T0:81 -> T0:92
+  Node#98.LinkedList$Node.item: T0:180 -> T0:181
+  Node#98.LinkedList$Node.next: T0:180 -> T0:182
+  Node#98.LinkedList$Node.prev: T0:180 -> T0:183
+  Object[]#112[0]: T0:234 -> T0:237
+  String[]#101[0]: T0:195 -> T0:196
+  String[]#103[0]: T0:197 -> T0:198
+  String[]#99[0]: T0:193 -> T0:194
+
+---- FAILURE: jmm(org.javaboy.vhr.config.FindingConcurrentLoginsTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at org.javaboy.vhr.config.FindingConcurrentLoginsTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.javaboy.vhr.config.FindingConcurrentLoginsTest method=jmm status=FAIL millis=71641

@@ -1,0 +1,26 @@
+Java LongMaxUpdaterStaleCellValue
+
+{
+cells = 0; value = 0; busy = 0; slot = 0;
+0:CELLS=cells; 0:V=value; 0:B=busy; 0:S=slot;
+1:CELLS=cells; 1:V=value; 1:S=slot;
+}
+
+Thread0 {
+  CELLS.setVolatile(1);
+  V.setVolatile(7);
+  int b1 = B.getVolatile();
+  int b2 = B.compareAndExchange(0, 1);
+  int c = CELLS.getVolatile();
+  S.set(1);
+  B.setVolatile(0);
+}
+
+Thread1 {
+  int c = CELLS.getVolatile();
+  int s = S.get();
+  int v = V.getVolatile();
+}
+
+exists
+(1:c=1 /\ 1:s=1 /\ 1:v=0)

@@ -1,0 +1,289 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setA(5)  | setB(7)  |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+= Invalid execution results =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| setA(5): void  | setB(7): void |
+| ------------------------------ |
+| get(): a=0 b=7 |               |
+| ------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------- |
+|               Thread 1                |               Thread 2                |
+| ----------------------------------------------------------------------------- |
+| setA(5)                               |                                       |
+|   switch                              |                                       |
+|                                       | setB(7)                               |
+|                                       |   switch                              |
+|   ref ➜ AtomicReference#1             |                                       |
+|   switch                              |                                       |
+|                                       |   switch                              |
+|   switch                              |                                       |
+|                                       |   ref ➜ AtomicReference#1             |
+|                                       |   switch                              |
+|   AtomicReference#1.get(): Pair2#1    |                                       |
+|   Pair2#1.getB(): 0                   |                                       |
+|   switch                              |                                       |
+|                                       |   switch                              |
+|   a = 5                               |                                       |
+|   b = 0                               |                                       |
+|   ref ➜ AtomicReference#1             |                                       |
+|   ref.updateAndGet(Lambda#5): Pair2#6 |                                       |
+|   result: void                        |                                       |
+|                                       |   AtomicReference#1.get(): Pair2#1    |
+|                                       |   Pair2#1.getA(): 0                   |
+|                                       |   a = 0                               |
+|                                       |   b = 7                               |
+|                                       |   ref ➜ AtomicReference#1             |
+|                                       |   ref.updateAndGet(Lambda#6): Pair2#7 |
+|                                       |   result: void                        |
+| ----------------------------------------------------------------------------- |
+| get(): a=0 b=7                        |                                       |
+| ----------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                             Thread 1                                                              |                                                             Thread 2                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setA(5)                                                                                                                           |                                                                                                                                   |
+|   switch                                                                                                                          |                                                                                                                                   |
+|                                                                                                                                   | setB(7)                                                                                                                           |
+|                                                                                                                                   |   switch                                                                                                                          |
+|   ref ➜ AtomicReference#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)                                  |                                                                                                                                   |
+|   switch                                                                                                                          |                                                                                                                                   |
+|                                                                                                                                   |   switch                                                                                                                          |
+|   switch                                                                                                                          |                                                                                                                                   |
+|                                                                                                                                   |   ref ➜ AtomicReference#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)                                  |
+|                                                                                                                                   |   switch                                                                                                                          |
+|   AtomicReference#1.get(): Pair2#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)                         |                                                                                                                                   |
+|   Pair2#1.getB(): 0 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)                                        |                                                                                                                                   |
+|     b ➜ 0 at Pair2.getB(ToolGapTests.kt:10)                                                                                       |                                                                                                                                   |
+|   switch                                                                                                                          |                                                                                                                                   |
+|                                                                                                                                   |   switch                                                                                                                          |
+|   a = 5 at Pair2.<init>(ToolGapTests.kt:10)                                                                                       |                                                                                                                                   |
+|   b = 0 at Pair2.<init>(ToolGapTests.kt:10)                                                                                       |                                                                                                                                   |
+|   ref ➜ AtomicReference#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)                                  |                                                                                                                                   |
+|   ref.updateAndGet(Lambda#5): Pair2#6 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)                      |                                                                                                                                   |
+|     AtomicReference#1.get(): Pair2#1 at AtomicReference.updateAndGet(AtomicReference.java:207)                                    |                                                                                                                                   |
+|     updateFunction.apply(Pair2#1): Pair2#6 at AtomicReference.updateAndGet(AtomicReference.java:210)                              |                                                                                                                                   |
+|     AtomicReference#1.weakCompareAndSetVolatile(Pair2#1, Pair2#6): true at AtomicReference.updateAndGet(AtomicReference.java:211) |                                                                                                                                   |
+|   result: void                                                                                                                    |                                                                                                                                   |
+|                                                                                                                                   |   AtomicReference#1.get(): Pair2#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)                         |
+|                                                                                                                                   |   Pair2#1.getA(): 0 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)                                        |
+|                                                                                                                                   |     a ➜ 0 at Pair2.getA(ToolGapTests.kt:10)                                                                                       |
+|                                                                                                                                   |   a = 0 at Pair2.<init>(ToolGapTests.kt:10)                                                                                       |
+|                                                                                                                                   |   b = 7 at Pair2.<init>(ToolGapTests.kt:10)                                                                                       |
+|                                                                                                                                   |   ref ➜ AtomicReference#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)                                  |
+|                                                                                                                                   |   ref.updateAndGet(Lambda#6): Pair2#7 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)                      |
+|                                                                                                                                   |     AtomicReference#1.get(): Pair2#6 at AtomicReference.updateAndGet(AtomicReference.java:207)                                    |
+|                                                                                                                                   |     updateFunction.apply(Pair2#6): Pair2#7 at AtomicReference.updateAndGet(AtomicReference.java:210)                              |
+|                                                                                                                                   |     AtomicReference#1.weakCompareAndSetVolatile(Pair2#6, Pair2#7): true at AtomicReference.updateAndGet(AtomicReference.java:211) |
+|                                                                                                                                   |   result: void                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): a=0 b=7                                                                                                                    |                                                                                                                                   |
+|   ref ➜ AtomicReference#1 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)                                  |                                                                                                                                   |
+|   AtomicReference#1.get(): Pair2#7 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)                         |                                                                                                                                   |
+|   it.getA(): 0 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)                                             |                                                                                                                                   |
+|     a ➜ 0 at Pair2.getA(ToolGapTests.kt:10)                                                                                       |                                                                                                                                   |
+|   it.getB(): 7 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)                                             |                                                                                                                                   |
+|     b ➜ 7 at Pair2.getB(ToolGapTests.kt:10)                                                                                       |                                                                                                                                   |
+|   result: a=0 b=7                                                                                                                 |                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapClassicUpdateAndGetTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start setA(5)
+    hb: T-1:0
+  T0:5: Read^req Volatile ToolGapClassicUpdateAndGetTest#1.ref final at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile ToolGapClassicUpdateAndGetTest#1.ref final read=AtomicReference#2 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile AtomicReference#2.value at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile AtomicReference#2.value read=Pair2#3 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile Pair2#3.b final at Pair2.getB(ToolGapTests.kt:10)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile Pair2#3.b final read=0 at Pair2.getB(ToolGapTests.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc Pair2#4
+    hb: T-1:0
+  T0:12: Write Volatile Pair2#4.a final write=5 at Pair2.<init>(ToolGapTests.kt:10)
+    hb: T-1:0
+  T0:13: Write Volatile Pair2#4.b final write=0 at Pair2.<init>(ToolGapTests.kt:10)
+    hb: T-1:0
+  T0:14: Read^req Volatile ToolGapClassicUpdateAndGetTest#1.ref final at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile ToolGapClassicUpdateAndGetTest#1.ref final read=AtomicReference#2 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Alloc ToolGapClassicUpdateAndGetTest$$Lambda$173#5
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicReference#2.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicReference#2.value read=Pair2#3 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile AtomicReference#2.value compareAndSet(Pair2#3, Pair2#4) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile AtomicReference#2.value read=Pair2#3 compareAndSet(Pair2#3, Pair2#4) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile AtomicReference#2.value write=Pair2#4 compareAndSet(Pair2#3, Pair2#4) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:22: Actor End setA(5)
+    hb: T-1:0
+  T0:23: ThreadFinish [0]
+    hb: T-1:0
+  T0:24: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:25: ThreadJoin^rsp []
+    senders: T1:21
+    hb: T-1:0, T1:21
+  T0:26: Actor Start get()
+    hb: T-1:0, T1:21
+  T0:27: Read^req Volatile ToolGapClassicUpdateAndGetTest#1.ref final at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)
+    hb: T-1:0, T1:21
+  T0:28: Read^rsp Volatile ToolGapClassicUpdateAndGetTest#1.ref final read=AtomicReference#2 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)
+    rf: T0:2
+    hb: T-1:0, T1:21
+  T0:29: Read^req Volatile AtomicReference#2.value at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)
+    hb: T-1:0, T1:21
+  T0:30: Read^rsp Volatile AtomicReference#2.value read=Pair2#6 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:22)
+    rf: T1:19
+    hb: T-1:0, T1:21
+  T0:31: Read^req Volatile Pair2#6.a final at Pair2.getA(ToolGapTests.kt:10)
+    hb: T-1:0, T1:21
+  T0:32: Read^rsp Volatile Pair2#6.a final read=0 at Pair2.getA(ToolGapTests.kt:10)
+    rf: T1:10
+    hb: T-1:0, T1:21
+  T0:33: Read^req Volatile Pair2#6.b final at Pair2.getB(ToolGapTests.kt:10)
+    hb: T-1:0, T1:21
+  T0:34: Read^rsp Volatile Pair2#6.b final read=7 at Pair2.getB(ToolGapTests.kt:10)
+    rf: T1:11
+    hb: T-1:0, T1:21
+  T0:35: Alloc String#7("a=0 b=7")
+    hb: T-1:0, T1:21
+  T0:36: Actor End get()
+    hb: T-1:0, T1:21
+  T0:37: ThreadFinish [0]
+    hb: T-1:0, T1:21
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start setB(7)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile ToolGapClassicUpdateAndGetTest#1.ref final at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile ToolGapClassicUpdateAndGetTest#1.ref final read=AtomicReference#2 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile AtomicReference#2.value at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile AtomicReference#2.value read=Pair2#3 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile Pair2#3.a final at Pair2.getA(ToolGapTests.kt:10)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile Pair2#3.a final read=0 at Pair2.getA(ToolGapTests.kt:10)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Alloc Pair2#6
+    hb: T-1:0, T0:3
+  T1:10: Write Volatile Pair2#6.a final write=0 at Pair2.<init>(ToolGapTests.kt:10)
+    hb: T-1:0, T0:3
+  T1:11: Write Volatile Pair2#6.b final write=7 at Pair2.<init>(ToolGapTests.kt:10)
+    hb: T-1:0, T0:3
+  T1:12: Read^req Volatile ToolGapClassicUpdateAndGetTest#1.ref final at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Volatile ToolGapClassicUpdateAndGetTest#1.ref final read=AtomicReference#2 at ToolGapClassicUpdateAndGetTest.<unknown method>(ToolGapTests.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:14: Alloc ToolGapClassicUpdateAndGetTest$$Lambda$176#8
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile AtomicReference#2.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile AtomicReference#2.value read=Pair2#4 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:17: Read^req Volatile AtomicReference#2.value compareAndSet(Pair2#4, Pair2#6) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0, T0:21
+  T1:18: Read^rsp Volatile AtomicReference#2.value read=Pair2#4 compareAndSet(Pair2#4, Pair2#6) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:19: Write Volatile AtomicReference#2.value write=Pair2#6 compareAndSet(Pair2#4, Pair2#6) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0, T0:21
+  T1:20: Actor End setB(7)
+    hb: T-1:0, T0:21
+  T1:21: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  AtomicReference#2.value: T-1:0 -> T0:21 -> T1:19
+  Pair2#3.b: T-1:0
+  Pair2#4.a: T0:11 -> T0:12
+  Pair2#4.b: T0:11 -> T0:13
+  Pair2#6.a: T1:9 -> T1:10
+  Pair2#6.b: T1:9 -> T1:11
+  ToolGapClassicUpdateAndGetTest#1.ref: T0:2
+
+---- FAILURE: sc(ToolGapClassicUpdateAndGetTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapClassicUpdateAndGetTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapClassicUpdateAndGetTest method=sc status=FAIL millis=3004

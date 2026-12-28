@@ -1,0 +1,24 @@
+Java SkipListStaleForwardPointer
+
+{
+d = 0; m = 0; p = 0;
+0:D=d; 0:M=m; 0:P=p;
+1:D=d; 1:M=m; 1:P=p;
+}
+
+Thread0 {
+  D.set(1);
+  M.setVolatile(1);
+  P.set(1);
+  M.setVolatile(2);
+}
+
+Thread1 {
+  int rp = P.get();
+  int rd1 = D.get();
+  int rm = M.getVolatile();
+  int rd2 = D.get();
+}
+
+exists
+(1:rp=1 /\ 1:rd1=0 /\ 1:rm=0 /\ 1:rd2=0)

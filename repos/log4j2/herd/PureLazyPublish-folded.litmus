@@ -1,0 +1,12 @@
+AArch64 PureLazyPublish-folded
+"Control: as PureLazyPublish, but with the slot store before the allocation barrier, as when C2 folds a constant store into the initialisation of the fresh array; the barrier then orders it before the publishing store"
+{
+slot=0; value=0;
+0:X1=slot; 0:X2=value; 0:X5=7; 0:X6=1;
+1:X1=value; 1:X2=slot;
+}
+ P0             | P1                   ;
+ STR W5,[X1]    | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W6,[X2]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

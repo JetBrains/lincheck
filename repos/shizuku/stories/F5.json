@@ -1,0 +1,32 @@
+{
+  "finding": "F5",
+  "caption": "Processes 2 and 3 are attached; thread 1 looks up process 3 while process 2 dies on thread 2.",
+  "threads": [
+    {"id": "T1", "name": "findClient(uid, 3)"},
+    {"id": "T2", "name": "process 2 dies"}
+  ],
+  "state": [
+    {"key": "slot0", "label": "list slot 0", "kind": "text"},
+    {"key": "slot1", "label": "list slot 1", "kind": "text"},
+    {"key": "size", "label": "list size", "kind": "value"},
+    {"key": "mod", "label": "list change counter", "kind": "value"}
+  ],
+  "initial": {"slot0": "record 2", "slot1": "record 3", "size": 2, "mod": 2},
+  "steps": [
+    {"thread": "T1", "op": "findClient(uid, 3)", "action": "creates the list's iterator without taking the list's lock",
+     "src": "ClientManager.java:41"},
+    {"thread": "T1", "op": "findClient(uid, 3)", "action": "the iterator returns slot 0, record 2; its pid is 2, not 3, so the walk goes on",
+     "src": "ClientManager.java:41-42", "reads": "slot 0 → record 2"},
+    {"thread": "T1", "op": "findClient(uid, 3)", "action": "the second next() checks the change counter and reads size: slot 1 is still valid",
+     "src": "ArrayList.java:967-969", "reads": "change counter → 2, size → 2"},
+    {"thread": "T2", "op": "process 2 dies", "action": "the death recipient removes record 2 under the list's lock: record 3 moves to slot 0, slot 1 is cleared",
+     "src": "ClientManager.java:74", "set": {"slot0": "record 3", "slot1": "null", "size": 1, "mod": 3}, "result": "void"},
+    {"thread": "T1", "op": "findClient(uid, 3)", "action": "reads slot 1 and gets null",
+     "src": "ArrayList.java:975", "reads": "slot 1 → null", "mark": "stale"},
+    {"thread": "T1", "op": "findClient(uid, 3)", "action": "reads clientRecord.pid on null: NullPointerException for a process that is attached",
+     "src": "ClientManager.java:42", "mark": "bad", "result": "NullPointerException"},
+    {"thread": "after", "op": "findClient(uid, 3)", "action": "the same lookup alone finds process 3",
+     "result": "3"}
+  ],
+  "outcome": "Process 3 was attached the whole time, yet its lookup threw NullPointerException; in either order of the two calls findClient(uid, 3) returns its record."
+}

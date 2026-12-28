@@ -1,0 +1,157 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the UI's traffic poll (requestUpdate) shows a stale received total after the report was handled, until the traffic changes; the totals saved to the profile come from current and are not affected",
+   "title": "TrafficMonitor.requestUpdate clears its plain dirty flag after copying the totals, so a report the listener stores in between is not shown until the traffic changes",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "summary": "The listener thread stores current.txTotal, sets dirty, stores current.rxTotal and sets dirty again (TrafficMonitor.kt:47-54); requestUpdate reads dirty, copies current and then clears dirty (70-75), all plain and unsynchronized. A copy between lines 48 and 52 followed by the clear after line 53 erases the second dirty = true; ss-local repeats the same totals every 500 ms while idle, so later polls keep returning rx 0 although current holds rx 7.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingTrafficLostUpdateTest.classic.log): trace of '5,0,true / 5,0,true', the second poll after the report was handled still misses rx; agent's sc log: all 24 executions explored, 4 lose the report for good",
+   "contract": "none documented; evident from the code: the listener sets dirty exactly when it changes current (TrafficMonitor.kt:47-54), and dirty is the only way a change reaches out, the value the UI receives (70-76; BaseService.kt:153 broadcasts only when a poll returns updated)",
+   "upstream": "not found (issue searches TrafficMonitor, traffic total, traffic stats, traffic statistics, traffic not updated, persistStats); TrafficMonitor.kt unchanged since 27ca5fd5 (2022-12-20), master = ae28fd91",
+   "repro": [
+    {
+     "class": "FindingTrafficLostUpdateTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTrafficLostUpdateTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTrafficLostUpdateTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingTrafficLostUpdateTest.kt",
+    "ShadowsocksSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTrafficLostUpdateTest.classic.log",
+    "FindingTrafficLostUpdateTest.classic.log",
+    "FindingTrafficLostUpdateTest.sc.log",
+    "FindingTrafficLostUpdateTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Only the lasting loss '5,0,true / 5,0,true' is the finding; the torn first poll '5,0,true / 5,7,true' (also flagged by the test's classic method) is not a fault by itself, since tx and rx are separate counters that ss-local reads one after the other (mod.rs:649-650). The window is general: any listener store between the copy (line 71) and the clear (line 75) is lost (read, not run). Contract is evident, not documented: the lead's call; precedent F74/F90 (status method stale after the update completed)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "as F1: the UI's traffic poll reports the old totals with updated = true and then no change, until the traffic changes; persisted totals not affected",
+   "title": "TrafficMonitor.requestUpdate can see the plain dirty flag set and still read the old totals, then clear the flag (publication through a plain flag)",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "summary": "The listener stores current.txTotal = 5 and then dirty = true with plain stores and no allocation between (TrafficMonitor.kt:48-49); requestUpdate loads dirty and then current.txTotal with plain loads (70-71). On a weakly ordered CPU the poll can see dirty set and read txTotal 0, publish the old totals, clear dirty, and the report is lost until the traffic changes.",
+   "evidence": "sc re-run PASS (8 of 8 executions, exhausted) and classic re-run PASS; jmm re-run FAIL (witness at the 9th execution, 100 of 301 executions '0,0,true / 0,0,false'); herd7: JAM21 Sometimes; Arm Sometimes for the instructions ART emits (plain STR/STRB vs LDRB/CBZ/LDR/LDR; ART code_generator_arm64.cc HandleFieldGet/Set and nterp arm64ng/object.S read) and for the agent's plain STR/LDR test; x86-TSO Never; @Volatile controls Never under JAM21 and Arm",
+   "contract": "as F1: none documented; evident dirty protocol (TrafficMonitor.kt:47-54, 70-76; BaseService.kt:153)",
+   "upstream": "not found (as F1)",
+   "repro": [
+    {
+     "class": "FindingTrafficStaleTotalsTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTrafficStaleTotalsTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingTrafficStaleTotalsTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingTrafficStaleTotalsTest.kt",
+    "ShadowsocksSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTrafficStaleTotalsTest.jmm.log",
+    "verify-logs/FindingTrafficStaleTotalsTest.sc.log",
+    "verify-logs/FindingTrafficStaleTotalsTest.classic.log",
+    "FindingTrafficStaleTotalsTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/TrafficMonitorStaleTotals.java.litmus",
+    "herd/TrafficMonitorStaleTotals.litmus",
+    "herd/TrafficMonitorStaleTotals-art.litmus",
+    "herd/TrafficMonitorStaleTotals.x86-litmus",
+    "herd/TrafficMonitorStaleTotals-volatile.java.litmus",
+    "herd/TrafficMonitorStaleTotals-art-volatile.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Android app: judged on JAM21 plus ART's AArch64 code (read in AOSP main), not HotSpot's mapping; ART emits plain ldr/str for non-volatile fields in both the optimizing compiler and nterp, ldar/stlr for volatile ones; its only implicit barrier, dmb ishst after new-instance, does not occur between lines 48 and 49. Not reproducible on x86, so no jcstress. A @Volatile on dirty fixes F2 but not F1."
+  },
+  {
+   "key": "F3",
+   "verdict": "WRONG-TEST",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a bug",
+   "title": "On stop, TrafficMonitor.persistStats can persist tx from the last report and rx from the one before (or the reverse)",
+   "structure": "com.github.shadowsocks.bg.TrafficMonitor",
+   "summary": "ProxyInstance.shutdown calls thread.shutdown(scope), which does not wait for the listener, and then persistStats (ProxyInstance.kt:140-141), so the listener's plain stores at TrafficMonitor.kt:48/52 race with the loads at 98/99; the race is real (classic FAIL). But the test accepts '100,200' (the report not counted) and flags '105,200'/'100,207', which lose less of it: each counter is a value ss-local reported, and tx/rx are independent counters that ss-local itself reads separately.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingTrafficPersistTornTest.classic.log): both mixed results found",
+   "contract": "none: ProxyInstance.kt:141 'Make sure update total traffic when stopping the runner' is met (the totals are added; the stop is inexact by up to one 500 ms report anyway, since ss-local's traffic after the last handled report is never persisted); TrafficMonitor.kt:93 check(persisted == null || persisted == current) { \"Data loss occurred\" } concerns a second persistStats call (53ef74d78b, which replaced 'Double persisting?') and can never fail as written",
+   "upstream": "not found",
+   "repro": [
+    {
+     "class": "FindingTrafficPersistTornTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingTrafficPersistTornTest.kt",
+    "ShadowsocksSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTrafficPersistTornTest.classic.log",
+    "FindingTrafficPersistTornTest.sc.log",
+    "FindingTrafficPersistTornTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The test asserts pair atomicity of the persisted totals, never promised. Broader reading (persistStats no longer waits for the listener since 6b9f224584 'Join threads non-blockingly', whose predecessor ended with join()) loses at most one report interval, within the stop's existing inexactness: by design. explanations/F3.md and stories/F3.json should not be published. Side note, read not run: persistStats runs on ACTION_SHUTDOWN (BaseService.kt:94) and again on stop, and the line-93 check does not prevent double counting."
+  }
+ ],
+ "tool_gaps": []
+}

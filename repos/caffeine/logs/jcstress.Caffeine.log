@@ -1,0 +1,943 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "Caffeine"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-15-26-16.bin.gz"
+    Test results: "./repos/caffeine/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     23,845    0.54%   Acceptable  linearizable
+   false, true  4,202,638   94.61%   Acceptable  linearizable
+   true, false    215,637    4.85%   Acceptable  linearizable
+    true, true         11   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:25; at Wed, 2026-11-18 15:27:48)
+(Sampling Rate: 2.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1039470752]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     29,868    0.87%   Acceptable  linearizable
+   false, true     80,871    2.37%   Acceptable  linearizable
+   true, false  3,262,604   95.45%   Acceptable  linearizable
+    true, true     44,788    1.31%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:28; at Wed, 2026-11-18 15:27:52)
+(Sampling Rate: 2.35 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=641642369]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    404,384    9.85%   Acceptable  linearizable
+   false, true  2,235,696   54.47%   Acceptable  linearizable
+   true, false  1,353,021   32.97%   Acceptable  linearizable
+    true, true    111,110    2.71%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:27; at Wed, 2026-11-18 15:27:52)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     21,460    0.52%   Acceptable  linearizable
+   false, true  3,870,459   93.84%   Acceptable  linearizable
+   true, false    232,741    5.64%   Acceptable  linearizable
+    true, true         31   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:26; at Wed, 2026-11-18 15:27:55)
+(Sampling Rate: 2.04 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1096224070]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    255,255    5.47%   Acceptable  linearizable
+   false, true  2,536,050   54.34%   Acceptable  linearizable
+   true, false  1,804,846   38.67%   Acceptable  linearizable
+    true, true     71,260    1.53%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:24; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    159,408    3.31%   Acceptable  linearizable
+   false, true  2,859,045   59.43%   Acceptable  linearizable
+   true, false  1,651,668   34.33%   Acceptable  linearizable
+    true, true    140,650    2.92%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:21; at Wed, 2026-11-18 15:27:55)
+(Sampling Rate: 2.08 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    195,778    3.16%   Acceptable  linearizable
+   false, true  3,335,101   53.76%   Acceptable  linearizable
+   true, false  2,529,780   40.78%   Acceptable  linearizable
+    true, true    142,752    2.30%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:17; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.97 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    261,615    4.82%   Acceptable  linearizable
+   false, true  3,002,558   55.34%   Acceptable  linearizable
+   true, false  2,046,370   37.72%   Acceptable  linearizable
+    true, true    114,628    2.11%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:14; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 2.09 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1656829739]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    525,237   12.83%   Acceptable  linearizable
+   false, true  1,865,641   45.57%   Acceptable  linearizable
+   true, false  1,554,350   37.97%   Acceptable  linearizable
+    true, true    148,743    3.63%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:10; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.92 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    392,979   10.05%   Acceptable  linearizable
+   false, true  2,808,341   71.83%   Acceptable  linearizable
+   true, false    707,990   18.11%   Acceptable  linearizable
+    true, true        341   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:08; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=654746334]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     29,048    0.73%   Acceptable  linearizable
+   false, true     83,624    2.11%   Acceptable  linearizable
+   true, false  3,826,239   96.60%   Acceptable  linearizable
+    true, true     21,940    0.55%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:05; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.99 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1862542138]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     26,862    0.56%   Acceptable  linearizable
+   false, true  4,526,826   94.91%   Acceptable  linearizable
+   true, false    216,074    4.53%   Acceptable  linearizable
+    true, true         49   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:02; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.97 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,560    0.52%   Acceptable  linearizable
+   false, true  4,191,362   96.35%   Acceptable  linearizable
+   true, false    136,015    3.13%   Acceptable  linearizable
+    true, true         34   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:00; at Wed, 2026-11-18 15:27:55)
+(Sampling Rate: 2.01 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1557851853]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,706    0.53%   Acceptable  linearizable
+   false, true  3,898,989   91.35%   Acceptable  linearizable
+   true, false    346,342    8.11%   Acceptable  linearizable
+    true, true         14   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:51; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.81 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    270,480    5.27%   Acceptable  linearizable
+   false, true  2,612,709   50.95%   Acceptable  linearizable
+   true, false  1,955,119   38.12%   Acceptable  linearizable
+    true, true    289,903    5.65%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:47; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.83 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=732965872]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    249,198    4.22%   Acceptable  linearizable
+   false, true  3,832,488   64.89%   Acceptable  linearizable
+   true, false  1,745,503   29.55%   Acceptable  linearizable
+    true, true     79,262    1.34%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:45; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.89 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1325807438]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    408,577   10.91%   Acceptable  linearizable
+   false, true  1,629,156   43.49%   Acceptable  linearizable
+   true, false  1,567,370   41.84%   Acceptable  linearizable
+    true, true    140,708    3.76%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:41; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.86 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 31 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     28,622    0.69%   Acceptable  linearizable
+   false, true     82,652    1.99%   Acceptable  linearizable
+   true, false  4,023,424   97.06%   Acceptable  linearizable
+    true, true     10,473    0.25%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.81 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 34 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     32,982    0.83%   Acceptable  linearizable
+   false, true    108,561    2.73%   Acceptable  linearizable
+   true, false  3,722,540   93.50%   Acceptable  linearizable
+    true, true    117,248    2.94%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 15:27:58)
+(Sampling Rate: 1.72 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 39 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    209,378    3.61%   Acceptable  linearizable
+   false, true  4,001,547   68.94%   Acceptable  linearizable
+   true, false  1,518,591   26.16%   Acceptable  linearizable
+    true, true     74,535    1.28%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:26; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 40 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=831197668]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    483,179   15.53%   Acceptable  linearizable
+   false, true  1,427,609   45.89%   Acceptable  linearizable
+   true, false  1,050,602   33.77%   Acceptable  linearizable
+    true, true    149,541    4.81%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 42 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     60,993    1.42%   Acceptable  linearizable
+   false, true    130,838    3.05%   Acceptable  linearizable
+   true, false  4,055,785   94.57%   Acceptable  linearizable
+    true, true     40,915    0.95%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 15:27:57)
+(Sampling Rate: 1.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    400,831   11.13%   Acceptable  linearizable
+   false, true  2,189,191   60.77%   Acceptable  linearizable
+   true, false  1,011,993   28.09%   Acceptable  linearizable
+    true, true        436    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:17; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 45 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    265,226    4.50%   Acceptable  linearizable
+   false, true  3,547,823   60.17%   Acceptable  linearizable
+   true, false  1,986,578   33.69%   Acceptable  linearizable
+    true, true     96,584    1.64%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:15; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 46 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    180,977    2.70%   Acceptable  linearizable
+   false, true  4,388,710   65.55%   Acceptable  linearizable
+   true, false  2,054,637   30.69%   Acceptable  linearizable
+    true, true     70,607    1.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 47 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     29,351    0.56%   Acceptable  linearizable
+   false, true  5,070,742   97.13%   Acceptable  linearizable
+   true, false    120,257    2.30%   Acceptable  linearizable
+    true, true         21   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 15:27:55)
+(Sampling Rate: 1.90 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 48 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    222,695    3.41%   Acceptable  linearizable
+   false, true  3,788,375   58.01%   Acceptable  linearizable
+   true, false  2,451,626   37.54%   Acceptable  linearizable
+    true, true     68,395    1.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 15:27:56)
+(Sampling Rate: 1.91 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 51 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     40,804    1.02%   Acceptable  linearizable
+   false, true     84,488    2.12%   Acceptable  linearizable
+   true, false  3,817,384   95.88%   Acceptable  linearizable
+    true, true     38,655    0.97%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 15:27:55)
+(Sampling Rate: 1.90 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 53 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 1.82 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.CaffeineMpscGrowableOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false   5,254,298    4.02%   Acceptable  linearizable
+   false, true  72,392,090   55.44%   Acceptable  linearizable
+   true, false  50,965,086   39.03%   Acceptable  linearizable
+    true, true   1,973,634    1.51%  Interesting  poll()==null and offer()==false: not linearizable
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: 1 matching test results. Use -v to print them.
+
+  HTML report generated at ./repos/caffeine/out/jcstress/results/index.html

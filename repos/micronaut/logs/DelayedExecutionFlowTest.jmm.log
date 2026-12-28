@@ -1,0 +1,109 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| seen()            |             |
+| ------------------------------- |
+| mapAndSubscribe() | complete(2) |
+| seen()            | seen()      |
+| ------------------------------- |
+| tryComplete(2)    |             |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| complete(2)       |             |
+| ------------------------------- |
+| mapAndSubscribe() | complete(3) |
+| seen()            | seen()      |
+| ------------------------------- |
+| complete(3)       |             |
+| ------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| seen()            |                |
+| ---------------------------------- |
+| mapAndSubscribe() | tryComplete(2) |
+| mapAndSubscribe() | complete(2)    |
+| ---------------------------------- |
+| seen()            |                |
+| ---------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------------------- |
+|    Thread 1    |     Thread 2      |
+| ---------------------------------- |
+| tryComplete(2) |                   |
+| ---------------------------------- |
+| tryComplete(3) | mapAndSubscribe() |
+| seen()         | seen()            |
+| ---------------------------------- |
+| tryComplete(2) |                   |
+| ---------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| tryComplete(3)    |                |
+| ---------------------------------- |
+| mapAndSubscribe() | tryComplete(2) |
+| seen()            | seen()         |
+| ---------------------------------- |
+| complete(3)       |                |
+| ---------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| tryComplete(2)    |                |
+| ---------------------------------- |
+| seen()            | tryComplete(3) |
+| mapAndSubscribe() | tryComplete(2) |
+| ---------------------------------- |
+| complete(3)       |                |
+| ---------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| complete(2)    |             |
+| ---------------------------- |
+| seen()         | complete(2) |
+| seen()         | seen()      |
+| ---------------------------- |
+| tryComplete(2) |             |
+| ---------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| seen()         |          |
+| ------------------------- |
+| complete(2)    | seen()   |
+| complete(2)    | seen()   |
+| ------------------------- |
+| tryComplete(2) |          |
+| ------------------------- |
+
+HUNT_RESULT class=DelayedExecutionFlowTest method=jmm status=PASS millis=70521

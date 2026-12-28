@@ -1,0 +1,26 @@
+Java WeakKeyMapGetReadBack
+
+{
+slot = 1; count = 2; vref = 0;
+0:S=slot; 0:C=count; 0:V=vref;
+1:S=slot; 1:C=count; 1:V=vref;
+}
+
+Thread0 {
+  S.set(2);
+  C.setVolatile(1);
+  V.setVolatile(2);
+  S.set(3);
+  C.setVolatile(2);
+}
+
+Thread1 {
+  int c1 = C.getVolatile();
+  int s1 = S.get();
+  int v1 = V.getVolatile();
+  int c2 = C.getVolatile();
+  int s2 = S.get();
+}
+
+exists
+(1:s1=3 /\ 1:v1=2 /\ 1:s2=2)

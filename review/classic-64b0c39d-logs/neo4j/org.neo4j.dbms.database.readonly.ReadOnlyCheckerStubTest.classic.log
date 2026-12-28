@@ -1,0 +1,138 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| isReadOnly() | makeReadOnly() |
+|              | isReadOnly()   |
+| ----------------------------- |
+| isReadOnly() |                |
+| ----------------------------- |
+
+---- FAILURE: classic(org.neo4j.dbms.database.readonly.ReadOnlyCheckerStubTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------ |
+|      Thread 1       |       Thread 2       |
+| ------------------------------------------ |
+| isReadOnly(): false | makeReadOnly(): void |
+|                     | isReadOnly(): false  |
+| ------------------------------------------ |
+| isReadOnly(): false |                      |
+| ------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------ |
+|                    Thread 1                     |                    Thread 2                    |
+| ------------------------------------------------------------------------------------------------ |
+| isReadOnly(): false                             |                                                |
+|   checker.isReadOnly(): false                   |                                                |
+|     dbmsChecker.updateId(): 0                   |                                                |
+|     lastUpdated ➜ -1                            |                                                |
+|     namedDatabaseId.databaseId(): DatabaseId#1  |                                                |
+|     dbmsChecker.isReadOnly(DatabaseId#1): false |                                                |
+|     switch                                      |                                                |
+|                                                 | makeReadOnly()                                 |
+|                                                 | isReadOnly(): false                            |
+|                                                 |   checker.isReadOnly(): false                  |
+|                                                 |     dbmsChecker.updateId(): 1                  |
+|                                                 |     lastUpdated ➜ -1                           |
+|                                                 |     namedDatabaseId.databaseId(): DatabaseId#1 |
+|                                                 |     dbmsChecker.isReadOnly(DatabaseId#1): true |
+|                                                 |     readOnly = true                            |
+|                                                 |     switch                                     |
+|     readOnly = false                            |                                                |
+|     lastUpdated = 0                             |                                                |
+|     readOnly ➜ false                            |                                                |
+|   result: false                                 |                                                |
+|                                                 |     lastUpdated = 1                            |
+|                                                 |     readOnly ➜ false                           |
+|                                                 |   result: false                                |
+| ------------------------------------------------------------------------------------------------ |
+| isReadOnly(): false                             |                                                |
+| ------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                            |                                                           Thread 2                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isReadOnly(): false                                                                                                            |                                                                                                                               |
+|   checker.isReadOnly(): false at ReadOnlyCheckerStubTest.isReadOnly(ReadOnlyCheckerStubTest.kt:45)                             |                                                                                                                               |
+|     dbmsChecker.updateId(): 0 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:65)                   |                                                                                                                               |
+|       updates ➜ 0 at StubReadOnlyDatabases.updateId(ReadOnlyCheckerStubTest.kt:32)                                             |                                                                                                                               |
+|     lastUpdated ➜ -1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:66)                            |                                                                                                                               |
+|     namedDatabaseId.databaseId(): DatabaseId#1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67)  |                                                                                                                               |
+|     dbmsChecker.isReadOnly(DatabaseId#1): false at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67) |                                                                                                                               |
+|       readOnly ➜ false at StubReadOnlyDatabases.isReadOnly(ReadOnlyCheckerStubTest.kt:27)                                      |                                                                                                                               |
+|     switch                                                                                                                     |                                                                                                                               |
+|                                                                                                                                | makeReadOnly()                                                                                                                |
+|                                                                                                                                |   databases.change(true) at ReadOnlyCheckerStubTest.makeReadOnly(ReadOnlyCheckerStubTest.kt:46)                               |
+|                                                                                                                                |     MONITORENTER at StubReadOnlyDatabases.change(ReadOnlyCheckerStubTest.kt:0)                                                |
+|                                                                                                                                |     readOnly = true at StubReadOnlyDatabases.change(ReadOnlyCheckerStubTest.kt:35)                                            |
+|                                                                                                                                |     updates ➜ 0 at StubReadOnlyDatabases.change(ReadOnlyCheckerStubTest.kt:36)                                                |
+|                                                                                                                                |     updates = 1 at StubReadOnlyDatabases.change(ReadOnlyCheckerStubTest.kt:36)                                                |
+|                                                                                                                                |     MONITOREXIT at StubReadOnlyDatabases.change(ReadOnlyCheckerStubTest.kt:37)                                                |
+|                                                                                                                                |   result: void                                                                                                                |
+|                                                                                                                                | isReadOnly(): false                                                                                                           |
+|                                                                                                                                |   checker.isReadOnly(): false at ReadOnlyCheckerStubTest.isReadOnly(ReadOnlyCheckerStubTest.kt:45)                            |
+|                                                                                                                                |     dbmsChecker.updateId(): 1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:65)                  |
+|                                                                                                                                |       updates ➜ 1 at StubReadOnlyDatabases.updateId(ReadOnlyCheckerStubTest.kt:32)                                            |
+|                                                                                                                                |     lastUpdated ➜ -1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:66)                           |
+|                                                                                                                                |     namedDatabaseId.databaseId(): DatabaseId#1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67) |
+|                                                                                                                                |     dbmsChecker.isReadOnly(DatabaseId#1): true at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67) |
+|                                                                                                                                |       readOnly ➜ true at StubReadOnlyDatabases.isReadOnly(ReadOnlyCheckerStubTest.kt:27)                                      |
+|                                                                                                                                |     readOnly = true at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67)                            |
+|                                                                                                                                |     switch                                                                                                                    |
+|     readOnly = false at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:67)                            |                                                                                                                               |
+|     lastUpdated = 0 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:68)                             |                                                                                                                               |
+|     readOnly ➜ false at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:70)                            |                                                                                                                               |
+|   result: false                                                                                                                |                                                                                                                               |
+|                                                                                                                                |     lastUpdated = 1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:68)                            |
+|                                                                                                                                |     readOnly ➜ false at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:70)                           |
+|                                                                                                                                |   result: false                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isReadOnly(): false                                                                                                            |                                                                                                                               |
+|   checker.isReadOnly(): false at ReadOnlyCheckerStubTest.isReadOnly(ReadOnlyCheckerStubTest.kt:45)                             |                                                                                                                               |
+|     dbmsChecker.updateId(): 1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:65)                   |                                                                                                                               |
+|       updates ➜ 1 at StubReadOnlyDatabases.updateId(ReadOnlyCheckerStubTest.kt:32)                                             |                                                                                                                               |
+|     lastUpdated ➜ 1 at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:66)                             |                                                                                                                               |
+|     readOnly ➜ false at DatabaseReadOnlyChecker.Default.isReadOnly(DatabaseReadOnlyChecker.java:70)                            |                                                                                                                               |
+|   result: false                                                                                                                |                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at org.neo4j.dbms.database.readonly.ReadOnlyCheckerStubTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.neo4j.dbms.database.readonly.ReadOnlyCheckerStubTest method=classic status=FAIL millis=16011

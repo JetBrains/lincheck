@@ -1,0 +1,314 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------------------- |
+|    Thread 1    |     Thread 2      |
+| ---------------------------------- |
+| addListener(0) | removeListener(1) |
+| ---------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ----------------------------------------------------------------- |
+|                Thread 1                 |        Thread 2         |
+| ----------------------------------------------------------------- |
+| addListener(0): NullPointerException #1 | removeListener(1): void |
+| ----------------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                           Thread 1                            |                     Thread 2                      |
+| ----------------------------------------------------------------------------------------------------------------- |
+| addListener(0): NullPointerException #1                       |                                                   |
+|   ref ➜ AsyncReference#1                                      |                                                   |
+|   listeners ➜ Array<TriConsumer>#1                            |                                                   |
+|   Array<TriConsumer>#1[0] ➜ Lambda#2                          |                                                   |
+|   ref.addChangeListener(Lambda#2): threw NullPointerException |                                                   |
+|     switch                                                    |                                                   |
+|                                                               | removeListener(1)                                 |
+|                                                               |   ref ➜ AsyncReference#1                          |
+|                                                               |   listeners ➜ Array<TriConsumer>#1                |
+|                                                               |   Array<TriConsumer>#1[1] ➜ Lambda#3              |
+|                                                               |   ref.removeChangeListener(Lambda#3)              |
+|                                                               |     MONITORENTER                                  |
+|                                                               |     listeners ➜ ArrayList#1                       |
+|                                                               |     modCount = 0                                  |
+|                                                               |     c.toArray(): Array<Object>#5                  |
+|                                                               |     size = 0                                      |
+|                                                               |     ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#3 |
+|                                                               |     elementData = Array<Object>#3                 |
+|                                                               |     copy.remove(Lambda#3): false                  |
+|                                                               |     MONITORENTER                                  |
+|                                                               |     listeners = ArrayList#3                       |
+|                                                               |     switch                                        |
+|     listeners ➜ ArrayList#3                                   |                                                   |
+|     modCount = 0                                              |                                                   |
+|     c.toArray(): threw NullPointerException                   |                                                   |
+|   result: NullPointerException #1                             |                                                   |
+|                                                               |     MONITOREXIT                                   |
+|                                                               |     MONITOREXIT                                   |
+|                                                               |   result: void                                    |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "original" is null
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3481)
+	at java.base/java.util.ArrayList.toArray(ArrayList.java:369)
+	at java.base/java.util.ArrayList.<init>(ArrayList.java:181)
+	at ghidra.async.AsyncReference.addChangeListener(AsyncReference.java:277)
+	at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                    |                                                        Thread 2                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addListener(0): NullPointerException #1                                                                                                       |                                                                                                                         |
+|   ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)                                      |                                                                                                                         |
+|   listeners ➜ Array<TriConsumer>#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)                            |                                                                                                                         |
+|   Array<TriConsumer>#1[0] ➜ Lambda#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)                          |                                                                                                                         |
+|   ref.addChangeListener(Lambda#2): threw NullPointerException at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18) |                                                                                                                         |
+|     switch                                                                                                                                    |                                                                                                                         |
+|                                                                                                                                               | removeListener(1)                                                                                                       |
+|                                                                                                                                               |   ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)             |
+|                                                                                                                                               |   listeners ➜ Array<TriConsumer>#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)   |
+|                                                                                                                                               |   Array<TriConsumer>#1[1] ➜ Lambda#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19) |
+|                                                                                                                                               |   ref.removeChangeListener(Lambda#3) at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19) |
+|                                                                                                                                               |     MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:0)                                          |
+|                                                                                                                                               |     listeners ➜ ArrayList#1 at AsyncReference.removeChangeListener(AsyncReference.java:290)                             |
+|                                                                                                                                               |     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                          |
+|                                                                                                                                               |     c.toArray(): Array<Object>#5 at ArrayList.<init>(ArrayList.java:181)                                                |
+|                                                                                                                                               |       elementData ➜ Array<Object>#4 at ArrayList.toArray(ArrayList.java:369)                                            |
+|                                                                                                                                               |       size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                 |
+|                                                                                                                                               |       Arrays.copyOf(Array<Object>#4, 0): Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                       |
+|                                                                                                                                               |     size = 0 at ArrayList.<init>(ArrayList.java:182)                                                                    |
+|                                                                                                                                               |     ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#3 at ArrayList.<init>(ArrayList.java:190)                               |
+|                                                                                                                                               |     elementData = Array<Object>#3 at ArrayList.<init>(ArrayList.java:190)                                               |
+|                                                                                                                                               |     copy.remove(Lambda#3): false at AsyncReference.removeChangeListener(AsyncReference.java:291)                        |
+|                                                                                                                                               |       elementData ➜ Array<Object>#3 at ArrayList.remove(ArrayList.java:614)                                             |
+|                                                                                                                                               |       size ➜ 0 at ArrayList.remove(ArrayList.java:615)                                                                  |
+|                                                                                                                                               |       loop(1 iterations) at ArrayList.remove(ArrayList.java:623)                                                        |
+|                                                                                                                                               |         <iteration 1> at ArrayList.remove(ArrayList.java:623)                                                           |
+|                                                                                                                                               |     MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:292)                                        |
+|                                                                                                                                               |     listeners = ArrayList#3 at AsyncReference.removeChangeListener(AsyncReference.java:293)                             |
+|                                                                                                                                               |     switch                                                                                                              |
+|     listeners ➜ ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)                                                      |                                                                                                                         |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                |                                                                                                                         |
+|     c.toArray(): threw NullPointerException at ArrayList.<init>(ArrayList.java:181)                                                           |                                                                                                                         |
+|       elementData ➜ null at ArrayList.toArray(ArrayList.java:369)                                                                             |                                                                                                                         |
+|       size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                                       |                                                                                                                         |
+|       Arrays.copyOf(null, 0): threw NullPointerException at ArrayList.toArray(ArrayList.java:369)                                             |                                                                                                                         |
+|   result: NullPointerException #1                                                                                                             |                                                                                                                         |
+|                                                                                                                                               |     MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:294)                                         |
+|                                                                                                                                               |     MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:295)                                         |
+|                                                                                                                                               |   result: void                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAsyncReferenceNpeTest#1
+    hb: T-1:0
+  T0:3: Alloc AsyncReference#2
+    hb: T-1:0
+  T0:4: Alloc TriConsumer[]#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc HashMap#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc AsyncReference$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc AsyncReferenceTestKt$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncReferenceTestKt$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Object[]#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start addListener(0)
+    hb: T-1:0
+  T0:14: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:17: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Plain TriConsumer[]#3[0] at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T1:30
+    hb: T-1:0
+  T0:22: Alloc ArrayList#12
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#12.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#11.elementData read=null at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:13
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:20
+    hb: T-1:0
+  T0:28: Actor End addListener(0)
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start removeListener(1)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:7: Read^req Plain TriConsumer[]#3[1] at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Plain TriConsumer[]#3[1] read=AsyncReferenceTestKt$$Lambda#9 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:9: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:10: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:11: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    hb: T-1:0, T0:12
+  T1:12: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#4 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    rf: T0:3
+    hb: T-1:0, T0:12
+  T1:13: Alloc ArrayList#11
+    hb: T-1:0, T0:12
+  T1:14: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:12
+  T1:15: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:16: Read^rsp Plain ArrayList#4.elementData read=Object[]#10 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:17: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:18: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:19: Alloc Object[]#13
+    hb: T-1:0, T0:12
+  T1:20: Write Plain ArrayList#11.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T0:12
+  T1:21: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:22: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:12
+  T1:23: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.remove(ArrayList.java:614)
+    hb: T-1:0, T0:12
+  T1:25: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.remove(ArrayList.java:614)
+    rf: T1:23
+    hb: T-1:0, T0:12
+  T1:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.remove(ArrayList.java:615)
+    hb: T-1:0, T0:12
+  T1:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.remove(ArrayList.java:615)
+    rf: T1:20
+    hb: T-1:0, T0:12
+  T1:28: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:29: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:30: Write Plain AsyncReference#2.listeners write=ArrayList#11 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:293)
+    hb: T-1:0, T0:12
+  T1:31: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:32: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:33: Actor End removeListener(1)
+    hb: T-1:0, T0:12
+  T1:34: ThreadFinish [1]
+    hb: T-1:0, T0:12
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#11.AbstractList.modCount: T1:13
+  ArrayList#11.elementData: T1:13
+  ArrayList#11.size: T1:13
+  ArrayList#12.AbstractList.modCount: T0:22
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AsyncReference#2.listeners: T0:3
+  FindingAsyncReferenceNpeTest#1.listeners: T0:2
+  FindingAsyncReferenceNpeTest#1.ref: T0:2
+  TriConsumer[]#3[0]: T0:4
+  TriConsumer[]#3[1]: T0:4
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T1:13 -> T1:14
+  ArrayList#11.elementData: T1:13 -> T1:23
+  ArrayList#11.size: T1:13 -> T1:20
+  ArrayList#12.AbstractList.modCount: T0:22 -> T0:23
+  AsyncReference#2.listeners: T0:3 -> T1:30
+
+---- FAILURE: jmm(FindingAsyncReferenceNpeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingAsyncReferenceNpeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAsyncReferenceNpeTest method=jmm status=FAIL millis=7286

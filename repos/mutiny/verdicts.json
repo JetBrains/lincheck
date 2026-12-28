@@ -1,0 +1,145 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the terminal onComplete is delivered twice, from two unordered threads: the serialization the helper exists for is broken",
+   "title": "HalfSerializer: an onNext that races with onComplete delivers onComplete twice",
+   "structure": "io.smallrye.mutiny.helpers.HalfSerializer",
+   "summary": "onComplete stores COMPLETION_PLACEHOLDER (HalfSerializer.java:78), wins wip (:79) and only then swaps the container for TERMINATED (:80). An onNext in that window fails its CAS (:31), finds the placeholder (:41) and delivers the item and onComplete itself without owning wip (:42-43); the completing thread then completes again (:84).",
+   "evidence": "classic FAIL (agent and verifier re-run): events() = next(1),complete,complete after onNext(1) || onComplete(); sc and jmm FAIL identically (agent). Plain interleaving of Atomic* operations.",
+   "contract": "HalfSerializer.java:8-9: 'onNext is guaranteed to be called from a single thread but onError or onComplete may be called from any threads'; JDK Flow.Subscriber.onComplete (Flow.java:253-256, jdk17u): 'after which no other Subscriber methods are invoked by the Subscription'. Commit 8a6a069e (PR #1516) is titled 'fix: race condition between onItem and onCompletion signals in HalfSerializer'.",
+   "upstream": "not found; introduced by 8a6a069e (PR #1516, 2024-02); main identical to 3.3.2",
+   "repro": [
+    {
+     "class": "FindingHalfSerializerDoubleCompletionTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingHalfSerializerDoubleCompletionTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingHalfSerializerDoubleCompletionTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingHalfSerializerDoubleCompletionTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "FindingHalfSerializerDoubleCompletionTest.classic.log",
+    "FindingHalfSerializerDoubleCompletionTest.sc.log",
+    "FindingHalfSerializerDoubleCompletionTest.jmm.log",
+    "verify-logs/FindingHalfSerializerDoubleCompletionTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Narrow reach: io.smallrye.mutiny.helpers is exported by module-info but not in Mutiny's revapi-tracked API (implementation/revapi.json). In-tree, HalfSerializer is used only by StrictMultiSubscriber (used by the published mutiny-reactive-streams-operators 3.3.2), where onItem || onCompletion needs an upstream that breaks RS 1.3 - the case StrictMultiSubscriber and HalfSerializer's concurrent-onNext detection are meant to guard. Direct users of the helper hit it with the documented threading. Kept REAL-BUG because the helper breaks its own Javadoc and the race its fix commit targets; the maintainers' testOnNextOnCompleteRace cannot see a second completion (AssertSubscriber.java:827-828)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the stream's terminal notification is wrong: the completion (or the IllegalArgumentException) is lost and replaced by an internal marker exception, bare or inside a CompositeException",
+   "title": "StrictMultiSubscriber/HalfSerializer: an invalid request racing with the upstream's completion delivers HalfSerializer's internal completion placeholder (bare or in a CompositeException)",
+   "structure": "io.smallrye.mutiny.helpers.HalfSerializer",
+   "summary": "Both terminal methods of HalfSerializer write the shared container with the non-atomic Subscriptions.addFailure (get :152, set :164/:166) before competing for wip (HalfSerializer.java:62-64, :78-82). The completion's placeholder is either merged into the pending IllegalArgumentException (the completing thread then delivers the composite, comparing by identity only at :81) or overwrites it (the failing thread then delivers the bare placeholder at :64). StrictMultiSubscriber.request(n<=0) fails on the downstream's thread (:54-56, :89-90) while onCompletion comes from upstream (:95-96).",
+   "evidence": "classic FAIL (agent and verifier re-run) for onCompletion() || request(-1): events() = error(composite); verifier's VerifyStrictMultiSubscriberBarePlaceholderTest classic FAIL: the downstream's only signal is onError(placeholder). Agent's exhaustive sc litmus of the bare helper: error(test) 4, error(composite) 4, error(placeholder) 1, complete 3.",
+   "contract": "StrictMultiSubscriber.java:21: '3.9: negative requests should emit an onError(IllegalArgumentException)'; JDK Flow.Subscription.request (Flow.java:273-276, jdk17u): 'If n is less than or equal to zero, the Subscriber will receive an onError signal with an IllegalArgumentException argument'; HalfSerializer.java:8-9: 'onError or onComplete may be called from any threads'.",
+   "upstream": "not found; introduced by 8a6a069e (PR #1516, 2024-02), before which onComplete did not write the container; main identical to 3.3.2",
+   "repro": [
+    {
+     "class": "FindingStrictMultiSubscriberPlaceholderTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyStrictMultiSubscriberBarePlaceholderTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStrictMultiSubscriberPlaceholderTest.kt",
+    "VerifyStrictMultiSubscriberBarePlaceholderTest.kt",
+    "HalfSerializerOutcomesLitmusTest.kt",
+    "HalfSerializerTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "FindingStrictMultiSubscriberPlaceholderTest.classic.log",
+    "FindingStrictMultiSubscriberPlaceholderTest.sc.log",
+    "FindingStrictMultiSubscriberPlaceholderTest.jmm.log",
+    "HalfSerializerOutcomesLitmusTest.sc.log",
+    "HalfSerializerTest.classic.log",
+    "verify-logs/FindingStrictMultiSubscriberPlaceholderTest.classic.log",
+    "verify-logs/VerifyStrictMultiSubscriberBarePlaceholderTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Reach: StrictMultiSubscriber is not used by the mutiny artifact's operators; the published mutiny-reactive-streams-operators 3.3.2 wraps the user's subscriber in it (WrappedSubscriber.java:28, WrappedProcessor.java:32 on main). Trigger: a user subscriber calling request(n<=0) on its own thread while the stream completes; the threading is RS-legal (request is a subscription call, RS 2.7 only serialises request/cancel). The same placeholder leak affects any HalfSerializer user whose onError and onComplete come from different sources, as the helper's Javadoc allows."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "backpressure is broken: the new upstream is asked for the same demand twice and the downstream receives more items than it requested (RS 1.1)",
+   "title": "SwitchableSubscriptionSubscriber (switchOnEmpty, retry, repeat, recoverWithMulti, scan with seed): a request racing with a new upstream's onSubscribe is passed on twice, so the downstream receives more items than it requested",
+   "structure": "io.smallrye.mutiny.subscription.SwitchableSubscriptionSubscriber",
+   "summary": "request adds n to requested under wip (SwitchableSubscriptionSubscriber.java:156-161), releases wip and runs the drain loop (:167-168), and only then reads currentUpstream and requests n (:171-173). An onSubscribe that found wip taken parks its subscription (:209); the drain loop installs it and requests the whole requested, which already contains n (:238, :253-276, :284-287), so the new upstream is asked for n twice. RxJava's SubscriptionArbiter reads the upstream before releasing the counter (SubscriptionArbiter.java:126, 3.x); Mutiny moved the read in d4923a7c.",
+   "evidence": "classic FAIL (agent and verifier re-run): request(1) || onSubscribe(A) gives A=2; agent's switch scenario classic FAIL A=0 B=2; verifier's VerifySwitchOnEmptyOverDeliveryTest classic FAIL: with CollectionBasedMulti(1, 2) (Multi.createFrom().items) as the alternative, the downstream receives next(1),next(2),complete after a single request(1).",
+   "contract": "JDK Flow.Subscription.request (Flow.java:276-278, jdk17u): 'Otherwise, the Subscriber will receive up to n additional onNext invocations (or fewer if terminated)'; RS 1.1; class Javadoc SwitchableSubscriptionSubscriber.java:14: 'allows switching the upstream, dealing with the requests accordingly'.",
+   "upstream": "not found; regression since d4923a7c (PR #691, 2021-09, fix for #689) moved the currentUpstream read below the drain loop; main identical to 3.3.2",
+   "repro": [
+    {
+     "class": "io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "io.smallrye.mutiny.operators.multi.VerifySwitchOnEmptyOverDeliveryTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSwitchIfEmptyDoubleRequestTest.kt",
+    "SwitchIfEmptySubscriberTest.kt",
+    "VerifySwitchOnEmptyOverDeliveryTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.classic.log",
+    "io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.sc.log",
+    "io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.jmm.log",
+    "io.smallrye.mutiny.operators.multi.SwitchIfEmptySubscriberTest.classic.log",
+    "verify-logs/io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.classic.log",
+    "verify-logs/io.smallrye.mutiny.operators.multi.VerifySwitchOnEmptyOverDeliveryTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Public API reach: onCompletion().ifEmpty().switchTo (MultiIfEmpty.java:108, :122), onFailure().retry() (MultiRetry.java:83, :85), onFailure().recoverWithMulti (MultiOnFailureResumeOp), Uni.repeat() (UniRepeat.java:90), onItem().scan(seed, ...) (MultiOnItem.java:397); io.smallrye.mutiny.subscription is in the revapi-tracked API. Tests are in package io.smallrye.mutiny.operators.multi because SwitchIfEmptySubscriber is package-private. The emitOn BackPressureFailure consequence (MultiEmitOnOp.java:105) is by reading only."
+  }
+ ]
+}

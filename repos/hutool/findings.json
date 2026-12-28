@@ -1,0 +1,365 @@
+{
+  "slug": "hutool",
+  "repo": "chinabugotech/hutool",
+  "source": "maven",
+  "commit": "87ec11862baae72914df703e25939eb44a8a843c",
+  "artifacts": [
+    "cn.hutool:hutool-all:5.8.48"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+      "kind": "lazy init",
+      "mechanism": "value: volatile flag + volatile value, double-checked under synchronized; default value: plain flag + plain field, no lock",
+      "tested": "tests/FindingCacheableAttributeNullTest.kt, tests/FindingCacheableAttributeDefaultTest.kt"
+    },
+    {
+      "fqn": "cn.hutool.cron.TaskTable",
+      "kind": "registry",
+      "mechanism": "ReentrantReadWriteLock over three ArrayLists (ids, patterns, tasks) and a plain size; getTask(id)/getPattern(id) call ids.indexOf outside the lock",
+      "tested": "tests/TaskTableTest.kt, tests/FindingTaskTableGetTaskTest.kt"
+    },
+    {
+      "fqn": "cn.hutool.setting.GroupedMap",
+      "kind": "map",
+      "mechanism": "ReentrantReadWriteLock over a LinkedHashMap of LinkedHashMaps; cached plain size (-1 = unknown)",
+      "tested": "tests/GroupedMapTest.kt, tests/FindingGroupedMapSizeTest.kt"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.SimpleCache",
+      "kind": "cache",
+      "mechanism": "ReentrantReadWriteLock over the map + one ReentrantLock per key in a SafeConcurrentHashMap, removed after each use; double check",
+      "tested": "tests/SimpleCacheTest.kt, tests/FindingSimpleCacheOrphanLockTest.kt"
+    },
+    {
+      "fqn": "cn.hutool.cache.impl.LFUCache",
+      "kind": "cache",
+      "mechanism": "ReentrantLock (ReentrantCache) + AtomicLong accessCount incremented after the lock is released (ReentrantCache.java:171, CacheObj.java:131)",
+      "tested": "no: budget (4 structures). Suspected race: a get that increments the least-used entry's count after pruneCache has read the minimum (LFUCache.java:80) and before it subtracts it from that entry (line 85) leaves the entry above zero, nothing is evicted and put exceeds the capacity (AbstractCache.java:97-100)"
+    },
+    {
+      "fqn": "cn.hutool.cache.impl.ReentrantCache (LRUCache, FIFOCache, TimedCache, WeakCache)",
+      "kind": "cache",
+      "mechanism": "one ReentrantLock around every map access; get(key, supplier) under the same global lock (issue #4022)",
+      "tested": "no: one mutex around all shared state, correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.cache.impl.StampedCache",
+      "kind": "cache",
+      "mechanism": "StampedLock \"optimistic read\" that validates the stamp before reading the HashMap, not after (StampedCache.java:108-115)",
+      "tested": "no: @Deprecated (\"Map使用StampedLock可能造成数据不一致…此缓存废弃\"), no subclass in the library; a comment accepts dirty reads (line 112)"
+    },
+    {
+      "fqn": "cn.hutool.cache.impl.AbstractCache",
+      "kind": "cache",
+      "mechanism": "get(key, supplier) with the same per-key lock removed after use as SimpleCache (AbstractCache.java:130-146)",
+      "tested": "no: overridden by ReentrantCache; reachable only through the deprecated StampedCache; same mechanism as F5"
+    },
+    {
+      "fqn": "cn.hutool.cache.impl.CacheObj",
+      "kind": "counter",
+      "mechanism": "volatile lastAccess, AtomicLong accessCount",
+      "tested": "no: entry fields, used by the caches above"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.loader.LazyLoader",
+      "kind": "lazy init",
+      "mechanism": "volatile field, double-checked under synchronized",
+      "tested": "no: textbook double-checked locking, correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.loader.AtomicLoader",
+      "kind": "lazy init",
+      "mechanism": "AtomicReference.compareAndSet; documented that init() may run more than once",
+      "tested": "no: correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.Snowflake",
+      "kind": "id generator",
+      "mechanism": "synchronized nextId() over plain fields",
+      "tested": "no: whole method synchronized; reads the wall clock"
+    },
+    {
+      "fqn": "cn.hutool.core.thread.lock.SegmentLock",
+      "kind": "lock",
+      "mechanism": "strong: fixed array; lazy: AtomicReferenceArray CAS of WeakReferences or ConcurrentHashMap.putIfAbsent (port of Guava Striped)",
+      "tested": "no: verbatim Guava algorithm; the lazy variants depend on GC"
+    },
+    {
+      "fqn": "cn.hutool.core.map.SafeConcurrentHashMap",
+      "kind": "map",
+      "mechanism": "ConcurrentHashMap with a JDK 8 computeIfAbsent workaround",
+      "tested": "no: delegates to ConcurrentHashMap on JDK 17"
+    },
+    {
+      "fqn": "cn.hutool.core.map.ReferenceConcurrentMap (WeakConcurrentMap, SoftConcurrentMap, WeakKeyValueConcurrentMap)",
+      "kind": "map",
+      "mechanism": "ConcurrentHashMap of weak/soft references, purged from a ReferenceQueue",
+      "tested": "no: GC-dependent"
+    },
+    {
+      "fqn": "cn.hutool.core.collection.RingIndexUtil",
+      "kind": "counter",
+      "mechanism": "CAS retry loop on a caller's AtomicInteger/AtomicLong",
+      "tested": "no: correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.Range",
+      "kind": "other",
+      "mechanism": "ReentrantLock around hasNext/next/reset (\"此类使用…保证线程安全\")",
+      "tested": "no: one lock around all state, correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.core.convert.ConverterRegistry",
+      "kind": "lazy init",
+      "mechanism": "volatile map created by double-checked locking",
+      "tested": "no: correct by reading"
+    },
+    {
+      "fqn": "cn.hutool.core.annotation.CacheableSynthesizedAnnotationAttributeProcessor",
+      "kind": "cache",
+      "mechanism": "unsynchronized RowKeyTable read, recompute under synchronized",
+      "tested": "no: a racy miss falls through to the lock; budget"
+    },
+    {
+      "fqn": "cn.hutool.core.annotation.AbstractAnnotationSynthesizer",
+      "kind": "cache",
+      "mechanism": "unsynchronized HashMap read, double-checked under synchronized (synthesize)",
+      "tested": "no: same pattern as the processor; budget"
+    },
+    {
+      "fqn": "cn.hutool.cron.timingwheel.TimingWheel, TimerTaskList, SystemTimer",
+      "kind": "scheduler",
+      "mechanism": "synchronized bucket lists, AtomicLong expiration, plain currentTime, DelayQueue, own boss thread",
+      "tested": "no: port of Kafka's timing wheel without its read-write lock; needs the timer thread and the wall clock"
+    },
+    {
+      "fqn": "cn.hutool.cron.Scheduler, TaskExecutorManager, TaskLauncherManager, TaskListenerManager",
+      "kind": "scheduler",
+      "mechanism": "synchronized lists, thread pools, CronTimer thread",
+      "tested": "no: start threads (their TaskTable is tested)"
+    },
+    {
+      "fqn": "cn.hutool.db.ds.pooled.PooledDataSource",
+      "kind": "pool",
+      "mechanism": "synchronized getConnection()/free() over a LinkedList; the public getConnection(long) is not synchronized",
+      "tested": "no: needs a JDBC driver and database"
+    },
+    {
+      "fqn": "cn.hutool.core.thread.SyncFinisher, RecyclableBatchThreadPoolExecutor, SemaphoreRunnable, ExecutorBuilder, GlobalThreadPool",
+      "kind": "scheduler",
+      "mechanism": "CountDownLatch, Semaphore, thread pools",
+      "tested": "no: thread pools"
+    },
+    {
+      "fqn": "cn.hutool.core.text.Simhash",
+      "kind": "other",
+      "mechanism": "StampedLock read and write locks (no optimistic reads) over HashMaps",
+      "tested": "no: plain lock usage"
+    },
+    {
+      "fqn": "cn.hutool.core.date.SystemClock",
+      "kind": "counter",
+      "mechanism": "volatile now updated by a scheduled thread",
+      "tested": "no: own thread, wall clock"
+    },
+    {
+      "fqn": "cn.hutool.log.GlobalLogFactory, cn.hutool.db.ds.GlobalDSFactory, cn.hutool.core.bean.RecordUtil",
+      "kind": "lazy init",
+      "mechanism": "static volatile double-checked locking",
+      "tested": "no: static singletons"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.Singleton",
+      "kind": "registry",
+      "mechanism": "static SafeConcurrentHashMap.computeIfAbsent",
+      "tested": "no: static; delegates to ConcurrentHashMap"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.ObjectId",
+      "kind": "id generator",
+      "mechanism": "static AtomicInteger",
+      "tested": "no: static counter"
+    },
+    {
+      "fqn": "cn.hutool.http.GlobalHeaders, GlobalInterceptor, HttpGlobalConfig",
+      "kind": "other",
+      "mechanism": "synchronized setters on static configuration",
+      "tested": "no: static state"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "cn.hutool.cron.TaskTable",
+      "test": "tests/TaskTableTest.kt",
+      "operations": "add/remove/getTask by id (ids 2..4), 10 random scenarios x 1000 invocations, 3 operations before",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "cn.hutool.cron.TaskTable",
+      "test": "tests/FindingTaskTableGetTaskTest.kt",
+      "operations": "add(2), add(3), add(4); getTask(3) || remove(2); getTask(4)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+      "test": "tests/FindingCacheableAttributeNullTest.kt",
+      "operations": "getValue() || getValue(); getValue()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+      "test": "tests/FindingCacheableAttributeDefaultTest.kt",
+      "operations": "getValue(); isValueEquivalentToDefaultValue() || isValueEquivalentToDefaultValue(); isValueEquivalentToDefaultValue()",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "cn.hutool.setting.GroupedMap",
+      "test": "tests/GroupedMapTest.kt",
+      "operations": "put/get/remove/size (group g, keys 2..3), 10 random scenarios x 1000 invocations",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "cn.hutool.setting.GroupedMap",
+      "test": "tests/FindingGroupedMapSizeTest.kt",
+      "operations": "put(2, 1); size() || put(3, 1); size()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.SimpleCache",
+      "test": "tests/SimpleCacheTest.kt",
+      "operations": "get(key, supplier)/peek/remove (keys 2..3), 10 random scenarios x 1000 invocations",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "cn.hutool.core.lang.SimpleCache",
+      "test": "tests/FindingSimpleCacheOrphanLockTest.kt",
+      "operations": "get(2), remove(2), get(2) || get(2) (get = get(key, supplier), supplier counts its calls)",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "TaskTable.getTask(id) and getPattern(id) return another id's task or pattern (or throw IndexOutOfBoundsException) while a task is removed",
+      "structure": "cn.hutool.cron.TaskTable",
+      "class": "BUG-SC",
+      "test": "tests/FindingTaskTableGetTaskTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "getTask(String id) reads ids.indexOf(id) with no lock (TaskTable.java:199-205, line 200) and only then takes the read lock to read tasks.get(index) (lines 182-190); remove holds the write lock while it removes the index from tasks, patterns and ids (lines 134-150). Classic trace: thread 1 reads index 1 for id 3 while thread 2's remove(2) is in progress, waits for the read lock, then reads tasks.get(1) = task 4. Results getTask(3): 4 || remove(2): true; post getTask(4): 4. getPattern(String id) is the same code (lines 251-257).",
+      "contract": "TaskTable class Javadoc (TaskTable.java:16-19): '任务表将ID、表达式、任务一一对应 … 任务的添加、移除使用读写锁保证线程安全性' (ids, patterns and tasks correspond one to one; adding and removing use a read-write lock to be thread-safe); exposed by Scheduler.getTask/getPattern (Scheduler.java:338-351) next to Scheduler.deschedule (292-306)",
+      "herd": "not run (interleaving)",
+      "upstream": "not found (GitHub issues/PRs 'TaskTable getTask': 0; Gitee 'TaskTable': only ILFCZ, 2018, unrelated); unchanged at 87ec118",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "CacheableAnnotationAttribute.getValue() returns null to a concurrent first caller (flag published before the value)",
+      "structure": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+      "class": "BUG-SC",
+      "test": "tests/FindingCacheableAttributeNullTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "getValue() is double-checked locking over the volatile fields valueInvoked and value (CacheableAnnotationAttribute.java:17-18, 46-56), but inside synchronized it stores valueInvoked = true (line 50) before value = ReflectUtil.invoke(...) (line 51). A second thread that reads valueInvoked == true (line 47) between the two stores skips the block and returns value, still null (line 55). Results getValue(): \"dflt\" || getValue(): null; post getValue(): \"dflt\".",
+      "contract": "AnnotationAttribute.java:9: '表示注解的某个属性，等同于绑定的调用对象的{@link Method}方法' (represents an annotation attribute, equivalent to the attribute Method bound to the annotation); getValue() '获取注解属性' (lines 59-66). Annotation attributes are never null; the volatile fields and the lock show concurrent use is intended; synthesized annotations are shared through AnnotationUtil's static cache (AnnotationUtil.java:63)",
+      "herd": "not run (interleaving)",
+      "upstream": "not found (GitHub and Gitee issue search 'CacheableAnnotationAttribute': 0); unchanged at 87ec118",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "CacheableAnnotationAttribute.isValueEquivalentToDefaultValue() returns false for an attribute at its default value (plain flag/value publication)",
+      "structure": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingCacheableAttributeDefaultTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "The default value is cached in two plain fields (CacheableAnnotationAttribute.java:20-21): the writer stores defaultValue (line 61) then defaultValueInvoked = true (line 62); a reader that sees defaultValueInvoked == true (plain read, line 60) reads defaultValue (plain read, line 64) with no happens-before edge to its store. JMM graph: T1:6 reads defaultValueInvoked = true from T0:38, T1:12 reads defaultValue = null from the allocation T0:3 although T0:37 stored \"dflt\"; results isDefault(): true || isDefault(): false. Message passing over plain fields between two threads; the value itself was computed in the initial part.",
+      "contract": "AnnotationAttribute.isValueEquivalentToDefaultValue(): '该注解属性的值是否等于默认值' (whether the attribute's value equals the default value; AnnotationAttribute.java:68-73); AliasedAnnotationAttribute.getValue() relies on it on every read (AliasedAnnotationAttribute.java:24)",
+      "herd": "herd/CacheableDefaultMp.java.litmus: JAM21 Sometimes; herd/CacheableDefaultMp.litmus: Arm Sometimes (also with the writer's stores ordered by DMB ISHST: herd/CacheableDefaultMp-writerordered.litmus); herd/CacheableDefaultMp.x86-litmus: x86-TSO Never",
+      "upstream": "not found (GitHub and Gitee issue search 'CacheableAnnotationAttribute': 0); unchanged at 87ec118",
+      "confidence": "high"
+    },
+    {
+      "key": "F4",
+      "title": "GroupedMap.size() (and Setting.size()) returns -1 when a put runs concurrently",
+      "structure": "cn.hutool.setting.GroupedMap",
+      "class": "BUG-SC",
+      "test": "tests/FindingGroupedMapSizeTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "size() recomputes the cached plain field size under the write lock but returns this.size after the finally block has unlocked (GroupedMap.java:67-80: unlock at 77, read at 79); put stores the marker this.size = -1 under the same lock (line 95). A put between line 77 and line 79 makes size() return -1. Results size(): -1 || put(3, 1): null; post size(): 2 (random GroupedMapTest: size(): -1 || put(2, 1) on an empty map).",
+      "contract": "GroupedMap class Javadoc (GroupedMap.java:16-18): '基于分组的Map<br> 此对象方法线程安全' (the methods of this object are thread-safe); size(): '总的键值对数' (total number of key/value pairs, lines 61-65); returned by Setting.size() (Setting.java:269-270)",
+      "herd": "not run (interleaving)",
+      "upstream": "not found (GitHub 'GroupedMap size': only PR #586, unrelated; Gitee 'GroupedMap': only IMHD7, 2018, about keySet()); unchanged at 87ec118",
+      "confidence": "high"
+    },
+    {
+      "key": "F5",
+      "title": "SimpleCache.get(key, supplier) removes the per-key lock while another thread waits on it, so two threads create the value of one key after a remove or GC",
+      "structure": "cn.hutool.core.lang.SimpleCache",
+      "class": "BUG-SC",
+      "test": "tests/FindingSimpleCacheOrphanLockTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT",
+        "jmm": "TIMEOUT"
+      },
+      "explanation": "get(key, validPredicate, supplier) takes a per-key lock from keyLockMap.computeIfAbsent (SimpleCache.java:105), double-checks under it (line 109), calls the supplier and puts (lines 112-116), and in finally unlocks and removes the lock from keyLockMap (lines 119-120). A thread already queued on that lock acquires it after it left the map, the next caller creates a second lock for the key, and with the value absent (after remove, or GC with the default weak map, lines 45-47) both call the supplier. Results (supplier returns 1, 2, 3, ...): get(2): 1, remove(2): 1, get(2): 3 || get(2): 2 - three supplier calls around one remove.",
+      "contract": "code comments: '每个key单独获取一把锁，降低锁的粒度提高并发能力' (SimpleCache.java:104) and '双重检查，防止在竞争锁的过程中已经有其它线程写入' (line 108); no Javadoc promise (lines 89-97); the sibling ReentrantCache states the intent '这样就保证每个key只创建一个value，且互斥' (ReentrantCache.java:62)",
+      "herd": "not run (interleaving)",
+      "upstream": "known in part: GitHub PR #3391/#3392 (2023-11, closed unmerged) described the duplicate-lock mechanism; the maintainer answered it only matters for a null-returning supplier ('问题不大', '6.x修改此类逻辑，加入非null检查'); the remove/GC case with non-null values was not discussed; unchanged at 87ec118",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1 (new, report): the classic trace folds nested calls with the same name ('[recursive call x 3 times]') and drops the events the outer frames run after the innermost call returns, including the thread switches, so the printed interleaving cannot produce the printed results (met in FindingSimpleCacheOrphanLockTest.classic.log; reproducer gives inc(): 0 || inc(): 0 with no write and no switch in the trace, out/logs/ToolGapRecursiveTraceTest.classic.log)",
+      "effect": "incomplete trace",
+      "test": "tests/ToolGapRecursiveTraceTest.kt"
+    },
+    {
+      "title": "L26 (known, partly fixed): sc and jmm time out (120 s) on the lock-heavy scenarios: FindingSimpleCacheOrphanLockTest (read-write lock + per-key ReentrantLock + ConcurrentHashMap, 4 operations) and the random TaskTableTest and GroupedMapTest; the custom scenarios of F1/F4 finish in 27-50 s",
+      "effect": "timeout",
+      "test": "tests/FindingSimpleCacheOrphanLockTest.kt"
+    }
+  ]
+}

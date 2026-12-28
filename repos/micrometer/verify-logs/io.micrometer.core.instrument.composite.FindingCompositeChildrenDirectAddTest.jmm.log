@@ -1,0 +1,1301 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| addR2()   | inc()    |
+| -------------------- |
+| r1Count() |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ----------------------------------------------- |
+|    Thread 1    |            Thread 2            |
+| ----------------------------------------------- |
+| addR2(): void  | inc(): NullPointerException #1 |
+| ----------------------------------------------- |
+| r1Count(): 1.0 |                                |
+| ----------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------- |
+|    Thread 1    |            Thread 2            |
+| ----------------------------------------------- |
+| addR2()        |                                |
+|                | inc(): NullPointerException #1 |
+| ----------------------------------------------- |
+| r1Count(): 1.0 |                                |
+| ----------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "io.micrometer.core.instrument.Counter.increment(double)" because "<local32>" is null
+	at io.micrometer.core.instrument.composite.CompositeCounter.increment(CompositeCounter.java:32)
+	at io.micrometer.core.instrument.Counter.increment(Counter.java:39)
+	at io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest.inc(FindingCompositeChildrenDirectAddTest.kt:55)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                             Thread 1                                                                             |                                                                                      Thread 2                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| addR2()                                                                                                                                                          |                                                                                                                                                                                     |
+|   counter ➜ CompositeCounter#1 at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)                            |                                                                                                                                                                                     |
+|   r2 ➜ SimpleMeterRegistry#1 at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)                              |                                                                                                                                                                                     |
+|   counter.add(SimpleMeterRegistry#1) at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)                      |                                                                                                                                                                                     |
+|     registerNewMeter(SimpleMeterRegistry#1): CumulativeCounter#1 at AbstractCompositeMeter.add(AbstractCompositeMeter.java:71)                                   |                                                                                                                                                                                     |
+|       registerNewMeter(SimpleMeterRegistry#1): CumulativeCounter#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:23)                                |                                                                                                                                                                                     |
+|         getId(): Id#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:48)                                                                             |                                                                                                                                                                                     |
+|           id ➜ Id#1 at AbstractMeter.getId(AbstractMeter.java:37)                                                                                                |                                                                                                                                                                                     |
+|         id.getName(): "c" at CompositeCounter.registerNewMeter(CompositeCounter.java:48)                                                                         |                                                                                                                                                                                     |
+|           name ➜ "c" at Meter.Id.getName(Meter.java:275)                                                                                                         |                                                                                                                                                                                     |
+|         Counter.builder("c"): Builder#3 at CompositeCounter.registerNewMeter(CompositeCounter.java:48)                                                           |                                                                                                                                                                                     |
+|           Tags.empty(): Tags#1 at Counter.Builder.<init>(Counter.java:65)                                                                                        |                                                                                                                                                                                     |
+|             Tags.EMPTY ➜ Tags#1 at Tags.empty(Tags.java:399)                                                                                                     |                                                                                                                                                                                     |
+|           tags = Tags#1 at Counter.Builder.<init>(Counter.java:65)                                                                                               |                                                                                                                                                                                     |
+|           name = "c" at Counter.Builder.<init>(Counter.java:72)                                                                                                  |                                                                                                                                                                                     |
+|         getId(): Id#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:49)                                                                             |                                                                                                                                                                                     |
+|           id ➜ Id#1 at AbstractMeter.getId(AbstractMeter.java:37)                                                                                                |                                                                                                                                                                                     |
+|         id.getTagsAsIterable(): Tags#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:49)                                                            |                                                                                                                                                                                     |
+|           tags ➜ Tags#1 at Meter.Id.getTagsAsIterable(Meter.java:295)                                                                                            |                                                                                                                                                                                     |
+|         Builder#3.tags(Tags#1): Builder#3 at CompositeCounter.registerNewMeter(CompositeCounter.java:49)                                                         |                                                                                                                                                                                     |
+|           tags ➜ Tags#1 at Counter.Builder.tags(Counter.java:89)                                                                                                 |                                                                                                                                                                                     |
+|           tags.and(Tags#1): Tags#1 at Counter.Builder.tags(Counter.java:89)                                                                                      |                                                                                                                                                                                     |
+|             EMPTY ➜ Tags#1 at Tags.and(Tags.java:214)                                                                                                            |                                                                                                                                                                                     |
+|           tags = Tags#1 at Counter.Builder.tags(Counter.java:89)                                                                                                 |                                                                                                                                                                                     |
+|         getId(): Id#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:50)                                                                             |                                                                                                                                                                                     |
+|           id ➜ Id#1 at AbstractMeter.getId(AbstractMeter.java:37)                                                                                                |                                                                                                                                                                                     |
+|         id.getDescription(): null at CompositeCounter.registerNewMeter(CompositeCounter.java:50)                                                                 |                                                                                                                                                                                     |
+|           description ➜ null at Meter.Id.getDescription(Meter.java:344)                                                                                          |                                                                                                                                                                                     |
+|         Builder#3.description(null): Builder#3 at CompositeCounter.registerNewMeter(CompositeCounter.java:50)                                                    |                                                                                                                                                                                     |
+|           description = null at Counter.Builder.description(Counter.java:108)                                                                                    |                                                                                                                                                                                     |
+|         getId(): Id#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:51)                                                                             |                                                                                                                                                                                     |
+|           id ➜ Id#1 at AbstractMeter.getId(AbstractMeter.java:37)                                                                                                |                                                                                                                                                                                     |
+|         id.getBaseUnit(): null at CompositeCounter.registerNewMeter(CompositeCounter.java:51)                                                                    |                                                                                                                                                                                     |
+|           baseUnit ➜ null at Meter.Id.getBaseUnit(Meter.java:315)                                                                                                |                                                                                                                                                                                     |
+|         Builder#3.baseUnit(null): Builder#3 at CompositeCounter.registerNewMeter(CompositeCounter.java:51)                                                       |                                                                                                                                                                                     |
+|           baseUnit = null at Counter.Builder.baseUnit(Counter.java:117)                                                                                          |                                                                                                                                                                                     |
+|         Builder#3.register(SimpleMeterRegistry#1): CumulativeCounter#1 at CompositeCounter.registerNewMeter(CompositeCounter.java:52) [recursive call x 2 times] |                                                                                                                                                                                     |
+|           tags ➜ Tags#1 at Counter.Builder.register(Counter.java:144)                                                                                            |                                                                                                                                                                                     |
+|           name ➜ "c" at Counter.Builder.register(Counter.java:148)                                                                                               |                                                                                                                                                                                     |
+|           baseUnit ➜ null at Counter.Builder.register(Counter.java:148)                                                                                          |                                                                                                                                                                                     |
+|           description ➜ null at Counter.Builder.register(Counter.java:148)                                                                                       |                                                                                                                                                                                     |
+|           Meter$Type.COUNTER ➜ COUNTER at Counter.Builder.register(Counter.java:148)                                                                             |                                                                                                                                                                                     |
+|           name = "c" at Meter.Id.<init>(Meter.java:200)                                                                                                          |                                                                                                                                                                                     |
+|           tags = Tags#1 at Meter.Id.<init>(Meter.java:201)                                                                                                       |                                                                                                                                                                                     |
+|           baseUnit = null at Meter.Id.<init>(Meter.java:202)                                                                                                     |                                                                                                                                                                                     |
+|           description = null at Meter.Id.<init>(Meter.java:203)                                                                                                  |                                                                                                                                                                                     |
+|           type = COUNTER at Meter.Id.<init>(Meter.java:204)                                                                                                      |                                                                                                                                                                                     |
+|           syntheticAssociation = null at Meter.Id.<init>(Meter.java:205)                                                                                         |                                                                                                                                                                                     |
+|           registry.counter(Id#5): CumulativeCounter#1 at Counter.Builder.register(Counter.java:148)                                                              |                                                                                                                                                                                     |
+|             registerMeterIfNecessary(Counter.class, Id#5, null, null, Lambda#5, Lambda#6): CumulativeCounter#1 at MeterRegistry.counter(MeterRegistry.java:346)  |                                                                                                                                                                                     |
+|               getOrCreateMeter(null, null, Lambda#5, Id#5, Lambda#6): CumulativeCounter#1 at MeterRegistry.registerMeterIfNecessary(MeterRegistry.java:656)      |                                                                                                                                                                                     |
+|                 preFilterIdToMeterMap ➜ HashMap#1 at MeterRegistry.getOrCreateMeter(MeterRegistry.java:689)                                                      |                                                                                                                                                                                     |
+|                 preFilterIdToMeterMap.get(Id#5): CumulativeCounter#1 at MeterRegistry.getOrCreateMeter(MeterRegistry.java:689)                                   |                                                                                                                                                                                     |
+|                   getNode(Id#5): Node#1 at HashMap.get(HashMap.java:556)                                                                                         |                                                                                                                                                                                     |
+|                     table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                   |                                                                                                                                                                                     |
+|                     hash(Id#5): 3070 at HashMap.getNode(HashMap.java:568)                                                                                        |                                                                                                                                                                                     |
+|                       name ➜ "c" at Meter.Id.hashCode(Meter.java:364)                                                                                            |                                                                                                                                                                                     |
+|                       tags ➜ Tags#1 at Meter.Id.hashCode(Meter.java:365)                                                                                         |                                                                                                                                                                                     |
+|                       loop(1 iterations) at Tags.hashCode(Tags.java:276)                                                                                         |                                                                                                                                                                                     |
+|                         <iteration 1> at Tags.hashCode(Tags.java:276)                                                                                            |                                                                                                                                                                                     |
+|                           length ➜ 0 at Tags.hashCode(Tags.java:276)                                                                                             |                                                                                                                                                                                     |
+|                     Array<Node>#1[14] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                                              |                                                                                                                                                                                     |
+|                     first.hash ➜ 3070 at HashMap.getNode(HashMap.java:569)                                                                                       |                                                                                                                                                                                     |
+|                     first.key ➜ Id#3 at HashMap.getNode(HashMap.java:569)                                                                                        |                                                                                                                                                                                     |
+|                     key.equals(Id#3): true at HashMap.getNode(HashMap.java:570)                                                                                  |                                                                                                                                                                                     |
+|                       name ➜ "c" at Meter.Id.equals(Meter.java:359)                                                                                              |                                                                                                                                                                                     |
+|                       meterId.name ➜ "c" at Meter.Id.equals(Meter.java:359)                                                                                      |                                                                                                                                                                                     |
+|                       tags ➜ Tags#1 at Meter.Id.equals(Meter.java:359)                                                                                           |                                                                                                                                                                                     |
+|                       meterId.tags ➜ Tags#1 at Meter.Id.equals(Meter.java:359)                                                                                   |                                                                                                                                                                                     |
+|                       tags.equals(Tags#1): true at Meter.Id.equals(Meter.java:359)                                                                               |                                                                                                                                                                                     |
+|                   e.value ➜ CumulativeCounter#1 at HashMap.get(HashMap.java:556)                                                                                 |                                                                                                                                                                                     |
+|                 isStaleId(Id#5): false at MeterRegistry.getOrCreateMeter(MeterRegistry.java:690)                                                                 |                                                                                                                                                                                     |
+|                   stalePreFilterIds ➜ HashSet#1 at MeterRegistry.isStaleId(MeterRegistry.java:753)                                                               |                                                                                                                                                                                     |
+|                   stalePreFilterIds.isEmpty(): true at MeterRegistry.isStaleId(MeterRegistry.java:753)                                                           |                                                                                                                                                                                     |
+|                     map ➜ HashMap#2 at HashSet.isEmpty(HashSet.java:192)                                                                                         |                                                                                                                                                                                     |
+|                     map.isEmpty(): true at HashSet.isEmpty(HashSet.java:192)                                                                                     |                                                                                                                                                                                     |
+|                       size ➜ 0 at HashMap.isEmpty(HashMap.java:534)                                                                                              |                                                                                                                                                                                     |
+|                 checkAndWarnAboutDoubleRegistration(CumulativeCounter#1) at MeterRegistry.getOrCreateMeter(MeterRegistry.java:691)                               |                                                                                                                                                                                     |
+|               meterClass.isInstance(CumulativeCounter#1): true at MeterRegistry.registerMeterIfNecessary(MeterRegistry.java:658)                                 |                                                                                                                                                                                     |
+|               meterClass.cast(CumulativeCounter#1): CumulativeCounter#1 at MeterRegistry.registerMeterIfNecessary(MeterRegistry.java:663)                        |                                                                                                                                                                                     |
+|     loop(1 iterations) at AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)                                                                             |                                                                                                                                                                                     |
+|       <iteration 1> at AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)                                                                                |                                                                                                                                                                                     |
+|         childrenGuard ➜ AtomicBoolean#1 at AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)                                                            |                                                                                                                                                                                     |
+|         childrenGuard.compareAndSet(false, true): true at AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)                                             |                                                                                                                                                                                     |
+|     children ➜ IdentityHashMap#1 at AbstractCompositeMeter.add(AbstractCompositeMeter.java:79)                                                                   |                                                                                                                                                                                     |
+|     m.size(): 1 at IdentityHashMap.<init>(IdentityHashMap.java:271)                                                                                              |                                                                                                                                                                                     |
+|       size ➜ 1 at IdentityHashMap.size(IdentityHashMap.java:281)                                                                                                 |                                                                                                                                                                                     |
+|     IdentityHashMap.capacity(2): 4 at IdentityHashMap.<init>(IdentityHashMap.java:231)                                                                           |                                                                                                                                                                                     |
+|     init(4) at IdentityHashMap.<init>(IdentityHashMap.java:231)                                                                                                  |                                                                                                                                                                                     |
+|       table = Array<Object>#4 at IdentityHashMap.init(IdentityHashMap.java:259)                                                                                  |                                                                                                                                                                                     |
+|     putAll(IdentityHashMap#1) at IdentityHashMap.<init>(IdentityHashMap.java:272)                                                                                |                                                                                                                                                                                     |
+|       m.size(): 1 at IdentityHashMap.putAll(IdentityHashMap.java:504)                                                                                            |                                                                                                                                                                                     |
+|         size ➜ 1 at IdentityHashMap.size(IdentityHashMap.java:281)                                                                                               |                                                                                                                                                                                     |
+|       size ➜ 0 at IdentityHashMap.putAll(IdentityHashMap.java:507)                                                                                               |                                                                                                                                                                                     |
+|       capacity(1): 4 at IdentityHashMap.putAll(IdentityHashMap.java:508)                                                                                         |                                                                                                                                                                                     |
+|       resize(4): false at IdentityHashMap.putAll(IdentityHashMap.java:508)                                                                                       |                                                                                                                                                                                     |
+|         table ➜ Array<Object>#4 at IdentityHashMap.resize(IdentityHashMap.java:466)                                                                              |                                                                                                                                                                                     |
+|       m.entrySet(): EntrySet#3 at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                               |                                                                                                                                                                                     |
+|         entrySet ➜ null at IdentityHashMap.entrySet(IdentityHashMap.java:1178)                                                                                   |                                                                                                                                                                                     |
+|         entrySet = EntrySet#3 at IdentityHashMap.entrySet(IdentityHashMap.java:1182)                                                                             |                                                                                                                                                                                     |
+|       EntrySet#3.iterator(): EntryIterator#3 at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                 |                                                                                                                                                                                     |
+|         this$0 ➜ IdentityHashMap#1 at IdentityHashMap.EntrySet.iterator(IdentityHashMap.java:1187)                                                               |                                                                                                                                                                                     |
+|         this$0 ➜ IdentityHashMap#1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                   |                                                                                                                                                                                     |
+|         size ➜ 1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                                     |                                                                                                                                                                                     |
+|         EntryIterator#3.index = 0 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                    |                                                                                                                                                                                     |
+|         this$0 ➜ IdentityHashMap#1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                   |                                                                                                                                                                                     |
+|         modCount ➜ 1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                                 |                                                                                                                                                                                     |
+|         expectedModCount = 1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                         |                                                                                                                                                                                     |
+|         lastReturnedIndex = -1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:718)                                                       |                                                                                                                                                                                     |
+|         this$0 ➜ IdentityHashMap#1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                                   |                                                                                                                                                                                     |
+|         table ➜ Array<Object>#2 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                                      |                                                                                                                                                                                     |
+|         traversalTable = Array<Object>#2 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                             |                                                                                                                                                                                     |
+|       loop(2 iterations) at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                                     |                                                                                                                                                                                     |
+|         <iteration 1> at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                                        |                                                                                                                                                                                     |
+|           EntryIterator#3.hasNext(): true at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                    |                                                                                                                                                                                     |
+|             traversalTable ➜ Array<Object>#2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)                                        |                                                                                                                                                                                     |
+|             index ➜ 0 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                               |                                                                                                                                                                                     |
+|             loop(2 iterations) at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                      |                                                                                                                                                                                     |
+|               <iteration 1> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                         |                                                                                                                                                                                     |
+|                 Array<Object>#2[0] ➜ null at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                                           |                                                                                                                                                                                     |
+|               <iteration 2> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                         |                                                                                                                                                                                     |
+|                 Array<Object>#2[2] ➜ SimpleMeterRegistry#2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                          |                                                                                                                                                                                     |
+|             index = 2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)                                                               |                                                                                                                                                                                     |
+|             indexValid = true at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)                                                       |                                                                                                                                                                                     |
+|           EntryIterator#3.next(): Entry#3 at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                    |                                                                                                                                                                                     |
+|             next(): Entry#3 at IdentityHashMap.EntryIterator.next(IdentityHashMap.java:839)                                                                      |                                                                                                                                                                                     |
+|               nextIndex(): 2 at IdentityHashMap.EntryIterator.next(IdentityHashMap.java:845)                                                                     |                                                                                                                                                                                     |
+|                 this$0 ➜ IdentityHashMap#1 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                        |                                                                                                                                                                                     |
+|                 modCount ➜ 1 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                      |                                                                                                                                                                                     |
+|                 expectedModCount ➜ 1 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                              |                                                                                                                                                                                     |
+|                 indexValid ➜ true at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)                                                 |                                                                                                                                                                                     |
+|                 indexValid = false at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)                                                |                                                                                                                                                                                     |
+|                 index ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                                         |                                                                                                                                                                                     |
+|                 lastReturnedIndex = 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                             |                                                                                                                                                                                     |
+|                 index ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                         |                                                                                                                                                                                     |
+|                 index = 4 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                         |                                                                                                                                                                                     |
+|                 lastReturnedIndex ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)                                             |                                                                                                                                                                                     |
+|               index = 2 at IdentityHashMap.EntryIterator.Entry.<init>(IdentityHashMap.java:861)                                                                  |                                                                                                                                                                                     |
+|               lastReturnedEntry = Entry#3 at IdentityHashMap.EntryIterator.next(IdentityHashMap.java:845)                                                        |                                                                                                                                                                                     |
+|               lastReturnedEntry ➜ Entry#3 at IdentityHashMap.EntryIterator.next(IdentityHashMap.java:846)                                                        |                                                                                                                                                                                     |
+|           e.getKey(): SimpleMeterRegistry#2 at IdentityHashMap.putAll(IdentityHashMap.java:511)                                                                  |                                                                                                                                                                                     |
+|             checkIndexForEntryUse() at IdentityHashMap.EntryIterator.Entry.getKey(IdentityHashMap.java:866)                                                      |                                                                                                                                                                                     |
+|               index ➜ 2 at IdentityHashMap.EntryIterator.Entry.checkIndexForEntryUse(IdentityHashMap.java:913)                                                   |                                                                                                                                                                                     |
+|             this$1 ➜ EntryIterator#3 at IdentityHashMap.EntryIterator.Entry.getKey(IdentityHashMap.java:867)                                                     |                                                                                                                                                                                     |
+|             traversalTable ➜ Array<Object>#2 at IdentityHashMap.EntryIterator.Entry.getKey(IdentityHashMap.java:867)                                             |                                                                                                                                                                                     |
+|             index ➜ 2 at IdentityHashMap.EntryIterator.Entry.getKey(IdentityHashMap.java:867)                                                                    |                                                                                                                                                                                     |
+|             Array<Object>#2[2] ➜ SimpleMeterRegistry#2 at IdentityHashMap.EntryIterator.Entry.getKey(IdentityHashMap.java:867)                                   |                                                                                                                                                                                     |
+|           e.getValue(): CumulativeCounter#2 at IdentityHashMap.putAll(IdentityHashMap.java:511)                                                                  |                                                                                                                                                                                     |
+|             checkIndexForEntryUse() at IdentityHashMap.EntryIterator.Entry.getValue(IdentityHashMap.java:872)                                                    |                                                                                                                                                                                     |
+|               index ➜ 2 at IdentityHashMap.EntryIterator.Entry.checkIndexForEntryUse(IdentityHashMap.java:913)                                                   |                                                                                                                                                                                     |
+|             this$1 ➜ EntryIterator#3 at IdentityHashMap.EntryIterator.Entry.getValue(IdentityHashMap.java:873)                                                   |                                                                                                                                                                                     |
+|             traversalTable ➜ Array<Object>#2 at IdentityHashMap.EntryIterator.Entry.getValue(IdentityHashMap.java:873)                                           |                                                                                                                                                                                     |
+|             index ➜ 2 at IdentityHashMap.EntryIterator.Entry.getValue(IdentityHashMap.java:873)                                                                  |                                                                                                                                                                                     |
+|             Array<Object>#2[3] ➜ CumulativeCounter#2 at IdentityHashMap.EntryIterator.Entry.getValue(IdentityHashMap.java:873)                                   |                                                                                                                                                                                     |
+|           put(SimpleMeterRegistry#2, CumulativeCounter#2): null at IdentityHashMap.putAll(IdentityHashMap.java:511)                                              |                                                                                                                                                                                     |
+|             loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:428)                                                                                  |                                                                                                                                                                                     |
+|               <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:428)                                                                                     |                                                                                                                                                                                     |
+|                 table ➜ Array<Object>#4 at IdentityHashMap.put(IdentityHashMap.java:428)                                                                         |                                                                                                                                                                                     |
+|                 hash(SimpleMeterRegistry#2, 8): 0 at IdentityHashMap.put(IdentityHashMap.java:430)                                                               |                                                                                                                                                                                     |
+|                 loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:432)                                                                              |                                                                                                                                                                                     |
+|                   <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:432)                                                                                 |                                                                                                                                                                                     |
+|                     Array<Object>#4[0] ➜ null at IdentityHashMap.put(IdentityHashMap.java:432)                                                                   |                                                                                                                                                                                     |
+|                 size ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:442)                                                                                        |                                                                                                                                                                                     |
+|             modCount ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:448)                                                                                        |                                                                                                                                                                                     |
+|             modCount = 1 at IdentityHashMap.put(IdentityHashMap.java:448)                                                                                        |                                                                                                                                                                                     |
+|             Array<Object>#4[0] = SimpleMeterRegistry#2 at IdentityHashMap.put(IdentityHashMap.java:449)                                                          |                                                                                                                                                                                     |
+|             Array<Object>#4[1] = CumulativeCounter#2 at IdentityHashMap.put(IdentityHashMap.java:450)                                                            |                                                                                                                                                                                     |
+|             size = 1 at IdentityHashMap.put(IdentityHashMap.java:451)                                                                                            |                                                                                                                                                                                     |
+|         <iteration 2> at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                                        |                                                                                                                                                                                     |
+|           EntryIterator#3.hasNext(): false at IdentityHashMap.putAll(IdentityHashMap.java:510)                                                                   |                                                                                                                                                                                     |
+|             traversalTable ➜ Array<Object>#2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)                                        |                                                                                                                                                                                     |
+|             index ➜ 4 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                               |                                                                                                                                                                                     |
+|             loop(3 iterations) at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                      |                                                                                                                                                                                     |
+|               <iteration 1> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                         |                                                                                                                                                                                     |
+|                 Array<Object>#2[4] ➜ null at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                                           |                                                                                                                                                                                     |
+|               <iteration 2> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                         |                                                                                                                                                                                     |
+|                 Array<Object>#2[6] ➜ null at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                                           |                                                                                                                                                                                     |
+|               <iteration 3> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                         |                                                                                                                                                                                     |
+|             index = 8 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:731)                                                               |                                                                                                                                                                                     |
+|     newChildren.put(SimpleMeterRegistry#1, CumulativeCounter#1): null at AbstractCompositeMeter.add(AbstractCompositeMeter.java:80)                              |                                                                                                                                                                                     |
+|       loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:428)                                                                                        |                                                                                                                                                                                     |
+|         <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:428)                                                                                           |                                                                                                                                                                                     |
+|           table ➜ Array<Object>#4 at IdentityHashMap.put(IdentityHashMap.java:428)                                                                               |                                                                                                                                                                                     |
+|           hash(SimpleMeterRegistry#1, 8): 0 at IdentityHashMap.put(IdentityHashMap.java:430)                                                                     |                                                                                                                                                                                     |
+|           loop(2 iterations) at IdentityHashMap.put(IdentityHashMap.java:432)                                                                                    |                                                                                                                                                                                     |
+|             <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:432)                                                                                       |                                                                                                                                                                                     |
+|               Array<Object>#4[0] ➜ SimpleMeterRegistry#2 at IdentityHashMap.put(IdentityHashMap.java:432)                                                        |                                                                                                                                                                                     |
+|               nextKeyIndex(0, 8): 2 at IdentityHashMap.put(IdentityHashMap.java:433)                                                                             |                                                                                                                                                                                     |
+|             <iteration 2> at IdentityHashMap.put(IdentityHashMap.java:432)                                                                                       |                                                                                                                                                                                     |
+|               Array<Object>#4[2] ➜ null at IdentityHashMap.put(IdentityHashMap.java:432)                                                                         |                                                                                                                                                                                     |
+|           size ➜ 1 at IdentityHashMap.put(IdentityHashMap.java:442)                                                                                              |                                                                                                                                                                                     |
+|       modCount ➜ 1 at IdentityHashMap.put(IdentityHashMap.java:448)                                                                                              |                                                                                                                                                                                     |
+|       modCount = 2 at IdentityHashMap.put(IdentityHashMap.java:448)                                                                                              |                                                                                                                                                                                     |
+|       Array<Object>#4[2] = SimpleMeterRegistry#1 at IdentityHashMap.put(IdentityHashMap.java:449)                                                                |                                                                                                                                                                                     |
+|       Array<Object>#4[3] = CumulativeCounter#1 at IdentityHashMap.put(IdentityHashMap.java:450)                                                                  |                                                                                                                                                                                     |
+|       size = 2 at IdentityHashMap.put(IdentityHashMap.java:451)                                                                                                  |                                                                                                                                                                                     |
+|     children = IdentityHashMap#4 at AbstractCompositeMeter.add(AbstractCompositeMeter.java:81)                                                                   |                                                                                                                                                                                     |
+|     childrenGuard ➜ AtomicBoolean#1 at AbstractCompositeMeter.add(AbstractCompositeMeter.java:85)                                                                |                                                                                                                                                                                     |
+|     childrenGuard.set(false) at AbstractCompositeMeter.add(AbstractCompositeMeter.java:85)                                                                       |                                                                                                                                                                                     |
+|   result: void                                                                                                                                                   |                                                                                                                                                                                     |
+|                                                                                                                                                                  | inc(): NullPointerException #1                                                                                                                                                      |
+|                                                                                                                                                                  |   counter ➜ CompositeCounter#1 at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:55)                                               |
+|                                                                                                                                                                  |   counter.increment(): threw NullPointerException at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:55) [recursive call x 2 times] |
+|                                                                                                                                                                  |     getChildren(): Values#3 at CompositeCounter.increment(CompositeCounter.java:31)                                                                                                 |
+|                                                                                                                                                                  |       children ➜ IdentityHashMap#4 at AbstractCompositeMeter.getChildren(AbstractCompositeMeter.java:50)                                                                            |
+|                                                                                                                                                                  |       children.values(): Values#3 at AbstractCompositeMeter.getChildren(AbstractCompositeMeter.java:50)                                                                             |
+|                                                                                                                                                                  |         values ➜ null at IdentityHashMap.values(IdentityHashMap.java:1073)                                                                                                          |
+|                                                                                                                                                                  |         values = Values#3 at IdentityHashMap.values(IdentityHashMap.java:1076)                                                                                                      |
+|                                                                                                                                                                  |     Values#3.iterator(): ValueIterator#3 at CompositeCounter.increment(CompositeCounter.java:31)                                                                                    |
+|                                                                                                                                                                  |       this$0 ➜ IdentityHashMap#4 at IdentityHashMap.Values.iterator(IdentityHashMap.java:1083)                                                                                      |
+|                                                                                                                                                                  |       this$0 ➜ IdentityHashMap#4 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                                        |
+|                                                                                                                                                                  |       size ➜ 2 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                                                          |
+|                                                                                                                                                                  |       ValueIterator#3.index = 0 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:716)                                                                         |
+|                                                                                                                                                                  |       this$0 ➜ IdentityHashMap#4 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                                        |
+|                                                                                                                                                                  |       modCount ➜ 2 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                                                      |
+|                                                                                                                                                                  |       expectedModCount = 2 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:717)                                                                              |
+|                                                                                                                                                                  |       lastReturnedIndex = -1 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:718)                                                                            |
+|                                                                                                                                                                  |       this$0 ➜ IdentityHashMap#4 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                                                        |
+|                                                                                                                                                                  |       table ➜ Array<Object>#4 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                                                           |
+|                                                                                                                                                                  |       traversalTable = Array<Object>#4 at IdentityHashMap.IdentityHashMapIterator.<init>(IdentityHashMap.java:720)                                                                  |
+|                                                                                                                                                                  |     loop(2 iterations) at CompositeCounter.increment(CompositeCounter.java:31)                                                                                                      |
+|                                                                                                                                                                  |       <iteration 1> at CompositeCounter.increment(CompositeCounter.java:31)                                                                                                         |
+|                                                                                                                                                                  |         ValueIterator#3.hasNext(): true at CompositeCounter.increment(CompositeCounter.java:31)                                                                                     |
+|                                                                                                                                                                  |           traversalTable ➜ Array<Object>#4 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)                                                             |
+|                                                                                                                                                                  |           index ➜ 0 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                                    |
+|                                                                                                                                                                  |           loop(1 iterations) at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                           |
+|                                                                                                                                                                  |             <iteration 1> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                              |
+|                                                                                                                                                                  |               Array<Object>#4[0] ➜ SimpleMeterRegistry#2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                                               |
+|                                                                                                                                                                  |           index = 0 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)                                                                                    |
+|                                                                                                                                                                  |           indexValid = true at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)                                                                            |
+|                                                                                                                                                                  |         ValueIterator#3.next(): CumulativeCounter#2 at CompositeCounter.increment(CompositeCounter.java:31)                                                                         |
+|                                                                                                                                                                  |           traversalTable ➜ Array<Object>#4 at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                          |
+|                                                                                                                                                                  |           nextIndex(): 0 at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                                            |
+|                                                                                                                                                                  |             this$0 ➜ IdentityHashMap#4 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                               |
+|                                                                                                                                                                  |             modCount ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                                             |
+|                                                                                                                                                                  |             expectedModCount ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                                     |
+|                                                                                                                                                                  |             indexValid ➜ true at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)                                                                        |
+|                                                                                                                                                                  |             indexValid = false at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)                                                                       |
+|                                                                                                                                                                  |             index ➜ 0 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                                                                |
+|                                                                                                                                                                  |             lastReturnedIndex = 0 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                                                    |
+|                                                                                                                                                                  |             index ➜ 0 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                                                |
+|                                                                                                                                                                  |             index = 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                                                |
+|                                                                                                                                                                  |             lastReturnedIndex ➜ 0 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)                                                                    |
+|                                                                                                                                                                  |           Array<Object>#4[1] ➜ CumulativeCounter#2 at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                  |
+|                                                                                                                                                                  |         c.increment(1.0) at CompositeCounter.increment(CompositeCounter.java:32)                                                                                                    |
+|                                                                                                                                                                  |           value ➜ DoubleAdder#1 at CumulativeCounter.increment(CumulativeCounter.java:34)                                                                                           |
+|                                                                                                                                                                  |           value.add(1.0) at CumulativeCounter.increment(CumulativeCounter.java:34)                                                                                                  |
+|                                                                                                                                                                  |             cells ➜ null at DoubleAdder.add(DoubleAdder.java:91)                                                                                                                    |
+|                                                                                                                                                                  |             base ➜ 0 at DoubleAdder.add(DoubleAdder.java:91)                                                                                                                        |
+|                                                                                                                                                                  |             casBase(0, 4607182418800017408): true at DoubleAdder.add(DoubleAdder.java:92)                                                                                           |
+|                                                                                                                                                                  |               Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                                                                    |
+|                                                                                                                                                                  |               base.weakCompareAndSetRelease(0, 4607182418800017408): true at Striped64.casBase(Striped64.java:181)                                                                  |
+|                                                                                                                                                                  |       <iteration 2> at CompositeCounter.increment(CompositeCounter.java:31)                                                                                                         |
+|                                                                                                                                                                  |         ValueIterator#3.hasNext(): true at CompositeCounter.increment(CompositeCounter.java:31)                                                                                     |
+|                                                                                                                                                                  |           traversalTable ➜ Array<Object>#4 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)                                                             |
+|                                                                                                                                                                  |           index ➜ 2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                                    |
+|                                                                                                                                                                  |           loop(1 iterations) at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                           |
+|                                                                                                                                                                  |             <iteration 1> at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)                                                                              |
+|                                                                                                                                                                  |               Array<Object>#4[2] ➜ SimpleMeterRegistry#1 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)                                               |
+|                                                                                                                                                                  |           index = 2 at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)                                                                                    |
+|                                                                                                                                                                  |           indexValid = true at IdentityHashMap.IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)                                                                            |
+|                                                                                                                                                                  |         ValueIterator#3.next(): null at CompositeCounter.increment(CompositeCounter.java:31)                                                                                        |
+|                                                                                                                                                                  |           traversalTable ➜ Array<Object>#4 at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                          |
+|                                                                                                                                                                  |           nextIndex(): 2 at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                                            |
+|                                                                                                                                                                  |             this$0 ➜ IdentityHashMap#4 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                               |
+|                                                                                                                                                                  |             modCount ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                                             |
+|                                                                                                                                                                  |             expectedModCount ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)                                                                     |
+|                                                                                                                                                                  |             indexValid ➜ true at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)                                                                        |
+|                                                                                                                                                                  |             indexValid = false at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)                                                                       |
+|                                                                                                                                                                  |             index ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                                                                |
+|                                                                                                                                                                  |             lastReturnedIndex = 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)                                                                    |
+|                                                                                                                                                                  |             index ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                                                |
+|                                                                                                                                                                  |             index = 4 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)                                                                                |
+|                                                                                                                                                                  |             lastReturnedIndex ➜ 2 at IdentityHashMap.IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)                                                                    |
+|                                                                                                                                                                  |           Array<Object>#4[3] ➜ null at IdentityHashMap.ValueIterator.next(IdentityHashMap.java:835)                                                                                 |
+|                                                                                                                                                                  |         Counter.increment(1.0): threw NullPointerException at CompositeCounter.increment(CompositeCounter.java:32)                                                                  |
+|                                                                                                                                                                  |   result: NullPointerException #1                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| r1Count(): 1.0                                                                                                                                                   |                                                                                                                                                                                     |
+|   r1Counter ➜ CumulativeCounter#2 at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:56)                         |                                                                                                                                                                                     |
+|   r1Counter.count(): 1.0 at FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:56)                                  |                                                                                                                                                                                     |
+|     value ➜ DoubleAdder#1 at CumulativeCounter.count(CumulativeCounter.java:39)                                                                                  |                                                                                                                                                                                     |
+|     value.sum(): 1.0 at CumulativeCounter.count(CumulativeCounter.java:39)                                                                                       |                                                                                                                                                                                     |
+|       cells ➜ null at DoubleAdder.sum(DoubleAdder.java:119)                                                                                                      |                                                                                                                                                                                     |
+|       base ➜ 4607182418800017408 at DoubleAdder.sum(DoubleAdder.java:120)                                                                                        |                                                                                                                                                                                     |
+|   result: 1.0                                                                                                                                                    |                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCompositeChildrenDirectAddTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start addR2()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingCompositeChildrenDirectAddTest#1.counter final at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingCompositeChildrenDirectAddTest#1.counter final read=CompositeCounter#2 at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingCompositeChildrenDirectAddTest#1.r2 final at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingCompositeChildrenDirectAddTest#1.r2 final read=SimpleMeterRegistry#3 at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:54)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain CompositeCounter#2.AbstractMeter.id final at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    hb: T-1:0
+  T0:10: Read^rsp Plain CompositeCounter#2.AbstractMeter.id final read=Id#4 at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain Id#4.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    hb: T-1:0
+  T0:12: Read^rsp Plain Id#4.Meter$Id.name final read=String#5("c") at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Alloc Builder#6
+    hb: T-1:0
+  T0:14: Read^req Plain Tags.EMPTY final at io/micrometer/core/instrument/Tags.empty(Tags.java:399)
+    hb: T-1:0
+  T0:15: Read^rsp Plain Tags.EMPTY final read=Tags#7 at io/micrometer/core/instrument/Tags.empty(Tags.java:399)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Write Plain Builder#6.Counter$Builder.tags write=Tags#7 at io/micrometer/core/instrument/Counter$Builder.<init>(Counter.java:65)
+    hb: T-1:0
+  T0:17: Write Plain Builder#6.Counter$Builder.name final write=String#5("c") at io/micrometer/core/instrument/Counter$Builder.<init>(Counter.java:72)
+    hb: T-1:0
+  T0:18: Freeze Builder#6.Counter$Builder.name
+    hb: T-1:0
+  T0:19: Read^req Plain CompositeCounter#2.AbstractMeter.id final at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    hb: T-1:0
+  T0:20: Read^rsp Plain CompositeCounter#2.AbstractMeter.id final read=Id#4 at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain Id#4.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.getTagsAsIterable(Meter.java:295)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Id#4.Meter$Id.tags final read=Tags#7 at io/micrometer/core/instrument/Meter$Id.getTagsAsIterable(Meter.java:295)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain Builder#6.Counter$Builder.tags at io/micrometer/core/instrument/Counter$Builder.tags(Counter.java:89)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Builder#6.Counter$Builder.tags read=Tags#7 at io/micrometer/core/instrument/Counter$Builder.tags(Counter.java:89)
+    rf: T0:16
+    hb: T-1:0
+  T0:25: Read^req Plain Tags.EMPTY final at io/micrometer/core/instrument/Tags.and(Tags.java:214)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Tags.EMPTY final read=Tags#7 at io/micrometer/core/instrument/Tags.and(Tags.java:214)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Plain Builder#6.Counter$Builder.tags write=Tags#7 at io/micrometer/core/instrument/Counter$Builder.tags(Counter.java:89)
+    hb: T-1:0
+  T0:28: Read^req Plain CompositeCounter#2.AbstractMeter.id final at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    hb: T-1:0
+  T0:29: Read^rsp Plain CompositeCounter#2.AbstractMeter.id final read=Id#4 at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain Id#4.Meter$Id.description final at io/micrometer/core/instrument/Meter$Id.getDescription(Meter.java:344)
+    hb: T-1:0
+  T0:31: Read^rsp Plain Id#4.Meter$Id.description final read=null at io/micrometer/core/instrument/Meter$Id.getDescription(Meter.java:344)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Plain Builder#6.Counter$Builder.description write=null at io/micrometer/core/instrument/Counter$Builder.description(Counter.java:108)
+    hb: T-1:0
+  T0:33: Read^req Plain CompositeCounter#2.AbstractMeter.id final at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    hb: T-1:0
+  T0:34: Read^rsp Plain CompositeCounter#2.AbstractMeter.id final read=Id#4 at io/micrometer/core/instrument/AbstractMeter.getId(AbstractMeter.java:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain Id#4.Meter$Id.baseUnit final at io/micrometer/core/instrument/Meter$Id.getBaseUnit(Meter.java:315)
+    hb: T-1:0
+  T0:36: Read^rsp Plain Id#4.Meter$Id.baseUnit final read=null at io/micrometer/core/instrument/Meter$Id.getBaseUnit(Meter.java:315)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Write Plain Builder#6.Counter$Builder.baseUnit write=null at io/micrometer/core/instrument/Counter$Builder.baseUnit(Counter.java:117)
+    hb: T-1:0
+  T0:38: Read^req Plain Builder#6.Counter$Builder.tags at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:144)
+    hb: T-1:0
+  T0:39: Read^rsp Plain Builder#6.Counter$Builder.tags read=Tags#7 at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:144)
+    rf: T0:27
+    hb: T-1:0
+  T0:40: Read^req Plain Builder#6.Counter$Builder.name final at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    hb: T-1:0
+  T0:41: Read^rsp Plain Builder#6.Counter$Builder.name final read=String#5("c") at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    rf: T0:17
+    hb: T-1:0
+  T0:42: Read^req Plain Builder#6.Counter$Builder.baseUnit at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    hb: T-1:0
+  T0:43: Read^rsp Plain Builder#6.Counter$Builder.baseUnit read=null at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    rf: T0:37
+    hb: T-1:0
+  T0:44: Read^req Plain Builder#6.Counter$Builder.description at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    hb: T-1:0
+  T0:45: Read^rsp Plain Builder#6.Counter$Builder.description read=null at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    rf: T0:32
+    hb: T-1:0
+  T0:46: Read^req Plain Meter$Type.COUNTER final at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    hb: T-1:0
+  T0:47: Read^rsp Plain Meter$Type.COUNTER final read=Type#8 at io/micrometer/core/instrument/Counter$Builder.register(Counter.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Alloc Id#9
+    hb: T-1:0
+  T0:49: Write Plain Id#9.Meter$Id.name final write=String#5("c") at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:200)
+    hb: T-1:0
+  T0:50: Write Plain Id#9.Meter$Id.tags final write=Tags#7 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:201)
+    hb: T-1:0
+  T0:51: Write Plain Id#9.Meter$Id.baseUnit final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:202)
+    hb: T-1:0
+  T0:52: Write Plain Id#9.Meter$Id.description final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:203)
+    hb: T-1:0
+  T0:53: Write Plain Id#9.Meter$Id.type final write=Type#8 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:204)
+    hb: T-1:0
+  T0:54: Write Plain Id#9.Meter$Id.syntheticAssociation final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:205)
+    hb: T-1:0
+  T0:55: Freeze Id#9.Meter$Id.baseUnit, Id#9.Meter$Id.description, Id#9.Meter$Id.name, Id#9.Meter$Id.syntheticAssociation, Id#9.Meter$Id.tags, Id#9.Meter$Id.type
+    hb: T-1:0
+  T0:56: Alloc MeterRegistry$$Lambda$199#10
+    hb: T-1:0
+  T0:57: Alloc MeterRegistry$$Lambda$200#11
+    hb: T-1:0
+  T0:58: Read^req Plain SimpleMeterRegistry#3.MeterRegistry.preFilterIdToMeterMap final at io/micrometer/core/instrument/MeterRegistry.getOrCreateMeter(MeterRegistry.java:689)
+    hb: T-1:0
+  T0:59: Read^rsp Plain SimpleMeterRegistry#3.MeterRegistry.preFilterIdToMeterMap final read=HashMap#12 at io/micrometer/core/instrument/MeterRegistry.getOrCreateMeter(MeterRegistry.java:689)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain HashMap#12.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:61: Read^rsp Plain HashMap#12.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Plain Id#9.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.hashCode(Meter.java:364)
+    hb: T-1:0
+  T0:63: Read^rsp Plain Id#9.Meter$Id.name final read=String#5("c") at io/micrometer/core/instrument/Meter$Id.hashCode(Meter.java:364)
+    rf: T0:49
+    hb: T-1:0
+  T0:64: Read^req Plain Id#9.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.hashCode(Meter.java:365)
+    hb: T-1:0
+  T0:65: Read^rsp Plain Id#9.Meter$Id.tags final read=Tags#7 at io/micrometer/core/instrument/Meter$Id.hashCode(Meter.java:365)
+    rf: T0:50
+    hb: T-1:0
+  T0:66: Read^req Plain Tags#7.length final at io/micrometer/core/instrument/Tags.hashCode(Tags.java:276)
+    hb: T-1:0
+  T0:67: Read^rsp Plain Tags#7.length final read=0 at io/micrometer/core/instrument/Tags.hashCode(Tags.java:276)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain Node[]#13[14] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:69: Read^rsp Plain Node[]#13[14] read=Node#14 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Plain Node#14.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:71: Read^rsp Plain Node#14.HashMap$Node.hash final read=3070 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain Node#14.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:73: Read^rsp Plain Node#14.HashMap$Node.key final read=Id#15 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain Id#9.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    hb: T-1:0
+  T0:75: Read^rsp Plain Id#9.Meter$Id.name final read=String#5("c") at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    rf: T0:49
+    hb: T-1:0
+  T0:76: Read^req Plain Id#15.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    hb: T-1:0
+  T0:77: Read^rsp Plain Id#15.Meter$Id.name final read=String#5("c") at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain Id#9.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    hb: T-1:0
+  T0:79: Read^rsp Plain Id#9.Meter$Id.tags final read=Tags#7 at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    rf: T0:50
+    hb: T-1:0
+  T0:80: Read^req Plain Id#15.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    hb: T-1:0
+  T0:81: Read^rsp Plain Id#15.Meter$Id.tags final read=Tags#7 at io/micrometer/core/instrument/Meter$Id.equals(Meter.java:359)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Plain Node#14.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Node#14.HashMap$Node.value read=CumulativeCounter#16 at java/util/HashMap.get(HashMap.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Plain SimpleMeterRegistry#3.MeterRegistry.stalePreFilterIds final at io/micrometer/core/instrument/MeterRegistry.isStaleId(MeterRegistry.java:753)
+    hb: T-1:0
+  T0:85: Read^rsp Plain SimpleMeterRegistry#3.MeterRegistry.stalePreFilterIds final read=HashSet#17 at io/micrometer/core/instrument/MeterRegistry.isStaleId(MeterRegistry.java:753)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain HashSet#17.map at java/util/HashSet.isEmpty(HashSet.java:192)
+    hb: T-1:0
+  T0:87: Read^rsp Plain HashSet#17.map read=HashMap#18 at java/util/HashSet.isEmpty(HashSet.java:192)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Plain HashMap#18.size at java/util/HashMap.isEmpty(HashMap.java:534)
+    hb: T-1:0
+  T0:89: Read^rsp Plain HashMap#18.size read=0 at java/util/HashMap.isEmpty(HashMap.java:534)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Plain CompositeCounter#2.AbstractCompositeMeter.childrenGuard final at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)
+    hb: T-1:0
+  T0:91: Read^rsp Plain CompositeCounter#2.AbstractCompositeMeter.childrenGuard final read=AtomicBoolean#19 at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Volatile AtomicBoolean#19.value compareAndSet(false, true) at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile AtomicBoolean#19.value read=false compareAndSet(false, true) at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Write Volatile AtomicBoolean#19.value write=true compareAndSet(false, true) at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:77)
+    hb: T-1:0
+  T0:95: Read^req Plain CompositeCounter#2.AbstractCompositeMeter.children at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:79)
+    hb: T-1:0
+  T0:96: Read^rsp Plain CompositeCounter#2.AbstractCompositeMeter.children read=IdentityHashMap#20 at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Read^req Plain IdentityHashMap#20.size at java/util/IdentityHashMap.size(IdentityHashMap.java:281)
+    hb: T-1:0
+  T0:98: Read^rsp Plain IdentityHashMap#20.size read=1 at java/util/IdentityHashMap.size(IdentityHashMap.java:281)
+    rf: T-1:0
+    hb: T-1:0
+  T0:99: Alloc IdentityHashMap#21
+    hb: T-1:0
+  T0:100: Alloc Object[]#22
+    hb: T-1:0
+  T0:101: Write Plain IdentityHashMap#21.table write=Object[]#22 at java/util/IdentityHashMap.init(IdentityHashMap.java:259)
+    hb: T-1:0
+  T0:102: Read^req Plain IdentityHashMap#20.size at java/util/IdentityHashMap.size(IdentityHashMap.java:281)
+    hb: T-1:0
+  T0:103: Read^rsp Plain IdentityHashMap#20.size read=1 at java/util/IdentityHashMap.size(IdentityHashMap.java:281)
+    rf: T-1:0
+    hb: T-1:0
+  T0:104: Read^req Plain IdentityHashMap#21.size at java/util/IdentityHashMap.putAll(IdentityHashMap.java:507)
+    hb: T-1:0
+  T0:105: Read^rsp Plain IdentityHashMap#21.size read=0 at java/util/IdentityHashMap.putAll(IdentityHashMap.java:507)
+    rf: T0:99
+    hb: T-1:0
+  T0:106: Read^req Plain IdentityHashMap#21.table at java/util/IdentityHashMap.resize(IdentityHashMap.java:466)
+    hb: T-1:0
+  T0:107: Read^rsp Plain IdentityHashMap#21.table read=Object[]#22 at java/util/IdentityHashMap.resize(IdentityHashMap.java:466)
+    rf: T0:101
+    hb: T-1:0
+  T0:108: Read^req Plain IdentityHashMap#20.entrySet at java/util/IdentityHashMap.entrySet(IdentityHashMap.java:1178)
+    hb: T-1:0
+  T0:109: Read^rsp Plain IdentityHashMap#20.entrySet read=null at java/util/IdentityHashMap.entrySet(IdentityHashMap.java:1178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:110: Alloc EntrySet#23
+    hb: T-1:0
+  T0:111: Freeze EntrySet#23.IdentityHashMap$EntrySet.this$0
+    hb: T-1:0
+  T0:112: Write Plain IdentityHashMap#20.entrySet write=EntrySet#23 at java/util/IdentityHashMap.entrySet(IdentityHashMap.java:1182)
+    hb: T-1:0
+  T0:113: Read^req Plain EntrySet#23.IdentityHashMap$EntrySet.this$0 final at java/util/IdentityHashMap$EntrySet.iterator(IdentityHashMap.java:1187)
+    hb: T-1:0
+  T0:114: Read^rsp Plain EntrySet#23.IdentityHashMap$EntrySet.this$0 final read=IdentityHashMap#20 at java/util/IdentityHashMap$EntrySet.iterator(IdentityHashMap.java:1187)
+    rf: T0:110
+    hb: T-1:0
+  T0:115: Alloc EntryIterator#24
+    hb: T-1:0
+  T0:116: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0
+  T0:117: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#20 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    rf: T0:115
+    hb: T-1:0
+  T0:118: Read^req Plain IdentityHashMap#20.size at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0
+  T0:119: Read^rsp Plain IdentityHashMap#20.size read=1 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    rf: T-1:0
+    hb: T-1:0
+  T0:120: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index write=0 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0
+  T0:121: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0
+  T0:122: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#20 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    rf: T0:115
+    hb: T-1:0
+  T0:123: Read^req Plain IdentityHashMap#20.modCount at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0
+  T0:124: Read^rsp Plain IdentityHashMap#20.modCount read=1 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.expectedModCount write=1 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0
+  T0:126: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex write=-1 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:718)
+    hb: T-1:0
+  T0:127: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0
+  T0:128: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#20 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    rf: T0:115
+    hb: T-1:0
+  T0:129: Read^req Plain IdentityHashMap#20.table at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0
+  T0:130: Read^rsp Plain IdentityHashMap#20.table read=Object[]#25 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable write=Object[]#25 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0
+  T0:132: Freeze EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0
+    hb: T-1:0
+  T0:133: Freeze EntryIterator#24.IdentityHashMap$EntryIterator.this$0
+    hb: T-1:0
+  T0:134: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    hb: T-1:0
+  T0:135: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#25 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    rf: T0:131
+    hb: T-1:0
+  T0:136: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    hb: T-1:0
+  T0:137: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index read=0 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    rf: T0:120
+    hb: T-1:0
+  T0:138: Read^req Plain Object[]#25[0] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0
+  T0:139: Read^rsp Plain Object[]#25[0] read=null at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Read^req Plain Object[]#25[2] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0
+  T0:141: Read^rsp Plain Object[]#25[2] read=SimpleMeterRegistry#26 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T-1:0
+    hb: T-1:0
+  T0:142: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)
+    hb: T-1:0
+  T0:143: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid write=true at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)
+    hb: T-1:0
+  T0:144: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0
+  T0:145: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#20 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T0:115
+    hb: T-1:0
+  T0:146: Read^req Plain IdentityHashMap#20.modCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0
+  T0:147: Read^rsp Plain IdentityHashMap#20.modCount read=1 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T-1:0
+    hb: T-1:0
+  T0:148: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.expectedModCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0
+  T0:149: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.expectedModCount read=1 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T0:125
+    hb: T-1:0
+  T0:150: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    hb: T-1:0
+  T0:151: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid read=true at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    rf: T0:143
+    hb: T-1:0
+  T0:152: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid write=false at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)
+    hb: T-1:0
+  T0:153: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0
+  T0:154: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    rf: T0:142
+    hb: T-1:0
+  T0:155: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0
+  T0:156: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0
+  T0:157: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    rf: T0:142
+    hb: T-1:0
+  T0:158: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index write=4 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0
+  T0:159: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    hb: T-1:0
+  T0:160: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    rf: T0:155
+    hb: T-1:0
+  T0:161: Alloc Entry#27
+    hb: T-1:0
+  T0:162: Write Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index write=2 at java/util/IdentityHashMap$EntryIterator$Entry.<init>(IdentityHashMap.java:861)
+    hb: T-1:0
+  T0:163: Freeze Entry#27.IdentityHashMap$EntryIterator$Entry.this$1
+    hb: T-1:0
+  T0:164: Write Plain EntryIterator#24.IdentityHashMap$EntryIterator.lastReturnedEntry write=Entry#27 at java/util/IdentityHashMap$EntryIterator.next(IdentityHashMap.java:845)
+    hb: T-1:0
+  T0:165: Read^req Plain EntryIterator#24.IdentityHashMap$EntryIterator.lastReturnedEntry at java/util/IdentityHashMap$EntryIterator.next(IdentityHashMap.java:846)
+    hb: T-1:0
+  T0:166: Read^rsp Plain EntryIterator#24.IdentityHashMap$EntryIterator.lastReturnedEntry read=Entry#27 at java/util/IdentityHashMap$EntryIterator.next(IdentityHashMap.java:846)
+    rf: T0:164
+    hb: T-1:0
+  T0:167: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index at java/util/IdentityHashMap$EntryIterator$Entry.checkIndexForEntryUse(IdentityHashMap.java:913)
+    hb: T-1:0
+  T0:168: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index read=2 at java/util/IdentityHashMap$EntryIterator$Entry.checkIndexForEntryUse(IdentityHashMap.java:913)
+    rf: T0:162
+    hb: T-1:0
+  T0:169: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.this$1 final at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    hb: T-1:0
+  T0:170: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.this$1 final read=EntryIterator#24 at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    rf: T0:161
+    hb: T-1:0
+  T0:171: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    hb: T-1:0
+  T0:172: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#25 at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    rf: T0:131
+    hb: T-1:0
+  T0:173: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    hb: T-1:0
+  T0:174: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index read=2 at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    rf: T0:162
+    hb: T-1:0
+  T0:175: Read^req Plain Object[]#25[2] at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    hb: T-1:0
+  T0:176: Read^rsp Plain Object[]#25[2] read=SimpleMeterRegistry#26 at java/util/IdentityHashMap$EntryIterator$Entry.getKey(IdentityHashMap.java:867)
+    rf: T-1:0
+    hb: T-1:0
+  T0:177: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index at java/util/IdentityHashMap$EntryIterator$Entry.checkIndexForEntryUse(IdentityHashMap.java:913)
+    hb: T-1:0
+  T0:178: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index read=2 at java/util/IdentityHashMap$EntryIterator$Entry.checkIndexForEntryUse(IdentityHashMap.java:913)
+    rf: T0:162
+    hb: T-1:0
+  T0:179: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.this$1 final at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    hb: T-1:0
+  T0:180: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.this$1 final read=EntryIterator#24 at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    rf: T0:161
+    hb: T-1:0
+  T0:181: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    hb: T-1:0
+  T0:182: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#25 at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    rf: T0:131
+    hb: T-1:0
+  T0:183: Read^req Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    hb: T-1:0
+  T0:184: Read^rsp Plain Entry#27.IdentityHashMap$EntryIterator$Entry.index read=2 at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    rf: T0:162
+    hb: T-1:0
+  T0:185: Read^req Plain Object[]#25[3] at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    hb: T-1:0
+  T0:186: Read^rsp Plain Object[]#25[3] read=CumulativeCounter#28 at java/util/IdentityHashMap$EntryIterator$Entry.getValue(IdentityHashMap.java:873)
+    rf: T-1:0
+    hb: T-1:0
+  T0:187: Read^req Plain IdentityHashMap#21.table at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    hb: T-1:0
+  T0:188: Read^rsp Plain IdentityHashMap#21.table read=Object[]#22 at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    rf: T0:101
+    hb: T-1:0
+  T0:189: Read^req Plain Object[]#22[0] at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    hb: T-1:0
+  T0:190: Read^rsp Plain Object[]#22[0] read=null at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    rf: T0:100
+    hb: T-1:0
+  T0:191: Read^req Plain IdentityHashMap#21.size at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    hb: T-1:0
+  T0:192: Read^rsp Plain IdentityHashMap#21.size read=0 at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    rf: T0:99
+    hb: T-1:0
+  T0:193: Read^req Plain IdentityHashMap#21.modCount at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:194: Read^rsp Plain IdentityHashMap#21.modCount read=0 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    rf: T0:99
+    hb: T-1:0
+  T0:195: Write Plain IdentityHashMap#21.modCount write=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:196: Write Plain Object[]#22[0] write=SimpleMeterRegistry#26 at java/util/IdentityHashMap.put(IdentityHashMap.java:449)
+    hb: T-1:0
+  T0:197: Write Plain Object[]#22[1] write=CumulativeCounter#28 at java/util/IdentityHashMap.put(IdentityHashMap.java:450)
+    hb: T-1:0
+  T0:198: Write Plain IdentityHashMap#21.size write=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:451)
+    hb: T-1:0
+  T0:199: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    hb: T-1:0
+  T0:200: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#25 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    rf: T0:131
+    hb: T-1:0
+  T0:201: Read^req Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    hb: T-1:0
+  T0:202: Read^rsp Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index read=4 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    rf: T0:158
+    hb: T-1:0
+  T0:203: Read^req Plain Object[]#25[4] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0
+  T0:204: Read^rsp Plain Object[]#25[4] read=null at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T-1:0
+    hb: T-1:0
+  T0:205: Read^req Plain Object[]#25[6] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0
+  T0:206: Read^rsp Plain Object[]#25[6] read=null at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T-1:0
+    hb: T-1:0
+  T0:207: Write Plain EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index write=8 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:731)
+    hb: T-1:0
+  T0:208: Read^req Plain IdentityHashMap#21.table at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    hb: T-1:0
+  T0:209: Read^rsp Plain IdentityHashMap#21.table read=Object[]#22 at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    rf: T0:101
+    hb: T-1:0
+  T0:210: Read^req Plain Object[]#22[0] at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    hb: T-1:0
+  T0:211: Read^rsp Plain Object[]#22[0] read=SimpleMeterRegistry#26 at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    rf: T0:196
+    hb: T-1:0
+  T0:212: Read^req Plain Object[]#22[2] at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    hb: T-1:0
+  T0:213: Read^rsp Plain Object[]#22[2] read=null at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    rf: T0:100
+    hb: T-1:0
+  T0:214: Read^req Plain IdentityHashMap#21.size at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    hb: T-1:0
+  T0:215: Read^rsp Plain IdentityHashMap#21.size read=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    rf: T0:198
+    hb: T-1:0
+  T0:216: Read^req Plain IdentityHashMap#21.modCount at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:217: Read^rsp Plain IdentityHashMap#21.modCount read=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    rf: T0:195
+    hb: T-1:0
+  T0:218: Write Plain IdentityHashMap#21.modCount write=2 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:219: Write Plain Object[]#22[2] write=SimpleMeterRegistry#3 at java/util/IdentityHashMap.put(IdentityHashMap.java:449)
+    hb: T-1:0
+  T0:220: Write Plain Object[]#22[3] write=CumulativeCounter#16 at java/util/IdentityHashMap.put(IdentityHashMap.java:450)
+    hb: T-1:0
+  T0:221: Write Plain IdentityHashMap#21.size write=2 at java/util/IdentityHashMap.put(IdentityHashMap.java:451)
+    hb: T-1:0
+  T0:222: Write Plain CompositeCounter#2.AbstractCompositeMeter.children write=IdentityHashMap#21 at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:81)
+    hb: T-1:0
+  T0:223: Read^req Plain CompositeCounter#2.AbstractCompositeMeter.childrenGuard final at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:85)
+    hb: T-1:0
+  T0:224: Read^rsp Plain CompositeCounter#2.AbstractCompositeMeter.childrenGuard final read=AtomicBoolean#19 at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Write Volatile AtomicBoolean#19.value write=false at io/micrometer/core/instrument/composite/AbstractCompositeMeter.add(AbstractCompositeMeter.java:85)
+    hb: T-1:0
+  T0:226: Actor End addR2()
+    hb: T-1:0
+  T0:227: ThreadFinish [0]
+    hb: T-1:0
+  T0:228: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:229: ThreadJoin^rsp []
+    senders: T1:103
+    hb: T-1:0, T1:103
+  T0:230: Actor Start r1Count()
+    hb: T-1:0, T1:103
+  T0:231: Read^req Plain FindingCompositeChildrenDirectAddTest#1.r1Counter final at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:56)
+    hb: T-1:0, T1:103
+  T0:232: Read^rsp Plain FindingCompositeChildrenDirectAddTest#1.r1Counter final read=CumulativeCounter#28 at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:56)
+    rf: T0:2
+    hb: T-1:0, T1:103
+  T0:233: Read^req Plain CumulativeCounter#28.value final at io/micrometer/core/instrument/cumulative/CumulativeCounter.count(CumulativeCounter.java:39)
+    hb: T-1:0, T1:103
+  T0:234: Read^rsp Plain CumulativeCounter#28.value final read=DoubleAdder#29 at io/micrometer/core/instrument/cumulative/CumulativeCounter.count(CumulativeCounter.java:39)
+    rf: T-1:0
+    hb: T-1:0, T1:103
+  T0:235: Read^req Volatile DoubleAdder#29.Striped64.cells at java/util/concurrent/atomic/DoubleAdder.sum(DoubleAdder.java:119)
+    hb: T-1:0, T1:103
+  T0:236: Read^rsp Volatile DoubleAdder#29.Striped64.cells read=null at java/util/concurrent/atomic/DoubleAdder.sum(DoubleAdder.java:119)
+    rf: T-1:0
+    hb: T-1:0, T1:103
+  T0:237: Read^req Volatile DoubleAdder#29.Striped64.base at java/util/concurrent/atomic/DoubleAdder.sum(DoubleAdder.java:120)
+    hb: T-1:0, T1:103
+  T0:238: Read^rsp Volatile DoubleAdder#29.Striped64.base read=4607182418800017408 at java/util/concurrent/atomic/DoubleAdder.sum(DoubleAdder.java:120)
+    rf: T1:72
+    hb: T-1:0, T1:103
+  T0:239: Actor End r1Count()
+    hb: T-1:0, T1:103
+  T0:240: ThreadFinish [0]
+    hb: T-1:0, T1:103
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start inc()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingCompositeChildrenDirectAddTest#1.counter final at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:55)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingCompositeChildrenDirectAddTest#1.counter final read=CompositeCounter#2 at io/micrometer/core/instrument/composite/FindingCompositeChildrenDirectAddTest.<unknown method>(FindingCompositeChildrenDirectAddTest.kt:55)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain CompositeCounter#2.AbstractCompositeMeter.children at io/micrometer/core/instrument/composite/AbstractCompositeMeter.getChildren(AbstractCompositeMeter.java:50)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain CompositeCounter#2.AbstractCompositeMeter.children read=IdentityHashMap#21 at io/micrometer/core/instrument/composite/AbstractCompositeMeter.getChildren(AbstractCompositeMeter.java:50)
+    rf: T0:222
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain IdentityHashMap#21.AbstractMap.values at java/util/IdentityHashMap.values(IdentityHashMap.java:1073)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain IdentityHashMap#21.AbstractMap.values read=null at java/util/IdentityHashMap.values(IdentityHashMap.java:1073)
+    rf: T0:99
+    hb: T-1:0, T0:3
+  T1:9: Alloc Values#30
+    hb: T-1:0, T0:3
+  T1:10: Freeze Values#30.IdentityHashMap$Values.this$0
+    hb: T-1:0, T0:3
+  T1:11: Write Plain IdentityHashMap#21.AbstractMap.values write=Values#30 at java/util/IdentityHashMap.values(IdentityHashMap.java:1076)
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain Values#30.IdentityHashMap$Values.this$0 final at java/util/IdentityHashMap$Values.iterator(IdentityHashMap.java:1083)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain Values#30.IdentityHashMap$Values.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$Values.iterator(IdentityHashMap.java:1083)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:14: Alloc ValueIterator#31
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    rf: T1:14
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain IdentityHashMap#21.size at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain IdentityHashMap#21.size read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    rf: T0:221
+    hb: T-1:0, T0:3
+  T1:19: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index write=0 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:716)
+    hb: T-1:0, T0:3
+  T1:20: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    rf: T1:14
+    hb: T-1:0, T0:3
+  T1:22: Read^req Plain IdentityHashMap#21.modCount at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Plain IdentityHashMap#21.modCount read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    rf: T0:218
+    hb: T-1:0, T0:3
+  T1:24: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:717)
+    hb: T-1:0, T0:3
+  T1:25: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex write=-1 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:718)
+    hb: T-1:0, T0:3
+  T1:26: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    rf: T1:14
+    hb: T-1:0, T0:3
+  T1:28: Read^req Plain IdentityHashMap#21.table at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Plain IdentityHashMap#21.table read=Object[]#22 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    rf: T0:101
+    hb: T-1:0, T0:3
+  T1:30: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable write=Object[]#22 at java/util/IdentityHashMap$IdentityHashMapIterator.<init>(IdentityHashMap.java:720)
+    hb: T-1:0, T0:3
+  T1:31: Freeze ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0
+    hb: T-1:0, T0:3
+  T1:32: Freeze ValueIterator#31.IdentityHashMap$ValueIterator.this$0
+    hb: T-1:0, T0:3
+  T1:33: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#22 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:35: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=0 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    rf: T1:19
+    hb: T-1:0, T0:3
+  T1:37: Read^req Plain Object[]#22[0] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Plain Object[]#22[0] read=SimpleMeterRegistry#26 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T0:196
+    hb: T-1:0, T0:3
+  T1:39: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index write=0 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)
+    hb: T-1:0, T0:3
+  T1:40: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid write=true at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)
+    hb: T-1:0, T0:3
+  T1:41: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    hb: T-1:0, T0:3
+  T1:42: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#22 at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:43: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:44: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T1:14
+    hb: T-1:0, T0:3
+  T1:45: Read^req Plain IdentityHashMap#21.modCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Plain IdentityHashMap#21.modCount read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T0:218
+    hb: T-1:0, T0:3
+  T1:47: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T1:24
+    hb: T-1:0, T0:3
+  T1:49: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid read=true at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    rf: T1:40
+    hb: T-1:0, T0:3
+  T1:51: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid write=false at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)
+    hb: T-1:0, T0:3
+  T1:52: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0, T0:3
+  T1:53: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=0 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    rf: T1:39
+    hb: T-1:0, T0:3
+  T1:54: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex write=0 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0, T0:3
+  T1:55: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=0 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    rf: T1:39
+    hb: T-1:0, T0:3
+  T1:57: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0, T0:3
+  T1:58: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    hb: T-1:0, T0:3
+  T1:59: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex read=0 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    rf: T1:54
+    hb: T-1:0, T0:3
+  T1:60: Read^req Plain Object[]#22[1] at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    hb: T-1:0, T0:3
+  T1:61: Read^rsp Plain Object[]#22[1] read=CumulativeCounter#28 at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    rf: T0:197
+    hb: T-1:0, T0:3
+  T1:62: Read^req Plain CumulativeCounter#28.value final at io/micrometer/core/instrument/cumulative/CumulativeCounter.increment(CumulativeCounter.java:34)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Plain CumulativeCounter#28.value final read=DoubleAdder#29 at io/micrometer/core/instrument/cumulative/CumulativeCounter.increment(CumulativeCounter.java:34)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:64: Read^req Volatile DoubleAdder#29.Striped64.cells at java/util/concurrent/atomic/DoubleAdder.add(DoubleAdder.java:91)
+    hb: T-1:0, T0:3
+  T1:65: Read^rsp Volatile DoubleAdder#29.Striped64.cells read=null at java/util/concurrent/atomic/DoubleAdder.add(DoubleAdder.java:91)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:66: Read^req Volatile DoubleAdder#29.Striped64.base at java/util/concurrent/atomic/DoubleAdder.add(DoubleAdder.java:91)
+    hb: T-1:0, T0:3
+  T1:67: Read^rsp Volatile DoubleAdder#29.Striped64.base read=0 at java/util/concurrent/atomic/DoubleAdder.add(DoubleAdder.java:91)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:68: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:3
+  T1:69: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#32 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:70: Read^req Release DoubleAdder#29.Striped64.base compareAndSet(0, 4607182418800017408) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Release DoubleAdder#29.Striped64.base read=0 compareAndSet(0, 4607182418800017408) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:72: Write Release DoubleAdder#29.Striped64.base write=4607182418800017408 compareAndSet(0, 4607182418800017408) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:3
+  T1:73: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    hb: T-1:0, T0:3
+  T1:74: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#22 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:723)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:75: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    hb: T-1:0, T0:3
+  T1:76: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:724)
+    rf: T1:57
+    hb: T-1:0, T0:3
+  T1:77: Read^req Plain Object[]#22[2] at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    hb: T-1:0, T0:3
+  T1:78: Read^rsp Plain Object[]#22[2] read=SimpleMeterRegistry#3 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:725)
+    rf: T0:219
+    hb: T-1:0, T0:3
+  T1:79: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:727)
+    hb: T-1:0, T0:3
+  T1:80: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid write=true at java/util/IdentityHashMap$IdentityHashMapIterator.hasNext(IdentityHashMap.java:728)
+    hb: T-1:0, T0:3
+  T1:81: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    hb: T-1:0, T0:3
+  T1:82: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable read=Object[]#22 at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:83: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:84: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0 final read=IdentityHashMap#21 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T1:14
+    hb: T-1:0, T0:3
+  T1:85: Read^req Plain IdentityHashMap#21.modCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:86: Read^rsp Plain IdentityHashMap#21.modCount read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T0:218
+    hb: T-1:0, T0:3
+  T1:87: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    hb: T-1:0, T0:3
+  T1:88: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:736)
+    rf: T1:24
+    hb: T-1:0, T0:3
+  T1:89: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    hb: T-1:0, T0:3
+  T1:90: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid read=true at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:738)
+    rf: T1:80
+    hb: T-1:0, T0:3
+  T1:91: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid write=false at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:741)
+    hb: T-1:0, T0:3
+  T1:92: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0, T0:3
+  T1:93: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    rf: T1:79
+    hb: T-1:0, T0:3
+  T1:94: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex write=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:742)
+    hb: T-1:0, T0:3
+  T1:95: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0, T0:3
+  T1:96: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    rf: T1:79
+    hb: T-1:0, T0:3
+  T1:97: Write Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index write=4 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:743)
+    hb: T-1:0, T0:3
+  T1:98: Read^req Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    hb: T-1:0, T0:3
+  T1:99: Read^rsp Plain ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex read=2 at java/util/IdentityHashMap$IdentityHashMapIterator.nextIndex(IdentityHashMap.java:744)
+    rf: T1:94
+    hb: T-1:0, T0:3
+  T1:100: Read^req Plain Object[]#22[3] at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    hb: T-1:0, T0:3
+  T1:101: Read^rsp Plain Object[]#22[3] read=null at java/util/IdentityHashMap$ValueIterator.next(IdentityHashMap.java:835)
+    rf: T0:100
+    hb: T-1:0, T0:3
+  T1:102: Actor End inc()
+    hb: T-1:0, T0:3
+  T1:103: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicBoolean#19.value: T-1:0 -> T0:94 -> T0:225
+  Builder#6.Counter$Builder.baseUnit: T0:13
+  Builder#6.Counter$Builder.description: T0:13
+  Builder#6.Counter$Builder.name: T0:13
+  Builder#6.Counter$Builder.tags: T0:13
+  CompositeCounter#2.AbstractCompositeMeter.children: T-1:0
+  CompositeCounter#2.AbstractCompositeMeter.childrenGuard: T-1:0
+  CompositeCounter#2.AbstractMeter.id: T-1:0
+  CumulativeCounter#28.value: T-1:0
+  DoubleAdder#29.Striped64.base: T-1:0 -> T1:72
+  DoubleAdder#29.Striped64.cells: T-1:0
+  Entry#27.IdentityHashMap$EntryIterator$Entry.index: T0:161
+  Entry#27.IdentityHashMap$EntryIterator$Entry.this$1: T0:161
+  EntryIterator#24.IdentityHashMap$EntryIterator.lastReturnedEntry: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.expectedModCount: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.this$0: T0:115
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable: T0:115
+  EntrySet#23.IdentityHashMap$EntrySet.this$0: T0:110
+  FindingCompositeChildrenDirectAddTest#1.counter: T0:2
+  FindingCompositeChildrenDirectAddTest#1.r2: T0:2
+  HashMap#12.table: T-1:0
+  HashMap#18.size: T-1:0
+  HashSet#17.map: T-1:0
+  Id#15.Meter$Id.name: T-1:0
+  Id#15.Meter$Id.tags: T-1:0
+  Id#4.Meter$Id.baseUnit: T-1:0
+  Id#4.Meter$Id.description: T-1:0
+  Id#4.Meter$Id.name: T-1:0
+  Id#4.Meter$Id.tags: T-1:0
+  Id#9.Meter$Id.baseUnit: T0:48
+  Id#9.Meter$Id.description: T0:48
+  Id#9.Meter$Id.name: T0:48
+  Id#9.Meter$Id.syntheticAssociation: T0:48
+  Id#9.Meter$Id.tags: T0:48
+  Id#9.Meter$Id.type: T0:48
+  IdentityHashMap#20.entrySet: T-1:0
+  IdentityHashMap#20.modCount: T-1:0
+  IdentityHashMap#20.size: T-1:0
+  IdentityHashMap#20.table: T-1:0
+  IdentityHashMap#21.AbstractMap.values: T0:99
+  IdentityHashMap#21.modCount: T0:99
+  IdentityHashMap#21.size: T0:99
+  IdentityHashMap#21.table: T0:99
+  Meter$Type.COUNTER: T-1:0
+  Node#14.HashMap$Node.hash: T-1:0
+  Node#14.HashMap$Node.key: T-1:0
+  Node#14.HashMap$Node.value: T-1:0
+  Node[]#13[14]: T-1:0
+  Object[]#22[0]: T0:100
+  Object[]#22[1]: T0:100
+  Object[]#22[2]: T0:100
+  Object[]#22[3]: T0:100
+  Object[]#25[0]: T-1:0
+  Object[]#25[2]: T-1:0
+  Object[]#25[3]: T-1:0
+  Object[]#25[4]: T-1:0
+  Object[]#25[6]: T-1:0
+  SimpleMeterRegistry#3.MeterRegistry.preFilterIdToMeterMap: T-1:0
+  SimpleMeterRegistry#3.MeterRegistry.stalePreFilterIds: T-1:0
+  Striped64.BASE: T-1:0
+  Tags#7.length: T-1:0
+  Tags.EMPTY: T-1:0
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount: T1:14
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index: T1:14
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid: T1:14
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex: T1:14
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.this$0: T1:14
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable: T1:14
+  Values#30.IdentityHashMap$Values.this$0: T1:9
+Additional coherence edges involving plain writes:
+  Builder#6.Counter$Builder.baseUnit: T0:13 -> T0:37
+  Builder#6.Counter$Builder.description: T0:13 -> T0:32
+  Builder#6.Counter$Builder.name: T0:13 -> T0:17
+  Builder#6.Counter$Builder.tags: T0:13 -> T0:16, T0:13 -> T0:27, T0:16 -> T0:27
+  CompositeCounter#2.AbstractCompositeMeter.children: T-1:0 -> T0:222
+  Entry#27.IdentityHashMap$EntryIterator$Entry.index: T0:161 -> T0:162
+  EntryIterator#24.IdentityHashMap$EntryIterator.lastReturnedEntry: T0:115 -> T0:164
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.expectedModCount: T0:115 -> T0:125
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.index: T0:115 -> T0:120, T0:115 -> T0:142, T0:115 -> T0:158, T0:115 -> T0:207, T0:120 -> T0:142, T0:120 -> T0:158, T0:120 -> T0:207, T0:142 -> T0:158, T0:142 -> T0:207, T0:158 -> T0:207
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.indexValid: T0:115 -> T0:143, T0:115 -> T0:152, T0:143 -> T0:152
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex: T0:115 -> T0:126, T0:115 -> T0:155, T0:126 -> T0:155
+  EntryIterator#24.IdentityHashMap$IdentityHashMapIterator.traversalTable: T0:115 -> T0:131
+  Id#9.Meter$Id.baseUnit: T0:48 -> T0:51
+  Id#9.Meter$Id.description: T0:48 -> T0:52
+  Id#9.Meter$Id.name: T0:48 -> T0:49
+  Id#9.Meter$Id.syntheticAssociation: T0:48 -> T0:54
+  Id#9.Meter$Id.tags: T0:48 -> T0:50
+  Id#9.Meter$Id.type: T0:48 -> T0:53
+  IdentityHashMap#20.entrySet: T-1:0 -> T0:112
+  IdentityHashMap#21.AbstractMap.values: T0:99 -> T1:11
+  IdentityHashMap#21.modCount: T0:99 -> T0:195, T0:99 -> T0:218, T0:195 -> T0:218
+  IdentityHashMap#21.size: T0:99 -> T0:198, T0:99 -> T0:221, T0:198 -> T0:221
+  IdentityHashMap#21.table: T0:99 -> T0:101
+  Object[]#22[0]: T0:100 -> T0:196
+  Object[]#22[1]: T0:100 -> T0:197
+  Object[]#22[2]: T0:100 -> T0:219
+  Object[]#22[3]: T0:100 -> T0:220
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.expectedModCount: T1:14 -> T1:24
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.index: T1:14 -> T1:19, T1:14 -> T1:39, T1:14 -> T1:57, T1:14 -> T1:79, T1:14 -> T1:97, T1:19 -> T1:39, T1:19 -> T1:57, T1:19 -> T1:79, T1:19 -> T1:97, T1:39 -> T1:57, T1:39 -> T1:79, T1:39 -> T1:97, T1:57 -> T1:79, T1:57 -> T1:97, T1:79 -> T1:97
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.indexValid: T1:14 -> T1:40, T1:14 -> T1:51, T1:14 -> T1:80, T1:14 -> T1:91, T1:40 -> T1:51, T1:40 -> T1:80, T1:40 -> T1:91, T1:51 -> T1:80, T1:51 -> T1:91, T1:80 -> T1:91
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.lastReturnedIndex: T1:14 -> T1:25, T1:14 -> T1:54, T1:14 -> T1:94, T1:25 -> T1:54, T1:25 -> T1:94, T1:54 -> T1:94
+  ValueIterator#31.IdentityHashMap$IdentityHashMapIterator.traversalTable: T1:14 -> T1:30
+
+---- FAILURE: jmm(io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=io.micrometer.core.instrument.composite.FindingCompositeChildrenDirectAddTest method=jmm status=FAIL millis=7040

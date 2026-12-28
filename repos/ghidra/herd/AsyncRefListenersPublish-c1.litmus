@@ -1,0 +1,15 @@
+AArch64 AsyncRefListenersPublish-c1
+"Verifier's variant of AsyncRefListenersPublish: removeChangeListener compiled by C1. The nested synchronized(this) runs C1_MacroAssembler::lock_object (c1_MacroAssembler_aarch64.cpp:90-122 of jdk17u), whose cmpxchgptr fails on the already stack-locked mark word and then issues membar(AnyAny) = DMB ISH (macroAssembler_aarch64.cpp:2516-2521 with LSE, 2539-2540 without) before the recursive path. That full barrier lies between the elementData store and the listeners store. lock = 2 stands for the stack-locked mark word, X6 = 1 for the expected unlocked mark."
+{
+elem=0; listeners=0; lock=2;
+0:X1=elem; 0:X2=listeners; 0:X8=lock;
+1:X1=elem; 1:X2=listeners;
+0:X5=1; 0:X6=1; 0:X7=3;
+}
+ P0                | P1                   ;
+ DMB ISHST         | LDR W3,[X2]          ;
+ STR W5,[X1]       | EOR W7,W3,W3         ;
+ CASAL W6,W7,[X8]  | LDR W4,[X1,W7,SXTW]  ;
+ DMB ISH           |                      ;
+ STR W5,[X2]       |                      ;
+exists (0:X6=2 /\ 1:X3=1 /\ 1:X4=0)

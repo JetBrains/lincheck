@@ -1,0 +1,27 @@
+Java RelayedVisibilityVolatileFlag
+
+{
+x = 0; f = 0;
+0:X=x;
+1:X=x; 1:F=f;
+2:X=x; 2:F=f;
+}
+
+Thread0 {
+  X.set(1);
+}
+
+Thread1 {
+  int r1 = X.get();
+  if (r1 == 1) {
+    F.setVolatile(1);
+  }
+}
+
+Thread2 {
+  int r2 = F.getVolatile();
+  int r3 = X.get();
+}
+
+exists
+(1:r1=1 /\ 2:r2=1 /\ 2:r3=0)

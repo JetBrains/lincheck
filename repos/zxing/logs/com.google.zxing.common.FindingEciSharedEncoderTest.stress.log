@@ -1,0 +1,34 @@
+java.version=17.0.21.1 cpus=8
+encoders of ECIEncoderSet("\u0100"): [ISO-8859-1, ISO-8859-4, UTF-8, UTF-16BE]
+probe, 1 thread x 400000: failures {}
+QRCodeWriter.encode(QR_COMPACT), 1 thread x 20000: failures {}
+probe, 4 threads x 100000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=12570, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=1, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=177, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = CODING_END=4, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8933}
+QRCodeWriter.encode(QR_COMPACT), 4 threads x 5000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=10889, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=5, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8374}
+---- FAILURE: stress(com.google.zxing.common.FindingEciSharedEncoderTest)
+java.lang.IllegalStateException: concurrent failures: probe {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=12570, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=1, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=177, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = CODING_END=4, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8933}, QRCodeWriter {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=10889, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=5, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8374}
+	at com.google.zxing.common.FindingEciSharedEncoderTest.stress(FindingEciSharedEncoderTest.kt:113)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.google.zxing.common.FindingEciSharedEncoderTest method=stress status=FAIL millis=14910

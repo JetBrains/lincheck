@@ -1,0 +1,15 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------- |
+| Thread 1 |
+| -------- |
+| parse()  |
+| -------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+HUNT_RESULT class=retrofit2.ToolGapMethodTooLargeTest method=classic status=PASS millis=20219

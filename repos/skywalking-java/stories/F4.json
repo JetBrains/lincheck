@@ -1,0 +1,120 @@
+{
+  "finding": "F4",
+  "caption": "A DataCarrier ConsumeDriver of the SkyWalking Java agent 9.6.0 with one channel and one consumer thread; the caller runs begin() and then close() right away, the calls behind DataCarrier.consume() and shutdownConsumers().",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "caller"
+    },
+    {
+      "id": "T2",
+      "name": "consumer thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "driverRunning",
+      "label": "ConsumeDriver.running",
+      "kind": "value"
+    },
+    {
+      "key": "threadRunning",
+      "label": "ConsumerThread.running",
+      "kind": "value"
+    },
+    {
+      "key": "thread",
+      "label": "consumer thread",
+      "kind": "value"
+    },
+    {
+      "key": "polls",
+      "label": "polls after close()",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "driverRunning": false,
+    "threadRunning": false,
+    "thread": "not started",
+    "polls": 0
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "begin(channels)",
+      "action": "consumerThread.start() creates the thread and returns at once; the driver marks itself running",
+      "src": "ConsumeDriver.java:96, 98",
+      "set": {
+        "thread": "started, run() not reached",
+        "driverRunning": true
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "close(channels)",
+      "action": "clears the driver's flag and calls consumerThread.shutdown(), which writes running = false; close() returns",
+      "src": "ConsumeDriver.java:138-140, ConsumerThread.java:88",
+      "set": {
+        "driverRunning": false,
+        "threadRunning": false
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "run()",
+      "action": "the new thread starts run() and writes running = true: the shutdown's false is overwritten",
+      "src": "ConsumerThread.java:49",
+      "set": {
+        "threadRunning": true,
+        "thread": "in run()"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "run()",
+      "action": "the loop condition reads true; the channel is empty, the poll after close() is counted",
+      "reads": "running → true",
+      "src": "ConsumerThread.java:52",
+      "set": {
+        "thread": "polling",
+        "polls": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "run()",
+      "action": "the loop goes on: a second poll after close()",
+      "reads": "running → true",
+      "src": "ConsumerThread.java:52",
+      "set": {
+        "polls": 2
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "run()",
+      "action": "a third poll after close(): a thread that obeyed the shutdown would have made at most two",
+      "reads": "running → true",
+      "src": "ConsumerThread.java:52",
+      "set": {
+        "polls": 3
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "run()",
+      "action": "the test's probe calls ConsumerThread.shutdown() itself so that the run can end; only now does the loop stop",
+      "src": "ConsumerThread.java:88, 52",
+      "set": {
+        "threadRunning": false,
+        "thread": "exiting"
+      }
+    }
+  ],
+  "outcome": "The consumer thread kept polling after close() had returned. shutdownConsumers() promises to stop the consumer threads; in the order begin, close, the shutdown must win, but run() writes running = true after it. A second close() would not help: the driver's flag is already false, so it returns at ConsumeDriver.java:130."
+}

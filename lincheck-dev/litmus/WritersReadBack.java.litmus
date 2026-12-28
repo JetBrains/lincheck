@@ -1,0 +1,20 @@
+Java WritersReadBack
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+}
+
+Thread0 {
+  X.set(1);
+  int r01 = X.get();
+}
+
+Thread1 {
+  X.set(2);
+  int r11 = X.get();
+}
+
+locations [0:r01; 1:r11;]
+exists (0:r01=2 /\ 1:r11=1)

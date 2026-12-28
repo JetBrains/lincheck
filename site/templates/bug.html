@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ f.id }} {{ repo.repo }}{% endblock %}
+{% block mainclass %}bug-page{% endblock %}
+{% macro chk_word(s) %}{{ {"FAIL": "FAIL", "PASS": "PASS", "TIMEOUT": "TIMEOUT", "ERROR": "ERROR"}.get(s, "not run") }}{% endmacro %}
+{% block content %}
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q={{ repo.slug }}">{{ repo.repo }}</a>
+  <span class="pager">
+    {% if prev %}<a href="{{ prev.id }}.html" id="prev" title="Previous ({{ prev.id }}) — key ←">←&nbsp;{{ prev.id }}</a>{% endif %}
+    {% if next %}<a href="{{ next.id }}.html" id="next" title="Next ({{ next.id }}) — key →">{{ next.id }}&nbsp;→</a>{% endif %}
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">{{ f.id }}</span>{{ f.title | code }}</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-{{ f.severity }}"></i>{{ f.severity }}</span>
+    <a class="tag" href="../index.html#cause={{ f.cause }}">{{ f.cause_name }}</a>
+    <a class="tag" href="../index.html#model={{ f.category }}">{{ MODELS[f.category] }}</a>
+    {% if f.known %}<span class="tag known">known upstream</span>{% endif %}
+    {% if scenario %}<span class="tag muted" title="Threads and operations of the scenario">{{ scenario[0] }} threads · {{ scenario[1] }} operations</span>{% endif %}
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/{{ repo.repo }}">{{ repo.repo }}</a> <span class="muted">★ {{ "{:,}".format(repo.stars) }}{% if repo.lang %} · {{ repo.lang }}{% endif %}{% if repo.rank %} · top 100 #{{ repo.rank }}{% endif %}</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">{{ f.version }}</dd>
+      <dt>Class</dt>
+      <dd class="mono small">{{ f.structure }}</dd>
+      {% if upstream %}<dt>Upstream</dt>
+      <dd>{% for label, url in upstream %}<a class="pill" href="{{ url }}">{{ label }}</a>{% endfor %}</dd>{% endif %}
+      {% if defects %}<dt>Lincheck defects</dt>
+      <dd>{% for d in defects %}<a class="pill" href="../defects.html#{{ d }}">{{ d }}</a>{% endfor %}</dd>{% endif %}
+      {% for kind, files in evidence | groupby("kind") %}<dt>{{ kind }}</dt>
+      <dd class="files">{% for e in files %}<a class="mono small" href="../../{{ e.path }}">{{ e.name }}</a>{% endfor %}</dd>{% endfor %}
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker {{ f.chk.classic or 'NONE' }}">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">{{ chk_word(f.chk.classic) }}</div>
+      <div class="checker-sub">default model checker · {{ f.classic_build }}</div>
+    </div>
+    <div class="checker {{ f.chk.sc or 'NONE' }}">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">{{ chk_word(f.chk.sc) }}</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker {{ f.chk.jmm or 'NONE' }}">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">{{ chk_word(f.chk.jmm) }}</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    {% for e in logs %}
+    <button role="tab" data-pane="log{{ e.index }}" class="{{ 'on' if e.index == first_tab }}">
+      <b class="ck {{ e.status or '' }}"></b>{{ e.label }}{% if e.source %}<span class="tab-src">{{ e.source }}</span>{% endif %}
+    </button>
+    {% endfor %}
+    {% for t in tests %}
+    <button role="tab" data-pane="test{{ loop.index0 }}" class="test-tab{{ ' on' if not logs and loop.first }}">{{ t.name }}</button>
+    {% endfor %}
+  </div>
+  {% for e in logs %}
+  <div class="pane{{ ' on' if e.index == first_tab }}" id="log{{ e.index }}" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word {{ e.status or '' }}">{{ e.status or "no result line" }}</span>
+      <a class="raw" href="../../{{ e.path }}">raw log</a>
+    </div>
+    <div class="lc">{{ e.main }}</div>
+    {% if e.main_cut %}<p class="cut">{{ e.main_cut }} more rows in the raw log.</p>{% endif %}
+    {% if e.trace %}
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc">{{ e.trace }}</div>
+      {% if e.trace_cut %}<p class="cut">{{ e.trace_cut }} more rows in the raw log.</p>{% endif %}</details>
+    {% endif %}
+    {% if e.graph %}
+    <details class="lc-more"><summary>Execution graph</summary>{{ e.graph }}
+      {% if e.graph_cut %}<p class="cut">{{ e.graph_cut }} more lines in the raw log.</p>{% endif %}</details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% for t in tests %}
+  <div class="pane{{ ' on' if not logs and loop.first }}" id="test{{ loop.index0 }}" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">{{ t.path }}</span><a class="raw" href="../../{{ t.path }}">raw file</a></div>
+    <div class="code">{{ t.html }}</div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py {{ f.id }}</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+{% endblock %}
+{% block scripts %}<script src="../static/page.js"></script>{% endblock %}

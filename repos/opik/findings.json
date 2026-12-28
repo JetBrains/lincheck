@@ -1,0 +1,283 @@
+{
+ "slug": "opik",
+ "repo": "comet-ml/opik",
+ "artifacts": [
+  "github:comet-ml/opik@25d8c05df8da173c5b020210663b9f75298fb10d"
+ ],
+ "jdk": 17,
+ "source": "upstream",
+ "commit": "25d8c05df8da173c5b020210663b9f75298fb10d",
+ "inventory": [
+  {
+   "fqn": "com.comet.opik.domain.ailabels.FreshSnapshot",
+   "kind": "state machine",
+   "mechanism": "AtomicReference<Taken(value, at)>: plain set, updateAndGet with the clock read inside (update) or once before (keepFresh); injected Clock",
+   "tested": "tests/FreshSnapshotTest.kt, tests/FindingFreshSnapshotKeepFreshTest.kt (F1)"
+  },
+  {
+   "fqn": "com.comet.opik.utils.AsyncUtils",
+   "kind": "future",
+   "mechanism": "usingClickHouseFuture: Reactor Mono.usingWhen over Mono.fromFuture(supplier, suppressCancel = true) + doOnDiscard, around the v2 client's CompletableFuture",
+   "tested": "tests/UsingClickHouseFutureTest.kt, tests/FindingUsingClickHouseFutureLeakTest.kt (F2)"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.DelegatingHttpClient",
+   "kind": "future",
+   "mechanism": "recoverAsync: AtomicReference of the future in flight, whenComplete callbacks, isDone/isCancelled re-checks",
+   "tested": "tests/RecoverAsyncTest.kt"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.log.ClickHouseAppender",
+   "kind": "buffer",
+   "mechanism": "bounded LinkedBlockingQueue; AtomicBoolean CAS flags insertInFlight and flushScheduled; volatile lastInsert future and running flag; AtomicLong drop counter; flushes on a ScheduledExecutorService; static synchronized singleton (init)",
+   "tested": "tests/ClickHouseAppenderTest.kt (no verdict: hang, tool gap G1)"
+  },
+  {
+   "fqn": "com.comet.opik.domain.ailabels.AiLabelTaskRegistry",
+   "kind": "lazy init",
+   "mechanism": "volatile field + double-checked locking",
+   "tested": "no: a textbook DCL (volatile field, synchronized slow path), nothing beyond the pattern"
+  },
+  {
+   "fqn": "com.comet.opik.domain.ailabels.AiLabelsTickService",
+   "kind": "other",
+   "mechanism": "ConcurrentHashMap throttle, Collections.synchronizedList, volatile flag, FreshSnapshot gauges",
+   "tested": "no: needs the Redis leader lock, ClickHouse and the inference client; its own primitive, FreshSnapshot, is tested"
+  },
+  {
+   "fqn": "com.comet.opik.api.EncryptedAuthConfig",
+   "kind": "lazy init",
+   "mechanism": "volatile memo of the decrypted value",
+   "tested": "no: racy but idempotent memo of a pure function"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.TopicsConfig",
+   "kind": "lazy init",
+   "mechanism": "enabledWorkspaceStages: volatile memo of a parse keyed by the raw string",
+   "tested": "no: idempotent memo of a pure parse"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.bi.UsageReportService",
+   "kind": "lazy init",
+   "mechanism": "cachedAnonymousId: volatile cache filled from the database",
+   "tested": "no: needs JDBI and a database"
+  },
+  {
+   "fqn": "com.comet.opik.utils.Offload",
+   "kind": "lazy init",
+   "mechanism": "static volatile scheduler + synchronized configure",
+   "tested": "no: process-wide static state set once at start-up"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.inference.InferenceClient",
+   "kind": "pool",
+   "mechanism": "Semaphore permit pool per model; AtomicBoolean cancelled / AtomicReference<Response> arrived hand-off between a cancel and a late response",
+   "tested": "no: needs a Jersey client and real HTTP responses"
+  },
+  {
+   "fqn": "com.comet.opik.api.resources.v1.events.EnvironmentAutoCreateListener",
+   "kind": "rate limiter",
+   "mechanism": "Semaphore.tryAcquire",
+   "tested": "no: delegation to a JDK semaphore"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.http.BodyDeadline",
+   "kind": "scheduler",
+   "mechanism": "static ScheduledThreadPoolExecutor for request-body deadlines",
+   "tested": "no: a real timer thread, static state"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.vertexai.CancellableCalls",
+   "kind": "registry",
+   "mechanism": "set of in-flight calls over ConcurrentHashMap",
+   "tested": "no: delegation to a JDK concurrent collection"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.openai.OpenAiResponsesStreamEnd",
+   "kind": "state machine",
+   "mechanism": "per-stream AtomicBoolean once-flag",
+   "tested": "no: a single CAS once-flag"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.customllm.InterceptingHttpClient",
+   "kind": "future",
+   "mechanism": "AtomicBoolean delivered; retries through DelegatingHttpClient.recoverAsync",
+   "tested": "no: its coordination is recoverAsync, tested"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.bi.ActiveClientsService",
+   "kind": "cache",
+   "mechanism": "Guava cache putIfAbsent + Redis write",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.aws.AwsIamCredentialsResolver",
+   "kind": "cache",
+   "mechanism": "Guava LoadingCache",
+   "tested": "no: delegation to Guava"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.bi.StatsClient",
+   "kind": "future",
+   "mechanism": "CompletableFuture completed by the HTTP callback",
+   "tested": "no: delegation; needs an HTTP client"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.LlmModelRegistryService",
+   "kind": "cache",
+   "mechanism": "volatile swap of an immutable registry snapshot, reloaded over HTTP",
+   "tested": "no: single-writer swap of an immutable value; needs HTTP"
+  },
+  {
+   "fqn": "com.comet.opik.api.resources.v1.events.BoundedSpanAccumulator",
+   "kind": "buffer",
+   "mechanism": "none",
+   "tested": "no: confined to one subscriber by design"
+  },
+  {
+   "fqn": "com.comet.opik.domain.CsvDatasetExportProcessor",
+   "kind": "other",
+   "mechanism": "AtomicInteger/AtomicReference/CopyOnWriteArrayList holders captured by lambdas of one reactive chain",
+   "tested": "no: the holders are used sequentially inside one chain; needs S3 and the database"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.SharedTokenCache",
+   "kind": "cache",
+   "mechanism": "Redis + a distributed lock",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.redis.RedissonLockService",
+   "kind": "lock",
+   "mechanism": "Redisson locks and semaphores",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.domain.FreeFormSqlConcurrencyLimiter",
+   "kind": "rate limiter",
+   "mechanism": "Redis semaphores",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.redis.RedisRateLimitService",
+   "kind": "rate limiter",
+   "mechanism": "Redis Lua scripts",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.domain.TestSuiteAssertionCounterService",
+   "kind": "counter",
+   "mechanism": "Redis RAtomicLong",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.domain.ExperimentItemLedger",
+   "kind": "registry",
+   "mechanism": "Redis",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.comet.opik.api.resources.v1.events.BaseRedisSubscriber",
+   "kind": "event bus",
+   "mechanism": "Redis streams; volatile cursor serialized by concatMap",
+   "tested": "no: needs Redis streams"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.db.healthchecks.AbstractClickHouseHealthCheck",
+   "kind": "future",
+   "mechanism": "timed CompletableFuture.get, response released on abandonment",
+   "tested": "no: needs the ClickHouse client (the OPIK-8576 fix of PR #8606)"
+  },
+  {
+   "fqn": "com.comet.opik.api.resources.v1.jobs.MetricsAlertJob (+ TraceThreadsClosingJob, StreamConsumerReaperJob, ClickHousePartitionMetricsJob)",
+   "kind": "other",
+   "mechanism": "Quartz jobs: volatile/AtomicBoolean interrupt flags, AtomicReference<Disposable>, back-off atomics on currentTimeMillis, idempotent AtomicReference memos",
+   "tested": "no: Quartz, Redis and the database; single flags and idempotent memos"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.comet.opik.domain.ailabels.FreshSnapshot",
+   "test": "tests/FreshSnapshotTest.kt",
+   "operations": "advance/set/update/keepFresh/fresh/latest",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "F1; minimized in tests/FindingFreshSnapshotKeepFreshTest.kt (FAIL x3)"
+  },
+  {
+   "fqn": "com.comet.opik.utils.AsyncUtils",
+   "test": "tests/UsingClickHouseFutureTest.kt",
+   "operations": "usingClickHouseFuture: subscribe/cancel/complete/closes",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "CANDIDATE",
+   "note": "the established-subscription windows pass (145 invocations, exhausted); F2 (cancel while the chain is being subscribed) shown by tests/FindingUsingClickHouseFutureLeakTest.kt (FAIL x3, plus two single-threaded reproductions)"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.llm.DelegatingHttpClient",
+   "test": "tests/RecoverAsyncTest.kt",
+   "operations": "recoverAsync: failFirst/succeedFirst/failSecond/succeedSecond/cancel, @Validate contract",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING",
+   "note": "537 invocations, exhausted in 11 of 11 scenarios; the first version of the test (sequential specification) was a WRONG-TEST, logs in out/logs/wrong-test/"
+  },
+  {
+   "fqn": "com.comet.opik.infrastructure.log.ClickHouseAppender",
+   "test": "tests/ClickHouseAppenderTest.kt",
+   "operations": "append/runTasks/completeInsert, @Validate invariants",
+   "classic": "TIMEOUT",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP",
+   "note": "sc and jmm: 'The execution has hung' in scenario 1 (G1); classic: timeout at 150 s in scenario 1; no verdict on the appender"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "FreshSnapshot.keepFresh() brings back a value that a concurrent fresh() already reported stale (and can re-stamp a newer set() with an older time)",
+   "structure": "com.comet.opik.domain.ailabels.FreshSnapshot",
+   "class": "BUG-SC",
+   "test": "tests/FindingFreshSnapshotKeepFreshTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "keepFresh() reads the clock once (FreshSnapshot.java:50) and judges freshness against that time inside latest.updateAndGet (line 51, volatile CAS loop on an AtomicReference). Between the two, another thread advances the clock and fresh() (lines 61-66, isStale line 70) reports the value 1 taken at 0 stale at t = 3; keepFresh's update function then finds it fresh at its earlier now = 2 and stores it stamped 2, so the final fresh() at t = 3 returns 1. The same early read lets keepFresh() replace a concurrent set(2) taken at t = 1 with 2 stamped 0 (FreshSnapshotTest), so fresh() at t = 3 is empty.",
+   "contract": "FreshSnapshot.java:46-47: \"Takes the latest value again now, if it is still fresh ... A stale value stays stale, so a pod that becomes leader again doesn't revive an old one.\"; lines 14-15: \"exported only while fresh: taken within two refresh intervals\"; line 40 (update()): \"The time is read in the update, so a concurrent update that lands later can't install an older one.\"",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (class added by the pinned commit, PR #10323)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "AsyncUtils.usingClickHouseFuture never closes the ClickHouse response when the cancel lands while the chain is being subscribed",
+   "structure": "com.comet.opik.utils.AsyncUtils",
+   "class": "BUG-SC",
+   "test": "tests/FindingUsingClickHouseFutureLeakTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "Mono.fromFuture(supplier, true) calls the supplier (sends the query) at subscription (reactor-core 3.8.5 Mono.java:681); MonoUsingWhen.ResourceSubscriber.onSubscribe calls the downstream onSubscribe before requesting the resource (MonoUsingWhen.java:220-224). A cancel in between reaches MonoCompletionStage's cancel, which only sets the volatile flag cancelled (MonoCompletionStage.java:149-150; suppressCancel leaves the future alone, 153-156); the following request returns on that flag (137-139) and never calls future.handle(this) (145). The discard runs only inside that handler (96-101) and usingWhen's cleanup only for a delivered resource, so the response the future accepts later is never closed. Also reproduced without a second thread: Mono.zip(Mono.error(..), query) and a subscriber that cancels in onSubscribe (querySent=true handlersOnFuture=0 responseAccepted=true closes=0).",
+   "contract": "AsyncUtils.java:65-68: \"Runs consume over a ClickHouse v2 client response and closes that response exactly once, whatever happens to the subscriber. Callers must not close it themselves\"; lines 81-82: \"It never arrives. Cancellation lands before the future completes. Suppressing the cancel keeps the future able to accept the value, and the discard handler closes it when it turns up.\"",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (PRs #8606/#8613 introduced the helper for OPIK-8576 and cover only the cancel-after-request and cancel-after-delivery windows; no reactor-core issue)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: ClickHouseAppenderTest hangs every checker in scenario 1 (init append, runTasks, append, append; append, append || completeInsert, runTasks; post runTasks): sc/jmm report 'The execution has hung' with thread 2 running inside Injections.beforeMethodCall at LinkedBlockingQueue.drainTo:706 (takeLock.lock()) although no thread holds the lock; suspected the ReentrantLock API model's acquire loop (ManagedStrategy.acquireLockApiMonitor), not verified; classic times out at 150 s. Not reduced: tests/ToolGapLbqDrainAfterInitTest.kt and tests/ToolGapLbqDrainHangTest.kt (the appender's logic without Reactor/logback) both pass under jmm",
+   "effect": "hang",
+   "test": "tests/ClickHouseAppenderTest.kt"
+  }
+ ]
+}

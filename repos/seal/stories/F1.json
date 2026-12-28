@@ -1,0 +1,133 @@
+{
+  "finding": "F1",
+  "caption": "DownloaderV2Impl with one task that is downloading (Running, progress -1); the main thread cancels it while youtubedl-android's output thread reports one more progress line.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "main thread (Cancel button)"
+    },
+    {
+      "id": "T2",
+      "name": "yt-dlp output thread (progress callback)"
+    }
+  ],
+  "state": [
+    {
+      "key": "entry",
+      "label": "taskStateMap[task].downloadState",
+      "kind": "value"
+    },
+    {
+      "key": "seen",
+      "label": "T2's preState (read at line 295)",
+      "kind": "value"
+    },
+    {
+      "key": "pending",
+      "label": "T2's entry, built but not yet put",
+      "kind": "value"
+    },
+    {
+      "key": "proc",
+      "label": "yt-dlp process",
+      "kind": "value"
+    },
+    {
+      "key": "notif",
+      "label": "progress notification",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "entry": "Running(progress=-1)",
+    "seen": "",
+    "pending": "",
+    "proc": "alive",
+    "notif": "shown"
+  },
+  "steps": [
+    {
+      "thread": "T2",
+      "op": "onProgress(50%)",
+      "action": "reads the task's state from the map and finds it Running",
+      "src": "DownloaderV2.kt:295",
+      "reads": "taskStateMap[task] → Running(progress=-1)",
+      "set": {
+        "seen": "Running(progress=-1)"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "onProgress(50%)",
+      "action": "builds the new state from what it read; the put has not landed yet",
+      "src": "DownloaderV2.kt:297-298, 197-198",
+      "set": {
+        "pending": "Running(progress=0.5)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(task)",
+      "action": "reads the task's state: Running, so the task can be canceled",
+      "src": "DownloaderV2.kt:353-354",
+      "reads": "taskStateMap[task] → Running(progress=-1)"
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(task)",
+      "action": "kills the yt-dlp process, cancels the job and removes the notification",
+      "src": "DownloaderV2.kt:355-359",
+      "set": {
+        "proc": "killed",
+        "notif": "removed"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(task)",
+      "action": "writes Canceled into the map",
+      "src": "DownloaderV2.kt:360-361, 198",
+      "set": {
+        "entry": "Canceled(Download, progress=-1.0)"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T2",
+      "op": "onProgress(50%)",
+      "action": "its put lands; the map retries on the new map but puts the value built from the old read",
+      "src": "DownloaderV2.kt:198; SnapshotStateMap.kt:169, 179",
+      "set": {
+        "entry": "Running(progress=0.5)",
+        "pending": ""
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "onProgress(50%)",
+      "action": "posts the progress notification again",
+      "src": "DownloaderV2.kt:299-305",
+      "set": {
+        "notif": "shown again"
+      }
+    },
+    {
+      "thread": "after",
+      "op": "state()",
+      "action": "the download list reads the task's state",
+      "src": "DownloaderV2.kt:156-158",
+      "result": "Running(progress=0.5)",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "cancel(task)",
+      "action": "in the app (not run by the test): a second cancel finds no process to kill in youtubedl-android, so it returns false and changes nothing",
+      "src": "DownloaderV2.kt:355-356, 363; YoutubeDL.kt:125-142",
+      "result": "false",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "cancel returned true, yet the task is Running with a dead process, and it can no longer be canceled. In any sequential order the task ends Canceled: a progress line before the cancel is overwritten by it, and one after it finds the task not Running and does nothing."
+}

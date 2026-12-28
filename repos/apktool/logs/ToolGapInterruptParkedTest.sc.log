@@ -1,0 +1,1305 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== take() under SC: exhausted=false completed=0
+values={}
+exceptions={}
+failure:
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                              Main Thread                                              |                                     Thread 1                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapInterruptParkedTestKt.interruptTaker()                                                         |                                                                                  |
+|   setState(1)                                                                                         |                                                                                  |
+|   sync = Sync#1                                                                                       |                                                                                  |
+|   ready = CountDownLatch#1                                                                            |                                                                                  |
+|   out = IntArray#1                                                                                    |                                                                                  |
+|   Thread#1.start()                                                                                    |                                                                                  |
+|   ready.await()                                                                                       |                                                                                  |
+|     sync ➜ Sync#1                                                                                     |                                                                                  |
+|     sync.acquireSharedInterruptibly(1)                                                                |                                                                                  |
+|       Thread.interrupted(): false                                                                     |                                                                                  |
+|       tryAcquireShared(1): -1                                                                         |                                                                                  |
+|       acquire(null, 1, true, true, false, 0): 1                                                       |                                                                                  |
+|         Thread.currentThread(): Thread#0                                                              |                                                                                  |
+|         loop(6 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656) |                                                                                  |
+|           <iteration 1>                                                                               |                                                                                  |
+|           <iteration 2>                                                                               |                                                                                  |
+|           <iteration 3>                                                                               |                                                                                  |
+|           <iteration 4>                                                                               |                                                                                  |
+|           <iteration 5>                                                                               |                                                                                  |
+|             tryAcquireShared(1): -1                                                                   |                                                                                  |
+|             node.status ➜ 1                                                                           |                                                                                  |
+|             LockSupport.park(Sync#1)                                                                  |                                                                                  |
+|               Thread.currentThread(): Thread#0                                                        |                                                                                  |
+|               LockSupport.setBlocker(Thread#0, Sync#1)                                                |                                                                                  |
+|               LockSupport.U ➜ Unsafe#1                                                                |                                                                                  |
+|               PARK                                                                                    |                                                                                  |
+|               switch                                                                                  |                                                                                  |
+|                                                                                                       | run()                                                                            |
+|                                                                                                       |   count = AtomicInteger#1                                                        |
+|                                                                                                       |   sync = NonfairSync#1                                                           |
+|                                                                                                       |   takeLock = ReentrantLock#1                                                     |
+|                                                                                                       |   takeLock ➜ ReentrantLock#1                                                     |
+|                                                                                                       |   takeLock.newCondition(): ConditionObject#1                                     |
+|                                                                                                       |   notEmpty = ConditionObject#1                                                   |
+|                                                                                                       |   sync = NonfairSync#2                                                           |
+|                                                                                                       |   putLock = ReentrantLock#2                                                      |
+|                                                                                                       |   putLock ➜ ReentrantLock#2                                                      |
+|                                                                                                       |   putLock.newCondition(): ConditionObject#2                                      |
+|                                                                                                       |   notFull = ConditionObject#2                                                    |
+|                                                                                                       |   capacity = 2147483647                                                          |
+|                                                                                                       |   item = null                                                                    |
+|                                                                                                       |   head = Node#1                                                                  |
+|                                                                                                       |   last = Node#1                                                                  |
+|                                                                                                       |   ready ➜ CountDownLatch#1                                                       |
+|                                                                                                       |   ready.countDown()                                                              |
+|                                                                                                       |   q.take()                                                                       |
+|                                                                                                       |     count ➜ AtomicInteger#1                                                      |
+|                                                                                                       |     takeLock ➜ ReentrantLock#1                                                   |
+|                                                                                                       |     takeLock.lockInterruptibly()                                                 |
+|                                                                                                       |     loop(1 iterations) at LinkedBlockingQueue.take(LinkedBlockingQueue.java:434) |
+|                                                                                                       |       <iteration 1>                                                              |
+|                                                                                                       |         count.get(): 0                                                           |
+|                                                                                                       |         notEmpty ➜ ConditionObject#1                                             |
+|                                                                                                       |         notEmpty.await()                                                         |
+|                                                                                                       |           switch (reason: wait on monitor)                                       |
+|               LockSupport.setBlocker(Thread#0, null)                                                  |                                                                                  |
+|             node.clearStatus()                                                                        |                                                                                  |
+|             Thread.interrupted(): false                                                               |                                                                                  |
+|           <iteration 6>                                                                               |                                                                                  |
+|         node.prev = null                                                                              |                                                                                  |
+|         head = SharedNode#1                                                                           |                                                                                  |
+|         pred.next = null                                                                              |                                                                                  |
+|         node.waiter = null                                                                            |                                                                                  |
+|         AbstractQueuedSynchronizer.signalNextIfShared(SharedNode#1)                                   |                                                                                  |
+|   Thread#1.interrupt()                                                                                |                                                                                  |
+|   Thread#1.join()                                                                                     |                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                         |                                                                      Thread 1                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapInterruptParkedTestKt.interruptTaker() at ToolGapInterruptParkedTest.<unknown method>(ToolGapInterruptParkedTest.kt:56)                              |                                                                                                                                                    |
+|   setState(1) at CountDownLatch.Sync.<init>(CountDownLatch.java:164)                                                                                        |                                                                                                                                                    |
+|     state = 1 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                   |                                                                                                                                                    |
+|   sync = Sync#1 at CountDownLatch.<init>(CountDownLatch.java:199)                                                                                           |                                                                                                                                                    |
+|   ready = CountDownLatch#1 at SignalThenTake.<init>(ToolGapInterruptParkedTest.kt:16)                                                                       |                                                                                                                                                    |
+|   out = IntArray#1 at SignalThenTake.<init>(ToolGapInterruptParkedTest.kt:16)                                                                               |                                                                                                                                                    |
+|   Thread#1.start() at ToolGapInterruptParkedTestKt.interruptTaker(ToolGapInterruptParkedTest.kt:36)                                                         |                                                                                                                                                    |
+|   ready.await() at ToolGapInterruptParkedTestKt.interruptTaker(ToolGapInterruptParkedTest.kt:37)                                                            |                                                                                                                                                    |
+|     sync ➜ Sync#1 at CountDownLatch.await(CountDownLatch.java:230)                                                                                          |                                                                                                                                                    |
+|     sync.acquireSharedInterruptibly(1) at CountDownLatch.await(CountDownLatch.java:230)                                                                     |                                                                                                                                                    |
+|       Thread.interrupted(): false at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1045)                            |                                                                                                                                                    |
+|       tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1046)                                |                                                                                                                                                    |
+|         getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                      |                                                                                                                                                    |
+|           state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                             |                                                                                                                                                    |
+|       acquire(null, 1, true, true, false, 0): 1 at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1047)              |                                                                                                                                                    |
+|         Thread.currentThread(): Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:638)                                         |                                                                                                                                                    |
+|         loop(6 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                       |                                                                                                                                                    |
+|           <iteration 1> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|           <iteration 2> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.waiter = Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                    |
+|             tail ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                                          |                                                                                                                                                    |
+|             node.setPrevRelaxed(null) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                            |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                    |
+|               prev.putReference(null) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                                |                                                                                                                                                    |
+|             tryInitializeHead() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:701)                                                  |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                  |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.HEAD ➜ 20 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                     |                                                                                                                                                    |
+|               head.compareAndSetReference(null, ExclusiveNode#1): true at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568) |                                                                                                                                                    |
+|               tail = ExclusiveNode#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)                                   |                                                                                                                                                    |
+|           <iteration 3> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.waiter = Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                    |
+|             tail ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                               |                                                                                                                                                    |
+|             node.setPrevRelaxed(ExclusiveNode#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                 |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                    |
+|               prev.putReference(ExclusiveNode#1) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                     |                                                                                                                                                    |
+|             casTail(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:702)                         |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                            |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.TAIL ➜ 24 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                               |                                                                                                                                                    |
+|               tail.compareAndSetReference(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)   |                                                                                                                                                    |
+|             t.next = SharedNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)                                                |                                                                                                                                                    |
+|           <iteration 4> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                          |                                                                                                                                                    |
+|             head ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                               |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.status ➜ 0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                    |
+|             node.status = 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)                                                      |                                                                                                                                                    |
+|           <iteration 5> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.status ➜ 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                    |
+|             LockSupport.park(Sync#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:715)                                             |                                                                                                                                                    |
+|               Thread.currentThread(): Thread#0 at LockSupport.park(LockSupport.java:209)                                                                    |                                                                                                                                                    |
+|               LockSupport.setBlocker(Thread#0, Sync#1) at LockSupport.park(LockSupport.java:210)                                                            |                                                                                                                                                    |
+|                 LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                    |                                                                                                                                                    |
+|                 LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                |                                                                                                                                                    |
+|                 Thread#0.parkBlocker.putReferenceOpaque(Sync#1) at LockSupport.setBlocker(LockSupport.java:143)                                             |                                                                                                                                                    |
+|               LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:211)                                                                            |                                                                                                                                                    |
+|               PARK at LockSupport.park(LockSupport.java:211)                                                                                                |                                                                                                                                                    |
+|               switch                                                                                                                                        |                                                                                                                                                    |
+|                                                                                                                                                             | run()                                                                                                                                              |
+|                                                                                                                                                             |   count = AtomicInteger#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:141)                                                              |
+|                                                                                                                                                             |   sync = NonfairSync#1 at ReentrantLock.<init>(ReentrantLock.java:294)                                                                             |
+|                                                                                                                                                             |   takeLock = ReentrantLock#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:156)                                                           |
+|                                                                                                                                                             |   takeLock ➜ ReentrantLock#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)                                                           |
+|                                                                                                                                                             |   takeLock.newCondition(): ConditionObject#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)                                           |
+|                                                                                                                                                             |     sync ➜ NonfairSync#1 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                                     |
+|                                                                                                                                                             |     sync.newCondition(): ConditionObject#1 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                   |
+|                                                                                                                                                             |   notEmpty = ConditionObject#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)                                                         |
+|                                                                                                                                                             |   sync = NonfairSync#2 at ReentrantLock.<init>(ReentrantLock.java:294)                                                                             |
+|                                                                                                                                                             |   putLock = ReentrantLock#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:163)                                                            |
+|                                                                                                                                                             |   putLock ➜ ReentrantLock#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)                                                            |
+|                                                                                                                                                             |   putLock.newCondition(): ConditionObject#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)                                            |
+|                                                                                                                                                             |     sync ➜ NonfairSync#2 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                                     |
+|                                                                                                                                                             |     sync.newCondition(): ConditionObject#2 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                   |
+|                                                                                                                                                             |   notFull = ConditionObject#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)                                                          |
+|                                                                                                                                                             |   capacity = 2147483647 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:257)                                                                |
+|                                                                                                                                                             |   item = null at LinkedBlockingQueue.Node.<init>(LinkedBlockingQueue.java:134)                                                                     |
+|                                                                                                                                                             |   head = Node#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)                                                                        |
+|                                                                                                                                                             |   last = Node#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)                                                                        |
+|                                                                                                                                                             |   ready ➜ CountDownLatch#1 at SignalThenTake.run(ToolGapInterruptParkedTest.kt:19)                                                                 |
+|                                                                                                                                                             |   ready.countDown() at SignalThenTake.run(ToolGapInterruptParkedTest.kt:19)                                                                        |
+|                                                                                                                                                             |     sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)                                                                             |
+|                                                                                                                                                             |     sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                               |
+|                                                                                                                                                             |       tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                                  |
+|                                                                                                                                                             |         loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                        |
+|                                                                                                                                                             |           <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                           |
+|                                                                                                                                                             |             getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                         |
+|                                                                                                                                                             |               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                |
+|                                                                                                                                                             |             compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                                        |
+|                                                                                                                                                             |               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)        |
+|                                                                                                                                                             |               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)          |
+|                                                                                                                                                             |               state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)             |
+|                                                                                                                                                             |       head ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                     |
+|                                                                                                                                                             |       AbstractQueuedSynchronizer.signalNext(ExclusiveNode#1) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)     |
+|                                                                                                                                                             |         h.next ➜ SharedNode#1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)                                        |
+|                                                                                                                                                             |         s.status ➜ 1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)                                                 |
+|                                                                                                                                                             |         s.getAndUnsetStatus(1): 1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:610)                                    |
+|                                                                                                                                                             |           AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)        |
+|                                                                                                                                                             |           AbstractQueuedSynchronizer$Node.STATUS ➜ 12 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)    |
+|                                                                                                                                                             |           U.getAndBitwiseAndInt(SharedNode#1, 12, -2): 1 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468) |
+|                                                                                                                                                             |             o.status.getIntVolatile(): 1 at Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)                                                           |
+|                                                                                                                                                             |             o.status.weakCompareAndSetInt(1, 0): true at Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)                                              |
+|                                                                                                                                                             |         s.waiter ➜ Thread#0 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)                                          |
+|                                                                                                                                                             |         LockSupport.unpark(Thread#0) at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)                                 |
+|                                                                                                                                                             |           LockSupport.U ➜ Unsafe#1 at LockSupport.unpark(LockSupport.java:177)                                                                     |
+|                                                                                                                                                             |           UNPARK at LockSupport.unpark(LockSupport.java:177)                                                                                       |
+|                                                                                                                                                             |   q.take() at SignalThenTake.run(ToolGapInterruptParkedTest.kt:20)                                                                                 |
+|                                                                                                                                                             |     count ➜ AtomicInteger#1 at LinkedBlockingQueue.take(LinkedBlockingQueue.java:430)                                                              |
+|                                                                                                                                                             |     takeLock ➜ ReentrantLock#1 at LinkedBlockingQueue.take(LinkedBlockingQueue.java:431)                                                           |
+|                                                                                                                                                             |     takeLock.lockInterruptibly() at LinkedBlockingQueue.take(LinkedBlockingQueue.java:432)                                                         |
+|                                                                                                                                                             |     loop(1 iterations) at LinkedBlockingQueue.take(LinkedBlockingQueue.java:434)                                                                   |
+|                                                                                                                                                             |       <iteration 1> at LinkedBlockingQueue.take(LinkedBlockingQueue.java:434)                                                                      |
+|                                                                                                                                                             |         count.get(): 0 at LinkedBlockingQueue.take(LinkedBlockingQueue.java:434)                                                                   |
+|                                                                                                                                                             |         notEmpty ➜ ConditionObject#1 at LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)                                                     |
+|                                                                                                                                                             |         notEmpty.await() at LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)                                                                 |
+|                                                                                                                                                             |           switch (reason: wait on monitor)                                                                                                         |
+|               LockSupport.setBlocker(Thread#0, null) at LockSupport.park(LockSupport.java:212)                                                              |                                                                                                                                                    |
+|                 LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                    |                                                                                                                                                    |
+|                 LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                |                                                                                                                                                    |
+|                 Thread#0.parkBlocker.putReferenceOpaque(null) at LockSupport.setBlocker(LockSupport.java:143)                                               |                                                                                                                                                    |
+|             node.clearStatus() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:720)                                                   |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)                   |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.STATUS ➜ 12 at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)               |                                                                                                                                                    |
+|               status.putIntOpaque(0) at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)                                    |                                                                                                                                                    |
+|             Thread.interrupted(): false at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:721)                                          |                                                                                                                                                    |
+|           <iteration 6> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                                                    |
+|               getState(): 0 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|         node.prev = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:679)                                                         |                                                                                                                                                    |
+|         head = SharedNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:680)                                                      |                                                                                                                                                    |
+|         pred.next = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:681)                                                         |                                                                                                                                                    |
+|         node.waiter = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:682)                                                       |                                                                                                                                                    |
+|         AbstractQueuedSynchronizer.signalNextIfShared(SharedNode#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:684)              |                                                                                                                                                    |
+|           h.next ➜ null at AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)                                               |                                                                                                                                                    |
+|   Thread#1.interrupt() at ToolGapInterruptParkedTestKt.interruptTaker(ToolGapInterruptParkedTest.kt:38)                                                     |                                                                                                                                                    |
+|   Thread#1.join() at ToolGapInterruptParkedTestKt.interruptTaker(ToolGapInterruptParkedTest.kt:39)                                                          |                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CountDownLatch#1
+    hb: T-1:0
+  T0:3: Alloc Sync#2
+    hb: T-1:0
+  T0:4: Write Volatile Sync#2.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:5: Write Plain (as Volatile) CountDownLatch#1.sync final write=Sync#2 at java/util/concurrent/CountDownLatch.<init>(CountDownLatch.java:199)
+    hb: T-1:0
+  T0:6: Alloc int[]#3
+    hb: T-1:0
+  T0:7: Alloc SignalThenTake#4
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) SignalThenTake#4.ready final write=CountDownLatch#1 at SignalThenTake.<init>(ToolGapInterruptParkedTest.kt:16)
+    hb: T-1:0
+  T0:9: Write Plain (as Volatile) SignalThenTake#4.out final write=int[]#3 at SignalThenTake.<init>(ToolGapInterruptParkedTest.kt:16)
+    hb: T-1:0
+  T0:10: Alloc Thread#5
+    hb: T-1:0
+  T0:11: ThreadFork [1]
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) CountDownLatch#1.sync final at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) CountDownLatch#1.sync final read=Sync#2 at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    rf: T0:5
+    hb: T-1:0
+  T0:14: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:16: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:18: Alloc SharedNode#6
+    hb: T-1:0
+  T0:19: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:18
+    hb: T-1:0
+  T0:21: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:23: Write Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.waiter write=TestThread#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:24: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:3
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Write Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:31: Alloc ExclusiveNode#9
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.HEAD final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.HEAD final read=20 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head compareAndSet(null, ExclusiveNode#9) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=null compareAndSet(null, ExclusiveNode#9) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T0:3
+    hb: T-1:0
+  T0:38: Write Volatile Sync#2.AbstractQueuedSynchronizer.head write=ExclusiveNode#9 compareAndSet(null, ExclusiveNode#9) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:39: Write Volatile Sync#2.AbstractQueuedSynchronizer.tail write=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0
+  T0:40: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:30
+    hb: T-1:0
+  T0:42: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:44: Write Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.waiter write=TestThread#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:45: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:39
+    hb: T-1:0
+  T0:47: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:48: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Write Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.prev write=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.TAIL final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:55: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.TAIL final read=24 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail compareAndSet(ExclusiveNode#9, SharedNode#6) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=ExclusiveNode#9 compareAndSet(ExclusiveNode#9, SharedNode#6) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T0:39
+    hb: T-1:0
+  T0:58: Write Volatile Sync#2.AbstractQueuedSynchronizer.tail write=SharedNode#6 compareAndSet(ExclusiveNode#9, SharedNode#6) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:59: Write Volatile ExclusiveNode#9.AbstractQueuedSynchronizer$Node.next write=SharedNode#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)
+    hb: T-1:0
+  T0:60: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev read=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:51
+    hb: T-1:0
+  T0:62: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:38
+    hb: T-1:0
+  T0:64: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:66: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:18
+    hb: T-1:0
+  T0:68: Write Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)
+    hb: T-1:0
+  T0:69: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:71: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:68
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#8 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain (as Volatile) LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:76: Read^rsp Plain (as Volatile) LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Write Opaque (as Volatile) TestThread#7.Thread.parkBlocker write=Sync#2 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#8 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Park^req T0
+    hb: T-1:0
+  T0:81: Park^rsp T0
+    senders: T1:64
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#8 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Plain (as Volatile) LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:85: Read^rsp Plain (as Volatile) LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Write Opaque (as Volatile) TestThread#7.Thread.parkBlocker write=null at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:90: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final read=12 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Write Opaque (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.status write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:92: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:44
+    hb: T-1:0, T1:44
+  T0:94: Write Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:679)
+    hb: T-1:0, T1:44
+  T0:95: Write Volatile Sync#2.AbstractQueuedSynchronizer.head write=SharedNode#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:680)
+    hb: T-1:0, T1:44
+  T0:96: Write Volatile ExclusiveNode#9.AbstractQueuedSynchronizer$Node.next write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:681)
+    hb: T-1:0, T1:44
+  T0:97: Write Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.waiter write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:682)
+    hb: T-1:0, T1:44
+  T0:98: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.next at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)
+    hb: T-1:0, T1:44
+  T0:99: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.next read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)
+    rf: T0:18
+    hb: T-1:0, T1:44
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:11
+    hb: T-1:0, T0:11
+  T1:2: Alloc LinkedBlockingQueue#10
+    hb: T-1:0, T0:11
+  T1:3: Alloc AtomicInteger#11
+    hb: T-1:0, T0:11
+  T1:4: Write Plain (as Volatile) LinkedBlockingQueue#10.count final write=AtomicInteger#11 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:141)
+    hb: T-1:0, T0:11
+  T1:5: Alloc ReentrantLock#12
+    hb: T-1:0, T0:11
+  T1:6: Alloc NonfairSync#13
+    hb: T-1:0, T0:11
+  T1:7: Write Plain (as Volatile) ReentrantLock#12.sync final write=NonfairSync#13 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0, T0:11
+  T1:8: Write Plain (as Volatile) LinkedBlockingQueue#10.takeLock final write=ReentrantLock#12 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:156)
+    hb: T-1:0, T0:11
+  T1:9: Read^req Plain (as Volatile) LinkedBlockingQueue#10.takeLock final at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)
+    hb: T-1:0, T0:11
+  T1:10: Read^rsp Plain (as Volatile) LinkedBlockingQueue#10.takeLock final read=ReentrantLock#12 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)
+    rf: T1:8
+    hb: T-1:0, T0:11
+  T1:11: Read^req Plain (as Volatile) ReentrantLock#12.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0, T0:11
+  T1:12: Read^rsp Plain (as Volatile) ReentrantLock#12.sync final read=NonfairSync#13 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T1:7
+    hb: T-1:0, T0:11
+  T1:13: Alloc ConditionObject#14
+    hb: T-1:0, T0:11
+  T1:14: Write Plain (as Volatile) ConditionObject#14.AbstractQueuedSynchronizer$ConditionObject.this$0 final write=NonfairSync#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.<init>(AbstractQueuedSynchronizer.java:1441)
+    hb: T-1:0, T0:11
+  T1:15: Write Plain (as Volatile) LinkedBlockingQueue#10.notEmpty final write=ConditionObject#14 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)
+    hb: T-1:0, T0:11
+  T1:16: Alloc ReentrantLock#15
+    hb: T-1:0, T0:11
+  T1:17: Alloc NonfairSync#16
+    hb: T-1:0, T0:11
+  T1:18: Write Plain (as Volatile) ReentrantLock#15.sync final write=NonfairSync#16 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0, T0:11
+  T1:19: Write Plain (as Volatile) LinkedBlockingQueue#10.putLock final write=ReentrantLock#15 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:163)
+    hb: T-1:0, T0:11
+  T1:20: Read^req Plain (as Volatile) LinkedBlockingQueue#10.putLock final at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)
+    hb: T-1:0, T0:11
+  T1:21: Read^rsp Plain (as Volatile) LinkedBlockingQueue#10.putLock final read=ReentrantLock#15 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)
+    rf: T1:19
+    hb: T-1:0, T0:11
+  T1:22: Read^req Plain (as Volatile) ReentrantLock#15.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0, T0:11
+  T1:23: Read^rsp Plain (as Volatile) ReentrantLock#15.sync final read=NonfairSync#16 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T1:18
+    hb: T-1:0, T0:11
+  T1:24: Alloc ConditionObject#17
+    hb: T-1:0, T0:11
+  T1:25: Write Plain (as Volatile) ConditionObject#17.AbstractQueuedSynchronizer$ConditionObject.this$0 final write=NonfairSync#16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.<init>(AbstractQueuedSynchronizer.java:1441)
+    hb: T-1:0, T0:11
+  T1:26: Write Plain (as Volatile) LinkedBlockingQueue#10.notFull final write=ConditionObject#17 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)
+    hb: T-1:0, T0:11
+  T1:27: Write Plain (as Volatile) LinkedBlockingQueue#10.capacity final write=2147483647 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:257)
+    hb: T-1:0, T0:11
+  T1:28: Alloc Node#18
+    hb: T-1:0, T0:11
+  T1:29: Write Plain (as Volatile) Node#18.LinkedBlockingQueue$Node.item write=null at java/util/concurrent/LinkedBlockingQueue$Node.<init>(LinkedBlockingQueue.java:134)
+    hb: T-1:0, T0:11
+  T1:30: Write Plain (as Volatile) LinkedBlockingQueue#10.head write=Node#18 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)
+    hb: T-1:0, T0:11
+  T1:31: Write Plain (as Volatile) LinkedBlockingQueue#10.last write=Node#18 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)
+    hb: T-1:0, T0:11
+  T1:32: Read^req Plain (as Volatile) SignalThenTake#4.ready final at SignalThenTake.run(ToolGapInterruptParkedTest.kt:19)
+    hb: T-1:0, T0:11
+  T1:33: Read^rsp Plain (as Volatile) SignalThenTake#4.ready final read=CountDownLatch#1 at SignalThenTake.run(ToolGapInterruptParkedTest.kt:19)
+    rf: T0:8
+    hb: T-1:0, T0:11
+  T1:34: Read^req Plain (as Volatile) CountDownLatch#1.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:11
+  T1:35: Read^rsp Plain (as Volatile) CountDownLatch#1.sync final read=Sync#2 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T0:5
+    hb: T-1:0, T0:11
+  T1:36: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:11
+  T1:37: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0, T0:11
+  T1:38: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11
+  T1:39: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:40: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11
+  T1:41: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:42: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11
+  T1:43: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:4
+    hb: T-1:0, T0:11
+  T1:44: Write Volatile Sync#2.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11
+  T1:45: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:11
+  T1:46: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=ExclusiveNode#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T0:38
+    hb: T-1:0, T0:38
+  T1:47: Read^req Volatile ExclusiveNode#9.AbstractQueuedSynchronizer$Node.next at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    hb: T-1:0, T0:38
+  T1:48: Read^rsp Volatile ExclusiveNode#9.AbstractQueuedSynchronizer$Node.next read=SharedNode#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    rf: T0:59
+    hb: T-1:0, T0:59
+  T1:49: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    hb: T-1:0, T0:59
+  T1:50: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    rf: T0:68
+    hb: T-1:0, T0:68
+  T1:51: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    hb: T-1:0, T0:68
+  T1:52: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:53: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    hb: T-1:0, T0:68
+  T1:54: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final read=12 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:55: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)
+    hb: T-1:0, T0:68
+  T1:56: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status read=1 at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)
+    rf: T0:68
+    hb: T-1:0, T0:68
+  T1:57: Read^req Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    hb: T-1:0, T0:68
+  T1:58: Read^rsp Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status read=1 compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    rf: T0:68
+    hb: T-1:0, T0:68
+  T1:59: Write Volatile SharedNode#6.AbstractQueuedSynchronizer$Node.status write=0 compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    hb: T-1:0, T0:68
+  T1:60: Read^req Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.waiter at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)
+    hb: T-1:0, T0:68
+  T1:61: Read^rsp Plain (as Volatile) SharedNode#6.AbstractQueuedSynchronizer$Node.waiter read=TestThread#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)
+    rf: T0:44
+    hb: T-1:0, T0:68
+  T1:62: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    hb: T-1:0, T0:68
+  T1:63: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#8 at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:64: Unpark T0
+    hb: T-1:0, T0:68
+  T1:65: Read^req Plain (as Volatile) LinkedBlockingQueue#10.count final at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:430)
+    hb: T-1:0, T0:68
+  T1:66: Read^rsp Plain (as Volatile) LinkedBlockingQueue#10.count final read=AtomicInteger#11 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:430)
+    rf: T1:4
+    hb: T-1:0, T0:68
+  T1:67: Read^req Plain (as Volatile) LinkedBlockingQueue#10.takeLock final at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:431)
+    hb: T-1:0, T0:68
+  T1:68: Read^rsp Plain (as Volatile) LinkedBlockingQueue#10.takeLock final read=ReentrantLock#12 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:431)
+    rf: T1:8
+    hb: T-1:0, T0:68
+  T1:69: Lock^req NonfairSync#13
+    hb: T-1:0, T0:68
+  T1:70: Lock^rsp NonfairSync#13
+    senders: T1:6
+    hb: T-1:0, T0:68
+  T1:71: Write Volatile NonfairSync#13.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:432)
+    hb: T-1:0, T0:68
+  T1:72: Read^req Volatile AtomicInteger#11.value at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:434)
+    hb: T-1:0, T0:68
+  T1:73: Read^rsp Volatile AtomicInteger#11.value read=0 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:434)
+    rf: T1:3
+    hb: T-1:0, T0:68
+  T1:74: Read^req Plain (as Volatile) LinkedBlockingQueue#10.notEmpty final at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+    hb: T-1:0, T0:68
+  T1:75: Read^rsp Plain (as Volatile) LinkedBlockingQueue#10.notEmpty final read=ConditionObject#14 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+    rf: T1:15
+    hb: T-1:0, T0:68
+  T1:76: Write Volatile NonfairSync#13.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+    hb: T-1:0, T0:68
+  T1:77: Unlock NonfairSync#13
+    hb: T-1:0, T0:68
+  T1:78: Wait^req NonfairSync#13
+    hb: T-1:0, T0:68
+Coherence (adjacent atomic writes, including initialization):
+  ConditionObject#14.AbstractQueuedSynchronizer$ConditionObject.this$0: T1:13 -> T1:14
+  ConditionObject#17.AbstractQueuedSynchronizer$ConditionObject.this$0: T1:24 -> T1:25
+  CountDownLatch#1.sync: T0:2 -> T0:5
+  ExclusiveNode#9.AbstractQueuedSynchronizer$Node.next: T0:31 -> T0:59 -> T0:96
+  LinkedBlockingQueue#10.capacity: T1:2 -> T1:27
+  LinkedBlockingQueue#10.count: T1:2 -> T1:4
+  LinkedBlockingQueue#10.head: T1:2 -> T1:30
+  LinkedBlockingQueue#10.last: T1:2 -> T1:31
+  LinkedBlockingQueue#10.notEmpty: T1:2 -> T1:15
+  LinkedBlockingQueue#10.notFull: T1:2 -> T1:26
+  LinkedBlockingQueue#10.putLock: T1:2 -> T1:19
+  LinkedBlockingQueue#10.takeLock: T1:2 -> T1:8
+  Node#18.LinkedBlockingQueue$Node.item: T1:28 -> T1:29
+  NonfairSync#13.AbstractQueuedSynchronizer.state: T1:6 -> T1:71 -> T1:76
+  ReentrantLock#12.sync: T1:5 -> T1:7
+  ReentrantLock#15.sync: T1:16 -> T1:18
+  SharedNode#6.AbstractQueuedSynchronizer$Node.prev: T0:18 -> T0:30 -> T0:51 -> T0:94
+  SharedNode#6.AbstractQueuedSynchronizer$Node.status: T0:18 -> T0:68 -> T1:59 -> T0:91
+  SharedNode#6.AbstractQueuedSynchronizer$Node.waiter: T0:18 -> T0:23 -> T0:44 -> T0:97
+  SignalThenTake#4.out: T0:7 -> T0:9
+  SignalThenTake#4.ready: T0:7 -> T0:8
+  Sync#2.AbstractQueuedSynchronizer.head: T0:3 -> T0:38 -> T0:95
+  Sync#2.AbstractQueuedSynchronizer.state: T0:3 -> T0:4 -> T1:44
+  Sync#2.AbstractQueuedSynchronizer.tail: T0:3 -> T0:39 -> T0:58
+  TestThread#7.Thread.parkBlocker: T-1:0 -> T0:77 -> T0:86
+
+
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 180.00
+#Events per event struct (avg) = 190.00
+#Events in exec graph    (max) = 180
+#Events in event struct  (max) = 190
+#Events ratio (struct / graph) = 1.056
+== park() under SC: exhausted=false completed=0
+values={}
+exceptions={}
+failure:
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                              Main Thread                                              |                                   Thread 1                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ToolGapInterruptParkedTestKt.interruptParker()                                                        |                                                                              |
+|   setState(1)                                                                                         |                                                                              |
+|   sync = Sync#1                                                                                       |                                                                              |
+|   ready = CountDownLatch#1                                                                            |                                                                              |
+|   Thread#1.start()                                                                                    |                                                                              |
+|   ready.await()                                                                                       |                                                                              |
+|     sync ➜ Sync#1                                                                                     |                                                                              |
+|     sync.acquireSharedInterruptibly(1)                                                                |                                                                              |
+|       Thread.interrupted(): false                                                                     |                                                                              |
+|       tryAcquireShared(1): -1                                                                         |                                                                              |
+|       acquire(null, 1, true, true, false, 0): 1                                                       |                                                                              |
+|         Thread.currentThread(): Thread#0                                                              |                                                                              |
+|         loop(6 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656) |                                                                              |
+|           <iteration 1>                                                                               |                                                                              |
+|           <iteration 2>                                                                               |                                                                              |
+|           <iteration 3>                                                                               |                                                                              |
+|           <iteration 4>                                                                               |                                                                              |
+|           <iteration 5>                                                                               |                                                                              |
+|             tryAcquireShared(1): -1                                                                   |                                                                              |
+|             node.status ➜ 1                                                                           |                                                                              |
+|             LockSupport.park(Sync#1)                                                                  |                                                                              |
+|               Thread.currentThread(): Thread#0                                                        |                                                                              |
+|               LockSupport.setBlocker(Thread#0, Sync#1)                                                |                                                                              |
+|               LockSupport.U ➜ Unsafe#1                                                                |                                                                              |
+|               PARK                                                                                    |                                                                              |
+|               switch                                                                                  |                                                                              |
+|                                                                                                       | run()                                                                        |
+|                                                                                                       |   ready ➜ CountDownLatch#1                                                   |
+|                                                                                                       |   ready.countDown()                                                          |
+|                                                                                                       |   loop(1 iterations) at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27) |
+|                                                                                                       |     <iteration 1>                                                            |
+|                                                                                                       |       Thread.currentThread(): Thread#1                                       |
+|                                                                                                       |       Thread#1.isInterrupted(): false                                        |
+|                                                                                                       |       LockSupport.park()                                                     |
+|                                                                                                       |         LockSupport.U ➜ Unsafe#1                                             |
+|                                                                                                       |         PARK                                                                 |
+|                                                                                                       |         switch (reason: thread is parked)                                    |
+|               LockSupport.setBlocker(Thread#0, null)                                                  |                                                                              |
+|             node.clearStatus()                                                                        |                                                                              |
+|             Thread.interrupted(): false                                                               |                                                                              |
+|           <iteration 6>                                                                               |                                                                              |
+|         node.prev = null                                                                              |                                                                              |
+|         head = SharedNode#1                                                                           |                                                                              |
+|         pred.next = null                                                                              |                                                                              |
+|         node.waiter = null                                                                            |                                                                              |
+|         AbstractQueuedSynchronizer.signalNextIfShared(SharedNode#1)                                   |                                                                              |
+|   Thread#1.interrupt()                                                                                |                                                                              |
+|   Thread#1.join()                                                                                     |                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+All unfinished threads are in deadlock
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                         |                                                                      Thread 1                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapInterruptParkedTestKt.interruptParker() at ToolGapInterruptParkedTest.<unknown method>(ToolGapInterruptParkedTest.kt:59)                             |                                                                                                                                                    |
+|   setState(1) at CountDownLatch.Sync.<init>(CountDownLatch.java:164)                                                                                        |                                                                                                                                                    |
+|     state = 1 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                   |                                                                                                                                                    |
+|   sync = Sync#1 at CountDownLatch.<init>(CountDownLatch.java:199)                                                                                           |                                                                                                                                                    |
+|   ready = CountDownLatch#1 at SignalThenPark.<init>(ToolGapInterruptParkedTest.kt:24)                                                                       |                                                                                                                                                    |
+|   Thread#1.start() at ToolGapInterruptParkedTestKt.interruptParker(ToolGapInterruptParkedTest.kt:47)                                                        |                                                                                                                                                    |
+|   ready.await() at ToolGapInterruptParkedTestKt.interruptParker(ToolGapInterruptParkedTest.kt:48)                                                           |                                                                                                                                                    |
+|     sync ➜ Sync#1 at CountDownLatch.await(CountDownLatch.java:230)                                                                                          |                                                                                                                                                    |
+|     sync.acquireSharedInterruptibly(1) at CountDownLatch.await(CountDownLatch.java:230)                                                                     |                                                                                                                                                    |
+|       Thread.interrupted(): false at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1045)                            |                                                                                                                                                    |
+|       tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1046)                                |                                                                                                                                                    |
+|         getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                      |                                                                                                                                                    |
+|           state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                             |                                                                                                                                                    |
+|       acquire(null, 1, true, true, false, 0): 1 at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1047)              |                                                                                                                                                    |
+|         Thread.currentThread(): Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:638)                                         |                                                                                                                                                    |
+|         loop(6 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                       |                                                                                                                                                    |
+|           <iteration 1> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|           <iteration 2> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.waiter = Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                    |
+|             tail ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                                          |                                                                                                                                                    |
+|             node.setPrevRelaxed(null) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                            |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                    |
+|               prev.putReference(null) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                                |                                                                                                                                                    |
+|             tryInitializeHead() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:701)                                                  |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                  |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.HEAD ➜ 20 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                     |                                                                                                                                                    |
+|               head.compareAndSetReference(null, ExclusiveNode#1): true at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568) |                                                                                                                                                    |
+|               tail = ExclusiveNode#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)                                   |                                                                                                                                                    |
+|           <iteration 3> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.waiter = Thread#0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                    |
+|             tail ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                               |                                                                                                                                                    |
+|             node.setPrevRelaxed(ExclusiveNode#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                 |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                    |
+|               prev.putReference(ExclusiveNode#1) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                     |                                                                                                                                                    |
+|             casTail(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:702)                         |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                            |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.TAIL ➜ 24 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                               |                                                                                                                                                    |
+|               tail.compareAndSetReference(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)   |                                                                                                                                                    |
+|             t.next = SharedNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)                                                |                                                                                                                                                    |
+|           <iteration 4> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             node.prev ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                          |                                                                                                                                                    |
+|             head ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                               |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.status ➜ 0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                    |
+|             node.status = 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)                                                      |                                                                                                                                                    |
+|           <iteration 5> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                    |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|             node.status ➜ 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                    |
+|             LockSupport.park(Sync#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:715)                                             |                                                                                                                                                    |
+|               Thread.currentThread(): Thread#0 at LockSupport.park(LockSupport.java:209)                                                                    |                                                                                                                                                    |
+|               LockSupport.setBlocker(Thread#0, Sync#1) at LockSupport.park(LockSupport.java:210)                                                            |                                                                                                                                                    |
+|                 LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                    |                                                                                                                                                    |
+|                 LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                |                                                                                                                                                    |
+|                 Thread#0.parkBlocker.putReferenceOpaque(Sync#1) at LockSupport.setBlocker(LockSupport.java:143)                                             |                                                                                                                                                    |
+|               LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:211)                                                                            |                                                                                                                                                    |
+|               PARK at LockSupport.park(LockSupport.java:211)                                                                                                |                                                                                                                                                    |
+|               switch                                                                                                                                        |                                                                                                                                                    |
+|                                                                                                                                                             | run()                                                                                                                                              |
+|                                                                                                                                                             |   ready ➜ CountDownLatch#1 at SignalThenPark.run(ToolGapInterruptParkedTest.kt:26)                                                                 |
+|                                                                                                                                                             |   ready.countDown() at SignalThenPark.run(ToolGapInterruptParkedTest.kt:26)                                                                        |
+|                                                                                                                                                             |     sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)                                                                             |
+|                                                                                                                                                             |     sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                               |
+|                                                                                                                                                             |       tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                                  |
+|                                                                                                                                                             |         loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                        |
+|                                                                                                                                                             |           <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                           |
+|                                                                                                                                                             |             getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                         |
+|                                                                                                                                                             |               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                |
+|                                                                                                                                                             |             compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                                        |
+|                                                                                                                                                             |               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)        |
+|                                                                                                                                                             |               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)          |
+|                                                                                                                                                             |               state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)             |
+|                                                                                                                                                             |       head ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                     |
+|                                                                                                                                                             |       AbstractQueuedSynchronizer.signalNext(ExclusiveNode#1) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)     |
+|                                                                                                                                                             |         h.next ➜ SharedNode#1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)                                        |
+|                                                                                                                                                             |         s.status ➜ 1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)                                                 |
+|                                                                                                                                                             |         s.getAndUnsetStatus(1): 1 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:610)                                    |
+|                                                                                                                                                             |           AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)        |
+|                                                                                                                                                             |           AbstractQueuedSynchronizer$Node.STATUS ➜ 12 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)    |
+|                                                                                                                                                             |           U.getAndBitwiseAndInt(SharedNode#1, 12, -2): 1 at AbstractQueuedSynchronizer.Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468) |
+|                                                                                                                                                             |             o.status.getIntVolatile(): 1 at Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)                                                           |
+|                                                                                                                                                             |             o.status.weakCompareAndSetInt(1, 0): true at Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)                                              |
+|                                                                                                                                                             |         s.waiter ➜ Thread#0 at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)                                          |
+|                                                                                                                                                             |         LockSupport.unpark(Thread#0) at AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)                                 |
+|                                                                                                                                                             |           LockSupport.U ➜ Unsafe#1 at LockSupport.unpark(LockSupport.java:177)                                                                     |
+|                                                                                                                                                             |           UNPARK at LockSupport.unpark(LockSupport.java:177)                                                                                       |
+|                                                                                                                                                             |   loop(1 iterations) at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27)                                                                       |
+|                                                                                                                                                             |     <iteration 1> at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27)                                                                          |
+|                                                                                                                                                             |       Thread.currentThread(): Thread#1 at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27)                                                     |
+|                                                                                                                                                             |       Thread#1.isInterrupted(): false at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27)                                                      |
+|                                                                                                                                                             |       LockSupport.park() at SignalThenPark.run(ToolGapInterruptParkedTest.kt:27)                                                                   |
+|                                                                                                                                                             |         LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:341)                                                                         |
+|                                                                                                                                                             |         PARK at LockSupport.park(LockSupport.java:341)                                                                                             |
+|                                                                                                                                                             |         switch (reason: thread is parked)                                                                                                          |
+|               LockSupport.setBlocker(Thread#0, null) at LockSupport.park(LockSupport.java:212)                                                              |                                                                                                                                                    |
+|                 LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                    |                                                                                                                                                    |
+|                 LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                |                                                                                                                                                    |
+|                 Thread#0.parkBlocker.putReferenceOpaque(null) at LockSupport.setBlocker(LockSupport.java:143)                                               |                                                                                                                                                    |
+|             node.clearStatus() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:720)                                                   |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)                   |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer$Node.STATUS ➜ 12 at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)               |                                                                                                                                                    |
+|               status.putIntOpaque(0) at AbstractQueuedSynchronizer.Node.clearStatus(AbstractQueuedSynchronizer.java:477)                                    |                                                                                                                                                    |
+|             Thread.interrupted(): false at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:721)                                          |                                                                                                                                                    |
+|           <iteration 6> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                    |
+|             tryAcquireShared(1): 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                               |                                                                                                                                                    |
+|               getState(): 0 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                    |
+|                 state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                    |
+|         node.prev = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:679)                                                         |                                                                                                                                                    |
+|         head = SharedNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:680)                                                      |                                                                                                                                                    |
+|         pred.next = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:681)                                                         |                                                                                                                                                    |
+|         node.waiter = null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:682)                                                       |                                                                                                                                                    |
+|         AbstractQueuedSynchronizer.signalNextIfShared(SharedNode#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:684)              |                                                                                                                                                    |
+|           h.next ➜ null at AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)                                               |                                                                                                                                                    |
+|   Thread#1.interrupt() at ToolGapInterruptParkedTestKt.interruptParker(ToolGapInterruptParkedTest.kt:49)                                                    |                                                                                                                                                    |
+|   Thread#1.join() at ToolGapInterruptParkedTestKt.interruptParker(ToolGapInterruptParkedTest.kt:50)                                                         |                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CountDownLatch#1
+    hb: T-1:0
+  T0:3: Alloc Sync#2
+    hb: T-1:0
+  T0:4: Write Volatile Sync#2.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:5: Write Plain (as Volatile) CountDownLatch#1.sync final write=Sync#2 at java/util/concurrent/CountDownLatch.<init>(CountDownLatch.java:199)
+    hb: T-1:0
+  T0:6: Alloc SignalThenPark#3
+    hb: T-1:0
+  T0:7: Write Plain (as Volatile) SignalThenPark#3.ready final write=CountDownLatch#1 at SignalThenPark.<init>(ToolGapInterruptParkedTest.kt:24)
+    hb: T-1:0
+  T0:8: Alloc Thread#4
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) CountDownLatch#1.sync final at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) CountDownLatch#1.sync final read=Sync#2 at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    rf: T0:5
+    hb: T-1:0
+  T0:12: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:14: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:16: Alloc SharedNode#5
+    hb: T-1:0
+  T0:17: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:16
+    hb: T-1:0
+  T0:19: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.waiter write=TestThread#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:22: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:29: Alloc ExclusiveNode#8
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.HEAD final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.HEAD final read=20 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head compareAndSet(null, ExclusiveNode#8) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=null compareAndSet(null, ExclusiveNode#8) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T0:3
+    hb: T-1:0
+  T0:36: Write Volatile Sync#2.AbstractQueuedSynchronizer.head write=ExclusiveNode#8 compareAndSet(null, ExclusiveNode#8) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:37: Write Volatile Sync#2.AbstractQueuedSynchronizer.tail write=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0
+  T0:38: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:28
+    hb: T-1:0
+  T0:40: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:42: Write Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.waiter write=TestThread#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:43: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:46: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:48: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Write Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.prev write=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.TAIL final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.TAIL final read=24 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.tail compareAndSet(ExclusiveNode#8, SharedNode#5) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.tail read=ExclusiveNode#8 compareAndSet(ExclusiveNode#8, SharedNode#5) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T0:37
+    hb: T-1:0
+  T0:56: Write Volatile Sync#2.AbstractQueuedSynchronizer.tail write=SharedNode#5 compareAndSet(ExclusiveNode#8, SharedNode#5) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:57: Write Volatile ExclusiveNode#8.AbstractQueuedSynchronizer$Node.next write=SharedNode#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)
+    hb: T-1:0
+  T0:58: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev read=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:49
+    hb: T-1:0
+  T0:60: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:36
+    hb: T-1:0
+  T0:62: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:64: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:16
+    hb: T-1:0
+  T0:66: Write Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)
+    hb: T-1:0
+  T0:67: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0
+  T0:69: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:66
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Write Opaque (as Volatile) TestThread#6.Thread.parkBlocker write=Sync#2 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:76: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    hb: T-1:0
+  T0:77: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Park^req T0
+    hb: T-1:0
+  T0:79: Park^rsp T0
+    senders: T1:34
+    hb: T-1:0
+  T0:80: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:81: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Write Opaque (as Volatile) TestThread#6.Thread.parkBlocker write=null at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final read=12 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Write Opaque (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.status write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.clearStatus(AbstractQueuedSynchronizer.java:477)
+    hb: T-1:0
+  T0:90: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:14
+    hb: T-1:0, T1:14
+  T0:92: Write Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:679)
+    hb: T-1:0, T1:14
+  T0:93: Write Volatile Sync#2.AbstractQueuedSynchronizer.head write=SharedNode#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:680)
+    hb: T-1:0, T1:14
+  T0:94: Write Volatile ExclusiveNode#8.AbstractQueuedSynchronizer$Node.next write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:681)
+    hb: T-1:0, T1:14
+  T0:95: Write Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.waiter write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:682)
+    hb: T-1:0, T1:14
+  T0:96: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.next at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)
+    hb: T-1:0, T1:14
+  T0:97: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.next read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNextIfShared(AbstractQueuedSynchronizer.java:618)
+    rf: T0:16
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Read^req Plain (as Volatile) SignalThenPark#3.ready final at SignalThenPark.run(ToolGapInterruptParkedTest.kt:26)
+    hb: T-1:0, T0:9
+  T1:3: Read^rsp Plain (as Volatile) SignalThenPark#3.ready final read=CountDownLatch#1 at SignalThenPark.run(ToolGapInterruptParkedTest.kt:26)
+    rf: T0:7
+    hb: T-1:0, T0:9
+  T1:4: Read^req Plain (as Volatile) CountDownLatch#1.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:9
+  T1:5: Read^rsp Plain (as Volatile) CountDownLatch#1.sync final read=Sync#2 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T0:5
+    hb: T-1:0, T0:9
+  T1:6: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:9
+  T1:7: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:4
+    hb: T-1:0, T0:9
+  T1:8: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:9
+  T1:9: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:10: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:9
+  T1:11: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:12: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:9
+  T1:13: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:4
+    hb: T-1:0, T0:9
+  T1:14: Write Volatile Sync#2.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:9
+  T1:15: Read^req Volatile Sync#2.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:9
+  T1:16: Read^rsp Volatile Sync#2.AbstractQueuedSynchronizer.head read=ExclusiveNode#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T0:36
+    hb: T-1:0, T0:36
+  T1:17: Read^req Volatile ExclusiveNode#8.AbstractQueuedSynchronizer$Node.next at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    hb: T-1:0, T0:36
+  T1:18: Read^rsp Volatile ExclusiveNode#8.AbstractQueuedSynchronizer$Node.next read=SharedNode#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    rf: T0:57
+    hb: T-1:0, T0:57
+  T1:19: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    hb: T-1:0, T0:57
+  T1:20: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:609)
+    rf: T0:66
+    hb: T-1:0, T0:66
+  T1:21: Read^req Plain (as Volatile) AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    hb: T-1:0, T0:66
+  T1:22: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:23: Read^req Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    hb: T-1:0, T0:66
+  T1:24: Read^rsp Plain (as Volatile) AbstractQueuedSynchronizer$Node.STATUS final read=12 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.getAndUnsetStatus(AbstractQueuedSynchronizer.java:468)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:25: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)
+    hb: T-1:0, T0:66
+  T1:26: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status read=1 at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3227)
+    rf: T0:66
+    hb: T-1:0, T0:66
+  T1:27: Read^req Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    hb: T-1:0, T0:66
+  T1:28: Read^rsp Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status read=1 compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    rf: T0:66
+    hb: T-1:0, T0:66
+  T1:29: Write Volatile SharedNode#5.AbstractQueuedSynchronizer$Node.status write=0 compareAndSet(1, 0) at jdk/internal/misc/Unsafe.getAndBitwiseAndInt(Unsafe.java:3228)
+    hb: T-1:0, T0:66
+  T1:30: Read^req Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.waiter at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)
+    hb: T-1:0, T0:66
+  T1:31: Read^rsp Plain (as Volatile) SharedNode#5.AbstractQueuedSynchronizer$Node.waiter read=TestThread#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer.java:611)
+    rf: T0:42
+    hb: T-1:0, T0:66
+  T1:32: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    hb: T-1:0, T0:66
+  T1:33: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:34: Unpark T0
+    hb: T-1:0, T0:66
+  T1:35: Read^req Plain (as Volatile) LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:66
+  T1:36: Read^rsp Plain (as Volatile) LockSupport.U final read=Unsafe#7 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:37: Park^req T1
+    hb: T-1:0, T0:66
+Coherence (adjacent atomic writes, including initialization):
+  CountDownLatch#1.sync: T0:2 -> T0:5
+  ExclusiveNode#8.AbstractQueuedSynchronizer$Node.next: T0:29 -> T0:57 -> T0:94
+  SharedNode#5.AbstractQueuedSynchronizer$Node.prev: T0:16 -> T0:28 -> T0:49 -> T0:92
+  SharedNode#5.AbstractQueuedSynchronizer$Node.status: T0:16 -> T0:66 -> T1:29 -> T0:89
+  SharedNode#5.AbstractQueuedSynchronizer$Node.waiter: T0:16 -> T0:21 -> T0:42 -> T0:95
+  SignalThenPark#3.ready: T0:6 -> T0:7
+  Sync#2.AbstractQueuedSynchronizer.head: T0:3 -> T0:36 -> T0:93
+  Sync#2.AbstractQueuedSynchronizer.state: T0:3 -> T0:4 -> T1:14
+  Sync#2.AbstractQueuedSynchronizer.tail: T0:3 -> T0:37 -> T0:56
+  TestThread#6.Thread.parkBlocker: T-1:0 -> T0:75 -> T0:84
+
+
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 137.00
+#Events per event struct (avg) = 147.00
+#Events in exec graph    (max) = 137
+#Events in event struct  (max) = 147
+#Events ratio (struct / graph) = 1.073
+---- FAILURE: sc(ToolGapInterruptParkedTest)
+java.lang.IllegalStateException: take() under SC
+	at ToolGapInterruptParkedTest.exploreAll(Unknown Source)
+	at ToolGapInterruptParkedTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapInterruptParkedTest method=sc status=FAIL millis=7797

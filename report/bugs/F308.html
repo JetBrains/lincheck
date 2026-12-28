@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F308 alibaba/spring-cloud-alibaba · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=spring-cloud-alibaba">alibaba/spring-cloud-alibaba</a>
+  <span class="pager">
+    <a href="F204.html" id="prev" title="Previous (F204) — key ←">←&nbsp;F204</a>
+    <a href="F307.html" id="next" title="Next (F307) — key →">F307&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F308</span>NacosServiceManager.getNamingService() returns null when nacosServiceShutDown() clears the field between its null check and its return</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=check-then-act">Check-then-act</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/alibaba/spring-cloud-alibaba">alibaba/spring-cloud-alibaba</a> <span class="muted">★ 29,150 · Java · top 100 #76</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.alibaba.cloud:spring-alibaba-nacos-config:2025.1.0.0, com.alibaba.cloud:spring-cloud-starter-alibaba-nacos-discovery:2025.1.0.0, com.alibaba.cloud:spring-cloud-alibaba-commons:2025.1.0.0, com.alibaba.nacos:nacos-api:3.1.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.alibaba.cloud.nacos.NacosServiceManager</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingServiceManagerGetDuringShutdownTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingServiceManagerGetDuringShutdownTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingServiceManagerGetDuringShutdownTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingServiceManagerGetDuringShutdownTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingServiceManagerGetDuringShutdownTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">NacosServiceManagerTest.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">FakeNacosNamingService.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/spring-cloud-alibaba/verify-logs/FindingServiceManagerGetDuringShutdownTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>shutdown()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1'>shutdown(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0'>      namingService ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Hashtable.&lt;init&gt;(null): Properties#1 at Properties.&lt;init&gt;(Properties.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Dictionary.&lt;init&gt;(): Properties#1 at Hashtable.&lt;init&gt;(Hashtable.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Properties#1 at Dictionary.&lt;init&gt;(Dictionary.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.&lt;init&gt;(8): ConcurrentHashMap#1 at Properties.&lt;init&gt;(Properties.java:211) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractMap.&lt;init&gt;(): ConcurrentHashMap#1 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): ConcurrentHashMap#1 at AbstractMap.&lt;init&gt;(AbstractMap.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown() at FindingServiceManagerGetDuringShutdownTest.shutdown(FindingServiceManagerGetDuringShutdownTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown() at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown() at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Hashtable.&lt;init&gt;(null): Properties#2 at Properties.&lt;init&gt;(Properties.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Dictionary.&lt;init&gt;(): Properties#2 at Hashtable.&lt;init&gt;(Hashtable.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Properties#2 at Dictionary.&lt;init&gt;(Dictionary.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.&lt;init&gt;(8): ConcurrentHashMap#2 at Properties.&lt;init&gt;(Properties.java:211) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractMap.&lt;init&gt;(): ConcurrentHashMap#2 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): ConcurrentHashMap#2 at AbstractMap.&lt;init&gt;(AbstractMap.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#2): NacosNamingService#2 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/spring-cloud-alibaba/logs/FindingServiceManagerGetDuringShutdownTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>shutdown()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1'>shutdown(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0'>      namingService ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Hashtable.&lt;init&gt;(null): Properties#1 at Properties.&lt;init&gt;(Properties.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Dictionary.&lt;init&gt;(): Properties#1 at Hashtable.&lt;init&gt;(Hashtable.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Properties#1 at Dictionary.&lt;init&gt;(Dictionary.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.&lt;init&gt;(8): ConcurrentHashMap#1 at Properties.&lt;init&gt;(Properties.java:211) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractMap.&lt;init&gt;(): ConcurrentHashMap#1 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): ConcurrentHashMap#1 at AbstractMap.&lt;init&gt;(AbstractMap.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown() at FindingServiceManagerGetDuringShutdownTest.shutdown(FindingServiceManagerGetDuringShutdownTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown() at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown() at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Hashtable.&lt;init&gt;(null): Properties#2 at Properties.&lt;init&gt;(Properties.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Dictionary.&lt;init&gt;(): Properties#2 at Hashtable.&lt;init&gt;(Hashtable.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Properties#2 at Dictionary.&lt;init&gt;(Dictionary.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.&lt;init&gt;(8): ConcurrentHashMap#2 at Properties.&lt;init&gt;(Properties.java:211) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractMap.&lt;init&gt;(): ConcurrentHashMap#2 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): ConcurrentHashMap#2 at AbstractMap.&lt;init&gt;(AbstractMap.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#2): NacosNamingService#2 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#2): NacosNamingService#2 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#2 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/spring-cloud-alibaba/logs/FindingServiceManagerGetDuringShutdownTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>shutdown()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1'>shutdown(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    manager ➜ NacosServiceManager#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      namingService ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 0 at Hashtable.&lt;init&gt;(Hashtable.java:171)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        sizeCtl = 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)</td><td class='t1 e'></td></tr><tr><td class='t0'>        map = ConcurrentHashMap#1 at Properties.&lt;init&gt;(Properties.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>        defaults = null at Properties.&lt;init&gt;(Properties.java:212)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Properties.UNSAFE ➜ Unsafe#1 at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Class&gt;#1[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#1[0] = Properties#1 at NamingFactory.createNamingService(NamingFactory.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown() at FindingServiceManagerGetDuringShutdownTest.shutdown(FindingServiceManagerGetDuringShutdownTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown() at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown() at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#3 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 0 at Hashtable.&lt;init&gt;(Hashtable.java:171)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        sizeCtl = 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)</td><td class='t1 e'></td></tr><tr><td class='t0'>        map = ConcurrentHashMap#2 at Properties.&lt;init&gt;(Properties.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>        defaults = null at Properties.&lt;init&gt;(Properties.java:212)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Properties.UNSAFE ➜ Unsafe#1 at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Class&gt;#2[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#2[0] = Properties#2 at NamingFactory.createNamingService(NamingFactory.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingServiceManagerGetDuringShutdownTest#1
+    hb: T-1:0
+  T0:3: Alloc NacosServiceManager#2
+    hb: T-1:0
+  T0:4: Alloc FixedDiscoveryProperties#3
+    hb: T-1:0
+  T0:5: Alloc HashMap#4
+    hb: T-1:0
+  T0:6: Actor Start get()
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:3
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0
+  T0:13: Alloc Properties#5
+    hb: T-1:0
+  T0:14: Write Plain (as Volatile) Properties#5.Hashtable.modCount write=0 at java/util/Hashtable.&lt;init&gt;(Hashtable.java:171)
+    hb: T-1:0
+  T0:15: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:16: Write Volatile ConcurrentHashMap#6.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)
+    hb: T-1:0
+  T0:17: Write Volatile Properties#5.map write=ConcurrentHashMap#6 at java/util/Properties.&lt;init&gt;(Properties.java:211)
+    hb: T-1:0
+  T0:18: Write Volatile Properties#5.defaults write=null at java/util/Properties.&lt;init&gt;(Properties.java:212)
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) Properties.UNSAFE final at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Fence Release
+    hb: T-1:0
+  T0:22: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Lock^req Class#8
+    hb: T-1:0
+  T0:25: Lock^rsp Class#8
+    senders: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T0:3
+    hb: T-1:0
+  T0:28: Alloc Class[]#9
+    hb: T-1:0
+  T0:29: Write Plain (as Volatile) Class[]#9[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0
+  T0:30: Alloc Object[]#11
+    hb: T-1:0
+  T0:31: Write Plain (as Volatile) Object[]#11[0] write=Properties#5 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0
+  T0:32: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0
+  T0:33: Unlock Class#8
+    hb: T-1:0
+  T0:34: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:32
+    hb: T-1:0
+  T0:36: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:32
+    hb: T-1:0
+  T0:38: Actor End get()
+    hb: T-1:0
+  T0:39: ThreadFinish [0]
+    hb: T-1:0
+  T0:40: ThreadFork [1]
+    hb: T-1:0
+  T0:41: Actor Start get()
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:44: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:32
+    hb: T-1:0
+  T0:46: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T1:9
+    hb: T-1:0, T1:9
+  T0:48: Actor End get()
+    hb: T-1:0, T1:9
+  T0:49: ThreadFinish [0]
+    hb: T-1:0, T1:9
+  T0:50: ThreadJoin^req [1]
+    hb: T-1:0, T1:9
+  T0:51: ThreadJoin^rsp []
+    senders: T1:13
+    hb: T-1:0, T1:13
+  T0:52: Actor Start get()
+    hb: T-1:0, T1:13
+  T0:53: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0, T1:13
+  T0:54: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0, T1:13
+  T0:55: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0, T1:13
+  T0:56: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:57: Read^req Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0, T1:13
+  T0:58: Read^rsp Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0, T1:13
+  T0:59: Alloc Properties#13
+    hb: T-1:0, T1:13
+  T0:60: Write Plain (as Volatile) Properties#13.Hashtable.modCount write=0 at java/util/Hashtable.&lt;init&gt;(Hashtable.java:171)
+    hb: T-1:0, T1:13
+  T0:61: Alloc ConcurrentHashMap#14
+    hb: T-1:0, T1:13
+  T0:62: Write Volatile ConcurrentHashMap#14.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)
+    hb: T-1:0, T1:13
+  T0:63: Write Volatile Properties#13.map write=ConcurrentHashMap#14 at java/util/Properties.&lt;init&gt;(Properties.java:211)
+    hb: T-1:0, T1:13
+  T0:64: Write Volatile Properties#13.defaults write=null at java/util/Properties.&lt;init&gt;(Properties.java:212)
+    hb: T-1:0, T1:13
+  T0:65: Read^req Plain (as Volatile) Properties.UNSAFE final at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    hb: T-1:0, T1:13
+  T0:66: Read^rsp Plain (as Volatile) Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0, T1:13
+  T0:67: Fence Release
+    hb: T-1:0, T1:13
+  T0:68: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0, T1:13
+  T0:69: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:70: Lock^req Class#8
+    hb: T-1:0, T1:13
+  T0:71: Lock^rsp Class#8
+    senders: T0:33
+    hb: T-1:0, T1:13
+  T0:72: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0, T1:13
+  T0:73: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:74: Alloc Class[]#15
+    hb: T-1:0, T1:13
+  T0:75: Write Plain (as Volatile) Class[]#15[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0, T1:13
+  T0:76: Alloc Object[]#16
+    hb: T-1:0, T1:13
+  T0:77: Write Plain (as Volatile) Object[]#16[0] write=Properties#13 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0, T1:13
+  T0:78: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0, T1:13
+  T0:79: Unlock Class#8
+    hb: T-1:0, T1:13
+  T0:80: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0, T1:13
+  T0:81: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:82: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0, T1:13
+  T0:83: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:84: Actor End get()
+    hb: T-1:0, T1:13
+  T0:85: ThreadFinish [0]
+    hb: T-1:0, T1:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:40
+    hb: T-1:0, T0:40
+  T1:2: Actor Start shutdown()
+    hb: T-1:0, T0:40
+  T1:3: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)
+    hb: T-1:0, T0:40
+  T1:4: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)
+    rf: T0:2
+    hb: T-1:0, T0:40
+  T1:5: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    hb: T-1:0, T0:40
+  T1:6: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:7: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    hb: T-1:0, T0:40
+  T1:8: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:9: Write Volatile NacosServiceManager#2.namingService write=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)
+    hb: T-1:0, T0:40
+  T1:10: Read^req Volatile NacosServiceManager#2.namingMaintainService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    hb: T-1:0, T0:40
+  T1:11: Read^rsp Volatile NacosServiceManager#2.namingMaintainService read=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:40
+  T1:12: Actor End shutdown()
+    hb: T-1:0, T0:40
+  T1:13: ThreadFinish [1]
+    hb: T-1:0, T0:40
+Coherence (adjacent atomic writes, including initialization):
+  Class[]#15[0]: T0:74 -&gt; T0:75
+  Class[]#9[0]: T0:28 -&gt; T0:29
+  ConcurrentHashMap#14.sizeCtl: T0:61 -&gt; T0:62
+  ConcurrentHashMap#6.sizeCtl: T0:15 -&gt; T0:16
+  FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager: T0:2
+  NacosServiceManager#2.nacosDiscoveryProperties: T0:3
+  NacosServiceManager#2.namingService: T0:3 -&gt; T0:32 -&gt; T1:9 -&gt; T0:78
+  Object[]#11[0]: T0:30 -&gt; T0:31
+  Object[]#16[0]: T0:76 -&gt; T0:77
+  Properties#13.Hashtable.modCount: T0:59 -&gt; T0:60
+  Properties#13.defaults: T0:59 -&gt; T0:64
+  Properties#13.map: T0:59 -&gt; T0:63
+  Properties#5.Hashtable.modCount: T0:13 -&gt; T0:14
+  Properties#5.defaults: T0:13 -&gt; T0:18
+  Properties#5.map: T0:13 -&gt; T0:17
+  Properties.UNSAFE: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/spring-cloud-alibaba/logs/FindingServiceManagerGetDuringShutdownTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1'>shutdown()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1'>shutdown(): void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager ➜ NacosServiceManager#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown()</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      namingService ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 0 at Hashtable.&lt;init&gt;(Hashtable.java:171)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        sizeCtl = 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)</td><td class='t1 e'></td></tr><tr><td class='t0'>        map = ConcurrentHashMap#1 at Properties.&lt;init&gt;(Properties.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>        defaults = null at Properties.&lt;init&gt;(Properties.java:212)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Properties.UNSAFE ➜ Unsafe#1 at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Class&gt;#1[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#1[0] = Properties#1 at NamingFactory.createNamingService(NamingFactory.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;null&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): null at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>shutdown()</td></tr><tr><td class='t0 e'></td><td class='t1'>  doShutdown() at FindingServiceManagerGetDuringShutdownTest.shutdown(FindingServiceManagerGetDuringShutdownTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>    manager.nacosServiceShutDown() at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService.shutDown() at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>      namingService = null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      namingMaintainService ➜ null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>get(): service</td><td class='t1 e'></td></tr><tr><td class='t0'>  doGet(): &quot;service&quot; at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager ➜ NacosServiceManager#1 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>    manager.getNamingService(): NacosNamingService#3 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nacosDiscoveryProperties.getNacosProperties(): Properties#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 0 at Hashtable.&lt;init&gt;(Hashtable.java:171)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:900)</td><td class='t1 e'></td></tr><tr><td class='t0'>        sizeCtl = 16 at ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)</td><td class='t1 e'></td></tr><tr><td class='t0'>        map = ConcurrentHashMap#2 at Properties.&lt;init&gt;(Properties.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>        defaults = null at Properties.&lt;init&gt;(Properties.java:212)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Properties.UNSAFE ➜ Unsafe#1 at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>        UNSAFE.storeFence() at Properties.&lt;init&gt;(Properties.java:215)</td><td class='t1 e'></td></tr><tr><td class='t0'>      buildNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>        createNewNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>          NacosFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>            NamingFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosFactory.createNamingService(NacosFactory.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Class&gt;#2[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#2[0] = Properties#2 at NamingFactory.createNamingService(NamingFactory.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService = NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>        MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>        namingService ➜ NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>      namingService ➜ NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: service</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingServiceManagerGetDuringShutdownTest#1
+    hb: T-1:0
+  T0:3: Alloc NacosServiceManager#2
+    hb: T-1:0
+  T0:4: Alloc FixedDiscoveryProperties#3
+    hb: T-1:0
+  T0:5: Alloc HashMap#4
+    hb: T-1:0
+  T0:6: Actor Start get()
+    hb: T-1:0
+  T0:7: Read^req Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:3
+    hb: T-1:0
+  T0:11: Read^req Plain NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0
+  T0:12: Read^rsp Plain NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0
+  T0:13: Alloc Properties#5
+    hb: T-1:0
+  T0:14: Write Plain Properties#5.Hashtable.modCount write=0 at java/util/Hashtable.&lt;init&gt;(Hashtable.java:171)
+    hb: T-1:0
+  T0:15: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:16: Write Volatile ConcurrentHashMap#6.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)
+    hb: T-1:0
+  T0:17: Write Volatile Properties#5.map write=ConcurrentHashMap#6 at java/util/Properties.&lt;init&gt;(Properties.java:211)
+    hb: T-1:0
+  T0:18: Write Volatile Properties#5.defaults write=null at java/util/Properties.&lt;init&gt;(Properties.java:212)
+    hb: T-1:0
+  T0:19: Read^req Plain Properties.UNSAFE final at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    hb: T-1:0
+  T0:20: Read^rsp Plain Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Fence Release
+    hb: T-1:0
+  T0:22: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Lock^req Class#8
+    hb: T-1:0
+  T0:25: Lock^rsp Class#8
+    senders: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T0:3
+    hb: T-1:0
+  T0:28: Alloc Class[]#9
+    hb: T-1:0
+  T0:29: Write Plain Class[]#9[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0
+  T0:30: Alloc Object[]#11
+    hb: T-1:0
+  T0:31: Write Plain Object[]#11[0] write=Properties#5 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0
+  T0:32: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0
+  T0:33: Unlock Class#8
+    hb: T-1:0
+  T0:34: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:32
+    hb: T-1:0
+  T0:36: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:32
+    hb: T-1:0
+  T0:38: Actor End get()
+    hb: T-1:0
+  T0:39: ThreadFinish [0]
+    hb: T-1:0
+  T0:40: ThreadFork [1]
+    hb: T-1:0
+  T0:41: Actor Start get()
+    hb: T-1:0
+  T0:42: Read^req Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:43: Read^rsp Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:44: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:32
+    hb: T-1:0
+  T0:46: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T1:9
+    hb: T-1:0, T1:9
+  T0:48: Actor End get()
+    hb: T-1:0, T1:9
+  T0:49: ThreadFinish [0]
+    hb: T-1:0, T1:9
+  T0:50: ThreadJoin^req [1]
+    hb: T-1:0, T1:9
+  T0:51: ThreadJoin^rsp []
+    senders: T1:13
+    hb: T-1:0, T1:13
+  T0:52: Actor Start get()
+    hb: T-1:0, T1:13
+  T0:53: Read^req Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    hb: T-1:0, T1:13
+  T0:54: Read^rsp Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0, T1:13
+  T0:55: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0, T1:13
+  T0:56: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:57: Read^req Plain NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0, T1:13
+  T0:58: Read^rsp Plain NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0, T1:13
+  T0:59: Alloc Properties#13
+    hb: T-1:0, T1:13
+  T0:60: Write Plain Properties#13.Hashtable.modCount write=0 at java/util/Hashtable.&lt;init&gt;(Hashtable.java:171)
+    hb: T-1:0, T1:13
+  T0:61: Alloc ConcurrentHashMap#14
+    hb: T-1:0, T1:13
+  T0:62: Write Volatile ConcurrentHashMap#14.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.&lt;init&gt;(ConcurrentHashMap.java:901)
+    hb: T-1:0, T1:13
+  T0:63: Write Volatile Properties#13.map write=ConcurrentHashMap#14 at java/util/Properties.&lt;init&gt;(Properties.java:211)
+    hb: T-1:0, T1:13
+  T0:64: Write Volatile Properties#13.defaults write=null at java/util/Properties.&lt;init&gt;(Properties.java:212)
+    hb: T-1:0, T1:13
+  T0:65: Read^req Plain Properties.UNSAFE final at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    hb: T-1:0, T1:13
+  T0:66: Read^rsp Plain Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.&lt;init&gt;(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0, T1:13
+  T0:67: Fence Release
+    hb: T-1:0, T1:13
+  T0:68: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0, T1:13
+  T0:69: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:70: Lock^req Class#8
+    hb: T-1:0, T1:13
+  T0:71: Lock^rsp Class#8
+    senders: T0:33
+    hb: T-1:0, T1:13
+  T0:72: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0, T1:13
+  T0:73: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:74: Alloc Class[]#15
+    hb: T-1:0, T1:13
+  T0:75: Write Plain Class[]#15[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0, T1:13
+  T0:76: Alloc Object[]#16
+    hb: T-1:0, T1:13
+  T0:77: Write Plain Object[]#16[0] write=Properties#13 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0, T1:13
+  T0:78: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0, T1:13
+  T0:79: Unlock Class#8
+    hb: T-1:0, T1:13
+  T0:80: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0, T1:13
+  T0:81: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:82: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0, T1:13
+  T0:83: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:84: Actor End get()
+    hb: T-1:0, T1:13
+  T0:85: ThreadFinish [0]
+    hb: T-1:0, T1:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:40
+    hb: T-1:0, T0:40
+  T1:2: Actor Start shutdown()
+    hb: T-1:0, T0:40
+  T1:3: Read^req Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)
+    hb: T-1:0, T0:40
+  T1:4: Read^rsp Plain FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.&lt;unknown method&gt;(NacosServiceManagerTest.kt:45)
+    rf: T0:2
+    hb: T-1:0, T0:40
+  T1:5: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    hb: T-1:0, T0:40
+  T1:6: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:7: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    hb: T-1:0, T0:40
+  T1:8: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:9: Write Volatile NacosServiceManager#2.namingService write=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)
+    hb: T-1:0, T0:40
+  T1:10: Read^req Volatile NacosServiceManager#2.namingMaintainService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    hb: T-1:0, T0:40
+  T1:11: Read^rsp Volatile NacosServiceManager#2.namingMaintainService read=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:40
+  T1:12: Actor End shutdown()
+    hb: T-1:0, T0:40
+  T1:13: ThreadFinish [1]
+    hb: T-1:0, T0:40
+Coherence (adjacent atomic writes, including initialization):
+  Class[]#9[0]: T0:28
+  ConcurrentHashMap#14.sizeCtl: T0:61 -&gt; T0:62
+  ConcurrentHashMap#6.sizeCtl: T0:15 -&gt; T0:16
+  FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager: T0:2
+  NacosServiceManager#2.nacosDiscoveryProperties: T0:3
+  NacosServiceManager#2.namingService: T0:3 -&gt; T0:32 -&gt; T1:9 -&gt; T0:78
+  Object[]#11[0]: T0:30
+  Properties#13.defaults: T0:59 -&gt; T0:64
+  Properties#13.map: T0:59 -&gt; T0:63
+  Properties#5.Hashtable.modCount: T0:13
+  Properties#5.defaults: T0:13 -&gt; T0:18
+  Properties#5.map: T0:13 -&gt; T0:17
+  Properties.UNSAFE: T-1:0
+Additional coherence edges involving plain writes:
+  Class[]#15[0]: T0:74 -&gt; T0:75
+  Class[]#9[0]: T0:28 -&gt; T0:29
+  Object[]#11[0]: T0:30 -&gt; T0:31
+  Object[]#16[0]: T0:76 -&gt; T0:77
+  Properties#13.Hashtable.modCount: T0:59 -&gt; T0:60
+  Properties#5.Hashtable.modCount: T0:13 -&gt; T0:14
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/spring-cloud-alibaba/tests/FindingServiceManagerGetDuringShutdownTest.kt</span><a class="raw" href="../../repos/spring-cloud-alibaba/tests/FindingServiceManagerGetDuringShutdownTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// spring-cloud-alibaba 2025.1.0.0 — NacosServiceManager: getNamingService() while nacosServiceShutDown() runs.</span>
+<span class="c1">// The naming service exists (built by the initial get); one thread asks for it, as NacosServiceRegistry and</span>
+<span class="c1">// NacosServiceDiscovery do before every naming call, while another shuts it down, as NacosServiceRegistry.close()</span>
+<span class="c1">// does on context close or on a discovery-info change. getNamingService() reads the volatile field twice</span>
+<span class="c1">// (NacosServiceManager.java:45 and 48): when the shutdown clears it (line 118) between the two reads, the caller gets</span>
+<span class="c1">// null. Sequentially every get returns a service: the old one before the shutdown, a new one after it.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingServiceManagerGetDuringShutdownTest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ServiceManagerOps</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">doGet</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">shutdown</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">doShutdown</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingServiceManagerGetDuringShutdownTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingServiceManagerGetDuringShutdownTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingServiceManagerGetDuringShutdownTest</span><span class="o">::</span><span class="n">shutdown</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingServiceManagerGetDuringShutdownTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}.</span><span class="na">ignoreReflectiveFactory</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/spring-cloud-alibaba/tests/NacosServiceManagerTest.kt</span><a class="raw" href="../../repos/spring-cloud-alibaba/tests/NacosServiceManagerTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// spring-cloud-alibaba 2025.1.0.0 (spring-cloud-starter-alibaba-nacos-discovery) — NacosServiceManager, the holder of</span>
+<span class="c1">// the one NamingService that NacosServiceRegistry, NacosWatch and the discovery clients share. getNamingService()</span>
+<span class="c1">// builds it lazily by double-checked locking on a volatile field (NacosServiceManager.java:44-49, 86-95);</span>
+<span class="c1">// nacosServiceShutDown() shuts it down and clears the field (lines 115-119). The shutdown runs on context close</span>
+<span class="c1">// (NacosServiceRegistry.close, NacosServiceRegistry.java:118-125) and on a discovery-info change</span>
+<span class="c1">// (NacosAutoServiceRegistration.restart, NacosAutoServiceRegistration.java:110-117) while other threads keep calling</span>
+<span class="c1">// getNamingService() — the graceful shutdown even waits for in-flight requests after it (NacosGracefulShutdownDelegate).</span>
+<span class="c1">// Collaborators: the naming service is the stateless fake of FakeNacosNamingService.kt (nacos-api's NamingFactory</span>
+<span class="c1">// instantiates it by name); the discovery properties return empty Nacos properties instead of reading a Spring</span>
+<span class="c1">// Environment (getNacosProperties is only the argument of the factory call).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.cloud.nacos.NacosDiscoveryProperties</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.cloud.nacos.NacosServiceManager</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.forClasses</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.Properties</span>
+
+<span class="cm">/** Discovery properties without a Spring Environment: the factory gets empty Nacos properties. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FixedDiscoveryProperties</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">NacosDiscoveryProperties</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getNacosProperties</span><span class="p">():</span><span class="w"> </span><span class="n">Properties</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Properties</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * NamingFactory looks the naming service class up and calls its constructor reflectively (NamingFactory.java:57-59 in</span>
+<span class="cm"> * nacos-api 3.1.1). That reflection runs as ignored sections: it touches only JDK reflection caches, never the</span>
+<span class="cm"> * manager, and on JDK 17 its 16th call would generate an accessor class inside an execution.</span>
+<span class="cm"> */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="p">.</span><span class="nf">ignoreReflectiveFactory</span><span class="p">():</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">apply</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">modelChecking</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">addGuarantee</span><span class="p">(</span><span class="n">forClasses</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"java.lang.Class"</span><span class="w"> </span><span class="p">}.</span><span class="na">methods</span><span class="p">(</span><span class="s">"forName"</span><span class="p">,</span><span class="w"> </span><span class="s">"getConstructor"</span><span class="p">).</span><span class="na">ignore</span><span class="p">())</span>
+<span class="w">        </span><span class="n">addGuarantee</span><span class="p">(</span><span class="n">forClasses</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"java.lang.reflect.Constructor"</span><span class="w"> </span><span class="p">}.</span><span class="na">methods</span><span class="p">(</span><span class="s">"newInstance"</span><span class="p">).</span><span class="na">ignore</span><span class="p">())</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/** The operations of every NacosServiceManager test. */</span>
+<span class="kd">abstract</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ServiceManagerOps</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">manager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NacosServiceManager</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">setNacosDiscoveryProperties</span><span class="p">(</span><span class="n">FixedDiscoveryProperties</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** What the registry and the discovery clients do before every naming call. */</span>
+<span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">doGet</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">manager</span><span class="p">.</span><span class="na">getNamingService</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="s">"null"</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"service"</span>
+
+<span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">doShutdown</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">manager</span><span class="p">.</span><span class="na">nacosServiceShutDown</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Class initialisation and the first reflective lookup before the model checker starts.</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NacosServiceManager</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">setNacosDiscoveryProperties</span><span class="p">(</span><span class="n">FixedDiscoveryProperties</span><span class="p">())</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">getNamingService</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">nacosServiceShutDown</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">getNamingService</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">NacosServiceManagerTest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ServiceManagerOps</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">doGet</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">shutdown</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">doShutdown</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}.</span><span class="na">ignoreReflectiveFactory</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/spring-cloud-alibaba/tests/FakeNacosNamingService.kt</span><a class="raw" href="../../repos/spring-cloud-alibaba/tests/FakeNacosNamingService.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Test fake, not upstream code: nacos-api's NamingFactory creates the naming service reflectively from the class</span>
+<span class="c1">// name com.alibaba.nacos.client.naming.NacosNamingService (nacos-client, deliberately not on the classpath), so this</span>
+<span class="c1">// class stands in for it. It has no state; NacosServiceManager only creates it, hands it out and calls shutDown().</span>
+<span class="c1">// Generated from the 63 methods of com.alibaba.nacos.api.naming.NamingService in nacos-api 3.1.1.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.alibaba.nacos.client.naming</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.NamingService</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.listener.EventListener</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.listener.FuzzyWatchEventWatcher</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.pojo.Instance</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.pojo.ListView</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.pojo.ServiceInfo</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.naming.selector.NamingSelector</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.selector.AbstractSelector</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.Properties</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.Future</span>
+
+<span class="nd">@Suppress</span><span class="p">(</span><span class="s">"unused"</span><span class="p">,</span><span class="w"> </span><span class="s">"UNUSED_PARAMETER"</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">NacosNamingService</span><span class="p">(</span><span class="n">properties</span><span class="p">:</span><span class="w"> </span><span class="n">Properties</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">NamingService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsupported</span><span class="p">():</span><span class="w"> </span><span class="n">Nothing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">UnsupportedOperationException</span><span class="p">(</span><span class="s">"fake naming service"</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">clusterName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">clusterName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instance</span><span class="p">:</span><span class="w"> </span><span class="n">Instance?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">registerInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instance</span><span class="p">:</span><span class="w"> </span><span class="n">Instance?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">batchRegisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instances</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">batchDeregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instances</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">clusterName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">port</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">clusterName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instance</span><span class="p">:</span><span class="w"> </span><span class="n">Instance?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">deregisterInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">instance</span><span class="p">:</span><span class="w"> </span><span class="n">Instance?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAllInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectInstances</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">healthy</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Instance</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">selectOneHealthyInstance</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">subscribe</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">Instance?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">NamingSelector?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">NamingSelector?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">clusters</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">NamingSelector?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">unsubscribe</span><span class="p">(</span><span class="n">serviceName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">NamingSelector?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">EventListener?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fuzzyWatch</span><span class="p">(</span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fuzzyWatch</span><span class="p">(</span><span class="n">serviceNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fuzzyWatchWithServiceKeys</span><span class="p">(</span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">):</span><span class="w"> </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fuzzyWatchWithServiceKeys</span><span class="p">(</span><span class="n">serviceNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">):</span><span class="w"> </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancelFuzzyWatch</span><span class="p">(</span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancelFuzzyWatch</span><span class="p">(</span><span class="n">serviceNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">groupNamePattern</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">:</span><span class="w"> </span><span class="n">FuzzyWatchEventWatcher?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getServicesOfServer</span><span class="p">(</span><span class="n">pageNo</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">pageSize</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getServicesOfServer</span><span class="p">(</span><span class="n">pageNo</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">pageSize</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">):</span><span class="w"> </span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getServicesOfServer</span><span class="p">(</span><span class="n">pageNo</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">pageSize</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractSelector?</span><span class="p">):</span><span class="w"> </span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getServicesOfServer</span><span class="p">(</span><span class="n">pageNo</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">pageSize</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">groupName</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">selector</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractSelector?</span><span class="p">):</span><span class="w"> </span><span class="n">ListView</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getSubscribeServices</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ServiceInfo</span><span class="o">&gt;?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getServerStatus</span><span class="p">():</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unsupported</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">shutDown</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F308</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

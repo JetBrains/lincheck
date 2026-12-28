@@ -1,0 +1,367 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| plainLookup()   |                 |
+| libraryLookup() |                 |
+| --------------------------------- |
+| plainLookup()   | libraryLookup() |
+| --------------------------------- |
+
+= Invalid execution results =
+| --------------------------------------------------------- |
+|         Thread 1         |            Thread 2            |
+| --------------------------------------------------------- |
+| plainLookup(): missing   |                                |
+| libraryLookup(): missing |                                |
+| --------------------------------------------------------- |
+| plainLookup(): missing   | libraryLookup(): missing [1,0] |
+| --------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------- |
+|         Thread 1         |         Thread 2         |
+| --------------------------------------------------- |
+| plainLookup(): missing   |                          |
+| libraryLookup(): missing |                          |
+| --------------------------------------------------- |
+| plainLookup(): missing   |                          |
+|                          | libraryLookup(): missing |
+| --------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        Thread 1                                                                         |                                                                        Thread 2                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| plainLookup(): missing                                                                                                                                  |                                                                                                                                                         |
+|   PLAIN ➜ HashMap#1 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                                   |                                                                                                                                                         |
+|   type = Integer.class at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)                                                                          |                                                                                                                                                         |
+|   PLAIN.get(ClassKey#1): null at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                         |                                                                                                                                                         |
+|     getNode(ClassKey#1): null at HashMap.get(HashMap.java:556)                                                                                          |                                                                                                                                                         |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ClassKey#1): 0 at HashMap.getNode(HashMap.java:568)                                                                                          |                                                                                                                                                         |
+|         type ➜ Integer.class at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)                                                                   |                                                                                                                                                         |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                      |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+| libraryLookup(): missing                                                                                                                                |                                                                                                                                                         |
+|   DefaultConverterLoader.loadDefaultReadConverter(): HashMap#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)      |                                                                                                                                                         |
+|     DefaultConverterLoader.loadAllConverter(): HashMap#2 at DefaultConverterLoader.loadDefaultReadConverter(DefaultConverterLoader.java:181)            |                                                                                                                                                         |
+|       DefaultConverterLoader.allConverter ➜ HashMap#2 at DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)                       |                                                                                                                                                         |
+|   CellDataTypeEnum.STRING ➜ STRING at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)                                  |                                                                                                                                                         |
+|   ConverterKeyBuild.buildKey(Integer.class, STRING): ConverterKey#1 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37) |                                                                                                                                                         |
+|     ConverterKeyBuild.BOXING_MAP ➜ HashMap#3 at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                   |                                                                                                                                                         |
+|     BOXING_MAP.get(Integer.class): null at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                        |                                                                                                                                                         |
+|       getNode(Integer.class): null at HashMap.get(HashMap.java:556)                                                                                     |                                                                                                                                                         |
+|         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                      |                                                                                                                                                         |
+|         hash(Integer.class): 0 at HashMap.getNode(HashMap.java:568)                                                                                     |                                                                                                                                                         |
+|         Array<Node>#2[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                    |                                                                                                                                                         |
+|     clazz = Integer.class at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                                           |                                                                                                                                                         |
+|     cellDataTypeEnum = STRING at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                                       |                                                                                                                                                         |
+|   HashMap#2.get(ConverterKey#1): null at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)                               |                                                                                                                                                         |
+|     getNode(ConverterKey#1): null at HashMap.get(HashMap.java:556)                                                                                      |                                                                                                                                                         |
+|       table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ConverterKey#1): 3481 at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                         |
+|         getClazz(): Integer.class at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                                 |                                                                                                                                                         |
+|           clazz ➜ Integer.class at ConverterKeyBuild.ConverterKey.getClazz(ConverterKeyBuild.java:50)                                                   |                                                                                                                                                         |
+|         getCellDataTypeEnum(): STRING at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                             |                                                                                                                                                         |
+|           cellDataTypeEnum ➜ STRING at ConverterKeyBuild.ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)                                    |                                                                                                                                                         |
+|       Array<Node>#3[25] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                         |
+|       first.hash ➜ 1500411225 at HashMap.getNode(HashMap.java:569)                                                                                      |                                                                                                                                                         |
+|       first.next ➜ null at HashMap.getNode(HashMap.java:572)                                                                                            |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| plainLookup(): missing                                                                                                                                  |                                                                                                                                                         |
+|   PLAIN ➜ HashMap#1 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                                   |                                                                                                                                                         |
+|   type = Integer.class at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)                                                                          |                                                                                                                                                         |
+|   PLAIN.get(ClassKey#2): null at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)                                         |                                                                                                                                                         |
+|     getNode(ClassKey#2): null at HashMap.get(HashMap.java:556)                                                                                          |                                                                                                                                                         |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                        |                                                                                                                                                         |
+|       hash(ClassKey#2): 0 at HashMap.getNode(HashMap.java:568)                                                                                          |                                                                                                                                                         |
+|         type ➜ Integer.class at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)                                                                   |                                                                                                                                                         |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                      |                                                                                                                                                         |
+|   result: missing                                                                                                                                       |                                                                                                                                                         |
+|                                                                                                                                                         | libraryLookup(): missing                                                                                                                                |
+|                                                                                                                                                         |   DefaultConverterLoader.loadDefaultReadConverter(): HashMap#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)      |
+|                                                                                                                                                         |     DefaultConverterLoader.loadAllConverter(): HashMap#2 at DefaultConverterLoader.loadDefaultReadConverter(DefaultConverterLoader.java:181)            |
+|                                                                                                                                                         |       DefaultConverterLoader.allConverter ➜ HashMap#2 at DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)                       |
+|                                                                                                                                                         |   CellDataTypeEnum.STRING ➜ STRING at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)                                  |
+|                                                                                                                                                         |   ConverterKeyBuild.buildKey(Integer.class, STRING): ConverterKey#2 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37) |
+|                                                                                                                                                         |     ConverterKeyBuild.BOXING_MAP ➜ HashMap#3 at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                   |
+|                                                                                                                                                         |     BOXING_MAP.get(Integer.class): null at ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)                                                        |
+|                                                                                                                                                         |       getNode(Integer.class): null at HashMap.get(HashMap.java:556)                                                                                     |
+|                                                                                                                                                         |         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                         |         hash(Integer.class): 0 at HashMap.getNode(HashMap.java:568)                                                                                     |
+|                                                                                                                                                         |         Array<Node>#2[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                    |
+|                                                                                                                                                         |     clazz = Integer.class at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                                           |
+|                                                                                                                                                         |     cellDataTypeEnum = STRING at ConverterKeyBuild.ConverterKey.<init>(ConverterKeyBuild.java:48)                                                       |
+|                                                                                                                                                         |   HashMap#2.get(ConverterKey#2): null at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:36)                               |
+|                                                                                                                                                         |     getNode(ConverterKey#2): null at HashMap.get(HashMap.java:556)                                                                                      |
+|                                                                                                                                                         |       table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                        |
+|                                                                                                                                                         |       hash(ConverterKey#2): 3481 at HashMap.getNode(HashMap.java:568)                                                                                   |
+|                                                                                                                                                         |         getClazz(): Integer.class at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                                 |
+|                                                                                                                                                         |           clazz ➜ Integer.class at ConverterKeyBuild.ConverterKey.getClazz(ConverterKeyBuild.java:50)                                                   |
+|                                                                                                                                                         |         getCellDataTypeEnum(): STRING at ConverterKeyBuild.ConverterKey.hashCode(ConverterKeyBuild.java:47)                                             |
+|                                                                                                                                                         |           cellDataTypeEnum ➜ STRING at ConverterKeyBuild.ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)                                    |
+|                                                                                                                                                         |       Array<Node>#3[25] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                                                   |
+|                                                                                                                                                         |       first.hash ➜ 1500411225 at HashMap.getNode(HashMap.java:569)                                                                                      |
+|                                                                                                                                                         |       first.next ➜ null at HashMap.getNode(HashMap.java:572)                                                                                            |
+|                                                                                                                                                         |   result: missing                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapPreexistingKeyHashTest#1
+    hb: T-1:0
+  T0:3: Actor Start plainLookup()
+    hb: T-1:0
+  T0:4: Read^req Plain (as Volatile) ToolGapPreexistingKeyHashTest.PLAIN final at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Plain (as Volatile) ToolGapPreexistingKeyHashTest.PLAIN final read=HashMap#2 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:6: Alloc ClassKey#3
+    hb: T-1:0
+  T0:7: Write Plain (as Volatile) ClassKey#3.type final write=Class#4 at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)
+    hb: T-1:0
+  T0:8: Read^req Plain (as Volatile) HashMap#2.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:9: Read^rsp Plain (as Volatile) HashMap#2.table read=Node[]#5 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) ClassKey#3.type final at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) ClassKey#3.type final read=Class#4 at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)
+    rf: T0:7
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) Node[]#5[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) Node[]#5[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Actor End plainLookup()
+    hb: T-1:0
+  T0:15: Actor Start libraryLookup()
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) DefaultConverterLoader.allConverter at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) DefaultConverterLoader.allConverter read=HashMap#6 at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain (as Volatile) CellDataTypeEnum.STRING final at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)
+    hb: T-1:0
+  T0:19: Read^rsp Plain (as Volatile) CellDataTypeEnum.STRING final read=CellDataTypeEnum#7 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) ConverterKeyBuild.BOXING_MAP final at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) ConverterKeyBuild.BOXING_MAP final read=HashMap#8 at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) HashMap#8.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) Node[]#9[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) Node[]#9[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Alloc ConverterKey#10
+    hb: T-1:0
+  T0:27: Write Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.clazz write=Class#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0
+  T0:28: Write Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.cellDataTypeEnum write=CellDataTypeEnum#7 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) HashMap#6.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) HashMap#6.table read=Node[]#11 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.clazz at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.clazz read=Class#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    rf: T0:27
+    hb: T-1:0
+  T0:33: Read^req Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.cellDataTypeEnum at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    hb: T-1:0
+  T0:34: Read^rsp Plain (as Volatile) ConverterKey#10.ConverterKeyBuild$ConverterKey.cellDataTypeEnum read=CellDataTypeEnum#7 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    rf: T0:28
+    hb: T-1:0
+  T0:35: Read^req Plain (as Volatile) Node[]#11[25] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:36: Read^rsp Plain (as Volatile) Node[]#11[25] read=Node#12 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) Node#12.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) Node#12.HashMap$Node.hash final read=1500411225 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain (as Volatile) Node#12.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0
+  T0:40: Read^rsp Plain (as Volatile) Node#12.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Actor End libraryLookup()
+    hb: T-1:0
+  T0:42: ThreadFinish [0]
+    hb: T-1:0
+  T0:43: ThreadFork [1]
+    hb: T-1:0
+  T0:44: Actor Start plainLookup()
+    hb: T-1:0
+  T0:45: Read^req Plain (as Volatile) ToolGapPreexistingKeyHashTest.PLAIN final at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)
+    hb: T-1:0
+  T0:46: Read^rsp Plain (as Volatile) ToolGapPreexistingKeyHashTest.PLAIN final read=HashMap#2 at ToolGapPreexistingKeyHashTest.plainLookup(ToolGapPreexistingKeyHashTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Alloc ClassKey#13
+    hb: T-1:0
+  T0:48: Write Plain (as Volatile) ClassKey#13.type final write=Class#4 at ClassKey.<init>(ToolGapPreexistingKeyHashTest.kt:17)
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) HashMap#2.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) HashMap#2.table read=Node[]#5 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) ClassKey#13.type final at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) ClassKey#13.type final read=Class#4 at ClassKey.hashCode(ToolGapPreexistingKeyHashTest.kt:0)
+    rf: T0:48
+    hb: T-1:0
+  T0:53: Read^req Plain (as Volatile) Node[]#5[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:54: Read^rsp Plain (as Volatile) Node[]#5[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Actor End plainLookup()
+    hb: T-1:0
+  T0:56: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:43
+    hb: T-1:0, T0:43
+  T1:2: Actor Start libraryLookup()
+    hb: T-1:0, T0:43
+  T1:3: Read^req Plain (as Volatile) DefaultConverterLoader.allConverter at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    hb: T-1:0, T0:43
+  T1:4: Read^rsp Plain (as Volatile) DefaultConverterLoader.allConverter read=HashMap#6 at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:5: Read^req Plain (as Volatile) CellDataTypeEnum.STRING final at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)
+    hb: T-1:0, T0:43
+  T1:6: Read^rsp Plain (as Volatile) CellDataTypeEnum.STRING final read=CellDataTypeEnum#7 at ToolGapPreexistingKeyHashTest.libraryLookup(ToolGapPreexistingKeyHashTest.kt:37)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:7: Read^req Plain (as Volatile) ConverterKeyBuild.BOXING_MAP final at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    hb: T-1:0, T0:43
+  T1:8: Read^rsp Plain (as Volatile) ConverterKeyBuild.BOXING_MAP final read=HashMap#8 at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:9: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:43
+  T1:10: Read^rsp Plain (as Volatile) HashMap#8.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:11: Read^req Plain (as Volatile) Node[]#9[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:43
+  T1:12: Read^rsp Plain (as Volatile) Node[]#9[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:13: Alloc ConverterKey#14
+    hb: T-1:0, T0:43
+  T1:14: Write Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.clazz write=Class#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0, T0:43
+  T1:15: Write Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.cellDataTypeEnum write=CellDataTypeEnum#7 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0, T0:43
+  T1:16: Read^req Plain (as Volatile) HashMap#6.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:43
+  T1:17: Read^rsp Plain (as Volatile) HashMap#6.table read=Node[]#11 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:18: Read^req Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.clazz at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    hb: T-1:0, T0:43
+  T1:19: Read^rsp Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.clazz read=Class#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    rf: T1:14
+    hb: T-1:0, T0:43
+  T1:20: Read^req Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.cellDataTypeEnum at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    hb: T-1:0, T0:43
+  T1:21: Read^rsp Plain (as Volatile) ConverterKey#14.ConverterKeyBuild$ConverterKey.cellDataTypeEnum read=CellDataTypeEnum#7 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    rf: T1:15
+    hb: T-1:0, T0:43
+  T1:22: Read^req Plain (as Volatile) Node[]#11[25] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:43
+  T1:23: Read^rsp Plain (as Volatile) Node[]#11[25] read=Node#12 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:24: Read^req Plain (as Volatile) Node#12.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:43
+  T1:25: Read^rsp Plain (as Volatile) Node#12.HashMap$Node.hash final read=1500411225 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:26: Read^req Plain (as Volatile) Node#12.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0, T0:43
+  T1:27: Read^rsp Plain (as Volatile) Node#12.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:28: Actor End libraryLookup()
+    hb: T-1:0, T0:43
+  T1:29: ThreadFinish [1]
+    hb: T-1:0, T0:43
+Coherence (adjacent atomic writes, including initialization):
+  ClassKey#13.type: T0:47 -> T0:48
+  ClassKey#3.type: T0:6 -> T0:7
+  ConverterKey#10.ConverterKeyBuild$ConverterKey.cellDataTypeEnum: T0:26 -> T0:28
+  ConverterKey#10.ConverterKeyBuild$ConverterKey.clazz: T0:26 -> T0:27
+  ConverterKey#14.ConverterKeyBuild$ConverterKey.cellDataTypeEnum: T1:13 -> T1:15
+  ConverterKey#14.ConverterKeyBuild$ConverterKey.clazz: T1:13 -> T1:14
+
+---- FAILURE: sc(ToolGapPreexistingKeyHashTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapPreexistingKeyHashTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapPreexistingKeyHashTest method=sc status=FAIL millis=10822

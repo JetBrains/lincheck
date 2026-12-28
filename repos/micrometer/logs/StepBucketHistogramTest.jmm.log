@@ -1,0 +1,1273 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| snapshot() |            |
+| ----------------------- |
+| tick()     | snapshot() |
+| snapshot() | tick()     |
+| ----------------------- |
+| snapshot() |            |
+| ----------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tick()     |            |
+| ----------------------- |
+| record(10) | record(10) |
+| record(10) | record(11) |
+| ----------------------- |
+| snapshot() |            |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| tick()     | record(11) |
+| snapshot() | snapshot() |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| tick()     | record(11) |
+| snapshot() |            |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+
+
+= Scenario 2 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| tick()     | snapshot() |
+| snapshot() |            |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+
+
+= Scenario 3 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| record(10) |
+| ---------- |
+
+
+= Scenario 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| tick()     | snapshot() |
+| snapshot() |            |
+| ----------------------- |
+
+
+= Scenario 5 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| tick()     | snapshot() |
+| ----------------------- |
+
+
+= Scenario 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tick()     | snapshot() |
+| snapshot() |            |
+| ----------------------- |
+
+
+= Scenario 9 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+
+
+= Scenario 10 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 11 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 12 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+
+
+= Scenario 13 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 14 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| tick()   | snapshot() |
+| --------------------- |
+
+
+= Scenario 15 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 16 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 17 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 18 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 19 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| tick()   | snapshot() |
+| --------------------- |
+
+
+= Scenario 20 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 21 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| tick()     |            |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 22 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 23 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 24 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| record(10) |            |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 25 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| tick()     |            |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 26 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+
+
+= Scenario 27 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 28 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 29 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+
+
+= Scenario 30 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 31 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 32 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 33 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 34 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 35 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 36 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| tick()     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 37 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| snapshot() | snapshot() |
+| ----------------------- |
+
+
+= Scenario 38 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 39 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| snapshot() |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 40 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+| snapshot() |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 41 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| record(10) |
+| tick()     |
+| ---------- |
+| snapshot() |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+= Invalid execution results =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(10): void   |                    |
+| tick(): void       |                    |
+| --------------------------------------- |
+| snapshot(): [1, 0] | snapshot(): [0, 0] |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(10)         |                    |
+| tick()             |                    |
+| --------------------------------------- |
+| snapshot(): [1, 0] |                    |
+|                    | snapshot(): [0, 0] |
+| --------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        Thread 1                                                                         |                                                                  Thread 2                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| record(10)                                                                                                                                              |                                                                                                                                            |
+|   histogram ➜ StepBucketHistogram#1 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:31)                                          |                                                                                                                                            |
+|   histogram.recordLong(10) at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:31)                                                   |                                                                                                                                            |
+|     fixedBoundaryHistogram ➜ FixedBoundaryHistogram#1 at StepBucketHistogram.recordLong(StepBucketHistogram.java:49)                                    |                                                                                                                                            |
+|     fixedBoundaryHistogram.record(10) at StepBucketHistogram.recordLong(StepBucketHistogram.java:49)                                                    |                                                                                                                                            |
+|       leastLessThanOrEqualTo(10.0): 0 at FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:52)                                                  |                                                                                                                                            |
+|         buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:64)                                        |                                                                                                                                            |
+|         loop(1 iterations) at FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:66)                                             |                                                                                                                                            |
+|           <iteration 1> at FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:66)                                                |                                                                                                                                            |
+|             buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)                                    |                                                                                                                                            |
+|             DoubleArray#1[0] ➜ 10.0 at FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)                                    |                                                                                                                                            |
+|       values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)                                                       |                                                                                                                                            |
+|       values[0].incrementAndGet(): 1 at FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)                                                   |                                                                                                                                            |
+|   result: void                                                                                                                                          |                                                                                                                                            |
+| tick()                                                                                                                                                  |                                                                                                                                            |
+|   clock ➜ ManualClock#1 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:33)                                                      |                                                                                                                                            |
+|   clock.advance(1) at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:33)                                                           |                                                                                                                                            |
+|     now ➜ AtomicLong#1 at ManualClock.advance(Support.kt:21)                                                                                            |                                                                                                                                            |
+|     now.addAndGet(1): 1 at ManualClock.advance(Support.kt:21)                                                                                           |                                                                                                                                            |
+|   result: void                                                                                                                                          |                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [1, 0]                                                                                                                                      |                                                                                                                                            |
+|   histogram ➜ StepBucketHistogram#1 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                          |                                                                                                                                            |
+|   histogram.takeSnapshot(0, 0.0, 0.0): HistogramSnapshot#5 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                   |                                                                                                                                            |
+|     poll(): Array<CountAtBucket>#4 at StepBucketHistogram.takeSnapshot(StepBucketHistogram.java:59)                                                     |                                                                                                                                            |
+|       clock ➜ ManualClock#1 at StepValue.poll(StepValue.java:85)                                                                                        |                                                                                                                                            |
+|       clock.wallTime(): 1 at StepValue.poll(StepValue.java:85)                                                                                          |                                                                                                                                            |
+|         now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                                                                       |                                                                                                                                            |
+|         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                                                             |                                                                                                                                            |
+|       rollCount(1) at StepValue.poll(StepValue.java:85)                                                                                                 |                                                                                                                                            |
+|         stepMillis ➜ 1 at StepValue.rollCount(StepValue.java:69)                                                                                        |                                                                                                                                            |
+|         lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:70)                                                                            |                                                                                                                                            |
+|         lastInitPos.get(): 0 at StepValue.rollCount(StepValue.java:70)                                                                                  |                                                                                                                                            |
+|         lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:71)                                                                            |                                                                                                                                            |
+|         lastInitPos.compareAndSet(0, 1): true at StepValue.rollCount(StepValue.java:71)                                                                 |                                                                                                                                            |
+|         valueSupplier(): Lambda#3 at StepValue.rollCount(StepValue.java:72)                                                                             |                                                                                                                                            |
+|         Lambda#3.get(): Array<CountAtBucket>#4 at StepValue.rollCount(StepValue.java:72)                                                                |                                                                                                                                            |
+|           fixedBoundaryHistogram ➜ FixedBoundaryHistogram#1 at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:66)                  |                                                                                                                                            |
+|           MONITORENTER at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:66)                                                       |                                                                                                                                            |
+|           fixedBoundaryHistogram ➜ FixedBoundaryHistogram#1 at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:67)                  |                                                                                                                                            |
+|           fixedBoundaryHistogram.getCountAtBuckets(): Array<CountAtBucket>#4 at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:67) |                                                                                                                                            |
+|             buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:85)                                         |                                                                                                                                            |
+|             loop(3 iterations) at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                              |                                                                                                                                            |
+|               <iteration 1> at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                                 |                                                                                                                                            |
+|                 buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                     |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)                                  |                                                                                                                                            |
+|                 values[0].get(): 1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)                                          |                                                                                                                                            |
+|                 isCumulativeBucketCounts ➜ false at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)                            |                                                                                                                                            |
+|                 buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                                     |                                                                                                                                            |
+|                 DoubleArray#1[0] ➜ 10.0 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                                     |                                                                                                                                            |
+|                 bucket = 10.0 at CountAtBucket.<init>(CountAtBucket.java:51)                                                                            |                                                                                                                                            |
+|                 count = 1.0 at CountAtBucket.<init>(CountAtBucket.java:52)                                                                              |                                                                                                                                            |
+|                 Array<CountAtBucket>#4[0] = CountAtBucket#7 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                 |                                                                                                                                            |
+|               <iteration 2> at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                                 |                                                                                                                                            |
+|                 buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                     |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)                                  |                                                                                                                                            |
+|                 values[1].get(): 0 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)                                          |                                                                                                                                            |
+|                 isCumulativeBucketCounts ➜ false at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)                            |                                                                                                                                            |
+|                 buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                                     |                                                                                                                                            |
+|                 DoubleArray#1[1] ➜ 20.0 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                                     |                                                                                                                                            |
+|                 bucket = 20.0 at CountAtBucket.<init>(CountAtBucket.java:51)                                                                            |                                                                                                                                            |
+|                 count = 0.0 at CountAtBucket.<init>(CountAtBucket.java:52)                                                                              |                                                                                                                                            |
+|                 Array<CountAtBucket>#4[1] = CountAtBucket#8 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)                 |                                                                                                                                            |
+|               <iteration 3> at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                                 |                                                                                                                                            |
+|                 buckets ➜ DoubleArray#1 at FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)                                     |                                                                                                                                            |
+|           fixedBoundaryHistogram ➜ FixedBoundaryHistogram#1 at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:68)                  |                                                                                                                                            |
+|           fixedBoundaryHistogram.reset() at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:68)                                     |                                                                                                                                            |
+|             loop(3 iterations) at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                          |                                                                                                                                            |
+|               <iteration 1> at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                             |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                              |                                                                                                                                            |
+|                 values.length(): 2 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                      |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)                                              |                                                                                                                                            |
+|                 values[0].set(0) at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)                                                        |                                                                                                                                            |
+|               <iteration 2> at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                             |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                              |                                                                                                                                            |
+|                 values.length(): 2 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                      |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)                                              |                                                                                                                                            |
+|                 values[1].set(0) at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)                                                        |                                                                                                                                            |
+|               <iteration 3> at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                             |                                                                                                                                            |
+|                 values ➜ AtomicLongArray#1 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                              |                                                                                                                                            |
+|                 values.length(): 2 at FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)                                                      |                                                                                                                                            |
+|           MONITOREXIT at StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:69)                                                        |                                                                                                                                            |
+|         previous = Array<CountAtBucket>#4 at StepValue.rollCount(StepValue.java:77)                                                                     |                                                                                                                                            |
+|       previous ➜ Array<CountAtBucket>#4 at StepValue.poll(StepValue.java:86)                                                                            |                                                                                                                                            |
+|     count = 0 at HistogramSnapshot.<init>(HistogramSnapshot.java:54)                                                                                    |                                                                                                                                            |
+|     total = 0.0 at HistogramSnapshot.<init>(HistogramSnapshot.java:55)                                                                                  |                                                                                                                                            |
+|     max = 0.0 at HistogramSnapshot.<init>(HistogramSnapshot.java:56)                                                                                    |                                                                                                                                            |
+|     HistogramSnapshot.EMPTY_VALUES ➜ Array<ValueAtPercentile>#1 at HistogramSnapshot.<init>(HistogramSnapshot.java:57)                                  |                                                                                                                                            |
+|     HistogramSnapshot#5.percentileValues = Array<ValueAtPercentile>#1 at HistogramSnapshot.<init>(HistogramSnapshot.java:57)                            |                                                                                                                                            |
+|     HistogramSnapshot#5.histogramCounts = Array<CountAtBucket>#4 at HistogramSnapshot.<init>(HistogramSnapshot.java:58)                                 |                                                                                                                                            |
+|     summaryOutput = null at HistogramSnapshot.<init>(HistogramSnapshot.java:59)                                                                         |                                                                                                                                            |
+|   HistogramSnapshot#5.histogramCounts(): Array<CountAtBucket>#4 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)              |                                                                                                                                            |
+|     histogramCounts ➜ Array<CountAtBucket>#4 at HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)                                            |                                                                                                                                            |
+|   Array<CountAtBucket>#4.map() at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                               |                                                                                                                                            |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                          |                                                                                                                                            |
+|     elementData = Array<Object>#5 at ArrayList.<init>(ArrayList.java:156)                                                                               |                                                                                                                                            |
+|     mapTo() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11228)                                                                                   |                                                                                                                                            |
+|       loop(3 iterations) at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                                      |                                                                                                                                            |
+|         <iteration 1> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                                         |                                                                                                                                            |
+|           Array<CountAtBucket>#4[0] ➜ CountAtBucket#7 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                         |                                                                                                                                            |
+|           map$Lambda() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                                        |                                                                                                                                            |
+|             it.count(): 1.0 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                                  |                                                                                                                                            |
+|               count ➜ 1.0 at CountAtBucket.count(CountAtBucket.java:64)                                                                                 |                                                                                                                                            |
+|           destination$iv.add(1): true at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                         |                                                                                                                                            |
+|             modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                            |
+|             modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                            |
+|             elementData ➜ Array<Object>#5 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                                            |
+|             size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                               |                                                                                                                                            |
+|             add(1, Array<Object>#5, 0) at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                            |
+|               Array<Object>#5[0] = 1 at ArrayList.add(ArrayList.java:455)                                                                               |                                                                                                                                            |
+|               size = 1 at ArrayList.add(ArrayList.java:456)                                                                                             |                                                                                                                                            |
+|         <iteration 2> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                                         |                                                                                                                                            |
+|           Array<CountAtBucket>#4[1] ➜ CountAtBucket#8 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                         |                                                                                                                                            |
+|           map$Lambda() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                                        |                                                                                                                                            |
+|             it.count(): 0.0 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                                  |                                                                                                                                            |
+|               count ➜ 0.0 at CountAtBucket.count(CountAtBucket.java:64)                                                                                 |                                                                                                                                            |
+|           destination$iv.add(0): true at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                         |                                                                                                                                            |
+|             modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                            |
+|             modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                            |
+|             elementData ➜ Array<Object>#5 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                                            |
+|             size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                               |                                                                                                                                            |
+|             add(0, Array<Object>#5, 1) at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                            |
+|               Array<Object>#5[1] = 0 at ArrayList.add(ArrayList.java:455)                                                                               |                                                                                                                                            |
+|               size = 2 at ArrayList.add(ArrayList.java:456)                                                                                             |                                                                                                                                            |
+|         <iteration 3> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                                         |                                                                                                                                            |
+|   result: [1, 0]                                                                                                                                        |                                                                                                                                            |
+|                                                                                                                                                         | snapshot(): [0, 0]                                                                                                                         |
+|                                                                                                                                                         |   histogram ➜ StepBucketHistogram#1 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                             |
+|                                                                                                                                                         |   histogram.takeSnapshot(0, 0.0, 0.0): HistogramSnapshot#6 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)      |
+|                                                                                                                                                         |     poll(): Array<CountAtBucket>#2 at StepBucketHistogram.takeSnapshot(StepBucketHistogram.java:59)                                        |
+|                                                                                                                                                         |       clock ➜ ManualClock#1 at StepValue.poll(StepValue.java:85)                                                                           |
+|                                                                                                                                                         |       clock.wallTime(): 1 at StepValue.poll(StepValue.java:85)                                                                             |
+|                                                                                                                                                         |         now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                                                          |
+|                                                                                                                                                         |         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                                                |
+|                                                                                                                                                         |       rollCount(1) at StepValue.poll(StepValue.java:85)                                                                                    |
+|                                                                                                                                                         |         stepMillis ➜ 1 at StepValue.rollCount(StepValue.java:69)                                                                           |
+|                                                                                                                                                         |         lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:70)                                                               |
+|                                                                                                                                                         |         lastInitPos.get(): 1 at StepValue.rollCount(StepValue.java:70)                                                                     |
+|                                                                                                                                                         |       previous ➜ Array<CountAtBucket>#2 at StepValue.poll(StepValue.java:86)                                                               |
+|                                                                                                                                                         |     count = 0 at HistogramSnapshot.<init>(HistogramSnapshot.java:54)                                                                       |
+|                                                                                                                                                         |     total = 0.0 at HistogramSnapshot.<init>(HistogramSnapshot.java:55)                                                                     |
+|                                                                                                                                                         |     max = 0.0 at HistogramSnapshot.<init>(HistogramSnapshot.java:56)                                                                       |
+|                                                                                                                                                         |     HistogramSnapshot.EMPTY_VALUES ➜ Array<ValueAtPercentile>#1 at HistogramSnapshot.<init>(HistogramSnapshot.java:57)                     |
+|                                                                                                                                                         |     HistogramSnapshot#6.percentileValues = Array<ValueAtPercentile>#1 at HistogramSnapshot.<init>(HistogramSnapshot.java:57)               |
+|                                                                                                                                                         |     HistogramSnapshot#6.histogramCounts = Array<CountAtBucket>#2 at HistogramSnapshot.<init>(HistogramSnapshot.java:58)                    |
+|                                                                                                                                                         |     summaryOutput = null at HistogramSnapshot.<init>(HistogramSnapshot.java:59)                                                            |
+|                                                                                                                                                         |   HistogramSnapshot#6.histogramCounts(): Array<CountAtBucket>#2 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32) |
+|                                                                                                                                                         |     histogramCounts ➜ Array<CountAtBucket>#2 at HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)                               |
+|                                                                                                                                                         |   Array<CountAtBucket>#2.map() at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                  |
+|                                                                                                                                                         |     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                             |
+|                                                                                                                                                         |     elementData = Array<Object>#6 at ArrayList.<init>(ArrayList.java:156)                                                                  |
+|                                                                                                                                                         |     mapTo() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11228)                                                                      |
+|                                                                                                                                                         |       loop(3 iterations) at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                         |
+|                                                                                                                                                         |         <iteration 1> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                            |
+|                                                                                                                                                         |           Array<CountAtBucket>#2[0] ➜ CountAtBucket#5 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                            |
+|                                                                                                                                                         |           map$Lambda() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                           |
+|                                                                                                                                                         |             it.count(): 0.0 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                     |
+|                                                                                                                                                         |               count ➜ 0.0 at CountAtBucket.count(CountAtBucket.java:64)                                                                    |
+|                                                                                                                                                         |           destination$iv.add(0): true at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                            |
+|                                                                                                                                                         |             modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                              |
+|                                                                                                                                                         |             modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                              |
+|                                                                                                                                                         |             elementData ➜ Array<Object>#6 at ArrayList.add(ArrayList.java:467)                                                             |
+|                                                                                                                                                         |             size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                  |
+|                                                                                                                                                         |             add(0, Array<Object>#6, 0) at ArrayList.add(ArrayList.java:467)                                                                |
+|                                                                                                                                                         |               Array<Object>#6[0] = 0 at ArrayList.add(ArrayList.java:455)                                                                  |
+|                                                                                                                                                         |               size = 1 at ArrayList.add(ArrayList.java:456)                                                                                |
+|                                                                                                                                                         |         <iteration 2> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                            |
+|                                                                                                                                                         |           Array<CountAtBucket>#2[1] ➜ CountAtBucket#6 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                            |
+|                                                                                                                                                         |           map$Lambda() at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                                           |
+|                                                                                                                                                         |             it.count(): 0.0 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)                                     |
+|                                                                                                                                                         |               count ➜ 0.0 at CountAtBucket.count(CountAtBucket.java:64)                                                                    |
+|                                                                                                                                                         |           destination$iv.add(0): true at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11564)                                            |
+|                                                                                                                                                         |             modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                              |
+|                                                                                                                                                         |             modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                              |
+|                                                                                                                                                         |             elementData ➜ Array<Object>#6 at ArrayList.add(ArrayList.java:467)                                                             |
+|                                                                                                                                                         |             size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                  |
+|                                                                                                                                                         |             add(0, Array<Object>#6, 1) at ArrayList.add(ArrayList.java:467)                                                                |
+|                                                                                                                                                         |               Array<Object>#6[1] = 0 at ArrayList.add(ArrayList.java:455)                                                                  |
+|                                                                                                                                                         |               size = 2 at ArrayList.add(ArrayList.java:456)                                                                                |
+|                                                                                                                                                         |         <iteration 3> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)                                                            |
+|                                                                                                                                                         |   result: [0, 0]                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc StepBucketHistogramTest#1
+    hb: T-1:0
+  T0:3: Actor Start record(10)
+    hb: T-1:0
+  T0:4: Read^req Plain StepBucketHistogramTest#1.histogram final at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Plain StepBucketHistogramTest#1.histogram final read=StepBucketHistogram#2 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain StepBucketHistogram#2.fixedBoundaryHistogram final at io/micrometer/core/instrument/distribution/StepBucketHistogram.recordLong(StepBucketHistogram.java:49)
+    hb: T-1:0
+  T0:7: Read^rsp Plain StepBucketHistogram#2.fixedBoundaryHistogram final read=FixedBoundaryHistogram#3 at io/micrometer/core/instrument/distribution/StepBucketHistogram.recordLong(StepBucketHistogram.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:64)
+    hb: T-1:0
+  T0:9: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)
+    hb: T-1:0
+  T0:11: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain double[]#4[0] at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)
+    hb: T-1:0
+  T0:13: Read^rsp Plain double[]#4[0] read=Double#5(10.0) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.leastLessThanOrEqualTo(FixedBoundaryHistogram.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AtomicLongArray#6[0] fetchAndAdd(1, Post) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AtomicLongArray#6[0] read=0 fetchAndAdd(1, Post) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Volatile AtomicLongArray#6[0] write=1 fetchAndAdd(1, Post) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.record(FixedBoundaryHistogram.java:54)
+    hb: T-1:0
+  T0:19: Actor End record(10)
+    hb: T-1:0
+  T0:20: Actor Start tick()
+    hb: T-1:0
+  T0:21: Read^req Plain StepBucketHistogramTest#1.clock final at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:33)
+    hb: T-1:0
+  T0:22: Read^rsp Plain StepBucketHistogramTest#1.clock final read=ManualClock#7 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:33)
+    rf: T0:2
+    hb: T-1:0
+  T0:23: Read^req Plain ManualClock#7.now final at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ManualClock#7.now final read=AtomicLong#8 at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile AtomicLong#8.value fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile AtomicLong#8.value read=0 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Volatile AtomicLong#8.value write=1 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:28: Actor End tick()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadFork [1]
+    hb: T-1:0
+  T0:31: Actor Start snapshot()
+    hb: T-1:0
+  T0:32: Read^req Plain StepBucketHistogramTest#1.histogram final at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)
+    hb: T-1:0
+  T0:33: Read^rsp Plain StepBucketHistogramTest#1.histogram final read=StepBucketHistogram#2 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Read^req Plain StepBucketHistogram#2.StepValue.clock final at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    hb: T-1:0
+  T0:35: Read^rsp Plain StepBucketHistogram#2.StepValue.clock final read=ManualClock#7 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Plain ManualClock#7.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ManualClock#7.now final read=AtomicLong#8 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile AtomicLong#8.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile AtomicLong#8.value read=1 at ManualClock.wallTime(Support.kt:19)
+    rf: T0:27
+    hb: T-1:0
+  T0:40: Read^req Plain StepBucketHistogram#2.StepValue.stepMillis final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    hb: T-1:0
+  T0:41: Read^rsp Plain StepBucketHistogram#2.StepValue.stepMillis final read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain StepBucketHistogram#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0
+  T0:43: Read^rsp Plain StepBucketHistogram#2.StepValue.lastInitPos final read=AtomicLong#9 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile AtomicLong#9.value at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile AtomicLong#9.value read=0 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain StepBucketHistogram#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:47: Read^rsp Plain StepBucketHistogram#2.StepValue.lastInitPos final read=AtomicLong#9 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicLong#9.value compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicLong#9.value read=0 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Volatile AtomicLong#9.value write=1 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:51: Alloc StepBucketHistogram$$Lambda$202#10
+    hb: T-1:0
+  T0:52: Read^req Plain StepBucketHistogram#2.fixedBoundaryHistogram final at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:66)
+    hb: T-1:0
+  T0:53: Read^rsp Plain StepBucketHistogram#2.fixedBoundaryHistogram final read=FixedBoundaryHistogram#3 at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Lock^req FixedBoundaryHistogram#3
+    hb: T-1:0
+  T0:55: Lock^rsp FixedBoundaryHistogram#3
+    senders: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Plain StepBucketHistogram#2.fixedBoundaryHistogram final at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:67)
+    hb: T-1:0
+  T0:57: Read^rsp Plain StepBucketHistogram#2.fixedBoundaryHistogram final read=FixedBoundaryHistogram#3 at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:85)
+    hb: T-1:0
+  T0:59: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Alloc CountAtBucket[]#11
+    hb: T-1:0
+  T0:61: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    hb: T-1:0
+  T0:62: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    hb: T-1:0
+  T0:64: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile AtomicLongArray#6[0] at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile AtomicLongArray#6[0] read=1 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    rf: T0:18
+    hb: T-1:0
+  T0:67: Read^req Plain FixedBoundaryHistogram#3.isCumulativeBucketCounts final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)
+    hb: T-1:0
+  T0:68: Read^rsp Plain FixedBoundaryHistogram#3.isCumulativeBucketCounts final read=false at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:70: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain double[]#4[0] at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:72: Read^rsp Plain double[]#4[0] read=Double#5(10.0) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Alloc CountAtBucket#12
+    hb: T-1:0
+  T0:74: Write Plain CountAtBucket#12.bucket final write=Double#5(10.0) at io/micrometer/core/instrument/distribution/CountAtBucket.<init>(CountAtBucket.java:51)
+    hb: T-1:0
+  T0:75: Write Plain CountAtBucket#12.count final write=Double#13(1.0) at io/micrometer/core/instrument/distribution/CountAtBucket.<init>(CountAtBucket.java:52)
+    hb: T-1:0
+  T0:76: Freeze CountAtBucket#12.bucket, CountAtBucket#12.count
+    hb: T-1:0
+  T0:77: Write Plain CountAtBucket[]#11[0] write=CountAtBucket#12 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:78: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    hb: T-1:0
+  T0:79: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    hb: T-1:0
+  T0:81: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Volatile AtomicLongArray#6[1] at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile AtomicLongArray#6[1] read=0 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Plain FixedBoundaryHistogram#3.isCumulativeBucketCounts final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)
+    hb: T-1:0
+  T0:85: Read^rsp Plain FixedBoundaryHistogram#3.isCumulativeBucketCounts final read=false at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:90)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:87: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Plain double[]#4[1] at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:89: Read^rsp Plain double[]#4[1] read=Double#14(20.0) at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Alloc CountAtBucket#15
+    hb: T-1:0
+  T0:91: Write Plain CountAtBucket#15.bucket final write=Double#14(20.0) at io/micrometer/core/instrument/distribution/CountAtBucket.<init>(CountAtBucket.java:51)
+    hb: T-1:0
+  T0:92: Write Plain CountAtBucket#15.count final write=Double#16(0.0) at io/micrometer/core/instrument/distribution/CountAtBucket.<init>(CountAtBucket.java:52)
+    hb: T-1:0
+  T0:93: Freeze CountAtBucket#15.bucket, CountAtBucket#15.count
+    hb: T-1:0
+  T0:94: Write Plain CountAtBucket[]#11[1] write=CountAtBucket#15 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:95)
+    hb: T-1:0
+  T0:95: Read^req Plain FixedBoundaryHistogram#3.buckets final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    hb: T-1:0
+  T0:96: Read^rsp Plain FixedBoundaryHistogram#3.buckets final read=double[]#4 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.getCountAtBuckets(FixedBoundaryHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Read^req Plain StepBucketHistogram#2.fixedBoundaryHistogram final at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:68)
+    hb: T-1:0
+  T0:98: Read^rsp Plain StepBucketHistogram#2.fixedBoundaryHistogram final read=FixedBoundaryHistogram#3 at io/micrometer/core/instrument/distribution/StepBucketHistogram.lambda$valueSupplier$0(StepBucketHistogram.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:99: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    hb: T-1:0
+  T0:100: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    hb: T-1:0
+  T0:102: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Write Volatile AtomicLongArray#6[0] write=0 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    hb: T-1:0
+  T0:104: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    hb: T-1:0
+  T0:105: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:106: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    hb: T-1:0
+  T0:107: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Write Volatile AtomicLongArray#6[1] write=0 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:47)
+    hb: T-1:0
+  T0:109: Read^req Plain FixedBoundaryHistogram#3.values final at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    hb: T-1:0
+  T0:110: Read^rsp Plain FixedBoundaryHistogram#3.values final read=AtomicLongArray#6 at io/micrometer/core/instrument/distribution/FixedBoundaryHistogram.reset(FixedBoundaryHistogram.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Unlock FixedBoundaryHistogram#3
+    hb: T-1:0
+  T0:112: Write Volatile StepBucketHistogram#2.StepValue.previous write=CountAtBucket[]#11 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:77)
+    hb: T-1:0
+  T0:113: Read^req Volatile StepBucketHistogram#2.StepValue.previous at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile StepBucketHistogram#2.StepValue.previous read=CountAtBucket[]#11 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    rf: T0:112
+    hb: T-1:0
+  T0:115: Alloc HistogramSnapshot#17
+    hb: T-1:0
+  T0:116: Write Plain HistogramSnapshot#17.count final write=0 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:54)
+    hb: T-1:0
+  T0:117: Write Plain HistogramSnapshot#17.total final write=Double#16(0.0) at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:55)
+    hb: T-1:0
+  T0:118: Write Plain HistogramSnapshot#17.max final write=Double#16(0.0) at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:56)
+    hb: T-1:0
+  T0:119: Read^req Plain HistogramSnapshot.EMPTY_VALUES final at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    hb: T-1:0
+  T0:120: Read^rsp Plain HistogramSnapshot.EMPTY_VALUES final read=ValueAtPercentile[]#18 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Write Plain HistogramSnapshot#17.percentileValues final write=ValueAtPercentile[]#18 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    hb: T-1:0
+  T0:122: Write Plain HistogramSnapshot#17.histogramCounts final write=CountAtBucket[]#11 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:58)
+    hb: T-1:0
+  T0:123: Write Plain HistogramSnapshot#17.summaryOutput final write=null at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:59)
+    hb: T-1:0
+  T0:124: Freeze HistogramSnapshot#17.count, HistogramSnapshot#17.histogramCounts, HistogramSnapshot#17.max, HistogramSnapshot#17.percentileValues, HistogramSnapshot#17.summaryOutput, HistogramSnapshot#17.total
+    hb: T-1:0
+  T0:125: Read^req Plain HistogramSnapshot#17.histogramCounts final at io/micrometer/core/instrument/distribution/HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)
+    hb: T-1:0
+  T0:126: Read^rsp Plain HistogramSnapshot#17.histogramCounts final read=CountAtBucket[]#11 at io/micrometer/core/instrument/distribution/HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)
+    rf: T0:122
+    hb: T-1:0
+  T0:127: Alloc ArrayList#19
+    hb: T-1:0
+  T0:128: Write Plain ArrayList#19.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:129: Alloc Object[]#20
+    hb: T-1:0
+  T0:130: Write Plain ArrayList#19.elementData write=Object[]#20 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0
+  T0:131: Read^req Plain CountAtBucket[]#11[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    hb: T-1:0
+  T0:132: Read^rsp Plain CountAtBucket[]#11[0] read=CountAtBucket#12 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    rf: T0:77
+    hb: T-1:0
+  T0:133: Read^req Plain CountAtBucket#12.count final at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    hb: T-1:0
+  T0:134: Read^rsp Plain CountAtBucket#12.count final read=Double#13(1.0) at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    rf: T0:75
+    hb: T-1:0
+  T0:135: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:136: Read^rsp Plain ArrayList#19.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:128
+    hb: T-1:0
+  T0:137: Write Plain ArrayList#19.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:138: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:139: Read^rsp Plain ArrayList#19.elementData read=Object[]#20 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:130
+    hb: T-1:0
+  T0:140: Read^req Plain ArrayList#19.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:141: Read^rsp Plain ArrayList#19.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:127
+    hb: T-1:0
+  T0:142: Write Plain Object[]#20[0] write=Integer#21(1) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:143: Write Plain ArrayList#19.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:144: Read^req Plain CountAtBucket[]#11[1] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    hb: T-1:0
+  T0:145: Read^rsp Plain CountAtBucket[]#11[1] read=CountAtBucket#15 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    rf: T0:94
+    hb: T-1:0
+  T0:146: Read^req Plain CountAtBucket#15.count final at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    hb: T-1:0
+  T0:147: Read^rsp Plain CountAtBucket#15.count final read=Double#16(0.0) at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    rf: T0:92
+    hb: T-1:0
+  T0:148: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:149: Read^rsp Plain ArrayList#19.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:137
+    hb: T-1:0
+  T0:150: Write Plain ArrayList#19.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:151: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:152: Read^rsp Plain ArrayList#19.elementData read=Object[]#20 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:130
+    hb: T-1:0
+  T0:153: Read^req Plain ArrayList#19.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:154: Read^rsp Plain ArrayList#19.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:143
+    hb: T-1:0
+  T0:155: Write Plain Object[]#20[1] write=Integer#22(0) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:156: Write Plain ArrayList#19.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:157: Actor End snapshot()
+    hb: T-1:0
+  T0:158: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:30
+    hb: T-1:0, T0:30
+  T1:2: Actor Start snapshot()
+    hb: T-1:0, T0:30
+  T1:3: Read^req Plain StepBucketHistogramTest#1.histogram final at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)
+    hb: T-1:0, T0:30
+  T1:4: Read^rsp Plain StepBucketHistogramTest#1.histogram final read=StepBucketHistogram#2 at StepBucketHistogramTest.<unknown method>(StepBucketHistogramTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T0:30
+  T1:5: Read^req Plain StepBucketHistogram#2.StepValue.clock final at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    hb: T-1:0, T0:30
+  T1:6: Read^rsp Plain StepBucketHistogram#2.StepValue.clock final read=ManualClock#7 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:7: Read^req Plain ManualClock#7.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T0:30
+  T1:8: Read^rsp Plain ManualClock#7.now final read=AtomicLong#8 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:9: Read^req Volatile AtomicLong#8.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T0:30
+  T1:10: Read^rsp Volatile AtomicLong#8.value read=1 at ManualClock.wallTime(Support.kt:19)
+    rf: T0:27
+    hb: T-1:0, T0:30
+  T1:11: Read^req Plain StepBucketHistogram#2.StepValue.stepMillis final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    hb: T-1:0, T0:30
+  T1:12: Read^rsp Plain StepBucketHistogram#2.StepValue.stepMillis final read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:13: Read^req Plain StepBucketHistogram#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T0:30
+  T1:14: Read^rsp Plain StepBucketHistogram#2.StepValue.lastInitPos final read=AtomicLong#9 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:15: Read^req Volatile AtomicLong#9.value at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T0:30
+  T1:16: Read^rsp Volatile AtomicLong#9.value read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T0:50
+    hb: T-1:0, T0:50
+  T1:17: Read^req Volatile StepBucketHistogram#2.StepValue.previous at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    hb: T-1:0, T0:50
+  T1:18: Read^rsp Volatile StepBucketHistogram#2.StepValue.previous read=CountAtBucket[]#23 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:19: Alloc HistogramSnapshot#24
+    hb: T-1:0, T0:50
+  T1:20: Write Plain HistogramSnapshot#24.count final write=0 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:54)
+    hb: T-1:0, T0:50
+  T1:21: Write Plain HistogramSnapshot#24.total final write=Double#16(0.0) at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:55)
+    hb: T-1:0, T0:50
+  T1:22: Write Plain HistogramSnapshot#24.max final write=Double#16(0.0) at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:56)
+    hb: T-1:0, T0:50
+  T1:23: Read^req Plain HistogramSnapshot.EMPTY_VALUES final at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    hb: T-1:0, T0:50
+  T1:24: Read^rsp Plain HistogramSnapshot.EMPTY_VALUES final read=ValueAtPercentile[]#18 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:25: Write Plain HistogramSnapshot#24.percentileValues final write=ValueAtPercentile[]#18 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:57)
+    hb: T-1:0, T0:50
+  T1:26: Write Plain HistogramSnapshot#24.histogramCounts final write=CountAtBucket[]#23 at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:58)
+    hb: T-1:0, T0:50
+  T1:27: Write Plain HistogramSnapshot#24.summaryOutput final write=null at io/micrometer/core/instrument/distribution/HistogramSnapshot.<init>(HistogramSnapshot.java:59)
+    hb: T-1:0, T0:50
+  T1:28: Freeze HistogramSnapshot#24.count, HistogramSnapshot#24.histogramCounts, HistogramSnapshot#24.max, HistogramSnapshot#24.percentileValues, HistogramSnapshot#24.summaryOutput, HistogramSnapshot#24.total
+    hb: T-1:0, T0:50
+  T1:29: Read^req Plain HistogramSnapshot#24.histogramCounts final at io/micrometer/core/instrument/distribution/HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)
+    hb: T-1:0, T0:50
+  T1:30: Read^rsp Plain HistogramSnapshot#24.histogramCounts final read=CountAtBucket[]#23 at io/micrometer/core/instrument/distribution/HistogramSnapshot.histogramCounts(HistogramSnapshot.java:95)
+    rf: T1:26
+    hb: T-1:0, T0:50
+  T1:31: Alloc ArrayList#25
+    hb: T-1:0, T0:50
+  T1:32: Write Plain ArrayList#25.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:50
+  T1:33: Alloc Object[]#26
+    hb: T-1:0, T0:50
+  T1:34: Write Plain ArrayList#25.elementData write=Object[]#26 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0, T0:50
+  T1:35: Read^req Plain CountAtBucket[]#23[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    hb: T-1:0, T0:50
+  T1:36: Read^rsp Plain CountAtBucket[]#23[0] read=CountAtBucket#27 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:37: Read^req Plain CountAtBucket#27.count final at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    hb: T-1:0, T0:50
+  T1:38: Read^rsp Plain CountAtBucket#27.count final read=Double#16(0.0) at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:39: Read^req Plain ArrayList#25.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:50
+  T1:40: Read^rsp Plain ArrayList#25.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:32
+    hb: T-1:0, T0:50
+  T1:41: Write Plain ArrayList#25.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:50
+  T1:42: Read^req Plain ArrayList#25.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:50
+  T1:43: Read^rsp Plain ArrayList#25.elementData read=Object[]#26 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:34
+    hb: T-1:0, T0:50
+  T1:44: Read^req Plain ArrayList#25.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:50
+  T1:45: Read^rsp Plain ArrayList#25.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:31
+    hb: T-1:0, T0:50
+  T1:46: Write Plain Object[]#26[0] write=Integer#22(0) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:50
+  T1:47: Write Plain ArrayList#25.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:50
+  T1:48: Read^req Plain CountAtBucket[]#23[1] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    hb: T-1:0, T0:50
+  T1:49: Read^rsp Plain CountAtBucket[]#23[1] read=CountAtBucket#28 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:11563)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:50: Read^req Plain CountAtBucket#28.count final at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    hb: T-1:0, T0:50
+  T1:51: Read^rsp Plain CountAtBucket#28.count final read=Double#16(0.0) at io/micrometer/core/instrument/distribution/CountAtBucket.count(CountAtBucket.java:64)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:52: Read^req Plain ArrayList#25.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:50
+  T1:53: Read^rsp Plain ArrayList#25.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:41
+    hb: T-1:0, T0:50
+  T1:54: Write Plain ArrayList#25.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:50
+  T1:55: Read^req Plain ArrayList#25.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:50
+  T1:56: Read^rsp Plain ArrayList#25.elementData read=Object[]#26 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:34
+    hb: T-1:0, T0:50
+  T1:57: Read^req Plain ArrayList#25.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:50
+  T1:58: Read^rsp Plain ArrayList#25.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:47
+    hb: T-1:0, T0:50
+  T1:59: Write Plain Object[]#26[1] write=Integer#22(0) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:50
+  T1:60: Write Plain ArrayList#25.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:50
+  T1:61: Actor End snapshot()
+    hb: T-1:0, T0:50
+  T1:62: ThreadFinish [1]
+    hb: T-1:0, T0:50
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#19.AbstractList.modCount: T0:127
+  ArrayList#19.elementData: T0:127
+  ArrayList#19.size: T0:127
+  AtomicLong#8.value: T-1:0 -> T0:27
+  AtomicLong#9.value: T-1:0 -> T0:50
+  AtomicLongArray#6[0]: T-1:0 -> T0:18 -> T0:103
+  AtomicLongArray#6[1]: T-1:0 -> T0:108
+  CountAtBucket#12.bucket: T0:73
+  CountAtBucket#12.count: T0:73
+  CountAtBucket#15.bucket: T0:90
+  CountAtBucket#15.count: T0:90
+  CountAtBucket[]#11[0]: T0:60
+  CountAtBucket[]#11[1]: T0:60
+  FixedBoundaryHistogram#3.buckets: T-1:0
+  FixedBoundaryHistogram#3.isCumulativeBucketCounts: T-1:0
+  FixedBoundaryHistogram#3.values: T-1:0
+  HistogramSnapshot#17.count: T0:115
+  HistogramSnapshot#17.histogramCounts: T0:115
+  HistogramSnapshot#17.max: T0:115
+  HistogramSnapshot#17.percentileValues: T0:115
+  HistogramSnapshot#17.summaryOutput: T0:115
+  HistogramSnapshot#17.total: T0:115
+  HistogramSnapshot.EMPTY_VALUES: T-1:0
+  ManualClock#7.now: T-1:0
+  Object[]#20[0]: T0:129
+  Object[]#20[1]: T0:129
+  StepBucketHistogram#2.StepValue.clock: T-1:0
+  StepBucketHistogram#2.StepValue.lastInitPos: T-1:0
+  StepBucketHistogram#2.StepValue.previous: T-1:0 -> T0:112
+  StepBucketHistogram#2.StepValue.stepMillis: T-1:0
+  StepBucketHistogram#2.fixedBoundaryHistogram: T-1:0
+  StepBucketHistogramTest#1.clock: T0:2
+  StepBucketHistogramTest#1.histogram: T0:2
+  double[]#4[0]: T-1:0
+  double[]#4[1]: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayList#19.AbstractList.modCount: T0:127 -> T0:128, T0:127 -> T0:137, T0:127 -> T0:150, T0:128 -> T0:137, T0:128 -> T0:150, T0:137 -> T0:150
+  ArrayList#19.elementData: T0:127 -> T0:130
+  ArrayList#19.size: T0:127 -> T0:143, T0:127 -> T0:156, T0:143 -> T0:156
+  ArrayList#25.AbstractList.modCount: T1:31 -> T1:32, T1:31 -> T1:41, T1:31 -> T1:54, T1:32 -> T1:41, T1:32 -> T1:54, T1:41 -> T1:54
+  ArrayList#25.elementData: T1:31 -> T1:34
+  ArrayList#25.size: T1:31 -> T1:47, T1:31 -> T1:60, T1:47 -> T1:60
+  CountAtBucket#12.bucket: T0:73 -> T0:74
+  CountAtBucket#12.count: T0:73 -> T0:75
+  CountAtBucket#15.bucket: T0:90 -> T0:91
+  CountAtBucket#15.count: T0:90 -> T0:92
+  CountAtBucket[]#11[0]: T0:60 -> T0:77
+  CountAtBucket[]#11[1]: T0:60 -> T0:94
+  HistogramSnapshot#17.count: T0:115 -> T0:116
+  HistogramSnapshot#17.histogramCounts: T0:115 -> T0:122
+  HistogramSnapshot#17.max: T0:115 -> T0:118
+  HistogramSnapshot#17.percentileValues: T0:115 -> T0:121
+  HistogramSnapshot#17.summaryOutput: T0:115 -> T0:123
+  HistogramSnapshot#17.total: T0:115 -> T0:117
+  HistogramSnapshot#24.count: T1:19 -> T1:20
+  HistogramSnapshot#24.histogramCounts: T1:19 -> T1:26
+  HistogramSnapshot#24.max: T1:19 -> T1:22
+  HistogramSnapshot#24.percentileValues: T1:19 -> T1:25
+  HistogramSnapshot#24.summaryOutput: T1:19 -> T1:27
+  HistogramSnapshot#24.total: T1:19 -> T1:21
+  Object[]#20[0]: T0:129 -> T0:142
+  Object[]#20[1]: T0:129 -> T0:155
+  Object[]#26[0]: T1:33 -> T1:46
+  Object[]#26[1]: T1:33 -> T1:59
+
+---- FAILURE: jmm(StepBucketHistogramTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at StepBucketHistogramTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StepBucketHistogramTest method=jmm status=FAIL millis=24306

@@ -1,0 +1,3504 @@
+[
+ {
+  "id": "F01",
+  "key": "jctools-mpsc-offer",
+  "slug": "jctools",
+  "cls": "BUG-JMM-SB",
+  "title": "`MpscArrayQueue.offer` reports \u201cfull\u201d although a completed `poll` made room",
+  "one_line": "A consumer's `poll()` sees the queue empty and a producer's later `offer()` sees it full \u2014 on a queue of capacity 2. Store buffering between the two index updates; reproduced on x86.",
+  "structure": "org.jctools.queues.MpscArrayQueue",
+  "version": "org.jctools:jctools-core:4.0.7",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 (4.67% of 136.7 M samples)",
+  "confidence": "high",
+  "upstream": "Not found in the tracker. [#21](https://github.com/JCTools/JCTools/issues/21) (2014) reports the same symptom from a different cause and ended with the strong guarantee being kept for `offer`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingMpscOfferFullTest.kt"
+  ],
+  "jcstress": [
+   "JCToolsMpscOfferFull.java"
+  ],
+  "litmus": [
+   "MpscOfferFull.java.litmus"
+  ],
+  "logs": [
+   "FindingMpscOfferFullTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingMpscOfferFullTest",
+    "method": "jmm",
+    "log": "FindingMpscOfferFullTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F02",
+  "key": "netty-mpscint-offer",
+  "slug": "netty",
+  "cls": "BUG-JMM-SB",
+  "title": "`MpscIntQueue.offer` reports \u201cfull\u201d although a completed `poll` made room",
+  "one_line": "Netty's port of the JCTools MPSC queue has the same store-buffering window as the original; its Javadoc says `offer` fails \u201cbecause the queue is full\u201d.",
+  "structure": "io.netty.util.concurrent.MpscIntQueue",
+  "version": "io.netty:netty-common:4.2.21.Final",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 (10.41% of 246.1 M samples)",
+  "confidence": "high",
+  "upstream": "Not found in the tracker; the file is identical on branch 4.2.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingMpscIntQueueOfferFullTest.kt"
+  ],
+  "jcstress": [
+   "NettyMpscIntQueueOfferFull.java"
+  ],
+  "litmus": [],
+  "logs": [
+   "FindingMpscIntQueueOfferFullTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingMpscIntQueueOfferFullTest",
+    "method": "jmm",
+    "log": "FindingMpscIntQueueOfferFullTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F03",
+  "key": "rxjava-unicast-subject",
+  "slug": "rxjava",
+  "cls": "BUG-JMM-SB",
+  "title": "`UnicastSubject` keeps a disposed observer: `hasObservers()` stays `true`",
+  "one_line": "`subscribe` publishes the observer with `lazySet` and then checks `disposed`; a concurrent `dispose()` can be missed in both directions, and the observer is never cleared.",
+  "structure": "io.reactivex.rxjava3.subjects.UnicastSubject",
+  "version": "io.reactivex.rxjava3:rxjava:3.1.12",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 (18,957 of 141.8 M samples; 0.36% with aligned actors)",
+  "confidence": "high",
+  "upstream": "Not found; the code is unchanged on the `3.x` and `4.x` branches.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingUnicastSubjectStaleObserverTest.kt",
+   "UnicastSubjectDisposeLitmusTest.kt"
+  ],
+  "jcstress": [
+   "RxUnicastSubjectStaleObserver.java",
+   "RxUnicastSubjectStaleObserverAligned.java"
+  ],
+  "litmus": [
+   "UnicastSubjectStaleObserver.java.litmus",
+   "UnicastProcessorVolatileSet.java.litmus"
+  ],
+  "logs": [
+   "FindingUnicastSubjectStaleObserverTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingUnicastSubjectStaleObserverTest",
+    "method": "jmm",
+    "log": "FindingUnicastSubjectStaleObserverTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "slug": "cats-effect",
+  "cls": "BUG-JMM-SB",
+  "title": "cats-effect work-stealing pool: a worker goes to sleep although a fiber was just scheduled, and nobody is woken",
+  "one_line": "The scheduling worker publishes its queue tail with `lazySet` and then *reads* the pool state; the last searching worker updates the state and then reads the queues. Each can miss the other.",
+  "structure": "cats.effect.unsafe.WorkStealingThreadPool / WorkerThread / LocalQueue",
+  "version": "org.typelevel:cats-effect_2.13:3.7.1",
+  "checks": {
+   "classic": "n/a (litmus)",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 (13.34% of 95.5 M samples) on the real `LocalQueue` with the pool's two state accesses written out",
+  "confidence": "high for the access sequence and the hardware outcome; medium that upstream calls it a bug",
+  "upstream": "Not found; `series/3.x` still reads the state with `state.get()`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "WstpLostWakeupLitmusTest.kt",
+   "WstpWakeupRmwControlLitmusTest.kt",
+   "HuntSupport.kt"
+  ],
+  "jcstress": [
+   "CatsEffectWstpLostWakeup.java"
+  ],
+  "litmus": [
+   "WstpLostWakeup.java.litmus",
+   "WstpLostWakeupTokio.java.litmus",
+   "WstpLostWakeupVolatileTail.java.litmus",
+   "WstpLostWakeup-lse.litmus",
+   "WstpLostWakeup-llsc.litmus"
+  ],
+  "logs": [
+   "cats.effect.unsafe.WstpLostWakeupLitmusTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "cats.effect.unsafe.WstpLostWakeupLitmusTest",
+    "method": "jmm",
+    "log": "cats.effect.unsafe.WstpLostWakeupLitmusTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F05",
+  "key": "caffeine-put-get",
+  "slug": "caffeine",
+  "cls": "BUG-JMM-SB",
+  "title": "Caffeine `put` / `getIfPresent`: two threads each overwrite one entry and both miss the other's completed `put`",
+  "one_line": "The value is published with a release store inside `synchronized (entry)`, relying on the unlock as a memory barrier \u2014 which it is not when the monitor is biased to the writing thread, the default locking mode of JDK 11\u201314.",
+  "structure": "com.github.benmanes.caffeine.cache.BoundedLocalCache",
+  "version": "com.github.ben-manes.caffeine:caffeine:3.3.1",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 only with `-XX:+UseBiasedLocking` (0.08% of 10.6 M samples; 0 of 11.1 M without)",
+  "confidence": "high that it happens with biased locking; whether it is a bug is the maintainer's call",
+  "upstream": "Not found. In [#1820](https://github.com/ben-manes/caffeine/issues/1820) the maintainer explains the design: \u201cthe memory barrier when the synchronized mutex is unlocked handles that\u201d.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBoundedCacheStoreBufferingTest.kt",
+   "CaffeineSupport.kt"
+  ],
+  "jcstress": [
+   "CaffeinePutGetSBCallerRuns.java",
+   "CaffeinePutGetSBOwnEntries.java",
+   "CaffeinePutGetSB.java"
+  ],
+  "litmus": [
+   "PutGetSb.java.litmus",
+   "PutGetSb-biased.litmus",
+   "PutGetSb-stacklock-llsc.litmus",
+   "PutGetSb-stacklock-casl.litmus"
+  ],
+  "logs": [
+   "FindingBoundedCacheStoreBufferingTest.jmm.log",
+   "jcstress.CaffeinePutGetSBCallerRuns.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBoundedCacheStoreBufferingTest",
+    "method": "jmm",
+    "log": "FindingBoundedCacheStoreBufferingTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F06",
+  "key": "disruptor-capacity-check",
+  "slug": "disruptor",
+  "cls": "BUG-JMM-SB",
+  "title": "`SingleProducerSequencer.hasAvailableCapacity` lets the producer wrap a gating sequence that is being added",
+  "one_line": "The public capacity check refreshes the cached gating minimum without the StoreLoad fence that `next()` uses; the next publish overwrites an event the new consumer has not read.",
+  "structure": "com.lmax.disruptor.SingleProducerSequencer",
+  "version": "com.lmax:disruptor:4.0.0",
+  "checks": {
+   "classic": "n/a (litmus)",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "reproduced with jcstress on x86-64 (3.00% of 116.9 M samples)",
+  "confidence": "high",
+  "upstream": "Known: open pull request [#525](https://github.com/LMAX-Exchange/disruptor/pull/525) of 2026-11-13 describes this scenario.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "FindingAddGatingSequencesTest.kt",
+   "DisruptorTestSupport.kt"
+  ],
+  "jcstress": [
+   "DisruptorAddGatingCapacityCheck.java"
+  ],
+  "litmus": [
+   "AddGatingCapacityCheck.java.litmus"
+  ],
+  "logs": [
+   "FindingAddGatingSequencesCapacityCheckTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingAddGatingSequencesCapacityCheckTest",
+    "method": "jmm",
+    "log": "FindingAddGatingSequencesCapacityCheckTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F07",
+  "key": "jctools-mpmc-peek",
+  "slug": "jctools",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`MpmcArrayQueue.peek` returns `null` for a queue that is never empty",
+  "one_line": "A concurrent `poll` clears its slot with a plain store after the index CAS; `peek` can see the cleared slot and still validate against the old index.",
+  "structure": "org.jctools.queues.MpmcArrayQueue",
+  "version": "org.jctools:jctools-core:4.0.7",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 (0 of 205 M jcstress samples); allowed by the Arm architecture model when the CAS is an LL/SC pair, impossible with LSE `CASAL`",
+  "confidence": "high",
+  "upstream": "Not found. [#295](https://github.com/JCTools/JCTools/pull/295) (2020) added the index re-check of `peek` for a different scenario.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingMpmcPeekNullTest.kt"
+  ],
+  "jcstress": [
+   "JCToolsMpmcPeekNull.java"
+  ],
+  "litmus": [
+   "MpmcPeek.java.litmus",
+   "MpmcPeekAtomicTwin.java.litmus",
+   "MpmcPeek-llsc.litmus",
+   "MpmcPeek-casal.litmus"
+  ],
+  "logs": [
+   "FindingMpmcPeekNullTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingMpmcPeekNullTest",
+    "method": "jmm",
+    "log": "FindingMpmcPeekNullTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "slug": "jdk",
+  "cls": "BUG-JMM-WEAK",
+  "title": "JDK `ConcurrentSkipListMap`: two threads each replace a value and then read the other key \u2014 and both get the old value",
+  "one_line": "`put` on an existing key ends with a CAS of the value; `get` is an acquire fence followed by plain loads. Nothing orders a thread's CAS store before its own later plain loads.",
+  "structure": "java.util.concurrent.ConcurrentSkipListMap",
+  "version": "OpenJDK 17.0.21 (the code is the same on openjdk/jdk master)",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 and with LSE atomics; allowed by JAM21, by the Arm architecture model when the CAS is an LL/SC pair, and by herd's POWER model",
+  "confidence": "high for the models; medium-low for hardware; whether it is a defect is the maintainers' call",
+  "upstream": "No report found on GitHub; the bug tracker of the JDK was not searched.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSkipListStaleGetTest.kt",
+   "FindingSkipListStaleGetOneSidedTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "CslmSbCasPlain.java.litmus",
+   "CslmSbOneSided.java.litmus",
+   "CslmSbCasPlain-llsc.litmus",
+   "CslmSbCasPlain-casal.litmus",
+   "CslmSbCasPlainPower.ppc-litmus",
+   "CslmSbInsertBothSides.java.litmus"
+  ],
+  "logs": [
+   "FindingSkipListStaleGetTest.jmm.log",
+   "FindingSkipListStaleGetOneSidedTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSkipListStaleGetTest",
+    "method": "jmm",
+    "log": "FindingSkipListStaleGetTest.jmm.log"
+   },
+   {
+    "cls": "FindingSkipListStaleGetOneSidedTest",
+    "method": "jmm",
+    "log": "FindingSkipListStaleGetOneSidedTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F09",
+  "key": "guava-immutable-network",
+  "slug": "guava",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`ImmutableNetwork` with parallel edges publishes a lazily built `HashMultiset` through a data race",
+  "one_line": "Two threads asking the same immutable network whether two nodes are connected can get `true` and `false` \u2014 or a `NullPointerException`: the cache field is a plain `@LazyInit` field holding a mutable object.",
+  "structure": "com.google.common.graph.ImmutableNetwork (UndirectedMultiNetworkConnections, DirectedMultiNetworkConnections)",
+  "version": "com.google.guava:guava:33.8.0-jre",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 hardware without compiler reordering; allowed by JAM21 and by the Arm architecture model",
+  "confidence": "high for the model, medium for ARM hardware",
+  "upstream": "Not found; `master` has the identical files.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingImmutableNetworkUnsafeCacheTest.kt",
+   "ImmutableNetworkTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "NetworkCachePublish.java.litmus",
+   "NetworkCachePublish.litmus",
+   "NetworkCachePublishAddr.litmus"
+  ],
+  "logs": [
+   "FindingImmutableNetworkUnsafeCacheTest.jmm.log",
+   "ImmutableNetworkOutcomesLitmusTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingImmutableNetworkUnsafeCacheTest",
+    "method": "jmm",
+    "log": "FindingImmutableNetworkUnsafeCacheTest.jmm.log"
+   },
+   {
+    "cls": "ImmutableNetworkOutcomesLitmusTest",
+    "method": "jmm",
+    "log": "ImmutableNetworkOutcomesLitmusTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F10",
+  "key": "cassandra-accumulator-add",
+  "slug": "cassandra",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`Accumulator.add`: with three concurrent adds, one item never becomes visible",
+  "one_line": "The method treats a *failed* `compareAndSet` as a volatile write and returns without having published its plain array store; `size()` stays one short.",
+  "structure": "org.apache.cassandra.utils.concurrent.Accumulator",
+  "version": "org.apache.cassandra:cassandra-all:5.0.9",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 (a failing `lock cmpxchg` still drains the store buffer); allowed by the Arm architecture model, also with `CASAL`",
+  "confidence": "high for the model; not tested on ARM hardware",
+  "upstream": "This defect not found (GitHub pull requests and the project's JIRA searched); the file is identical on trunk. Related and fixed in 2021: CASSANDRA-16807 and CASSANDRA-16883, \u201cWeak visibility guarantees of Accumulator \u2026\u201d, are about the documented weakness \u2014 an item may stay invisible until all concurrent adds have completed \u2014 and changed the callers to wait for it. Here the item is still invisible after all adds completed.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingAccumulatorLostAddTest.kt"
+  ],
+  "jcstress": [
+   "CassandraAccumulatorLostAdd.java"
+  ],
+  "litmus": [
+   "AccumulatorLostAdd.java.litmus",
+   "AccumulatorLostAdd-casal.litmus"
+  ],
+  "logs": [
+   "FindingAccumulatorLostAddTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingAccumulatorLostAddTest",
+    "method": "jmm",
+    "log": "FindingAccumulatorLostAddTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "slug": "disruptor",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`addGatingSequences` on a live ring buffer: the joining thread reads a stale cursor after its CAS",
+  "one_line": "Since 4.0.0 `Sequence.get()` is a plain read followed by an acquire fence, although its Javadoc says \u201cvolatile read\u201d; the handshake that protects a newly added consumer lost one of its two fences.",
+  "structure": "com.lmax.disruptor.SequenceGroups / Sequence",
+  "version": "com.lmax:disruptor:4.0.0",
+  "checks": {
+   "classic": "n/a (litmus)",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by the Arm architecture model when the CAS is an LL/SC pair, impossible with LSE `CASAL`; allowed by herd's POWER model",
+  "confidence": "high: an upstream pull request shows the outcome on ARM hardware",
+  "upstream": "Found independently upstream while this study ran: pull request [#529](https://github.com/LMAX-Exchange/disruptor/pull/529), opened on 2026-11-18, describes the same race and reports the forbidden outcome 5,881 and 7,249 times in jcstress runs on an Arm CI machine with `-XX:-UseLSE` \u2014 the split the architecture model predicts.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "FindingAddGatingSequencesTest.kt",
+   "DisruptorTestSupport.kt",
+   "SequenceLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "AddGatingDekker.java.litmus",
+   "AddGatingDekkerVolatileGet.java.litmus",
+   "AddGatingDekker-llsc.litmus",
+   "AddGatingDekker-casal.litmus",
+   "AddGatingDekkerPower.ppc-litmus"
+  ],
+  "logs": [
+   "FindingAddGatingSequencesTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingAddGatingSequencesTest",
+    "method": "jmm",
+    "log": "FindingAddGatingSequencesTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F12",
+  "key": "spring-subscriber-error",
+  "slug": "spring",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`SubscriberInputStream.read()` can turn the publisher's `onError` into a clean end of stream",
+  "one_line": "`error` and `done` are plain fields written in one order and read in the other; a reader can see `done` without the error and return -1.",
+  "structure": "org.springframework.core.io.buffer.SubscriberInputStream",
+  "version": "org.springframework:spring-core:7.0.10",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by the Arm architecture model",
+  "confidence": "high for the model, medium-low for ARM hardware",
+  "upstream": "Not found; the lines are unchanged on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSubscriberErrorLostTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "SubscriberErrorLost.java.litmus",
+   "SubscriberErrorLost.litmus"
+  ],
+  "logs": [
+   "FindingSubscriberErrorLostTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSubscriberErrorLostTest",
+    "method": "jmm",
+    "log": "FindingSubscriberErrorLostTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "slug": "agrona",
+  "cls": "BUG-JMM-WEAK",
+  "title": "`ManyToManyConcurrentArrayQueue.peek` returns `null` for a non-empty queue, or an element that is not the head",
+  "one_line": "`peek` loads the element with a plain load between two volatile loads of `head`; the validation can pass although the slot was cleared, or refilled, in between.",
+  "structure": "org.agrona.concurrent.ManyToManyConcurrentArrayQueue",
+  "version": "org.agrona:agrona:2.7.1",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by the Arm architecture model, also with LSE `CASAL`",
+  "confidence": "high for the model, low-to-medium for ARM hardware",
+  "upstream": "Not found. Upstream holds that offer/poll are \u201cconcurrently safe but not sequentially consistent\u201d ([#216](https://github.com/aeron-io/agrona/issues/216)); a non-head element goes beyond that.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingManyToManyPeekNotHeadTest.kt",
+   "FindingManyToManyPeekNullTest.kt",
+   "ManyToManyPeekLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "PeekNull.java.litmus",
+   "PeekNotHead.java.litmus",
+   "PeekNull-casal.litmus",
+   "PeekNotHead-casal.litmus",
+   "PeekNotHead-dmb.litmus"
+  ],
+  "logs": [
+   "FindingManyToManyPeekNotHeadTest.jmm.log",
+   "FindingManyToManyPeekNullTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingManyToManyPeekNotHeadTest",
+    "method": "jmm",
+    "log": "FindingManyToManyPeekNotHeadTest.jmm.log"
+   },
+   {
+    "cls": "FindingManyToManyPeekNullTest",
+    "method": "jmm",
+    "log": "FindingManyToManyPeekNullTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F14",
+  "key": "skywalking-buffer-handoff",
+  "slug": "skywalking",
+  "cls": "BUG-JMM-WEAK",
+  "title": "DataCarrier `Buffer` hands elements to the consumer through unsynchronized plain array slots",
+  "one_line": "No lock, volatile or atomic access lies between producer and consumer; the consumer can obtain an element and read default values of its fields.",
+  "structure": "org.apache.skywalking.apm.commons.datacarrier.buffer.Buffer",
+  "version": "org.apache.skywalking:apm-datacarrier:8.8.1 (same file in library-datacarrier-queue 8.9.0\u20139.6.0 and in apache/skywalking-java)",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 without compiler reordering; plain message passing, allowed by JAM21 and by the Arm architecture model",
+  "confidence": "high for the model, medium-low in practice",
+  "upstream": "Not found. The OAP server replaced the class by an `ArrayBlockingQueue` in 9.7.0; the agent repository still has it.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBufferUnsafeHandoffTest.kt",
+   "AgentBufferHandoffLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "BufferHandoff.java.litmus",
+   "BufferHandoff-arm.litmus"
+  ],
+  "logs": [
+   "FindingBufferUnsafeHandoffTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBufferUnsafeHandoffTest",
+    "method": "jmm",
+    "log": "FindingBufferUnsafeHandoffTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F15",
+  "key": "quasar-array-queue-wedge",
+  "slug": "quasar",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Quasar `SingleConsumerArrayObjectQueue`: the consumer's `null` lands on top of a newly enqueued element",
+  "one_line": "The port from `Unsafe` to `VarHandle` turned the ordered store of `head` into `setOpaque`; the plain store that clears the slot may now become visible after the producer has reused the slot.",
+  "structure": "co.paralleluniverse.strands.queues.SingleConsumerArrayObjectQueue",
+  "version": "co.paralleluniverse:quasar-core:0.8.0",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 (a thread's stores stay in order); allowed by JAM21 and by the Arm architecture model; impossible with the release store of 0.7.x",
+  "confidence": "high for the model, low-to-medium for ARM hardware",
+  "upstream": "Not found. `master` is identical to 0.8.0; the project has had no commits since November 2018.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ScArrayClearVsEnqTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "ScArrayClearVsEnq.java.litmus",
+   "ScArrayClearVsEnqRelease.java.litmus",
+   "ScArrayClearVsEnq-c2.litmus",
+   "ScArrayClearVsEnq-c2-putOrdered.litmus"
+  ],
+  "logs": [
+   "ScArrayClearVsEnqTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "ScArrayClearVsEnqTest",
+    "method": "jmm",
+    "log": "ScArrayClearVsEnqTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F16",
+  "key": "quasar-ticker-duplicate",
+  "slug": "quasar",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Quasar ticker channel (`CircularObjectBuffer`): the consumer receives one message twice",
+  "one_line": "A sequence-lock read without a fence: the slot is loaded with a plain load and validated by a later volatile load of `tail`, which nothing orders after it.",
+  "structure": "co.paralleluniverse.strands.queues.CircularObjectBuffer",
+  "version": "co.paralleluniverse:quasar-core:0.8.0",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 (loads are not reordered); allowed by JAM21 and by the Arm architecture model",
+  "confidence": "high for the model, medium-low for ARM hardware",
+  "upstream": "Not found; the project has had no commits since November 2018.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "CircularBufferSeqlockTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "CircularSeqlock.java.litmus",
+   "CircularSeqlockRelease.java.litmus",
+   "CircularSeqlock-c2.litmus"
+  ],
+  "logs": [
+   "CircularBufferSeqlockTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "CircularBufferSeqlockTest",
+    "method": "jmm",
+    "log": "CircularBufferSeqlockTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F17",
+  "key": "pulsar-bitset-get-grow",
+  "slug": "pulsar",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Pulsar `ConcurrentBitSet.get` can throw `ArrayIndexOutOfBoundsException` while another thread's `set` grows the bit set",
+  "one_line": "The optimistic read runs `java.util.BitSet` code over plain fields before it validates the stamp; seeing the new `wordsInUse` with the old `words` array throws before validation is reached.",
+  "structure": "org.apache.pulsar.common.util.collections.ConcurrentBitSet",
+  "version": "org.apache.pulsar:pulsar-common:5.0.1",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21 and by the Arm architecture model",
+  "confidence": "high for the model, low-to-medium for ARM hardware",
+  "upstream": "Not found. The class got its present form in PR #22361 (fix of #22360, \u201cConcurrentBitSet is not thread safe\u201d); the file is identical on `master` and the maintained branches.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBitSetGetDuringGrowTest.kt",
+   "BitSetGetDuringGrowLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "BitSetGetGrow.java.litmus",
+   "BitSetGetGrowLockSeen.java.litmus",
+   "BitSetGetGrow-arm.litmus",
+   "BitSetGetGrowLockSeen-arm.litmus"
+  ],
+  "logs": [
+   "BitSetGetDuringGrowLitmusTest.jmm.log",
+   "FindingBitSetGetDuringGrowTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "BitSetGetDuringGrowLitmusTest",
+    "method": "jmm",
+    "log": "BitSetGetDuringGrowLitmusTest.jmm.log"
+   },
+   {
+    "cls": "FindingBitSetGetDuringGrowTest",
+    "method": "jmm",
+    "log": "FindingBitSetGetDuringGrowTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F18",
+  "key": "zio-hub-slide-poll",
+  "slug": "zio",
+  "cls": "BUG-JMM-WEAK",
+  "title": "ZIO `Hub` (bounded, sliding): `poll` racing with `slide` returns `null`",
+  "one_line": "`slide` invalidates a slot with a CAS of its stamp and then clears it with a plain store; `poll` loads the slot with a plain load and checks the stamp afterwards.",
+  "structure": "zio.internal.BoundedHubPow2 (same code in BoundedHubArb)",
+  "version": "dev.zio:zio_2.13:2.1.27",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21 and by the Arm architecture model, with either CAS encoding",
+  "confidence": "high for the model, low-to-medium for ARM hardware",
+  "upstream": "Not found; the hub sources on `series/2.x` are identical.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBoundedHubSlidePollTest.kt",
+   "FindingBoundedHubSlidePollUpTo1Test.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "HubSlidePoll.java.litmus",
+   "HubSlidePoll-casal.litmus",
+   "HubSlidePoll-llsc.litmus"
+  ],
+  "logs": [
+   "FindingBoundedHubSlidePollTest.jmm.log",
+   "FindingBoundedHubSlidePollUpTo1Test.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBoundedHubSlidePollTest",
+    "method": "jmm",
+    "log": "FindingBoundedHubSlidePollTest.jmm.log"
+   },
+   {
+    "cls": "FindingBoundedHubSlidePollUpTo1Test",
+    "method": "jmm",
+    "log": "FindingBoundedHubSlidePollUpTo1Test.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F19",
+  "key": "sentinel-rulemanager-publication",
+  "slug": "sentinel",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Sentinel `RuleManager.getRules` can return no rules while a rule push replaces one rule by another",
+  "one_line": "The new rule map is filled and then published through a plain field under `synchronized`; request threads read it without the lock and can see the map before its last bucket.",
+  "structure": "com.alibaba.csp.sentinel.slots.block.RuleManager",
+  "version": "com.alibaba.csp:sentinel-core:1.8.10",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21; the Arm model allows it when the monitor is entered with an LL/SC pair, not with LSE `CASAL`",
+  "confidence": "high for the model; on ARM only where the monitor's CAS is not an LSE atomic",
+  "upstream": "Not found; the file is the same on the `1.8` branch. Up to 1.8.6 the rule map was a volatile field.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "RuleManagerTests.kt",
+   "SentinelSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "RuleManagerPublish.java.litmus",
+   "RuleManagerPublish-arm-llsc.litmus",
+   "RuleManagerPublish-arm-casal.litmus"
+  ],
+  "logs": [
+   "RuleManagerPublicationTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "RuleManagerPublicationTest",
+    "method": "jmm",
+    "log": "RuleManagerPublicationTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "slug": "ktor",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Ktor routing: the first two requests of a route can race on its cached pipeline, and one of them skips the handler",
+  "one_line": "`RoutingNode.buildPipeline` publishes the pipeline through a plain field right after a volatile write; a reader of the plain field is not ordered after that write and sees a stale interceptor list.",
+  "structure": "io.ktor.server.routing.RoutingNode.cachedPipeline / io.ktor.util.pipeline.Pipeline",
+  "version": "io.ktor:ktor-utils-jvm:3.6.1 (ktor-server-core 3.6.1 read; its `RoutingNode` replaced by a stand-in)",
+  "checks": {
+   "classic": "n/a (litmus)",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21 and by the Arm architecture model",
+  "confidence": "medium: the real `Pipeline` under the checker, the routing node as a stand-in with the same accesses",
+  "upstream": "Not found on GitHub (the project's issue tracker was not searched); the field is still plain on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingCachedPipelinePublicationTest.kt",
+   "CachedPipelinePublicationLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "CachedPipelineStaleVolatileTwoWrites.java.litmus",
+   "CachedPipelineStaleVolatileTwoWritesArm.litmus",
+   "CachedPipelineStaleVolatileDmb.litmus",
+   "CachedPipelinePlain.java.litmus",
+   "CachedPipelinePlainArm.litmus"
+  ],
+  "logs": [
+   "FindingCachedPipelinePublicationTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingCachedPipelinePublicationTest",
+    "method": "jmm",
+    "log": "FindingCachedPipelinePublicationTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F21",
+  "key": "druid-expreval-asstring",
+  "slug": "druid",
+  "cls": "BUG-JMM-WEAK",
+  "title": "Druid `ExprEval.asString()` can return `null` for the shared boolean results `TRUE` and `FALSE`",
+  "one_line": "A two-field cache in plain fields \u2014 value first, then the \u201ccached\u201d flag \u2014 on two static instances that every query thread shares.",
+  "structure": "org.apache.druid.math.expr.ExprEval (LongExprEval.TRUE / FALSE)",
+  "version": "org.apache.druid:druid-processing:37.0.0 (unchanged in 39.0.0)",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21 and by the Arm architecture model",
+  "confidence": "high for the model; medium that it counts as a bug; low for ARM hardware",
+  "upstream": "The race was acknowledged for cached constants, which are no longer shared; the static `TRUE`/`FALSE` of the same change were not touched (the agent's reading of pull requests #15552 and #15694).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ExprEvalAsStringTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "ExprEvalAsString.java.litmus",
+   "ExprEvalAsStringVolatileFlag.java.litmus",
+   "ExprEvalAsStringArm.litmus"
+  ],
+  "logs": [
+   "ExprEvalAsStringTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "ExprEvalAsStringTest",
+    "method": "jmm",
+    "log": "ExprEvalAsStringTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "slug": "questdb",
+  "cls": "BUG-JMM-WEAK",
+  "title": "QuestDB `MCSequence`: a subscriber can claim a cursor through the plain `cache` field and read the slot before the publisher's write is visible",
+  "one_line": "The models disagree on this one: the Arm model allows it when the CAS is an LL/SC pair, JAM21 forbids it because of that CAS, and the JLS orders nothing here.",
+  "structure": "io.questdb.mp.MCSequence (with MPSequence and RingQueue)",
+  "version": "org.questdb:questdb:9.3.5 (the sequence classes are identical in 10.2.0)",
+  "checks": {
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86 and with LSE atomics; allowed by the Arm architecture model when the CAS is an LL/SC pair; forbidden by JAM21",
+  "confidence": "medium-low: JAM21 forbids the outcome; the Arm model allows it only without LSE atomics",
+  "upstream": "The reordering was raised in issue #1881 in 2022 and closed for lack of a reproduction (the agent's reading); the code is unchanged.",
+  "known_upstream": null,
+  "models_disagree": true,
+  "tests": [
+   "SeqMcCacheRelayTest.kt",
+   "QuestdbRings.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "McCacheRelay2.java.litmus",
+   "McCacheRelay2VolReadVolWrite.java.litmus",
+   "McCacheRelay2-llsc.litmus",
+   "McCacheRelay2-casal.litmus",
+   "McCacheRelay2AcquireTwin.java.litmus"
+  ],
+  "logs": [
+   "SeqMcCacheRelayTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "SeqMcCacheRelayTest",
+    "method": "jmm",
+    "log": "SeqMcCacheRelayTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F23",
+  "key": "hdr-packed-context-publication",
+  "slug": "hdrhistogram",
+  "cls": "BUG-JMM-WEAK",
+  "title": "HdrHistogram `ConcurrentPackedLongArray`: an `add` that races with a resize can be lost",
+  "one_line": "The resized storage is published through a plain field; a writer that reads it may add to a leaf before the resizer's ordered \u201czero\u201d store of that leaf is visible.",
+  "structure": "org.HdrHistogram.packedarray.ConcurrentPackedLongArray",
+  "version": "org.hdrhistogram:HdrHistogram:2.2.2",
+  "checks": {
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": false,
+  "evidence_short": "impossible on x86; allowed by JAM21 and by the Arm architecture model, also with LSE atomics",
+  "confidence": "high for the models; low for ARM hardware (the window is a few instructions)",
+  "upstream": "Not found; the files are identical on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingPackedArrayLastLeafLostAddTest.kt",
+   "HdrSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "PackedCtxLostAddLastLeaf.java.litmus",
+   "PackedCtxLostAddVolatileCtx.java.litmus",
+   "PackedCtxLostAddLastLeaf-lse.litmus",
+   "PackedCtxLostAddLastLeaf-llsc.litmus"
+  ],
+  "logs": [
+   "FindingPackedArrayLastLeafLostAddTest.jmm.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingPackedArrayLastLeafLostAddTest",
+    "method": "jmm",
+    "log": "FindingPackedArrayLastLeafLostAddTest.jmm.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F24",
+  "key": "zio-ringbuffer-offerall",
+  "slug": "zio",
+  "cls": "BUG-SC",
+  "title": "ZIO bounded `Queue`: `offerAll` can move the queue's tail backwards, after which every `offer` spins forever",
+  "one_line": "The bulk offer reads `head` and `tail` one after the other and treats only \u201cexactly zero free slots\u201d as full; a `poll` and an `offer` in between make the free count negative.",
+  "structure": "zio.internal.RingBuffer (behind zio.Queue.bounded, dropping and sliding)",
+  "version": "dev.zio:zio_2.13:2.1.27",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving; the classic checker also shows the resulting livelock",
+  "confidence": "high",
+  "upstream": "Not found; `RingBuffer.scala` on `series/2.x` is identical.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingRingBufferOfferAllTest.kt",
+   "FindingRingBufferOfferAllHangTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingRingBufferOfferAllTest.classic.log",
+   "FindingRingBufferOfferAllHangTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRingBufferOfferAllTest",
+    "method": "classic",
+    "log": "FindingRingBufferOfferAllTest.classic.log"
+   },
+   {
+    "cls": "FindingRingBufferOfferAllHangTest",
+    "method": "classic",
+    "log": "FindingRingBufferOfferAllHangTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F25",
+  "key": "neo4j-readonly-checker",
+  "slug": "neo4j",
+  "cls": "BUG-SC",
+  "title": "Neo4j `DatabaseReadOnlyChecker`: after a database is made read-only, `isReadOnly()` can keep answering `false`",
+  "one_line": "The cached flag and the update id it belongs to are two volatile fields written one after the other; two first checks that straddle a refresh can leave the old flag next to the new id.",
+  "structure": "org.neo4j.dbms.database.readonly.DatabaseReadOnlyChecker.Default",
+  "version": "org.neo4j:neo4j-common:2026.10.2",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL (stub)",
+   "jmm": "FAIL (stub)"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker on the real classes",
+  "confidence": "high",
+  "upstream": "Not found. `synchronized` was removed from the method in 2021 (\u201cUnsynchronize DatabaseReadOnlyChecker isReadOnly\u201d); the file on the default branch is identical.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ReadOnlyCheckerTests.kt",
+   "ReadOnlyCheckerStubTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingReadOnlyCheckerLostUpdateTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingReadOnlyCheckerLostUpdateTest",
+    "method": "classic",
+    "log": "FindingReadOnlyCheckerLostUpdateTest.classic.log"
+   }
+  ],
+  "jdk": 21
+ },
+ {
+  "id": "F26",
+  "key": "hikaricp-double-close",
+  "slug": "hikaricp",
+  "cls": "BUG-SC",
+  "title": "HikariCP: closing a connection handle a second time wipes the statement tracking of the connection's next borrower",
+  "one_line": "`close()` clears the list of open statements before it checks whether the handle is already closed, and that list is shared by all handles of the pooled connection.",
+  "structure": "com.zaxxer.hikari.pool.ProxyConnection / PoolEntry.openStatements (FastList)",
+  "version": "com.zaxxer:HikariCP:7.1.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "shown on a plain JVM in one thread (statement leak) and by the classic checker (`ArrayIndexOutOfBoundsException`)",
+  "confidence": "high",
+  "upstream": "Not found as such. In [#1299](https://github.com/brettwooldridge/HikariCP/issues/1299) a commenter (not the maintainer) answers \u201cYes\u201d to whether a second `close()` is a no-op that cannot affect the next owner; #634 and #955 report the stack trace of the second symptom and were closed without this cause; #1604, a question about `close()` called from several threads, is open and unanswered since 2020.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingStaleCloseStatementLeakTest.kt",
+   "FindingStaleCloseFastListTest.kt",
+   "HuntStubs.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingStaleCloseStatementLeakTest.classic.log",
+   "FindingStaleCloseFastListTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingStaleCloseStatementLeakTest",
+    "method": "classic",
+    "log": "FindingStaleCloseStatementLeakTest.classic.log"
+   },
+   {
+    "cls": "FindingStaleCloseFastListTest",
+    "method": "classic",
+    "log": "FindingStaleCloseFastListTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F27",
+  "key": "clojure-range-truncated",
+  "slug": "clojure",
+  "cls": "BUG-SC",
+  "title": "Clojure: a non-integer `range` walked by two threads can end after its first 32 elements",
+  "one_line": "`Range.forceChunk` publishes the chunk before the reference to the rest of the sequence; a thread that arrives in between reads \u201cno more elements\u201d and caches it.",
+  "structure": "clojure.lang.Range",
+  "version": "org.clojure:clojure:1.12.6",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving of volatile accesses, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "The identical race was fixed in the sibling `LongRange` in 2016 (CLJ-1914, \u201cAvoid race in concurrent range realization\u201d) by swapping the two assignments; `Range` was not touched and is identical on master.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingRangeTruncatedTest.kt",
+   "ClojureSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingRangeTruncatedTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRangeTruncatedTest",
+    "method": "classic",
+    "log": "FindingRangeTruncatedTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F28",
+  "key": "rocketmq-adaptive-lock",
+  "slug": "rocketmq",
+  "cls": "BUG-SC",
+  "title": "RocketMQ `AdaptiveBackOffSpinLockImpl`: two threads can be inside the critical section when the lock switches its implementation",
+  "one_line": "`lock()` checks the gate before it announces itself; a thread in between is invisible to the swap, locks the old lock, and everyone else gets the new one.",
+  "structure": "org.apache.rocketmq.store.lock.AdaptiveBackOffSpinLockImpl",
+  "version": "org.apache.rocketmq:rocketmq-store:5.5.1",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving of volatile accesses, shown by the classic checker",
+  "confidence": "high; the lock is opt-in (`useABSLock`, off by default)",
+  "upstream": "Not found; the file is identical on `develop`, and the protocol is unchanged since the lock was added in 5.3.2.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "AdaptiveLockUnlockSwapTest.kt",
+   "AdaptiveLockSwapTest.kt",
+   "AdaptiveLockTwoInsidePollTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "AdaptiveLockTwoInsidePollTest.classic.log",
+   "AdaptiveLockUnlockSwapTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "AdaptiveLockTwoInsidePollTest",
+    "method": "classic",
+    "log": "AdaptiveLockTwoInsidePollTest.classic.log"
+   },
+   {
+    "cls": "AdaptiveLockUnlockSwapTest",
+    "method": "classic",
+    "log": "AdaptiveLockUnlockSwapTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F29",
+  "key": "hdr-packed-array-livelock",
+  "slug": "hdrhistogram",
+  "cls": "BUG-SC",
+  "title": "HdrHistogram `ConcurrentPackedLongArray.increment` never returns when two threads consolidate the same tree node",
+  "one_line": "A retry loop whose flag is reset outside the loop: once a competing thread has zeroed the slot, the loser's `success` stays `false` forever.",
+  "structure": "org.HdrHistogram.packedarray.ConcurrentPackedLongArray (AbstractPackedArrayContext.consolidateEntry)",
+  "version": "org.hdrhistogram:HdrHistogram:2.2.2",
+  "checks": {
+   "classic": "FAIL (hung)",
+   "sc": "FAIL (hung)",
+   "jmm": "FAIL (hung)"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving; all three checkers report the hang",
+  "confidence": "high",
+  "upstream": "Not found; the file is identical on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingPackedArrayExpandLivelockTest.kt",
+   "HdrSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingPackedArrayExpandLivelockTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingPackedArrayExpandLivelockTest",
+    "method": "classic",
+    "log": "FindingPackedArrayExpandLivelockTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F30",
+  "key": "hdr-shift-loses-record",
+  "slug": "hdrhistogram",
+  "cls": "BUG-SC",
+  "title": "HdrHistogram `ConcurrentHistogram`: a `recordValue` that races with `shiftValuesLeft` is counted in no bucket",
+  "one_line": "The writer reads the volatile field `activeCounts` three times in one expression and can combine the old array with the new offset.",
+  "structure": "org.HdrHistogram.ConcurrentHistogram",
+  "version": "org.hdrhistogram:HdrHistogram:2.2.2",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the integer API as tested",
+  "upstream": "Not found as such; issue #117 (open since 2017) reports a symptom a lost count would produce, and the maintainer wrote there that more than one race was probably left (the agent's reading).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingShiftLosesRecordTest.kt",
+   "FindingShiftStaleMaxTest.kt",
+   "HdrSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingShiftLosesRecordTest.classic.log",
+   "FindingShiftStaleMaxTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingShiftLosesRecordTest",
+    "method": "classic",
+    "log": "FindingShiftLosesRecordTest.classic.log"
+   },
+   {
+    "cls": "FindingShiftStaleMaxTest",
+    "method": "classic",
+    "log": "FindingShiftStaleMaxTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F31",
+  "key": "redisson-semaphore-lost-wakeup",
+  "slug": "redisson",
+  "cls": "BUG-SC",
+  "title": "Redisson: a release message can miss an asynchronous waiter, and `RSemaphore.acquireAsync()` waits although a permit is available",
+  "one_line": "The pub/sub handler looks at the listener queue *before* it sets the latch; a waiter that queues its listener in between is never run.",
+  "structure": "org.redisson.RedissonLockEntry / org.redisson.pubsub.SemaphorePubSub (same two statements in LockPubSub)",
+  "version": "org.redisson:redisson:4.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving; medium-high for the stranded future (no server in the test)",
+  "upstream": "This interleaving not found. The neighbouring case was fixed in 2024 ([#5762](https://github.com/redisson/redisson/issues/5762), \u201cmiss release messages and wait a defined timeout before a next attempt or hang\u201d); the files are unchanged on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "LockEntryHandoffTests.kt",
+   "RedissonFindingsSuite.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "by-class/org.redisson.pubsub.FindingLockEntryLostWakeupTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "org.redisson.pubsub.FindingLockEntryLostWakeupTest",
+    "method": "classic",
+    "log": "by-class/org.redisson.pubsub.FindingLockEntryLostWakeupTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F32",
+  "key": "sentinel-rulemanager-exception",
+  "slug": "sentinel",
+  "cls": "BUG-SC",
+  "title": "Sentinel `RuleManager.getRules` throws `NullPointerException` or `UnsupportedOperationException` on request threads",
+  "one_line": "The cache of regex rule matches is a plain `HashMap` field that is read outside the lock, written inside it and replaced by an immutable empty map when a push removes all regex rules.",
+  "structure": "com.alibaba.csp.sentinel.slots.block.RuleManager",
+  "version": "com.alibaba.csp:sentinel-core:1.8.10",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; the file is the same on the `1.8` branch.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "RuleManagerTests.kt",
+   "SentinelSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingRuleManagerRegexCacheNpeTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRuleManagerRegexCacheNpeTest",
+    "method": "classic",
+    "log": "FindingRuleManagerRegexCacheNpeTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F33",
+  "key": "grpc-okhttp-idle-manager",
+  "slug": "grpc",
+  "cls": "BUG-SC",
+  "title": "gRPC OkHttp server: the max-connection-idle timer can close a connection with an active call \u2014 or never fire again",
+  "one_line": "`MaxConnectionIdleManager` keeps plain state for a single thread, as in the Netty transport; the OkHttp server runs its timer task on a shared scheduler thread without the transport lock.",
+  "structure": "io.grpc.internal.MaxConnectionIdleManager as used by io.grpc.okhttp.OkHttpServerTransport",
+  "version": "io.grpc:grpc-core:1.85.1 (grpc-okhttp 1.85.1 read, not run)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker on the real manager with the transport's calls written out",
+  "confidence": "high that the interleavings exist; medium for practical impact",
+  "upstream": "Not found; both files are unchanged on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "MaxConnectionIdleOkHttpTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "MaxConnectionIdleActiveCloseTest.classic.log",
+   "MaxConnectionIdleLostTimerTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "MaxConnectionIdleActiveCloseTest",
+    "method": "classic",
+    "log": "MaxConnectionIdleActiveCloseTest.classic.log"
+   },
+   {
+    "cls": "MaxConnectionIdleLostTimerTest",
+    "method": "classic",
+    "log": "MaxConnectionIdleLostTimerTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F34",
+  "key": "cassandra-queue-remove",
+  "slug": "cassandra",
+  "cls": "BUG-SC",
+  "title": "`ManyToOneConcurrentLinkedQueue.remove(Object)` racing with `offer` loses that offer and every later one",
+  "one_line": "Removing the last node while a producer links behind it detaches the tail from the head: all following offers succeed and are never seen by `poll`.",
+  "structure": "org.apache.cassandra.net.ManyToOneConcurrentLinkedQueue",
+  "version": "org.apache.cassandra:cassandra-all:5.0.9",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker on real memory",
+  "confidence": "high",
+  "upstream": "Not found; unchanged on trunk. Cassandra's own code calls only `remove()`, but it hands this queue to its Netty event loops (`SocketFactory.java` lines 105\u2013111 and 130\u2013136), and Netty's `SingleThreadEventExecutor.execute` calls `taskQueue.remove(task)` from the submitting thread when the loop is shutting down \u2014 so the race is reachable, at shutdown only.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingManyToOneRemoveLosesOffersTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest",
+    "method": "classic",
+    "log": "org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F35",
+  "key": "reactor-unicast-npe",
+  "slug": "reactor",
+  "cls": "BUG-SC",
+  "title": "`Sinks.many().unicast().onBackpressureError()`: `tryEmit*` throws `NullPointerException` on a concurrent cancel or subscribe",
+  "one_line": "The sink's state and its subscriber reference are two volatile fields updated in two steps; an emitter can read `SUBSCRIBED` and then a `null` subscriber.",
+  "structure": "reactor.core.publisher.SinkManyUnicastNoBackpressure",
+  "version": "io.projectreactor:reactor-core:3.8.8",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker with line-exact traces",
+  "confidence": "high",
+  "upstream": "Not found; `main` is identical to 3.8.8.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSinkUnicastCancelNpeTest.kt",
+   "FindingSinkUnicastSubscribeNpeTest.kt",
+   "SinkSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSinkUnicastCancelNpeTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSinkUnicastCancelNpeTest",
+    "method": "classic",
+    "log": "FindingSinkUnicastCancelNpeTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F36",
+  "key": "netty-skiplist-contains",
+  "slug": "netty",
+  "cls": "BUG-SC",
+  "title": "`ConcurrentSkipListIntObjMultimap.containsKey` reports a key as absent although it is mapped during the whole call",
+  "one_line": "The multimap inserts an equal key in front of the existing node, but the lookup inherited from `ConcurrentSkipListMap` steps over a deleted node without looking back.",
+  "structure": "io.netty.util.concurrent.ConcurrentSkipListIntObjMultimap",
+  "version": "io.netty:netty-common:4.2.21.Final",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; identical on branch 4.2. Netty's allocator does not call `get`/`containsKey` on it.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSkipListContainsKeyTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSkipListContainsKeyTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSkipListContainsKeyTest",
+    "method": "classic",
+    "log": "FindingSkipListContainsKeyTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F37",
+  "key": "resilience4j-window-of-one",
+  "slug": "resilience4j",
+  "cls": "BUG-SC",
+  "title": "`LockFreeFixedSizeSlidingWindowMetrics` with a window of one: the second `record` throws `NullPointerException`",
+  "one_line": "A single thread is enough. A circuit breaker configured with a count-based lock-free window of size 1 fails on its second call.",
+  "structure": "io.github.resilience4j.core.metrics.LockFreeFixedSizeSlidingWindowMetrics",
+  "version": "io.github.resilience4j:resilience4j-core:2.4.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "sequential; also shown through the public `CircuitBreaker` API without any checker",
+  "confidence": "high",
+  "upstream": "Not found for the count-based class. The time-based sibling had the same problem and was closed by rejecting size 1.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingLockFreeCountWindowOfOneTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingLockFreeCountWindowOfOneTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingLockFreeCountWindowOfOneTest",
+    "method": "classic",
+    "log": "FindingLockFreeCountWindowOfOneTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F38",
+  "key": "resilience4j-ratelimiter-config",
+  "slug": "resilience4j",
+  "cls": "BUG-SC",
+  "title": "`AtomicRateLimiter`: concurrent `changeLimitForPeriod` and `changeTimeoutDuration` lose one of the two changes",
+  "one_line": "Each method builds the new configuration from a snapshot taken outside its update loop and installs it whole.",
+  "structure": "io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter",
+  "version": "io.github.resilience4j:resilience4j-ratelimiter:2.4.0",
+  "checks": {
+   "classic": "PASS (missed)",
+   "sc": "checker error",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "lost update in 1.65% of 143.9 M jcstress samples on x86-64",
+  "confidence": "high",
+  "upstream": "Not found; the code is identical on master.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingRateLimiterConfigLostUpdateTest.kt"
+  ],
+  "jcstress": [
+   "RateLimiterConfigLostUpdate.java"
+  ],
+  "litmus": [],
+  "logs": [
+   "FindingRateLimiterConfigLostUpdateTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRateLimiterConfigLostUpdateTest",
+    "method": "classic",
+    "log": "FindingRateLimiterConfigLostUpdateTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F39",
+  "key": "spring-subscriber-close",
+  "slug": "spring",
+  "cls": "BUG-SC",
+  "title": "`SubscriberInputStream.close()` during a blocked single-byte `read()` never cancels the subscription",
+  "one_line": "`close()` leaves the cancellation to the blocked reader; the array `read` does it, the single-byte `read` does not.",
+  "structure": "org.springframework.core.io.buffer.SubscriberInputStream",
+  "version": "org.springframework:spring-core:7.0.10",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; unchanged on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSubscriberCloseNoCancelTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSubscriberCloseNoCancelTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSubscriberCloseNoCancelTest",
+    "method": "classic",
+    "log": "FindingSubscriberCloseNoCancelTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F40",
+  "key": "skywalking-lost-shutdown",
+  "slug": "skywalking",
+  "cls": "BUG-SC",
+  "title": "DataCarrier: a `close()` that follows `begin()` quickly is lost and the consumer thread never stops",
+  "one_line": "The consumer thread sets its own `running` flag to `true` as its first statement, overwriting a shutdown that arrived before it got there.",
+  "structure": "org.apache.skywalking.oap.server.library.datacarrier.consumer.ConsumerThread",
+  "version": "org.apache.skywalking:library-datacarrier-queue:10.1.0",
+  "checks": {
+   "classic": "n/a (litmus)",
+   "sc": "FAIL",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "196 of 200 runs with real threads on this machine",
+  "confidence": "high",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingLostShutdownTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingLostShutdownTest.sc.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingLostShutdownTest",
+    "method": "sc",
+    "log": "FindingLostShutdownTest.sc.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F41",
+  "key": "skywalking-buffer-lost-element",
+  "slug": "skywalking",
+  "cls": "BUG-SC",
+  "title": "DataCarrier `Buffer.save` returns `true` for more elements than the ring holds; one is never obtained",
+  "one_line": "\u201cIs the slot free?\u201d and \u201ctake the slot\u201d are two steps, and the index wraps around.",
+  "structure": "org.apache.skywalking.apm.commons.datacarrier.buffer.Buffer",
+  "version": "org.apache.skywalking:apm-datacarrier:8.8.1 (same file in library-datacarrier-queue 8.9.0\u20139.6.0 and in apache/skywalking-java)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found. The class left the OAP server in 9.7.0; the agent repository still has it.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBufferLostElementTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingBufferLostElementTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBufferLostElementTest",
+    "method": "classic",
+    "log": "FindingBufferLostElementTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F42",
+  "key": "skywalking-pool-factory",
+  "slug": "skywalking",
+  "cls": "BUG-SC",
+  "title": "`ConsumerPoolFactory.get` returns `null` for a registered pool while another pool is being created",
+  "one_line": "A `HashMap` is written under `synchronized` and read without it; a reader meets the table mid-resize.",
+  "structure": "org.apache.skywalking.oap.server.library.datacarrier.consumer.ConsumerPoolFactory",
+  "version": "org.apache.skywalking:library-datacarrier-queue:10.1.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens, low that it matters",
+  "upstream": "Not fixed; the module is no longer on `master`. A pull request of 2020 that made the pool map a `ConcurrentHashMap` ([#5618](https://github.com/apache/skywalking/pull/5618), \u201cFix thread safety violation\u201d) was closed without being merged.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingPoolFactoryGetTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingPoolFactoryGetTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingPoolFactoryGetTest",
+    "method": "classic",
+    "log": "FindingPoolFactoryGetTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F43",
+  "key": "zio-unbounded-hub-unsubscribe",
+  "slug": "zio",
+  "cls": "BUG-SC",
+  "title": "ZIO unbounded `Hub`: a `poll` racing with `unsubscribe` of the same subscription makes another subscriber lose a value",
+  "one_line": "Both count the same node down \u2014 `unsubscribe` as \u201cnot taken yet\u201d, `poll` as \u201ctaken\u201d \u2014 so the value is cleared while another subscriber still has to receive it.",
+  "structure": "zio.internal.UnboundedHub",
+  "version": "dev.zio:zio_2.13:2.1.27",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving; medium that upstream counts it as a bug of the hub",
+  "upstream": "Not found; the source on `series/2.x` is identical.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingUnboundedHubPollUnsubscribeTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingUnboundedHubPollUnsubscribeTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingUnboundedHubPollUnsubscribeTest",
+    "method": "classic",
+    "log": "FindingUnboundedHubPollUnsubscribeTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F44",
+  "key": "sentinel-property-listener",
+  "slug": "sentinel",
+  "cls": "BUG-SC",
+  "title": "Sentinel `DynamicSentinelProperty`: a listener added while the value is updated ends with the old value",
+  "one_line": "`addListener` reads the value, `updateValue` delivers the new one, and the stale `configLoad` arrives last \u2014 the rule manager behind the listener drops the rules that were just pushed.",
+  "structure": "com.alibaba.csp.sentinel.property.DynamicSentinelProperty",
+  "version": "com.alibaba.csp:sentinel-core:1.8.10",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving; the class does not state a threading contract",
+  "upstream": "Not found. The listener set was made a `CopyOnWriteArraySet` after an earlier concurrency report (#2497).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "PropertyListenerTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [
+   "PropertyListenerSB.java.litmus"
+  ],
+  "logs": [
+   "PropertyListenerStaleLoadTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "PropertyListenerStaleLoadTest",
+    "method": "classic",
+    "log": "PropertyListenerStaleLoadTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F45",
+  "key": "ec-multireader-trim",
+  "slug": "eclipse-collections",
+  "cls": "BUG-SC",
+  "title": "Eclipse Collections `MultiReaderHashBag.trimToSize()` rehashes the bag without the write lock",
+  "one_line": "Every other mutator of the read-write-locked wrapper takes the write lock; this one calls the delegate directly.",
+  "structure": "org.eclipse.collections.impl.bag.mutable.MultiReaderHashBag",
+  "version": "org.eclipse.collections:eclipse-collections:13.0.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; the method (added in 12.0) is unchanged on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingMultiReaderHashBagTrimToSizeTest.kt",
+   "FindingMultiReaderHashBagTrimVsAddTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingMultiReaderHashBagTrimToSizeTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingMultiReaderHashBagTrimToSizeTest",
+    "method": "classic",
+    "log": "FindingMultiReaderHashBagTrimToSizeTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F46",
+  "key": "ec-syncstack-minoptional",
+  "slug": "eclipse-collections",
+  "cls": "BUG-SC",
+  "title": "Eclipse Collections `SynchronizedStack.minOptional()` throws `NoSuchElementException` when the stack is emptied concurrently",
+  "one_line": "The synchronized view does not override the method; the inherited default calls `isEmpty()` and `min()` in two separate critical sections.",
+  "structure": "org.eclipse.collections.impl.stack.mutable.SynchronizedStack",
+  "version": "org.eclipse.collections:eclipse-collections:13.0.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; `master` still has no override.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSynchronizedStackMinOptionalTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSynchronizedStackMinOptionalTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSynchronizedStackMinOptionalTest",
+    "method": "classic",
+    "log": "FindingSynchronizedStackMinOptionalTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F47",
+  "key": "ec-chm-tostring",
+  "slug": "eclipse-collections",
+  "cls": "BUG-SC",
+  "title": "Eclipse Collections `ConcurrentHashMap.toString()` throws `NoSuchElementException` when the map is emptied concurrently",
+  "one_line": "It checks `isEmpty()` and then calls `next()` on a fresh iterator without `hasNext()`; `remove` unlinks the entry before it decrements the size.",
+  "structure": "org.eclipse.collections.impl.map.mutable.ConcurrentHashMap",
+  "version": "org.eclipse.collections:eclipse-collections:13.0.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Gone on `master`: the override was removed in July 2026 for another reason; not in a release.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingConcurrentHashMapToStringTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingConcurrentHashMapToStringTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingConcurrentHashMapToStringTest",
+    "method": "classic",
+    "log": "FindingConcurrentHashMapToStringTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F48",
+  "key": "vertx-outbound-queue-close",
+  "slug": "vertx",
+  "cls": "BUG-SC",
+  "title": "Vert.x `OutboundMessageQueue`: a write that races with `close()` is neither written nor disposed",
+  "one_line": "A writer outside the event loop checks the closed flag and then adds; `close()` releases the queue once in between, and the drain the writer schedules returns at once.",
+  "structure": "io.vertx.core.internal.concurrent.OutboundMessageQueue (over MessagePassingQueue.MpSc)",
+  "version": "io.vertx:vertx-core:5.2.3",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker; the control program passes",
+  "confidence": "high for the interleavings; medium on the contract (internal API, implied)",
+  "upstream": "Not found; the check-then-add is unchanged on `master`. `MessagePassingQueue.clear()` was rewritten on `master` on 2026-11-04 for another purpose.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "OutboundMessageQueueLitmusTest.kt",
+   "FindingMessageQueueClearTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "OutboundMessageQueueLitmusTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "OutboundMessageQueueLitmusTest",
+    "method": "classic",
+    "log": "OutboundMessageQueueLitmusTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F49",
+  "key": "vertx-taskqueue-close",
+  "slug": "vertx",
+  "cls": "BUG-SC",
+  "title": "Vert.x `TaskQueue.close()` racing with a running task throws `NullPointerException` or reports a thread without its task",
+  "one_line": "The fields that describe the running task are documented as protected by a lock, and the runner writes them after leaving it.",
+  "structure": "io.vertx.core.impl.TaskQueue",
+  "version": "io.vertx:vertx-core:5.2.3",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; medium that it is hit in practice",
+  "upstream": "Not found; the file is identical on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "TaskQueueCloseLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "TaskQueueCloseLitmusTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "TaskQueueCloseLitmusTest",
+    "method": "classic",
+    "log": "TaskQueueCloseLitmusTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F50",
+  "key": "kafka-wakeup-lost",
+  "slug": "kafka",
+  "cls": "BUG-SC",
+  "title": "Kafka consumer `WakeupTrigger`: a `wakeup()` that arrives just after a timed wait gives up is lost",
+  "one_line": "`wakeup()` completes the waiting future and forgets the wake-up; the call that timed out never looks at the future again, and the next call is not told either.",
+  "structure": "org.apache.kafka.clients.consumer.internals.WakeupTrigger (as used by AsyncKafkaConsumer)",
+  "version": "org.apache.kafka:kafka-clients:4.4.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving of volatile accesses, shown by the classic checker",
+  "confidence": "high for the interleaving; the consumer itself was not run",
+  "upstream": "Not found on GitHub; `WakeupTrigger.java` is identical on `trunk`. Two sibling lost-wake-up cases were fixed upstream as bugs (KAFKA-15555 in 2023; pull request #21586, merged in March 2026 and part of the tested 4.4.0). The project's JIRA has no issue for this case (searched for `WakeupTrigger` on 2026-11-19).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingWakeupLostAtTimeoutTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingWakeupLostAtTimeoutTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingWakeupLostAtTimeoutTest",
+    "method": "classic",
+    "log": "FindingWakeupLostAtTimeoutTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F51",
+  "key": "kafka-wakeup-double",
+  "slug": "kafka",
+  "cls": "BUG-SC",
+  "title": "Kafka consumer `WakeupTrigger`: one `wakeup()` can raise `WakeupException` in two consecutive calls and leave a third pending",
+  "one_line": "The function passed to `AtomicReference.getAndUpdate` completes a future \u2014 and `getAndUpdate` re-applies its function when the compare-and-set fails.",
+  "structure": "org.apache.kafka.clients.consumer.internals.WakeupTrigger",
+  "version": "org.apache.kafka:kafka-clients:4.4.0",
+  "checks": {
+   "classic": "PASS (missed)",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the experimental checker under sequential consistency",
+  "confidence": "high for the interleaving; the window is narrow",
+  "upstream": "Not found on GitHub or in the project's JIRA (searched for `WakeupTrigger` on 2026-11-19).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "WakeupTriggerTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "WakeupTriggerTest.sc.log"
+  ],
+  "runs": [
+   {
+    "cls": "WakeupTriggerTest",
+    "method": "sc",
+    "log": "WakeupTriggerTest.sc.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F52",
+  "key": "elasticsearch-cache-ghost",
+  "slug": "elasticsearch",
+  "cls": "BUG-SC",
+  "title": "Elasticsearch `Cache`: an entry invalidated while it is being loaded stays in the LRU list, uncounted by `get` and unannounced",
+  "one_line": "`computeIfAbsent` makes the entry visible before it links it into the LRU list; an `invalidate` in between removes the mapping but skips the unlink and the removal notification.",
+  "structure": "org.elasticsearch.common.cache.Cache",
+  "version": "org.elasticsearch:elasticsearch:9.5.6",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving; the consequences were read, not run",
+  "upstream": "Not found; the code is unchanged on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingCacheGhostEntryTest.kt",
+   "HuntSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingCacheGhostEntryTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingCacheGhostEntryTest",
+    "method": "classic",
+    "log": "FindingCacheGhostEntryTest.classic.log"
+   }
+  ],
+  "jdk": 21
+ },
+ {
+  "id": "F53",
+  "key": "redisson-lru-orphan",
+  "slug": "redisson",
+  "cls": "BUG-SC",
+  "title": "Redisson local cache `LRUCacheMap`: racing `put`s can leave an entry that no eviction will ever reach",
+  "one_line": "The eviction queue and the map are updated in two steps; an entry can end up in the map and in no queue, or in the queue and not in the map.",
+  "structure": "org.redisson.cache.LRUCacheMap (AbstractCacheMap, FastRemovalQueue)",
+  "version": "org.redisson:redisson:4.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the behaviour; medium that upstream treats the bound as hard",
+  "upstream": "Not found; the files are unchanged on `master`. Upstream tests assert the size bound after concurrent traffic. A different defect inside `FastRemovalQueue` (#7285) was fixed in 4.7.1, before the tested version.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "LruCacheMapTests.kt",
+   "RedissonFindingsSuite.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "by-class/FindingLruOrphanedEntryTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingLruOrphanedEntryTest",
+    "method": "classic",
+    "log": "by-class/FindingLruOrphanedEntryTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F54",
+  "key": "druid-awaitable-counter",
+  "slug": "druid",
+  "cls": "BUG-SC",
+  "title": "Druid `ConcurrentAwaitableCounter.awaitCount(n)` can stay blocked although `increment()` was called `n` times",
+  "one_line": "Waiters queue in a FIFO synchronizer with the count they last read; one with an older count can end up behind one with a newer count and is never re-evaluated.",
+  "structure": "org.apache.druid.concurrent.ConcurrentAwaitableCounter",
+  "version": "org.apache.druid:druid-processing:37.0.0",
+  "checks": {
+   "classic": "FAIL (hung)",
+   "sc": "FAIL (hung, litmus)",
+   "jmm": "not conclusive"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker and by the experimental checker's litmus run",
+  "confidence": "high",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ConcurrentAwaitableCounterTest.kt",
+   "ConcurrentAwaitableCounterLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "ConcurrentAwaitableCounterTest.classic.log",
+   "ConcurrentAwaitableCounterLitmusTest.sc.log"
+  ],
+  "runs": [
+   {
+    "cls": "ConcurrentAwaitableCounterTest",
+    "method": "classic",
+    "log": "ConcurrentAwaitableCounterTest.classic.log"
+   },
+   {
+    "cls": "ConcurrentAwaitableCounterLitmusTest",
+    "method": "sc",
+    "log": "ConcurrentAwaitableCounterLitmusTest.sc.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F55",
+  "key": "druid-nullable-aggregator",
+  "slug": "druid",
+  "cls": "BUG-SC",
+  "title": "Druid `NullableNumericAggregator.get()` returns the delegate's start value while the first non-null row is being aggregated",
+  "one_line": "`aggregate()` clears the \u201cresult is null\u201d flag before it aggregates; a query thread in between reads `Long.MIN_VALUE` from a `longMax` metric.",
+  "structure": "org.apache.druid.query.aggregation.NullableNumericAggregator",
+  "version": "org.apache.druid:druid-processing:37.0.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; whether a transient wrong value matters is the maintainers' call",
+  "upstream": "Not found. Upstream added synchronization to other aggregators in 2024 to meet the same contract.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "NullableNumericAggregatorTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "NullableNumericAggregatorTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "NullableNumericAggregatorTest",
+    "method": "classic",
+    "log": "NullableNumericAggregatorTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F56",
+  "key": "hdr-autoresize-highest-trackable",
+  "slug": "hdrhistogram",
+  "cls": "BUG-SC",
+  "title": "HdrHistogram `ConcurrentHistogram`: two auto-resizing records leave `highestTrackableValue` too low, and the encoded histogram cannot be decoded",
+  "one_line": "After `resize` has released its lock, the caller recomputes `highestTrackableValue` from a plain field and stores it with a plain write.",
+  "structure": "org.HdrHistogram.ConcurrentHistogram (AbstractHistogram.handleRecordException)",
+  "version": "org.hdrhistogram:HdrHistogram:2.2.2",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; a neighbouring update of the same field was moved under the lock in 2014.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingAutoResizeStaleHighestTrackableTest.kt",
+   "HdrSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingAutoResizeStaleHighestTrackableTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingAutoResizeStaleHighestTrackableTest",
+    "method": "classic",
+    "log": "FindingAutoResizeStaleHighestTrackableTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F57",
+  "key": "tomcat-stringcache-reset",
+  "slug": "tomcat",
+  "cls": "BUG-SC",
+  "title": "Tomcat `StringCache.toString` racing with `reset()` throws `NullPointerException` \u2014 or returns the string of another entry",
+  "one_line": "The lookup tests the static cache array once and then re-reads the field four times; `reset()` nulls it under a lock the lookup never takes.",
+  "structure": "org.apache.tomcat.util.buf.StringCache",
+  "version": "org.apache.tomcat:tomcat-util:11.0.29",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving of volatile accesses, shown by the classic checker",
+  "confidence": "high for the exception; the wrong string needs a retraining inside the window",
+  "upstream": "Not found on GitHub (the project's bug tracker was not searched); the code is unchanged on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "StringCacheTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "StringCacheResetTest.classic.log",
+   "StringCacheRetrainTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "StringCacheResetTest",
+    "method": "classic",
+    "log": "StringCacheResetTest.classic.log"
+   },
+   {
+    "cls": "StringCacheRetrainTest",
+    "method": "classic",
+    "log": "StringCacheRetrainTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F58",
+  "key": "metrics-sliding-window-ticks",
+  "slug": "metrics",
+  "cls": "BUG-SC",
+  "title": "Dropwizard Metrics `SlidingTimeWindowMovingAverages`: two overlapping ticks can wipe almost the whole window",
+  "one_line": "A CAS decides which thread performs a tick, but the tick's body \u2014 advancing the bucket index and cleaning old buckets \u2014 runs unprotected on plain fields.",
+  "structure": "com.codahale.metrics.SlidingTimeWindowMovingAverages (through Meter)",
+  "version": "io.dropwizard.metrics:metrics-core:4.2.40",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleavings; not run on a real clock",
+  "upstream": "A data race in this class was reported and closed as \u201cnot planned\u201d by the stale-issue bot, without a maintainer's decision (#3347); the overlap of two ticks and the reset are not mentioned there.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "SlidingTimeWindowMeterTests.kt",
+   "MetricsSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "SlidingWindowMeterTickOverlapTest.classic.log",
+   "SlidingWindowMeterWipedWindowTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "SlidingWindowMeterTickOverlapTest",
+    "method": "classic",
+    "log": "SlidingWindowMeterTickOverlapTest.classic.log"
+   },
+   {
+    "cls": "SlidingWindowMeterWipedWindowTest",
+    "method": "classic",
+    "log": "SlidingWindowMeterWipedWindowTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F59",
+  "key": "metrics-shared-registries-default",
+  "slug": "metrics",
+  "cls": "BUG-SC",
+  "title": "Dropwizard Metrics `SharedMetricRegistries.setDefault` can return a registry that is not the default",
+  "one_line": "It publishes the default's name before it registers the registry; a `tryGetDefault()` in between creates a fresh registry under that name.",
+  "structure": "com.codahale.metrics.SharedMetricRegistries",
+  "version": "io.dropwizard.metrics:metrics-core:4.2.40",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "SharedMetricRegistriesDefaultTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "com.codahale.metrics.SharedMetricRegistriesDefaultTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "com.codahale.metrics.SharedMetricRegistriesDefaultTest",
+    "method": "classic",
+    "log": "com.codahale.metrics.SharedMetricRegistriesDefaultTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F60",
+  "key": "pulsar-bitset-scan-clear",
+  "slug": "pulsar",
+  "cls": "BUG-SC",
+  "title": "Pulsar `ConcurrentBitSet.nextSetBit` throws `ArrayIndexOutOfBoundsException` when a concurrent `clear` empties the highest word",
+  "one_line": "The scan loop of `java.util.BitSet` re-reads `wordsInUse`; run in optimistic mode, it walks off the array before the stamp is validated.",
+  "structure": "org.apache.pulsar.common.util.collections.ConcurrentBitSet",
+  "version": "org.apache.pulsar:pulsar-common:5.0.1",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving; the classic checker reports the real exception",
+  "confidence": "high",
+  "upstream": "Not found; the file is identical on `master` and the maintained branches.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBitSetScanDuringClearTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingBitSetScanDuringClearTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBitSetScanDuringClearTest",
+    "method": "classic",
+    "log": "FindingBitSetScanDuringClearTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F61",
+  "key": "pulsar-bitset-clone",
+  "slug": "pulsar",
+  "cls": "BUG-SC",
+  "title": "Pulsar `ConcurrentBitSet.clone()` writes the shared `words` field without the write lock and can discard a completed `set`",
+  "one_line": "`BitSet.clone()` is not read-only \u2014 it trims the array first \u2014 and it runs in optimistic mode or under the read lock.",
+  "structure": "org.apache.pulsar.common.util.collections.ConcurrentBitSet",
+  "version": "org.apache.pulsar:pulsar-common:5.0.1",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving",
+  "upstream": "Not found. PR #22361, which introduced the locking, states that \u201cmodifications must use the write lock\u201d.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBitSetCloneTrimTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingBitSetCloneTrimTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBitSetCloneTrimTest",
+    "method": "classic",
+    "log": "FindingBitSetCloneTrimTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F62",
+  "key": "quasar-arrayqueue-duplicate",
+  "slug": "quasar",
+  "cls": "BUG-SC",
+  "title": "Quasar `ArrayQueue`: one element is delivered to two consumers and a later one is lost",
+  "one_line": "`poll` advances `head` before it clears the slot; a second consumer can read the stale slot after a producer has claimed it for the next lap.",
+  "structure": "co.paralleluniverse.strands.queues.ArrayQueue",
+  "version": "co.paralleluniverse:quasar-core:0.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker for capacities 1 and 2",
+  "confidence": "high",
+  "upstream": "Not found; the project has had no commits since November 2018.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ArrayQueueStaleSlotTest.kt",
+   "ArrayQueueStaleSlotCap2Test.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "ArrayQueueStaleSlotTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "ArrayQueueStaleSlotTest",
+    "method": "classic",
+    "log": "ArrayQueueStaleSlotTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F63",
+  "key": "quasar-ticker-lost-message",
+  "slug": "quasar",
+  "cls": "BUG-SC",
+  "title": "Quasar ticker channel with several producers: `poll()` returns `null` and a message is lost without overflow",
+  "one_line": "`lastWritten` counts completed enqueues instead of naming the last written position, so the consumer reads a slot whose producer has not written it yet \u2014 and skips it for good.",
+  "structure": "co.paralleluniverse.strands.queues.CircularObjectBuffer",
+  "version": "co.paralleluniverse:quasar-core:0.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Not found; the project has had no commits since November 2018.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "CircularBufferTwoProducersTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "CircularBufferTwoProducersTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "CircularBufferTwoProducersTest",
+    "method": "classic",
+    "log": "CircularBufferTwoProducersTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F64",
+  "key": "reactor-best-effort-error",
+  "slug": "reactor",
+  "cls": "BUG-SC",
+  "title": "`Sinks.many().multicast().directBestEffort()`: a subscriber arriving during `tryEmitError` gets `onComplete`",
+  "one_line": "The sink is marked terminated before the error is stored.",
+  "structure": "reactor.core.publisher.SinkManyBestEffort",
+  "version": "io.projectreactor:reactor-core:3.8.8",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Known: open pull request [#4480](https://github.com/reactor/reactor-core/pull/4480) of 2026-11-12.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "FindingSinkBestEffortErrorReplayTest.kt",
+   "SinkSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSinkBestEffortErrorReplayTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSinkBestEffortErrorReplayTest",
+    "method": "classic",
+    "log": "FindingSinkBestEffortErrorReplayTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F65",
+  "key": "jdk-deque-pollfirst",
+  "slug": "jdk",
+  "cls": "BUG-SC",
+  "title": "JDK `ConcurrentLinkedDeque.pollFirst()` removes an element that is no longer the first",
+  "one_line": "The \u201crecheck for linearizability\u201d and the CAS that takes the item are not atomic.",
+  "structure": "java.util.concurrent.ConcurrentLinkedDeque",
+  "version": "OpenJDK 17.0.21 (the file is the same on openjdk/jdk master)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Known since 2020: JDK-8256833. It is the example of Lincheck's own README; unfixed.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "FindingDequePollFirstTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingDequePollFirstTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingDequePollFirstTest",
+    "method": "classic",
+    "log": "FindingDequePollFirstTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F66",
+  "key": "ec-syncstack-getlast",
+  "slug": "eclipse-collections",
+  "cls": "BUG-SC",
+  "title": "Eclipse Collections `SynchronizedStack.getLast()` reads the delegate without the lock",
+  "one_line": "`getLast()` returns `null` for a stack that is being popped.",
+  "structure": "org.eclipse.collections.impl.stack.mutable.SynchronizedStack",
+  "version": "org.eclipse.collections:eclipse-collections:13.0.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Known and fixed on `master`: pull request [#1980](https://github.com/eclipse-collections/eclipse-collections/pull/1980), merged on 2026-10-11; not in a release.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "FindingSynchronizedStackGetLastTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSynchronizedStackGetLastTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSynchronizedStackGetLastTest",
+    "method": "classic",
+    "log": "FindingSynchronizedStackGetLastTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F67",
+  "key": "metrics-registry-getoradd",
+  "slug": "metrics",
+  "cls": "BUG-SC",
+  "title": "Dropwizard Metrics `MetricRegistry.counter(name)` throws \u201c\u2026 is already used for a different type of metric\u201d",
+  "one_line": "`getOrAdd` reads, registers, and after a lost race reads again; a `remove` in between makes the second read miss.",
+  "structure": "com.codahale.metrics.MetricRegistry",
+  "version": "io.dropwizard.metrics:metrics-core:4.2.40",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Known: issue [#982](https://github.com/dropwizard/metrics/issues/982), labelled `bug`, closed without a fix.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "MetricRegistryTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "MetricRegistryGetOrAddVsRemoveTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "MetricRegistryGetOrAddVsRemoveTest",
+    "method": "classic",
+    "log": "MetricRegistryGetOrAddVsRemoveTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F68",
+  "key": "sentinel-leaparray-rollover",
+  "slug": "sentinel",
+  "cls": "BUG-SC",
+  "title": "Sentinel `LeapArray.currentWindow` loses a count when the window rolls over",
+  "one_line": "The reset of an old bucket updates its start time before it clears the counter; the lock-free fast path lets another thread count in between.",
+  "structure": "com.alibaba.csp.sentinel.slots.statistic.base.LeapArray",
+  "version": "com.alibaba.csp:sentinel-core:1.8.10",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high",
+  "upstream": "Reported upstream as [#2949](https://github.com/alibaba/Sentinel/issues/2949) (open, not acknowledged by a maintainer). [#2230](https://github.com/alibaba/Sentinel/issues/2230), cited in the first report, is a different problem (a double reset).",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "LeapArrayRollOverTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "LeapArrayRollOverTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "LeapArrayRollOverTest",
+    "method": "classic",
+    "log": "LeapArrayRollOverTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F69",
+  "key": "resilience4j-time-window",
+  "slug": "resilience4j",
+  "cls": "BUG-SC",
+  "title": "`LockFreeSlidingTimeWindowMetrics` loses a recorded call when a thread advances the window from a stale tail",
+  "one_line": "Two concurrent records both report one call in the window.",
+  "structure": "io.github.resilience4j.core.metrics.LockFreeSlidingTimeWindowMetrics",
+  "version": "io.github.resilience4j:resilience4j-core:2.4.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "checker error",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker on random scenarios",
+  "confidence": "high",
+  "upstream": "Known: issue [#2574](https://github.com/resilience4j/resilience4j/issues/2574), open, with a fix proposed.",
+  "known_upstream": true,
+  "models_disagree": null,
+  "tests": [
+   "SlidingWindowMetricsTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "LockFreeSlidingTimeWindowMetricsTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "LockFreeSlidingTimeWindowMetricsTest",
+    "method": "classic",
+    "log": "LockFreeSlidingTimeWindowMetricsTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F70",
+  "key": "spring-lru-overshoot",
+  "slug": "spring",
+  "cls": "BUG-SC",
+  "title": "`ConcurrentLruCache` keeps more than `capacity` entries with nothing left to drain",
+  "one_line": "A removal that overtakes the bookkeeping of its own insertion makes the size count wrong by one.",
+  "structure": "org.springframework.util.ConcurrentLruCache",
+  "version": "org.springframework:spring-core:7.0.10",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity",
+  "upstream": "This path not found; upstream fixed other overshoot paths as bugs (#37268, #37287, and #37589 in 7.0.11, which limits the pending writes). The finding was made on 7.0.10 and was not re-run on 7.0.11.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingLruOvershootTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingLruOvershootTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingLruOvershootTest",
+    "method": "classic",
+    "log": "FindingLruOvershootTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F71",
+  "key": "agrona-dynamic-agent",
+  "slug": "agrona",
+  "cls": "BUG-SC",
+  "title": "`DynamicCompositeAgent`: a `tryRemove` issued after `tryAdd` can be processed first, and the agent stays",
+  "one_line": "The duty cycle reads the add slot and then the remove slot; both requests can land in between.",
+  "structure": "org.agrona.concurrent.DynamicCompositeAgent",
+  "version": "org.agrona:agrona:2.7.1",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingDynamicCompositeAgentLostRemoveTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingDynamicCompositeAgentLostRemoveTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingDynamicCompositeAgentLostRemoveTest",
+    "method": "classic",
+    "log": "FindingDynamicCompositeAgentLostRemoveTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F72",
+  "key": "quasar-arrayqueue-cached-head",
+  "slug": "quasar",
+  "cls": "BUG-SC",
+  "title": "Quasar `ArrayQueue.enq` returns `false` for a queue with a free slot",
+  "one_line": "The producers share a plain cache of `head` and decide on a second read of the field; another producer can store an older value in between.",
+  "structure": "co.paralleluniverse.strands.queues.ArrayQueue",
+  "version": "co.paralleluniverse:quasar-core:0.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity",
+  "upstream": "Not found; the project has had no commits since November 2018.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "ArrayQueueCachedIndexTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "ArrayQueueCachedIndexTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "ArrayQueueCachedIndexTest",
+    "method": "classic",
+    "log": "ArrayQueueCachedIndexTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F73",
+  "key": "zio-hub-pollupto-empty",
+  "slug": "zio",
+  "cls": "BUG-SC",
+  "title": "ZIO bounded `Hub`: `pollUpTo` returns an empty chunk although a published value is available",
+  "one_line": "The retry branch re-reads the subscriber index into a new `val` that shadows the loop variable.",
+  "structure": "zio.internal.BoundedHubPow2 (same line in BoundedHubArb)",
+  "version": "dev.zio:zio_2.13:2.1.27",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (no value is lost)",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingBoundedHubPollUpToTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingBoundedHubPollUpToTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingBoundedHubPollUpToTest",
+    "method": "classic",
+    "log": "FindingBoundedHubPollUpToTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F74",
+  "key": "neo4j-reverse-snapshot",
+  "slug": "neo4j",
+  "cls": "BUG-SC",
+  "title": "Neo4j `ArrayQueueOutOfOrderSequence.reverseSnapshot()` is stale after `set(number, meta)`",
+  "one_line": "A single thread is enough: two of the paths that change the sequence do not reset the cached snapshot.",
+  "structure": "org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence",
+  "version": "org.neo4j:neo4j-concurrent:2026.10.2",
+  "checks": {
+   "classic": "FAIL (plain run)",
+   "sc": "checker error",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "sequential; shown by a plain JUnit run, found by reading the code",
+  "confidence": "high for the behaviour, medium for its impact",
+  "upstream": "Not found; the file on the default branch is identical and its unit test covers neither path.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "OutOfOrderSequenceTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingStaleReverseSnapshotTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingStaleReverseSnapshotTest",
+    "method": "classic",
+    "log": "FindingStaleReverseSnapshotTest.classic.log"
+   }
+  ],
+  "jdk": 21
+ },
+ {
+  "id": "F75",
+  "key": "grpc-okhttp-ping-strikes",
+  "slug": "grpc",
+  "cls": "BUG-SC",
+  "title": "gRPC OkHttp server: a PING strike reset is lost and the next PING is answered with \u201ctoo_many_pings\u201d",
+  "one_line": "`pingStrikes++` on the frame reader races with `resetCounters()` on a thread that writes a frame.",
+  "structure": "io.grpc.internal.KeepAliveEnforcer as used by io.grpc.okhttp.OkHttpServerTransport",
+  "version": "io.grpc:grpc-core:1.85.1 (grpc-okhttp 1.85.1 read, not run)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (the client is already sending early PINGs)",
+  "upstream": "Not found; unchanged on `master`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "KeepAliveEnforcerOkHttpTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "io.grpc.internal.KeepAliveEnforcerOkHttpTest",
+    "method": "classic",
+    "log": "io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F76",
+  "key": "hystrix-request-variable-npe",
+  "slug": "hystrix",
+  "cls": "BUG-SC",
+  "title": "Hystrix `HystrixRequestVariableDefault.get()` throws `NullPointerException` when the request context is shut down concurrently",
+  "one_line": "`get()` checks that a context exists and then fetches it again; a `shutdown()` in between nulls the plain `state` field.",
+  "structure": "com.netflix.hystrix.strategy.concurrency.HystrixRequestVariableDefault",
+  "version": "com.netflix.hystrix:hystrix-core:1.5.18",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (wrong exception type)",
+  "upstream": "Not found for the raced case; the project is in maintenance mode.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "RequestVariableTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "RequestVariableShutdownRaceTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "RequestVariableShutdownRaceTest",
+    "method": "classic",
+    "log": "RequestVariableShutdownRaceTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F77",
+  "key": "vertx-node-selector",
+  "slug": "vertx",
+  "cls": "BUG-SC",
+  "title": "Vert.x clustered event bus: `DefaultNodeSelector` never answers a select when an empty update arrives before an empty answer",
+  "one_line": "A single thread is enough: the update removes the address unconditionally, and the answer then signals the waiting selects only if it can remove the same entry.",
+  "structure": "io.vertx.core.eventbus.impl.clustered.DefaultNodeSelector",
+  "version": "io.vertx:vertx-core:5.2.3",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "sequential; fails on the plain JVM and under all three checkers",
+  "confidence": "high for the behaviour; medium that a cluster manager delivers this order",
+  "upstream": "Not found; the file is identical on `master`, and its test covers neither combination.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "DefaultNodeSelectorLitmusTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "DefaultNodeSelectorLitmusTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "DefaultNodeSelectorLitmusTest",
+    "method": "classic",
+    "log": "DefaultNodeSelectorLitmusTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F78",
+  "key": "dubbo-quantile-sample",
+  "slug": "dubbo",
+  "cls": "BUG-SC",
+  "title": "Dubbo metrics `TimeWindowQuantile`: a concurrent `quantile()` drops a sample or merges a phantom 0.0",
+  "one_line": "`add` fills its buffer slot under the digest's monitor; `quantile` merges and resets the buffer without it.",
+  "structure": "org.apache.dubbo.metrics.aggregate.TimeWindowQuantile (DubboMergingDigest)",
+  "version": "org.apache.dubbo:dubbo-metrics-api:3.3.7",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (a metric)",
+  "upstream": "Not found; neighbouring races in the same class were fixed as bugs (pull requests #12712, #12913).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingQuantileScrapeLosesSampleTest.kt",
+   "DubboSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingQuantileScrapeLosesSampleTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingQuantileScrapeLosesSampleTest",
+    "method": "classic",
+    "log": "FindingQuantileScrapeLosesSampleTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F79",
+  "key": "dubbo-counter-rollover",
+  "slug": "dubbo",
+  "cls": "BUG-SC",
+  "title": "Dubbo metrics `TimeWindowCounter` loses an increment when the window rolls over",
+  "one_line": "The reset of an old pane publishes its new start time before it clears the adder \u2014 the race of Sentinel's `LeapArray`, from which the sliding window was ported.",
+  "structure": "org.apache.dubbo.metrics.aggregate.TimeWindowCounter (SlidingWindow)",
+  "version": "org.apache.dubbo:dubbo-metrics-api:3.3.7",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (a metric)",
+  "upstream": "Possibly known: issue [#11595](https://github.com/apache/dubbo/issues/11595) (\u201caggregate data is missing one\u201d) is open, its cause is not established there.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingCounterWindowRolloverTest.kt",
+   "DubboSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingCounterWindowRolloverTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingCounterWindowRolloverTest",
+    "method": "classic",
+    "log": "FindingCounterWindowRolloverTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F80",
+  "key": "redisson-putifabsent-no-eviction",
+  "slug": "redisson",
+  "cls": "BUG-SC",
+  "title": "Redisson local cache: `putIfAbsent` never evicts, so a size-limited cache grows without bound",
+  "one_line": "A single thread is enough: the method inserts first and asks \u201cis the cache full for this key?\u201d afterwards \u2014 which is never true for a key that is already in.",
+  "structure": "org.redisson.cache.AbstractCacheMap (LRUCacheMap, LFUCacheMap)",
+  "version": "org.redisson:redisson:4.8.0",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "sequential; fails in one thread under all three checkers",
+  "confidence": "high",
+  "upstream": "Not found; no upstream test covers `putIfAbsent` on a full cache.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "LruCacheMapTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "by-class/FindingLruPutIfAbsentNoEvictionTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingLruPutIfAbsentNoEvictionTest",
+    "method": "classic",
+    "log": "by-class/FindingLruPutIfAbsentNoEvictionTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F81",
+  "key": "intellij-threestate-bitset",
+  "slug": "intellij",
+  "cls": "BUG-SC",
+  "title": "IntelliJ `ConcurrentThreeStateBitSet.get` returns `false` for an index that only ever held `true`",
+  "one_line": "`get` reads the \u201cis set\u201d bit and the value bit in two unlocked steps; a `clear()` in between swaps in an empty array.",
+  "structure": "com.intellij.util.containers.ConcurrentThreeStateBitSetImpl",
+  "version": "intellij-community `master` at c181c0d211 (sources compiled for the test)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving of volatile accesses, shown by the classic checker",
+  "confidence": "high that it happens; low severity",
+  "upstream": "Not found on GitHub (the project's issue tracker was not searched).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingThreeStateBitSetGetClearTest.kt",
+   "FindingThreeStateBitSetTornGetTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingThreeStateBitSetGetClearTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingThreeStateBitSetGetClearTest",
+    "method": "classic",
+    "log": "FindingThreeStateBitSetGetClearTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F82",
+  "key": "intellij-cow-list-remove",
+  "slug": "intellij",
+  "cls": "BUG-SC",
+  "title": "IntelliJ `LockFreeCopyOnWriteArrayList.remove(Object)` removes the last occurrence, not the first",
+  "one_line": "A single thread is enough: the Javadoc says \u201cthe element with the lowest index\u201d, the loop searches from the end.",
+  "structure": "com.intellij.util.containers.LockFreeCopyOnWriteArrayList",
+  "version": "intellij-community `master` at c181c0d211 (sources compiled for the test)",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "sequential; fails against `java.util.ArrayList` as the specification under all three checkers",
+  "confidence": "high for the behaviour; whether the reverse search is intended is not known",
+  "upstream": "Not found; the loop is unchanged since the class was added in 2013 (the agent's reading of the history).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingLockFreeCowListRemoveTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "com.intellij.util.containers.FindingLockFreeCowListRemoveTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "com.intellij.util.containers.FindingLockFreeCowListRemoveTest",
+    "method": "classic",
+    "log": "com.intellij.util.containers.FindingLockFreeCowListRemoveTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F83",
+  "key": "hdr-normalize-index",
+  "slug": "hdrhistogram",
+  "cls": "BUG-SC",
+  "title": "HdrHistogram: after a shift, a value just above the range is silently counted as 0",
+  "one_line": "A single thread is enough: `normalizeIndex` rejects `index > arrayLength` where it should reject `>=`, and the index wraps to the slot of value 0.",
+  "structure": "org.HdrHistogram.AbstractHistogram.normalizeIndex",
+  "version": "org.hdrhistogram:HdrHistogram:2.2.2",
+  "checks": {
+   "classic": "n/a (plain run)",
+   "sc": "n/a",
+   "jmm": "n/a"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "sequential; shown by plain runs without a checker",
+  "confidence": "high",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingRecordAboveRangeAfterShiftTest.kt",
+   "HdrSupport.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingRecordAboveRangeAfterShiftTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRecordAboveRangeAfterShiftTest",
+    "method": "classic",
+    "log": "FindingRecordAboveRangeAfterShiftTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F84",
+  "key": "tomcat-mbean-listener",
+  "slug": "tomcat",
+  "cls": "BUG-SC",
+  "title": "Tomcat `BaseModelMBean`: of two listeners registered at the same time on a fresh MBean, one is never notified",
+  "one_line": "The notification broadcaster is created lazily in a plain field without synchronization; two first registrations create two, and one is discarded with its listener.",
+  "structure": "org.apache.tomcat.util.modeler.BaseModelMBean",
+  "version": "org.apache.tomcat:tomcat-coyote:11.0.29",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "checker error"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high for the interleaving; medium that upstream counts it as a bug",
+  "upstream": "Not found on GitHub; the file is identical on `main`.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "BaseModelMBeanListenersTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "BaseModelMBeanListenersTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "BaseModelMBeanListenersTest",
+    "method": "classic",
+    "log": "BaseModelMBeanListenersTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F85",
+  "key": "tomcat-limitlatch",
+  "slug": "tomcat",
+  "cls": "BUG-SC",
+  "title": "Tomcat `LimitLatch`: two threads can stay parked in `countUpOrAwait()` although a share was returned",
+  "one_line": "`tryAcquireShared` increments the counter before it knows whether it may; a release and a second acquirer inside that window leave both waiting with a free share.",
+  "structure": "org.apache.tomcat.util.threads.LimitLatch",
+  "version": "org.apache.tomcat:tomcat-coyote:11.0.29",
+  "checks": {
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "not run"
+  },
+  "hardware_reproduced": true,
+  "evidence_short": "shown with real threads, the window held open through the latch's own debug-log call",
+  "confidence": "high for the class; latent in Tomcat, which has one acquirer per latch",
+  "upstream": "Not found on GitHub; the method is the same on the maintained branches.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "LimitLatchRealThreadsTest.kt",
+   "LimitLatchTwoAcquirersTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "LimitLatchRealThreadsTest.lostWakeupReproduces.log"
+  ],
+  "runs": [
+   {
+    "cls": "LimitLatchRealThreadsTest",
+    "method": "lostWakeupReproduces",
+    "log": "LimitLatchRealThreadsTest.lostWakeupReproduces.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F86",
+  "key": "metrics-child-registry-mirror",
+  "slug": "metrics",
+  "cls": "BUG-SC",
+  "title": "Dropwizard Metrics: the mirror of a child registry can lose a metric that is still registered in the child",
+  "one_line": "`register` and `remove` change the map and notify listeners in two steps, with no common lock; the mirroring listener sees the two notifications in the wrong order.",
+  "structure": "com.codahale.metrics.MetricRegistry (a registry registered inside another one)",
+  "version": "io.dropwizard.metrics:metrics-core:4.2.40",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity, and the feature is undocumented",
+  "upstream": "Not found.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "MetricRegistryTests.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "MetricRegistryChildMirrorTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "MetricRegistryChildMirrorTest",
+    "method": "classic",
+    "log": "MetricRegistryChildMirrorTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F87",
+  "key": "netty-refcnt",
+  "slug": "netty",
+  "cls": "BUG-SC",
+  "title": "`refCnt()` of a deallocated object reports 1 while another thread's `retain()` is failing",
+  "one_line": "`retain` adds first and undoes the addition after seeing the \u201cdead\u201d value; `refCnt()` no longer checks for it.",
+  "structure": "io.netty.util.internal.RefCnt",
+  "version": "io.netty:netty-common:4.2.21.Final",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; low severity (needs a `retain` of a released object)",
+  "upstream": "Not found; the agent traces it to the simplification of reference counting in 4.2.",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingRefCntDeadRetainTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingRefCntDeadRetainTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingRefCntDeadRetainTest",
+    "method": "classic",
+    "log": "FindingRefCntDeadRetainTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ },
+ {
+  "id": "F88",
+  "key": "rxjava-size-negative",
+  "slug": "rxjava",
+  "cls": "BUG-SC",
+  "title": "`SpscLinkedArrayQueue.size()` returns \u22121",
+  "one_line": "`offer` makes the element visible before it advances the producer index; a `poll` in between puts the consumer index ahead.",
+  "structure": "io.reactivex.rxjava3.operators.SpscLinkedArrayQueue",
+  "version": "io.reactivex.rxjava3:rxjava:3.1.12",
+  "checks": {
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL"
+  },
+  "hardware_reproduced": null,
+  "evidence_short": "plain interleaving, shown by the classic checker",
+  "confidence": "high that it happens; minor",
+  "upstream": "Not found. Reactor's `SpscArrayQueue` has the same arithmetic (see its repository page).",
+  "known_upstream": null,
+  "models_disagree": null,
+  "tests": [
+   "FindingSpscLinkedArrayQueueNegativeSizeTest.kt"
+  ],
+  "jcstress": [],
+  "litmus": [],
+  "logs": [
+   "FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log"
+  ],
+  "runs": [
+   {
+    "cls": "FindingSpscLinkedArrayQueueNegativeSizeTest",
+    "method": "classic",
+    "log": "FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log"
+   }
+  ],
+  "jdk": 17
+ }
+]

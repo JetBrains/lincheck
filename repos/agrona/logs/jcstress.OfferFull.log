@@ -1,0 +1,2643 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "OfferFull"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-14-07-40.bin.gz"
+    Test results: "./repos/agrona/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,274    0.09%   Acceptable  linearizable
+   false, true    119,840    1.80%   Acceptable  linearizable
+   true, false  6,418,704   96.17%   Acceptable  linearizable
+    true, true    129,633    1.94%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:02:01; at Wed, 2026-11-18 14:09:47)
+(Sampling Rate: 4.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     22,765    0.21%   Acceptable  linearizable
+   false, true  5,239,272   47.74%   Acceptable  linearizable
+   true, false  3,346,399   30.49%   Acceptable  linearizable
+    true, true  2,366,815   21.57%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:56; at Wed, 2026-11-18 14:09:43)
+(Sampling Rate: 6.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,759    0.07%   Acceptable  linearizable
+   false, true  7,485,242   93.50%   Acceptable  linearizable
+   true, false    454,808    5.68%   Acceptable  linearizable
+    true, true     59,842    0.75%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:55; at Wed, 2026-11-18 14:09:43)
+(Sampling Rate: 5.95 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    626,918   10.58%   Acceptable  linearizable
+   false, true  2,444,893   41.25%   Acceptable  linearizable
+   true, false  2,850,324   48.09%   Acceptable  linearizable
+    true, true      4,796    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:55; at Wed, 2026-11-18 14:09:45)
+(Sampling Rate: 5.42 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=244863379]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    632,807   11.64%   Acceptable  linearizable
+   false, true  2,230,725   41.04%   Acceptable  linearizable
+   true, false  2,567,201   47.23%   Acceptable  linearizable
+    true, true      4,678    0.09%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:55; at Wed, 2026-11-18 14:09:46)
+(Sampling Rate: 5.01 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     30,595    0.37%   Acceptable  linearizable
+   false, true  3,257,003   39.77%   Acceptable  linearizable
+   true, false  3,269,273   39.92%   Acceptable  linearizable
+    true, true  1,633,100   19.94%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:52; at Wed, 2026-11-18 14:09:45)
+(Sampling Rate: 5.17 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=320607456]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    688,096    9.86%   Acceptable  linearizable
+   false, true  2,188,941   31.35%   Acceptable  linearizable
+   true, false  4,100,991   58.74%   Acceptable  linearizable
+    true, true      3,623    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:51; at Wed, 2026-11-18 14:09:45)
+(Sampling Rate: 5.09 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=246356449]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      8,465    0.14%   Acceptable  linearizable
+   false, true     95,489    1.56%   Acceptable  linearizable
+   true, false  5,958,800   97.51%   Acceptable  linearizable
+    true, true     48,497    0.79%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:51; at Wed, 2026-11-18 14:09:48)
+(Sampling Rate: 4.89 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     33,930    0.36%   Acceptable  linearizable
+   false, true  2,246,616   23.83%   Acceptable  linearizable
+   true, false  5,525,627   58.60%   Acceptable  linearizable
+    true, true  1,622,838   17.21%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:48; at Wed, 2026-11-18 14:09:46)
+(Sampling Rate: 5.12 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=288516130]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     73,980    0.84%   Acceptable  linearizable
+   false, true  1,518,347   17.27%   Acceptable  linearizable
+   true, false  5,856,209   66.59%   Acceptable  linearizable
+    true, true  1,345,595   15.30%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:48; at Wed, 2026-11-18 14:09:47)
+(Sampling Rate: 5.15 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,356    0.34%   Acceptable  linearizable
+   false, true  4,919,397   97.29%   Acceptable  linearizable
+   true, false    119,702    2.37%   Acceptable  linearizable
+    true, true         76   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:46; at Wed, 2026-11-18 14:09:47)
+(Sampling Rate: 5.00 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    144,041    2.63%   Acceptable  linearizable
+   false, true  1,210,637   22.07%   Acceptable  linearizable
+   true, false  3,863,020   70.41%   Acceptable  linearizable
+    true, true    268,913    4.90%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:45; at Wed, 2026-11-18 14:09:47)
+(Sampling Rate: 4.90 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1321051519]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    390,244    8.65%   Acceptable  linearizable
+   false, true  1,972,105   43.69%   Acceptable  linearizable
+   true, false  2,148,048   47.59%   Acceptable  linearizable
+    true, true      3,414    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:43; at Wed, 2026-11-18 14:09:47)
+(Sampling Rate: 4.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=715650746]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      8,881    0.29%   Acceptable  linearizable
+   false, true    524,672   17.26%   Acceptable  linearizable
+   true, false  2,090,968   68.80%   Acceptable  linearizable
+    true, true    414,730   13.65%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:44; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.47 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,475    0.21%   Acceptable  linearizable
+   false, true  6,959,260   93.00%   Acceptable  linearizable
+   true, false    470,011    6.28%   Acceptable  linearizable
+    true, true     38,665    0.52%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:44; at Wed, 2026-11-18 14:09:51)
+(Sampling Rate: 4.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     35,882    0.32%   Acceptable  linearizable
+   false, true  2,776,900   24.86%   Acceptable  linearizable
+   true, false  5,986,134   53.59%   Acceptable  linearizable
+    true, true  2,370,895   21.23%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:42; at Wed, 2026-11-18 14:09:51)
+(Sampling Rate: 4.62 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     76,108    1.36%   Acceptable  linearizable
+   false, true    397,102    7.09%   Acceptable  linearizable
+   true, false  5,022,511   89.70%   Acceptable  linearizable
+    true, true    103,530    1.85%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:41; at Wed, 2026-11-18 14:09:51)
+(Sampling Rate: 4.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     32,855    0.36%   Acceptable  linearizable
+   false, true  2,150,651   23.66%   Acceptable  linearizable
+   true, false  5,381,698   59.20%   Acceptable  linearizable
+    true, true  1,525,887   16.78%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:39; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.66 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     24,718    0.39%   Acceptable  linearizable
+   false, true    105,425    1.65%   Acceptable  linearizable
+   true, false  6,247,069   97.95%   Acceptable  linearizable
+    true, true        279   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:37; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,577    0.20%   Acceptable  linearizable
+   false, true  5,534,401   95.86%   Acceptable  linearizable
+   true, false    202,153    3.50%   Acceptable  linearizable
+    true, true     25,200    0.44%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:35; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.61 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,478    0.08%   Acceptable  linearizable
+   false, true     86,707    1.21%   Acceptable  linearizable
+   true, false  7,050,773   98.53%   Acceptable  linearizable
+    true, true     12,773    0.18%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:34; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.62 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    312,266    7.11%   Acceptable  linearizable
+   false, true  3,273,369   74.55%   Acceptable  linearizable
+   true, false    804,120   18.31%   Acceptable  linearizable
+    true, true      1,176    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:32; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.55 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,845    0.07%   Acceptable  linearizable
+   false, true  7,827,364   96.05%   Acceptable  linearizable
+   true, false    172,293    2.11%   Acceptable  linearizable
+    true, true    143,509    1.76%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:30; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.60 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1162346441]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     19,670    0.42%   Acceptable  linearizable
+   false, true     79,528    1.70%   Acceptable  linearizable
+   true, false  4,568,082   97.87%   Acceptable  linearizable
+    true, true        131   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:29; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.53 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     32,967    0.49%   Acceptable  linearizable
+   false, true    123,817    1.86%   Acceptable  linearizable
+   true, false  6,517,393   97.65%   Acceptable  linearizable
+    true, true        274   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:27; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.53 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1000804450]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    988,838   17.79%   Acceptable  linearizable
+   false, true  1,954,509   35.16%   Acceptable  linearizable
+   true, false  2,610,245   46.96%   Acceptable  linearizable
+    true, true      4,699    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:26; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.50 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1170737404]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     20,752    0.20%   Acceptable  linearizable
+   false, true  3,860,250   38.12%   Acceptable  linearizable
+   true, false  3,838,768   37.91%   Acceptable  linearizable
+    true, true  2,405,561   23.76%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:24; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=865095227]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,647    0.12%   Acceptable  linearizable
+   false, true  7,916,851   94.77%   Acceptable  linearizable
+   true, false    349,153    4.18%   Acceptable  linearizable
+    true, true     78,160    0.94%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:23; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.59 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,987    0.11%   Acceptable  linearizable
+   false, true  4,343,833   41.43%   Acceptable  linearizable
+   true, false  3,642,341   34.74%   Acceptable  linearizable
+    true, true  2,485,570   23.71%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:21; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.68 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,180    0.11%   Acceptable  linearizable
+   false, true  4,194,491   41.47%   Acceptable  linearizable
+   true, false  3,644,163   36.03%   Acceptable  linearizable
+    true, true  2,265,257   22.39%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:20; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.75 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 30 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,339    0.12%   Acceptable  linearizable
+   false, true  3,006,253   38.29%   Acceptable  linearizable
+   true, false  3,535,800   45.03%   Acceptable  linearizable
+    true, true  1,300,659   16.56%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:18; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 31 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=961843546]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    562,871    9.87%   Acceptable  linearizable
+   false, true  2,226,753   39.05%   Acceptable  linearizable
+   true, false  2,909,159   51.02%   Acceptable  linearizable
+    true, true      2,868    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:17; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.73 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 32 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=291171479]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     18,762    0.18%   Acceptable  linearizable
+   false, true  1,412,030   13.76%   Acceptable  linearizable
+   true, false  6,131,559   59.77%   Acceptable  linearizable
+    true, true  2,696,100   26.28%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:15; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.79 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 33 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,753    0.34%   Acceptable  linearizable
+   false, true  5,041,605   97.15%   Acceptable  linearizable
+   true, false    130,169    2.51%   Acceptable  linearizable
+    true, true        124   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:14; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 34 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     28,469    0.30%   Acceptable  linearizable
+   false, true  2,141,712   22.30%   Acceptable  linearizable
+   true, false  5,285,985   55.04%   Acceptable  linearizable
+    true, true  2,146,925   22.36%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:12; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 35 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     16,727    0.35%   Acceptable  linearizable
+   false, true  4,670,470   96.67%   Acceptable  linearizable
+   true, false    143,974    2.98%   Acceptable  linearizable
+    true, true         80   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:10; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 36 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2074887984]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     14,312    0.18%   Acceptable  linearizable
+   false, true  7,741,015   95.84%   Acceptable  linearizable
+   true, false    283,001    3.50%   Acceptable  linearizable
+    true, true     39,003    0.48%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:09; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 37 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,506    0.19%   Acceptable  linearizable
+   false, true  5,854,416   94.37%   Acceptable  linearizable
+   true, false    307,698    4.96%   Acceptable  linearizable
+    true, true     29,791    0.48%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:08; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 38 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    585,752    9.93%   Acceptable  linearizable
+   false, true  2,670,627   45.29%   Acceptable  linearizable
+   true, false  2,634,804   44.69%   Acceptable  linearizable
+    true, true      5,028    0.09%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:06; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.74 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 39 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,826    0.07%   Acceptable  linearizable
+   false, true  7,650,060   93.88%   Acceptable  linearizable
+   true, false    440,581    5.41%   Acceptable  linearizable
+    true, true     52,544    0.64%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:04; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 40 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     25,819    0.44%   Acceptable  linearizable
+   false, true    104,287    1.77%   Acceptable  linearizable
+   true, false  5,776,071   97.79%   Acceptable  linearizable
+    true, true        274   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:03; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 41 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    808,711   15.16%   Acceptable  linearizable
+   false, true  2,326,110   43.62%   Acceptable  linearizable
+   true, false  2,193,618   41.13%   Acceptable  linearizable
+    true, true      4,572    0.09%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:01; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.71 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 42 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,821    0.08%   Acceptable  linearizable
+   false, true    101,684    1.48%   Acceptable  linearizable
+   true, false  6,730,564   98.28%   Acceptable  linearizable
+    true, true     10,462    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:00; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.71 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     20,376    0.20%   Acceptable  linearizable
+   false, true  2,344,886   23.02%   Acceptable  linearizable
+   true, false  5,480,619   53.80%   Acceptable  linearizable
+    true, true  2,340,890   22.98%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:58; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 44 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=464725219]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     30,847    0.46%   Acceptable  linearizable
+   false, true    113,897    1.69%   Acceptable  linearizable
+   true, false  6,601,134   97.85%   Acceptable  linearizable
+    true, true        253   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:57; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 45 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=610561217]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     18,027    0.21%   Acceptable  linearizable
+   false, true  5,757,574   66.71%   Acceptable  linearizable
+   true, false  2,064,274   23.92%   Acceptable  linearizable
+    true, true    790,416    9.16%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:55; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 46 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    640,953   10.16%   Acceptable  linearizable
+   false, true  2,402,111   38.09%   Acceptable  linearizable
+   true, false  3,257,432   51.66%   Acceptable  linearizable
+    true, true      5,315    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:54; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 47 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1450916956]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     16,688    0.33%   Acceptable  linearizable
+   false, true  4,861,241   95.94%   Acceptable  linearizable
+   true, false    188,771    3.73%   Acceptable  linearizable
+    true, true         71   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:52; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.74 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 48 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=332996359]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     32,239    0.28%   Acceptable  linearizable
+   false, true  4,256,852   36.99%   Acceptable  linearizable
+   true, false  5,235,700   45.50%   Acceptable  linearizable
+    true, true  1,982,940   17.23%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:51; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 49 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=394783532]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     35,926    0.34%   Acceptable  linearizable
+   false, true  4,515,583   42.78%   Acceptable  linearizable
+   true, false  3,991,340   37.81%   Acceptable  linearizable
+    true, true  2,012,562   19.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:49; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.85 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 50 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1557186421]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     17,314    0.33%   Acceptable  linearizable
+   false, true  5,096,348   96.49%   Acceptable  linearizable
+   true, false    168,079    3.18%   Acceptable  linearizable
+    true, true         70   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:48; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 51 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1891101807]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      8,900    0.11%   Acceptable  linearizable
+   false, true  7,934,177   95.09%   Acceptable  linearizable
+   true, false    276,624    3.32%   Acceptable  linearizable
+    true, true    123,870    1.48%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:46; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 52 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    468,665    7.36%   Acceptable  linearizable
+   false, true  2,685,748   42.18%   Acceptable  linearizable
+   true, false  3,208,840   50.40%   Acceptable  linearizable
+    true, true      3,998    0.06%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:45; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 53 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1724214258]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     39,252    0.49%   Acceptable  linearizable
+   false, true  2,623,048   32.56%   Acceptable  linearizable
+   true, false  4,301,768   53.39%   Acceptable  linearizable
+    true, true  1,092,783   13.56%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:43; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.83 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 54 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1402785643]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    634,874   12.81%   Acceptable  linearizable
+   false, true  2,202,227   44.44%   Acceptable  linearizable
+   true, false  2,112,815   42.64%   Acceptable  linearizable
+    true, true      5,155    0.10%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:42; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 55 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     10,951    0.12%   Acceptable  linearizable
+   false, true  2,893,566   32.19%   Acceptable  linearizable
+   true, false  4,014,518   44.66%   Acceptable  linearizable
+    true, true  2,069,656   23.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:40; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,245    0.05%   Acceptable  linearizable
+   false, true     76,393    1.69%   Acceptable  linearizable
+   true, false  4,421,850   97.96%   Acceptable  linearizable
+    true, true     13,323    0.30%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:39; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 57 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=650610185]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,947    0.07%   Acceptable  linearizable
+   false, true    102,667    1.93%   Acceptable  linearizable
+   true, false  5,212,507   97.85%   Acceptable  linearizable
+    true, true      8,163    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 58 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,915    0.07%   Acceptable  linearizable
+   false, true  6,132,391   91.46%   Acceptable  linearizable
+   true, false    186,686    2.78%   Acceptable  linearizable
+    true, true    381,179    5.68%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 59 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=562409897]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,691    0.20%   Acceptable  linearizable
+   false, true  2,330,603   30.19%   Acceptable  linearizable
+   true, false  3,736,893   48.41%   Acceptable  linearizable
+    true, true  1,635,744   21.19%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 60 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,004    0.11%   Acceptable  linearizable
+   false, true  2,508,154   29.59%   Acceptable  linearizable
+   true, false  4,124,134   48.65%   Acceptable  linearizable
+    true, true  1,835,399   21.65%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:33; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 61 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     34,278    0.50%   Acceptable  linearizable
+   false, true  2,297,339   33.54%   Acceptable  linearizable
+   true, false  3,419,856   49.94%   Acceptable  linearizable
+    true, true  1,097,058   16.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 62 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1779352467]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,630    0.07%   Acceptable  linearizable
+   false, true     91,973    1.70%   Acceptable  linearizable
+   true, false  5,237,359   96.90%   Acceptable  linearizable
+    true, true     71,729    1.33%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:30; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 63 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,493    0.08%   Acceptable  linearizable
+   false, true    163,425    2.77%   Acceptable  linearizable
+   true, false  5,552,587   94.01%   Acceptable  linearizable
+    true, true    185,946    3.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.73 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 64 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,738    0.13%   Acceptable  linearizable
+   false, true  1,317,139   17.84%   Acceptable  linearizable
+   true, false  4,182,786   56.67%   Acceptable  linearizable
+    true, true  1,871,348   25.35%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 14:09:49)
+(Sampling Rate: 4.73 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 65 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,159    0.09%   Acceptable  linearizable
+   false, true    101,593    1.71%   Acceptable  linearizable
+   true, false  5,821,163   97.71%   Acceptable  linearizable
+    true, true     29,736    0.50%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.70 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 66 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     59,058    0.78%   Acceptable  linearizable
+   false, true  2,568,128   33.90%   Acceptable  linearizable
+   true, false  3,866,211   51.04%   Acceptable  linearizable
+    true, true  1,082,174   14.29%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:24; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.71 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 67 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    115,584    2.35%   Acceptable  linearizable
+   false, true  1,772,560   36.00%   Acceptable  linearizable
+   true, false  2,821,770   57.31%   Acceptable  linearizable
+    true, true    213,497    4.34%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.68 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 68 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    330,899    9.74%   Acceptable  linearizable
+   false, true  1,176,351   34.62%   Acceptable  linearizable
+   true, false  1,886,660   55.53%   Acceptable  linearizable
+    true, true      3,741    0.11%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.63 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 69 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    434,391    6.91%   Acceptable  linearizable
+   false, true  3,098,488   49.30%   Acceptable  linearizable
+   true, false  2,747,335   43.71%   Acceptable  linearizable
+    true, true      5,117    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.62 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 70 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,145    0.10%   Acceptable  linearizable
+   false, true  4,792,920   43.59%   Acceptable  linearizable
+   true, false  4,347,038   39.53%   Acceptable  linearizable
+    true, true  1,844,628   16.78%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:18; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.66 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 71 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=10863346]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     25,112    0.35%   Acceptable  linearizable
+   false, true  6,856,704   95.82%   Acceptable  linearizable
+   true, false    236,220    3.30%   Acceptable  linearizable
+    true, true     37,695    0.53%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.66 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 72 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1160127129]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,094    0.22%   Acceptable  linearizable
+   false, true  1,120,093   16.11%   Acceptable  linearizable
+   true, false  4,325,195   62.22%   Acceptable  linearizable
+    true, true  1,490,549   21.44%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:15; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.66 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 73 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     21,717    0.38%   Acceptable  linearizable
+   false, true    117,382    2.06%   Acceptable  linearizable
+   true, false  5,562,088   97.55%   Acceptable  linearizable
+    true, true        464   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 74 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,482    0.10%   Acceptable  linearizable
+   false, true     75,175    1.11%   Acceptable  linearizable
+   true, false  6,702,060   98.60%   Acceptable  linearizable
+    true, true     13,614    0.20%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 75 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,021    0.08%   Acceptable  linearizable
+   false, true    113,037    1.50%   Acceptable  linearizable
+   true, false  7,404,680   98.01%   Acceptable  linearizable
+    true, true     31,353    0.41%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:10; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 76 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    685,848   13.11%   Acceptable  linearizable
+   false, true  2,175,133   41.58%   Acceptable  linearizable
+   true, false  2,362,765   45.17%   Acceptable  linearizable
+    true, true      6,865    0.13%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.64 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 77 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1232011823]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,393    0.08%   Acceptable  linearizable
+   false, true     60,484    1.43%   Acceptable  linearizable
+   true, false  4,157,773   98.12%   Acceptable  linearizable
+    true, true     15,681    0.37%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:07; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.60 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 78 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,535    0.20%   Acceptable  linearizable
+   false, true  7,438,232   95.85%   Acceptable  linearizable
+   true, false    260,481    3.36%   Acceptable  linearizable
+    true, true     45,643    0.59%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.61 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 79 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=500964843]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     42,721    0.42%   Acceptable  linearizable
+   false, true  6,275,143   61.79%   Acceptable  linearizable
+   true, false  2,934,997   28.90%   Acceptable  linearizable
+    true, true    903,190    8.89%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 14:09:50)
+(Sampling Rate: 4.64 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 80 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     10,540    0.29%   Acceptable  linearizable
+   false, true  3,246,994   89.62%   Acceptable  linearizable
+   true, false    365,303   10.08%   Acceptable  linearizable
+    true, true         94   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 14:09:51)
+(Sampling Rate: 4.60 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 81 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=517034310]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     27,810    0.49%   Acceptable  linearizable
+   false, true  1,758,592   31.18%   Acceptable  linearizable
+   true, false  3,012,826   53.42%   Acceptable  linearizable
+    true, true    840,983   14.91%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 14:09:51)
+(Sampling Rate: 4.59 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 82 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    331,282    8.39%   Acceptable  linearizable
+   false, true  2,727,706   69.05%   Acceptable  linearizable
+   true, false    890,669   22.55%   Acceptable  linearizable
+    true, true        954    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 4.56 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 84 planned; 83 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED, -Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    101,733    1.87%   Acceptable  linearizable
+   false, true    611,546   11.23%   Acceptable  linearizable
+   true, false  4,644,912   85.30%   Acceptable  linearizable
+    true, true     87,460    1.61%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 4.55 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 84 planned; 84 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 4.51 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 84 planned; 84 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 3 matching test results.
+
+.......... [OK] hunt.AgronaManyToManyOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false   9,375,531    6.19%   Acceptable  linearizable
+   false, true  66,236,187   43.76%   Acceptable  linearizable
+   true, false  75,672,861   50.00%   Acceptable  linearizable
+    true, true      68,189    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+.......... [OK] hunt.AgronaManyToOneOfferFull
+
+  Results across all configurations:
+
+        RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      737,089    0.36%   Acceptable  linearizable
+   false, true   68,695,939   33.94%   Acceptable  linearizable
+   true, false  110,549,955   54.62%   Acceptable  linearizable
+    true, true   22,419,758   11.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+.......... [OK] hunt.AgronaOneToOneOfferFull
+
+  Results across all configurations:
+
+        RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      616,881    0.27%   Acceptable  linearizable
+   false, true  105,846,136   45.92%   Acceptable  linearizable
+   true, false   96,683,866   41.95%   Acceptable  linearizable
+    true, true   27,349,905   11.87%  Interesting  poll()==null and offer()==false: not linearizable
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/agrona/out/jcstress/results/index.html

@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "metabase.types.coercion-hierarchies with the base-type cache already built, before :Coercion/HuntX->Date is registered. Thread 1 checks a coercion (isa? on base-type-hierarchy); Thread 2 registers the strategy with define-types!.",
+  "threads": [
+    {"id": "T1", "name": "coercion check"},
+    {"id": "T2", "name": "define-types!"}
+  ],
+  "state": [
+    {"key": "cache", "label": "base-type-hierarchy* (atom)", "kind": "text"},
+    {"key": "strategies", "label": "strategy->allowed-base-types (atom)", "kind": "text"},
+    {"key": "ret", "label": "T1 return value", "kind": "text"}
+  ],
+  "initial": {"cache": "hierarchy without HuntX", "strategies": "{}", "ret": "-"},
+  "steps": [
+    {"thread": "T1", "op": "base-type-hierarchy", "action": "read 1 of the cache: it is built, so the rebuild under the lock is skipped",
+     "src": "coercion_hierarchies.cljc:74", "reads": "base-type-hierarchy* → hierarchy without HuntX"},
+    {"thread": "T2", "op": "define-types!", "action": "swap! adds the strategy to the strategy map",
+     "src": "coercion_hierarchies.cljc:46-47", "set": {"strategies": "{HuntX->Date #{HuntText}}"}},
+    {"thread": "T2", "op": "define-types!", "action": "the watch of the strategy map runs on T2 and empties the cache, without the lock",
+     "src": "coercion_hierarchies.cljc:106-111", "set": {"cache": "nil"}},
+    {"thread": "T1", "op": "base-type-hierarchy", "action": "read 2 of the cache, the return value: nil",
+     "src": "coercion_hierarchies.cljc:80", "reads": "base-type-hierarchy* → nil", "mark": "stale", "set": {"ret": "nil"}},
+    {"thread": "T1", "op": "isa?", "action": "the caller's (isa? nil :type/HuntText :Coercion/HuntX->Date) calls (:ancestors nil), which is nil, as a function",
+     "src": "core.cljc:509 (is-coercible-from?), clojure/core.clj:5633", "mark": "bad", "result": "NullPointerException"},
+    {"thread": "after", "op": "base-type-hierarchy", "action": "finds nil, rebuilds the cache with the new strategy under the lock, and returns it; isa? is true",
+     "src": "coercion_hierarchies.cljc:74-80", "set": {"cache": "hierarchy with HuntX"}, "result": "true"}
+  ],
+  "outcome": "The coercion check threw a NullPointerException instead of returning false (before the registration) or true (after it). In no sequential order does base-type-hierarchy return nil."
+}

@@ -1,0 +1,11 @@
+com.google.code.findbugs:jsr305:1.3.9
+org.apache.commons:commons-lang3:3.18.0
+org.apache.flink:flink-annotations:2.3.1
+org.apache.flink:flink-core-api:2.3.1
+org.apache.flink:flink-core:2.3.1
+org.apache.flink:flink-metrics-core:2.3.1
+org.apache.flink:flink-runtime:2.3.1
+org.apache.flink:flink-shaded-guava:33.5.0-jre-21.0
+org.apache.flink:flink-shaded-netty:4.2.6.Final-21.0
+org.apache.flink:flink-streaming-java:2.3.1
+org.slf4j:slf4j-api:1.7.36

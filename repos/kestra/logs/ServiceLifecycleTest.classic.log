@@ -1,0 +1,622 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 2 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  | stop()   |
+|          | start()  |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 3 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  |          |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 4 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+| stop()   | stop()   |
+| start()  | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+| stop()   | stop()   |
+| start()  |          |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| -------- |
+| Thread 1 |
+| -------- |
+| check()  |
+| stop()   |
+| start()  |
+| check()  |
+| -------- |
+
+
+= Scenario 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+| stop()   | stop()   |
+| start()  |          |
+| ------------------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| start()  |          |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 7 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| start()  |
+| check()  |
+| -------- |
+
+
+= Scenario 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| start()  |          |
+| ------------------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| start()  |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| check()  |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| start()  |
+| check()  |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| start()  |
+| -------- |
+
+
+= Scenario 15 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+
+
+= Scenario 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+
+
+= Scenario 17 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| check()  |
+| -------- |
+
+
+= Scenario 18 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+
+
+= Scenario 19 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| check()  |
+| -------- |
+
+
+= Scenario 20 =
+| -------- |
+| Thread 1 |
+| -------- |
+| start()  |
+| check()  |
+| -------- |
+
+
+= Scenario 21 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+
+
+= Scenario 22 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| check()  |
+| -------- |
+
+
+= Scenario 23 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   |          |
+| ------------------- |
+| start()  | stop()   |
+| ------------------- |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 24 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| -------- |
+| stop()   |
+| start()  |
+| -------- |
+| check()  |
+| -------- |
+
+
+= Scenario 25 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| stop()   | stop()   |
+| ------------------- |
+| start()  |          |
+| check()  |          |
+| ------------------- |
+
+
+= Scenario 26 =
+| -------- |
+| Thread 1 |
+| -------- |
+| stop()   |
+| start()  |
+| -------- |
+| stop()   |
+| check()  |
+| -------- |
+
+---- FAILURE: classic(ServiceLifecycleTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------------------------------------------- |
+|                           Thread 1                            |   Thread 2   |
+| ---------------------------------------------------------------------------- |
+| stop(): void                                                  | stop(): void |
+| start(): void                                                 |              |
+| ---------------------------------------------------------------------------- |
+| check(): TERMINATED_GRACEFULLY created=true teardown=resource |              |
+| ---------------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                           Thread 1                            |                                         Thread 2                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               | stop()                                                                                    |
+|                                                               |   service.stop()                                                                          |
+|                                                               |     stopped.compareAndSet(false, true): true                                              |
+|                                                               |     setState(TERMINATING)                                                                 |
+|                                                               |       state.updateAndGet(Lambda#1): TERMINATING                                           |
+|                                                               |         switch                                                                            |
+| stop()                                                        |                                                                                           |
+| start()                                                       |                                                                                           |
+|                                                               |         AtomicReference#1.get(): null                                                     |
+|                                                               |         updateFunction.apply(null): TERMINATING                                           |
+|                                                               |         AtomicReference#1.weakCompareAndSetVolatile(null, TERMINATING): true              |
+|                                                               |       getProperties(): MapN#1                                                             |
+|                                                               |       ServiceStateChangeEvent.<init>(GuardedService#1, MapN#1): ServiceStateChangeEvent#1 |
+|                                                               |       eventPublisher.publishEvent(ServiceStateChangeEvent#1)                              |
+|                                                               |     getClass(): GuardedService.class                                                      |
+|                                                               |     GuardedService.class.getSimpleName(): "GuardedService"                                |
+|                                                               |     lifecycleGuard.beginStop(Duration#1)                                                  |
+|                                                               |     doStop(): TERMINATED_GRACEFULLY                                                       |
+|                                                               |     setState(TERMINATED_GRACEFULLY)                                                       |
+|                                                               |     getClass(): GuardedService.class                                                      |
+|                                                               |     GuardedService.class.getSimpleName(): "GuardedService"                                |
+|                                                               |     getState(): TERMINATED_GRACEFULLY                                                     |
+|                                                               |   result: void                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| check(): TERMINATED_GRACEFULLY created=true teardown=resource |                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                   Thread 1                                                                                   |                                                                                 Thread 2                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                              | stop()                                                                                                                                                                   |
+|                                                                                                                                                                              |   service.stop() at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:42)                                                                                    |
+|                                                                                                                                                                              |     stopped.compareAndSet(false, true): true at AbstractService.stop(AbstractService.java:132)                                                                           |
+|                                                                                                                                                                              |     setState(TERMINATING) at AbstractService.stop(AbstractService.java:133)                                                                                              |
+|                                                                                                                                                                              |       state.updateAndGet(Lambda#1): TERMINATING at AbstractService.setState(AbstractService.java:48)                                                                     |
+|                                                                                                                                                                              |         switch                                                                                                                                                           |
+| stop()                                                                                                                                                                       |                                                                                                                                                                          |
+|   service.stop() at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:42)                                                                                        |                                                                                                                                                                          |
+|     stopped.compareAndSet(false, true): false at AbstractService.stop(AbstractService.java:132)                                                                              |                                                                                                                                                                          |
+|   result: void                                                                                                                                                               |                                                                                                                                                                          |
+| start()                                                                                                                                                                      |                                                                                                                                                                          |
+|   service.start() at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:41)                                                                                       |                                                                                                                                                                          |
+|     guardedStart(Lambda#2, Lambda#3) at GuardedService.start(ServiceLifecycleTest.kt:30)                                                                                     |                                                                                                                                                                          |
+|       getClass(): GuardedService.class at AbstractService.guardedStart(AbstractService.java:91)                                                                              |                                                                                                                                                                          |
+|       GuardedService.class.getSimpleName(): "GuardedService" at AbstractService.guardedStart(AbstractService.java:91)                                                        |                                                                                                                                                                          |
+|       lifecycleGuard.beginStart(): true at AbstractService.guardedStart(AbstractService.java:92)                                                                             |                                                                                                                                                                          |
+|         phase.compareAndSet(NEW, STARTING): true at ServiceLifecycleGuard.beginStart(ServiceLifecycleGuard.java:53)                                                          |                                                                                                                                                                          |
+|       startup.run() at AbstractService.guardedStart(AbstractService.java:97)                                                                                                 |                                                                                                                                                                          |
+|         created = true at GuardedService.start$lambda$0(ServiceLifecycleTest.kt:30)                                                                                          |                                                                                                                                                                          |
+|       lifecycleGuard.endStart(): true at AbstractService.guardedStart(AbstractService.java:98)                                                                               |                                                                                                                                                                          |
+|         phase.compareAndSet(STARTING, STARTED): true at ServiceLifecycleGuard.endStart(ServiceLifecycleGuard.java:70)                                                        |                                                                                                                                                                          |
+|         stopRequested.get(): false at ServiceLifecycleGuard.endStart(ServiceLifecycleGuard.java:70)                                                                          |                                                                                                                                                                          |
+|         startupFinished.countDown() at ServiceLifecycleGuard.endStart(ServiceLifecycleGuard.java:71)                                                                         |                                                                                                                                                                          |
+|           sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                                                   |                                                                                                                                                                          |
+|             tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)                                                      |                                                                                                                                                                          |
+|               loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                            |                                                                                                                                                                          |
+|                 <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                               |                                                                                                                                                                          |
+|                   getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                             |                                                                                                                                                                          |
+|                     state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)                                                                    |                                                                                                                                                                          |
+|                   compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                                                            |                                                                                                                                                                          |
+|                     state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:569)                                 |                                                                                                                                                                          |
+|             head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)                                                                    |                                                                                                                                                                          |
+|             AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1181)                                    |                                                                                                                                                                          |
+|       onStarted.run() at AbstractService.guardedStart(AbstractService.java:99)                                                                                               |                                                                                                                                                                          |
+|         setState(RUNNING) at GuardedService.start$lambda$1(ServiceLifecycleTest.kt:30)                                                                                       |                                                                                                                                                                          |
+|           state.updateAndGet(Lambda#4): null at AbstractService.setState(AbstractService.java:48)                                                                            |                                                                                                                                                                          |
+|             AtomicReference#1.get(): null at AtomicReference.updateAndGet(AtomicReference.java:207)                                                                          |                                                                                                                                                                          |
+|             updateFunction.apply(null): null at AtomicReference.updateAndGet(AtomicReference.java:210)                                                                       |                                                                                                                                                                          |
+|               AtomicBoolean#1.get(): true at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                      |                                                                                                                                                                          |
+|               state.isRunning(): true at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                          |                                                                                                                                                                          |
+|                 allRunningStates(): SetN#1 at Service.ServiceState.isRunning(Service.java:149)                                                                               |                                                                                                                                                                          |
+|                   Set.of(CREATED, RUNNING, MAINTENANCE): SetN#1 at Service.ServiceState.allRunningStates(Service.java:165)                                                   |                                                                                                                                                                          |
+|                     ImmutableCollections.SetN.<init>(Array<Object>#1): SetN#1 at Set.of(Set.java:505)                                                                        |                                                                                                                                                                          |
+|                       ImmutableCollections$AbstractImmutableSet.<init>(): SetN#1 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:917)                          |                                                                                                                                                                          |
+|                         ImmutableCollections$AbstractImmutableCollection.<init>(): SetN#1 at ImmutableCollections.AbstractImmutableSet.<init>(ImmutableCollections.java:752) |                                                                                                                                                                          |
+|                           AbstractCollection.<init>(): SetN#1 at ImmutableCollections.AbstractImmutableCollection.<init>(ImmutableCollections.java:145)                      |                                                                                                                                                                          |
+|                             Object.<init>(): SetN#1 at AbstractCollection.<init>(AbstractCollection.java:70)                                                                 |                                                                                                                                                                          |
+|                       loop(4 iterations) at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                  |                                                                                                                                                                          |
+|                         <iteration 1> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |                                                                                                                                                                          |
+|                           probe(CREATED): -1 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |                                                                                                                                                                          |
+|                             Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |                                                                                                                                                                          |
+|                             loop(1 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |                                                                                                                                                                          |
+|                               <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                         <iteration 2> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |                                                                                                                                                                          |
+|                           probe(RUNNING): -2 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |                                                                                                                                                                          |
+|                             Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |                                                                                                                                                                          |
+|                             loop(2 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |                                                                                                                                                                          |
+|                               <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                                 pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |                                                                                                                                                                          |
+|                               <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                         <iteration 3> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |                                                                                                                                                                          |
+|                           probe(MAINTENANCE): -3 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                          |                                                                                                                                                                          |
+|                             Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |                                                                                                                                                                          |
+|                             loop(3 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |                                                                                                                                                                          |
+|                               <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                                 pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |                                                                                                                                                                          |
+|                               <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                                 pe.equals(RUNNING): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |                                                                                                                                                                          |
+|                               <iteration 3> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |                                                                                                                                                                          |
+|                         <iteration 4> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |                                                                                                                                                                          |
+|                 SetN#1.contains(RUNNING): true at Service.ServiceState.isRunning(Service.java:149)                                                                           |                                                                                                                                                                          |
+|                   probe(RUNNING): 1 at ImmutableCollections.SetN.contains(ImmutableCollections.java:945)                                                                     |                                                                                                                                                                          |
+|                     Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                                |                                                                                                                                                                          |
+|                     loop(2 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                    |                                                                                                                                                                          |
+|                       <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |                                                                                                                                                                          |
+|                         pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                         |                                                                                                                                                                          |
+|                       <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |                                                                                                                                                                          |
+|                         pe.equals(RUNNING): true at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                          |                                                                                                                                                                          |
+|             AtomicReference#1.weakCompareAndSetVolatile(null, null): true at AtomicReference.updateAndGet(AtomicReference.java:211)                                          |                                                                                                                                                                          |
+|       lifecycleGuard.endStart(): false at AbstractService.guardedStart(AbstractService.java:110)                                                                             |                                                                                                                                                                          |
+|         phase.compareAndSet(STARTING, STARTED): false at ServiceLifecycleGuard.endStart(ServiceLifecycleGuard.java:70)                                                       |                                                                                                                                                                          |
+|         startupFinished.countDown() at ServiceLifecycleGuard.endStart(ServiceLifecycleGuard.java:71)                                                                         |                                                                                                                                                                          |
+|           sync.releaseShared(1): false at CountDownLatch.countDown(CountDownLatch.java:290)                                                                                  |                                                                                                                                                                          |
+|             tryReleaseShared(1): false at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1180)                                                     |                                                                                                                                                                          |
+|               loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                            |                                                                                                                                                                          |
+|                 <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                               |                                                                                                                                                                          |
+|                   getState(): 0 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                                             |                                                                                                                                                                          |
+|                     state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:545)                                                                    |                                                                                                                                                                          |
+|   result: void                                                                                                                                                               |                                                                                                                                                                          |
+|                                                                                                                                                                              |         AtomicReference#1.get(): null at AtomicReference.updateAndGet(AtomicReference.java:207)                                                                          |
+|                                                                                                                                                                              |         updateFunction.apply(null): TERMINATING at AtomicReference.updateAndGet(AtomicReference.java:210)                                                                |
+|                                                                                                                                                                              |           AtomicBoolean#1.get(): true at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                      |
+|                                                                                                                                                                              |           state.isRunning(): false at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                         |
+|                                                                                                                                                                              |             allRunningStates(): SetN#2 at Service.ServiceState.isRunning(Service.java:149)                                                                               |
+|                                                                                                                                                                              |               Set.of(CREATED, RUNNING, MAINTENANCE): SetN#2 at Service.ServiceState.allRunningStates(Service.java:165)                                                   |
+|                                                                                                                                                                              |                 ImmutableCollections.SetN.<init>(Array<Object>#3): SetN#2 at Set.of(Set.java:505)                                                                        |
+|                                                                                                                                                                              |                   ImmutableCollections$AbstractImmutableSet.<init>(): SetN#2 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:917)                          |
+|                                                                                                                                                                              |                     ImmutableCollections$AbstractImmutableCollection.<init>(): SetN#2 at ImmutableCollections.AbstractImmutableSet.<init>(ImmutableCollections.java:752) |
+|                                                                                                                                                                              |                       AbstractCollection.<init>(): SetN#2 at ImmutableCollections.AbstractImmutableCollection.<init>(ImmutableCollections.java:145)                      |
+|                                                                                                                                                                              |                         Object.<init>(): SetN#2 at AbstractCollection.<init>(AbstractCollection.java:70)                                                                 |
+|                                                                                                                                                                              |                   loop(4 iterations) at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                  |
+|                                                                                                                                                                              |                     <iteration 1> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(CREATED): -1 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(1 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 2> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(RUNNING): -2 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(2 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 3> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(MAINTENANCE): -3 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                          |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(3 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(RUNNING): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 3> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 4> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |             SetN#2.contains(TERMINATING): false at Service.ServiceState.isRunning(Service.java:149)                                                                      |
+|                                                                                                                                                                              |               probe(TERMINATING): -4 at ImmutableCollections.SetN.contains(ImmutableCollections.java:945)                                                                |
+|                                                                                                                                                                              |                 Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                                |
+|                                                                                                                                                                              |                 loop(4 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                    |
+|                                                                                                                                                                              |                   <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                         |
+|                                                                                                                                                                              |                   <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(RUNNING): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                         |
+|                                                                                                                                                                              |                   <iteration 3> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(MAINTENANCE): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                     |
+|                                                                                                                                                                              |                   <iteration 4> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |         AtomicReference#1.weakCompareAndSetVolatile(null, TERMINATING): true at AtomicReference.updateAndGet(AtomicReference.java:211)                                   |
+|                                                                                                                                                                              |       getProperties(): MapN#1 at AbstractService.setState(AbstractService.java:50)                                                                                       |
+|                                                                                                                                                                              |         Map.of(): MapN#1 at AbstractService.getProperties(AbstractService.java:70)                                                                                       |
+|                                                                                                                                                                              |       ServiceStateChangeEvent.<init>(GuardedService#1, MapN#1): ServiceStateChangeEvent#1 at AbstractService.setState(AbstractService.java:50)                           |
+|                                                                                                                                                                              |         ApplicationEvent.<init>(GuardedService#1): ServiceStateChangeEvent#1 at ServiceStateChangeEvent.<init>(ServiceStateChangeEvent.java:42)                          |
+|                                                                                                                                                                              |           EventObject.<init>(GuardedService#1): ServiceStateChangeEvent#1 at ApplicationEvent.<init>(ApplicationEvent.java:35)                                           |
+|                                                                                                                                                                              |             Object.<init>(): ServiceStateChangeEvent#1 at EventObject.<init>(EventObject.java:55)                                                                        |
+|                                                                                                                                                                              |       eventPublisher.publishEvent(ServiceStateChangeEvent#1) at AbstractService.setState(AbstractService.java:50)                                                        |
+|                                                                                                                                                                              |         publishEvent(ServiceStateChangeEvent#1) at NoopPublisher.publishEvent(ServiceLifecycleTest.kt:18)                                                                |
+|                                                                                                                                                                              |     getClass(): GuardedService.class at AbstractService.stop(AbstractService.java:134)                                                                                   |
+|                                                                                                                                                                              |     GuardedService.class.getSimpleName(): "GuardedService" at AbstractService.stop(AbstractService.java:134)                                                             |
+|                                                                                                                                                                              |     lifecycleGuard.beginStop(Duration#1) at AbstractService.stop(AbstractService.java:138)                                                                               |
+|                                                                                                                                                                              |       stopRequested.set(true) at ServiceLifecycleGuard.beginStop(ServiceLifecycleGuard.java:82)                                                                          |
+|                                                                                                                                                                              |       phase.compareAndSet(NEW, STOPPED): false at ServiceLifecycleGuard.beginStop(ServiceLifecycleGuard.java:84)                                                         |
+|                                                                                                                                                                              |       phase.get(): STARTED at ServiceLifecycleGuard.beginStop(ServiceLifecycleGuard.java:89)                                                                             |
+|                                                                                                                                                                              |       phase.set(STOPPED) at ServiceLifecycleGuard.beginStop(ServiceLifecycleGuard.java:100)                                                                              |
+|                                                                                                                                                                              |     doStop(): TERMINATED_GRACEFULLY at AbstractService.stop(AbstractService.java:140)                                                                                    |
+|                                                                                                                                                                              |       created ➜ true at GuardedService.doStop(ServiceLifecycleTest.kt:33)                                                                                                |
+|                                                                                                                                                                              |       seenByTeardown = "resource" at GuardedService.doStop(ServiceLifecycleTest.kt:33)                                                                                   |
+|                                                                                                                                                                              |     setState(TERMINATED_GRACEFULLY) at AbstractService.stop(AbstractService.java:141)                                                                                    |
+|                                                                                                                                                                              |       state.updateAndGet(Lambda#5): TERMINATED_GRACEFULLY at AbstractService.setState(AbstractService.java:48)                                                           |
+|                                                                                                                                                                              |         AtomicReference#1.get(): TERMINATING at AtomicReference.updateAndGet(AtomicReference.java:207)                                                                   |
+|                                                                                                                                                                              |         updateFunction.apply(TERMINATING): TERMINATED_GRACEFULLY at AtomicReference.updateAndGet(AtomicReference.java:210)                                               |
+|                                                                                                                                                                              |           AtomicBoolean#1.get(): true at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                      |
+|                                                                                                                                                                              |           state.isRunning(): false at AbstractService.lambda$setState$0(AbstractService.java:48)                                                                         |
+|                                                                                                                                                                              |             allRunningStates(): SetN#3 at Service.ServiceState.isRunning(Service.java:149)                                                                               |
+|                                                                                                                                                                              |               Set.of(CREATED, RUNNING, MAINTENANCE): SetN#3 at Service.ServiceState.allRunningStates(Service.java:165)                                                   |
+|                                                                                                                                                                              |                 ImmutableCollections.SetN.<init>(Array<Object>#5): SetN#3 at Set.of(Set.java:505)                                                                        |
+|                                                                                                                                                                              |                   ImmutableCollections$AbstractImmutableSet.<init>(): SetN#3 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:917)                          |
+|                                                                                                                                                                              |                     ImmutableCollections$AbstractImmutableCollection.<init>(): SetN#3 at ImmutableCollections.AbstractImmutableSet.<init>(ImmutableCollections.java:752) |
+|                                                                                                                                                                              |                       AbstractCollection.<init>(): SetN#3 at ImmutableCollections.AbstractImmutableCollection.<init>(ImmutableCollections.java:145)                      |
+|                                                                                                                                                                              |                         Object.<init>(): SetN#3 at AbstractCollection.<init>(AbstractCollection.java:70)                                                                 |
+|                                                                                                                                                                              |                   loop(4 iterations) at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                  |
+|                                                                                                                                                                              |                     <iteration 1> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(CREATED): -1 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(1 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 2> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(RUNNING): -2 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                              |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(2 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 3> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |                       probe(MAINTENANCE): -3 at ImmutableCollections.SetN.<init>(ImmutableCollections.java:923)                                                          |
+|                                                                                                                                                                              |                         Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                        |
+|                                                                                                                                                                              |                         loop(3 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                            |
+|                                                                                                                                                                              |                           <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                             pe.equals(RUNNING): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                 |
+|                                                                                                                                                                              |                           <iteration 3> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                               |
+|                                                                                                                                                                              |                     <iteration 4> at ImmutableCollections.SetN.<init>(ImmutableCollections.java:921)                                                                     |
+|                                                                                                                                                                              |             SetN#3.contains(TERMINATED_GRACEFULLY): false at Service.ServiceState.isRunning(Service.java:149)                                                            |
+|                                                                                                                                                                              |               probe(TERMINATED_GRACEFULLY): -4 at ImmutableCollections.SetN.contains(ImmutableCollections.java:945)                                                      |
+|                                                                                                                                                                              |                 Math.floorMod(0, 6): 0 at ImmutableCollections.SetN.probe(ImmutableCollections.java:1014)                                                                |
+|                                                                                                                                                                              |                 loop(4 iterations) at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                    |
+|                                                                                                                                                                              |                   <iteration 1> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(CREATED): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                         |
+|                                                                                                                                                                              |                   <iteration 2> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(RUNNING): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                         |
+|                                                                                                                                                                              |                   <iteration 3> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |                     pe.equals(MAINTENANCE): false at ImmutableCollections.SetN.probe(ImmutableCollections.java:1019)                                                     |
+|                                                                                                                                                                              |                   <iteration 4> at ImmutableCollections.SetN.probe(ImmutableCollections.java:1016)                                                                       |
+|                                                                                                                                                                              |         AtomicReference#1.weakCompareAndSetVolatile(TERMINATING, TERMINATED_GRACEFULLY): true at AtomicReference.updateAndGet(AtomicReference.java:211)                  |
+|                                                                                                                                                                              |       getProperties(): MapN#1 at AbstractService.setState(AbstractService.java:50)                                                                                       |
+|                                                                                                                                                                              |         Map.of(): MapN#1 at AbstractService.getProperties(AbstractService.java:70)                                                                                       |
+|                                                                                                                                                                              |       ServiceStateChangeEvent.<init>(GuardedService#1, MapN#1): ServiceStateChangeEvent#2 at AbstractService.setState(AbstractService.java:50)                           |
+|                                                                                                                                                                              |         ApplicationEvent.<init>(GuardedService#1): ServiceStateChangeEvent#2 at ServiceStateChangeEvent.<init>(ServiceStateChangeEvent.java:42)                          |
+|                                                                                                                                                                              |           EventObject.<init>(GuardedService#1): ServiceStateChangeEvent#2 at ApplicationEvent.<init>(ApplicationEvent.java:35)                                           |
+|                                                                                                                                                                              |             Object.<init>(): ServiceStateChangeEvent#2 at EventObject.<init>(EventObject.java:55)                                                                        |
+|                                                                                                                                                                              |       eventPublisher.publishEvent(ServiceStateChangeEvent#2) at AbstractService.setState(AbstractService.java:50)                                                        |
+|                                                                                                                                                                              |         publishEvent(ServiceStateChangeEvent#2) at NoopPublisher.publishEvent(ServiceLifecycleTest.kt:18)                                                                |
+|                                                                                                                                                                              |     getClass(): GuardedService.class at AbstractService.stop(AbstractService.java:149)                                                                                   |
+|                                                                                                                                                                              |     GuardedService.class.getSimpleName(): "GuardedService" at AbstractService.stop(AbstractService.java:149)                                                             |
+|                                                                                                                                                                              |     getState(): TERMINATED_GRACEFULLY at AbstractService.stop(AbstractService.java:149)                                                                                  |
+|                                                                                                                                                                              |       state.get(): TERMINATED_GRACEFULLY at AbstractService.getState(AbstractService.java:66)                                                                            |
+|                                                                                                                                                                              |   result: void                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| check(): TERMINATED_GRACEFULLY created=true teardown=resource                                                                                                                |                                                                                                                                                                          |
+|   service.getState(): TERMINATED_GRACEFULLY at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:43)                                                             |                                                                                                                                                                          |
+|     state.get(): TERMINATED_GRACEFULLY at AbstractService.getState(AbstractService.java:66)                                                                                  |                                                                                                                                                                          |
+|   service.getCreated(): true at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:43)                                                                            |                                                                                                                                                                          |
+|     created ➜ true at GuardedService.getCreated(ServiceLifecycleTest.kt:27)                                                                                                  |                                                                                                                                                                          |
+|   service.getSeenByTeardown(): "resource" at ServiceLifecycleTest.<unknown method>(ServiceLifecycleTest.kt:43)                                                               |                                                                                                                                                                          |
+|     seenByTeardown ➜ "resource" at GuardedService.getSeenByTeardown(ServiceLifecycleTest.kt:28)                                                                              |                                                                                                                                                                          |
+|   result: TERMINATED_GRACEFULLY created=true teardown=resource                                                                                                               |                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ServiceLifecycleTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ServiceLifecycleTest method=classic status=FAIL millis=68458

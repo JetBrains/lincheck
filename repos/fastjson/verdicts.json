@@ -1,0 +1,166 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "JSONPath returns null for an existing bean property, for the life of the JVM (the broken table is never rebuilt)",
+      "title": "Two first concurrent lookups break JavaBeanSerializer.getFieldSerializer(long) for good: JSONPath then returns null for a property of that bean class until the JVM restarts",
+      "structure": "com.alibaba.fastjson.serializer.JavaBeanSerializer",
+      "summary": "Each thread that sees hashArray == null publishes a new, still empty array (JavaBeanSerializer.java:672) and fills it only afterwards (673). A thread that builds hashArrayMapping meanwhile re-reads the field for every search (691, 703), searches the empty array, keeps -1 for that name and publishes the mapping (710); line 681 never rebuilds it, so every later lookup of that name returns null (713-718).",
+      "evidence": "classic re-run FAIL (warm(id) || warm(Id); field(Id) = null; trace: T2's search at line 703 in T1's empty LongArray#4 returns -3, mapping [0,-1] published). Real threads through the public API only (fresh SerializeConfig, JSON.toJSONString, two concurrent JSONPath evals): 30 of 51,529 serializers broken for good (e.g. $.emailAddress -> null in two later passes), 227 of 103,058 racing evaluations returned null.",
+      "contract": "Evident, no explicit 'thread-safe' sentence: static entry points with global caches (wiki 常见问题 §2: 'fastjson入口类是com.alibaba.fastjson.JSON，主要的API是JSON.toJSONString，和parseObject'; static JSONPath.eval, JSONPath.compile's static pathCache, JSONPath.java:48, 698-712); wiki JSONPath page: '建议缓存JSONPath对象'; library comments accept only lost/duplicated cache entries: '多线程下可能会重复创建，但不影响正确性' (SerializeConfig.java:898, ParserConfig.java:1124), '并发是处理时会可能导致缓存丢失，但不影响正确性' (IdentityHashMap.java:88); maintainer on #1279: '安全的，这里没问题'; on #124: '谢谢你反馈了这个并发问题，问题已经修正'.",
+      "upstream": "not found (GitHub issue searches: hashArrayMapping, getFieldSerializer, smartMatch(HashArray), JSONPath 多线程/并发/concurrent/thread/NPE/空指针, race condition, 线程安全); code identical on master c942c83 (2023-05-12); repository archived; fastjson2 and the com.alibaba:fastjson 2.0.x compatibility artifacts do not have the code (fastjson2 ObjectWriterAdapter builds final hashCodes/mapping in its constructor)",
+      "repro": [
+        {
+          "class": "FindingBeanSerializerMappingTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "RealThreadsBeanSerializerTest",
+          "method": "realThreads",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingBeanSerializerMappingTest.kt",
+        "RealThreadsBeanSerializerTest.kt",
+        "FastjsonSupport.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingBeanSerializerMappingTest.classic.log",
+        "verify-logs/RealThreadsBeanSerializerTest.realThreads.log",
+        "FindingBeanSerializerMappingTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [
+        "L21"
+      ],
+      "notes": "Only JSONPath on Java beans reaches the table (JSONPath.getPropertyValue, JSONPath.java:3873 -> getFieldValue, JavaBeanSerializer.java:606-607); JSON.toJSONString does not, but it creates the cached serializer that later concurrent JSONPath calls share. The sc/jmm failures of the scout are not independent evidence (G1: Arrays.binarySearch unmodelled). Permanence may justify critical."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a concurrent JSON.parseObject silently drops a loosely matched key (smartMatch returns null) or parses it into property 0",
+      "title": "JavaBeanDeserializer.smartMatch publishes its index table through a plain field: a concurrent parse drops a loosely matched JSON key (-1) or parses its value into property 0 (default 0)",
+      "structure": "com.alibaba.fastjson.parser.deserializer.JavaBeanDeserializer",
+      "summary": "The first loose match allocates short[] mapping (JavaBeanDeserializer.java:1326), fills it with -1 (1327), stores the indexes (1331) and publishes it through the plain field smartMatchHashArrayMapping (1334). Nothing orders these plain stores for another thread, which reads the field and the slot at 1337 and can see -1 or 0 instead of the index.",
+      "evidence": "jmm FAIL / sc PASS (13, exhausted) / classic PASS (10,000) re-run; graph: T2 reads the array (rf plain write at 1334) and slot 0 = -1 (rf Arrays.fill), no happens-before edge. herd7: JAM21 Sometimes; Arm Sometimes for interpreted fill (-1, with the DMB ISHST of the void return, templateTable_aarch64.cpp:2202-2206) and compiled fill (0); controls: release/acquire JAM21 Never, DMB ISHST before the publish Arm Never, no reader dependency Arm Sometimes, x86-TSO Never.",
+      "contract": "Evident, no explicit 'thread-safe' sentence: static entry points with global caches (wiki 常见问题 §2: 'fastjson入口类是com.alibaba.fastjson.JSON，主要的API是JSON.toJSONString，和parseObject'; static JSONPath.eval, JSONPath.compile's static pathCache, JSONPath.java:48, 698-712); wiki JSONPath page: '建议缓存JSONPath对象'; library comments accept only lost/duplicated cache entries: '多线程下可能会重复创建，但不影响正确性' (SerializeConfig.java:898, ParserConfig.java:1124), '并发是处理时会可能导致缓存丢失，但不影响正确性' (IdentityHashMap.java:88); maintainer on #1279: '安全的，这里没问题'; on #124: '谢谢你反馈了这个并发问题，问题已经修正'.",
+      "upstream": "not found (GitHub issue searches: hashArrayMapping, getFieldSerializer, smartMatch(HashArray), JSONPath 多线程/并发/concurrent/thread/NPE/空指针, race condition, 线程安全); code identical on master c942c83 (2023-05-12); repository archived; fastjson2 and the com.alibaba:fastjson 2.0.x compatibility artifacts do not have the code (fastjson2 ObjectReaderAdapter builds final hashCodesLCase/mappingLCase in its constructor)",
+      "repro": [
+        {
+          "class": "FindingSmartMatchWrongFieldTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingSmartMatchWrongFieldTest",
+          "method": "sc",
+          "expect": "PASS"
+        },
+        {
+          "class": "FindingSmartMatchWrongFieldTest",
+          "method": "classic",
+          "expect": "PASS"
+        }
+      ],
+      "tests": [
+        "FindingSmartMatchWrongFieldTest.kt",
+        "FastjsonSupport.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingSmartMatchWrongFieldTest.jmm.log",
+        "verify-logs/FindingSmartMatchWrongFieldTest.sc.log",
+        "verify-logs/FindingSmartMatchWrongFieldTest.classic.log"
+      ],
+      "litmus": [
+        "herd/SmartMatchMappingPublish.java.litmus",
+        "herd/SmartMatchMappingPublish.litmus",
+        "herd/SmartMatchMappingPublish-compiled.litmus",
+        "herd/SmartMatchMappingPublish-ctrl-relacq.java.litmus",
+        "herd/SmartMatchMappingPublish-ctrl-dmb.litmus",
+        "herd/SmartMatchMappingPublish-ctrl-nodep.litmus",
+        "herd/SmartMatchMappingPublish.x86-litmus"
+      ],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+      "lincheck_issues": [],
+      "notes": "Reached from JSON.parseObject for every key without an exact match (parseField -> smartMatch, JavaBeanDeserializer.java:1134-1136; ASM deserializers via parseRest). Not observable on x86. getFieldDeserializer(long) (lines 144-178, JSONPath.set) has the same pattern, untested; a stale smartMatchHashArray (1307) is a further variant that G1 prevents exploring."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "JSONPath.eval throws NullPointerException for a valid path and root while another thread initialises the same shared path",
+      "title": "JSONPath.eval can throw NullPointerException while another thread initialises the same shared path: init() publishes the segment array through a plain field before its slot is visible",
+      "structure": "com.alibaba.fastjson.JSONPath",
+      "summary": "init() stores parser.explain() into the plain field segments without a lock (JSONPath.java:79, 87); explain() fills the fresh Segment[] with System.arraycopy right before (1999-2001). A thread that reads the new array at line 79 skips parsing, can read slot 0 as null at line 120, and throws at segment.eval (121).",
+      "evidence": "New FindingJsonPathSlotOnlyTest (re-read NPEs at 119-120 masked): jmm FAIL with 'Cannot invoke ...Segment.eval... because <local27> is null'; graph: T2 reads segments = Segment[]#185 (rf plain write at 87) and slot 0 = null (rf Alloc), no happens-before edge; sc PASS (43, exhausted); classic of the same scenario PASS in the scout's run (10,000), my re-run TIMEOUT. herd7: JAM21 Sometimes; Arm Sometimes for C1-compiled explain() (no barrier after the C1 arraycopy stub, jdk17u c1_LIRGenerator_aarch64.cpp:870-909; G1 post barrier skips young cards, g1BarrierSet.cpp:105-115), Never for the interpreter (DMB ISH after native calls, templateInterpreterGenerator_aarch64.cpp:1323-1328) and C2 (MemBarStoreStore, macroArrayCopy.cpp:818-822).",
+      "contract": "Evident, no explicit 'thread-safe' sentence: static entry points with global caches (wiki 常见问题 §2: 'fastjson入口类是com.alibaba.fastjson.JSON，主要的API是JSON.toJSONString，和parseObject'; static JSONPath.eval, JSONPath.compile's static pathCache, JSONPath.java:48, 698-712); wiki JSONPath page: '建议缓存JSONPath对象'; library comments accept only lost/duplicated cache entries: '多线程下可能会重复创建，但不影响正确性' (SerializeConfig.java:898, ParserConfig.java:1124), '并发是处理时会可能导致缓存丢失，但不影响正确性' (IdentityHashMap.java:88); maintainer on #1279: '安全的，这里没问题'; on #124: '谢谢你反馈了这个并发问题，问题已经修正'.",
+      "upstream": "not found (GitHub issue searches: hashArrayMapping, getFieldSerializer, smartMatch(HashArray), JSONPath 多线程/并发/concurrent/thread/NPE/空指针, race condition, 线程安全); code identical on master c942c83 (2023-05-12); repository archived; fastjson2 and the com.alibaba:fastjson 2.0.x compatibility artifacts do not have the code (single-threaded JSONPath NPEs #4385, #4191, #3962, #3056 are unrelated)",
+      "repro": [
+        {
+          "class": "FindingJsonPathSlotOnlyTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingJsonPathSlotOnlyTest",
+          "method": "sc",
+          "expect": "PASS"
+        },
+        {
+          "class": "FindingJsonPathEvalTest",
+          "method": "classic",
+          "expect": "PASS"
+        }
+      ],
+      "tests": [
+        "FindingJsonPathSlotOnlyTest.kt",
+        "FindingJsonPathEvalTest.kt",
+        "FastjsonSupport.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingJsonPathSlotOnlyTest.jmm.log",
+        "verify-logs/FindingJsonPathSlotOnlyTest.sc.log",
+        "FindingJsonPathEvalTest.classic.log",
+        "verify-logs/FindingJsonPathEvalTest.classic.log"
+      ],
+      "litmus": [
+        "herd/JsonPathSlotPublish.java.litmus",
+        "herd/JsonPathSlotPublish-c1.litmus",
+        "herd/JsonPathSlotPublish.litmus",
+        "herd/JsonPathSegmentsReread.java.litmus",
+        "herd/JsonPathSegmentsReread.litmus"
+      ],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Re-classified from JMM-SPEC-ONLY. The execution the scout reported (FindingJsonPathEvalTest.jmm: segments re-read as null after three reads of the array) is spec-only (JAM21 Sometimes, Arm Never, CoRR) and stays so; the real shape is the null slot, allowed on Arm only when explain() runs C1-compiled code, so confidence is lower than F2. The lead may prefer SPEC-ONLY if a single-tier shape is not accepted. explanations/F3.md and stories/F3.json are new and describe the slot shape. My classic re-run of FindingJsonPathEvalTest timed out at 120 s (load); the scout's PASS log is the classic evidence."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "java.util.Arrays.binarySearch is not modelled under sc/jmm: it reads physical memory, so outcomes that need it to see a racing write are never explored (and a branch on its result can diverge on replay)",
+      "defect": "L21",
+      "genuine": true,
+      "test": "tests/ToolGapBinarySearchMinTest.kt",
+      "log": "out/verify-logs/ToolGapBinarySearchMinTest.sc.log",
+      "notes": "Remainder of the L21 the experimental change, not a regression: java.util.Arrays is not instrumented (TransformationProfile.kt:762-765, lincheck#717) and only copyOf/copyOfRange, sort/parallelSort/parallelPrefix, setAll and fill are modelled (ManagedStrategy.kt:1795-1828, 2159-2162). Reproducer: one long[1] slot written by one thread and searched by another; control (direct read) explores {0, -2} under sc and jmm, binarySearch only {-2}; with a branch, control {1, -1} in 6 executions, binarySearch {-1} in 2; classic PASS. The replay divergence ('Expected to replay event ... Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])' at JavaBeanSerializer.java:698, then TIMEOUT) is only in the scout's JavaBeanSerializerTest sc/jmm logs; it did not reproduce in the minimal test nor in a fastjson-free copy of the two-table shape (ToolGapBinarySearchReplayTest.jmm PASS, 156 executions); no kept log contains 'Wow! You've caught a bug in Lincheck'."
+    }
+  ]
+}

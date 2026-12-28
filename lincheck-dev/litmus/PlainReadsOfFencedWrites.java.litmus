@@ -1,0 +1,26 @@
+Java PlainReadsOfFencedWrites
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+}
+
+Thread0 {
+  releaseFence();
+  X.set(1);
+  fullFence();
+  releaseFence();
+  X.set(2);
+  fullFence();
+}
+
+Thread1 {
+  int r10 = X.get();
+  acquireFence();
+  int r12 = X.get();
+  acquireFence();
+}
+
+locations [1:r10; 1:r12;]
+exists (1:r10=2 /\ 1:r12=1)

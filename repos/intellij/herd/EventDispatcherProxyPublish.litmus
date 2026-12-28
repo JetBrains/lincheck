@@ -1,0 +1,11 @@
+AArch64 EventDispatcherProxyPublish
+"EventDispatcher.getMulticaster racy lazy init. Writer: plain store of Proxy.h in the Proxy constructor (STR), then plain store of the proxy reference into EventDispatcher.myMulticaster (STR), no barrier in between. Reader: plain load of myMulticaster (LDR), then the dependent plain load of Proxy.h (LDR) made by the generated proxy method."
+{
+h=0; dummy=7; m=dummy;
+0:X1=m; 0:X2=h; 0:X5=1;
+1:X1=m;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ STR X2,[X1]    | LDR W4,[X3]   ;
+exists (1:X3=h /\ 1:X4=0)

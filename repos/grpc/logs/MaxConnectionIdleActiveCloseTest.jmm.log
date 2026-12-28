@@ -1,0 +1,574 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| --------------------------------------------------------------- |
+|            Thread 1             |           Thread 2            |
+| --------------------------------------------------------------- |
+| streamStarted(): void           |                               |
+| lastStreamClosed(): void        |                               |
+| --------------------------------------------------------------- |
+| streamStarted(): void           | timerFires(): connection kept |
+| --------------------------------------------------------------- |
+| timerFires(): connection closed |                               |
+| --------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc MaxConnectionIdleActiveCloseTest#1
+    hb: T-1:0
+  T0:3: Actor Start streamStarted()
+    hb: T-1:0
+  T0:4: Read^req Plain MaxConnectionIdleActiveCloseTest#1.harness final at MaxConnectionIdleActiveCloseTest.streamStarted(MaxConnectionIdleOkHttpTests.kt:146)
+    hb: T-1:0
+  T0:5: Read^rsp Plain MaxConnectionIdleActiveCloseTest#1.harness final read=IdleManagerHarness#2 at MaxConnectionIdleActiveCloseTest.streamStarted(MaxConnectionIdleOkHttpTests.kt:146)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain IdleManagerHarness#2.manager final at IdleManagerHarness.streamStarted(MaxConnectionIdleOkHttpTests.kt:115)
+    hb: T-1:0
+  T0:7: Read^rsp Plain IdleManagerHarness#2.manager final read=MaxConnectionIdleManager#3 at IdleManagerHarness.streamStarted(MaxConnectionIdleOkHttpTests.kt:115)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Write Plain MaxConnectionIdleManager#3.isActive write=true at io/grpc/internal/MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:92)
+    hb: T-1:0
+  T0:9: Write Plain MaxConnectionIdleManager#3.shutdownDelayed write=true at io/grpc/internal/MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:93)
+    hb: T-1:0
+  T0:10: Actor End streamStarted()
+    hb: T-1:0
+  T0:11: Actor Start lastStreamClosed()
+    hb: T-1:0
+  T0:12: Read^req Plain MaxConnectionIdleActiveCloseTest#1.harness final at MaxConnectionIdleActiveCloseTest.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:147)
+    hb: T-1:0
+  T0:13: Read^rsp Plain MaxConnectionIdleActiveCloseTest#1.harness final read=IdleManagerHarness#2 at MaxConnectionIdleActiveCloseTest.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:147)
+    rf: T0:2
+    hb: T-1:0
+  T0:14: Read^req Plain IdleManagerHarness#2.manager final at IdleManagerHarness.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:118)
+    hb: T-1:0
+  T0:15: Read^rsp Plain IdleManagerHarness#2.manager final read=MaxConnectionIdleManager#3 at IdleManagerHarness.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Write Plain MaxConnectionIdleManager#3.isActive write=false at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:98)
+    hb: T-1:0
+  T0:17: Read^req Plain MaxConnectionIdleManager#3.shutdownFuture at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:99)
+    hb: T-1:0
+  T0:18: Read^rsp Plain MaxConnectionIdleManager#3.shutdownFuture read=ManualFuture#4 at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:99)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain MaxConnectionIdleManager#3.shutdownFuture at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:102)
+    hb: T-1:0
+  T0:20: Read^rsp Plain MaxConnectionIdleManager#3.shutdownFuture read=ManualFuture#4 at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:102)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain ManualFuture#4.state final at ManualFuture.isDone(MaxConnectionIdleOkHttpTests.kt:39)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ManualFuture#4.state final read=AtomicInteger#5 at ManualFuture.isDone(MaxConnectionIdleOkHttpTests.kt:39)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicInteger#5.value at ManualFuture.isDone(MaxConnectionIdleOkHttpTests.kt:39)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicInteger#5.value read=0 at ManualFuture.isDone(MaxConnectionIdleOkHttpTests.kt:39)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain MaxConnectionIdleManager#3.ticker final at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)
+    hb: T-1:0
+  T0:26: Read^rsp Plain MaxConnectionIdleManager#3.ticker final read=FrozenIdleTicker#6 at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain MaxConnectionIdleManager#3.maxConnectionIdleInNanos final at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)
+    hb: T-1:0
+  T0:28: Read^rsp Plain MaxConnectionIdleManager#3.maxConnectionIdleInNanos final read=1000000 at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Plain MaxConnectionIdleManager#3.nextIdleMonitorTime write=1000000 at io/grpc/internal/MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)
+    hb: T-1:0
+  T0:30: Actor End lastStreamClosed()
+    hb: T-1:0
+  T0:31: ThreadFinish [0]
+    hb: T-1:0
+  T0:32: ThreadFork [1]
+    hb: T-1:0
+  T0:33: Actor Start streamStarted()
+    hb: T-1:0
+  T0:34: Read^req Plain MaxConnectionIdleActiveCloseTest#1.harness final at MaxConnectionIdleActiveCloseTest.streamStarted(MaxConnectionIdleOkHttpTests.kt:146)
+    hb: T-1:0
+  T0:35: Read^rsp Plain MaxConnectionIdleActiveCloseTest#1.harness final read=IdleManagerHarness#2 at MaxConnectionIdleActiveCloseTest.streamStarted(MaxConnectionIdleOkHttpTests.kt:146)
+    rf: T0:2
+    hb: T-1:0
+  T0:36: Read^req Plain IdleManagerHarness#2.manager final at IdleManagerHarness.streamStarted(MaxConnectionIdleOkHttpTests.kt:115)
+    hb: T-1:0
+  T0:37: Read^rsp Plain IdleManagerHarness#2.manager final read=MaxConnectionIdleManager#3 at IdleManagerHarness.streamStarted(MaxConnectionIdleOkHttpTests.kt:115)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Write Plain MaxConnectionIdleManager#3.isActive write=true at io/grpc/internal/MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:92)
+    hb: T-1:0
+  T0:39: Write Plain MaxConnectionIdleManager#3.shutdownDelayed write=true at io/grpc/internal/MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:93)
+    hb: T-1:0
+  T0:40: Actor End streamStarted()
+    hb: T-1:0
+  T0:41: ThreadFinish [0]
+    hb: T-1:0
+  T0:42: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:43: ThreadJoin^rsp []
+    senders: T1:97
+    hb: T-1:0, T1:97
+  T0:44: Actor Start timerFires()
+    hb: T-1:0, T1:97
+  T0:45: Read^req Plain MaxConnectionIdleActiveCloseTest#1.harness final at MaxConnectionIdleActiveCloseTest.timerFires(MaxConnectionIdleOkHttpTests.kt:148)
+    hb: T-1:0, T1:97
+  T0:46: Read^rsp Plain MaxConnectionIdleActiveCloseTest#1.harness final read=IdleManagerHarness#2 at MaxConnectionIdleActiveCloseTest.timerFires(MaxConnectionIdleOkHttpTests.kt:148)
+    rf: T0:2
+    hb: T-1:0, T1:97
+  T0:47: Read^req Plain IdleManagerHarness#2.scheduler final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:122)
+    hb: T-1:0, T1:97
+  T0:48: Read^rsp Plain IdleManagerHarness#2.scheduler final read=ManualScheduler#7 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:122)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:49: Lock^req ManualScheduler#7
+    hb: T-1:0, T1:97
+  T0:50: Lock^rsp ManualScheduler#7
+    senders: T1:82
+    hb: T-1:0, T1:97
+  T0:51: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    hb: T-1:0, T1:97
+  T0:52: Read^rsp Plain ManualScheduler#7.taken read=1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    rf: T1:21
+    hb: T-1:0, T1:97
+  T0:53: Read^req Plain ManualScheduler#7.scheduled at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    hb: T-1:0, T1:97
+  T0:54: Read^rsp Plain ManualScheduler#7.scheduled read=2 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    rf: T1:79
+    hb: T-1:0, T1:97
+  T0:55: Read^req Plain ManualScheduler#7.tasks final at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T1:97
+  T0:56: Read^rsp Plain ManualScheduler#7.tasks final read=ManualFuture[]#8 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:57: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T1:97
+  T0:58: Read^rsp Plain ManualScheduler#7.taken read=1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T1:21
+    hb: T-1:0, T1:97
+  T0:59: Read^req Plain ManualFuture[]#8[1] at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T1:97
+  T0:60: Read^rsp Plain ManualFuture[]#8[1] read=ManualFuture#9 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T1:76
+    hb: T-1:0, T1:97
+  T0:61: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    hb: T-1:0, T1:97
+  T0:62: Read^rsp Plain ManualScheduler#7.taken read=1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    rf: T1:21
+    hb: T-1:0, T1:97
+  T0:63: Write Plain ManualScheduler#7.taken write=2 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    hb: T-1:0, T1:97
+  T0:64: Read^req Plain ManualFuture#9.state final at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    hb: T-1:0, T1:97
+  T0:65: Read^rsp Plain ManualFuture#9.state final read=AtomicInteger#10 at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    rf: T1:68
+    hb: T-1:0, T1:97
+  T0:66: Read^req Volatile AtomicInteger#10.value at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    hb: T-1:0, T1:97
+  T0:67: Read^rsp Volatile AtomicInteger#10.value read=0 at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    rf: T1:67
+    hb: T-1:0, T1:97
+  T0:68: Unlock ManualScheduler#7
+    hb: T-1:0, T1:97
+  T0:69: Read^req Plain IdleManagerHarness#2.closes final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    hb: T-1:0, T1:97
+  T0:70: Read^rsp Plain IdleManagerHarness#2.closes final read=AtomicInteger#11 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:71: Read^req Volatile AtomicInteger#11.value at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    hb: T-1:0, T1:97
+  T0:72: Read^rsp Volatile AtomicInteger#11.value read=0 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:73: Read^req Plain ManualFuture#9.state final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    hb: T-1:0, T1:97
+  T0:74: Read^rsp Plain ManualFuture#9.state final read=AtomicInteger#10 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    rf: T1:68
+    hb: T-1:0, T1:97
+  T0:75: Read^req Volatile AtomicInteger#10.value at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    hb: T-1:0, T1:97
+  T0:76: Read^rsp Volatile AtomicInteger#10.value read=0 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    rf: T1:67
+    hb: T-1:0, T1:97
+  T0:77: Read^req Plain ManualFuture#9.task final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:35)
+    hb: T-1:0, T1:97
+  T0:78: Read^rsp Plain ManualFuture#9.task final read=LogExceptionRunnable#12 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:35)
+    rf: T1:66
+    hb: T-1:0, T1:97
+  T0:79: Read^req Plain LogExceptionRunnable#12.task final at io/grpc/internal/LogExceptionRunnable.run(LogExceptionRunnable.java:42)
+    hb: T-1:0, T1:97
+  T0:80: Read^rsp Plain LogExceptionRunnable#12.task final read=#13 at io/grpc/internal/LogExceptionRunnable.run(LogExceptionRunnable.java:42)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:81: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:70)
+    hb: T-1:0, T1:97
+  T0:82: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:83: Read^req Plain MaxConnectionIdleManager#3.shutdownDelayed at io/grpc/internal/MaxConnectionIdleManager.access$000(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T1:97
+  T0:84: Read^rsp Plain MaxConnectionIdleManager#3.shutdownDelayed read=false at io/grpc/internal/MaxConnectionIdleManager.access$000(MaxConnectionIdleManager.java:28)
+    rf: T1:86
+    hb: T-1:0, T1:97
+  T0:85: Read^req Plain #13.MaxConnectionIdleManager$2.val$closeJob final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:79)
+    hb: T-1:0, T1:97
+  T0:86: Read^rsp Plain #13.MaxConnectionIdleManager$2.val$closeJob final read=CountingCloseJob#14 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:79)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:87: Read^req Plain CountingCloseJob#14.closes final at CountingCloseJob.run(MaxConnectionIdleOkHttpTests.kt:101)
+    hb: T-1:0, T1:97
+  T0:88: Read^rsp Plain CountingCloseJob#14.closes final read=AtomicInteger#11 at CountingCloseJob.run(MaxConnectionIdleOkHttpTests.kt:101)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:89: Read^req Volatile AtomicInteger#11.value fetchAndAdd(1, Post) at CountingCloseJob.run(MaxConnectionIdleOkHttpTests.kt:101)
+    hb: T-1:0, T1:97
+  T0:90: Read^rsp Volatile AtomicInteger#11.value read=0 fetchAndAdd(1, Post) at CountingCloseJob.run(MaxConnectionIdleOkHttpTests.kt:101)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:91: Write Volatile AtomicInteger#11.value write=1 fetchAndAdd(1, Post) at CountingCloseJob.run(MaxConnectionIdleOkHttpTests.kt:101)
+    hb: T-1:0, T1:97
+  T0:92: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:80)
+    hb: T-1:0, T1:97
+  T0:93: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:80)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:94: Write Plain MaxConnectionIdleManager#3.shutdownFuture write=null at io/grpc/internal/MaxConnectionIdleManager.access$202(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T1:97
+  T0:95: Read^req Plain ManualFuture#9.state final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T1:97
+  T0:96: Read^rsp Plain ManualFuture#9.state final read=AtomicInteger#10 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    rf: T1:68
+    hb: T-1:0, T1:97
+  T0:97: Read^req Volatile AtomicInteger#10.value compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T1:97
+  T0:98: Read^rsp Volatile AtomicInteger#10.value read=0 compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    rf: T1:67
+    hb: T-1:0, T1:97
+  T0:99: Write Volatile AtomicInteger#10.value write=1 compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T1:97
+  T0:100: Read^req Plain IdleManagerHarness#2.closes final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    hb: T-1:0, T1:97
+  T0:101: Read^rsp Plain IdleManagerHarness#2.closes final read=AtomicInteger#11 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    rf: T-1:0
+    hb: T-1:0, T1:97
+  T0:102: Read^req Volatile AtomicInteger#11.value at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    hb: T-1:0, T1:97
+  T0:103: Read^rsp Volatile AtomicInteger#11.value read=1 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    rf: T0:91
+    hb: T-1:0, T1:97
+  T0:104: Actor End timerFires()
+    hb: T-1:0, T1:97
+  T0:105: ThreadFinish [0]
+    hb: T-1:0, T1:97
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:32
+    hb: T-1:0, T0:32
+  T1:2: Actor Start timerFires()
+    hb: T-1:0, T0:32
+  T1:3: Read^req Plain MaxConnectionIdleActiveCloseTest#1.harness final at MaxConnectionIdleActiveCloseTest.timerFires(MaxConnectionIdleOkHttpTests.kt:148)
+    hb: T-1:0, T0:32
+  T1:4: Read^rsp Plain MaxConnectionIdleActiveCloseTest#1.harness final read=IdleManagerHarness#2 at MaxConnectionIdleActiveCloseTest.timerFires(MaxConnectionIdleOkHttpTests.kt:148)
+    rf: T0:2
+    hb: T-1:0, T0:32
+  T1:5: Read^req Plain IdleManagerHarness#2.scheduler final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:122)
+    hb: T-1:0, T0:32
+  T1:6: Read^rsp Plain IdleManagerHarness#2.scheduler final read=ManualScheduler#7 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:122)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:7: Lock^req ManualScheduler#7
+    hb: T-1:0, T0:32
+  T1:8: Lock^rsp ManualScheduler#7
+    senders: T-1:0
+    hb: T-1:0, T0:32
+  T1:9: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    hb: T-1:0, T0:32
+  T1:10: Read^rsp Plain ManualScheduler#7.taken read=0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:11: Read^req Plain ManualScheduler#7.scheduled at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    hb: T-1:0, T0:32
+  T1:12: Read^rsp Plain ManualScheduler#7.scheduled read=1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:66)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:13: Read^req Plain ManualScheduler#7.tasks final at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T0:32
+  T1:14: Read^rsp Plain ManualScheduler#7.tasks final read=ManualFuture[]#8 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:15: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T0:32
+  T1:16: Read^rsp Plain ManualScheduler#7.taken read=0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:17: Read^req Plain ManualFuture[]#8[0] at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    hb: T-1:0, T0:32
+  T1:18: Read^rsp Plain ManualFuture[]#8[0] read=ManualFuture#4 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:19: Read^req Plain ManualScheduler#7.taken at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    hb: T-1:0, T0:32
+  T1:20: Read^rsp Plain ManualScheduler#7.taken read=0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:21: Write Plain ManualScheduler#7.taken write=1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)
+    hb: T-1:0, T0:32
+  T1:22: Read^req Plain ManualFuture#4.state final at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    hb: T-1:0, T0:32
+  T1:23: Read^rsp Plain ManualFuture#4.state final read=AtomicInteger#5 at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:24: Read^req Volatile AtomicInteger#5.value at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    hb: T-1:0, T0:32
+  T1:25: Read^rsp Volatile AtomicInteger#5.value read=0 at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:26: Unlock ManualScheduler#7
+    hb: T-1:0, T0:32
+  T1:27: Read^req Plain IdleManagerHarness#2.closes final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    hb: T-1:0, T0:32
+  T1:28: Read^rsp Plain IdleManagerHarness#2.closes final read=AtomicInteger#11 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:29: Read^req Volatile AtomicInteger#11.value at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    hb: T-1:0, T0:32
+  T1:30: Read^rsp Volatile AtomicInteger#11.value read=0 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:31: Read^req Plain ManualFuture#4.state final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    hb: T-1:0, T0:32
+  T1:32: Read^rsp Plain ManualFuture#4.state final read=AtomicInteger#5 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:33: Read^req Volatile AtomicInteger#5.value at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    hb: T-1:0, T0:32
+  T1:34: Read^rsp Volatile AtomicInteger#5.value read=0 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:35: Read^req Plain ManualFuture#4.task final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:35)
+    hb: T-1:0, T0:32
+  T1:36: Read^rsp Plain ManualFuture#4.task final read=LogExceptionRunnable#12 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:35)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:37: Read^req Plain LogExceptionRunnable#12.task final at io/grpc/internal/LogExceptionRunnable.run(LogExceptionRunnable.java:42)
+    hb: T-1:0, T0:32
+  T1:38: Read^rsp Plain LogExceptionRunnable#12.task final read=#13 at io/grpc/internal/LogExceptionRunnable.run(LogExceptionRunnable.java:42)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:39: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:70)
+    hb: T-1:0, T0:32
+  T1:40: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:41: Read^req Plain MaxConnectionIdleManager#3.shutdownDelayed at io/grpc/internal/MaxConnectionIdleManager.access$000(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:42: Read^rsp Plain MaxConnectionIdleManager#3.shutdownDelayed read=true at io/grpc/internal/MaxConnectionIdleManager.access$000(MaxConnectionIdleManager.java:28)
+    rf: T0:39
+    hb: T-1:0, T0:32
+  T1:43: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:71)
+    hb: T-1:0, T0:32
+  T1:44: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:45: Read^req Plain MaxConnectionIdleManager#3.isActive at io/grpc/internal/MaxConnectionIdleManager.access$100(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:46: Read^rsp Plain MaxConnectionIdleManager#3.isActive read=false at io/grpc/internal/MaxConnectionIdleManager.access$100(MaxConnectionIdleManager.java:28)
+    rf: T0:16
+    hb: T-1:0, T0:32
+  T1:47: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    hb: T-1:0, T0:32
+  T1:48: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:49: Read^req Plain #13.MaxConnectionIdleManager$2.val$scheduler final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    hb: T-1:0, T0:32
+  T1:50: Read^rsp Plain #13.MaxConnectionIdleManager$2.val$scheduler final read=ManualScheduler#7 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:51: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    hb: T-1:0, T0:32
+  T1:52: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:53: Read^req Plain MaxConnectionIdleManager#3.shutdownTask at io/grpc/internal/MaxConnectionIdleManager.access$300(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:54: Read^rsp Plain MaxConnectionIdleManager#3.shutdownTask read=LogExceptionRunnable#12 at io/grpc/internal/MaxConnectionIdleManager.access$300(MaxConnectionIdleManager.java:28)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:55: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    hb: T-1:0, T0:32
+  T1:56: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:57: Read^req Plain MaxConnectionIdleManager#3.nextIdleMonitorTime at io/grpc/internal/MaxConnectionIdleManager.access$400(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:58: Read^rsp Plain MaxConnectionIdleManager#3.nextIdleMonitorTime read=1000000 at io/grpc/internal/MaxConnectionIdleManager.access$400(MaxConnectionIdleManager.java:28)
+    rf: T0:29
+    hb: T-1:0, T0:32
+  T1:59: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    hb: T-1:0, T0:32
+  T1:60: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:61: Read^req Plain MaxConnectionIdleManager#3.ticker final at io/grpc/internal/MaxConnectionIdleManager.access$500(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:62: Read^rsp Plain MaxConnectionIdleManager#3.ticker final read=FrozenIdleTicker#6 at io/grpc/internal/MaxConnectionIdleManager.access$500(MaxConnectionIdleManager.java:28)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:63: Read^req Plain TimeUnit.NANOSECONDS final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    hb: T-1:0, T0:32
+  T1:64: Read^rsp Plain TimeUnit.NANOSECONDS final read=TimeUnit#15 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:74)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:65: Alloc ManualFuture#9
+    hb: T-1:0, T0:32
+  T1:66: Write Plain ManualFuture#9.task final write=LogExceptionRunnable#12 at ManualFuture.<init>(MaxConnectionIdleOkHttpTests.kt:30)
+    hb: T-1:0, T0:32
+  T1:67: Alloc AtomicInteger#10
+    hb: T-1:0, T0:32
+  T1:68: Write Plain ManualFuture#9.state final write=AtomicInteger#10 at ManualFuture.<init>(MaxConnectionIdleOkHttpTests.kt:31)
+    hb: T-1:0, T0:32
+  T1:69: Freeze ManualFuture#9.state, ManualFuture#9.task
+    hb: T-1:0, T0:32
+  T1:70: Lock^req ManualScheduler#7
+    hb: T-1:0, T0:32
+  T1:71: Lock^rsp ManualScheduler#7
+    senders: T1:26
+    hb: T-1:0, T0:32
+  T1:72: Read^req Plain ManualScheduler#7.tasks final at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:57)
+    hb: T-1:0, T0:32
+  T1:73: Read^rsp Plain ManualScheduler#7.tasks final read=ManualFuture[]#8 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:57)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:74: Read^req Plain ManualScheduler#7.scheduled at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:57)
+    hb: T-1:0, T0:32
+  T1:75: Read^rsp Plain ManualScheduler#7.scheduled read=1 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:57)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:76: Write Plain ManualFuture[]#8[1] write=ManualFuture#9 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:57)
+    hb: T-1:0, T0:32
+  T1:77: Read^req Plain ManualScheduler#7.scheduled at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:58)
+    hb: T-1:0, T0:32
+  T1:78: Read^rsp Plain ManualScheduler#7.scheduled read=1 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:79: Write Plain ManualScheduler#7.scheduled write=2 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:58)
+    hb: T-1:0, T0:32
+  T1:80: Read^req Plain Unit.INSTANCE final at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:59)
+    hb: T-1:0, T0:32
+  T1:81: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at ManualScheduler.schedule(MaxConnectionIdleOkHttpTests.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:82: Unlock ManualScheduler#7
+    hb: T-1:0, T0:32
+  T1:83: Write Plain MaxConnectionIdleManager#3.shutdownFuture write=ManualFuture#9 at io/grpc/internal/MaxConnectionIdleManager.access$202(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:84: Read^req Plain #13.MaxConnectionIdleManager$2.this$0 final at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:75)
+    hb: T-1:0, T0:32
+  T1:85: Read^rsp Plain #13.MaxConnectionIdleManager$2.this$0 final read=MaxConnectionIdleManager#3 at io/grpc/internal/MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:86: Write Plain MaxConnectionIdleManager#3.shutdownDelayed write=false at io/grpc/internal/MaxConnectionIdleManager.access$002(MaxConnectionIdleManager.java:28)
+    hb: T-1:0, T0:32
+  T1:87: Read^req Plain ManualFuture#4.state final at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T0:32
+  T1:88: Read^rsp Plain ManualFuture#4.state final read=AtomicInteger#5 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:89: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T0:32
+  T1:90: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:91: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36)
+    hb: T-1:0, T0:32
+  T1:92: Read^req Plain IdleManagerHarness#2.closes final at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    hb: T-1:0, T0:32
+  T1:93: Read^rsp Plain IdleManagerHarness#2.closes final read=AtomicInteger#11 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:94: Read^req Volatile AtomicInteger#11.value at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    hb: T-1:0, T0:32
+  T1:95: Read^rsp Volatile AtomicInteger#11.value read=0 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:96: Actor End timerFires()
+    hb: T-1:0, T0:32
+  T1:97: ThreadFinish [1]
+    hb: T-1:0, T0:32
+Coherence (adjacent atomic writes, including initialization):
+  #13.MaxConnectionIdleManager$2.this$0: T-1:0
+  AtomicInteger#10.value: T1:67 -> T0:99
+  AtomicInteger#11.value: T-1:0 -> T0:91
+  AtomicInteger#5.value: T-1:0 -> T1:91
+  IdleManagerHarness#2.closes: T-1:0
+  IdleManagerHarness#2.manager: T-1:0
+  IdleManagerHarness#2.scheduler: T-1:0
+  LogExceptionRunnable#12.task: T-1:0
+  ManualFuture#4.state: T-1:0
+  ManualFuture#4.task: T-1:0
+  ManualFuture[]#8[0]: T-1:0
+  ManualScheduler#7.scheduled: T-1:0
+  ManualScheduler#7.taken: T-1:0
+  ManualScheduler#7.tasks: T-1:0
+  MaxConnectionIdleActiveCloseTest#1.harness: T0:2
+  MaxConnectionIdleManager#3.isActive: T-1:0
+  MaxConnectionIdleManager#3.maxConnectionIdleInNanos: T-1:0
+  MaxConnectionIdleManager#3.nextIdleMonitorTime: T-1:0
+  MaxConnectionIdleManager#3.shutdownDelayed: T-1:0
+  MaxConnectionIdleManager#3.shutdownFuture: T-1:0
+  MaxConnectionIdleManager#3.ticker: T-1:0
+Additional coherence edges involving plain writes:
+  ManualFuture#9.state: T1:65 -> T1:68
+  ManualFuture#9.task: T1:65 -> T1:66
+  ManualFuture[]#8[1]: T-1:0 -> T1:76
+  ManualScheduler#7.scheduled: T-1:0 -> T1:79
+  ManualScheduler#7.taken: T-1:0 -> T0:63, T-1:0 -> T1:21, T1:21 -> T0:63
+  MaxConnectionIdleManager#3.isActive: T-1:0 -> T0:8, T-1:0 -> T0:16, T-1:0 -> T0:38, T0:8 -> T0:16, T0:8 -> T0:38, T0:16 -> T0:38
+  MaxConnectionIdleManager#3.nextIdleMonitorTime: T-1:0 -> T0:29
+  MaxConnectionIdleManager#3.shutdownDelayed: T-1:0 -> T0:9, T-1:0 -> T0:39, T-1:0 -> T1:86, T0:9 -> T0:39, T0:9 -> T1:86
+  MaxConnectionIdleManager#3.shutdownFuture: T-1:0 -> T0:94, T-1:0 -> T1:83, T1:83 -> T0:94
+
+---- FAILURE: jmm(MaxConnectionIdleActiveCloseTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at MaxConnectionIdleActiveCloseTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MaxConnectionIdleActiveCloseTest method=jmm status=FAIL millis=2353

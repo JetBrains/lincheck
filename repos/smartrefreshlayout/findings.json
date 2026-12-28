@@ -1,0 +1,64 @@
+{
+  "slug": "smartrefreshlayout",
+  "repo": "scwang90/SmartRefreshLayout",
+  "source": "upstream",
+  "commit": "224db48f8af897a930b810a6b6fc55af8cef0d57",
+  "artifacts": [
+    "github:scwang90/SmartRefreshLayout@224db48f8af897a930b810a6b6fc55af8cef0d57"
+  ],
+  "jdk": 17,
+  "note": "Android UI library (pull-to-refresh ViewGroup plus header/footer views); 160 Java files, 132 under src/main (68 library, 64 demo app). The survey grep matched 4 production files, all false positives (notifyStateChanged, '//noinspection ConstantConditions', RecyclerView notify*). No synchronized, volatile, Atomic*, lock, latch, concurrent collection, VarHandle, Unsafe, thread, executor or coroutine anywhere; the only thread-related object is SmartRefreshLayout's Handler bound to the main looper. All shared state is main-thread Android view state, set-once static configuration or immutable static tables, so nothing was compiled or run (0 hunt-* calls). One race found by reading (PathsDrawable's static scratch android.graphics.Region, setPath then getBounds without a lock) is recorded in RESULT.md as observation O1, not a candidate: it lives in a native Android class and no contract promises off-main-thread construction.",
+  "inventory": [
+    {
+      "fqn": "com.scwang.smart.refresh.layout.SmartRefreshLayout",
+      "kind": "state machine",
+      "mechanism": "plain fields mState/mViceState (SmartRefreshLayout.java:194, 203) and reboundAnimator; Handler(Looper.getMainLooper()) (187, 245) with postDelayed when a delay is given and an inline runnable.run() otherwise (finishRefresh 3101-3105, finishLoadMore 3281-3285, autoRefresh 3424-3428, autoLoadMore 3519-3523); ValueAnimator; removeCallbacksAndMessages(null) in onDetachedFromWindow (767-768); inner RefreshKernelImpl (3582) delegates to it",
+      "tested": "no: Android ViewGroup, main thread only, no thread-safety promise in code or docs; needs the Android runtime (Context, Looper, Scroller, VelocityTracker, ValueAnimator)"
+    },
+    {
+      "fqn": "com.scwang.smart.refresh.layout.SmartRefreshLayout (static sHeaderCreator, sFooterCreator, sRefreshInitializer, sDefaultMarginLP)",
+      "kind": "registry",
+      "mechanism": "plain static fields (226-232) written by static setters (3534-3552), read in the constructor (271-272) and onAttachedToWindow (408-409, 418-419)",
+      "tested": "no: set-once global configuration (README.md:200-218, static block of the Application); static state; readers are Android views"
+    },
+    {
+      "fqn": "com.scwang.smart.drawable.PathsDrawable",
+      "kind": "other",
+      "mechanism": "shared scratch object: protected static final Region REGION and MAX_CLIP (PathsDrawable.java:29-31); onMeasure() calls REGION.setPath(path, MAX_CLIP) then REGION.getBounds() (42-43) with no lock; reached from parserPaths (113) and setBounds (89), i.e. from the constructors of TaurusHeader, DeliveryHeader, DropBoxHeader and from PathsView.parserPaths",
+      "tested": "no: android.graphics.Region/Path are native Android classes and a fake would replace the racing state; see RESULT.md O1"
+    },
+    {
+      "fqn": "com.scwang.smart.refresh.header.storehouse.StoreHousePath",
+      "kind": "map",
+      "mechanism": "private static final SparseArray<float[]> sPointList filled in the static initializer (StoreHousePath.java:14-17, 304-321), only read afterwards (343, 347)",
+      "tested": "no: immutable after class initialisation"
+    },
+    {
+      "fqn": "com.scwang.smart.refresh.header.ClassicsHeader / com.scwang.smart.refresh.footer.ClassicsFooter",
+      "kind": "registry",
+      "mechanism": "plain public static String REFRESH_HEADER_* (ClassicsHeader.java:50-57) and REFRESH_FOOTER_* (ClassicsFooter.java:29-35) read in the constructors (ClassicsHeader.java:154-155, ClassicsFooter.java:112-113); per-instance SharedPreferences and SimpleDateFormat for the last update time (ClassicsHeader.java:64-65, 208, 237-238, 304)",
+      "tested": "no: set-once configuration; the rest is per-instance state of an Android view"
+    },
+    {
+      "fqn": "com.scwang.smart.refresh.layout.util.SmartUtil",
+      "kind": "other",
+      "mechanism": "public static int INTERPOLATOR_VISCOUS_FLUID = 0, INTERPOLATOR_DECELERATE = 1 (SmartUtil.java:36-37), non-final but never written; other statics are final constants",
+      "tested": "no: constants in practice, no coordination"
+    },
+    {
+      "fqn": "other headers, footers and drawables (refresh-header*, refresh-footer*, refresh-drawable-*)",
+      "kind": "other",
+      "mechanism": "per-instance plain fields driven by Android Animation/ValueAnimator callbacks and invalidate(); static arrays of path strings and colours never written",
+      "tested": "no: Android views, main thread only"
+    },
+    {
+      "fqn": "com.scwang.refresh.layout.activity.FragmentActivity / com.scwang.refresh.layout.util.DynamicTimeFormat (demo app)",
+      "kind": "map",
+      "mechanism": "private static final HashMap typeCache with get-then-put (FragmentActivity.java:82-86); DynamicTimeFormat extends SimpleDateFormat with a plain static locale (17)",
+      "tested": "no: sample application (out of scope); used from activities on the main thread"
+    }
+  ],
+  "structures": [],
+  "candidates": [],
+  "tool_gaps": []
+}

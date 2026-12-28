@@ -1,0 +1,23 @@
+AArch64 UnboundedProcessorLostFrame-llsc
+"As UnboundedProcessorLostFrame-casal (verifier's corrected version, with the DMB ISH + STR of soRefElement), the three CASes compiled to LDAXR/STLXR pairs (no LSE atomics, no trailing DMB)."
+{
+p=2; e=0; s=1; d=0; c=2;
+0:X1=p; 0:X2=s; 0:X3=d; 0:X14=e;
+0:X5=4; 0:X7=2; 0:X9=3; 0:X10=1; 0:X15=1;
+1:X1=p; 1:X2=s; 1:X3=d; 1:X6=c;
+}
+ P0                  | P1              ;
+ LDAXR W4,[X1]       | LDR W0,[X3]     ;
+ STLXR W11,W5,[X1]   | LDAR W7,[X6]    ;
+ CBNZ W11,Lfail      | LDAR W4,[X1]    ;
+ DMB ISH             | LDAR W5,[X2]    ;
+ STR W15,[X14]       |                 ;
+ LDAXR W6,[X2]       |                 ;
+ STLXR W12,W7,[X2]   |                 ;
+ CBNZ W12,Lfail      |                 ;
+ STR W10,[X3]        |                 ;
+ LDAXR W8,[X2]       |                 ;
+ STLXR W13,W9,[X2]   |                 ;
+ CBNZ W13,Lfail      |                 ;
+ Lfail:              |                 ;
+exists (0:X4=2 /\ 0:X6=1 /\ 0:X8=2 /\ 0:X11=0 /\ 0:X12=0 /\ 0:X13=0 /\ 1:X0=1 /\ 1:X7=2 /\ 1:X4=2 /\ 1:X5=3)

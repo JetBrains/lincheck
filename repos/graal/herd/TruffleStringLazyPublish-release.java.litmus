@@ -1,0 +1,20 @@
+Java TruffleStringLazyPublish-release
+
+{
+b = 0; p = 0;
+0:B=b; 0:P=p;
+1:B=b; 1:P=p;
+}
+
+Thread0 {
+  B.set(50);
+  P.setRelease(1);
+}
+
+Thread1 {
+  int r1 = P.getAcquire();
+  int r2 = B.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

@@ -1,0 +1,16 @@
+AArch64 McCacheRelay2-casal
+"As McCacheRelay2-llsc, with the CAS compiled to CASAL (LSE atomics)"
+{
+d=0; c=0; v=0;
+0:X0=1; 0:X1=d; 0:X4=c;
+1:X1=d; 1:X4=c; 1:X6=v; 1:X9=1;
+}
+ P0            | P1                 ;
+ STR W0,[X1]   | LDR W3,[X4]        ;
+ DMB ISH       | LDAR W5,[X6]       ;
+ STR W0,[X4]   | CBZ W3,Lfail       ;
+               | MOV W7,W5          ;
+               | CASAL W7,W9,[X6]   ;
+               | LDR W10,[X1]       ;
+               | Lfail:             ;
+exists (1:X3=1 /\ 1:X10=0 /\ v=1)

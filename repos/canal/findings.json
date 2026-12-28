@@ -1,0 +1,310 @@
+{
+ "slug": "canal",
+ "repo": "alibaba/canal",
+ "source": "maven",
+ "commit": "89ce385dd94a8d48bf5916ed914b8be67da2e172",
+ "artifacts": [
+  "com.alibaba.otter:canal.server:1.1.8",
+  "com.alibaba.otter:canal.instance.core:1.1.8",
+  "com.alibaba.otter:canal.store:1.1.8",
+  "com.alibaba.otter:canal.sink:1.1.8",
+  "com.alibaba.otter:canal.meta:1.1.8",
+  "com.alibaba.otter:canal.common:1.1.8",
+  "com.alibaba.otter:canal.protocol:1.1.8",
+  "com.alibaba.otter:canal.parse:1.1.8",
+  "com.alibaba.otter:canal.filter:1.1.8"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.alibaba.otter.canal.store.memory.MemoryEventStoreWithBuffer",
+   "kind": "buffer",
+   "mechanism": "one ReentrantLock + notFull/notEmpty conditions; put/get/ack sequences in AtomicLongs; plain Event[] slots",
+   "tested": "tests/MemoryEventStoreTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.group.TimelineBarrier",
+   "kind": "other",
+   "mechanism": "ReentrantLock + Condition; PriorityBlockingQueue of timestamps; volatile threshold; clear() outside the lock",
+   "tested": "tests/FindingTimelineBarrierTest.kt, tests/TimelineBarrierMergeTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.group.TimelineTransactionBarrier",
+   "kind": "state machine",
+   "mechanism": "TimelineBarrier + AtomicInteger txState + ThreadLocal in-transaction flag; clear() resets the state without signalling",
+   "tested": "no: structure budget; inherits F1's single()/clear() (read from the code)"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.group.GroupEventSink",
+   "kind": "other",
+   "mechanism": "one barrier await/clear per event around the store put",
+   "tested": "through TimelineBarrier (its doSink calls replayed in the tests)"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.EntryEventSink",
+   "kind": "other",
+   "mechanism": "volatile/AtomicLong heartbeat and blocking statistics; parkNanos back-off on a full store",
+   "tested": "no: statistics, back-off loop"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "kind": "registry",
+   "mechanism": "synchronized (canalInstance) in get, getWithoutAck and both rollbacks, none in ack; meta manager and store underneath",
+   "tested": "tests/FindingServerAckRollbackScheduleTest.kt, tests/FindingServerAckRollbackTest.kt, tests/ServerGetAckTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.meta.MemoryMetaManager",
+   "kind": "registry",
+   "mechanism": "Guava computing maps (MigrateMap); synchronized MemoryClientIdentityBatch methods; AtomicLong batch ids",
+   "tested": "through CanalServerWithEmbedded (real instance)"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.meta.PeriodMixedMetaManager / FileMixedMetaManager / ZooKeeperMetaManager",
+   "kind": "registry",
+   "mechanism": "MemoryMetaManager + scheduled flush to a file or ZooKeeper",
+   "tested": "no: ZooKeeper, files, timer thread"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.common.utils.BooleanMutex",
+   "kind": "lock",
+   "mechanism": "AQS shared mode: state TRUE/FALSE, releaseShared on set(true)",
+   "tested": "tests/BooleanMutexLitmusTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.common.zookeeper.running.ServerRunningMonitor",
+   "kind": "state machine",
+   "mechanism": "BooleanMutex + ZooKeeper ephemeral node + volatile active data",
+   "tested": "no: ZooKeeper"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.client.impl.running.ClientRunningMonitor",
+   "kind": "state machine",
+   "mechanism": "BooleanMutex + ZooKeeper",
+   "tested": "no: ZooKeeper"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.common.AbstractCanalLifeCycle",
+   "kind": "state machine",
+   "mechanism": "volatile boolean running",
+   "tested": "no: a flag"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.mysql.MysqlMultiStageCoprocessor",
+   "kind": "queue",
+   "mechanism": "LMAX Disruptor ring buffer and worker pools",
+   "tested": "no: delegation to Disruptor; table meta resolved in its single SimpleParserStage"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.AbstractEventParser",
+   "kind": "state machine",
+   "mechanism": "volatile running info and timer, AtomicBoolean/AtomicLong flags and counters, parse thread",
+   "tested": "no: needs a MySQL connection"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.EventTransactionBuffer",
+   "kind": "buffer",
+   "mechanism": "plain ring buffer with AtomicLong sequences, flushed by the one parser thread",
+   "tested": "no: confined to the parser thread"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.mysql.tsdb.MemoryTableMeta",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of table metas with a double-checked synchronized (this) fill; apply() clears the map before taking the monitor; DDL replay with druid",
+   "tested": "no: written by the single parser stage only"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.mysql.tsdb.DatabaseTableMeta",
+   "kind": "cache",
+   "mechanism": "AtomicBoolean initialized, volatile connection, scheduled snapshot",
+   "tested": "no: database"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.mysql.local.BinLogFileQueue",
+   "kind": "queue",
+   "mechanism": "ReentrantLock + Condition (if, not while, around await), Timer, file system scan",
+   "tested": "no: file system and timer thread"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.inbound.mysql.rds.BinlogDownloadQueue",
+   "kind": "queue",
+   "mechanism": "LinkedBlockingQueues, download thread, parkNanos retries",
+   "tested": "no: HTTP downloads from RDS"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.parse.driver.mysql.socket.NettySocketChannel",
+   "kind": "buffer",
+   "mechanism": "Netty direct ByteBuf filled by the event loop under a lock monitor, reads with timed waits",
+   "tested": "no: network; timed waits (GUIDE-RUN3 section 6)"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.server.CanalMQStarter",
+   "kind": "scheduler",
+   "mechanism": "synchronized start/stop, ConcurrentHashMap of workers, AtomicBoolean + CountDownLatch per worker",
+   "tested": "no: needs an MQ broker"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.connector.* MQ consumers (CanalRocketMQConsumer, CanalRabbitMQConsumer, ...)",
+   "kind": "queue",
+   "mechanism": "BlockingQueue of messages, AtomicBoolean flags, ConsumerBatchMessage with a CountDownLatch",
+   "tested": "no: brokers"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.connector.core.spi.ExtensionLoader / client.adapter.support.ExtensionLoader",
+   "kind": "lazy init",
+   "mechanism": "ConcurrentHashMap caches + volatile Holder double-checked locking",
+   "tested": "no: correct DCL with a volatile holder"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.adapter.launcher.common.SyncSwitch",
+   "kind": "registry",
+   "mechanism": "static maps of BooleanMutex + ZooKeeper node cache",
+   "tested": "no: static state, ZooKeeper"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.adapter.launcher.common.EtlLock",
+   "kind": "lock",
+   "mechanism": "static ConcurrentHashMap of ReentrantLocks (created under synchronized (EtlLock.class)) or Curator InterProcessMutex",
+   "tested": "no: static state, ZooKeeper"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.deployer.monitor.SpringInstanceConfigMonitor / ManagerInstanceConfigMonitor",
+   "kind": "scheduler",
+   "mechanism": "scheduled scan, volatile first-run flag",
+   "tested": "no: file system, scheduler thread"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.client.impl.SimpleCanalConnector",
+   "kind": "other",
+   "mechanism": "readDataLock/writeDataLock monitors over one socket",
+   "tested": "no: network client"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.group.TimelineBarrier",
+   "test": "tests/FindingTimelineBarrierTest.kt",
+   "operations": "A clear(1005), await(1006), clear(1006), await(1007) || B await(1007), from the state after the first events (lastTimestamps = {1005}); classic 2000, sc/jmm 3000 invocations",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL (false livelock, G4)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.sink.entry.group.TimelineBarrier",
+   "test": "tests/TimelineBarrierMergeTest.kt",
+   "operations": "A 1005, 1006, 1007 || B 1005, 1007 from an empty barrier (run under the name FindingTimelineBarrierTest)",
+   "classic": "PASS (2000, race not reached)",
+   "sc": "FAIL (0 consistent executions, G5)",
+   "jmm": "TIMEOUT",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "test": "tests/FindingServerAckRollbackScheduleTest.kt",
+   "operations": "init getWithoutAck x2; ack(1) || rollback(2) with the ack thread held before its store ack until the rollback ends; post getWithoutAck; 100 invocations",
+   "classic": "FAIL",
+   "sc": "FAIL (hung, G3)",
+   "jmm": "FAIL (hung, G3)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "test": "tests/FindingServerAckRollbackTest.kt",
+   "operations": "init getWithoutAck x2; ack(1) || rollback(2); post getWithoutAck; 1 custom scenario x 1000",
+   "classic": "FAIL (hung, G2)",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "test": "tests/ServerGetAckTest.kt",
+   "operations": "init getWithoutAck; getWithoutAck || ack(1); post ack(2), getWithoutAck; 1 custom scenario x 1000",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.store.memory.MemoryEventStoreWithBuffer",
+   "test": "tests/MemoryEventStoreTest.kt",
+   "operations": "put/get/ack/rollback/first/latest; 6 random scenarios x 800, 2 threads x 2 ops; 4 slots, MEMSIZE",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS (exhausted in 6/6 scenarios, 38 executions)",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.alibaba.otter.canal.common.utils.BooleanMutex",
+   "test": "tests/BooleanMutexLitmusTest.kt",
+   "operations": "waiter || set(true); waiter || set(true,false,true); 2 waiters || set(true)",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "TIMEOUT (third program; first two passed)",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "TimelineBarrier (GroupEventSink's merge of several databases) lets a parser's event pass while another parser has no timestamp in the barrier, before that parser's older event: clear() removes a timestamp without the lock between single()'s size check and its peek",
+   "structure": "com.alibaba.otter.canal.sink.entry.group.TimelineBarrier",
+   "class": "BUG-SC",
+   "test": "tests/FindingTimelineBarrierTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL (false livelock, tool gap G4)"
+   },
+   "explanation": "await() runs single(timestamp) under the barrier's ReentrantLock (TimelineBarrier.java:50-51); single() checks lastTimestamps.size() >= groupSize (line 129) and then takes lastTimestamps.peek() as the threshold (lines 131-133). clear(event), called by GroupEventSink.doSink after every event (GroupEventSink.java:63), removes the timestamp from the PriorityBlockingQueue without the lock (line 83). A clear between the check and the peek leaves the caller's own timestamp as the minimum and isPermit (line 98) lets it pass: B's 1007 passes before A's 1006. Plain interleaving. TimelineTransactionBarrier (used when filterTransactionEntry is off, as CanalInstanceWithManager forces) inherits single() and calls super.clear() first (TimelineTransactionBarrier.java:57-58): same window, not run.",
+   "contract": "TimelineBarrier.java:17-18 '1. 多个队列都提交一个timestamp，判断出最小的一个timestamp做为通过的条件... 2. 只有当多个队列都提交了一个timestamp，缺少任何一个提交，都会阻塞其他队列通过' (only when every queue has submitted a timestamp may one pass; the smallest passes first); GroupEventSink.java:15 repeats it for the merge",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (issues #1479, #1478, #395 concern other GroupEventSink problems; code unchanged at the pinned commit 89ce385d)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "CanalServerWithEmbedded: an ack of batch 1 that overlaps a rollback of batch 2 succeeds, the rollback succeeds too, and the next getWithoutAck hands out the acknowledged events of batch 1 again (store ack cursor ahead of its read cursor)",
+   "structure": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "class": "BUG-SC",
+   "test": "tests/FindingServerAckRollbackScheduleTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (hung on the first execution, tool gap G3)",
+    "jmm": "FAIL (hung on the first execution, tool gap G3)"
+   },
+   "explanation": "rollback(clientIdentity, batchId) holds synchronized (canalInstance) (CanalServerWithEmbedded.java:475-488); ack holds nothing (lines 395-438): removeBatch (line 401), updateCursor (line 427), store ack last (line 437). A rollback in between resets the store's getSequence to ackSequence (MemoryEventStoreWithBuffer.java:488); the late store ack scans up to the batch's end sequence, not getSequence (lines 438-440), and CASes ackSequence past getSequence (line 466). The next getWithoutAck has no open batch and reads from getSequence (line 273): [e0,e1] again. Shown with the ack thread held at its getEventStore() call (a plain getter in canal's instances, paused in the test's fake) because the unforced test hangs under every checker.",
+   "contract": "CanalServerWithEmbedded.java:388 '确认之后，小于等于此 batchId 的 Message 都会被确认' (after the ack every message up to the batch id is confirmed); line 463 (rollback(batchId)) '下次fetch的时候，可以从最后一个没有 ack 的地方开始拿' (the next fetch starts from the last place not acknowledged); wiki ClientAPI: '允许get/ack异步处理，比如可以连续调用get多次，后续异步按顺序提交ack/rollback'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (searched 'ack rollback', 'no match ack position' (#368, out-of-order acks), 'rollback batchId', '多线程 ack')",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (known, glide G1): a hashCode() that calls super.hashCode() recurses until StackOverflowError ('Wow! You've caught a bug in Lincheck'): EntryPosition.hashCode (EntryPosition.java:88), reached from the reflective Position.toString() in the message of CanalStoreException('no match ack position' + position) (MemoryEventStoreWithBuffer.java:477); worked around with a LogPosition subclass with a plain toString()",
+   "effect": "crash",
+   "test": "repos/glide/tests/ToolGapSuperHashCodeTest.kt (canal: out/logs/superseded/MemoryEventStoreTest-v1-super-hashCode/)"
+  },
+  {
+   "title": "G2: classic reports 'The execution has hung' when a thread is suspended inside the synchronized MemoryClientIdentityBatch.removePositionRange and the other thread calls it (blocked at MemoryMetaManager.java:148); the suspended thread was parked in Injections.beforeMethodCall (CHM iteration, line 149) in one version and by Injections.onAwaitLoopPath inside CLDRLocaleProviderAdapter.<clinit> (String.format, line 152) in the other; the server is built inside the run. Not reduced",
+   "effect": "hang",
+   "test": "tests/FindingServerAckRollbackTest.kt"
+  },
+  {
+   "title": "G3 (maybe L26): sc and jmm cannot run the embedded server: 'Concurrent test has hung' on the first execution of the forced-schedule program (4459/4328 events, #blocked = 0, no thread dump) that classic runs to the end; TIMEOUT for the unforced ack/rollback and get/ack scenarios. Cause not found; leaves F2 without an sc result",
+   "effect": "hang",
+   "test": "tests/FindingServerAckRollbackScheduleTest.kt"
+  },
+  {
+   "title": "G4: jmm reports 'All unfinished threads are in livelock' for TimelineBarrier.await's while (!isPermit) condition.await() loop (101 iterations) of the thread that just called signalAll, while the signalled waiter is never scheduled again; explore() has no loopBound setting; sc and classic run the program normally",
+   "effect": "false failure",
+   "test": "tests/FindingTimelineBarrierTest.kt"
+  },
+  {
+   "title": "G5 (known pitfall, GUIDE-RUN3 section 6): sc 'exhausted' with 0 consistent executions (12 inconsistent, SeqCst coherence phase) for the barrier programs that start from an empty barrier",
+   "effect": "false failure",
+   "test": "tests/TimelineBarrierMergeTest.kt"
+  }
+ ]
+}

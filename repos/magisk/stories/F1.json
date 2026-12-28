@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "One database-backed setting of Magisk's Config (an IntDBProperty) and no row for it in the settings table; the main thread changes it twice, and two pool threads each run one of the queued database writes.",
+  "threads": [
+    {"id": "T1", "name": "main thread"},
+    {"id": "T2", "name": "pool thread A"},
+    {"id": "T3", "name": "pool thread B"}
+  ],
+  "state": [
+    {"key": "value", "label": "IntDBProperty.value (what the app shows)", "kind": "value"},
+    {"key": "queue", "label": "queued database writes", "kind": "pending"},
+    {"key": "running", "label": "writes taken by a pool thread, not yet done", "kind": "pending"},
+    {"key": "row", "label": "settings table row (what the daemon reads)", "kind": "value"}
+  ],
+  "initial": {"value": "null", "queue": [], "running": [], "row": "none"},
+  "steps": [
+    {"thread": "T1", "op": "set(2)", "action": "stores 2 in memory under the property's lock and queues the database write of 2",
+     "src": "DBConfig.kt:40-44", "set": {"value": 2, "queue": ["put(zygisk, 2)"]}, "result": "void"},
+    {"thread": "T1", "op": "set(3)", "action": "stores 3 in memory under the lock and starts to queue the write of 3",
+     "src": "DBConfig.kt:40-43", "set": {"value": 3}},
+    {"thread": "T2", "op": "worker()", "action": "takes the write of 2 from the queue and starts it, but stops before the row is written",
+     "src": "DBConfig.kt:43-44", "set": {"queue": [], "running": ["A: put(zygisk, 2)"]}},
+    {"thread": "T1", "op": "set(3)", "action": "queues the write of 3 and returns",
+     "src": "DBConfig.kt:43-44", "set": {"queue": ["put(zygisk, 3)"]}, "result": "void"},
+    {"thread": "T3", "op": "worker()", "action": "takes the write of 3 and runs it: the row becomes 3",
+     "src": "DBConfig.kt:44, SettingsDao.kt:10-14", "set": {"queue": [], "row": 3}, "result": "true"},
+    {"thread": "T2", "op": "worker()", "action": "the older write of 2 lands last and replaces the row",
+     "src": "DBConfig.kt:44, SettingsDao.kt:10-14", "set": {"running": [], "row": 2}, "result": "true", "mark": "bad"},
+    {"thread": "after", "op": "get()", "action": "the value is in memory, so getValue returns it without reading the database",
+     "src": "DBConfig.kt:34-36", "reads": "value → 3", "result": "3"},
+    {"thread": "after", "op": "stored()", "action": "reads the row that the daemon applies and the next start of the app loads",
+     "src": "DBConfig.kt:35, SettingsDao.kt:16-19", "reads": "row → 2", "result": "2", "mark": "bad"}
+  ],
+  "outcome": "Both writes finished, yet the app shows 3 while the database keeps 2, the older value. Run one after the other in the order they were queued, the writes would leave 3 in the table."
+}

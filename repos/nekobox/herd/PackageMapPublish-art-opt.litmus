@@ -1,0 +1,13 @@
+AArch64 PackageMapPublishArtOpt
+"Verifier. PackageCache.reload() and the lookup as ART's optimizing compiler (JIT or AOT, and the boot image's HashMap.putVal and LinkedHashMap.afterNodeInsertion) emits them on arm64. P0: map.table = tab at the first put (HashMap.resize); then the DMB ISHST of the later allocations (HConstructorFence after new-instance, instruction_builder.cc BuildConstructorFenceForAllocation) and of the end of HashMap.Node.<init> (final fields: BuildReturn, dex_compilation_unit.cc RequiresConstructorBarrier), emitted as DMB ISHST (code_generator_arm64.cc VisitConstructorFence, kStoreStore -> BarrierWrites); the plain aput-object of the last entry into tab[12] (HashMap.putVal); the plain sput-object of packageMap (PackageCache.kt:59). Nothing is allocated between the last two stores and optimized code has no barrier at the return of a void method. P1: plain sget-object of packageMap (PackageCache.kt:21), then map.table and tab[12] through the loaded addresses (HashMap.getNode). nulltab stands for the null table of a fresh map."
+{
+tab=0; nulltab=0; map=nulltab; oldtab=1; old=oldtab; pub=old;
+0:X1=pub; 0:X2=map; 0:X3=tab; 0:X5=1;
+1:X1=pub;
+}
+ P0             | P1            ;
+ STR X3,[X2]    | LDR X4,[X1]   ;
+ DMB ISHST      | LDR X6,[X4]   ;
+ STR W5,[X3]    | LDR W7,[X6]   ;
+ STR X2,[X1]    |               ;
+exists (1:X4=map /\ 1:X6=tab /\ 1:X7=0)

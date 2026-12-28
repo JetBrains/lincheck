@@ -1,0 +1,126 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SINGLE-THREAD",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "cancel() silently does not take effect: a task cancelled before it started still runs in the same frame (and runs twice if the canceller reschedules it)",
+      "title": "Timer.Task.cancel() called by a task of the same frame does not stop the task: the main loop runs it anyway",
+      "structure": "com.badlogic.gdx.utils.Timer",
+      "summary": "TimerThread.runPostedTasks copies the posted batch into runTasks and empties postedTasks (Timer.java:316-319), then runs the copy (320-322); Task.cancel only removes the task from postedTasks and resets it (220-232, 333-339). When tasks A and B are due in the same frame and A's run() cancels B, B is no longer in postedTasks, cancel() removes nothing, and the loop runs B right after A; if A reschedules B, B runs now and stays scheduled. The agent's cross-thread variant (another thread cancels during the loop) has the same cause but is accepted by the maintainer in #7660 (BY-DESIGN).",
+      "evidence": "Plain JUnit test with the real Timer thread (VerifyTimerSameFrameCancelTest.plain): control (game thread cancels B before the frame) B.runs=0; A cancels B: B.runs=1 (0 when A cancelled it); A cancels and reschedules B: B.runs=1 and B.isScheduled()=true. Same steps under Lincheck.runConcurrentTest (classic): FAIL 'task B ran in the frame after task A had cancelled it (runs=1)'.",
+      "contract": "'Cancels the task. It will not be executed until it is scheduled again. This method can be called at any time.' (Timer.java:219); PR #7393, which introduced postedTasks: 'Code on the app thread may cancel a task that has been posted but not executed yet. It is then very confusing for the app to see a task run after it has been cancelled.'",
+      "upstream": "related, not reported: PR #7393 (merged 2024-05-04 as ceb57dde44; its last commit fbf410703f 'Copy tasks since running a task can modify postedTasks' opened the window); issue #7660, where the maintainer accepts the cross-thread window ('some other thread could try to cancel the task ... checking if the actor is null would be needed') but holds that on the game thread 'the cancel either happens before or after TimerThread#runPostedTasks'; Timer.java on master (3879c4e3) identical to 1.14.2",
+      "repro": [
+        {
+          "class": "com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest",
+          "method": "plain",
+          "expect": "FAIL"
+        },
+        {
+          "class": "com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "VerifyTimerSameFrameCancelTest.kt",
+        "TimerSupport.kt",
+        "FindingTimerCancelDuringFrameTest.kt"
+      ],
+      "logs": [
+        "verify-logs/com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest.plain.log",
+        "verify-logs/com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest.classic.log",
+        "com.badlogic.gdx.utils.FindingTimerCancelDuringFrameTest.cancelLaterTaskOfSameFrame.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Re-scoped from the agent's F1: the cross-thread variant (FindingTimerCancelDuringFrameTest, classic/sc/jmm FAIL; verifier re-ran classic: FAIL, verify-logs/com.badlogic.gdx.utils.FindingTimerCancelDuringFrameTest.classic.log) is real behaviour but BY-DESIGN per the maintainer's statement in #7660. The single-thread variant contradicts the Javadoc, PR #7393's stated purpose (including the cancel-and-reschedule double run it names) and the maintainer's game-thread claim. libGDX itself cancels a task from another task's run(): TooltipManager.showTask -> resetTask.cancel() (TooltipManager.java:80). checkers.classic for the single-thread scenario: FAIL; sc/jmm not run for it (no concurrency involved). Explanation and story rewritten for the same-frame variant."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "update() reports all loading finished too early, and afterwards a dependency of the unloaded asset is loaded and never released (resource leak until clear()/dispose())",
+      "title": "AssetManager.update() reports loading finished after unload(), then the loading thread queues the unloaded asset's dependency, which is loaded and leaked",
+      "structure": "com.badlogic.gdx.assets.AssetManager",
+      "summary": "AssetLoadingTask.call() on the loading thread checks the volatile cancel flag once (AssetLoadingTask.java:62), reads the dependencies (65) and then injects them with the synchronized AssetManager.injectDependencies (68; AssetManager.java:489-520, 545-549), which pushes a task for each missing dependency without looking at the flag. If the render thread's unload() (222-231) and update() (415-424, 570-590) run in that gap, update() returns true, then a task for the dependency appears (isFinished() false) and the next update() calls load it; its only parent is gone, so nothing unloads it.",
+      "evidence": "Plain test with the manager's real AsyncExecutor thread and no executor swap (VerifyAssetManagerUnloadRealThreadTest.plain, getDependencies held on a latch): update() after unload(\"a\") = true; then isFinished() = false, queued = 1; after update() until true: isLoaded(\"a\") = false, isLoaded(\"b\") = true, loadedAssets = 1; unload(\"a\") throws 'Asset not loaded: a'. Lincheck classic (re-run): FAIL with update(): true then isFinished(): false; agent's sc/jmm: FAIL with the same results.",
+      "contract": "update(): '@return true if all loading is finished.' (AssetManager.java:414); isFinished(): 'Returns true when all assets are loaded.' (AssetManager.java:446); unload(): 'Removes the asset and all its dependencies, if they are not used by other assets.' (AssetManager.java:220)",
+      "upstream": "not found (issue/PR searches: 'AssetManager unload dependency', 'AssetManager unload loading', 'AssetManager unload cancel', 'injectDependencies'); AssetManager.java and AssetLoadingTask.java on master (3879c4e3) identical to 1.14.2",
+      "repro": [
+        {
+          "class": "com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "com.badlogic.gdx.assets.VerifyAssetManagerUnloadRealThreadTest",
+          "method": "plain",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingAssetManagerUnloadDuringDependenciesTest.kt",
+        "AssetManagerSupport.kt",
+        "ManualAsyncExecutor.kt",
+        "VerifyAssetManagerUnloadRealThreadTest.kt"
+      ],
+      "logs": [
+        "verify-logs/com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest.classic.log",
+        "com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest.sc.log",
+        "com.badlogic.gdx.assets.FindingAssetManagerUnloadDuringDependenciesTest.jmm.log",
+        "verify-logs/com.badlogic.gdx.assets.VerifyAssetManagerUnloadRealThreadTest.plain.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "The Unsafe swap of the final executor field only replaces the pool by a FIFO, one-at-a-time, on-demand executor (FutureTask + AsyncResult as in AsyncExecutor.submit); the real-thread test without the swap shows the same. Threading contract respected: load/update/unload/isFinished on one (render) thread, call() on the pool's thread; unload during loading is a supported, explicitly handled case (AssetManager.java:223-231, AsynchronousAssetLoader.java:42-51). The leak of the dependency does not need the race: if the loading thread has already queued 'b' when unload('a') runs, 'b' is loaded and kept too (race=false line of the plain test; update() then returns false first) - same root (dependencies of a cancelled task are never removed); the race adds the premature update() == true. The lead may fold the race-free leak into this finding."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "A 64-slot ObjectMap key-table scan (AssetManager.getLoader -> ObjectMap$MapIterator.findNextIndex) in the parallel part is cut at loopBound 50 and reported as a hang under sc/jmm",
+      "defect": "L32",
+      "genuine": true,
+      "test": "tests/ToolGapReplayMislabelTest.kt",
+      "log": "verify-logs/com.badlogic.gdx.assets.ToolGapReplayMislabelTest.sc.log",
+      "notes": "Known open remainder of L32: the experimental change lifts the bound only for a loop that runs alone (in the experimental checker only outside the parallel part). The loading thread's last event reads slot 50 at ObjectMap.java:516 while the other thread can still run. The agent's first-version logs (out/logs/loopbound50/) show the same."
+    },
+    {
+      "title": "When the trace-collecting replay diverges and completes, the L29 fallback prints the replay's unchecked (here linearizable) results first, under '= Invalid execution results =' with 'The following interleaving leads to the error', before the real failure ('= The execution has hung =', trace unavailable)",
+      "defect": "L29",
+      "genuine": true,
+      "test": "tests/ToolGapReplayMislabelTest.kt",
+      "log": "verify-logs/com.badlogic.gdx.assets.ToolGapReplayMislabelTest.sc.log",
+      "notes": "Not a new root cause but a labelling defect of L29's fallback (the experimental change): ManagedStrategy.tryCollectTrace logs loggedResults.failureForReporting() (ManagedStrategy.kt:351-358), and failureForReporting() wraps any CompletedInvocationResult as IncorrectResultsFailure (372-375) without checking it. Reproduced deterministically (log lines 19-21 vs 2591). The first block (update false x3 || work true, work false; state a=false b=false queued=2) is the result of the sequential order load, update x4, work x2, state. Why the replay did not hang where the original was cut by the loop bound was not analysed."
+    },
+    {
+      "title": "AssetManagerLoadingTest's custom scenario (3 x update || 2 x work: synchronized manager, FutureTask, map scans; loopBound 300) does not finish one scenario in 120 s under sc and jmm",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/AssetManagerLoadingTest.kt",
+      "log": "com.badlogic.gdx.assets.AssetManagerLoadingTest.sc.log",
+      "notes": "Known, partly fixed L26; classic passes the same class (7 x 500 invocations). Not re-run by the verifier."
+    }
+  ]
+}

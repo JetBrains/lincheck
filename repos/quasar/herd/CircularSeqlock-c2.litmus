@@ -1,0 +1,13 @@
+AArch64 CircularSeqlock-c2
+"quasar 0.8.0 CircularObjectBuffer, single producer, as C2 compiles it. Producer enq: STLR tail, plain STR slot (setOpaque), STLR lastWritten. Consumer poll0: LDAR lastWritten, plain LDR slot, LDAR tail."
+{
+t=1; s=1; w=1;
+0:X1=t; 0:X2=s; 0:X3=w;
+1:X1=t; 1:X2=s; 1:X3=w;
+0:X6=2;
+}
+ P0            | P1            ;
+ STLR W6,[X1]  | LDAR W5,[X3]  ;
+ STR W6,[X2]   | LDR W3,[X2]   ;
+ STLR W6,[X3]  | LDAR W4,[X1]  ;
+exists (1:X3=2 /\ 1:X4=1)

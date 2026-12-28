@@ -1,0 +1,3 @@
+github:Droid-Deck/DroidDeck@0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f
+# brief pinned 851ee9cb9796f8a56b0363733c95a9feb02e5683; main moved 15 commits since; the three copied files are byte-identical at both commits
+# no Maven dependencies: the copied files need only kotlin-stdlib (Lincheck classpath, 2.2.0)

@@ -1,0 +1,93 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| search() |          |
+| ------------------- |
+| search() | search() |
+| index(4) | search() |
+| ------------------- |
+| search() |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| index(4) |          |
+| ------------------- |
+| search() | search() |
+| index(4) | search() |
+| ------------------- |
+| index(5) |          |
+| ------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| search() |          |
+| ------------------- |
+| index(4) | search() |
+| search() | search() |
+| ------------------- |
+| search() |          |
+| ------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| index(5) |          |
+| ------------------- |
+| search() | search() |
+| search() | search() |
+| ------------------- |
+| search() |          |
+| ------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| search() |          |
+| ------------------- |
+| index(4) | search() |
+| index(4) | search() |
+| ------------------- |
+| index(4) |          |
+| ------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| index(5) |          |
+| ------------------- |
+| index(4) | search() |
+| search() | search() |
+| ------------------- |
+| search() |          |
+| ------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| index(5) |          |
+| ------------------- |
+| search() | search() |
+| search() | search() |
+| ------------------- |
+| index(5) |          |
+| ------------------- |
+
+HUNT_RESULT class=com.twitter.search.core.earlybird.index.inverted.SkipListPostingListTest method=classic status=TIMEOUT millis=120000

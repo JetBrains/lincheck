@@ -1,0 +1,11 @@
+X86_64 StoreBufferingReleaseVolatileRead
+"store buffering behind a release write: two volatile reads in a row are no fence on hardware"
+{
+[x]=0; [y]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl $1,(y)    ;
+ movl (x),%ebx  | movl (y),%ebx  ;
+ movl (y),%edx  | movl (x),%edx  ;
+locations [0:rbx; 0:rdx; 1:rbx; 1:rdx;]
+exists (0:rdx=0 /\ 1:rdx=0)

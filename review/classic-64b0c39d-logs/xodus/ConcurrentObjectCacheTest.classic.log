@@ -1,0 +1,111 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(2)    | put(2, 1) |
+| get(3)    | put(2, 1) |
+| --------------------- |
+| get(1)    |           |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+| get(2)    | get(2)    |
+| put(3, 1) | put(2, 1) |
+| --------------------- |
+| get(1)    |           |
+| --------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 3) |          |
+| -------------------- |
+| put(2, 2) | get(2)   |
+| put(2, 1) | get(2)   |
+| -------------------- |
+| put(2, 1) |          |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 2) |           |
+| --------------------- |
+| get(2)    | get(2)    |
+| put(3, 2) | put(2, 1) |
+| --------------------- |
+| put(1, 3) |           |
+| --------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+| put(2, 1) | put(2, 2) |
+| put(2, 3) | put(3, 2) |
+| --------------------- |
+| put(2, 1) |           |
+| --------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| get(3)    |           |
+| --------------------- |
+| put(2, 1) | put(1, 1) |
+| put(3, 3) | get(2)    |
+| --------------------- |
+| get(3)    |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(3)    | put(1, 3) |
+| get(2)    | get(1)    |
+| --------------------- |
+| put(1, 1) |           |
+| --------------------- |
+
+
+= Scenario 8 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 3) |          |
+| -------------------- |
+| get(3)    | get(3)   |
+| put(3, 2) | get(3)   |
+| -------------------- |
+| put(3, 2) |          |
+| -------------------- |
+
+HUNT_RESULT class=ConcurrentObjectCacheTest method=classic status=PASS millis=36949

@@ -1,0 +1,15 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| remove(3) |           |
+| --------------------- |
+| get(3, 2) | remove(3) |
+| get(4, 2) | remove(3) |
+| --------------------- |
+| get(2, 2) |           |
+| --------------------- |
+
+HUNT_RESULT class=ScriptCacheTest method=jmm status=TIMEOUT millis=120000

@@ -1,0 +1,328 @@
+{
+ "slug": "exoplayer",
+ "repo": "google/ExoPlayer",
+ "source": "maven",
+ "commit": "dd430f7053a1a3958deea3ead6a0565150c06bfc",
+ "artifacts": [
+  "com.google.android.exoplayer:exoplayer-common:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-common/2.19.1/exoplayer-common-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-core:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-core/2.19.1/exoplayer-core-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-datasource:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-datasource/2.19.1/exoplayer-datasource-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-decoder:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-decoder/2.19.1/exoplayer-decoder-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-database:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-database/2.19.1/exoplayer-database-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-extractor:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-extractor/2.19.1/exoplayer-extractor-2.19.1.aar)",
+  "com.google.android.exoplayer:exoplayer-container:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-container/2.19.1/exoplayer-container-2.19.1.aar)",
+  "com.google.guava:guava:31.1-android",
+  "com.google.guava:failureaccess:1.0.1",
+  "androidx.annotation:annotation:1.3.0",
+  "org.checkerframework:checker-qual:3.12.0",
+  "com.google.android:android:4.1.1.4 (API stub jar, class-path base)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "kind": "future",
+   "mechanism": "two ConditionVariables (started, finished) + synchronized (cancelLock) + plain canceled/workThread/result/exception (lines 41-49, 87-143)",
+   "tested": "tests/RunnableFutureTaskTest.kt, tests/FindingRunnableFutureTaskCancelTest.kt, tests/FindingRunnableFutureTaskIsCancelledTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.offline.ProgressiveDownloader",
+   "kind": "state machine",
+   "mechanism": "volatile isCanceled + volatile downloadRunnable + RunnableFutureTask (lines 54, 106-157)",
+   "tested": "tests/FindingProgressiveDownloaderLostCancelTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.cache.CacheWriter",
+   "kind": "other (cancellable copy)",
+   "mechanism": "volatile isCanceled checked before every network call (lines 98, 118, 132, 176, 194, 237-238)",
+   "tested": "inside tests/FindingProgressiveDownloaderLostCancelTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.SampleQueue, SampleDataQueue",
+   "kind": "queue",
+   "mechanism": "synchronized metadata (lines 693, 800); sample bytes in allocations written and linked with plain stores, read after the monitor",
+   "tested": "tests/SampleQueueHandoffTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.DefaultAllocator",
+   "kind": "pool",
+   "mechanism": "synchronized methods + notifyAll (lines 88-141)",
+   "tested": "inside tests/SampleQueueHandoffTest.kt (allocations of 4 bytes, reused); no own test: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.ConditionVariable",
+   "kind": "other (latch)",
+   "mechanism": "synchronized + wait/notifyAll, timed block(t) on a Clock (lines 63-141)",
+   "tested": "inside the RunnableFutureTask tests (open, isOpen, block(0)); no own test: one monitor, and the timed block is the timed Object.wait gap (gkd)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.offline.SegmentDownloader",
+   "kind": "state machine",
+   "mechanism": "synchronized (activeRunnables) + volatile isCanceled + RunnableFutureTask (lines 102, 288-305, 359-433)",
+   "tested": "no: abstract, its subclasses are in the unfetched DASH/HLS/SS modules; the cancel check and the add run under the lock cancel() takes, the shape F2 lacks"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.offline.DownloadManager, Task (+ Task)",
+   "kind": "scheduler",
+   "mechanism": "internal HandlerThread + Handler messages; task threads with volatile isCanceled/internalHandler (lines 1295-1296)",
+   "tested": "no: Android Handler/Looper"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.offline.DownloadProgress",
+   "kind": "counter",
+   "mechanism": "volatile bytesDownloaded/percentDownloaded (lines 32-35)",
+   "tested": "no: single-writer progress values"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.cache.SimpleCache",
+   "kind": "cache",
+   "mechanism": "synchronized methods + wait() in startReadWrite (line 344); static synchronized set of locked folders (lines 68-88, 818-823)",
+   "tested": "no: file system and static state"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.CachedRegionTracker",
+   "kind": "other (region index)",
+   "mechanism": "synchronized methods + cache listener (lines 60-111)",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.Loader",
+   "kind": "scheduler",
+   "mechanism": "ExecutorService + Handler messages, volatile released (line 344)",
+   "tested": "no: Android Handler/Looper"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.ParsingLoadable, source.chunk.ContainerMediaChunk, DataChunk, InitializationChunk, source.ProgressiveMediaPeriod.ExtractingLoadable",
+   "kind": "other",
+   "mechanism": "volatile loadCanceled / volatile result",
+   "tested": "no: cancellation flags and single-value publication"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.PriorityTaskManager",
+   "kind": "lock (priority gate)",
+   "mechanism": "synchronized (lock) + PriorityQueue + wait/notifyAll (lines 65-120)",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.TimedValueQueue",
+   "kind": "queue",
+   "mechanism": "every method synchronized (\"This class is thread safe\", lines 23, 55-102)",
+   "tested": "no: one monitor, no internal state escapes"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.CopyOnWriteMultiset",
+   "kind": "other (multiset)",
+   "mechanism": "synchronized (lock) writers build unmodifiable copies; readers take the copy under the same lock (lines 77-142)",
+   "tested": "no: one monitor; snapshots are immutable"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.ListenerSet",
+   "kind": "listeners",
+   "mechanism": "CopyOnWriteArraySet of holders + ArrayDeques of events, confined to one Looper (line 39)",
+   "tested": "no: Android Looper/Handler"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.NetworkTypeObserver",
+   "kind": "listeners",
+   "mechanism": "static synchronized singleton, synchronized (networkTypeLock), CopyOnWriteArrayList<WeakReference> (lines 71-136)",
+   "tested": "no: Android BroadcastReceiver/Context"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.decoder.SimpleDecoder",
+   "kind": "buffer",
+   "mechanism": "own decode thread, one lock + wait/notify, buffers filled outside the lock",
+   "tested": "no: tested by smarttube (repos/smarttube/tests/SimpleDecoderTest.kt) on an r2.10.6 copy; the lock protocol is unchanged in 2.19.1 (diff)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.TimestampAdjuster",
+   "kind": "lazy init",
+   "mechanism": "all fields @GuardedBy(\"this\"), synchronized methods, ThreadLocal, timed wait in sharedInitializeOrWait (lines 134-138)",
+   "tested": "no: one monitor; the timed wait is the gkd gap (rewritten since the copy smarttube tested)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.PlayerMessage",
+   "kind": "future",
+   "mechanism": "synchronized + wait/notifyAll, timed blockUntilDelivered (lines 290-356)",
+   "tested": "no: one monitor; timed wait (gkd gap)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.ExoPlayerImplInternal",
+   "kind": "state machine",
+   "mechanism": "playback HandlerThread + Handler messages, synchronized waits for blocking calls",
+   "tested": "no: Android Handler/HandlerThread"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.PlaybackInfo",
+   "kind": "other",
+   "mechanism": "volatile positions (lines 90-105)",
+   "tested": "no: single-value publication"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.DefaultBandwidthMeter",
+   "kind": "other (estimator)",
+   "mechanism": "synchronized methods, static synchronized singleton (lines 272-409)",
+   "tested": "no: one monitor; an estimate"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.decoder.DecoderCounters",
+   "kind": "counter",
+   "mechanism": "plain counters; synchronized ensureUpdated() as a barrier (line 123)",
+   "tested": "no: statistics (addendum B4)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.analytics.DefaultPlaybackSessionManager",
+   "kind": "registry",
+   "mechanism": "synchronized methods (lines 96-234)",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.ConcatenatingMediaSource",
+   "kind": "other (playlist)",
+   "mechanism": "synchronized methods + Handler messages to the playback thread (\"Access to this class is thread-safe\", line 51)",
+   "tested": "no: Android Handler"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.trackselection.DefaultTrackSelector",
+   "kind": "other",
+   "mechanism": "synchronized (lock) around immutable Parameters (lines 2310-2362)",
+   "tested": "no: one monitor, single-value publication"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.mediacodec.AsynchronousMediaCodecCallback",
+   "kind": "queue",
+   "mechanism": "synchronized (lock) around ArrayDeques fed by MediaCodec callbacks (lines 56-155)",
+   "tested": "no: Android MediaCodec/HandlerThread"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.mediacodec.AsynchronousMediaCodecBufferEnqueuer",
+   "kind": "pool",
+   "mechanism": "static ArrayDeque pool under synchronized, AtomicReference<RuntimeException>, ConditionVariable (lines 60-87, 245-264)",
+   "tested": "no: Android MediaCodec/Handler"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.extractor.DefaultExtractorsFactory",
+   "kind": "lazy init",
+   "mechanism": "synchronized setters; static extension loader with AtomicBoolean + synchronized reflection (lines 55, 158-226)",
+   "tested": "no: reflective class loading, static state"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.SntpClient",
+   "kind": "lazy init",
+   "mechanism": "static state under valueLock/loaderLock (lines 99-305)",
+   "tested": "no: network and static state"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.drm.DefaultDrmSession, DefaultDrmSessionManager",
+   "kind": "state machine",
+   "mechanism": "Handler threads, volatile mediaDrmHandler (line 326)",
+   "tested": "no: Android MediaDrm/Handler"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.video.PlaceholderSurface, video.spherical.SceneRenderer, TouchTracker",
+   "kind": "other",
+   "mechanism": "synchronized + wait on a HandlerThread; volatile render settings",
+   "tested": "no: EGL/OpenGL threads"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "test": "tests/FindingRunnableFutureTaskCancelTest.kt",
+   "operations": "custom: runTask || cancel(false), isCancelled, isDone, getNow (get(0, ms)); post getNow",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "test": "tests/RunnableFutureTaskTest.kt",
+   "operations": "random 2x3: runTask (one worker), cancel(false), isCancelled; 1 after",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "test": "tests/FindingRunnableFutureTaskIsCancelledTest.kt",
+   "operations": "custom: isCancelled, isCancelled || cancel(false)",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.offline.ProgressiveDownloader (+ upstream.cache.CacheWriter)",
+   "test": "tests/FindingProgressiveDownloaderLostCancelTest.kt",
+   "operations": "litmus: download(null) || cancel(), interrupt(), read network-call count; property: at most 1 call after cancel",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.SampleQueue (+ SampleDataQueue, upstream.DefaultAllocator)",
+   "test": "tests/SampleQueueHandoffTest.kt",
+   "operations": "litmus: loading thread (format, 1 or 2 six-byte samples in 4-byte allocations) || consuming thread (3 or 4 reads, discardToRead); jmm exhausted with 10 and 60 executions",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "RunnableFutureTask: a cancel() that returns true while doWork() runs leaves the task cancelled but not done: isDone() returns false and get(0, ms) throws TimeoutException until the work returns",
+   "structure": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "class": "BUG-SC",
+   "test": "tests/FindingRunnableFutureTaskCancelTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "cancel() sets canceled = true under cancelLock (RunnableFutureTask.java:89-93); when run() has recorded a work thread (lines 122-127) it opens neither ConditionVariable and returns true (lines 95-104). finished is opened only in run()'s finally block after doWork() returns (lines 135-136), and isDone() is finished.isOpen() (line 110) while get(timeout) waits on finished (lines 81-82). So between a successful cancel and the end of the work the task is cancelled but not done. Plain interleaving; all accesses involved are under monitors.",
+   "contract": "RunnableFutureTask implements RunnableFuture (RunnableFutureTask.java:39). Future.isDone() (JDK 17/Android Javadoc): 'Completion may be due to normal termination, an exception, or cancellation -- in all of these cases, this method will return true.' Future.cancel() (Java 8/11 Javadoc): 'After this method returns, subsequent calls to isDone will always return true. Subsequent calls to isCancelled will always return true if this method returned true.'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (issue-title search for RunnableFutureTask in google/ExoPlayer and androidx/media); same logic in androidx/media main (androidx.media3.common.util.RunnableFutureTask, head 576ef19)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "ProgressiveDownloader: a cancel() that lands between download()'s isCanceled check and its publication of downloadRunnable is lost, and the whole resource is downloaded although cancel() and the interrupt have returned",
+   "structure": "com.google.android.exoplayer2.offline.ProgressiveDownloader",
+   "class": "BUG-SC",
+   "test": "tests/FindingProgressiveDownloaderLostCancelTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "download() reads volatile isCanceled (ProgressiveDownloader.java:106) and only then creates the task and stores it in volatile downloadRunnable (lines 108-109); cancel() sets isCanceled (line 152) and cancels the task it reads from downloadRunnable (lines 153-156). Run between lines 106 and 108, cancel() reads null and cancels nothing, so the task's cancelWork() (lines 117-118) never stops the CacheWriter, which checks only its own flag (CacheWriter.java:118, 132, 176, 194). The interrupt DownloadManager sends next (DownloadManager.java:1327-1329) is cleared by RunnableFutureTask.run() (line 140). Check-then-act race on two volatile fields; classic result 'returned|4': all 4 network calls started after cancel() returned.",
+   "contract": "Downloader.java:59-60 'If downloading is canceled whilst this method is executing, then it is expected that it will return reasonably quickly.'; Downloader.java:75 cancel(): 'Permanently cancels the downloading by this downloader.'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (issue-title search for ProgressiveDownloader cancel in google/ExoPlayer and androidx/media); same logic in androidx/media main (androidx.media3.exoplayer.offline.ProgressiveDownloader, head 576ef19)",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "RunnableFutureTask.isCancelled(): two plain reads in one thread return true then false while another thread cancels (read-read incoherence)",
+   "structure": "com.google.android.exoplayer2.util.RunnableFutureTask",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/FindingRunnableFutureTaskIsCancelledTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "cancel() writes the plain field canceled under cancelLock (RunnableFutureTask.java:89-93); isCancelled() reads it plainly without the lock (line 115). The relaxed model lets the second read return the initial value after the first returned the new one (CoRR on a plain field), which JAM21 allows and HotSpot's hardware targets forbid.",
+   "contract": "Future.isCancelled(): 'Returns true if this task was cancelled before it completed normally.' Violated only in the model.",
+   "herd": "herd/IsCancelledCorr.java.litmus: JAM21 Sometimes; herd/IsCancelledCorr.litmus: Arm Never",
+   "upstream": "not checked (not a practical bug)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": []
+}

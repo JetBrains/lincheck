@@ -1,0 +1,119 @@
+{
+  "finding": "F1",
+  "caption": "A Pathfinder flow field that the main thread has just created (weights null, not initialized); the pathfinding thread registers it while the main thread asks it for a unit's next tile.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "pathfinding thread"
+    },
+    {
+      "id": "T2",
+      "name": "main thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "weights",
+      "label": "field.weights",
+      "kind": "value"
+    },
+    {
+      "key": "initialized",
+      "label": "field.initialized",
+      "kind": "value"
+    },
+    {
+      "key": "hasComplete",
+      "label": "field.hasComplete (volatile)",
+      "kind": "value"
+    },
+    {
+      "key": "flight",
+      "label": "T1 stores not yet visible to T2",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "weights": "null",
+    "initialized": "false",
+    "hasComplete": "false",
+    "flight": []
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "getField(team, costGround, field)",
+      "action": "creates the field, stores it in the cache and posts registerPath(field) to the pathfinding thread's queue",
+      "src": "Pathfinder.java:358-366"
+    },
+    {
+      "thread": "T1",
+      "op": "queue.run()",
+      "action": "runs the posted task: registerPath calls setup(), which stores the new weight array; the main thread's later read will miss this store",
+      "src": "Pathfinder.java:330, 479, 657",
+      "set": {
+        "weights": "int[3]",
+        "flight": [
+          "weights = int[3]"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "queue.run()",
+      "action": "setup() sets the plain flag initialized; the main thread's read will see this store",
+      "src": "Pathfinder.java:661",
+      "set": {
+        "initialized": "true"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "queue.run()",
+      "action": "fills the weights with impassable and puts weight 0 on the target cell",
+      "src": "Pathfinder.java:487-494",
+      "set": {
+        "weights": "[0, -1, -1]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getTargetTile(tile, field)",
+      "action": "checks whether the field is ready to be used",
+      "src": "Pathfinder.java:387",
+      "reads": "initialized → true"
+    },
+    {
+      "thread": "T2",
+      "op": "getTargetTile(tile, field)",
+      "action": "no complete weights yet, so it takes the working array",
+      "src": "Pathfinder.java:407",
+      "reads": "hasComplete → false"
+    },
+    {
+      "thread": "T2",
+      "op": "getTargetTile(tile, field)",
+      "action": "reads the weight array reference and gets the value from before setup()",
+      "src": "Pathfinder.java:407",
+      "reads": "weights → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "getTargetTile(tile, field)",
+      "action": "indexes the array and throws on the main thread",
+      "src": "Pathfinder.java:411",
+      "result": "NullPointerException",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "",
+      "action": "the array store becomes visible to the main thread, too late",
+      "set": {
+        "flight": []
+      }
+    }
+  ],
+  "outcome": "getTargetTile saw initialized == true and weights == null in the same call and threw. In every interleaving the array is stored before the flag, so a ready field always has its array and getTargetTile returns the unit's tile."
+}

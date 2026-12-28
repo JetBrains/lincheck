@@ -1,0 +1,41 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== outcomes under SC
+exhausted=true completed=257
+values={11=206, 00=51}
+exceptions={}
+
+#Total invocations   = 314         
+    #consistent      = 261    
+    #inconsistent    = 53
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 53
+    #coher.  phase   = 53
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 545.57
+#Events per event struct (avg) = 618.47
+#Events in exec graph    (max) = 1094
+#Events in event struct  (max) = 1152
+#Events ratio (struct / graph) = 1.134
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== first bad execution under SC
+exhausted=true completed=257
+values={11=206, 00=51}
+exceptions={}
+
+HUNT_RESULT class=FindingSpinLockReaderEntersTest method=sc status=PASS millis=30080

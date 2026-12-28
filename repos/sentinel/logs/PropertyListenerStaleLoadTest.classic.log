@@ -1,0 +1,136 @@
+Sentinel Logger SPI loaded for <sentinelRecordLogger>: NoopSentinelLogger
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 7 invocations run
+---- FAILURE: classic(PropertyListenerStaleLoadTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1    |     Thread 2     |
+| --------------------------------- |
+| update(): true | register(): void |
+| --------------------------------- |
+| installed(): 0 |                  |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------- |
+|    Thread 1    |                   Thread 2                    |
+| -------------------------------------------------------------- |
+|                | register()                                    |
+|                |   property.addListener(InstallingListener#1)  |
+|                |     listeners ➜ CopyOnWriteArraySet#1         |
+|                |     listeners.add(InstallingListener#1): true |
+|                |     value ➜ null                              |
+|                |     switch                                    |
+| update(): true |                                               |
+|                |     listener.configLoad(null)                 |
+|                |   result: void                                |
+| -------------------------------------------------------------- |
+| installed(): 0 |                                               |
+| -------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                Thread 1                                                                                |                                                                 Thread 2                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                        | register()                                                                                                                               |
+|                                                                                                                                                                        |   property.addListener(InstallingListener#1) at PropertyListenerStaleLoadTest.register(PropertyListenerTests.kt:93)                      |
+|                                                                                                                                                                        |     listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)                            |
+|                                                                                                                                                                        |     listeners.add(InstallingListener#1): true at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)                    |
+|                                                                                                                                                                        |       al.addIfAbsent(InstallingListener#1): true at CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268) [recursive call x 2 times]     |
+|                                                                                                                                                                        |         getArray(): Array<Object>#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:587)                                   |
+|                                                                                                                                                                        |           array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                        |
+|                                                                                                                                                                        |         indexOfRange(InstallingListener#1, Array<Object>#1, 0, 0): -1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:588) |
+|                                                                                                                                                                        |           loop(1 iterations) at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                         |
+|                                                                                                                                                                        |             <iteration 1> at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                            |
+|                                                                                                                                                                        |         MONITORENTER at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)                                                  |
+|                                                                                                                                                                        |         getArray(): Array<Object>#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:598)                                   |
+|                                                                                                                                                                        |           array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                        |
+|                                                                                                                                                                        |         Arrays.copyOf(Array<Object>#1, 1): Array<Object>#2 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:610)            |
+|                                                                                                                                                                        |         setArray(Array<Object>#2) at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:612)                                     |
+|                                                                                                                                                                        |           array = Array<Object>#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                        |
+|                                                                                                                                                                        |         MONITOREXIT at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:613)                                                   |
+|                                                                                                                                                                        |     value ➜ null at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)                                                 |
+|                                                                                                                                                                        |     switch                                                                                                                               |
+| update(): true                                                                                                                                                         |                                                                                                                                          |
+|   property.updateValue(1): true at PropertyListenerStaleLoadTest.update(PropertyListenerTests.kt:92)                                                                   |                                                                                                                                          |
+|     value ➜ null at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)                                                                               |                                                                                                                                          |
+|     isEqual(null, 1): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)                                                                    |                                                                                                                                          |
+|     RecordLog.info("[DynamicSentinelProperty] Config will be updated to: {}", Array<Object>#3) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:52) |                                                                                                                                          |
+|       RecordLog.logger ➜ NoopSentinelLogger#1 at RecordLog.info(RecordLog.java:48)                                                                                     |                                                                                                                                          |
+|       logger.info("[DynamicSentinelProperty] Config will be updated to: {}", Array<Object>#3) at RecordLog.info(RecordLog.java:48)                                     |                                                                                                                                          |
+|     value = 1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:54)                                                                                  |                                                                                                                                          |
+|     listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                          |                                                                                                                                          |
+|     listeners.iterator(): COWIterator#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                        |                                                                                                                                          |
+|       al.iterator(): COWIterator#1 at CopyOnWriteArraySet.iterator(CopyOnWriteArraySet.java:396)                                                                       |                                                                                                                                          |
+|         getArray(): Array<Object>#2 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                                                                   |                                                                                                                                          |
+|           array ➜ Array<Object>#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                                      |                                                                                                                                          |
+|         CopyOnWriteArrayList.COWIterator.<init>(Array<Object>#2, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                    |                                                                                                                                          |
+|           Object.<init>(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.<init>(CopyOnWriteArrayList.java:1083)                                                    |                                                                                                                                          |
+|     loop(2 iterations) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                                         |                                                                                                                                          |
+|       <iteration 1> at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                                            |                                                                                                                                          |
+|         COWIterator#1.hasNext(): true at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                          |                                                                                                                                          |
+|         COWIterator#1.next(): InstallingListener#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                             |                                                                                                                                          |
+|           hasNext(): true at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1098)                                                                     |                                                                                                                                          |
+|           Array<Object>#2[0] ➜ InstallingListener#1 at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1100)                                           |                                                                                                                                          |
+|         listener.configUpdate(1) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:56)                                                               |                                                                                                                                          |
+|           configUpdate(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:36)                                                                              |                                                                                                                                          |
+|             MONITORENTER at InstallingListener.configUpdate(PropertyListenerTests.kt:0)                                                                                |                                                                                                                                          |
+|             install(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:40)                                                                                 |                                                                                                                                          |
+|               current = 1 at InstallingListener.install(PropertyListenerTests.kt:44)                                                                                   |                                                                                                                                          |
+|               gotOne = true at InstallingListener.install(PropertyListenerTests.kt:45)                                                                                 |                                                                                                                                          |
+|             MONITOREXIT at InstallingListener.configUpdate(PropertyListenerTests.kt:40)                                                                                |                                                                                                                                          |
+|       <iteration 2> at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                                            |                                                                                                                                          |
+|         COWIterator#1.hasNext(): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)                                                         |                                                                                                                                          |
+|   result: true                                                                                                                                                         |                                                                                                                                          |
+|                                                                                                                                                                        |     listener.configLoad(null) at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)                                    |
+|                                                                                                                                                                        |       configLoad(null) at InstallingListener.configLoad(PropertyListenerTests.kt:36)                                                     |
+|                                                                                                                                                                        |         MONITORENTER at InstallingListener.configLoad(PropertyListenerTests.kt:0)                                                        |
+|                                                                                                                                                                        |         install(null) at InstallingListener.configLoad(PropertyListenerTests.kt:41)                                                      |
+|                                                                                                                                                                        |           current = 0 at InstallingListener.install(PropertyListenerTests.kt:44)                                                         |
+|                                                                                                                                                                        |         MONITOREXIT at InstallingListener.configLoad(PropertyListenerTests.kt:41)                                                        |
+|                                                                                                                                                                        |   result: void                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| installed(): 0                                                                                                                                                         |                                                                                                                                          |
+|   listener.installed(): 0 at PropertyListenerStaleLoadTest.installed(PropertyListenerTests.kt:94)                                                                      |                                                                                                                                          |
+|     MONITORENTER at InstallingListener.installed(PropertyListenerTests.kt:0)                                                                                           |                                                                                                                                          |
+|     current ➜ 0 at InstallingListener.installed(PropertyListenerTests.kt:48)                                                                                           |                                                                                                                                          |
+|     MONITOREXIT at InstallingListener.installed(PropertyListenerTests.kt:48)                                                                                           |                                                                                                                                          |
+|   result: 0                                                                                                                                                            |                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at PropertyListenerStaleLoadTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=PropertyListenerStaleLoadTest method=classic status=FAIL millis=2196

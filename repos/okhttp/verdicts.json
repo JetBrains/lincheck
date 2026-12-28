@@ -1,0 +1,139 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "a status notification is wrong: the idle callback fires while a call is running (spurious, not lost); needs maxRequests = 1 or maxRequestsPerHost = 1",
+   "title": "Dispatcher runs the idle callback while a call is running when the last running call finishes and a waiting call takes its slot (since 5.2.0)",
+   "structure": "okhttp3.Dispatcher",
+   "summary": "promoteAndExecute removes the finished call (Dispatcher.kt:190-193), decides becameIdle from the running deques and picks idleCallback (206-210), and only then promotes the waiting calls into runningAsyncCalls (222-235); the callback runs after the lock (267). With one running call and one waiting call (maxRequests = 1, or maxRequestsPerHost = 1 and one host), finishing the running call runs the idle callback while the promoted call runs. Introduced by PR #9110 (5.2.0); 5.1.0 checked runningCallsCount() after the promotion.",
+   "evidence": "Single thread, no Lincheck (FindingDispatcherIdleSingleThreadTest.plain): two GET calls enqueued, the test thread runs each submitted AsyncCall (interceptor answers 200); the idle callback records runningCallsCount() = [1, 0] for maxRequests = 1 and for maxRequestsPerHost = 1 (expected [0]). The same single-thread block under the classic checker fails; its trace shows runningAsyncCalls.add(AsyncCall#2) at Dispatcher.kt:234, then idleCallback.run() at :267 with runningCallsCount(): 1.",
+   "contract": "\"A callback to be invoked each time the dispatcher becomes idle (when the number of running calls returns to zero).\" (Dispatcher.kt:82-84, KDoc of idleCallback)",
+   "upstream": "not found (issues/PRs: idleCallback, idle callback, becameIdle, Dispatcher idle); introduced by PR #9110 'Use a single synchronized block in Dispatcher' (merged 2025-10-06, commit e3e99609, first in parent-5.2.0); unchanged on main",
+   "checkers": {
+    "plain": "FAIL",
+    "classic": "FAIL",
+    "sc": "FAIL (agent, two-thread test)",
+    "jmm": "FAIL (agent, two-thread test)"
+   },
+   "repro": [
+    {
+     "class": "FindingDispatcherIdleSingleThreadTest",
+     "method": "plain",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDispatcherIdleSingleThreadTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDispatcherIdleCallbackTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDispatcherIdleSingleThreadTest.kt",
+    "FindingDispatcherIdleCallbackTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingDispatcherIdleSingleThreadTest.plain.log",
+    "verify-logs/FindingDispatcherIdleSingleThreadTest.classic.log",
+    "FindingDispatcherIdleCallbackTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Re-classified from BUG-SC to BUG-SINGLE-THREAD (no concurrency needed; plain JVM run). Corrected the agent's claim about okhttp's idleCallbackInvokedWhenIdle: its setUp sets maxRequests = 20 and maxRequestsPerHost = 10 (DispatcherTest.kt:64-65 on main), not the default 64; its second call never waits either way. With the default limits (64 / 5 per host) the bug cannot trigger. explanations/F1.md and stories/F1.json rewritten for the single-thread reproduction. The classic log is trimmed (15 MB of client/TLS set-up trace)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "EventListener is a metrics listener: one cancellation is reported twice (statistics off); the duplicate exchange/plan cancel calls are harmless",
+   "title": "RealCall.cancel(): two concurrent cancels deliver two EventListener.canceled events",
+   "structure": "okhttp3.internal.connection.RealCall",
+   "summary": "cancel() reads the @Volatile canceled flag (RealCall.kt:169), writes true (171), cancels the exchange and plans (172-175) and calls eventListener.canceled(this) (177). Two threads can both read false before either writes true, so both deliver the event, although EventListener.canceled is documented to be invoked at most once.",
+   "evidence": "classic re-run FAIL (isCanceled(): true, canceledEvents(): 2): T2 reads canceled = false at RealCall.kt:169 and is switched out; T1 reads false, writes true (171) and calls canceled (177, count 1); T2 writes true (171) and calls canceled (177, count 2).",
+   "contract": "\"This is invoked at most once, even if [Call.cancel] is invoked multiple times.\" (EventListener.kt:432, KDoc of canceled; line 423: \"cancels may occur concurrently with other events\"); RealCall.cancel: \"This method is safe to be called concurrently, but provides limited guarantees\" (RealCall.kt:164)",
+   "upstream": "not found (issues/PRs: canceled twice, cancel concurrently, EventListener canceled, canceled event, cancel race, canceled at most once); unchanged on main",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (agent)",
+    "jmm": "FAIL (agent)"
+   },
+   "repro": [
+    {
+     "class": "FindingRealCallCancelTwiceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRealCallCancelTwiceTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRealCallCancelTwiceTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRealCallCancelTwiceTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRealCallCancelTwiceTest.classic.log",
+    "FindingRealCallCancelTwiceTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The call must be built inside the run (setUp in the initial part): built in the constructor from a pre-built client, the checkers miss the race (tool gap G1: RealCall stays uninstrumented). Triggers in applications: the call-timeout watchdog (RealCall.kt:81-82) or Dispatcher.cancelAll() (Dispatcher.kt:149-159) racing with an application cancel. The verifier's classic log is trimmed (setUp trace)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Classes of a retransformation batch that fails verification stay uninstrumented: the lazy-transformation requests consumed by the failed batch are not renewed for the one-by-one retry, yet the classes are recorded as instrumented (false 'exploration exhausted' pass)",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapBatchRetransformTest.kt",
+   "log": "out/verify-logs/ToolGapBatchRetransformTest.classic.log; out/verify-logs/noverify/ToolGapBatchRetransformTest.classic.log",
+   "notes": "The agent's G1. Not L16: object creation before the run is irrelevant. Cause in the kit's sources: LincheckInstrumentation.retransformClasses (LincheckInstrumentation.kt:464-485) retries a failed batch class by class, but LincheckClassFileTransformer.transform instruments only classes whose request is still in pendingLazilyTransformedClasses (LincheckClassFileTransformer.kt:120-128) and adds them to instrumentedClasses (line 144) before the JVM accepts the bytes; the JVM stops at the first class failing verification and rolls the batch back. Shown by field order alone: Flag before an okhttp TaskRunner (P4) -> race missed after 6 invocations; Flag after it (P5) -> found; OkHttpClient reference (P7, the agent's case) -> missed; with -XX:-BytecodeVerificationRemote all 8 probes find the race. Triggered here by G2; any VerifyError (magisk's useLines too) has the same effect on the classes before it in the batch."
+  },
+  {
+   "title": "VerifyError when Lincheck retransforms a method with a non-local return out of okhttp's inline Lockable.withLock after a method call (TaskRunner.activeQueues, TaskQueue.schedule, RealConnectionPool.closeConnections); the classes run uninstrumented",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapWithLockReturnTest.kt",
+   "log": "out/verify-logs/ToolGapWithLockReturnTest.sc.log; out/verify-logs/ToolGapWithLockReturnTest.scRefined.log",
+   "notes": "Run with -Xlog:exceptions=info: 'Bad local variable type ... Type top (current frame, locals[3]) is not assignable to reference type' at RealConnectionPool.closeConnections @3679, TaskQueue.schedule @2851, TaskRunner.activeQueues @565. Smallest reproducer: class RwWithLockReturnCall : Lockable { fun f(): Int { withLock { return helper() } } } (@402); also R1 (withLock { return list + list }) and R4. Verify fine: Kotlin synchronized directly (R2), no non-local return (R5), one-level inline try/finally (R6), plain inline (R7), no call or only ArrayList.size() (V1-V5). Same family as magisk's G1 (useLines -> use, same verifier message), probably the same defect; L17 has the same effect with another trigger and is fixed. Consequence: via G1, the classes before these in a batch also stay uninstrumented."
+  },
+  {
+   "title": "DNS tests (StateMachineDnsCallTest, RealDnsCacheTest) time out at 120 s under all three checkers",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/StateMachineDnsCallTest.kt, tests/RealDnsCacheTest.kt",
+   "log": "out/logs/StateMachineDnsCallTest.classic.log; out/logs/RealDnsCacheTest.classic.log",
+   "notes": "Not re-run (presented as L26, catalogued). The agent's watchdog dumps show Lincheck internals (BaseObjectTracker.get, traverseObjectGraph), i.e. checker cost. These runs also start with failed retransformation batches (G1), so RealDnsCacheTest's 'scenario 1 passes' is not evidence of correctness."
+  },
+  {
+   "title": "ConcurrentModificationException in SnapshotTracker.restoreValues under sc/jmm (first StateMachineDnsCallTest, objects built from pre-run fixtures)",
+   "defect": "new",
+   "genuine": true,
+   "test": "n/a (the agent's first StateMachineDnsCallTest version, no longer in tests/)",
+   "log": "out/logs/pre-run-fixtures/StateMachineDnsCallTest.sc.log",
+   "notes": "NOT REDUCED (verifier budget). Thrown by ArrayList$Itr.next inside SnapshotTracker.restoreValues (SnapshotTracker.kt:132, inlined frame 335) from ManagedStrategy.restoreMemorySnapshot between invocations: Lincheck's own node list is modified while it is iterated. The test's task runner uses RecordingBackend (no foreign threads). The run began with a failed retransformation batch of 74 classes (G1), so it may be downstream of G1/G2; needs a reproducer before filing."
+  }
+ ]
+}

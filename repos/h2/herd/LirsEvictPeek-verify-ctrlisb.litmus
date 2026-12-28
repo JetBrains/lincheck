@@ -1,0 +1,16 @@
+AArch64 LirsEvictPeek-verify-ctrlisb
+"Verifier control test, not HotSpot code: as LirsEvictPeek-verify with an ISB after the branch, which orders the reader's two loads. Expected Never: the outcome of LirsEvictPeek-verify comes from the reader's unordered loads."
+{
+val=1; ref=0;
+0:X1=val; 0:X2=ref;
+1:X1=val; 1:X2=ref;
+0:X5=1; 0:X6=0;
+1:X4=1;
+}
+ P0             | P1              ;
+ DMB ISHST      | LDR W3,[X1]     ;
+ STR W5,[X2]    | CBNZ W3,LC00    ;
+ DMB ISH        | ISB             ;
+ STR W6,[X1]    | LDR W4,[X2]     ;
+                | LC00:           ;
+exists (1:X3=0 /\ 1:X4=0)

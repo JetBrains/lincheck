@@ -1,0 +1,6 @@
+com.github.PhilJay.MPAndroidChart:MPChartLib:v4.0.1
+# JitPack (the coordinates of the upstream README); the AAR's classes.jar is lib/MPChartLib-v4.0.1.jar,
+# the sources jar is unpacked into sources/. Downloaded with curl (GET):
+https://jitpack.io/com/github/PhilJay/MPAndroidChart/MPChartLib/v4.0.1/MPChartLib-v4.0.1.aar
+https://jitpack.io/com/github/PhilJay/MPAndroidChart/MPChartLib/v4.0.1/MPChartLib-v4.0.1-sources.jar
+# dependency: org.jetbrains.kotlin:kotlin-stdlib:2.0.21 (POM), provided by the Lincheck classpath (2.2.0)

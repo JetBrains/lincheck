@@ -1,0 +1,13 @@
+AArch64 ObjectCacheEntryPublish
+"ConcurrentObjectCache.cacheObject as HotSpot compiles it: the CacheEntry constructor stores the non-final value (val), the constructor of a class with a final field (key) ends with a StoreStore barrier in every tier (templateTable_aarch64.cpp _return: membar(StoreStore) = DMB ISHST; C1 and C2 insert a barrier at the exit of a constructor that wrote a final), then the plain store of the entry into the array slot. getObject loads the slot and, through an address dependency, the entry's value (slot = 1 stands for the reference to the new entry)."
+{
+val=0; slot=0;
+0:X1=slot; 0:X2=val;
+1:X1=slot; 1:X2=val;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W6,[X1]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

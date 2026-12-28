@@ -1,0 +1,26 @@
+Java ASeqHashCacheSingleRead
+
+{
+h = 0;
+0:H=h;
+1:H=h;
+}
+
+Thread0 {
+  int a = H.get();
+  if (a == 0) {
+    a = 128;
+    H.set(a);
+  }
+}
+
+Thread1 {
+  int r1 = H.get();
+  if (r1 == 0) {
+    r1 = 128;
+    H.set(r1);
+  }
+}
+
+exists
+(0:a=0 \/ 1:r1=0)

@@ -1,0 +1,90 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| put(3)   |          |
+| get()    |          |
+| ------------------- |
+| first()  | first()  |
+| get()    | put(3)   |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| ack(3)   |          |
+| ack(4)   |          |
+| ------------------- |
+| ack(3)   | ack(2)   |
+| put(3)   | ack(3)   |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 3 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| ack(3)     |          |
+| first()    |          |
+| --------------------- |
+| put(4)     | ack(4)   |
+| put(4)     | ack(4)   |
+| --------------------- |
+| rollback() |          |
+| --------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| ack(3)     |            |
+| first()    |            |
+| ----------------------- |
+| latest()   | rollback() |
+| rollback() | get()      |
+| ----------------------- |
+| rollback() |            |
+| ----------------------- |
+
+
+= Scenario 5 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| put(3)     |          |
+| first()    |          |
+| --------------------- |
+| latest()   | first()  |
+| rollback() | get()    |
+| --------------------- |
+| first()    |          |
+| --------------------- |
+
+
+= Scenario 6 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| latest()   |          |
+| first()    |          |
+| --------------------- |
+| rollback() | get()    |
+| first()    | latest() |
+| --------------------- |
+| ack(3)     |          |
+| --------------------- |
+
+
+= No failure found: 6 scenarios, 38 invocations (fewest in one scenario: 6); exploration exhausted in 6 of 6 scenarios =
+HUNT_RESULT class=MemoryEventStoreTest method=jmm status=PASS millis=27125

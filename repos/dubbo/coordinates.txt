@@ -1,0 +1,3 @@
+org.apache.dubbo:dubbo-common:3.3.7
+org.apache.dubbo:dubbo-metrics-api:3.3.7
+org.apache.dubbo:dubbo-rpc-api:3.3.7

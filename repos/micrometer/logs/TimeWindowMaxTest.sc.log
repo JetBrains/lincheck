@@ -1,0 +1,1222 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| tick()    | record(3) |
+| record(3) | tick()    |
+| --------------------- |
+| record(4) |           |
+| --------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| tick()    |          |
+| -------------------- |
+| poll()    | poll()   |
+| poll()    | poll()   |
+| -------------------- |
+| record(3) |          |
+| -------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+| tick()    | poll()    |
+| record(4) | record(3) |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | tick()    |
+| poll()    | record(3) |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| record(3) |          |
+| -------------------- |
+| poll()    | tick()   |
+| poll()    |          |
+| -------------------- |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | record(3) |
+| poll()    |           |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+
+= Scenario 3 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | tick()    |
+| poll()    | record(3) |
+| --------------------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| record(3) |          |
+| -------------------- |
+| poll()    | tick()   |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | record(3) |
+| poll()    |           |
+| --------------------- |
+
+
+= Scenario 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | tick()    |
+|           | record(3) |
+| --------------------- |
+
+
+= Scenario 7 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| record(3) |          |
+| -------------------- |
+| poll()    | tick()   |
+| -------------------- |
+
+
+= Scenario 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | record(3) |
+| --------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   | tick()    |
+|          | record(3) |
+| -------------------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| poll()    |
+| --------- |
+
+
+= Scenario 12 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+
+
+= Scenario 13 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | tick()   |
+| ------------------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| poll()    |
+| --------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| record(3) |
+| --------- |
+
+
+= Scenario 16 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   | record(3) |
+| -------------------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| record(3) |
+| --------- |
+
+
+= Scenario 19 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 20 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | tick()   |
+| ------------------- |
+
+
+= Scenario 21 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   | record(3) |
+| -------------------- |
+
+
+= Scenario 22 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 23 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| poll()    |
+| --------- |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 24 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| tick()    |           |
+| --------------------- |
+| poll()    | record(3) |
+| --------------------- |
+
+
+= Scenario 25 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| poll()    |
+| --------- |
+
+
+= Scenario 26 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 27 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| record(3) |           |
+| --------------------- |
+| poll()    | record(3) |
+| --------------------- |
+
+
+= Scenario 28 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| tick()   |           |
+| -------------------- |
+| poll()   | record(3) |
+| -------------------- |
+
+
+= Scenario 29 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+
+
+= Scenario 30 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| poll()    |
+| --------- |
+
+
+= Scenario 31 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| poll()   |
+| -------- |
+
+
+= Scenario 32 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+
+
+= Scenario 33 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| record(3) |
+| --------- |
+
+
+= Scenario 34 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 35 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| poll()    |
+| --------- |
+
+
+= Scenario 36 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| record(3) |
+| --------- |
+
+
+= Scenario 37 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   | record(3) |
+| -------------------- |
+
+
+= Scenario 38 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| poll()   |
+| -------- |
+
+
+= Scenario 39 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| record(3) |
+| --------- |
+
+
+= Scenario 40 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   | record(3) |
+| -------------------- |
+
+
+= Scenario 41 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| poll()    |
+| --------- |
+| record(3) |
+| --------- |
+
+
+= Scenario 42 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| record(3) |
+| --------- |
+| poll()    |
+| --------- |
+
+
+= Scenario 43 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+| record(3) |
+| --------- |
+| poll()    |
+| --------- |
+
+
+= Scenario 44 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(3) |
+| tick()    |
+| --------- |
+| poll()    |
+| --------- |
+| record(3) |
+| --------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| record(3): void |                 |
+| tick(): void    |                 |
+| --------------------------------- |
+| poll(): 0       | record(3): void |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                 Thread 1                                 |                                    Thread 2                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| record(3)                                                                |                                                                                 |
+| tick()                                                                   |                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 0                                                                |                                                                                 |
+|   switch                                                                 |                                                                                 |
+|                                                                          | record(3)                                                                       |
+|                                                                          |   switch                                                                        |
+|   max ➜ TimeWindowMax#1                                                  |                                                                                 |
+|   max.poll(): 0.0 [recursive call x 2 times]                             |                                                                                 |
+|     switch                                                               |                                                                                 |
+|                                                                          |   switch                                                                        |
+|     rotate()                                                             |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |   max ➜ TimeWindowMax#1                                                         |
+|                                                                          |   max.record(3.0) [recursive call x 2 times]                                    |
+|                                                                          |     rotate()                                                                    |
+|                                                                          |       switch                                                                    |
+|       clock ➜ ManualClock#1                                              |                                                                                 |
+|       clock.wallTime(): 1                                                |                                                                                 |
+|         switch                                                           |                                                                                 |
+|                                                                          |       clock ➜ ManualClock#1                                                     |
+|                                                                          |       clock.wallTime(): 1                                                       |
+|                                                                          |         switch                                                                  |
+|         now ➜ AtomicLong#1                                               |                                                                                 |
+|         switch                                                           |                                                                                 |
+|                                                                          |         now ➜ AtomicLong#1                                                      |
+|                                                                          |         switch                                                                  |
+|         switch                                                           |                                                                                 |
+|                                                                          |         switch                                                                  |
+|         now.get(): 1                                                     |                                                                                 |
+|       lastRotateTimestampMillis ➜ 0                                      |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |         now.get(): 1                                                            |
+|                                                                          |       lastRotateTimestampMillis ➜ 0                                             |
+|                                                                          |       switch                                                                    |
+|       durationBetweenRotatesMillis ➜ 1                                   |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |       durationBetweenRotatesMillis ➜ 1                                          |
+|                                                                          |       switch                                                                    |
+|       rotatingUpdater ➜ AtomicIntegerFieldUpdaterImpl#1                  |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |       rotatingUpdater ➜ AtomicIntegerFieldUpdaterImpl#1                         |
+|                                                                          |       switch                                                                    |
+|       rotating.compareAndSet(0, 1): true                                 |                                                                                 |
+|       MONITORENTER                                                       |                                                                                 |
+|       durationBetweenRotatesMillis ➜ 1                                   |                                                                                 |
+|       ringBuffer ➜ Array<AtomicLong>#1                                   |                                                                                 |
+|       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157) |                                                                                 |
+|       MONITOREXIT                                                        |                                                                                 |
+|       rotating = 0                                                       |                                                                                 |
+|     switch                                                               |                                                                                 |
+|                                                                          |       rotating.compareAndSet(0, 1): true                                        |
+|                                                                          |       MONITORENTER                                                              |
+|                                                                          |       durationBetweenRotatesMillis ➜ 1                                          |
+|                                                                          |       ringBuffer ➜ Array<AtomicLong>#1                                          |
+|                                                                          |       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157)        |
+|                                                                          |       MONITOREXIT                                                               |
+|                                                                          |       switch                                                                    |
+|     MONITORENTER                                                         |                                                                                 |
+|     maxSupplier.getAsDouble(): 0.0                                       |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |       rotating = 0                                                              |
+|                                                                          |     switch                                                                      |
+|       ringBuffer ➜ Array<AtomicLong>#1                                   |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |     ringBuffer ➜ Array<AtomicLong>#1                                            |
+|                                                                          |     loop(3 iterations) at TimeWindowMax.record(TimeWindowMax.java:87)           |
+|                                                                          |       <iteration 1>                                                             |
+|                                                                          |         switch                                                                  |
+|       currentBucket ➜ 0                                                  |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |         Array<AtomicLong>#1[0] ➜ AtomicLong#2                                   |
+|                                                                          |         updateMax(AtomicLong#2, 4613937818241073152)                            |
+|                                                                          |           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125) |
+|                                                                          |             <iteration 1>                                                       |
+|                                                                          |               switch                                                            |
+|       Array<AtomicLong>#1[0] ➜ AtomicLong#2                              |                                                                                 |
+|       switch                                                             |                                                                                 |
+|                                                                          |               switch                                                            |
+|       switch                                                             |                                                                                 |
+|                                                                          |               AtomicLong#2.get(): 0                                             |
+|                                                                          |               AtomicLong#2.compareAndSet(0, 4613937818241073152): true          |
+|                                                                          |       <iteration 2>                                                             |
+|                                                                          |       <iteration 3>                                                             |
+|                                                                          |   result: void                                                                  |
+|       AtomicLong#2.get(): 0                                              |                                                                                 |
+|     MONITOREXIT                                                          |                                                                                 |
+|   result: 0                                                              |                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Thread 1                                                          |                                                         Thread 2                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| record(3)                                                                                                                 |                                                                                                                           |
+|   max ➜ TimeWindowMax#1 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)                                    |                                                                                                                           |
+|   max.record(3.0) at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23) [recursive call x 2 times]               |                                                                                                                           |
+|     rotate() at TimeWindowMax.record(TimeWindowMax.java:86)                                                               |                                                                                                                           |
+|       clock ➜ ManualClock#1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                               |                                                                                                                           |
+|       clock.wallTime(): 0 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                 |                                                                                                                           |
+|         now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                                         |                                                                                                                           |
+|         now.get(): 0 at ManualClock.wallTime(Support.kt:19)                                                               |                                                                                                                           |
+|       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                       |                                                                                                                           |
+|       durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:133)                                    |                                                                                                                           |
+|     ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.record(TimeWindowMax.java:87)                                       |                                                                                                                           |
+|     loop(3 iterations) at TimeWindowMax.record(TimeWindowMax.java:87)                                                     |                                                                                                                           |
+|       <iteration 1> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |                                                                                                                           |
+|         Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.record(TimeWindowMax.java:87)                              |                                                                                                                           |
+|         updateMax(AtomicLong#2, 4613937818241073152) at TimeWindowMax.record(TimeWindowMax.java:88)                       |                                                                                                                           |
+|           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                           |                                                                                                                           |
+|             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                              |                                                                                                                           |
+|               AtomicLong#2.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                    |                                                                                                                           |
+|               AtomicLong#2.compareAndSet(0, 4613937818241073152): true at TimeWindowMax.updateMax(TimeWindowMax.java:127) |                                                                                                                           |
+|       <iteration 2> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |                                                                                                                           |
+|         Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.record(TimeWindowMax.java:87)                              |                                                                                                                           |
+|         updateMax(AtomicLong#3, 4613937818241073152) at TimeWindowMax.record(TimeWindowMax.java:88)                       |                                                                                                                           |
+|           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                           |                                                                                                                           |
+|             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                              |                                                                                                                           |
+|               AtomicLong#3.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                    |                                                                                                                           |
+|               AtomicLong#3.compareAndSet(0, 4613937818241073152): true at TimeWindowMax.updateMax(TimeWindowMax.java:127) |                                                                                                                           |
+|       <iteration 3> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |                                                                                                                           |
+|   result: void                                                                                                            |                                                                                                                           |
+| tick()                                                                                                                    |                                                                                                                           |
+|   clock ➜ ManualClock#1 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:25)                                    |                                                                                                                           |
+|   clock.advance(1) at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:25)                                         |                                                                                                                           |
+|     now ➜ AtomicLong#1 at ManualClock.advance(Support.kt:21)                                                              |                                                                                                                           |
+|     now.addAndGet(1): 1 at ManualClock.advance(Support.kt:21)                                                             |                                                                                                                           |
+|   result: void                                                                                                            |                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 0                                                                                                                 |                                                                                                                           |
+|   switch                                                                                                                  |                                                                                                                           |
+|                                                                                                                           | record(3)                                                                                                                 |
+|                                                                                                                           |   switch                                                                                                                  |
+|   max ➜ TimeWindowMax#1 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:24)                                    |                                                                                                                           |
+|   max.poll(): 0.0 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:24) [recursive call x 2 times]               |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |   switch                                                                                                                  |
+|     rotate() at TimeWindowMax.poll(TimeWindowMax.java:101)                                                                |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |   max ➜ TimeWindowMax#1 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)                                    |
+|                                                                                                                           |   max.record(3.0) at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23) [recursive call x 2 times]               |
+|                                                                                                                           |     rotate() at TimeWindowMax.record(TimeWindowMax.java:86)                                                               |
+|                                                                                                                           |       switch                                                                                                              |
+|       clock ➜ ManualClock#1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                               |                                                                                                                           |
+|       clock.wallTime(): 1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                 |                                                                                                                           |
+|         switch                                                                                                            |                                                                                                                           |
+|                                                                                                                           |       clock ➜ ManualClock#1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                               |
+|                                                                                                                           |       clock.wallTime(): 1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                 |
+|                                                                                                                           |         switch                                                                                                            |
+|         now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                                         |                                                                                                                           |
+|         switch                                                                                                            |                                                                                                                           |
+|                                                                                                                           |         now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:19)                                                         |
+|                                                                                                                           |         switch                                                                                                            |
+|         switch                                                                                                            |                                                                                                                           |
+|                                                                                                                           |         switch                                                                                                            |
+|         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                               |                                                                                                                           |
+|       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                       |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                               |
+|                                                                                                                           |       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                       |
+|                                                                                                                           |       switch                                                                                                              |
+|       durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:133)                                    |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |       durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:133)                                    |
+|                                                                                                                           |       switch                                                                                                              |
+|       rotatingUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at TimeWindowMax.rotate(TimeWindowMax.java:138)                   |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |       rotatingUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at TimeWindowMax.rotate(TimeWindowMax.java:138)                   |
+|                                                                                                                           |       switch                                                                                                              |
+|       rotating.compareAndSet(0, 1): true at TimeWindowMax.rotate(TimeWindowMax.java:138)                                  |                                                                                                                           |
+|       MONITORENTER at TimeWindowMax.rotate(TimeWindowMax.java:144)                                                        |                                                                                                                           |
+|       durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:145)                                    |                                                                                                                           |
+|       ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:145)                                    |                                                                                                                           |
+|       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                  |                                                                                                                           |
+|         <iteration 1> at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                     |                                                                                                                           |
+|           ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                |                                                                                                                           |
+|           currentBucket ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                               |                                                                                                                           |
+|           Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.rotate(TimeWindowMax.java:157)                           |                                                                                                                           |
+|           AtomicLong#2.set(0) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                             |                                                                                                                           |
+|           currentBucket ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                               |                                                                                                                           |
+|           currentBucket = 1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                               |                                                                                                                           |
+|           ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                |                                                                                                                           |
+|           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:161)                                |                                                                                                                           |
+|           lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                   |                                                                                                                           |
+|           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                |                                                                                                                           |
+|           lastRotateTimestampMillis = 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                   |                                                                                                                           |
+|           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:164)                                |                                                                                                                           |
+|       MONITOREXIT at TimeWindowMax.rotate(TimeWindowMax.java:165)                                                         |                                                                                                                           |
+|       rotating = 0 at TimeWindowMax.rotate(TimeWindowMax.java:168)                                                        |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |       rotating.compareAndSet(0, 1): true at TimeWindowMax.rotate(TimeWindowMax.java:138)                                  |
+|                                                                                                                           |       MONITORENTER at TimeWindowMax.rotate(TimeWindowMax.java:144)                                                        |
+|                                                                                                                           |       durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:145)                                    |
+|                                                                                                                           |       ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:145)                                    |
+|                                                                                                                           |       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                  |
+|                                                                                                                           |         <iteration 1> at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                     |
+|                                                                                                                           |           ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                |
+|                                                                                                                           |           currentBucket ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                               |
+|                                                                                                                           |           Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.rotate(TimeWindowMax.java:157)                           |
+|                                                                                                                           |           AtomicLong#3.set(0) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                             |
+|                                                                                                                           |           currentBucket ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                               |
+|                                                                                                                           |           currentBucket = 2 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                               |
+|                                                                                                                           |           ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                |
+|                                                                                                                           |           currentBucket = 0 at TimeWindowMax.rotate(TimeWindowMax.java:159)                                               |
+|                                                                                                                           |           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:161)                                |
+|                                                                                                                           |           lastRotateTimestampMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                   |
+|                                                                                                                           |           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                |
+|                                                                                                                           |           lastRotateTimestampMillis = 2 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                   |
+|                                                                                                                           |           durationBetweenRotatesMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:164)                                |
+|                                                                                                                           |       MONITOREXIT at TimeWindowMax.rotate(TimeWindowMax.java:165)                                                         |
+|                                                                                                                           |       switch                                                                                                              |
+|     MONITORENTER at TimeWindowMax.poll(TimeWindowMax.java:102)                                                            |                                                                                                                           |
+|     maxSupplier.getAsDouble(): 0.0 at TimeWindowMax.poll(TimeWindowMax.java:103)                                          |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |       rotating = 0 at TimeWindowMax.rotate(TimeWindowMax.java:168)                                                        |
+|                                                                                                                           |     switch                                                                                                                |
+|       ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                             |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |     ringBuffer ➜ Array<AtomicLong>#1 at TimeWindowMax.record(TimeWindowMax.java:87)                                       |
+|                                                                                                                           |     loop(3 iterations) at TimeWindowMax.record(TimeWindowMax.java:87)                                                     |
+|                                                                                                                           |       <iteration 1> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |
+|                                                                                                                           |         switch                                                                                                            |
+|       currentBucket ➜ 0 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                            |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |         Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.record(TimeWindowMax.java:87)                              |
+|                                                                                                                           |         updateMax(AtomicLong#2, 4613937818241073152) at TimeWindowMax.record(TimeWindowMax.java:88)                       |
+|                                                                                                                           |           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                           |
+|                                                                                                                           |             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                              |
+|                                                                                                                           |               switch                                                                                                      |
+|       Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                        |                                                                                                                           |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |               switch                                                                                                      |
+|       switch                                                                                                              |                                                                                                                           |
+|                                                                                                                           |               AtomicLong#2.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                    |
+|                                                                                                                           |               AtomicLong#2.compareAndSet(0, 4613937818241073152): true at TimeWindowMax.updateMax(TimeWindowMax.java:127) |
+|                                                                                                                           |       <iteration 2> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |
+|                                                                                                                           |         Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.record(TimeWindowMax.java:87)                              |
+|                                                                                                                           |         updateMax(AtomicLong#3, 4613937818241073152) at TimeWindowMax.record(TimeWindowMax.java:88)                       |
+|                                                                                                                           |           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                           |
+|                                                                                                                           |             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                              |
+|                                                                                                                           |               AtomicLong#3.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                    |
+|                                                                                                                           |               AtomicLong#3.compareAndSet(0, 4613937818241073152): true at TimeWindowMax.updateMax(TimeWindowMax.java:127) |
+|                                                                                                                           |       <iteration 3> at TimeWindowMax.record(TimeWindowMax.java:87)                                                        |
+|                                                                                                                           |   result: void                                                                                                            |
+|       AtomicLong#2.get(): 0 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                        |                                                                                                                           |
+|     MONITOREXIT at TimeWindowMax.poll(TimeWindowMax.java:103)                                                             |                                                                                                                           |
+|   result: 0                                                                                                               |                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc TimeWindowMaxTest#1
+    hb: T-1:0
+  T0:3: Actor Start record(3)
+    hb: T-1:0
+  T0:4: Read^req Volatile TimeWindowMaxTest#1.max final at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile TimeWindowMaxTest#1.max final read=TimeWindowMax#2 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile TimeWindowMax#2.clock final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile TimeWindowMax#2.clock final read=ManualClock#3 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ManualClock#3.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ManualClock#3.now final read=AtomicLong#4 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile AtomicLong#4.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile AtomicLong#4.value read=0 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile TimeWindowMax#2.lastRotateTimestampMillis at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile TimeWindowMax#2.lastRotateTimestampMillis read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile AtomicLong[]#5[0] at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile AtomicLong[]#5[0] read=AtomicLong#6 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicLong#6.value at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicLong#6.value read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AtomicLong#6.value compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AtomicLong#6.value read=0 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Write Volatile AtomicLong#6.value write=4613937818241073152 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0
+  T0:25: Read^req Volatile AtomicLong[]#5[1] at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile AtomicLong[]#5[1] read=AtomicLong#7 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile AtomicLong#7.value at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile AtomicLong#7.value read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile AtomicLong#7.value compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile AtomicLong#7.value read=0 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Write Volatile AtomicLong#7.value write=4613937818241073152 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0
+  T0:32: Actor End record(3)
+    hb: T-1:0
+  T0:33: Actor Start tick()
+    hb: T-1:0
+  T0:34: Read^req Volatile TimeWindowMaxTest#1.clock final at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:25)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile TimeWindowMaxTest#1.clock final read=ManualClock#3 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:25)
+    rf: T0:2
+    hb: T-1:0
+  T0:36: Read^req Volatile ManualClock#3.now final at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile ManualClock#3.now final read=AtomicLong#4 at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile AtomicLong#4.value fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile AtomicLong#4.value read=0 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Volatile AtomicLong#4.value write=1 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:21)
+    hb: T-1:0
+  T0:41: Actor End tick()
+    hb: T-1:0
+  T0:42: ThreadFinish [0]
+    hb: T-1:0
+  T0:43: ThreadFork [1]
+    hb: T-1:0
+  T0:44: Actor Start poll()
+    hb: T-1:0
+  T0:45: Read^req Volatile TimeWindowMaxTest#1.max final at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:24)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile TimeWindowMaxTest#1.max final read=TimeWindowMax#2 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:47: Alloc TimeWindowMax$$Lambda$220#8
+    hb: T-1:0
+  T0:48: Read^req Volatile TimeWindowMax#2.clock final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile TimeWindowMax#2.clock final read=ManualClock#3 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile ManualClock#3.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile ManualClock#3.now final read=AtomicLong#4 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile AtomicLong#4.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile AtomicLong#4.value read=1 at ManualClock.wallTime(Support.kt:19)
+    rf: T0:40
+    hb: T-1:0
+  T0:54: Read^req Volatile TimeWindowMax#2.lastRotateTimestampMillis at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile TimeWindowMax#2.lastRotateTimestampMillis read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile TimeWindowMax.rotatingUpdater final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile TimeWindowMax.rotatingUpdater final read=AtomicIntegerFieldUpdaterImpl#9 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Volatile TimeWindowMax#2.rotating compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile TimeWindowMax#2.rotating read=0 compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Write Volatile TimeWindowMax#2.rotating write=1 compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0
+  T0:63: Lock^req TimeWindowMax#2
+    hb: T-1:0
+  T0:64: Lock^rsp TimeWindowMax#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Volatile TimeWindowMax#2.currentBucket at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile TimeWindowMax#2.currentBucket read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Volatile AtomicLong[]#5[0] at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile AtomicLong[]#5[0] read=AtomicLong#6 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Write Volatile AtomicLong#6.value write=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0
+  T0:76: Read^req Volatile TimeWindowMax#2.currentBucket at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile TimeWindowMax#2.currentBucket read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Write Volatile TimeWindowMax#2.currentBucket write=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0
+  T0:79: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:161)
+    hb: T-1:0
+  T0:82: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Volatile TimeWindowMax#2.lastRotateTimestampMillis at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile TimeWindowMax#2.lastRotateTimestampMillis read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0
+  T0:86: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Write Volatile TimeWindowMax#2.lastRotateTimestampMillis write=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0
+  T0:88: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:164)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:164)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Unlock TimeWindowMax#2
+    hb: T-1:0
+  T0:91: Write Volatile TimeWindowMax#2.rotating write=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:168)
+    hb: T-1:0
+  T0:92: Lock^req TimeWindowMax#2
+    hb: T-1:0
+  T0:93: Lock^rsp TimeWindowMax#2
+    senders: T1:48
+    hb: T-1:0, T1:48
+  T0:94: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    hb: T-1:0, T1:48
+  T0:95: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:96: Read^req Volatile TimeWindowMax#2.currentBucket at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    hb: T-1:0, T1:48
+  T0:97: Read^rsp Volatile TimeWindowMax#2.currentBucket read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    rf: T1:38
+    hb: T-1:0, T1:48
+  T0:98: Read^req Volatile AtomicLong[]#5[0] at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    hb: T-1:0, T1:48
+  T0:99: Read^rsp Volatile AtomicLong[]#5[0] read=AtomicLong#6 at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:100: Read^req Volatile AtomicLong#6.value at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    hb: T-1:0, T1:48
+  T0:101: Read^rsp Volatile AtomicLong#6.value read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)
+    rf: T0:75
+    hb: T-1:0, T1:48
+  T0:102: Unlock TimeWindowMax#2
+    hb: T-1:0, T1:48
+  T0:103: Actor End poll()
+    hb: T-1:0, T1:48
+  T0:104: ThreadFinish [0]
+    hb: T-1:0, T1:48
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:43
+    hb: T-1:0, T0:43
+  T1:2: Actor Start record(3)
+    hb: T-1:0, T0:43
+  T1:3: Read^req Volatile TimeWindowMaxTest#1.max final at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)
+    hb: T-1:0, T0:43
+  T1:4: Read^rsp Volatile TimeWindowMaxTest#1.max final read=TimeWindowMax#2 at TimeWindowMaxTest.<unknown method>(TimeWindowMaxTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:43
+  T1:5: Read^req Volatile TimeWindowMax#2.clock final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    hb: T-1:0, T0:43
+  T1:6: Read^rsp Volatile TimeWindowMax#2.clock final read=ManualClock#3 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:131)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:7: Read^req Volatile ManualClock#3.now final at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T0:43
+  T1:8: Read^rsp Volatile ManualClock#3.now final read=AtomicLong#4 at ManualClock.wallTime(Support.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:9: Read^req Volatile AtomicLong#4.value at ManualClock.wallTime(Support.kt:19)
+    hb: T-1:0, T0:43
+  T1:10: Read^rsp Volatile AtomicLong#4.value read=1 at ManualClock.wallTime(Support.kt:19)
+    rf: T0:40
+    hb: T-1:0, T0:43
+  T1:11: Read^req Volatile TimeWindowMax#2.lastRotateTimestampMillis at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    hb: T-1:0, T0:43
+  T1:12: Read^rsp Volatile TimeWindowMax#2.lastRotateTimestampMillis read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:132)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:13: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    hb: T-1:0, T0:43
+  T1:14: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:133)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:15: Read^req Volatile TimeWindowMax.rotatingUpdater final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0, T0:43
+  T1:16: Read^rsp Volatile TimeWindowMax.rotatingUpdater final read=AtomicIntegerFieldUpdaterImpl#9 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:17: Read^req Volatile TimeWindowMax#2.rotating compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0, T0:43
+  T1:18: Read^rsp Volatile TimeWindowMax#2.rotating read=0 compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    rf: T0:91
+    hb: T-1:0, T0:91
+  T1:19: Write Volatile TimeWindowMax#2.rotating write=1 compareAndSet(0, 1) at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:138)
+    hb: T-1:0, T0:91
+  T1:20: Lock^req TimeWindowMax#2
+    hb: T-1:0, T0:91
+  T1:21: Lock^rsp TimeWindowMax#2
+    senders: T0:90
+    hb: T-1:0, T0:91
+  T1:22: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    hb: T-1:0, T0:91
+  T1:23: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:24: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    hb: T-1:0, T0:91
+  T1:25: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:145)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:26: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0, T0:91
+  T1:27: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:28: Read^req Volatile TimeWindowMax#2.currentBucket at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0, T0:91
+  T1:29: Read^rsp Volatile TimeWindowMax#2.currentBucket read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T0:78
+    hb: T-1:0, T0:91
+  T1:30: Read^req Volatile AtomicLong[]#5[1] at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0, T0:91
+  T1:31: Read^rsp Volatile AtomicLong[]#5[1] read=AtomicLong#7 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:32: Write Volatile AtomicLong#7.value write=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:157)
+    hb: T-1:0, T0:91
+  T1:33: Read^req Volatile TimeWindowMax#2.currentBucket at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0, T0:91
+  T1:34: Read^rsp Volatile TimeWindowMax#2.currentBucket read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    rf: T0:78
+    hb: T-1:0, T0:91
+  T1:35: Write Volatile TimeWindowMax#2.currentBucket write=2 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0, T0:91
+  T1:36: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    hb: T-1:0, T0:91
+  T1:37: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:158)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:38: Write Volatile TimeWindowMax#2.currentBucket write=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:159)
+    hb: T-1:0, T0:91
+  T1:39: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:161)
+    hb: T-1:0, T0:91
+  T1:40: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:161)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:41: Read^req Volatile TimeWindowMax#2.lastRotateTimestampMillis at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0, T0:91
+  T1:42: Read^rsp Volatile TimeWindowMax#2.lastRotateTimestampMillis read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    rf: T0:87
+    hb: T-1:0, T0:91
+  T1:43: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0, T0:91
+  T1:44: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:45: Write Volatile TimeWindowMax#2.lastRotateTimestampMillis write=2 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:162)
+    hb: T-1:0, T0:91
+  T1:46: Read^req Volatile TimeWindowMax#2.durationBetweenRotatesMillis final at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:164)
+    hb: T-1:0, T0:91
+  T1:47: Read^rsp Volatile TimeWindowMax#2.durationBetweenRotatesMillis final read=1 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:164)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:48: Unlock TimeWindowMax#2
+    hb: T-1:0, T0:91
+  T1:49: Write Volatile TimeWindowMax#2.rotating write=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.rotate(TimeWindowMax.java:168)
+    hb: T-1:0, T0:91
+  T1:50: Read^req Volatile TimeWindowMax#2.ringBuffer final at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0, T0:91
+  T1:51: Read^rsp Volatile TimeWindowMax#2.ringBuffer final read=AtomicLong[]#5 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:52: Read^req Volatile AtomicLong[]#5[0] at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0, T0:91
+  T1:53: Read^rsp Volatile AtomicLong[]#5[0] read=AtomicLong#6 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:54: Read^req Volatile AtomicLong#6.value at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    hb: T-1:0, T0:91
+  T1:55: Read^rsp Volatile AtomicLong#6.value read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    rf: T0:75
+    hb: T-1:0, T0:91
+  T1:56: Read^req Volatile AtomicLong#6.value compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0, T0:91
+  T1:57: Read^rsp Volatile AtomicLong#6.value read=0 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    rf: T0:75
+    hb: T-1:0, T0:91
+  T1:58: Write Volatile AtomicLong#6.value write=4613937818241073152 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0, T0:91
+  T1:59: Read^req Volatile AtomicLong[]#5[1] at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    hb: T-1:0, T0:91
+  T1:60: Read^rsp Volatile AtomicLong[]#5[1] read=AtomicLong#7 at io/micrometer/core/instrument/distribution/TimeWindowMax.record(TimeWindowMax.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:91
+  T1:61: Read^req Volatile AtomicLong#7.value at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    hb: T-1:0, T0:91
+  T1:62: Read^rsp Volatile AtomicLong#7.value read=0 at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:125)
+    rf: T1:32
+    hb: T-1:0, T0:91
+  T1:63: Read^req Volatile AtomicLong#7.value compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0, T0:91
+  T1:64: Read^rsp Volatile AtomicLong#7.value read=0 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    rf: T1:32
+    hb: T-1:0, T0:91
+  T1:65: Write Volatile AtomicLong#7.value write=4613937818241073152 compareAndSet(0, 4613937818241073152) at io/micrometer/core/instrument/distribution/TimeWindowMax.updateMax(TimeWindowMax.java:127)
+    hb: T-1:0, T0:91
+  T1:66: Actor End record(3)
+    hb: T-1:0, T0:91
+  T1:67: ThreadFinish [1]
+    hb: T-1:0, T0:91
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#4.value: T-1:0 -> T0:40
+  AtomicLong#6.value: T-1:0 -> T0:24 -> T0:75 -> T1:58
+  AtomicLong#7.value: T-1:0 -> T0:31 -> T1:32 -> T1:65
+  AtomicLong[]#5[0]: T-1:0
+  AtomicLong[]#5[1]: T-1:0
+  ManualClock#3.now: T-1:0
+  TimeWindowMax#2.clock: T-1:0
+  TimeWindowMax#2.currentBucket: T-1:0 -> T0:78 -> T1:35 -> T1:38
+  TimeWindowMax#2.durationBetweenRotatesMillis: T-1:0
+  TimeWindowMax#2.lastRotateTimestampMillis: T-1:0 -> T0:87 -> T1:45
+  TimeWindowMax#2.ringBuffer: T-1:0
+  TimeWindowMax#2.rotating: T-1:0 -> T0:62 -> T0:91 -> T1:19 -> T1:49
+  TimeWindowMax.rotatingUpdater: T-1:0
+  TimeWindowMaxTest#1.clock: T0:2
+  TimeWindowMaxTest#1.max: T0:2
+
+---- FAILURE: sc(TimeWindowMaxTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at TimeWindowMaxTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=TimeWindowMaxTest method=sc status=FAIL millis=25744

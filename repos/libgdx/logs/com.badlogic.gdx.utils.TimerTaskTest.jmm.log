@@ -1,0 +1,111 @@
+Exception in thread "Timer" com.badlogic.gdx.utils.GdxRuntimeException: Task failed: com.badlogic.gdx.utils.Timer
+	at com.badlogic.gdx.utils.Timer$TimerThread.run(Timer.java:299)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.IllegalStateException: FrameApp: posts refused (ends the real timer thread)
+	at com.badlogic.gdx.utils.FrameApp.postRunnable(TimerSupport.kt:31)
+	at com.badlogic.gdx.utils.Timer$TimerThread.addPostedTask(Timer.java:328)
+	at com.badlogic.gdx.utils.Timer.update(Timer.java:162)
+	at com.badlogic.gdx.utils.Timer$TimerThread.run(Timer.java:297)
+	... 1 more
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| schedule() |            |
+| ----------------------- |
+| tick()     | cancel()   |
+| frame()    | schedule() |
+| ----------------------- |
+| tick()     |            |
+| frame()    |            |
+| ----------------------- |
+
+
+= Scenario 2 / 7 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| cancel()      |               |
+| isScheduled() |               |
+| ----------------------------- |
+| isScheduled() | schedule()    |
+| tick()        | isScheduled() |
+| ----------------------------- |
+| schedule()    |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 7 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| tick()        |            |
+| isScheduled() |            |
+| -------------------------- |
+| tick()        | schedule() |
+| runs()        | schedule() |
+| -------------------------- |
+| cancel()      |            |
+| -------------------------- |
+
+
+= Scenario 4 / 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| schedule() |            |
+| runs()     |            |
+| ----------------------- |
+| frame()    | runs()     |
+| cancel()   | schedule() |
+| ----------------------- |
+| frame()    |            |
+| ----------------------- |
+
+
+= Scenario 5 / 7 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| frame()       |               |
+| tick()        |               |
+| ----------------------------- |
+| isScheduled() | isScheduled() |
+| schedule()    | isScheduled() |
+| ----------------------------- |
+| isScheduled() |               |
+| ----------------------------- |
+
+
+= Scenario 6 / 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| schedule() |            |
+| runs()     |            |
+| ----------------------- |
+| tick()     | runs()     |
+| cancel()   | schedule() |
+| ----------------------- |
+| cancel()   |            |
+| ----------------------- |
+
+
+= Scenario 7 / 7 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| runs()        |          |
+| frame()       |          |
+| ------------------------ |
+| cancel()      | runs()   |
+| schedule()    | cancel() |
+| ------------------------ |
+| isScheduled() |          |
+| ------------------------ |
+
+
+= No failure found: 7 scenarios, 25 invocations (fewest in one scenario: 2); exploration exhausted in 7 of 7 scenarios =
+HUNT_RESULT class=com.badlogic.gdx.utils.TimerTaskTest method=jmm status=PASS millis=17462

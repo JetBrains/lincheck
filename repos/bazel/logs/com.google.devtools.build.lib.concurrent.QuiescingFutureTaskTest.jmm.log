@@ -1,0 +1,1131 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| start(3)     |              |
+| --------------------------- |
+| runSubtask() | runSubtask() |
+| --------------------------- |
+| outcome()    |              |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| start(7)     |              |
+| runSubtask() |              |
+| --------------------------- |
+| runSubtask() | runSubtask() |
+| --------------------------- |
+| outcome()    |              |
+| --------------------------- |
+
+
+= Scenario 3 / 4 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| start(0)  | runSubtask() |
+|           | runSubtask() |
+| ------------------------ |
+| outcome() |              |
+| ------------------------ |
+
+= Invalid execution results =
+| ------------------------------------------------------------------------------------------------ |
+|                                  Thread 1                                  |      Thread 2       |
+| ------------------------------------------------------------------------------------------------ |
+| start(0): void                                                             | runSubtask(): true  |
+|                                                                            | runSubtask(): false |
+| ------------------------------------------------------------------------------------------------ |
+| outcome(): value=v getValue=1 doneWithError=0 primary=unset secondaries=-1 |                     |
+| ------------------------------------------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                     Thread 1                                     |                                   Thread 2                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| start(0)                                                                         |                                                                               |
+|   task ➜ ThreeSubtaskTask#1                                                      |                                                                               |
+|   task.setFailMask(0)                                                            |                                                                               |
+|   task ➜ ThreeSubtaskTask#1                                                      |                                                                               |
+|   task.run()                                                                     |                                                                               |
+|     QuiescingFutureTask.STATE_HANDLE ➜ FieldInstanceReadWrite#1                  |                                                                               |
+|     state.compareAndSet(0, 1): true                                              |                                                                               |
+|     arrangeSubtasks()                                                            |                                                                               |
+|       subtasks ➜ QueueExecutor#1                                                 |                                                                               |
+|       executeSubtask(Lambda#1, QueueExecutor#1)                                  |                                                                               |
+|       subtasks ➜ QueueExecutor#1                                                 |                                                                               |
+|       executeSubtask(Lambda#2, QueueExecutor#1)                                  |                                                                               |
+|         Preconditions.checkNotNull(Lambda#2, "subtask"): Lambda#2                |                                                                               |
+|         Preconditions.checkNotNull(QueueExecutor#1, "executor"): QueueExecutor#1 |                                                                               |
+|         increment()                                                              |                                                                               |
+|           AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2   |                                                                               |
+|           taskCount.getAndAdd(1): 2 [W42]                                        |                                                                               |
+|         subtask = Lambda#2                                                       |                                                                               |
+|         executor.execute(SubtaskRejectionHandlingRunnable#2)                     |                                                                               |
+|           queue ➜ AtomicReferenceArray#1                                         |                                                                               |
+|           added ➜ AtomicInteger#1                                                |                                                                               |
+|           added.getAndIncrement(): 1 [W50]                                       |                                                                               |
+|           queue[1].set(SubtaskRejectionHandlingRunnable#2)                       |                                                                               |
+|       subtasks ➜ QueueExecutor#1                                                 |                                                                               |
+|       executeSubtask(Lambda#3, QueueExecutor#1)                                  |                                                                               |
+|         Preconditions.checkNotNull(Lambda#3, "subtask"): Lambda#3                |                                                                               |
+|         Preconditions.checkNotNull(QueueExecutor#1, "executor"): QueueExecutor#1 |                                                                               |
+|         increment()                                                              |                                                                               |
+|           AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2   |                                                                               |
+|           switch                                                                 |                                                                               |
+|                                                                                  | runSubtask(): true                                                            |
+|                                                                                  |   subtasks ➜ QueueExecutor#1                                                  |
+|                                                                                  |   subtasks.runOne(): true                                                     |
+|                                                                                  |     added ➜ AtomicInteger#1                                                   |
+|                                                                                  |     added.get(): 2                                                            |
+|                                                                                  |     loop(1 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45) |
+|                                                                                  |     task.run()                                                                |
+|                                                                                  |       subtask ➜ Lambda#1                                                      |
+|                                                                                  |       subtask.runSubtask()                                                    |
+|                                                                                  |       this$0 ➜ ThreeSubtaskTask#1                                             |
+|                                                                                  |       decrement()                                                             |
+|                                                                                  |         AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2  |
+|                                                                                  |         switch                                                                |
+|           taskCount.getAndAdd(1): 2                                              |                                                                               |
+|         subtask = Lambda#3                                                       |                                                                               |
+|         executor.execute(SubtaskRejectionHandlingRunnable#3)                     |                                                                               |
+|     decrement()                                                                  |                                                                               |
+|   result: void                                                                   |                                                                               |
+|                                                                                  |         taskCount.getAndAdd(-1): 3 [reads-from W42]                           |
+|                                                                                  |   result: true                                                                |
+|                                                                                  | runSubtask(): false                                                           |
+|                                                                                  |   subtasks ➜ QueueExecutor#1                                                  |
+|                                                                                  |   subtasks.runOne(): false                                                    |
+|                                                                                  |     added ➜ AtomicInteger#1                                                   |
+|                                                                                  |     added.get(): 2 [reads-from W50]                                           |
+|                                                                                  |     loop(3 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45) |
+|                                                                                  |   result: false                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| outcome(): value=v getValue=1 doneWithError=0 primary=unset secondaries=-1       |                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                 Thread 1                                                                                  |                                                                      Thread 2                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| start(0)                                                                                                                                                                  |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:91)                                                                               |                                                                                                                                                     |
+|   task.setFailMask(0) at QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:91)                                                                                     |                                                                                                                                                     |
+|     failMask = 0 at ThreeSubtaskTask.setFailMask(QuiescingFutureTaskTest.kt:58)                                                                                           |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:92)                                                                               |                                                                                                                                                     |
+|   task.run() at QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:92)                                                                                              |                                                                                                                                                     |
+|     QuiescingFutureTask.STATE_HANDLE ➜ FieldInstanceReadWrite#1 at QuiescingFutureTask.run(QuiescingFutureTask.java:85)                                                   |                                                                                                                                                     |
+|     state.compareAndSet(0, 1): true at QuiescingFutureTask.run(QuiescingFutureTask.java:85)                                                                               |                                                                                                                                                     |
+|     arrangeSubtasks() at QuiescingFutureTask.run(QuiescingFutureTask.java:87)                                                                                             |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:69)                                                                       |                                                                                                                                                     |
+|       executeSubtask(Lambda#1, QueueExecutor#1) at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:69)                                                        |                                                                                                                                                     |
+|         Preconditions.checkNotNull(Lambda#1, "subtask"): Lambda#1 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:108)                             |                                                                                                                                                     |
+|         Preconditions.checkNotNull(QueueExecutor#1, "executor"): QueueExecutor#1 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:109)              |                                                                                                                                                     |
+|         increment() at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:110)                                                                           |                                                                                                                                                     |
+|           AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                     |                                                                                                                                                     |
+|           taskCount.getAndAdd(1): 1 at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                                                                |                                                                                                                                                     |
+|         subtask = Lambda#1 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)                                           |                                                                                                                                                     |
+|         executor.execute(SubtaskRejectionHandlingRunnable#1) at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:112)                                  |                                                                                                                                                     |
+|           queue ➜ AtomicReferenceArray#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                          |                                                                                                                                                     |
+|           added ➜ AtomicInteger#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                                 |                                                                                                                                                     |
+|           added.getAndIncrement(): 0 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                              |                                                                                                                                                     |
+|           queue[0].set(SubtaskRejectionHandlingRunnable#1) at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                        |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:70)                                                                       |                                                                                                                                                     |
+|       executeSubtask(Lambda#2, QueueExecutor#1) at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:70)                                                        |                                                                                                                                                     |
+|         Preconditions.checkNotNull(Lambda#2, "subtask"): Lambda#2 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:108)                             |                                                                                                                                                     |
+|         Preconditions.checkNotNull(QueueExecutor#1, "executor"): QueueExecutor#1 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:109)              |                                                                                                                                                     |
+|         increment() at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:110)                                                                           |                                                                                                                                                     |
+|           AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                     |                                                                                                                                                     |
+|           taskCount.getAndAdd(1): 2 [W42] at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                                                          |                                                                                                                                                     |
+|         subtask = Lambda#2 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)                                           |                                                                                                                                                     |
+|         executor.execute(SubtaskRejectionHandlingRunnable#2) at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:112)                                  |                                                                                                                                                     |
+|           queue ➜ AtomicReferenceArray#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                          |                                                                                                                                                     |
+|           added ➜ AtomicInteger#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                                 |                                                                                                                                                     |
+|           added.getAndIncrement(): 1 [W50] at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                        |                                                                                                                                                     |
+|           queue[1].set(SubtaskRejectionHandlingRunnable#2) at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                        |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:71)                                                                       |                                                                                                                                                     |
+|       executeSubtask(Lambda#3, QueueExecutor#1) at ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:71)                                                        |                                                                                                                                                     |
+|         Preconditions.checkNotNull(Lambda#3, "subtask"): Lambda#3 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:108)                             |                                                                                                                                                     |
+|         Preconditions.checkNotNull(QueueExecutor#1, "executor"): QueueExecutor#1 at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:109)              |                                                                                                                                                     |
+|         increment() at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:110)                                                                           |                                                                                                                                                     |
+|           AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                     |                                                                                                                                                     |
+|           switch                                                                                                                                                          |                                                                                                                                                     |
+|                                                                                                                                                                           | runSubtask(): true                                                                                                                                  |
+|                                                                                                                                                                           |   subtasks ➜ QueueExecutor#1 at QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)                                                   |
+|                                                                                                                                                                           |   subtasks.runOne(): true at QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)                                                      |
+|                                                                                                                                                                           |     added ➜ AtomicInteger#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                  |
+|                                                                                                                                                                           |     added.get(): 2 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                           |
+|                                                                                                                                                                           |     loop(1 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                       |
+|                                                                                                                                                                           |       <iteration 1> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                          |
+|                                                                                                                                                                           |         queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                       |
+|                                                                                                                                                                           |         queue[0].getAndSet(null): SubtaskRejectionHandlingRunnable#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                         |
+|                                                                                                                                                                           |     task.run() at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:48)                                                                               |
+|                                                                                                                                                                           |       subtask ➜ Lambda#1 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                          |
+|                                                                                                                                                                           |       subtask.runSubtask() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                        |
+|                                                                                                                                                                           |         body(0) at ThreeSubtaskTask.arrangeSubtasks$lambda$0(QuiescingFutureTaskTest.kt:69)                                                         |
+|                                                                                                                                                                           |           failMask ➜ 0 at ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)                                                                      |
+|                                                                                                                                                                           |       this$0 ➜ ThreeSubtaskTask#1 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                 |
+|                                                                                                                                                                           |       decrement() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                                 |
+|                                                                                                                                                                           |         AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175) |
+|                                                                                                                                                                           |         switch                                                                                                                                      |
+|           taskCount.getAndAdd(1): 2 at AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)                                                                |                                                                                                                                                     |
+|         subtask = Lambda#3 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)                                           |                                                                                                                                                     |
+|         executor.execute(SubtaskRejectionHandlingRunnable#3) at AbstractQuiescingFuture.executeSubtask(AbstractQuiescingFuture.java:112)                                  |                                                                                                                                                     |
+|           queue ➜ AtomicReferenceArray#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                          |                                                                                                                                                     |
+|           added ➜ AtomicInteger#1 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                                 |                                                                                                                                                     |
+|           added.getAndIncrement(): 2 at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                                              |                                                                                                                                                     |
+|           queue[2].set(SubtaskRejectionHandlingRunnable#3) at QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)                                                        |                                                                                                                                                     |
+|     decrement() at QuiescingFutureTask.run(QuiescingFutureTask.java:91)                                                                                                   |                                                                                                                                                     |
+|       AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                         |                                                                                                                                                     |
+|       taskCount.getAndAdd(-1): 3 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                                                                   |                                                                                                                                                     |
+|   result: void                                                                                                                                                            |                                                                                                                                                     |
+|                                                                                                                                                                           |         taskCount.getAndAdd(-1): 3 [reads-from W42] at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                          |
+|                                                                                                                                                                           |   result: true                                                                                                                                      |
+|                                                                                                                                                                           | runSubtask(): false                                                                                                                                 |
+|                                                                                                                                                                           |   subtasks ➜ QueueExecutor#1 at QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)                                                   |
+|                                                                                                                                                                           |   subtasks.runOne(): false at QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)                                                     |
+|                                                                                                                                                                           |     added ➜ AtomicInteger#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                  |
+|                                                                                                                                                                           |     added.get(): 2 [reads-from W50] at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                          |
+|                                                                                                                                                                           |     loop(3 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                       |
+|                                                                                                                                                                           |       <iteration 1> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                          |
+|                                                                                                                                                                           |         queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                       |
+|                                                                                                                                                                           |         queue[0].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                       |
+|                                                                                                                                                                           |       <iteration 2> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                          |
+|                                                                                                                                                                           |         queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                       |
+|                                                                                                                                                                           |         queue[1].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                       |
+|                                                                                                                                                                           |       <iteration 3> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                          |
+|                                                                                                                                                                           |   result: false                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| outcome(): value=v getValue=1 doneWithError=0 primary=unset secondaries=-1                                                                                                |                                                                                                                                                     |
+|   loop(3 iterations) at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                                   |                                                                                                                                                     |
+|     <iteration 1> at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                                      |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                       |                                                                                                                                                     |
+|       subtasks.runOne(): true at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                          |                                                                                                                                                     |
+|         added ➜ AtomicInteger#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                    |                                                                                                                                                     |
+|         added.get(): 3 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                             |                                                                                                                                                     |
+|         loop(2 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                         |                                                                                                                                                     |
+|           <iteration 1> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[0].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 2> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[1].getAndSet(null): SubtaskRejectionHandlingRunnable#2 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                           |                                                                                                                                                     |
+|         task.run() at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:48)                                                                                                 |                                                                                                                                                     |
+|           subtask ➜ Lambda#2 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                                            |                                                                                                                                                     |
+|           subtask.runSubtask() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                                          |                                                                                                                                                     |
+|             body(1) at ThreeSubtaskTask.arrangeSubtasks$lambda$1(QuiescingFutureTaskTest.kt:70)                                                                           |                                                                                                                                                     |
+|               failMask ➜ 0 at ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)                                                                                        |                                                                                                                                                     |
+|           this$0 ➜ ThreeSubtaskTask#1 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                                   |                                                                                                                                                     |
+|           decrement() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                                                   |                                                                                                                                                     |
+|             AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                   |                                                                                                                                                     |
+|             taskCount.getAndAdd(-1): 2 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                                                             |                                                                                                                                                     |
+|     <iteration 2> at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                                      |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                       |                                                                                                                                                     |
+|       subtasks.runOne(): true at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                          |                                                                                                                                                     |
+|         added ➜ AtomicInteger#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                    |                                                                                                                                                     |
+|         added.get(): 3 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                             |                                                                                                                                                     |
+|         loop(3 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                         |                                                                                                                                                     |
+|           <iteration 1> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[0].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 2> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[1].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 3> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[2].getAndSet(null): SubtaskRejectionHandlingRunnable#3 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                           |                                                                                                                                                     |
+|         task.run() at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:48)                                                                                                 |                                                                                                                                                     |
+|           subtask ➜ Lambda#3 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                                            |                                                                                                                                                     |
+|           subtask.runSubtask() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)                                          |                                                                                                                                                     |
+|             body(2) at ThreeSubtaskTask.arrangeSubtasks$lambda$2(QuiescingFutureTaskTest.kt:71)                                                                           |                                                                                                                                                     |
+|               failMask ➜ 0 at ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)                                                                                        |                                                                                                                                                     |
+|           this$0 ➜ ThreeSubtaskTask#1 at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                                   |                                                                                                                                                     |
+|           decrement() at AbstractQuiescingFuture.SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)                                                   |                                                                                                                                                     |
+|             AbstractQuiescingFuture.TASK_COUNT_HANDLE ➜ FieldInstanceReadWrite#2 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                   |                                                                                                                                                     |
+|             taskCount.getAndAdd(-1): 1 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)                                                             |                                                                                                                                                     |
+|             getValueExecutor ➜ SafeDirectExecutor#1 at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:178)                                                |                                                                                                                                                     |
+|             getValueExecutor.execute(ThreeSubtaskTask#1) at AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:178)                                           |                                                                                                                                                     |
+|               task.run() at SafeDirectExecutor.execute(SafeDirectExecutor.java:36)                                                                                        |                                                                                                                                                     |
+|                 QuiescingFutureTask.STATE_HANDLE ➜ FieldInstanceReadWrite#1 at QuiescingFutureTask.run(QuiescingFutureTask.java:85)                                       |                                                                                                                                                     |
+|                 state.compareAndSet(0, 1): false at QuiescingFutureTask.run(QuiescingFutureTask.java:85)                                                                  |                                                                                                                                                     |
+|                 handleQuiescence() at QuiescingFutureTask.run(QuiescingFutureTask.java:94)                                                                                |                                                                                                                                                     |
+|                   getPrimaryCause(): null at AbstractQuiescingFuture.handleQuiescence(AbstractQuiescingFuture.java:202)                                                   |                                                                                                                                                     |
+|                     primaryException ➜ null at AbstractQuiescingFuture.getPrimaryCause(AbstractQuiescingFuture.java:261)                                                  |                                                                                                                                                     |
+|                     InternalFutures.tryInternalFastPathGetFailure(ThreeSubtaskTask#1): null at AbstractQuiescingFuture.getPrimaryCause(AbstractQuiescingFuture.java:264)  |                                                                                                                                                     |
+|                       future.tryInternalFastPathGetFailure(): null at InternalFutures.tryInternalFastPathGetFailure(InternalFutures.java:44)                              |                                                                                                                                                     |
+|                   isCancelled(): false at AbstractQuiescingFuture.handleQuiescence(AbstractQuiescingFuture.java:203)                                                      |                                                                                                                                                     |
+|                     value(): null at AbstractFuture.isCancelled(AbstractFuture.java:339)                                                                                  |                                                                                                                                                     |
+|                       valueField ➜ null at AbstractFutureState.value(AbstractFutureState.java:77)                                                                         |                                                                                                                                                     |
+|                   getValue(): "v" at AbstractQuiescingFuture.handleQuiescence(AbstractQuiescingFuture.java:210)                                                           |                                                                                                                                                     |
+|                     getValue(): "v" at ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:56)                                                                           |                                                                                                                                                     |
+|                       getValueCalls ➜ AtomicInteger#2 at ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)                                                         |                                                                                                                                                     |
+|                       getValueCalls.incrementAndGet(): 1 at ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)                                                      |                                                                                                                                                     |
+|                   set("v"): true at AbstractQuiescingFuture.handleQuiescence(AbstractQuiescingFuture.java:211)                                                            |                                                                                                                                                     |
+|                     AbstractFuture.maskNull("v"): "v" at AbstractFuture.set(AbstractFuture.java:510)                                                                      |                                                                                                                                                     |
+|                     AbstractFuture.casValue(ThreeSubtaskTask#1, null, "v"): true at AbstractFuture.set(AbstractFuture.java:511)                                           |                                                                                                                                                     |
+|                       AbstractFutureState.ATOMIC_HELPER ➜ VarHandleAtomicHelper#1 at AbstractFutureState.casValue(AbstractFutureState.java:72)                            |                                                                                                                                                     |
+|                       ATOMIC_HELPER.casValue(ThreeSubtaskTask#1, null, "v"): true at AbstractFutureState.casValue(AbstractFutureState.java:72)                            |                                                                                                                                                     |
+|                         valueUpdater ➜ FieldInstanceReadWrite#1 at AbstractFutureState.VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)                       |                                                                                                                                                     |
+|                         future.valueField.compareAndSet(null, "v"): true at AbstractFutureState.VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)              |                                                                                                                                                     |
+|                     AbstractFuture.complete(ThreeSubtaskTask#1, false) at AbstractFuture.set(AbstractFuture.java:512)                                                     |                                                                                                                                                     |
+|                       loop(1 iterations) at AbstractFuture.complete(AbstractFuture.java:753)                                                                              |                                                                                                                                                     |
+|                         <iteration 1> at AbstractFuture.complete(AbstractFuture.java:753)                                                                                 |                                                                                                                                                     |
+|                           future.releaseWaiters() at AbstractFuture.complete(AbstractFuture.java:753)                                                                     |                                                                                                                                                     |
+|                             AbstractFutureState$Waiter.TOMBSTONE ➜ Waiter#1 at AbstractFutureState.releaseWaiters(AbstractFutureState.java:87)                            |                                                                                                                                                     |
+|                             gasWaiters(Waiter#1): null at AbstractFutureState.releaseWaiters(AbstractFutureState.java:87)                                                 |                                                                                                                                                     |
+|                               AbstractFutureState.ATOMIC_HELPER ➜ VarHandleAtomicHelper#1 at AbstractFutureState.gasWaiters(AbstractFutureState.java:434)                 |                                                                                                                                                     |
+|                               ATOMIC_HELPER.gasWaiters(ThreeSubtaskTask#1, Waiter#1): null at AbstractFutureState.gasWaiters(AbstractFutureState.java:434)                |                                                                                                                                                     |
+|                                 waitersUpdater ➜ FieldInstanceReadWrite#2 at AbstractFutureState.VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)           |                                                                                                                                                     |
+|                                 future.waitersField.getAndSet(Waiter#1): null at AbstractFutureState.VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)       |                                                                                                                                                     |
+|                             loop(1 iterations) at AbstractFutureState.releaseWaiters(AbstractFutureState.java:88)                                                         |                                                                                                                                                     |
+|                               <iteration 1> at AbstractFutureState.releaseWaiters(AbstractFutureState.java:88)                                                            |                                                                                                                                                     |
+|                           future.afterDone() at AbstractFuture.complete(AbstractFuture.java:771)                                                                          |                                                                                                                                                     |
+|                           future.clearListeners(null): null at AbstractFuture.complete(AbstractFuture.java:773)                                                           |                                                                                                                                                     |
+|                             AbstractFuture$Listener.TOMBSTONE ➜ Listener#1 at AbstractFuture.clearListeners(AbstractFuture.java:883)                                      |                                                                                                                                                     |
+|                             gasListeners(Listener#1): null at AbstractFuture.clearListeners(AbstractFuture.java:883)                                                      |                                                                                                                                                     |
+|                               AbstractFutureState.ATOMIC_HELPER ➜ VarHandleAtomicHelper#1 at AbstractFutureState.gasListeners(AbstractFutureState.java:64)                |                                                                                                                                                     |
+|                               ATOMIC_HELPER.gasListeners(ThreeSubtaskTask#1, Listener#1): null at AbstractFutureState.gasListeners(AbstractFutureState.java:64)           |                                                                                                                                                     |
+|                                 listenersUpdater ➜ FieldInstanceReadWrite#3 at AbstractFutureState.VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)       |                                                                                                                                                     |
+|                                 future.listenersField.getAndSet(Listener#1): null at AbstractFutureState.VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599) |                                                                                                                                                     |
+|                             loop(1 iterations) at AbstractFuture.clearListeners(AbstractFuture.java:885)                                                                  |                                                                                                                                                     |
+|                               <iteration 1> at AbstractFuture.clearListeners(AbstractFuture.java:885)                                                                     |                                                                                                                                                     |
+|                           loop(1 iterations) at AbstractFuture.complete(AbstractFuture.java:775)                                                                          |                                                                                                                                                     |
+|                             <iteration 1> at AbstractFuture.complete(AbstractFuture.java:775)                                                                             |                                                                                                                                                     |
+|     <iteration 3> at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                                      |                                                                                                                                                     |
+|       subtasks ➜ QueueExecutor#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                       |                                                                                                                                                     |
+|       subtasks.runOne(): false at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)                                                                         |                                                                                                                                                     |
+|         added ➜ AtomicInteger#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                    |                                                                                                                                                     |
+|         added.get(): 3 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)                                                                                             |                                                                                                                                                     |
+|         loop(4 iterations) at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                         |                                                                                                                                                     |
+|           <iteration 1> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[0].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 2> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[1].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 3> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|             queue ➜ AtomicReferenceArray#1 at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|             queue[2].getAndSet(null): null at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)                                                                         |                                                                                                                                                     |
+|           <iteration 4> at QueueExecutor.runOne(QuiescingFutureTaskTest.kt:45)                                                                                            |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:103)                                                                            |                                                                                                                                                     |
+|   task.isDone(): true at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:103)                                                                                  |                                                                                                                                                     |
+|     value(): "v" at AbstractFuture.isDone(AbstractFuture.java:333)                                                                                                        |                                                                                                                                                     |
+|       valueField ➜ "v" at AbstractFutureState.value(AbstractFutureState.java:77)                                                                                          |                                                                                                                                                     |
+|     AbstractFuture.notInstanceOfDelegatingToFuture("v"): true at AbstractFuture.isDone(AbstractFuture.java:334)                                                           |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:104)                                                                            |                                                                                                                                                     |
+|   task.isCancelled(): false at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:104)                                                                            |                                                                                                                                                     |
+|     value(): "v" at AbstractFuture.isCancelled(AbstractFuture.java:339)                                                                                                   |                                                                                                                                                     |
+|       valueField ➜ "v" at AbstractFutureState.value(AbstractFutureState.java:77)                                                                                          |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:106)                                                                            |                                                                                                                                                     |
+|   task.get(): "v" at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:106)                                                                                      |                                                                                                                                                     |
+|     Platform.get(ThreeSubtaskTask#1): "v" at AbstractFuture.get(AbstractFuture.java:263)                                                                                  |                                                                                                                                                     |
+|       future.blockingGet(): "v" at Platform.get(Platform.java:54)                                                                                                         |                                                                                                                                                     |
+|         Thread.interrupted(): false at AbstractFutureState.blockingGet(AbstractFutureState.java:227)                                                                      |                                                                                                                                                     |
+|         valueField ➜ "v" at AbstractFutureState.blockingGet(AbstractFutureState.java:230)                                                                                 |                                                                                                                                                     |
+|         AbstractFuture.notInstanceOfDelegatingToFuture("v"): true at AbstractFutureState.blockingGet(AbstractFutureState.java:231)                                        |                                                                                                                                                     |
+|         AbstractFuture.getDoneValue("v"): "v" at AbstractFutureState.blockingGet(AbstractFutureState.java:232)                                                            |                                                                                                                                                     |
+|           AbstractFuture.getKnownSuccessfulDoneValue("v"): "v" at AbstractFuture.getDoneValue(AbstractFuture.java:300)                                                    |                                                                                                                                                     |
+|             AbstractFuture.NULL ➜ Object#1 at AbstractFuture.getKnownSuccessfulDoneValue(AbstractFuture.java:310)                                                         |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                                            |                                                                                                                                                     |
+|   task.getGetValueCalls(): AtomicInteger#2 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                             |                                                                                                                                                     |
+|     getValueCalls ➜ AtomicInteger#2 at ThreeSubtaskTask.getGetValueCalls(QuiescingFutureTaskTest.kt:59)                                                                   |                                                                                                                                                     |
+|   AtomicInteger#2.get(): 1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                                             |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                                            |                                                                                                                                                     |
+|   task.getDoneWithErrorCalls(): AtomicInteger#3 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                        |                                                                                                                                                     |
+|     doneWithErrorCalls ➜ AtomicInteger#3 at ThreeSubtaskTask.getDoneWithErrorCalls(QuiescingFutureTaskTest.kt:60)                                                         |                                                                                                                                                     |
+|   AtomicInteger#3.get(): 0 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)                                                                             |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)                                                                            |                                                                                                                                                     |
+|   task.getPrimary(): "unset" at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)                                                                           |                                                                                                                                                     |
+|     primary ➜ "unset" at ThreeSubtaskTask.getPrimary(QuiescingFutureTaskTest.kt:61)                                                                                       |                                                                                                                                                     |
+|   task ➜ ThreeSubtaskTask#1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)                                                                            |                                                                                                                                                     |
+|   task.getSecondaries(): -1 at QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)                                                                            |                                                                                                                                                     |
+|     secondaries ➜ -1 at ThreeSubtaskTask.getSecondaries(QuiescingFutureTaskTest.kt:62)                                                                                    |                                                                                                                                                     |
+|   result: value=v getValue=1 doneWithError=0 primary=unset secondaries=-1                                                                                                 |                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc QuiescingFutureTaskTest#1
+    hb: T-1:0
+  T0:3: Alloc QueueExecutor#2
+    hb: T-1:0
+  T0:4: Alloc ThreeSubtaskTask#3
+    hb: T-1:0
+  T0:5: Alloc AtomicReferenceArray#4
+    hb: T-1:0
+  T0:6: Alloc AtomicInteger#5
+    hb: T-1:0
+  T0:7: Alloc AtomicInteger#6
+    hb: T-1:0
+  T0:8: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:9: Alloc SafeDirectExecutor#8
+    hb: T-1:0
+  T0:10: ThreadFork [1]
+    hb: T-1:0
+  T0:11: Actor Start start(0)
+    hb: T-1:0
+  T0:12: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:91)
+    hb: T-1:0
+  T0:13: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:91)
+    rf: T0:2
+    hb: T-1:0
+  T0:14: Write Volatile ThreeSubtaskTask#3.failMask write=0 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.setFailMask(QuiescingFutureTaskTest.kt:58)
+    hb: T-1:0
+  T0:15: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:92)
+    hb: T-1:0
+  T0:16: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.start(QuiescingFutureTaskTest.kt:92)
+    rf: T0:2
+    hb: T-1:0
+  T0:17: Read^req Plain QuiescingFutureTask.STATE_HANDLE final at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    hb: T-1:0
+  T0:18: Read^rsp Plain QuiescingFutureTask.STATE_HANDLE final read=FieldInstanceReadWrite#9 at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile ThreeSubtaskTask#3.QuiescingFutureTask.state compareAndSet(0, 1) at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ThreeSubtaskTask#3.QuiescingFutureTask.state read=0 compareAndSet(0, 1) at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    rf: T0:4
+    hb: T-1:0
+  T0:21: Write Volatile ThreeSubtaskTask#3.QuiescingFutureTask.state write=1 compareAndSet(0, 1) at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    hb: T-1:0
+  T0:22: Alloc #10
+    hb: T-1:0
+  T0:23: Read^req Plain ThreeSubtaskTask#3.subtasks final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:69)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ThreeSubtaskTask#3.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:69)
+    rf: T0:4
+    hb: T-1:0
+  T0:25: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:26: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=1 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T0:4
+    hb: T-1:0
+  T0:29: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=2 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:30: Alloc SubtaskRejectionHandlingRunnable#12
+    hb: T-1:0
+  T0:31: Write Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final write=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:238)
+    hb: T-1:0
+  T0:32: Write Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final write=#10 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)
+    hb: T-1:0
+  T0:33: Freeze SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask, SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0
+    hb: T-1:0
+  T0:34: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:35: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0
+  T0:36: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:37: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0
+  T0:38: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile AtomicInteger#5.value read=0 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:6
+    hb: T-1:0
+  T0:40: Write Volatile AtomicInteger#5.value write=1 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:41: Write Volatile AtomicReferenceArray#4[0] write=SubtaskRejectionHandlingRunnable#12 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:42: Alloc #13
+    hb: T-1:0
+  T0:43: Read^req Plain ThreeSubtaskTask#3.subtasks final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:70)
+    hb: T-1:0
+  T0:44: Read^rsp Plain ThreeSubtaskTask#3.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:70)
+    rf: T0:4
+    hb: T-1:0
+  T0:45: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:46: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=2 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T0:29
+    hb: T-1:0
+  T0:49: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=3 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:50: Alloc SubtaskRejectionHandlingRunnable#14
+    hb: T-1:0
+  T0:51: Write Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final write=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:238)
+    hb: T-1:0
+  T0:52: Write Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final write=#13 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)
+    hb: T-1:0
+  T0:53: Freeze SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask, SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0
+    hb: T-1:0
+  T0:54: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:55: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0
+  T0:56: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:57: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0
+  T0:58: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile AtomicInteger#5.value read=1 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:40
+    hb: T-1:0
+  T0:60: Write Volatile AtomicInteger#5.value write=2 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:61: Write Volatile AtomicReferenceArray#4[1] write=SubtaskRejectionHandlingRunnable#14 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0
+  T0:62: Alloc #15
+    hb: T-1:0
+  T0:63: Read^req Plain ThreeSubtaskTask#3.subtasks final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:71)
+    hb: T-1:0
+  T0:64: Read^rsp Plain ThreeSubtaskTask#3.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.arrangeSubtasks(QuiescingFutureTaskTest.kt:71)
+    rf: T0:4
+    hb: T-1:0
+  T0:65: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:66: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=2 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    rf: T1:24
+    hb: T-1:0, T1:24
+  T0:69: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=3 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.increment(AbstractQuiescingFuture.java:170)
+    hb: T-1:0, T1:24
+  T0:70: Alloc SubtaskRejectionHandlingRunnable#16
+    hb: T-1:0, T1:24
+  T0:71: Write Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final write=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:238)
+    hb: T-1:0, T1:24
+  T0:72: Write Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final write=#15 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.<init>(AbstractQuiescingFuture.java:239)
+    hb: T-1:0, T1:24
+  T0:73: Freeze SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask, SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0
+    hb: T-1:0, T1:24
+  T0:74: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0, T1:24
+  T0:75: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0, T1:24
+  T0:76: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0, T1:24
+  T0:77: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:3
+    hb: T-1:0, T1:24
+  T0:78: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0, T1:24
+  T0:79: Read^rsp Volatile AtomicInteger#5.value read=2 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    rf: T0:60
+    hb: T-1:0, T1:24
+  T0:80: Write Volatile AtomicInteger#5.value write=3 fetchAndAdd(1, Pre) at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0, T1:24
+  T0:81: Write Volatile AtomicReferenceArray#4[2] write=SubtaskRejectionHandlingRunnable#16 at com/google/devtools/build/lib/concurrent/QueueExecutor.execute(QuiescingFutureTaskTest.kt:35)
+    hb: T-1:0, T1:24
+  T0:82: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:24
+  T0:83: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:84: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:24
+  T0:85: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=3 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T0:69
+    hb: T-1:0, T1:24
+  T0:86: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=2 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:24
+  T0:87: Actor End start(0)
+    hb: T-1:0, T1:24
+  T0:88: ThreadFinish [0]
+    hb: T-1:0, T1:24
+  T0:89: ThreadJoin^req [1]
+    hb: T-1:0, T1:24
+  T0:90: ThreadJoin^rsp []
+    senders: T1:44
+    hb: T-1:0, T1:44
+  T0:91: Actor Start outcome()
+    hb: T-1:0, T1:44
+  T0:92: Read^req Plain QuiescingFutureTaskTest#1.subtasks final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    hb: T-1:0, T1:44
+  T0:93: Read^rsp Plain QuiescingFutureTaskTest#1.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:94: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:95: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:96: Read^req Volatile AtomicInteger#5.value at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:97: Read^rsp Volatile AtomicInteger#5.value read=3 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:80
+    hb: T-1:0, T1:44
+  T0:98: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:99: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:100: Read^req Volatile AtomicReferenceArray#4[0] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:101: Read^rsp Volatile AtomicReferenceArray#4[0] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T1:37
+    hb: T-1:0, T1:44
+  T0:102: Write Volatile AtomicReferenceArray#4[0] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:103: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:104: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:105: Read^req Volatile AtomicReferenceArray#4[1] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:106: Read^rsp Volatile AtomicReferenceArray#4[1] read=SubtaskRejectionHandlingRunnable#14 getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:61
+    hb: T-1:0, T1:44
+  T0:107: Write Volatile AtomicReferenceArray#4[1] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:108: Read^req Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    hb: T-1:0, T1:44
+  T0:109: Read^rsp Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final read=#13 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    rf: T0:52
+    hb: T-1:0, T1:44
+  T0:110: Read^req Volatile ThreeSubtaskTask#3.failMask at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    hb: T-1:0, T1:44
+  T0:111: Read^rsp Volatile ThreeSubtaskTask#3.failMask read=0 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    rf: T0:14
+    hb: T-1:0, T1:44
+  T0:112: Read^req Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    hb: T-1:0, T1:44
+  T0:113: Read^rsp Plain SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    rf: T0:51
+    hb: T-1:0, T1:44
+  T0:114: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:115: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:116: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:117: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=2 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T0:86
+    hb: T-1:0, T1:44
+  T0:118: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=1 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:119: Read^req Plain QuiescingFutureTaskTest#1.subtasks final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    hb: T-1:0, T1:44
+  T0:120: Read^rsp Plain QuiescingFutureTaskTest#1.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:121: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:122: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:123: Read^req Volatile AtomicInteger#5.value at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:124: Read^rsp Volatile AtomicInteger#5.value read=3 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:80
+    hb: T-1:0, T1:44
+  T0:125: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:126: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:127: Read^req Volatile AtomicReferenceArray#4[0] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:128: Read^rsp Volatile AtomicReferenceArray#4[0] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:102
+    hb: T-1:0, T1:44
+  T0:129: Write Volatile AtomicReferenceArray#4[0] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:130: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:131: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:132: Read^req Volatile AtomicReferenceArray#4[1] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:133: Read^rsp Volatile AtomicReferenceArray#4[1] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:107
+    hb: T-1:0, T1:44
+  T0:134: Write Volatile AtomicReferenceArray#4[1] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:135: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:136: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:137: Read^req Volatile AtomicReferenceArray#4[2] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:138: Read^rsp Volatile AtomicReferenceArray#4[2] read=SubtaskRejectionHandlingRunnable#16 getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:81
+    hb: T-1:0, T1:44
+  T0:139: Write Volatile AtomicReferenceArray#4[2] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:140: Read^req Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    hb: T-1:0, T1:44
+  T0:141: Read^rsp Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final read=#15 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    rf: T0:72
+    hb: T-1:0, T1:44
+  T0:142: Read^req Volatile ThreeSubtaskTask#3.failMask at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    hb: T-1:0, T1:44
+  T0:143: Read^rsp Volatile ThreeSubtaskTask#3.failMask read=0 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    rf: T0:14
+    hb: T-1:0, T1:44
+  T0:144: Read^req Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    hb: T-1:0, T1:44
+  T0:145: Read^rsp Plain SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    rf: T0:71
+    hb: T-1:0, T1:44
+  T0:146: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:147: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:148: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:149: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=1 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T0:118
+    hb: T-1:0, T1:44
+  T0:150: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=0 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T1:44
+  T0:151: Read^req Plain ThreeSubtaskTask#3.AbstractQuiescingFuture.getValueExecutor final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:178)
+    hb: T-1:0, T1:44
+  T0:152: Read^rsp Plain ThreeSubtaskTask#3.AbstractQuiescingFuture.getValueExecutor final read=SafeDirectExecutor#8 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:178)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:153: Read^req Plain QuiescingFutureTask.STATE_HANDLE final at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    hb: T-1:0, T1:44
+  T0:154: Read^rsp Plain QuiescingFutureTask.STATE_HANDLE final read=FieldInstanceReadWrite#9 at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:155: Read^req Volatile ThreeSubtaskTask#3.QuiescingFutureTask.state compareAndSet(0, 1) at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    hb: T-1:0, T1:44
+  T0:156: Read^rsp Volatile ThreeSubtaskTask#3.QuiescingFutureTask.state read=1 compareAndSet(0, 1) at com/google/devtools/build/lib/concurrent/QuiescingFutureTask.run(QuiescingFutureTask.java:85)
+    rf: T0:21
+    hb: T-1:0, T1:44
+  T0:157: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.primaryException at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.getPrimaryCause(AbstractQuiescingFuture.java:261)
+    hb: T-1:0, T1:44
+  T0:158: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.primaryException read=null at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.getPrimaryCause(AbstractQuiescingFuture.java:261)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:159: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    hb: T-1:0, T1:44
+  T0:160: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField read=null at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:161: Read^req Plain ThreeSubtaskTask#3.getValueCalls final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)
+    hb: T-1:0, T1:44
+  T0:162: Read^rsp Plain ThreeSubtaskTask#3.getValueCalls final read=AtomicInteger#6 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:163: Read^req Volatile AtomicInteger#6.value fetchAndAdd(1, Post) at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)
+    hb: T-1:0, T1:44
+  T0:164: Read^rsp Volatile AtomicInteger#6.value read=0 fetchAndAdd(1, Post) at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)
+    rf: T0:7
+    hb: T-1:0, T1:44
+  T0:165: Write Volatile AtomicInteger#6.value write=1 fetchAndAdd(1, Post) at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getValue(QuiescingFutureTaskTest.kt:75)
+    hb: T-1:0, T1:44
+  T0:166: Read^req Plain AbstractFutureState.ATOMIC_HELPER final at com/google/common/util/concurrent/AbstractFutureState.casValue(AbstractFutureState.java:72)
+    hb: T-1:0, T1:44
+  T0:167: Read^rsp Plain AbstractFutureState.ATOMIC_HELPER final read=VarHandleAtomicHelper#17 at com/google/common/util/concurrent/AbstractFutureState.casValue(AbstractFutureState.java:72)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:168: Read^req Plain AbstractFutureState$VarHandleAtomicHelper.valueUpdater final at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)
+    hb: T-1:0, T1:44
+  T0:169: Read^rsp Plain AbstractFutureState$VarHandleAtomicHelper.valueUpdater final read=FieldInstanceReadWrite#18 at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:170: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField compareAndSet(null, String#19("v")) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)
+    hb: T-1:0, T1:44
+  T0:171: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField read=null compareAndSet(null, String#19("v")) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:172: Write Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField write=String#19("v") compareAndSet(null, String#19("v")) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.casValue(AbstractFutureState.java:609)
+    hb: T-1:0, T1:44
+  T0:173: Read^req Plain AbstractFutureState$Waiter.TOMBSTONE final at com/google/common/util/concurrent/AbstractFutureState.releaseWaiters(AbstractFutureState.java:87)
+    hb: T-1:0, T1:44
+  T0:174: Read^rsp Plain AbstractFutureState$Waiter.TOMBSTONE final read=Waiter#20 at com/google/common/util/concurrent/AbstractFutureState.releaseWaiters(AbstractFutureState.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:175: Read^req Plain AbstractFutureState.ATOMIC_HELPER final at com/google/common/util/concurrent/AbstractFutureState.gasWaiters(AbstractFutureState.java:434)
+    hb: T-1:0, T1:44
+  T0:176: Read^rsp Plain AbstractFutureState.ATOMIC_HELPER final read=VarHandleAtomicHelper#17 at com/google/common/util/concurrent/AbstractFutureState.gasWaiters(AbstractFutureState.java:434)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:177: Read^req Plain AbstractFutureState$VarHandleAtomicHelper.waitersUpdater final at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)
+    hb: T-1:0, T1:44
+  T0:178: Read^rsp Plain AbstractFutureState$VarHandleAtomicHelper.waitersUpdater final read=FieldInstanceReadWrite#21 at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:179: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.waitersField getAndSet(Waiter#20) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)
+    hb: T-1:0, T1:44
+  T0:180: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.waitersField read=null getAndSet(Waiter#20) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:181: Write Volatile ThreeSubtaskTask#3.AbstractFutureState.waitersField write=Waiter#20 getAndSet(Waiter#20) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasWaiters(AbstractFutureState.java:604)
+    hb: T-1:0, T1:44
+  T0:182: Read^req Plain AbstractFuture$Listener.TOMBSTONE final at com/google/common/util/concurrent/AbstractFuture.clearListeners(AbstractFuture.java:883)
+    hb: T-1:0, T1:44
+  T0:183: Read^rsp Plain AbstractFuture$Listener.TOMBSTONE final read=Listener#22 at com/google/common/util/concurrent/AbstractFuture.clearListeners(AbstractFuture.java:883)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:184: Read^req Plain AbstractFutureState.ATOMIC_HELPER final at com/google/common/util/concurrent/AbstractFutureState.gasListeners(AbstractFutureState.java:64)
+    hb: T-1:0, T1:44
+  T0:185: Read^rsp Plain AbstractFutureState.ATOMIC_HELPER final read=VarHandleAtomicHelper#17 at com/google/common/util/concurrent/AbstractFutureState.gasListeners(AbstractFutureState.java:64)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:186: Read^req Plain AbstractFutureState$VarHandleAtomicHelper.listenersUpdater final at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)
+    hb: T-1:0, T1:44
+  T0:187: Read^rsp Plain AbstractFutureState$VarHandleAtomicHelper.listenersUpdater final read=FieldInstanceReadWrite#23 at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:188: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.listenersField getAndSet(Listener#22) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)
+    hb: T-1:0, T1:44
+  T0:189: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.listenersField read=null getAndSet(Listener#22) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:190: Write Volatile ThreeSubtaskTask#3.AbstractFutureState.listenersField write=Listener#22 getAndSet(Listener#22) at com/google/common/util/concurrent/AbstractFutureState$VarHandleAtomicHelper.gasListeners(AbstractFutureState.java:599)
+    hb: T-1:0, T1:44
+  T0:191: Read^req Plain QuiescingFutureTaskTest#1.subtasks final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    hb: T-1:0, T1:44
+  T0:192: Read^rsp Plain QuiescingFutureTaskTest#1.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:101)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:193: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:194: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:195: Read^req Volatile AtomicInteger#5.value at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T1:44
+  T0:196: Read^rsp Volatile AtomicInteger#5.value read=3 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:80
+    hb: T-1:0, T1:44
+  T0:197: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:198: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:199: Read^req Volatile AtomicReferenceArray#4[0] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:200: Read^rsp Volatile AtomicReferenceArray#4[0] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:129
+    hb: T-1:0, T1:44
+  T0:201: Write Volatile AtomicReferenceArray#4[0] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:202: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:203: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:204: Read^req Volatile AtomicReferenceArray#4[1] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:205: Read^rsp Volatile AtomicReferenceArray#4[1] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:134
+    hb: T-1:0, T1:44
+  T0:206: Write Volatile AtomicReferenceArray#4[1] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:207: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:208: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T1:44
+  T0:209: Read^req Volatile AtomicReferenceArray#4[2] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:210: Read^rsp Volatile AtomicReferenceArray#4[2] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:139
+    hb: T-1:0, T1:44
+  T0:211: Write Volatile AtomicReferenceArray#4[2] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T1:44
+  T0:212: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:103)
+    hb: T-1:0, T1:44
+  T0:213: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:103)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:214: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    hb: T-1:0, T1:44
+  T0:215: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField read=String#19("v") at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    rf: T0:172
+    hb: T-1:0, T1:44
+  T0:216: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:104)
+    hb: T-1:0, T1:44
+  T0:217: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:104)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:218: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    hb: T-1:0, T1:44
+  T0:219: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField read=String#19("v") at com/google/common/util/concurrent/AbstractFutureState.value(AbstractFutureState.java:77)
+    rf: T0:172
+    hb: T-1:0, T1:44
+  T0:220: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:106)
+    hb: T-1:0, T1:44
+  T0:221: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:106)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:222: Read^req Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField at com/google/common/util/concurrent/AbstractFutureState.blockingGet(AbstractFutureState.java:230)
+    hb: T-1:0, T1:44
+  T0:223: Read^rsp Volatile ThreeSubtaskTask#3.AbstractFutureState.valueField read=String#19("v") at com/google/common/util/concurrent/AbstractFutureState.blockingGet(AbstractFutureState.java:230)
+    rf: T0:172
+    hb: T-1:0, T1:44
+  T0:224: Read^req Plain AbstractFuture.NULL final at com/google/common/util/concurrent/AbstractFuture.getKnownSuccessfulDoneValue(AbstractFuture.java:310)
+    hb: T-1:0, T1:44
+  T0:225: Read^rsp Plain AbstractFuture.NULL final read=Object#24 at com/google/common/util/concurrent/AbstractFuture.getKnownSuccessfulDoneValue(AbstractFuture.java:310)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:226: Alloc String#25("value=v")
+    hb: T-1:0, T1:44
+  T0:227: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    hb: T-1:0, T1:44
+  T0:228: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:229: Read^req Plain ThreeSubtaskTask#3.getValueCalls final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getGetValueCalls(QuiescingFutureTaskTest.kt:59)
+    hb: T-1:0, T1:44
+  T0:230: Read^rsp Plain ThreeSubtaskTask#3.getValueCalls final read=AtomicInteger#6 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getGetValueCalls(QuiescingFutureTaskTest.kt:59)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:231: Read^req Volatile AtomicInteger#6.value at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    hb: T-1:0, T1:44
+  T0:232: Read^rsp Volatile AtomicInteger#6.value read=1 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    rf: T0:165
+    hb: T-1:0, T1:44
+  T0:233: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    hb: T-1:0, T1:44
+  T0:234: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:235: Read^req Plain ThreeSubtaskTask#3.doneWithErrorCalls final at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getDoneWithErrorCalls(QuiescingFutureTaskTest.kt:60)
+    hb: T-1:0, T1:44
+  T0:236: Read^rsp Plain ThreeSubtaskTask#3.doneWithErrorCalls final read=AtomicInteger#7 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getDoneWithErrorCalls(QuiescingFutureTaskTest.kt:60)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:237: Read^req Volatile AtomicInteger#7.value at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    hb: T-1:0, T1:44
+  T0:238: Read^rsp Volatile AtomicInteger#7.value read=0 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:111)
+    rf: T0:8
+    hb: T-1:0, T1:44
+  T0:239: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)
+    hb: T-1:0, T1:44
+  T0:240: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:241: Read^req Volatile ThreeSubtaskTask#3.primary at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getPrimary(QuiescingFutureTaskTest.kt:61)
+    hb: T-1:0, T1:44
+  T0:242: Read^rsp Volatile ThreeSubtaskTask#3.primary read=String#26("unset") at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getPrimary(QuiescingFutureTaskTest.kt:61)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:243: Read^req Plain QuiescingFutureTaskTest#1.task final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)
+    hb: T-1:0, T1:44
+  T0:244: Read^rsp Plain QuiescingFutureTaskTest#1.task final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.outcome(QuiescingFutureTaskTest.kt:112)
+    rf: T0:2
+    hb: T-1:0, T1:44
+  T0:245: Read^req Volatile ThreeSubtaskTask#3.secondaries at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getSecondaries(QuiescingFutureTaskTest.kt:62)
+    hb: T-1:0, T1:44
+  T0:246: Read^rsp Volatile ThreeSubtaskTask#3.secondaries read=-1 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.getSecondaries(QuiescingFutureTaskTest.kt:62)
+    rf: T0:4
+    hb: T-1:0, T1:44
+  T0:247: Alloc String#27("value=v getValue=1 doneWithError=0 primary=unset secondaries=-1")
+    hb: T-1:0, T1:44
+  T0:248: Actor End outcome()
+    hb: T-1:0, T1:44
+  T0:249: ThreadFinish [0]
+    hb: T-1:0, T1:44
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:10
+    hb: T-1:0, T0:10
+  T1:2: Actor Start runSubtask()
+    hb: T-1:0, T0:10
+  T1:3: Read^req Plain QuiescingFutureTaskTest#1.subtasks final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)
+    hb: T-1:0, T0:10
+  T1:4: Read^rsp Plain QuiescingFutureTaskTest#1.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)
+    rf: T0:2
+    hb: T-1:0, T0:10
+  T1:5: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T0:10
+  T1:6: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:3
+    hb: T-1:0, T0:10
+  T1:7: Read^req Volatile AtomicInteger#5.value at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T0:10
+  T1:8: Read^rsp Volatile AtomicInteger#5.value read=2 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:60
+    hb: T-1:0, T0:60
+  T1:9: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:11: Read^req Volatile AtomicReferenceArray#4[0] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Volatile AtomicReferenceArray#4[0] read=SubtaskRejectionHandlingRunnable#12 getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:41
+    hb: T-1:0, T0:60
+  T1:13: Write Volatile AtomicReferenceArray#4[0] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:14: Read^req Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    hb: T-1:0, T0:60
+  T1:15: Read^rsp Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask final read=#10 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:245)
+    rf: T0:32
+    hb: T-1:0, T0:60
+  T1:16: Read^req Volatile ThreeSubtaskTask#3.failMask at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    hb: T-1:0, T0:60
+  T1:17: Read^rsp Volatile ThreeSubtaskTask#3.failMask read=0 at com/google/devtools/build/lib/concurrent/ThreeSubtaskTask.body(QuiescingFutureTaskTest.kt:65)
+    rf: T0:14
+    hb: T-1:0, T0:60
+  T1:18: Read^req Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    hb: T-1:0, T0:60
+  T1:19: Read^rsp Plain SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0 final read=ThreeSubtaskTask#3 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.run(AbstractQuiescingFuture.java:249)
+    rf: T0:31
+    hb: T-1:0, T0:60
+  T1:20: Read^req Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T0:60
+  T1:21: Read^rsp Plain AbstractQuiescingFuture.TASK_COUNT_HANDLE final read=FieldInstanceReadWrite#11 at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:22: Read^req Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T0:60
+  T1:23: Read^rsp Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount read=3 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    rf: T0:49
+    hb: T-1:0, T0:60
+  T1:24: Write Volatile ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount write=2 fetchAndAdd(-1, Pre) at com/google/devtools/build/lib/concurrent/AbstractQuiescingFuture.decrement(AbstractQuiescingFuture.java:175)
+    hb: T-1:0, T0:60
+  T1:25: Actor End runSubtask()
+    hb: T-1:0, T0:60
+  T1:26: Actor Start runSubtask()
+    hb: T-1:0, T0:60
+  T1:27: Read^req Plain QuiescingFutureTaskTest#1.subtasks final at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)
+    hb: T-1:0, T0:60
+  T1:28: Read^rsp Plain QuiescingFutureTaskTest#1.subtasks final read=QueueExecutor#2 at com/google/devtools/build/lib/concurrent/QuiescingFutureTaskTest.runSubtask(QuiescingFutureTaskTest.kt:95)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:29: Read^req Plain QueueExecutor#2.added final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T0:60
+  T1:30: Read^rsp Plain QueueExecutor#2.added final read=AtomicInteger#5 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:31: Read^req Volatile AtomicInteger#5.value at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    hb: T-1:0, T0:60
+  T1:32: Read^rsp Volatile AtomicInteger#5.value read=2 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:44)
+    rf: T0:60
+    hb: T-1:0, T0:60
+  T1:33: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:34: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:35: Read^req Volatile AtomicReferenceArray#4[0] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:36: Read^rsp Volatile AtomicReferenceArray#4[0] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T1:13
+    hb: T-1:0, T0:60
+  T1:37: Write Volatile AtomicReferenceArray#4[0] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:38: Read^req Plain QueueExecutor#2.queue final at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:39: Read^rsp Plain QueueExecutor#2.queue final read=AtomicReferenceArray#4 at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:40: Read^req Volatile AtomicReferenceArray#4[1] getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:41: Read^rsp Volatile AtomicReferenceArray#4[1] read=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:42: Write Volatile AtomicReferenceArray#4[1] write=null getAndSet(null) at com/google/devtools/build/lib/concurrent/QueueExecutor.runOne(QuiescingFutureTaskTest.kt:46)
+    hb: T-1:0, T0:60
+  T1:43: Actor End runSubtask()
+    hb: T-1:0, T0:60
+  T1:44: ThreadFinish [1]
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQuiescingFuture.TASK_COUNT_HANDLE: T-1:0
+  AtomicInteger#5.value: T0:6 -> T0:40 -> T0:60 -> T0:80
+  AtomicInteger#6.value: T0:7 -> T0:165
+  AtomicReferenceArray#4[0]: T0:5 -> T0:41 -> T1:13 -> T1:37 -> T0:102 -> T0:129 -> T0:201
+  AtomicReferenceArray#4[1]: T0:5 -> T1:42 -> T0:61 -> T0:107 -> T0:134 -> T0:206
+  AtomicReferenceArray#4[2]: T0:5 -> T0:81 -> T0:139 -> T0:211
+  QueueExecutor#2.added: T0:3
+  QueueExecutor#2.queue: T0:3
+  QuiescingFutureTask.STATE_HANDLE: T-1:0
+  QuiescingFutureTaskTest#1.subtasks: T0:2
+  QuiescingFutureTaskTest#1.task: T0:2
+  SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:30
+  SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:30
+  SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:50
+  SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:50
+  SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:70
+  SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:70
+  ThreeSubtaskTask#3.AbstractFutureState.listenersField: T0:4 -> T0:190
+  ThreeSubtaskTask#3.AbstractFutureState.valueField: T0:4 -> T0:172
+  ThreeSubtaskTask#3.AbstractFutureState.waitersField: T0:4 -> T0:181
+  ThreeSubtaskTask#3.AbstractQuiescingFuture.taskCount: T0:4 -> T0:29 -> T0:49 -> T1:24 -> T0:69 -> T0:86 -> T0:118 -> T0:150
+  ThreeSubtaskTask#3.QuiescingFutureTask.state: T0:4 -> T0:21
+  ThreeSubtaskTask#3.failMask: T0:4 -> T0:14
+  ThreeSubtaskTask#3.subtasks: T0:4
+Additional coherence edges involving plain writes:
+  SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:30 -> T0:32
+  SubtaskRejectionHandlingRunnable#12.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:30 -> T0:31
+  SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:50 -> T0:52
+  SubtaskRejectionHandlingRunnable#14.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:50 -> T0:51
+  SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.subtask: T0:70 -> T0:72
+  SubtaskRejectionHandlingRunnable#16.AbstractQuiescingFuture$SubtaskRejectionHandlingRunnable.this$0: T0:70 -> T0:71
+
+---- FAILURE: jmm(com.google.devtools.build.lib.concurrent.QuiescingFutureTaskTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.google.devtools.build.lib.concurrent.QuiescingFutureTaskTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.google.devtools.build.lib.concurrent.QuiescingFutureTaskTest method=jmm status=FAIL millis=32345

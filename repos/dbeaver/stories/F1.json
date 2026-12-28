@@ -1,0 +1,131 @@
+{
+  "finding": "F1",
+  "caption": "AbstractSessionController with SSH session sharing on; data sources X and Y forward the same fixed local port 5433 through the same SSH host. X is connected; thread T1 disconnects X while thread T2 connects Y.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "X disconnects"
+    },
+    {
+      "id": "T2",
+      "name": "Y connects"
+    }
+  ],
+  "state": [
+    {
+      "key": "users",
+      "label": "session 1: data sources",
+      "kind": "value"
+    },
+    {
+      "key": "fwd",
+      "label": "session 1: portForwards entry for 5433",
+      "kind": "value"
+    },
+    {
+      "key": "ssh",
+      "label": "ssh#1",
+      "kind": "value"
+    },
+    {
+      "key": "port",
+      "label": "local port 5433 forwarded by",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "users": "{}",
+    "fwd": "none",
+    "ssh": "down",
+    "port": "nobody"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "openX()",
+      "action": "no shared session: creates session 1, opens ssh#1, registers the session and adds X",
+      "src": "AbstractSessionController.java:213, 450-458",
+      "set": {
+        "users": "{X}",
+        "ssh": "up"
+      }
+    },
+    {
+      "thread": "init",
+      "op": "openX()",
+      "action": "sets up the forward of port 5433 and stores it with 1 user",
+      "src": "AbstractSessionController.java:491-492",
+      "set": {
+        "fwd": "usages 1",
+        "port": "ssh#1"
+      },
+      "result": "open"
+    },
+    {
+      "thread": "T1",
+      "op": "closeX()",
+      "action": "removePortForward (not synchronized) finds the entry and decrements its users to 0",
+      "src": "AbstractSessionController.java:499, 502",
+      "set": {
+        "fwd": "usages 0"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "closeX()",
+      "action": "removes port 5433 from ssh#1; paused before it removes the map entry",
+      "src": "AbstractSessionController.java:503",
+      "set": {
+        "port": "nobody"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "openY()",
+      "action": "finds session 1; X is still registered, so connect only adds Y",
+      "src": "AbstractSessionController.java:213, 450, 458",
+      "set": {
+        "users": "{X, Y}"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "openY()",
+      "action": "setupPortForward finds the entry still in the map, logs 'Reusing port forward', increments its users and returns a forward that no longer exists",
+      "src": "AbstractSessionController.java:485-489",
+      "reads": "portForwards.get → entry with usages 0",
+      "set": {
+        "fwd": "usages 1"
+      },
+      "mark": "bad",
+      "result": "open"
+    },
+    {
+      "thread": "T1",
+      "op": "closeX()",
+      "action": "removes the entry from the map",
+      "src": "AbstractSessionController.java:504",
+      "set": {
+        "fwd": "none"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "closeX()",
+      "action": "disconnect removes X; Y is still registered, so ssh#1 stays up",
+      "src": "AbstractSessionController.java:474, 476",
+      "set": {
+        "users": "{Y}"
+      },
+      "result": "closed"
+    },
+    {
+      "thread": "after",
+      "op": "tunnelY()",
+      "action": "checks Y's tunnel: its SSH connection is up but nobody forwards port 5433",
+      "src": "SshFakes.kt (test)",
+      "result": "Y: ssh#1 up=true, port 5433 owner=null"
+    }
+  ],
+  "outcome": "Y's connect returned success but its tunnel forwards nothing. In either sequential order Y's tunnel works: Y joins the forward before X leaves, or sets up a new one after. Y counted itself as a user of a forward that X had already torn down, because removePortForward does not take the lock that setupPortForward holds."
+}

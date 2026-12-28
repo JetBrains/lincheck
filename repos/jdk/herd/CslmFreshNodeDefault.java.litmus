@@ -1,0 +1,24 @@
+Java CslmFreshNodeDefault
+
+{
+val = 0; next = 0;
+0:VAL=val; 0:NEXT=next;
+1:VAL=val; 1:NEXT=next;
+}
+
+Thread0 {
+  VAL.set(1);
+  int a = NEXT.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  acquireFence();
+  int n = NEXT.get();
+  int v = 7;
+  if (n == 1) {
+    v = VAL.get();
+  }
+}
+
+exists
+(1:n=1 /\ 1:v=0)

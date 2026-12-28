@@ -1,0 +1,16 @@
+AArch64 SeqMpmcStaleSeqAfterPosition-arm-llsc
+"As SeqMpmcStaleSeqAfterPosition-arm, without LSE: weakCompareAndSetPlain = LDXR ... STLXR (acquire=false, release=true)"
+{
+s=1; t=0; z=1;
+0:X1=s; 0:X2=t; 0:X3=z; 0:X0=2; 0:X6=1;
+1:X1=s; 1:X2=t;
+}
+ P0                | P1             ;
+ DMB ISH           | LDR W3,[X2]    ;
+ STR W0,[X1]       | LDAR W4,[X1]   ;
+ LDAR W7,[X3]      |                ;
+ LDXR W5,[X2]      |                ;
+ CBNZ W5,LF0       |                ;
+ STLXR W8,W6,[X2]  |                ;
+ LF0:              |                ;
+exists (1:X3=1 /\ 1:X4=1)

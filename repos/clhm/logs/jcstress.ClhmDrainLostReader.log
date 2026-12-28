@@ -1,0 +1,141 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 4 cores per package, 2 threads per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #4: package #0, core #0, thread #4
+    CPU  #1: package #0, core #1, thread #1
+    CPU  #5: package #0, core #1, thread #5
+    CPU  #2: package #0, core #2, thread #2
+    CPU  #6: package #0, core #2, thread #6
+    CPU  #3: package #0, core #3, thread #3
+    CPU  #7: package #0, core #3, thread #7
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 0)
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 8
+    Spinning style: Thread.onSpinWait()
+    Test selection: "ClhmDrainLostReader"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-12-08-19-08-38.bin.gz"
+    Test results: "./repos/clhm/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+(ETA: in 00:03:05; at Tue, 2026-12-08 19:11:55)
+(Sampling Rate: 57.26 K/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: in 00:00:54; at Tue, 2026-12-08 19:09:59)
+(Sampling Rate: 171.09 K/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: in 00:00:33; at Tue, 2026-12-08 19:09:57)
+(Sampling Rate: 186.79 K/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: in 00:00:29; at Tue, 2026-12-08 19:10:11)
+(Sampling Rate: 146.86 K/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 36 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: in 00:00:20; at Tue, 2026-12-08 19:10:19)
+(Sampling Rate: 129.24 K/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: in 00:00:08; at Tue, 2026-12-08 19:10:25)
+(Sampling Rate: 117.11 K/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 56 planned; 50 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 109.42 K/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 8 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 108.38 K/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 8 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: No matches.
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: 1 matching test results. Use -v to print them.
+
+  HTML report generated at ./repos/clhm/out/jcstress/results/index.html

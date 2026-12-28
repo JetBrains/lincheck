@@ -1,0 +1,9 @@
+X86_64 CowSetSizePublish
+"CowSetSizePublish as HotSpot compiles it on x86-64: plain stores and loads are MOVs (no compiler reordering assumed). Run with: herd7 -model x86tso-mixed.cat"
+{ [slot]=0; [size]=0; [storage]=0; }
+ P0                  | P1                  ;
+ movl $1,(slot)      | mov (storage),%eax  ;
+ movl $1,(size)      | mov (slot),%ebx     ;
+ movl $1,(storage)   | mov (storage),%ecx  ;
+                     | mov (size),%edx     ;
+exists (1:rax=1 /\ 1:rbx=1 /\ 1:rcx=1 /\ 1:rdx=0)

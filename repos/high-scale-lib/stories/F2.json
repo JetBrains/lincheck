@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "A fresh NonBlockingHashMap (keys 1 and 2 in different slots); thread T1 puts key 1 and then key 2 while thread T2 gets key 2 and then key 1, on an Arm CPU running C2-compiled code.",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "k1", "label": "key slot of 1", "kind": "value"},
+    {"key": "v1", "label": "value slot of 1", "kind": "value"},
+    {"key": "k2", "label": "key slot of 2", "kind": "value"},
+    {"key": "v2", "label": "value slot of 2", "kind": "value"},
+    {"key": "late", "label": "T2 loads issued, not yet performed", "kind": "pending"}
+  ],
+  "initial": {"k1": null, "v1": null, "k2": null, "v2": null, "late": []},
+  "steps": [
+    {"thread": "T1", "op": "put(1, 1)", "action": "claims the key slot of key 1 with a CAS",
+     "src": "NonBlockingHashMap.java:576", "set": {"k1": 1}},
+    {"thread": "T2", "op": "get(2)", "action": "issues the plain loads of key 2's key and value slots; the CPU does not wait for them",
+     "src": "NonBlockingHashMap.java:512-513", "set": {"late": ["get(2): load key slot of 2", "get(2): load value slot of 2"]}},
+    {"thread": "T2", "op": "get(2)", "action": "performs the volatile load of _newkvs (LDAR); it does not wait for the plain loads before it",
+     "src": "NonBlockingHashMap.java:525", "reads": "_newkvs → null"},
+    {"thread": "T2", "op": "get(1)", "action": "the CPU runs ahead into get(1) and loads key 1's key and value slots before T1 has set the value",
+     "src": "NonBlockingHashMap.java:512-513", "reads": "key slot of 1 → 1, value slot of 1 → null", "mark": "stale"},
+    {"thread": "T1", "op": "put(1, 1)", "action": "sets key 1's value from null to 1 with a CAS",
+     "src": "NonBlockingHashMap.java:671", "set": {"v1": 1}, "result": "null"},
+    {"thread": "T1", "op": "put(2, 2)", "action": "claims key 2's key slot and sets its value, each with a CAS",
+     "src": "NonBlockingHashMap.java:576, 671", "set": {"k2": 2, "v2": 2}, "result": "null"},
+    {"thread": "T2", "op": "get(2)", "action": "the loads issued in step 2 are performed now and see T1's writes",
+     "src": "NonBlockingHashMap.java:512-513, 531", "reads": "key slot of 2 → 2, value slot of 2 → 2", "set": {"late": []}, "result": "2"},
+    {"thread": "T2", "op": "get(1)", "action": "uses what it loaded early: the key matches and the value is null, so it returns null",
+     "src": "NonBlockingHashMap.java:528-531", "result": "null", "mark": "bad"}
+  ],
+  "outcome": "T2 got 2 for key 2 and then null for key 1, although T1 put key 1 before key 2. ConcurrentMap promises that what T1 did before putting value 2 happens-before what T2 does after reading it, so get(1) must return 1."
+}

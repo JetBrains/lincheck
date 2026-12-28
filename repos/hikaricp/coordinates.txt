@@ -1,0 +1,1 @@
+com.zaxxer:HikariCP:7.1.0

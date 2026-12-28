@@ -1,0 +1,648 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| recycle1() | recycle2() |
+| ----------------------- |
+| get1()     |            |
+| get2()     |            |
+| ----------------------- |
+
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| recycle1(): ok | recycle2(): ok |
+| ------------------------------- |
+| get1(): 100    |                |
+| get2(): 100    |                |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------- |
+|                   Thread 1                   |                   Thread 2                   |
+| ------------------------------------------------------------------------------------------- |
+| recycle1(): ok                               |                                              |
+|   switch                                     |                                              |
+|                                              | recycle2(): ok                               |
+|                                              |   switch                                     |
+|   pool1 ➜ ObjectPool#1                       |                                              |
+|   switch                                     |                                              |
+|                                              |   switch                                     |
+|   x ➜ Item#1                                 |                                              |
+|   pool1.recycle(Item#1)                      |                                              |
+|     switch                                   |                                              |
+|                                              |   pool2 ➜ ObjectPool#2                       |
+|                                              |   switch                                     |
+|     MONITORENTER                             |                                              |
+|     checkNotOwned(Item#1)                    |                                              |
+|       obj.getCurrentOwnerId$MPChartLib(): -1 |                                              |
+|         switch                               |                                              |
+|                                              |   x ➜ Item#1                                 |
+|                                              |   pool2.recycle(Item#1)                      |
+|                                              |     switch                                   |
+|         currentOwnerId ➜ -1                  |                                              |
+|     switch                                   |                                              |
+|                                              |     MONITORENTER                             |
+|                                              |     checkNotOwned(Item#1)                    |
+|                                              |       obj.getCurrentOwnerId$MPChartLib(): -1 |
+|                                              |         switch                               |
+|     objectsPointer ➜ 0                       |                                              |
+|     switch                                   |                                              |
+|                                              |         currentOwnerId ➜ -1                  |
+|                                              |     switch                                   |
+|     maxCapacity ➜ 4096                       |                                              |
+|     objectsPointer ➜ 0                       |                                              |
+|     objectsPointer = 1                       |                                              |
+|     objectsPointer ➜ 1                       |                                              |
+|     objects ➜ Array<Object>#1                |                                              |
+|     resizePool()                             |                                              |
+|     poolId ➜ 6                               |                                              |
+|     obj.setCurrentOwnerId$MPChartLib(6)      |                                              |
+|     objects ➜ Array<Object>#3                |                                              |
+|     objectsPointer ➜ 1                       |                                              |
+|     Array<Object>#3[1] = Item#1              |                                              |
+|     MONITOREXIT                              |                                              |
+|   result: ok                                 |                                              |
+|                                              |     objectsPointer ➜ 0                       |
+|                                              |     maxCapacity ➜ 4096                       |
+|                                              |     objectsPointer ➜ 0                       |
+|                                              |     objectsPointer = 1                       |
+|                                              |     objectsPointer ➜ 1                       |
+|                                              |     objects ➜ Array<Object>#2                |
+|                                              |     resizePool()                             |
+|                                              |     poolId ➜ 7                               |
+|                                              |     obj.setCurrentOwnerId$MPChartLib(7)      |
+|                                              |     objects ➜ Array<Object>#4                |
+|                                              |     objectsPointer ➜ 1                       |
+|                                              |     Array<Object>#4[1] = Item#1              |
+|                                              |     MONITOREXIT                              |
+|                                              |   result: ok                                 |
+| ------------------------------------------------------------------------------------------- |
+| get1(): 100                                  |                                              |
+| get2(): 100                                  |                                              |
+| ------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |                                              Thread 2                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| recycle1(): ok                                                                                     |                                                                                                    |
+|   switch                                                                                           |                                                                                                    |
+|                                                                                                    | recycle2(): ok                                                                                     |
+|                                                                                                    |   switch                                                                                           |
+|   pool1 ➜ ObjectPool#1 at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)          |                                                                                                    |
+|   switch                                                                                           |                                                                                                    |
+|                                                                                                    |   switch                                                                                           |
+|   x ➜ Item#1 at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)                    |                                                                                                    |
+|   pool1.recycle(Item#1) at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)         |                                                                                                    |
+|     switch                                                                                         |                                                                                                    |
+|                                                                                                    |   pool2 ➜ ObjectPool#2 at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)          |
+|                                                                                                    |   switch                                                                                           |
+|     MONITORENTER at ObjectPool.recycle(ObjectPool.kt:0)                                            |                                                                                                    |
+|     checkNotOwned(Item#1) at ObjectPool.<unknown method>(ObjectPool.kt:83)                         |                                                                                                    |
+|       obj.getCurrentOwnerId$MPChartLib(): -1 at ObjectPool.<unknown method>(ObjectPool.kt:117)     |                                                                                                    |
+|         switch                                                                                     |                                                                                                    |
+|                                                                                                    |   x ➜ Item#1 at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)                    |
+|                                                                                                    |   pool2.recycle(Item#1) at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)         |
+|                                                                                                    |     switch                                                                                         |
+|         currentOwnerId ➜ -1 at ObjectPool.Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151) |                                                                                                    |
+|     switch                                                                                         |                                                                                                    |
+|                                                                                                    |     MONITORENTER at ObjectPool.recycle(ObjectPool.kt:0)                                            |
+|                                                                                                    |     checkNotOwned(Item#1) at ObjectPool.<unknown method>(ObjectPool.kt:83)                         |
+|                                                                                                    |       obj.getCurrentOwnerId$MPChartLib(): -1 at ObjectPool.<unknown method>(ObjectPool.kt:117)     |
+|                                                                                                    |         switch                                                                                     |
+|     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |                                                                                                    |
+|     switch                                                                                         |                                                                                                    |
+|                                                                                                    |         currentOwnerId ➜ -1 at ObjectPool.Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151) |
+|                                                                                                    |     switch                                                                                         |
+|     maxCapacity ➜ 4096 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |                                                                                                    |
+|     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |                                                                                                    |
+|     objectsPointer = 1 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                            |                                                                                                    |
+|     objects ➜ Array<Object>#1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                     |                                                                                                    |
+|     resizePool() at ObjectPool.<unknown method>(ObjectPool.kt:87)                                  |                                                                                                    |
+|       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:127)                        |                                                                                                    |
+|       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |                                                                                                    |
+|       desiredCapacity = 2 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |                                                                                                    |
+|       desiredCapacity ➜ 2 at ObjectPool.<unknown method>(ObjectPool.kt:129)                        |                                                                                                    |
+|       loop(2 iterations) at ObjectPool.<unknown method>(ObjectPool.kt:130)                         |                                                                                                    |
+|         <iteration 1> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |                                                                                                    |
+|           objects ➜ Array<Object>#1 at ObjectPool.<unknown method>(ObjectPool.kt:131)              |                                                                                                    |
+|           Array<Object>#1[0] ➜ Item#4 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |                                                                                                    |
+|           Array<Object>#3[0] = Item#4 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |                                                                                                    |
+|         <iteration 2> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |                                                                                                    |
+|       objects = Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:133)                  |                                                                                                    |
+|     poolId ➜ 6 at ObjectPool.<unknown method>(ObjectPool.kt:89)                                    |                                                                                                    |
+|     obj.setCurrentOwnerId$MPChartLib(6) at ObjectPool.<unknown method>(ObjectPool.kt:89)           |                                                                                                    |
+|       currentOwnerId = 6 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)    |                                                                                                    |
+|     objects ➜ Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:90)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                            |                                                                                                    |
+|     Array<Object>#3[1] = Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                   |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:91)                                   |                                                                                                    |
+|   result: ok                                                                                       |                                                                                                    |
+|                                                                                                    |     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |
+|                                                                                                    |     maxCapacity ➜ 4096 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |
+|                                                                                                    |     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |
+|                                                                                                    |     objectsPointer = 1 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |
+|                                                                                                    |     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                            |
+|                                                                                                    |     objects ➜ Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:86)                     |
+|                                                                                                    |     resizePool() at ObjectPool.<unknown method>(ObjectPool.kt:87)                                  |
+|                                                                                                    |       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:127)                        |
+|                                                                                                    |       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |
+|                                                                                                    |       desiredCapacity = 2 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |
+|                                                                                                    |       desiredCapacity ➜ 2 at ObjectPool.<unknown method>(ObjectPool.kt:129)                        |
+|                                                                                                    |       loop(2 iterations) at ObjectPool.<unknown method>(ObjectPool.kt:130)                         |
+|                                                                                                    |         <iteration 1> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |
+|                                                                                                    |           objects ➜ Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:131)              |
+|                                                                                                    |           Array<Object>#2[0] ➜ Item#5 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |
+|                                                                                                    |           Array<Object>#4[0] = Item#5 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |
+|                                                                                                    |         <iteration 2> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |
+|                                                                                                    |       objects = Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:133)                  |
+|                                                                                                    |     poolId ➜ 7 at ObjectPool.<unknown method>(ObjectPool.kt:89)                                    |
+|                                                                                                    |     obj.setCurrentOwnerId$MPChartLib(7) at ObjectPool.<unknown method>(ObjectPool.kt:89)           |
+|                                                                                                    |       currentOwnerId = 7 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)    |
+|                                                                                                    |     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:90)                     |
+|                                                                                                    |     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                            |
+|                                                                                                    |     Array<Object>#4[1] = Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                   |
+|                                                                                                    |     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:91)                                   |
+|                                                                                                    |   result: ok                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get1(): 100                                                                                        |                                                                                                    |
+|   pool1 ➜ ObjectPool#1 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)              |                                                                                                    |
+|   pool1.get(): Item#1 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)               |                                                                                                    |
+|     MONITORENTER at ObjectPool.get(ObjectPool.kt:0)                                                |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:55)                            |                                                                                                    |
+|     objects ➜ Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:59)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                            |                                                                                                    |
+|     Array<Object>#3[1] ➜ Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                   |                                                                                                    |
+|     objects ➜ Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:60)                            |                                                                                                    |
+|     Array<Object>#3[1] = null at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     result.setCurrentOwnerId$MPChartLib(-1) at ObjectPool.<unknown method>(ObjectPool.kt:61)       |                                                                                                    |
+|       currentOwnerId = -1 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     objectsPointer = 0 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:63)                                   |                                                                                                    |
+|   x.getId(): 100 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)                    |                                                                                                    |
+|     id ➜ 100 at Item.getId(Support.kt:10)                                                          |                                                                                                    |
+|   result: 100                                                                                      |                                                                                                    |
+| get2(): 100                                                                                        |                                                                                                    |
+|   pool2 ➜ ObjectPool#2 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)              |                                                                                                    |
+|   pool2.get(): Item#1 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)               |                                                                                                    |
+|     MONITORENTER at ObjectPool.get(ObjectPool.kt:0)                                                |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:55)                            |                                                                                                    |
+|     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:59)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                            |                                                                                                    |
+|     Array<Object>#4[1] ➜ Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                   |                                                                                                    |
+|     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:60)                            |                                                                                                    |
+|     Array<Object>#4[1] = null at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     result.setCurrentOwnerId$MPChartLib(-1) at ObjectPool.<unknown method>(ObjectPool.kt:61)       |                                                                                                    |
+|       currentOwnerId = -1 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     objectsPointer = 0 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:63)                                   |                                                                                                    |
+|   x.getId(): 100 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)                    |                                                                                                    |
+|     id ➜ 100 at Item.getId(Support.kt:10)                                                          |                                                                                                    |
+|   result: 100                                                                                      |                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ObjectPoolCrossPoolTest#1
+    hb: T-1:0
+  T0:3: Alloc ItemFactory#2
+    hb: T-1:0
+  T0:4: Alloc ObjectPool#3
+    hb: T-1:0
+  T0:5: Alloc ObjectPool#4
+    hb: T-1:0
+  T0:6: Alloc Item#5
+    hb: T-1:0
+  T0:7: Alloc Item#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: Alloc Item#8
+    hb: T-1:0
+  T0:10: Alloc Object[]#9
+    hb: T-1:0
+  T0:11: Alloc Item#10
+    hb: T-1:0
+  T0:12: Alloc Item#11
+    hb: T-1:0
+  T0:13: ThreadFork [1]
+    hb: T-1:0
+  T0:14: Actor Start recycle1()
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool1 final at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool1 final read=ObjectPool#3 at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.x final at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.x final read=Item#5 at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:19: Lock^req ObjectPool#3
+    hb: T-1:0
+  T0:20: Lock^rsp ObjectPool#3
+    senders: T0:4
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId at com/github/mikephil/charting/utils/ObjectPool$Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId read=-1 at com/github/mikephil/charting/utils/ObjectPool$Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    rf: T0:6
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    rf: T0:4
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) ObjectPool#3.maxCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) ObjectPool#3.maxCapacity read=4096 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    rf: T0:4
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    rf: T0:4
+    hb: T-1:0
+  T0:29: Write Plain (as Volatile) ObjectPool#3.objectsPointer write=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    rf: T0:29
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) ObjectPool#3.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) ObjectPool#3.objects read=Object[]#7 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    rf: T0:4
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) ObjectPool#3.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:127)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) ObjectPool#3.desiredCapacity read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:127)
+    rf: T0:4
+    hb: T-1:0
+  T0:36: Read^req Plain (as Volatile) ObjectPool#3.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    hb: T-1:0
+  T0:37: Read^rsp Plain (as Volatile) ObjectPool#3.desiredCapacity read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    rf: T0:4
+    hb: T-1:0
+  T0:38: Write Plain (as Volatile) ObjectPool#3.desiredCapacity write=2 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    hb: T-1:0
+  T0:39: Read^req Plain (as Volatile) ObjectPool#3.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:129)
+    hb: T-1:0
+  T0:40: Read^rsp Plain (as Volatile) ObjectPool#3.desiredCapacity read=2 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:129)
+    rf: T0:38
+    hb: T-1:0
+  T0:41: Alloc Object[]#12
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) ObjectPool#3.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) ObjectPool#3.objects read=Object[]#7 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    rf: T0:4
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) Object[]#7[0] at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) Object[]#7[0] read=Item#10 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    rf: T0:8
+    hb: T-1:0
+  T0:46: Write Plain (as Volatile) Object[]#12[0] write=Item#10 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0
+  T0:47: Write Plain (as Volatile) ObjectPool#3.objects write=Object[]#12 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:133)
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) ObjectPool#3.poolId at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:89)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) ObjectPool#3.poolId read=6 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:89)
+    rf: T0:4
+    hb: T-1:0
+  T0:50: Write Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId write=6 at com/github/mikephil/charting/utils/ObjectPool$Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) ObjectPool#3.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) ObjectPool#3.objects read=Object[]#12 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    rf: T0:47
+    hb: T-1:0
+  T0:53: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0
+  T0:54: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    rf: T0:29
+    hb: T-1:0
+  T0:55: Write Plain (as Volatile) Object[]#12[1] write=Item#5 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0
+  T0:56: Unlock ObjectPool#3
+    hb: T-1:0
+  T0:57: Actor End recycle1()
+    hb: T-1:0
+  T0:58: ThreadFinish [0]
+    hb: T-1:0
+  T0:59: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:60: ThreadJoin^rsp []
+    senders: T1:46
+    hb: T-1:0, T1:46
+  T0:61: Actor Start get1()
+    hb: T-1:0, T1:46
+  T0:62: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool1 final at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)
+    hb: T-1:0, T1:46
+  T0:63: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool1 final read=ObjectPool#3 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T1:46
+  T0:64: Lock^req ObjectPool#3
+    hb: T-1:0, T1:46
+  T0:65: Lock^rsp ObjectPool#3
+    senders: T0:56
+    hb: T-1:0, T1:46
+  T0:66: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:55)
+    hb: T-1:0, T1:46
+  T0:67: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:55)
+    rf: T0:29
+    hb: T-1:0, T1:46
+  T0:68: Read^req Plain (as Volatile) ObjectPool#3.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:69: Read^rsp Plain (as Volatile) ObjectPool#3.objects read=Object[]#12 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T0:47
+    hb: T-1:0, T1:46
+  T0:70: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:71: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T0:29
+    hb: T-1:0, T1:46
+  T0:72: Read^req Plain (as Volatile) Object[]#12[1] at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:73: Read^rsp Plain (as Volatile) Object[]#12[1] read=Item#5 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T0:55
+    hb: T-1:0, T1:46
+  T0:74: Read^req Plain (as Volatile) ObjectPool#3.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:75: Read^rsp Plain (as Volatile) ObjectPool#3.objects read=Object[]#12 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    rf: T0:47
+    hb: T-1:0, T1:46
+  T0:76: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:77: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    rf: T0:29
+    hb: T-1:0, T1:46
+  T0:78: Write Plain (as Volatile) Object[]#12[1] write=null at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:79: Write Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId write=-1 at com/github/mikephil/charting/utils/ObjectPool$Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0, T1:46
+  T0:80: Read^req Plain (as Volatile) ObjectPool#3.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    hb: T-1:0, T1:46
+  T0:81: Read^rsp Plain (as Volatile) ObjectPool#3.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    rf: T0:29
+    hb: T-1:0, T1:46
+  T0:82: Write Plain (as Volatile) ObjectPool#3.objectsPointer write=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    hb: T-1:0, T1:46
+  T0:83: Unlock ObjectPool#3
+    hb: T-1:0, T1:46
+  T0:84: Read^req Plain (as Volatile) Item#5.id final at Item.getId(Support.kt:10)
+    hb: T-1:0, T1:46
+  T0:85: Read^rsp Plain (as Volatile) Item#5.id final read=100 at Item.getId(Support.kt:10)
+    rf: T0:6
+    hb: T-1:0, T1:46
+  T0:86: Actor End get1()
+    hb: T-1:0, T1:46
+  T0:87: Actor Start get2()
+    hb: T-1:0, T1:46
+  T0:88: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool2 final at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)
+    hb: T-1:0, T1:46
+  T0:89: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool2 final read=ObjectPool#4 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)
+    rf: T0:2
+    hb: T-1:0, T1:46
+  T0:90: Lock^req ObjectPool#4
+    hb: T-1:0, T1:46
+  T0:91: Lock^rsp ObjectPool#4
+    senders: T1:44
+    hb: T-1:0, T1:46
+  T0:92: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:55)
+    hb: T-1:0, T1:46
+  T0:93: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:55)
+    rf: T1:17
+    hb: T-1:0, T1:46
+  T0:94: Read^req Plain (as Volatile) ObjectPool#4.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:95: Read^rsp Plain (as Volatile) ObjectPool#4.objects read=Object[]#13 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T1:35
+    hb: T-1:0, T1:46
+  T0:96: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:97: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T1:17
+    hb: T-1:0, T1:46
+  T0:98: Read^req Plain (as Volatile) Object[]#13[1] at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    hb: T-1:0, T1:46
+  T0:99: Read^rsp Plain (as Volatile) Object[]#13[1] read=Item#5 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:59)
+    rf: T1:43
+    hb: T-1:0, T1:46
+  T0:100: Read^req Plain (as Volatile) ObjectPool#4.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:101: Read^rsp Plain (as Volatile) ObjectPool#4.objects read=Object[]#13 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    rf: T1:35
+    hb: T-1:0, T1:46
+  T0:102: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:103: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    rf: T1:17
+    hb: T-1:0, T1:46
+  T0:104: Write Plain (as Volatile) Object[]#13[1] write=null at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:60)
+    hb: T-1:0, T1:46
+  T0:105: Write Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId write=-1 at com/github/mikephil/charting/utils/ObjectPool$Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0, T1:46
+  T0:106: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    hb: T-1:0, T1:46
+  T0:107: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    rf: T1:17
+    hb: T-1:0, T1:46
+  T0:108: Write Plain (as Volatile) ObjectPool#4.objectsPointer write=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:62)
+    hb: T-1:0, T1:46
+  T0:109: Unlock ObjectPool#4
+    hb: T-1:0, T1:46
+  T0:110: Read^req Plain (as Volatile) Item#5.id final at Item.getId(Support.kt:10)
+    hb: T-1:0, T1:46
+  T0:111: Read^rsp Plain (as Volatile) Item#5.id final read=100 at Item.getId(Support.kt:10)
+    rf: T0:6
+    hb: T-1:0, T1:46
+  T0:112: Actor End get2()
+    hb: T-1:0, T1:46
+  T0:113: ThreadFinish [0]
+    hb: T-1:0, T1:46
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T1:2: Actor Start recycle2()
+    hb: T-1:0, T0:13
+  T1:3: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool2 final at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)
+    hb: T-1:0, T0:13
+  T1:4: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.pool2 final read=ObjectPool#4 at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:5: Read^req Plain (as Volatile) ObjectPoolCrossPoolTest#1.x final at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)
+    hb: T-1:0, T0:13
+  T1:6: Read^rsp Plain (as Volatile) ObjectPoolCrossPoolTest#1.x final read=Item#5 at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:7: Lock^req ObjectPool#4
+    hb: T-1:0, T0:13
+  T1:8: Lock^rsp ObjectPool#4
+    senders: T0:5
+    hb: T-1:0, T0:13
+  T1:9: Read^req Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId at com/github/mikephil/charting/utils/ObjectPool$Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0, T0:13
+  T1:10: Read^rsp Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId read=-1 at com/github/mikephil/charting/utils/ObjectPool$Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    rf: T0:6
+    hb: T-1:0, T0:13
+  T1:11: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    hb: T-1:0, T0:13
+  T1:12: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:13: Read^req Plain (as Volatile) ObjectPool#4.maxCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    hb: T-1:0, T0:13
+  T1:14: Read^rsp Plain (as Volatile) ObjectPool#4.maxCapacity read=4096 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:84)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:15: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    hb: T-1:0, T0:13
+  T1:16: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=0 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:17: Write Plain (as Volatile) ObjectPool#4.objectsPointer write=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:85)
+    hb: T-1:0, T0:13
+  T1:18: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    hb: T-1:0, T0:13
+  T1:19: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    rf: T1:17
+    hb: T-1:0, T0:13
+  T1:20: Read^req Plain (as Volatile) ObjectPool#4.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    hb: T-1:0, T0:13
+  T1:21: Read^rsp Plain (as Volatile) ObjectPool#4.objects read=Object[]#9 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:86)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:22: Read^req Plain (as Volatile) ObjectPool#4.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:127)
+    hb: T-1:0, T0:13
+  T1:23: Read^rsp Plain (as Volatile) ObjectPool#4.desiredCapacity read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:127)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:24: Read^req Plain (as Volatile) ObjectPool#4.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    hb: T-1:0, T0:13
+  T1:25: Read^rsp Plain (as Volatile) ObjectPool#4.desiredCapacity read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:26: Write Plain (as Volatile) ObjectPool#4.desiredCapacity write=2 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:128)
+    hb: T-1:0, T0:13
+  T1:27: Read^req Plain (as Volatile) ObjectPool#4.desiredCapacity at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:129)
+    hb: T-1:0, T0:13
+  T1:28: Read^rsp Plain (as Volatile) ObjectPool#4.desiredCapacity read=2 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:129)
+    rf: T1:26
+    hb: T-1:0, T0:13
+  T1:29: Alloc Object[]#13
+    hb: T-1:0, T0:13
+  T1:30: Read^req Plain (as Volatile) ObjectPool#4.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0, T0:13
+  T1:31: Read^rsp Plain (as Volatile) ObjectPool#4.objects read=Object[]#9 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:32: Read^req Plain (as Volatile) Object[]#9[0] at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0, T0:13
+  T1:33: Read^rsp Plain (as Volatile) Object[]#9[0] read=Item#11 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    rf: T0:10
+    hb: T-1:0, T0:13
+  T1:34: Write Plain (as Volatile) Object[]#13[0] write=Item#11 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:131)
+    hb: T-1:0, T0:13
+  T1:35: Write Plain (as Volatile) ObjectPool#4.objects write=Object[]#13 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:133)
+    hb: T-1:0, T0:13
+  T1:36: Read^req Plain (as Volatile) ObjectPool#4.poolId at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:89)
+    hb: T-1:0, T0:13
+  T1:37: Read^rsp Plain (as Volatile) ObjectPool#4.poolId read=7 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:89)
+    rf: T0:5
+    hb: T-1:0, T0:13
+  T1:38: Write Plain (as Volatile) Item#5.ObjectPool$Poolable.currentOwnerId write=7 at com/github/mikephil/charting/utils/ObjectPool$Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)
+    hb: T-1:0, T0:13
+  T1:39: Read^req Plain (as Volatile) ObjectPool#4.objects at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0, T0:13
+  T1:40: Read^rsp Plain (as Volatile) ObjectPool#4.objects read=Object[]#13 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    rf: T1:35
+    hb: T-1:0, T0:13
+  T1:41: Read^req Plain (as Volatile) ObjectPool#4.objectsPointer at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0, T0:13
+  T1:42: Read^rsp Plain (as Volatile) ObjectPool#4.objectsPointer read=1 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    rf: T1:17
+    hb: T-1:0, T0:13
+  T1:43: Write Plain (as Volatile) Object[]#13[1] write=Item#5 at com/github/mikephil/charting/utils/ObjectPool.<unknown method>(ObjectPool.kt:90)
+    hb: T-1:0, T0:13
+  T1:44: Unlock ObjectPool#4
+    hb: T-1:0, T0:13
+  T1:45: Actor End recycle2()
+    hb: T-1:0, T0:13
+  T1:46: ThreadFinish [1]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  Item#5.ObjectPool$Poolable.currentOwnerId: T0:6 -> T0:50 -> T1:38 -> T0:79 -> T0:105
+  ObjectPool#3.desiredCapacity: T0:4 -> T0:38
+  ObjectPool#3.maxCapacity: T0:4
+  ObjectPool#3.objects: T0:4 -> T0:47
+  ObjectPool#3.objectsPointer: T0:4 -> T0:29 -> T0:82
+  ObjectPool#3.poolId: T0:4
+  ObjectPool#4.desiredCapacity: T0:5 -> T1:26
+  ObjectPool#4.objects: T0:5 -> T1:35
+  ObjectPool#4.objectsPointer: T0:5 -> T1:17 -> T0:108
+  ObjectPoolCrossPoolTest#1.pool1: T0:2
+  ObjectPoolCrossPoolTest#1.pool2: T0:2
+  ObjectPoolCrossPoolTest#1.x: T0:2
+  Object[]#12[0]: T0:41 -> T0:46
+  Object[]#12[1]: T0:41 -> T0:55 -> T0:78
+  Object[]#13[0]: T1:29 -> T1:34
+  Object[]#13[1]: T1:29 -> T1:43 -> T0:104
+  Object[]#7[0]: T0:8
+
+---- FAILURE: sc(ObjectPoolCrossPoolTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ObjectPoolCrossPoolTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ObjectPoolCrossPoolTest method=sc status=FAIL millis=15552

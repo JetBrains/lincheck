@@ -1,0 +1,2 @@
+io.opentelemetry:opentelemetry-sdk-metrics:1.68.0
+io.opentelemetry:opentelemetry-sdk-testing:1.68.0

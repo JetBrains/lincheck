@@ -1,0 +1,48 @@
+twitter/the-algorithm	74136	Scala	false	Source code for the X Recommendation Algorithm
+apache/spark	44770	Scala	false	Apache Spark - A unified analytics engine for large-scale data processing
+lichess-org/lila	19113	Scala	false	♞ lichess.org: the forever free, adless and open source chess server ♞
+prisma/prisma1	16358	Scala	true	💾 Database Tools incl. ORM, Migrations and Admin UI (Postgres, MySQL & MongoDB) [deprecated]
+scala/scala	14515	Scala	false	Scala 2 compiler and standard library. Scala 2 bugs at https://github.com/scala/bug; Scala 3 at https://github.com/scala/scala3
+akka/akka-core	13297	Scala	false	A platform to build and run apps that are elastic, agile, and resilient. SDK, libraries, and hosted environments.
+playframework/playframework	12628	Scala	false	The Community Maintained High Velocity Web Framework For Java and Scala.
+apache/predictionio	12523	Scala	true	PredictionIO, a machine learning server for developers and ML engineers.
+rtyley/bfg-repo-cleaner	12233	Scala	false	Removes large or troublesome blobs like git-filter-branch does, but faster. And written in Scala
+yahoo/CMAK	11910	Scala	false	CMAK is a tool for managing Apache Kafka clusters
+gitbucket/gitbucket	9433	Scala	false	A Git platform powered by Scala with easy installation, high extensibility & GitHub API compatibility
+delta-io/delta	9103	Scala	false	An open-source storage framework that enables building a Lakehouse architecture with compute engines including Spark, PrestoDB, Flink, Trino
+twitter/finagle	8868	Scala	false	A fault tolerant, protocol-agnostic RPC system
+twitter-archive/snowflake	7748	Scala	true	Snowflake is a network service for generating unique ID numbers at high scale with some simple guarantees.
+OpenXiangShan/XiangShan	7464	Scala	false	Open-source high-performance RISC-V processor
+snowplow/snowplow	7053	Scala	false	The leader in Customer Data Infrastructure
+gatling/gatling	6974	Scala	false	Modern Load Testing as Code
+lhartikk/ArnoldC	6883	Scala	false	Arnold Schwarzenegger based programming language
+apache/openwhisk	6804	Scala	false	Apache OpenWhisk is an open source serverless cloud platform
+scala/scala3	6349	Scala	false	The Scala 3 compiler, also known as Dotty.
+guardian/frontend	5897	Scala	false	The Guardian DotCom.
+fpinscala/fpinscala	5888	Scala	false	Code, exercises, answers, and hints to go along with the book "Functional Programming in Scala"
+typelevel/cats	5478	Scala	false	Lightweight, modular, and extensible library for functional programming.
+linkerd/linkerd	5300	Scala	false	Old repo for Linkerd 1.x. See the linkerd2 repo for Linkerd   2.x.
+microsoft/SynapseML	5263	Scala	false	Simple and Distributed Machine Learning Python Library porting ML algorithms for Spark
+sbt/sbt	4961	Scala	false	sbt, the interactive build tool
+chipsalliance/chisel	4851	Scala	false	Chisel: A Modern Hardware Design Language
+airbnb/aerosolve	4807	Scala	false	A machine learning package built for humans.
+scala-native/scala-native	4719	Scala	false	Your favorite language gets closer to bare metal.
+scala-js/scala-js	4713	Scala	false	Scala.js, the Scala to JavaScript compiler
+scalaz/scalaz	4670	Scala	false	Principled Functional Programming in Scala
+zio/zio	4443	Scala	false	ZIO — A type-safe, composable library for async and concurrent programming in Scala
+mesos/chronos	4370	Scala	false	Fault tolerant job scheduler for Mesos which handles dependencies and ISO8601 based schedules
+JohnSnowLabs/spark-nlp	4165	Scala	false	State of the Art Natural Language Processing
+d2iq-archive/marathon	4017	Scala	true	Deploy and manage containers (including Docker) on top of Apache Mesos at scale.
+TheHive-Project/TheHive	3952	Scala	true	TheHive is a Cybersecurity Incident Response Management (CIRM) platform, now distributed commercially. Learn more on the official website:
+chipsalliance/rocket-chip	3925	Scala	false	Rocket Chip Generator
+twitter-archive/diffy	3797	Scala	true	Find potential bugs in your services with Diffy
+joernio/joern	3707	Scala	false	Open-source code analysis platform for C/C++/Java/Binary/Javascript/Python/Kotlin based on code property graphs. Discord https://discord.gg/
+awslabs/deequ	3668	Scala	false	Deequ is a library built on top of Apache Spark for defining "unit tests for data", which measure data quality in large datasets.
+Netflix/atlas	3588	Scala	false	In-memory dimensional time series database.
+twitter/scalding	3519	Scala	false	A Scala API for Cascading
+lw-lin/CoolplaySpark	3471	Scala	false	酷玩 Spark: Spark 源代码解析、Spark 类库等
+scalanlp/breeze	3467	Scala	false	Breeze is/was a numerical processing library for Scala.
+milessabin/shapeless	3402	Scala	false	Generic programming for Scala
+twitter-archive/flockdb	3306	Scala	true	A distributed, fault-tolerant graph database
+databricks/Spark-The-Definitive-Guide	3157	Scala	false	Spark: The Definitive Guide's Code Repository
+xxf098/shadowsocksr-v2ray-trojan-android	3153	Scala	false	A simple client for Android

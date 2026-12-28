@@ -1,0 +1,304 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| add(1): true       |                    |
+| add(2): true       |                    |
+| add(1): true       |                    |
+| --------------------------------------- |
+| remove(1): true    | snapshot(): [1, 2] |
+| --------------------------------------- |
+| snapshot(): [1, 2] |                    |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLockFreeCowListRemoveTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Alloc LockFreeCopyOnWriteArrayList$$Lambda$174#3
+    hb: T-1:0
+  T0:7: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#4 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Alloc Object[]#5
+    hb: T-1:0
+  T0:10: Write Plain Object[]#5[0] write=Integer#6(1) at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:327)
+    hb: T-1:0
+  T0:11: Read^req Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    hb: T-1:0
+  T0:12: Read^rsp Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final read=VarHandleWrapperImpl#7 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain VarHandleWrapperImpl.$assertionsDisabled final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    hb: T-1:0
+  T0:14: Read^rsp Plain VarHandleWrapperImpl.$assertionsDisabled final read=true at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain VarHandleWrapperImpl#7.myVarHandle final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:16: Read^rsp Plain VarHandleWrapperImpl#7.myVarHandle final read=FieldInstanceReadWrite#8 at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array compareAndSet(Object[]#4, Object[]#5) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#4 compareAndSet(Object[]#4, Object[]#5) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Volatile LockFreeCopyOnWriteArrayList#2.array write=Object[]#5 compareAndSet(Object[]#4, Object[]#5) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:20: Actor End add(1)
+    hb: T-1:0
+  T0:21: Actor Start add(2)
+    hb: T-1:0
+  T0:22: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    hb: T-1:0
+  T0:23: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:24: Alloc LockFreeCopyOnWriteArrayList$$Lambda$174#9
+    hb: T-1:0
+  T0:25: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#5 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T0:19
+    hb: T-1:0
+  T0:27: Alloc Object[]#10
+    hb: T-1:0
+  T0:28: Write Plain Object[]#10[1] write=Integer#11(2) at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:327)
+    hb: T-1:0
+  T0:29: Read^req Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    hb: T-1:0
+  T0:30: Read^rsp Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final read=VarHandleWrapperImpl#7 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain VarHandleWrapperImpl.$assertionsDisabled final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    hb: T-1:0
+  T0:32: Read^rsp Plain VarHandleWrapperImpl.$assertionsDisabled final read=true at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain VarHandleWrapperImpl#7.myVarHandle final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:34: Read^rsp Plain VarHandleWrapperImpl#7.myVarHandle final read=FieldInstanceReadWrite#8 at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array compareAndSet(Object[]#5, Object[]#10) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#5 compareAndSet(Object[]#5, Object[]#10) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T0:19
+    hb: T-1:0
+  T0:37: Write Volatile LockFreeCopyOnWriteArrayList#2.array write=Object[]#10 compareAndSet(Object[]#5, Object[]#10) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:38: Actor End add(2)
+    hb: T-1:0
+  T0:39: Actor Start add(1)
+    hb: T-1:0
+  T0:40: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    hb: T-1:0
+  T0:41: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:42: Alloc LockFreeCopyOnWriteArrayList$$Lambda$174#12
+    hb: T-1:0
+  T0:43: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#10 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Alloc Object[]#13
+    hb: T-1:0
+  T0:46: Write Plain Object[]#13[2] write=Integer#6(1) at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:327)
+    hb: T-1:0
+  T0:47: Read^req Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    hb: T-1:0
+  T0:48: Read^rsp Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final read=VarHandleWrapperImpl#7 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain VarHandleWrapperImpl.$assertionsDisabled final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    hb: T-1:0
+  T0:50: Read^rsp Plain VarHandleWrapperImpl.$assertionsDisabled final read=true at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain VarHandleWrapperImpl#7.myVarHandle final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:52: Read^rsp Plain VarHandleWrapperImpl#7.myVarHandle final read=FieldInstanceReadWrite#8 at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array compareAndSet(Object[]#10, Object[]#13) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#10 compareAndSet(Object[]#10, Object[]#13) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T0:37
+    hb: T-1:0
+  T0:55: Write Volatile LockFreeCopyOnWriteArrayList#2.array write=Object[]#13 compareAndSet(Object[]#10, Object[]#13) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:56: Actor End add(1)
+    hb: T-1:0
+  T0:57: ThreadFinish [0]
+    hb: T-1:0
+  T0:58: ThreadFork [1]
+    hb: T-1:0
+  T0:59: Actor Start remove(1)
+    hb: T-1:0
+  T0:60: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.remove(FindingLockFreeCowListRemoveTest.kt:25)
+    hb: T-1:0
+  T0:61: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.remove(FindingLockFreeCowListRemoveTest.kt:25)
+    rf: T0:2
+    hb: T-1:0
+  T0:62: Alloc LockFreeCopyOnWriteArrayList$$Lambda$181#14
+    hb: T-1:0
+  T0:63: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#13 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T0:55
+    hb: T-1:0
+  T0:65: Alloc Object[]#15
+    hb: T-1:0
+  T0:66: Read^req Plain Object[]#13[2] at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:423)
+    hb: T-1:0
+  T0:67: Read^rsp Plain Object[]#13[2] read=Integer#6(1) at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:423)
+    rf: T0:46
+    hb: T-1:0
+  T0:68: Read^req Plain Object[]#13[0]
+    hb: T-1:0
+  T0:69: Read^rsp Plain Object[]#13[0] read=Integer#6(1)
+    rf: T0:45
+    hb: T-1:0
+  T0:70: Write Plain Object[]#15[0] write=Integer#6(1)
+    hb: T-1:0
+  T0:71: Read^req Plain Object[]#13[1]
+    hb: T-1:0
+  T0:72: Read^rsp Plain Object[]#13[1] read=Integer#11(2)
+    rf: T0:45
+    hb: T-1:0
+  T0:73: Write Plain Object[]#15[1] write=Integer#11(2)
+    hb: T-1:0
+  T0:74: Read^req Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    hb: T-1:0
+  T0:75: Read^rsp Plain LockFreeCopyOnWriteArrayList.ARRAY_HANDLE final read=VarHandleWrapperImpl#7 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain VarHandleWrapperImpl.$assertionsDisabled final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    hb: T-1:0
+  T0:77: Read^rsp Plain VarHandleWrapperImpl.$assertionsDisabled final read=true at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain VarHandleWrapperImpl#7.myVarHandle final at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:79: Read^rsp Plain VarHandleWrapperImpl#7.myVarHandle final read=FieldInstanceReadWrite#8 at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array compareAndSet(Object[]#13, Object[]#15) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#13 compareAndSet(Object[]#13, Object[]#15) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    rf: T0:55
+    hb: T-1:0
+  T0:82: Write Volatile LockFreeCopyOnWriteArrayList#2.array write=Object[]#15 compareAndSet(Object[]#13, Object[]#15) at com/intellij/concurrency/VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)
+    hb: T-1:0
+  T0:83: Actor End remove(1)
+    hb: T-1:0
+  T0:84: ThreadFinish [0]
+    hb: T-1:0
+  T0:85: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:86: ThreadJoin^rsp []
+    senders: T1:8
+    hb: T-1:0, T1:8
+  T0:87: Actor Start snapshot()
+    hb: T-1:0, T1:8
+  T0:88: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:26)
+    hb: T-1:0, T1:8
+  T0:89: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:26)
+    rf: T0:2
+    hb: T-1:0, T1:8
+  T0:90: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0, T1:8
+  T0:91: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#15 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T0:82
+    hb: T-1:0, T1:8
+  T0:92: Actor End snapshot()
+    hb: T-1:0, T1:8
+  T0:93: ThreadFinish [0]
+    hb: T-1:0, T1:8
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:58
+    hb: T-1:0, T0:58
+  T1:2: Actor Start snapshot()
+    hb: T-1:0, T0:58
+  T1:3: Read^req Plain FindingLockFreeCowListRemoveTest#1.list final at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:26)
+    hb: T-1:0, T0:58
+  T1:4: Read^rsp Plain FindingLockFreeCowListRemoveTest#1.list final read=LockFreeCopyOnWriteArrayList#2 at com/intellij/util/containers/FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:26)
+    rf: T0:2
+    hb: T-1:0, T0:58
+  T1:5: Read^req Volatile LockFreeCopyOnWriteArrayList#2.array at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    hb: T-1:0, T0:58
+  T1:6: Read^rsp Volatile LockFreeCopyOnWriteArrayList#2.array read=Object[]#15 at com/intellij/util/containers/LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)
+    rf: T0:82
+    hb: T-1:0, T0:82
+  T1:7: Actor End snapshot()
+    hb: T-1:0, T0:82
+  T1:8: ThreadFinish [1]
+    hb: T-1:0, T0:82
+Coherence (adjacent atomic writes, including initialization):
+  LockFreeCopyOnWriteArrayList#2.array: T-1:0 -> T0:19 -> T0:37 -> T0:55 -> T0:82
+Additional coherence edges involving plain writes:
+  Object[]#10[1]: T0:27 -> T0:28
+  Object[]#13[2]: T0:45 -> T0:46
+  Object[]#15[0]: T0:65 -> T0:70
+  Object[]#15[1]: T0:65 -> T0:73
+  Object[]#5[0]: T0:9 -> T0:10
+
+SEQ-PROBE addAll(emptyList()) on an empty list returns: LockFreeCopyOnWriteArrayList=true, CopyOnWriteArrayList=false
+SEQ-PROBE remove(int 0) on an empty list throws: LockFreeCopyOnWriteArrayList=java.lang.NegativeArraySizeException, CopyOnWriteArrayList=java.lang.ArrayIndexOutOfBoundsException
+SEQ-PROBE [1, 2, 1].remove(Object 1): LockFreeCopyOnWriteArrayList=true -> [1, 2], CopyOnWriteArrayList=true -> [2, 1]
+---- FAILURE: jmm(com.intellij.util.containers.FindingLockFreeCowListRemoveTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at com.intellij.util.containers.FindingLockFreeCowListRemoveTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.intellij.util.containers.FindingLockFreeCowListRemoveTest method=jmm status=FAIL millis=2611

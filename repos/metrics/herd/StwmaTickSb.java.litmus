@@ -1,0 +1,22 @@
+Java StwmaTickSb
+
+{
+lt = 0; cbi = 0; base = 0;
+0:LT=lt; 0:CBI=cbi; 0:BASE=base;
+1:LT=lt; 1:CBI=cbi; 1:BASE=base;
+}
+
+Thread0 {
+  int won = LT.compareAndExchange(0, 1);
+  CBI.set(1);
+  int count = BASE.getVolatile();
+}
+
+Thread1 {
+  int lt = LT.getVolatile();
+  int old = BASE.compareAndExchange(0, 1);
+  int idx = CBI.get();
+}
+
+exists
+(1:lt=1 /\ 0:count=0 /\ 1:idx=0)

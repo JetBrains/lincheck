@@ -1,0 +1,262 @@
+{
+ "slug": "chat2db",
+ "repo": "OtterMind/Chat2DB",
+ "source": "upstream",
+ "commit": "96428d5a6598fc3a78f7fb47553f47ce4e71b02a",
+ "artifacts": [
+  "github:OtterMind/Chat2DB@96428d5a6598fc3a78f7fb47553f47ce4e71b02a"
+ ],
+ "artifacts_note": "Not published. The tested classes are compiled from the pinned commit (head of main on 2026-12-12) against the BOM's versions: Spring Framework 6.2.17 (Spring Boot 3.5.13), jakarta.annotation-api 2.1.1, SLF4J 2.0.17, Lombok 1.18.44. Six files are hand-delomboked by appending generated code to one existing line (FileResultSnapshotStore:51, CursorTextReader:19, RunningTask:19 @Slf4j; ResultSnapshot:133 @Data accessors; ResultSnapshotCell:43, SnapshotReadChunk:27 @Data @Builder); one stub: ai.chat2db.community.tools.util.ConfigUtils.getEnvBasePath() (throws; used only by the no-argument store constructor). Budget: 15 of 18 hunt calls.",
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of snapshots; lease count (AtomicInteger) and deferred-release flag (volatile) checked and set in separate steps; two @Scheduled sweeps",
+   "tested": "tests/ResultSnapshotStoreTest.kt, tests/FindingSnapshotLostReleaseTest.kt, tests/FindingSnapshotReleaseUnderHoldTest.kt"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.api.model.result.snapshot.ResultSnapshot",
+   "kind": "counter",
+   "mechanism": "AtomicInteger leases (updateAndGet clamped at 0), volatile flag, CopyOnWriteArrayList of cursor holds",
+   "tested": "through the store tests"
+  },
+  {
+   "fqn": "ai.chat2db.community.storage.snapshot.LeasedCellReader",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of maps, computeIfAbsent / remove",
+   "tested": "no: needs Clob handles of a live cursor; its discard runs in every release of the store tests"
+  },
+  {
+   "fqn": "ai.chat2db.community.storage.snapshot.CursorTextReader",
+   "kind": "buffer",
+   "mechanism": "synchronized methods over a byte window",
+   "tested": "no: one reader per cell under its own monitor; needs a Clob"
+  },
+  {
+   "fqn": "ai.chat2db.spi.sql.ResultCursorLeaseRegistry",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap, ThreadLocal scopes, AtomicInteger holds, AtomicBoolean per hold; daemon sweeper thread started by the static initializer",
+   "tested": "no: static state and a sweeper thread; closing a lease calls ConnectionPool.close, whose class needs ConnectInfo/Chat2DBContext (the plugin context)"
+  },
+  {
+   "fqn": "ai.chat2db.spi.sql.ConnectionPool",
+   "kind": "pool",
+   "mechanism": "static ConcurrentHashMap of LinkedBlockingQueues and generation counters, compute/computeIfPresent; AtomicBoolean in-use flag; daemon cleanup thread started by the static initializer",
+   "tested": "no: static state shared by all executions and a cleanup thread started on class load; needs drivers and the plugin context",
+   "note": "+ ConnectInfo.trySetInUse"
+  },
+  {
+   "fqn": "ai.chat2db.spi.sql.JdbcDriverManager",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMaps, synchronized (driver) and synchronized (jarPath) double checks",
+   "tested": "no: static, loads classes from jar files; the monitor of a non-interned String path does not exclude a second loader, and the duplicate is overwritten (benign)"
+  },
+  {
+   "fqn": "ai.chat2db.spi.sql.Chat2DBContext",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking on ConnectInfo.dbVersion (a String)",
+   "tested": "no: needs a connection; the value is an immutable String",
+   "note": "getDbVersion"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.RunningTask",
+   "kind": "registry",
+   "mechanism": "one monitor over a HashSet, volatile closed/future, cancellation run outside the monitor through an Executor",
+   "tested": "tests/RunningTaskTest.kt"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.CancellationToken",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean CAS",
+   "tested": "through tests/RunningTaskTest.kt"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.TaskEventThrottle",
+   "kind": "rate limiter",
+   "mechanism": "CAS loop on ConcurrentHashMap.putIfAbsent/replace, injected LongSupplier clock",
+   "tested": "tests/TaskEventThrottleTest.kt"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.LocalTaskManager",
+   "kind": "state machine",
+   "mechanism": "ReentrantLock lifecycle, per-task completion ReentrantLock, status CAS in the task storage, ThreadPoolExecutor",
+   "tested": "no: needs the file-backed FileTaskStorage and starts a thread pool; its cancellation logic is RunningTask"
+  },
+  {
+   "fqn": "ai.chat2db.community.storage.large.FileTaskStorage",
+   "kind": "other",
+   "mechanism": "synchronized methods + ReentrantReadWriteLock for event files, status compare-and-set under the monitor",
+   "tested": "no: file storage"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.TaskExecutionContextImpl",
+   "kind": "other",
+   "mechanism": "synchronized artifact writer and statement map, AtomicReference stage",
+   "tested": "no: plain monitor around file writes"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.AdaptiveConcurrencyGate",
+   "kind": "rate limiter",
+   "mechanism": "Semaphore subclass; AIMD tuning under synchronized, AtomicInteger total permits",
+   "tested": "no: the tuning is serialized by one monitor, the permits are the JDK Semaphore (budget)"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.AdaptiveBatchSizer",
+   "kind": "other",
+   "mechanism": "synchronized record + AtomicInteger size",
+   "tested": "no: one synchronized method"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.imports.ImportRowBatcher",
+   "kind": "buffer / work queue",
+   "mechanism": "ArrayBlockingQueue per worker, cached thread pool, AtomicInteger in-flight count + monitor wait(50)/notifyAll quiesce",
+   "tested": "no: starts its own worker threads, each with a JDBC connection"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.imports.ImportCheckpointWatermark",
+   "kind": "other",
+   "mechanism": "not thread-safe; only called from ImportRowBatcher's synchronized report methods",
+   "tested": "no: confined to one monitor"
+  },
+  {
+   "fqn": "ai.chat2db.community.web.api.adapter.db.execution.SqlExecutionManager",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap jobs, lane lock by putIfAbsent, thread pools created in the constructor",
+   "tested": "no: thread pools"
+  },
+  {
+   "fqn": "ai.chat2db.community.web.api.adapter.db.execution.SqlExecutionJob",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean cancelled, volatile future/statement/worker thread",
+   "tested": "no: needs the execution service, sinks and request context"
+  },
+  {
+   "fqn": "ai.chat2db.community.web.api.adapter.db.execution.SqlExecutionConsumer",
+   "kind": "other",
+   "mechanism": "synchronized (eventContext), ConcurrentHashMap snapshots per result",
+   "tested": "no: one monitor; its snapshot leases are the store's (tested)",
+   "note": "with SqlExecutionEventContext"
+  },
+  {
+   "fqn": "ai.chat2db.community.jcef.terminal.TerminalSessionManager.TerminalSession",
+   "kind": "buffer",
+   "mechanism": "synchronized + wait()/notifyAll() back-pressure, flush on a static scheduled executor",
+   "tested": "no: needs a pty4j process, JCEF and the static dispatcher thread"
+  },
+  {
+   "fqn": "ai.chat2db.community.jcef.utils.ApplicationExitCoordinator",
+   "kind": "state machine",
+   "mechanism": "static AtomicReference pending exit, AtomicBoolean acknowledged, scheduled fallback",
+   "tested": "no: static, needs a JCEF browser"
+  },
+  {
+   "fqn": "ai.chat2db.community.jcef.utils.OSOperateUtil",
+   "kind": "lock",
+   "mechanism": "static ConcurrentHashMap of reference-counted monitors, counted inside compute/computeIfPresent",
+   "tested": "no: JCEF module (class loading needs JCEF); the count changes only inside the per-key atomic compute calls",
+   "note": "withLocalFileOperationLock"
+  },
+  {
+   "fqn": "ai.chat2db.community.jcef.utils.SingleInstanceUtil",
+   "kind": "other",
+   "mechanism": "static lock object, ConcurrentLinkedQueue, file lock, IPC socket",
+   "tested": "no: sockets and file locks"
+  },
+  {
+   "fqn": "ai.chat2db.community.tools.http.LocalCookie",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMaps, AtomicBoolean dirty flags flushed by a daemon thread from the static initializer",
+   "tested": "no: static state, file flush thread"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.imports.ImportTemplateServiceImpl",
+   "kind": "lazy init",
+   "mechanism": "AtomicBoolean once-flag set before the migration runs, ReentrantLock",
+   "tested": "no: file storage"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.ArtifactServiceImpl",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap.newKeySet reservation after a file-existence check",
+   "tested": "no: files"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "test": "tests/ResultSnapshotStoreTest.kt, tests/FindingSnapshotLostReleaseTest.kt, tests/FindingSnapshotReleaseUnderHoldTest.kt",
+   "operations": "hold, unhold, release, exists, idle on one snapshot placed in the store's map (random 12 x 1000, 2 threads x 2 ops, 2 before, 1 after); custom: hold; unhold || release; exists and release || hold, exists; exists (5000 each); file methods snapshotDirectory/deleteDirectory/writeIndex as ignored sections",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.TaskEventThrottle",
+   "test": "tests/TaskEventThrottleTest.kt",
+   "operations": "tryAcquire(code) for 2 codes, advance (manual clock +0.6 ms, interval 1 ms); random 6 x 400, 2 threads x 2 ops, 1 before, 1 after",
+   "classic": "PASS (first version: 3 ops per thread, 12 x 2000)",
+   "sc": "TIMEOUT (first version); not run (current)",
+   "jmm": "TIMEOUT (first version); PASS (current, 1220 executions, exhausted in 3 of 6 scenarios)",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "ai.chat2db.community.domain.core.impl.task.RunningTask",
+   "test": "tests/RunningTaskTest.kt",
+   "operations": "register, clear, requestCancellation, cancelResources, close, cancelled (post only); 4 custom scenarios x 3000, direct executor",
+   "classic": "PASS (4 x 3000)",
+   "sc": "not run",
+   "jmm": "PASS (15 executions, exhausted in 4 of 4 scenarios; all state under one monitor)",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "A release that arrives while the last snapshot lease is dropped is lost, and the snapshot is kept until the 30-minute expiry sweep",
+   "structure": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "class": "BUG-SC",
+   "test": "tests/FindingSnapshotLostReleaseTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "release() reads the lease count (FileResultSnapshotStore.java:499 -> ResultSnapshot.java:123, AtomicInteger.get) and then sets the deferred-release flag (line 501 -> ResultSnapshot.java:131, volatile write); unhold() drops its lease (line 483 -> ResultSnapshot.java:119, updateAndGet) and then reads the flag (line 484 -> ResultSnapshot.java:127, volatile read). When the whole unhold() runs between lines 499 and 501, release() saw count 1 and unhold() saw the flag false, so neither deletes: hold(); unhold() || release(); exists() returns true, where both sequential orders give false. The snapshot keeps its cells (budget 32 MiB, line 68), files and cursor holds until the sweep (lines 171-177) finds it expired after SNAPSHOT_TTL = 30 min (line 85).",
+   "contract": "ResultSnapshot.java:54-57: 'Set when a release arrives while a lease is still open: the content is deleted as soon as the last lease is dropped, so a running stream is never cut short.' Upstream test FileResultSnapshotStoreTest.java:783-785: 'the deferred release happens as soon as the last lease is gone'. PR #2975: 'a release is deferred rather than truncating a transfer'.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issues/PRs searched for snapshot release and lease; #2975 and #2980 added the store and its cursor reads, #3013 touched cursor leases); code unchanged at the head of main 96428d5a (2026-12-12)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "FileResultSnapshotStore.release() deletes a snapshot under a lease taken between its lease check and its delete",
+   "structure": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "class": "BUG-SC",
+   "test": "tests/FindingSnapshotReleaseUnderHoldTest.kt (found first by tests/ResultSnapshotStoreTest.kt)",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "release() reads the lease count (FileResultSnapshotStore.java:499, 0) and then removes the snapshot (line 504) and clears its cells, cursor readers, cursor holds and files (lines 508-514) without reading the count again. hold() (lines 470-475) can read the map, which still holds the snapshot (line 471), and raise the count (line 473 -> ResultSnapshot.java:115) between the two. release() || hold(), exists(); exists() gives exists true in thread 2 and false afterwards, which no sequential order allows. The download then holds a lease on a deleted snapshot, and its next read fails in requireSnapshot with largeCellValue.snapshotExpired (lines 562-567).",
+   "contract": "ResultSnapshot.java:48-51: 'Number of open writers or readers that need the content to stay on disk, so a streaming execution or a long download is never cut short by a release.' IResultSnapshotStore.java:87-92 (hold): 'Keeps the content alive while a writer or a long download still needs it.' PR #2975: 'leases keep content alive while an execution streams or a download runs; a release is deferred rather than truncating a transfer'.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (same search as F1); code unchanged at the head of main 96428d5a (2026-12-12)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "java.nio.file calls in analysed code are faked and throw 'File operations are not supported in Lincheck' (Path.resolve in FileResultSnapshotStore.snapshotDirectory:1018); known limitation, see repos/gkd G3; worked around with an ignore guarantee for the store's file methods",
+   "effect": "crash",
+   "test": "tests/FindingSnapshotLostReleaseTest.kt (first run, out/logs/first-run/FindingSnapshotLostReleaseTest.*.log)"
+  },
+  {
+   "title": "Experimental checker slow on the ConcurrentHashMap putIfAbsent/replace CAS loop of TaskEventThrottle: 3 ops per thread x 12 scenarios x 2000 timed out at 120 s under sc and jmm without a failure, while classic passed in 85 s; reduced to 2 ops per thread, 6 x 400",
+   "effect": "hang",
+   "test": "tests/TaskEventThrottleTest.kt (first version, out/logs/first-run/)"
+  }
+ ]
+}

@@ -1,0 +1,723 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| failure()    |              |
+| tick()       |              |
+| failure()    |              |
+| tick()       |              |
+| --------------------------- |
+| tryRequest() | tryRequest() |
+| --------------------------- |
+| state()      |              |
+| --------------------------- |
+
+
+= Scenario 2 / 10 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| success() |              |
+| tick()    |              |
+| ------------------------ |
+| failure() | failure()    |
+| state()   | tryRequest() |
+| ------------------------ |
+| state()   |              |
+| ------------------------ |
+
+
+= Scenario 3 / 10 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| tick()    |              |
+| tick()    |              |
+| state()   |              |
+| ------------------------ |
+| state()   | tryRequest() |
+| success() | success()    |
+| ------------------------ |
+| failure() |              |
+| ------------------------ |
+
+
+= Scenario 4 / 10 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| tryRequest() |              |
+| tick()       |              |
+| state()      |              |
+| --------------------------- |
+| failure()    | failure()    |
+| success()    | tryRequest() |
+| --------------------------- |
+| state()      |              |
+| --------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| state()      |           |
+| ------------------------ |
+| failure()    | failure() |
+| success()    |           |
+| ------------------------ |
+| state()      |           |
+| ------------------------ |
+
+
+= Scenario 2 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| tryRequest() |
+| tick()       |
+| state()      |
+| failure()    |
+| success()    |
+| state()      |
+| ------------ |
+
+
+= Scenario 3 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| state()      |           |
+| ------------------------ |
+| failure()    | failure() |
+| success()    |           |
+| ------------------------ |
+
+
+= Scenario 4 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| state()      |           |
+| ------------------------ |
+| failure()    | failure() |
+| ------------------------ |
+| state()      |           |
+| ------------------------ |
+
+
+= Scenario 5 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| tryRequest() |
+| tick()       |
+| state()      |
+| failure()    |
+| state()      |
+| ------------ |
+
+
+= Scenario 6 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| state()      |           |
+| ------------------------ |
+| failure()    | failure() |
+| ------------------------ |
+
+
+= Scenario 7 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| tryRequest() |
+| tick()       |
+| state()      |
+| failure()    |
+| state()      |
+| ------------ |
+
+
+= Scenario 8 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| ------------------------ |
+| failure()    | failure() |
+| ------------------------ |
+| state()      |           |
+| ------------------------ |
+
+
+= Scenario 9 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| tryRequest() |
+| tick()       |
+| failure()    |
+| state()      |
+| ------------ |
+
+
+= Scenario 10 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| tick()       |           |
+| ------------------------ |
+| failure()    | failure() |
+| ------------------------ |
+
+
+= Scenario 11 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| tryRequest() |
+| tick()       |
+| failure()    |
+| state()      |
+| ------------ |
+
+
+= Scenario 12 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| tryRequest() |           |
+| ------------------------ |
+| failure()    | failure() |
+| ------------------------ |
+| state()      |           |
+| ------------------------ |
+
+
+= Scenario 13 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| tick()    |           |
+| --------------------- |
+| failure() | failure() |
+| --------------------- |
+| state()   |           |
+| --------------------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 15 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| tick()    |           |
+| --------------------- |
+| failure() | failure() |
+| --------------------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 17 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| failure() | failure() |
+| --------------------- |
+| state()   |           |
+| --------------------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+
+
+= Scenario 19 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| state()  |
+| -------- |
+
+
+= Scenario 20 =
+| --------- |
+| Thread 1  |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 21 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+
+
+= Scenario 22 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+
+
+= Scenario 23 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| failure() | failure() |
+| --------------------- |
+
+
+= Scenario 24 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| tick()   |
+| state()  |
+| -------- |
+
+
+= Scenario 26 =
+| --------- |
+| Thread 1  |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 27 =
+| --------- |
+| Thread 1  |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 28 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| failure() | failure() |
+| --------------------- |
+
+
+= Scenario 29 =
+| --------- |
+| Thread 1  |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 30 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+| failure() |
+| --------- |
+| state()   |
+| --------- |
+
+
+= Scenario 31 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| failure() |
+| --------- |
+| failure() |
+| --------- |
+| state()   |
+| --------- |
+
+
+= Scenario 32 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| --------- |
+| failure() |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+
+= Scenario 33 =
+| --------- |
+| Thread 1  |
+| --------- |
+| tick()    |
+| --------- |
+| failure() |
+| --------- |
+| failure() |
+| state()   |
+| --------- |
+
+---- FAILURE: classic(com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| tick(): void    |                 |
+| --------------------------------- |
+| failure(): void | failure(): void |
+| --------------------------------- |
+| state(): OPEN   |                 |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                               Thread 1                                               |                                          Thread 2                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tick()                                                                                               |                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                      | failure()                                                                                   |
+|                                                                                                      |   cb.onFailure()                                                                            |
+|                                                                                                      |     state(): State#1                                                                        |
+|                                                                                                      |     currentState.isClosed(): true                                                           |
+|                                                                                                      |     NonBlockingCircuitBreaker.State.access$000(State#1): SlidingWindowCounter#1             |
+|                                                                                                      |     SlidingWindowCounter#1.onFailure(): null                                                |
+|                                                                                                      |       onEvent(FAILURE): null                                                                |
+|                                                                                                      |         ticker.read(): 1010                                                                 |
+|                                                                                                      |         current.get(): Bucket#1                                                             |
+|                                                                                                      |         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000                              |
+|                                                                                                      |         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000                              |
+|                                                                                                      |         SlidingWindowCounter$Bucket.<init>(1010, null): Bucket#2 [recursive call x 2 times] |
+|                                                                                                      |         event.increment(Bucket#2)                                                           |
+|                                                                                                      |           SlidingWindowCounter.Bucket.access$700(Bucket#2): LongAdder#2                     |
+|                                                                                                      |           LongAdder#2.increment()                                                           |
+|                                                                                                      |             add(1)                                                                          |
+|                                                                                                      |               casBase(0, 1): true                                                           |
+|                                                                                                      |                 switch                                                                      |
+| failure()                                                                                            |                                                                                             |
+|   cb.onFailure()                                                                                     |                                                                                             |
+|     state(): State#1                                                                                 |                                                                                             |
+|     currentState.isClosed(): true                                                                    |                                                                                             |
+|     NonBlockingCircuitBreaker.State.access$000(State#1): SlidingWindowCounter#1                      |                                                                                             |
+|     SlidingWindowCounter#1.onFailure(): EventCount#1                                                 |                                                                                             |
+|       onEvent(FAILURE): EventCount#1                                                                 |                                                                                             |
+|         ticker.read(): 1010                                                                          |                                                                                             |
+|         current.get(): Bucket#1                                                                      |                                                                                             |
+|         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000                                       |                                                                                             |
+|         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000                                       |                                                                                             |
+|         SlidingWindowCounter$Bucket.<init>(1010, null): Bucket#3 [recursive call x 2 times]          |                                                                                             |
+|         event.increment(Bucket#3)                                                                    |                                                                                             |
+|         current.compareAndSet(Bucket#1, Bucket#3): true                                              |                                                                                             |
+|         reservoir.offer(Bucket#1): true                                                              |                                                                                             |
+|         trimAndSum(1010): EventCount#1                                                               |                                                                                             |
+|           reservoir.iterator(): Itr#1                                                                |                                                                                             |
+|             ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue#1): Itr#1                         |                                                                                             |
+|               Object.<init>(): Itr#1                                                                 |                                                                                             |
+|               loop(1 iterations) at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:754) |                                                                                             |
+|               ConcurrentLinkedQueue#1.updateHead(Node#2, Node#1)                                     |                                                                                             |
+|                 switch                                                                               |                                                                                             |
+|                                                                                                      |                 base.weakCompareAndSetRelease(0, 1): true                                   |
+|                                                                                                      |         current.compareAndSet(Bucket#1, Bucket#2): false                                    |
+|                                                                                                      |         reservoir.offer(Bucket#2): true                                                     |
+|                                                                                                      |   result: void                                                                              |
+|                 head.compareAndSet(Node#2, Node#1): true                                             |                                                                                             |
+|                 h.next.setRelease(Node#2)                                                            |                                                                                             |
+|           loop(3 iterations) at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)       |                                                                                             |
+|           EventCount.of(0, 1): EventCount#1                                                          |                                                                                             |
+|         snapshot.set(EventCount#1)                                                                   |                                                                                             |
+|     checkIfExceedingFailureThreshold(EventCount#1): true                                             |                                                                                             |
+|     newOpenState(): State#2                                                                          |                                                                                             |
+|     state.compareAndSet(State#1, State#2): true                                                      |                                                                                             |
+|     logStateTransition(OPEN, EventCount#1)                                                           |                                                                                             |
+|     notifyStateChanged(OPEN)                                                                         |                                                                                             |
+|   result: void                                                                                       |                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| state(): OPEN                                                                                        |                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                              Thread 1                                                                                                              |                                                                          Thread 2                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tick()                                                                                                                                                                                                                             |                                                                                                                                                            |
+|   ticker.advance() at NonBlockingCircuitBreakerTest.tick(NonBlockingCircuitBreakerTest.kt:43)                                                                                                                                      |                                                                                                                                                            |
+|     now.addAndGet(10): 1010 at ManualTicker.advance(NonBlockingCircuitBreakerTest.kt:23)                                                                                                                                           |                                                                                                                                                            |
+|   result: void                                                                                                                                                                                                                     |                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                                                                    | failure()                                                                                                                                                  |
+|                                                                                                                                                                                                                                    |   cb.onFailure() at NonBlockingCircuitBreakerTest.failure(NonBlockingCircuitBreakerTest.kt:40)                                                             |
+|                                                                                                                                                                                                                                    |     state(): State#1 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:101)                                                            |
+|                                                                                                                                                                                                                                    |       state.get(): State#1 at NonBlockingCircuitBreaker.state(NonBlockingCircuitBreaker.java:276)                                                          |
+|                                                                                                                                                                                                                                    |     currentState.isClosed(): true at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:102)                                               |
+|                                                                                                                                                                                                                                    |     NonBlockingCircuitBreaker.State.access$000(State#1): SlidingWindowCounter#1 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:104) |
+|                                                                                                                                                                                                                                    |       x0.counter(): SlidingWindowCounter#1 at NonBlockingCircuitBreaker.State.access$000(NonBlockingCircuitBreaker.java:304)                               |
+|                                                                                                                                                                                                                                    |     SlidingWindowCounter#1.onFailure(): null at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:104)                                    |
+|                                                                                                                                                                                                                                    |       onEvent(FAILURE): null at SlidingWindowCounter.onFailure(SlidingWindowCounter.java:79)                                                               |
+|                                                                                                                                                                                                                                    |         ticker.read(): 1010 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:84)                                                                  |
+|                                                                                                                                                                                                                                    |           now.get(): 1010 at ManualTicker.read(NonBlockingCircuitBreakerTest.kt:21)                                                                        |
+|                                                                                                                                                                                                                                    |         current.get(): Bucket#1 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:86)                                                              |
+|                                                                                                                                                                                                                                    |         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:89)                               |
+|                                                                                                                                                                                                                                    |           x0.timestamp(): 1000 at SlidingWindowCounter.Bucket.access$100(SlidingWindowCounter.java:167)                                                    |
+|                                                                                                                                                                                                                                    |         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:98)                               |
+|                                                                                                                                                                                                                                    |           x0.timestamp(): 1000 at SlidingWindowCounter.Bucket.access$100(SlidingWindowCounter.java:167)                                                    |
+|                                                                                                                                                                                                                                    |         SlidingWindowCounter$Bucket.<init>(1010, null): Bucket#2 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:106) [recursive call x 2 times] |
+|                                                                                                                                                                                                                                    |           Object.<init>(): Bucket#2 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:175)                                                   |
+|                                                                                                                                                                                                                                    |           LongAdder.<init>(): LongAdder#1 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:171)                                             |
+|                                                                                                                                                                                                                                    |             Striped64.<init>(): LongAdder#1 at LongAdder.<init>(LongAdder.java:77)                                                                         |
+|                                                                                                                                                                                                                                    |           LongAdder.<init>(): LongAdder#2 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:173)                                             |
+|                                                                                                                                                                                                                                    |             Striped64.<init>(): LongAdder#2 at LongAdder.<init>(LongAdder.java:77)                                                                         |
+|                                                                                                                                                                                                                                    |         event.increment(Bucket#2) at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:107)                                                           |
+|                                                                                                                                                                                                                                    |           SlidingWindowCounter.Bucket.access$700(Bucket#2): LongAdder#2 at SlidingWindowCounter.Event$2.increment(SlidingWindowCounter.java:157)           |
+|                                                                                                                                                                                                                                    |           LongAdder#2.increment() at SlidingWindowCounter.Event$2.increment(SlidingWindowCounter.java:157)                                                 |
+|                                                                                                                                                                                                                                    |             add(1) at LongAdder.increment(LongAdder.java:101)                                                                                              |
+|                                                                                                                                                                                                                                    |               casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                                      |
+|                                                                                                                                                                                                                                    |                 switch                                                                                                                                     |
+| failure()                                                                                                                                                                                                                          |                                                                                                                                                            |
+|   cb.onFailure() at NonBlockingCircuitBreakerTest.failure(NonBlockingCircuitBreakerTest.kt:40)                                                                                                                                     |                                                                                                                                                            |
+|     state(): State#1 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:101)                                                                                                                                    |                                                                                                                                                            |
+|       state.get(): State#1 at NonBlockingCircuitBreaker.state(NonBlockingCircuitBreaker.java:276)                                                                                                                                  |                                                                                                                                                            |
+|     currentState.isClosed(): true at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:102)                                                                                                                       |                                                                                                                                                            |
+|     NonBlockingCircuitBreaker.State.access$000(State#1): SlidingWindowCounter#1 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:104)                                                                         |                                                                                                                                                            |
+|       x0.counter(): SlidingWindowCounter#1 at NonBlockingCircuitBreaker.State.access$000(NonBlockingCircuitBreaker.java:304)                                                                                                       |                                                                                                                                                            |
+|     SlidingWindowCounter#1.onFailure(): EventCount#1 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:104)                                                                                                    |                                                                                                                                                            |
+|       onEvent(FAILURE): EventCount#1 at SlidingWindowCounter.onFailure(SlidingWindowCounter.java:79)                                                                                                                               |                                                                                                                                                            |
+|         ticker.read(): 1010 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:84)                                                                                                                                          |                                                                                                                                                            |
+|           now.get(): 1010 at ManualTicker.read(NonBlockingCircuitBreakerTest.kt:21)                                                                                                                                                |                                                                                                                                                            |
+|         current.get(): Bucket#1 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:86)                                                                                                                                      |                                                                                                                                                            |
+|         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:89)                                                                                                       |                                                                                                                                                            |
+|           x0.timestamp(): 1000 at SlidingWindowCounter.Bucket.access$100(SlidingWindowCounter.java:167)                                                                                                                            |                                                                                                                                                            |
+|         SlidingWindowCounter.Bucket.access$100(Bucket#1): 1000 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:98)                                                                                                       |                                                                                                                                                            |
+|           x0.timestamp(): 1000 at SlidingWindowCounter.Bucket.access$100(SlidingWindowCounter.java:167)                                                                                                                            |                                                                                                                                                            |
+|         SlidingWindowCounter$Bucket.<init>(1010, null): Bucket#3 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:106) [recursive call x 2 times]                                                                         |                                                                                                                                                            |
+|           Object.<init>(): Bucket#3 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:175)                                                                                                                           |                                                                                                                                                            |
+|           LongAdder.<init>(): LongAdder#3 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:171)                                                                                                                     |                                                                                                                                                            |
+|             Striped64.<init>(): LongAdder#3 at LongAdder.<init>(LongAdder.java:77)                                                                                                                                                 |                                                                                                                                                            |
+|           LongAdder.<init>(): LongAdder#4 at SlidingWindowCounter.Bucket.<init>(SlidingWindowCounter.java:173)                                                                                                                     |                                                                                                                                                            |
+|             Striped64.<init>(): LongAdder#4 at LongAdder.<init>(LongAdder.java:77)                                                                                                                                                 |                                                                                                                                                            |
+|         event.increment(Bucket#3) at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:107)                                                                                                                                   |                                                                                                                                                            |
+|           SlidingWindowCounter.Bucket.access$700(Bucket#3): LongAdder#4 at SlidingWindowCounter.Event$2.increment(SlidingWindowCounter.java:157)                                                                                   |                                                                                                                                                            |
+|           LongAdder#4.increment() at SlidingWindowCounter.Event$2.increment(SlidingWindowCounter.java:157)                                                                                                                         |                                                                                                                                                            |
+|             add(1) at LongAdder.increment(LongAdder.java:101)                                                                                                                                                                      |                                                                                                                                                            |
+|               casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                                                                                                              |                                                                                                                                                            |
+|                 base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                                                                                                                 |                                                                                                                                                            |
+|         current.compareAndSet(Bucket#1, Bucket#3): true at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:110)                                                                                                             |                                                                                                                                                            |
+|         reservoir.offer(Bucket#1): true at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:112)                                                                                                                             |                                                                                                                                                            |
+|           ConcurrentLinkedQueue.Node.<init>(Bucket#1): Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)                                                                                                       |                                                                                                                                                            |
+|             Object.<init>(): Node#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                                                                                                                           |                                                                                                                                                            |
+|             item.set(Bucket#1) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                                                                                                |                                                                                                                                                            |
+|           tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                                                                                             |                                                                                                                                                            |
+|           loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                                                        |                                                                                                                                                            |
+|             <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                                                           |                                                                                                                                                            |
+|               p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                                                         |                                                                                                                                                            |
+|               p.next.compareAndSet(null, Node#1): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                                                                              |                                                                                                                                                            |
+|         trimAndSum(1010): EventCount#1 at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:114)                                                                                                                              |                                                                                                                                                            |
+|           reservoir.iterator(): Itr#1 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:130)                                                                                                                            |                                                                                                                                                            |
+|             ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue#1): Itr#1 at ConcurrentLinkedQueue.iterator(ConcurrentLinkedQueue.java:729)                                                                                     |                                                                                                                                                            |
+|               Object.<init>(): Itr#1 at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:751)                                                                                                                           |                                                                                                                                                            |
+|               loop(1 iterations) at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:754)                                                                                                                               |                                                                                                                                                            |
+|                 <iteration 1> at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:754)                                                                                                                                  |                                                                                                                                                            |
+|                   ConcurrentLinkedQueue#1.head ➜ Node#2 at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:754)                                                                                                        |                                                                                                                                                            |
+|                   loop(2 iterations) at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:756)                                                                                                                           |                                                                                                                                                            |
+|                     <iteration 1> at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:756)                                                                                                                              |                                                                                                                                                            |
+|                       p.item ➜ null at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:756)                                                                                                                            |                                                                                                                                                            |
+|                       p.next ➜ Node#1 at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:761)                                                                                                                          |                                                                                                                                                            |
+|                     <iteration 2> at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:756)                                                                                                                              |                                                                                                                                                            |
+|                       p.item ➜ Bucket#1 at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:756)                                                                                                                        |                                                                                                                                                            |
+|               ConcurrentLinkedQueue#1.updateHead(Node#2, Node#1) at ConcurrentLinkedQueue.Itr.<init>(ConcurrentLinkedQueue.java:766)                                                                                               |                                                                                                                                                            |
+|                 switch                                                                                                                                                                                                             |                                                                                                                                                            |
+|                                                                                                                                                                                                                                    |                 base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                                         |
+|                                                                                                                                                                                                                                    |         current.compareAndSet(Bucket#1, Bucket#2): false at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:110)                                    |
+|                                                                                                                                                                                                                                    |         reservoir.offer(Bucket#2): true at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:120)                                                     |
+|                                                                                                                                                                                                                                    |           ConcurrentLinkedQueue.Node.<init>(Bucket#2): Node#3 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)                               |
+|                                                                                                                                                                                                                                    |             Object.<init>(): Node#3 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                                                   |
+|                                                                                                                                                                                                                                    |             item.set(Bucket#2) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                        |
+|                                                                                                                                                                                                                                    |           tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                     |
+|                                                                                                                                                                                                                                    |           loop(2 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                |
+|                                                                                                                                                                                                                                    |             <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                   |
+|                                                                                                                                                                                                                                    |               p.next ➜ Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                               |
+|                                                                                                                                                                                                                                    |             <iteration 2> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                   |
+|                                                                                                                                                                                                                                    |               p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                 |
+|                                                                                                                                                                                                                                    |               p.next.compareAndSet(null, Node#3): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                      |
+|                                                                                                                                                                                                                                    |           tail.weakCompareAndSet(Node#2, Node#3): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)                                      |
+|                                                                                                                                                                                                                                    |   result: void                                                                                                                                             |
+|                 head.compareAndSet(Node#2, Node#1): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                                                                                       |                                                                                                                                                            |
+|                 h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                                                                                                      |                                                                                                                                                            |
+|           loop(3 iterations) at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                                     |                                                                                                                                                            |
+|             <iteration 1> at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                                        |                                                                                                                                                            |
+|               iterator.hasNext(): true at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                           |                                                                                                                                                            |
+|               iterator.next(): Bucket#1 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:134)                                                                                                                          |                                                                                                                                                            |
+|                 succ(Node#1): Node#3 at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:782)                                                                                                                             |                                                                                                                                                            |
+|                   p.next ➜ Node#3 at ConcurrentLinkedQueue.succ(ConcurrentLinkedQueue.java:302)                                                                                                                                    |                                                                                                                                                            |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:783)                                                                                                                               |                                                                                                                                                            |
+|                   <iteration 1> at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:783)                                                                                                                                  |                                                                                                                                                            |
+|                     p.item ➜ Bucket#2 at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:783)                                                                                                                            |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$200(Bucket#1): 1000 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:135)                                                                                             |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$300(Bucket#1): 0 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:139)                                                                                                |                                                                                                                                                            |
+|                 x0.success(): 0 at SlidingWindowCounter.Bucket.access$300(SlidingWindowCounter.java:167)                                                                                                                           |                                                                                                                                                            |
+|                   success.sum(): 0 at SlidingWindowCounter.Bucket.success(SlidingWindowCounter.java:184)                                                                                                                           |                                                                                                                                                            |
+|                     cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                                                                                                              |                                                                                                                                                            |
+|                     base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                                                                                                                  |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$400(Bucket#1): 0 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:140)                                                                                                |                                                                                                                                                            |
+|                 x0.failure(): 0 at SlidingWindowCounter.Bucket.access$400(SlidingWindowCounter.java:167)                                                                                                                           |                                                                                                                                                            |
+|                   failure.sum(): 0 at SlidingWindowCounter.Bucket.failure(SlidingWindowCounter.java:188)                                                                                                                           |                                                                                                                                                            |
+|                     cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                                                                                                              |                                                                                                                                                            |
+|                     base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                                                                                                                  |                                                                                                                                                            |
+|             <iteration 2> at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                                        |                                                                                                                                                            |
+|               iterator.hasNext(): true at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                           |                                                                                                                                                            |
+|               iterator.next(): Bucket#2 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:134)                                                                                                                          |                                                                                                                                                            |
+|                 succ(Node#3): null at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:782)                                                                                                                               |                                                                                                                                                            |
+|                   p.next ➜ null at ConcurrentLinkedQueue.succ(ConcurrentLinkedQueue.java:302)                                                                                                                                      |                                                                                                                                                            |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:783)                                                                                                                               |                                                                                                                                                            |
+|                   <iteration 1> at ConcurrentLinkedQueue.Itr.next(ConcurrentLinkedQueue.java:783)                                                                                                                                  |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$200(Bucket#2): 1010 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:135)                                                                                             |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$300(Bucket#2): 0 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:139)                                                                                                |                                                                                                                                                            |
+|                 x0.success(): 0 at SlidingWindowCounter.Bucket.access$300(SlidingWindowCounter.java:167)                                                                                                                           |                                                                                                                                                            |
+|                   success.sum(): 0 at SlidingWindowCounter.Bucket.success(SlidingWindowCounter.java:184)                                                                                                                           |                                                                                                                                                            |
+|                     cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                                                                                                              |                                                                                                                                                            |
+|                     base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                                                                                                                  |                                                                                                                                                            |
+|               SlidingWindowCounter.Bucket.access$400(Bucket#2): 1 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:140)                                                                                                |                                                                                                                                                            |
+|                 x0.failure(): 1 at SlidingWindowCounter.Bucket.access$400(SlidingWindowCounter.java:167)                                                                                                                           |                                                                                                                                                            |
+|                   failure.sum(): 1 at SlidingWindowCounter.Bucket.failure(SlidingWindowCounter.java:188)                                                                                                                           |                                                                                                                                                            |
+|                     cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                                                                                                              |                                                                                                                                                            |
+|                     base ➜ 1 at LongAdder.sum(LongAdder.java:122)                                                                                                                                                                  |                                                                                                                                                            |
+|             <iteration 3> at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                                        |                                                                                                                                                            |
+|               iterator.hasNext(): false at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:133)                                                                                                                          |                                                                                                                                                            |
+|           EventCount.of(0, 1): EventCount#1 at SlidingWindowCounter.trimAndSum(SlidingWindowCounter.java:144)                                                                                                                      |                                                                                                                                                            |
+|             EventCount.<init>(0, 1): EventCount#1 at EventCount.of(EventCount.java:43)                                                                                                                                             |                                                                                                                                                            |
+|               Object.<init>(): EventCount#1 at EventCount.<init>(EventCount.java:50)                                                                                                                                               |                                                                                                                                                            |
+|               Preconditions.checkArgument(true, "success: %s (expected: >= 0)", 0) at EventCount.<init>(EventCount.java:51)                                                                                                        |                                                                                                                                                            |
+|               Preconditions.checkArgument(true, "failure: %s (expected: >= 0)", 1) at EventCount.<init>(EventCount.java:52)                                                                                                        |                                                                                                                                                            |
+|         snapshot.set(EventCount#1) at SlidingWindowCounter.onEvent(SlidingWindowCounter.java:115)                                                                                                                                  |                                                                                                                                                            |
+|     checkIfExceedingFailureThreshold(EventCount#1): true at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:108)                                                                                                |                                                                                                                                                            |
+|       count.total(): 1 at NonBlockingCircuitBreaker.checkIfExceedingFailureThreshold(NonBlockingCircuitBreaker.java:131)                                                                                                           |                                                                                                                                                            |
+|       config.minimumRequestThreshold(): 1 at NonBlockingCircuitBreaker.checkIfExceedingFailureThreshold(NonBlockingCircuitBreaker.java:132)                                                                                        |                                                                                                                                                            |
+|       count.total(): 1 at NonBlockingCircuitBreaker.checkIfExceedingFailureThreshold(NonBlockingCircuitBreaker.java:132)                                                                                                           |                                                                                                                                                            |
+|       config.failureRateThreshold(): 0.5 at NonBlockingCircuitBreaker.checkIfExceedingFailureThreshold(NonBlockingCircuitBreaker.java:133)                                                                                         |                                                                                                                                                            |
+|       count.failureRate(): 1.0 at NonBlockingCircuitBreaker.checkIfExceedingFailureThreshold(NonBlockingCircuitBreaker.java:133)                                                                                                   |                                                                                                                                                            |
+|         total(): 1 at EventCount.failureRate(EventCount.java:93)                                                                                                                                                                   |                                                                                                                                                            |
+|     newOpenState(): State#2 at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:109)                                                                                                                             |                                                                                                                                                            |
+|       config.circuitOpenWindow(): Duration#1 at NonBlockingCircuitBreaker.newOpenState(NonBlockingCircuitBreaker.java:187)                                                                                                         |                                                                                                                                                            |
+|       NonBlockingCircuitBreaker.NoOpCounter.access$300(): NoOpCounter#1 at NonBlockingCircuitBreaker.newOpenState(NonBlockingCircuitBreaker.java:187)                                                                              |                                                                                                                                                            |
+|       NonBlockingCircuitBreaker$State.<init>(NonBlockingCircuitBreaker#1, OPEN, Duration#1, NoOpCounter#1, null): State#2 at NonBlockingCircuitBreaker.newOpenState(NonBlockingCircuitBreaker.java:187) [recursive call x 2 times] |                                                                                                                                                            |
+|         Object.<init>(): State#2 at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:316)                                                                                                                     |                                                                                                                                                            |
+|         timeoutDuration.isZero(): false at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:320)                                                                                                              |                                                                                                                                                            |
+|         timeoutDuration.isNegative(): false at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:320)                                                                                                          |                                                                                                                                                            |
+|         NonBlockingCircuitBreaker.access$500(NonBlockingCircuitBreaker#1): ManualTicker#1 at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:323)                                                            |                                                                                                                                                            |
+|         ManualTicker#1.read(): 1010 at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:323)                                                                                                                  |                                                                                                                                                            |
+|           now.get(): 1010 at ManualTicker.read(NonBlockingCircuitBreakerTest.kt:21)                                                                                                                                                |                                                                                                                                                            |
+|         timeoutDuration.toNanos(): 10 at NonBlockingCircuitBreaker.State.<init>(NonBlockingCircuitBreaker.java:323)                                                                                                                |                                                                                                                                                            |
+|     state.compareAndSet(State#1, State#2): true at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:109)                                                                                                         |                                                                                                                                                            |
+|     logStateTransition(OPEN, EventCount#1) at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:110)                                                                                                              |                                                                                                                                                            |
+|     notifyStateChanged(OPEN) at NonBlockingCircuitBreaker.onFailure(NonBlockingCircuitBreaker.java:111)                                                                                                                            |                                                                                                                                                            |
+|       config.listeners(): UnmodifiableRandomAccessList#1 at NonBlockingCircuitBreaker.notifyStateChanged(NonBlockingCircuitBreaker.java:236)                                                                                       |                                                                                                                                                            |
+|       UnmodifiableRandomAccessList#1.forEach(Lambda#1) at NonBlockingCircuitBreaker.notifyStateChanged(NonBlockingCircuitBreaker.java:236)                                                                                         |                                                                                                                                                            |
+|         c.forEach(Lambda#1) at Collections.UnmodifiableCollection.forEach(Collections.java:1093)                                                                                                                                   |                                                                                                                                                            |
+|   result: void                                                                                                                                                                                                                     |                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| state(): OPEN                                                                                                                                                                                                                      |                                                                                                                                                            |
+|   cb.circuitState(): OPEN at NonBlockingCircuitBreakerTest.state(NonBlockingCircuitBreakerTest.kt:42)                                                                                                                              |                                                                                                                                                            |
+|     state(): State#2 at NonBlockingCircuitBreaker.circuitState(NonBlockingCircuitBreaker.java:172)                                                                                                                                 |                                                                                                                                                            |
+|       state.get(): State#2 at NonBlockingCircuitBreaker.state(NonBlockingCircuitBreaker.java:276)                                                                                                                                  |                                                                                                                                                            |
+|     NonBlockingCircuitBreaker.State.access$200(State#2): OPEN at NonBlockingCircuitBreaker.circuitState(NonBlockingCircuitBreaker.java:172)                                                                                        |                                                                                                                                                            |
+|   OPEN.name(): "OPEN" at NonBlockingCircuitBreakerTest.state(NonBlockingCircuitBreakerTest.kt:42)                                                                                                                                  |                                                                                                                                                            |
+|   result: OPEN                                                                                                                                                                                                                     |                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreakerTest method=classic status=FAIL millis=73862

@@ -1,0 +1,943 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "RxSpscArrayQueueOfferFull"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-14-16-50.bin.gz"
+    Test results: "./repos/rxjava/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1850948000]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      8,307    0.12%   Acceptable  linearizable
+   false, true  1,970,687   29.62%   Acceptable  linearizable
+   true, false  2,970,359   44.64%   Acceptable  linearizable
+    true, true  1,704,618   25.62%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 4.36 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,534    0.19%   Acceptable  linearizable
+   false, true  8,119,722   96.96%   Acceptable  linearizable
+   true, false    174,958    2.09%   Acceptable  linearizable
+    true, true     64,077    0.77%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.09 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     14,074    0.21%   Acceptable  linearizable
+   false, true    127,879    1.93%   Acceptable  linearizable
+   true, false  6,466,066   97.63%   Acceptable  linearizable
+    true, true     15,232    0.23%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:35; at Wed, 2026-11-18 14:17:33)
+(Sampling Rate: 4.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,887    0.07%   Acceptable  linearizable
+   false, true  4,982,280   49.81%   Acceptable  linearizable
+   true, false  3,106,300   31.06%   Acceptable  linearizable
+    true, true  1,906,984   19.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:35; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.14 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1356952388]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,904    0.15%   Acceptable  linearizable
+   false, true  7,749,975   94.75%   Acceptable  linearizable
+   true, false    251,765    3.08%   Acceptable  linearizable
+    true, true    166,087    2.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:33; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.22 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2111791069]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,188    0.20%   Acceptable  linearizable
+   false, true    125,686    1.62%   Acceptable  linearizable
+   true, false  7,597,768   98.04%   Acceptable  linearizable
+    true, true     11,009    0.14%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.23 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1283479472]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      7,023    0.07%   Acceptable  linearizable
+   false, true  3,386,464   33.75%   Acceptable  linearizable
+   true, false  4,460,143   44.45%   Acceptable  linearizable
+    true, true  2,179,541   21.72%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:30; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 5.32 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     33,996    0.33%   Acceptable  linearizable
+   false, true  5,836,441   57.01%   Acceptable  linearizable
+   true, false  2,966,619   28.98%   Acceptable  linearizable
+    true, true  1,400,915   13.68%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.58 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     10,222    0.11%   Acceptable  linearizable
+   false, true  5,505,527   58.97%   Acceptable  linearizable
+   true, false  2,707,386   29.00%   Acceptable  linearizable
+    true, true  1,113,716   11.93%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.69 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     14,486    0.16%   Acceptable  linearizable
+   false, true  8,362,033   93.99%   Acceptable  linearizable
+   true, false    453,118    5.09%   Acceptable  linearizable
+    true, true     66,894    0.75%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.74 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    115,642    2.71%   Acceptable  linearizable
+   false, true  2,171,013   50.87%   Acceptable  linearizable
+   true, false  1,919,474   44.97%   Acceptable  linearizable
+    true, true     61,922    1.45%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:24; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.46 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     29,021    0.32%   Acceptable  linearizable
+   false, true  4,966,118   55.00%   Acceptable  linearizable
+   true, false  2,810,196   31.12%   Acceptable  linearizable
+    true, true  1,224,316   13.56%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.54 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1184460084]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,960    0.07%   Acceptable  linearizable
+   false, true  2,981,306   36.49%   Acceptable  linearizable
+   true, false  3,402,521   41.65%   Acceptable  linearizable
+    true, true  1,779,704   21.78%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.47 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=622003170]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     10,541    0.13%   Acceptable  linearizable
+   false, true  2,875,393   36.06%   Acceptable  linearizable
+   true, false  3,181,312   39.89%   Acceptable  linearizable
+    true, true  1,907,685   23.92%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.49 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    132,672    2.28%   Acceptable  linearizable
+   false, true  2,006,371   34.51%   Acceptable  linearizable
+   true, false  3,600,328   61.92%   Acceptable  linearizable
+    true, true     74,920    1.29%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:18; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.37 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=819653527]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     18,643    0.17%   Acceptable  linearizable
+   false, true  3,896,158   35.87%   Acceptable  linearizable
+   true, false  5,744,152   52.88%   Acceptable  linearizable
+    true, true  1,203,658   11.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.48 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,495    0.16%   Acceptable  linearizable
+   false, true     86,402    1.44%   Acceptable  linearizable
+   true, false  5,894,246   98.26%   Acceptable  linearizable
+    true, true      8,468    0.14%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:15; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.39 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     25,612    0.28%   Acceptable  linearizable
+   false, true  2,855,524   31.55%   Acceptable  linearizable
+   true, false  4,384,259   48.44%   Acceptable  linearizable
+    true, true  1,784,736   19.72%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 14:17:34)
+(Sampling Rate: 5.44 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1183656773]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,994    0.15%   Acceptable  linearizable
+   false, true  6,286,576   92.07%   Acceptable  linearizable
+   true, false    418,184    6.12%   Acceptable  linearizable
+    true, true    113,297    1.66%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.35 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,690    0.14%   Acceptable  linearizable
+   false, true  8,102,704   95.94%   Acceptable  linearizable
+   true, false    224,453    2.66%   Acceptable  linearizable
+    true, true    107,124    1.27%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:10; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.37 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,541    0.15%   Acceptable  linearizable
+   false, true     67,627    2.24%   Acceptable  linearizable
+   true, false  2,943,295   97.50%   Acceptable  linearizable
+    true, true      3,308    0.11%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 14:17:35)
+(Sampling Rate: 5.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,105    0.10%   Acceptable  linearizable
+   false, true  2,811,073   55.93%   Acceptable  linearizable
+   true, false  1,482,683   29.50%   Acceptable  linearizable
+    true, true    726,950   14.46%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:07; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 5.01 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     16,983    0.24%   Acceptable  linearizable
+   false, true  2,202,656   31.14%   Acceptable  linearizable
+   true, false  3,652,887   51.64%   Acceptable  linearizable
+    true, true  1,201,285   16.98%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 4.95 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,090    0.07%   Acceptable  linearizable
+   false, true  3,667,546   47.77%   Acceptable  linearizable
+   true, false  2,659,170   34.63%   Acceptable  linearizable
+    true, true  1,346,165   17.53%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 4.91 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=321687233]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     14,457    0.16%   Acceptable  linearizable
+   false, true  2,799,084   30.24%   Acceptable  linearizable
+   true, false  5,008,149   54.11%   Acceptable  linearizable
+    true, true  1,433,241   15.49%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 4.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      7,774    0.14%   Acceptable  linearizable
+   false, true  4,899,427   90.65%   Acceptable  linearizable
+   true, false    472,748    8.75%   Acceptable  linearizable
+    true, true     24,742    0.46%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 14:17:36)
+(Sampling Rate: 4.89 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1959903805]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,094    0.25%   Acceptable  linearizable
+   false, true     52,565    2.59%   Acceptable  linearizable
+   true, false  1,969,201   97.00%   Acceptable  linearizable
+    true, true      3,144    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 4.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,216    0.18%   Acceptable  linearizable
+   false, true     76,206    3.24%   Acceptable  linearizable
+   true, false  2,269,108   96.43%   Acceptable  linearizable
+    true, true      3,641    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 4.54 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 4.44 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.RxSpscArrayQueueOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     570,151    0.28%   Acceptable  linearizable
+   false, true  98,970,443   48.43%   Acceptable  linearizable
+   true, false  83,190,848   40.71%   Acceptable  linearizable
+    true, true  21,637,379   10.59%  Interesting  poll()==null and offer()==false: not linearizable
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/rxjava/out/jcstress/results/index.html

@@ -1,0 +1,1054 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for io.nekohasekai.sagernet.bg.proto.TrafficLooper::stop(kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for io.nekohasekai.sagernet.bg.proto.TrafficLooper::loop(kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| select(3)   | select(4) |
+| ----------------------- |
+| reselect(3) |           |
+| reselect(4) |           |
+| ----------------------- |
+
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| select(3): void    | select(4): void |
+| ------------------------------------ |
+| reselect(3): proxy |                 |
+| reselect(4): tag4  |                 |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------- |
+|                            Thread 1                            |                            Thread 2                            |
+| ------------------------------------------------------------------------------------------------------------------------------- |
+| select(3)                                                      |                                                                |
+|   switch                                                       |                                                                |
+|                                                                | select(4)                                                      |
+|                                                                |   switch                                                       |
+|   looper ➜ TrafficLooper#1                                     |                                                                |
+|   looper.selectMain(3)                                         |                                                                |
+|     switch                                                     |                                                                |
+|                                                                |   switch                                                       |
+|     Logs.INSTANCE ➜ Logs#1                                     |                                                                |
+|     switch                                                     |                                                                |
+|                                                                |   looper ➜ TrafficLooper#1                                     |
+|                                                                |   looper.selectMain(4)                                         |
+|                                                                |     switch                                                     |
+|     selectorNowId ➜ 2                                          |                                                                |
+|     switch                                                     |                                                                |
+|                                                                |     Logs.INSTANCE ➜ Logs#1                                     |
+|                                                                |     switch                                                     |
+|     INSTANCE.d("select traffic count proxy to 3, old id is 2") |                                                                |
+|     idMap ➜ LinkedHashMap#1                                    |                                                                |
+|     selectorNowId ➜ 2                                          |                                                                |
+|     idMap.get(2): TrafficLooperData#3                          |                                                                |
+|     idMap ➜ LinkedHashMap#1                                    |                                                                |
+|     idMap.get(3): TrafficLooperData#4                          |                                                                |
+|     selectorNowFakeTag ➜ "tag2"                                |                                                                |
+|     $this$selectMain$lambda$3.setTag("tag2")                   |                                                                |
+|     $this$selectMain$lambda$3.setIgnore(true)                  |                                                                |
+|     DataStore.INSTANCE ➜ DataStore#1                           |                                                                |
+|     INSTANCE.getProfileTrafficStatistics(): false              |                                                                |
+|     newData.getTag(): "tag3"                                   |                                                                |
+|     selectorNowFakeTag = "tag3"                                |                                                                |
+|     selectorNowId = 3                                          |                                                                |
+|     $this$selectMain$lambda$4.setTag("proxy")                  |                                                                |
+|       switch                                                   |                                                                |
+|                                                                |     selectorNowId ➜ 3                                          |
+|                                                                |     INSTANCE.d("select traffic count proxy to 4, old id is 3") |
+|                                                                |     idMap ➜ LinkedHashMap#1                                    |
+|                                                                |     selectorNowId ➜ 3                                          |
+|                                                                |     idMap.get(3): TrafficLooperData#4                          |
+|                                                                |     idMap ➜ LinkedHashMap#1                                    |
+|                                                                |     idMap.get(4): TrafficLooperData#2                          |
+|                                                                |     selectorNowFakeTag ➜ "tag3"                                |
+|                                                                |     $this$selectMain$lambda$3.setTag("tag3")                   |
+|                                                                |     $this$selectMain$lambda$3.setIgnore(true)                  |
+|                                                                |       switch                                                   |
+|       tag = "proxy"                                            |                                                                |
+|     $this$selectMain$lambda$4.setIgnore(false)                 |                                                                |
+|   result: void                                                 |                                                                |
+| switch                                                         |                                                                |
+|                                                                |       ignore = true                                            |
+|                                                                |     switch                                                     |
+|                                                                |     DataStore.INSTANCE ➜ DataStore#1                           |
+|                                                                |     INSTANCE.getProfileTrafficStatistics(): false              |
+|                                                                |     newData.getTag(): "tag4"                                   |
+|                                                                |     selectorNowFakeTag = "tag4"                                |
+|                                                                |     selectorNowId = 4                                          |
+|                                                                |     $this$selectMain$lambda$4.setTag("proxy")                  |
+|                                                                |     $this$selectMain$lambda$4.setIgnore(false)                 |
+|                                                                |   result: void                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- |
+| reselect(3): proxy                                             |                                                                |
+| reselect(4): tag4                                              |                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                              |                                                       Thread 2                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| select(3)                                                                                                                          |                                                                                                                       |
+|   switch                                                                                                                           |                                                                                                                       |
+|                                                                                                                                    | select(4)                                                                                                             |
+|                                                                                                                                    |   switch                                                                                                              |
+|   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)                  |                                                                                                                       |
+|   looper.selectMain(3) at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)                      |                                                                                                                       |
+|     switch                                                                                                                         |                                                                                                                       |
+|                                                                                                                                    |   switch                                                                                                              |
+|     Logs.INSTANCE ➜ Logs#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                  |                                                                                                                       |
+|     switch                                                                                                                         |                                                                                                                       |
+|                                                                                                                                    |   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)     |
+|                                                                                                                                    |   looper.selectMain(4) at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)         |
+|                                                                                                                                    |     switch                                                                                                            |
+|     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     switch                                                                                                                         |                                                                                                                       |
+|                                                                                                                                    |     Logs.INSTANCE ➜ Logs#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                     |
+|                                                                                                                                    |     switch                                                                                                            |
+|     INSTANCE.d("select traffic count proxy to 3, old id is 2") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                 |                                                                                                                       |
+|     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(2): TrafficLooperData#3 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(2): Entry#5 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(2): 2 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[2] ➜ Entry#5 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 2 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 2 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(2): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#3 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                                 |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#4 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(3): Entry#6 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#6 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#4 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag2" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                             |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("tag2") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |                                                                                                                       |
+|       tag = "tag2" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     DataStore.INSTANCE ➜ DataStore#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                                        |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "tag3" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                                |                                                                                                                       |
+|       tag ➜ "tag3" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     selectorNowFakeTag = "tag3" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                             |                                                                                                                       |
+|     selectorNowId = 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       switch                                                                                                                       |                                                                                                                       |
+|                                                                                                                                    |     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                          |
+|                                                                                                                                    |     INSTANCE.d("select traffic count proxy to 4, old id is 3") at TrafficLooper.<unknown method>(TrafficLooper.kt:58) |
+|                                                                                                                                    |     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                    |
+|                                                                                                                                    |     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                          |
+|                                                                                                                                    |     idMap.get(3): TrafficLooperData#4 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                          |
+|                                                                                                                                    |       getNode(3): Entry#6 at LinkedHashMap.get(LinkedHashMap.java:441)                                                |
+|                                                                                                                                    |         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                    |
+|                                                                                                                                    |         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                       |
+|                                                                                                                                    |         Array<Node>#1[3] ➜ Entry#6 at HashMap.getNode(HashMap.java:568)                                               |
+|                                                                                                                                    |         first.hash ➜ 3 at HashMap.getNode(HashMap.java:569)                                                           |
+|                                                                                                                                    |         first.key ➜ 3 at HashMap.getNode(HashMap.java:569)                                                            |
+|                                                                                                                                    |         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                      |
+|                                                                                                                                    |       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                |
+|                                                                                                                                    |       e.value ➜ TrafficLooperData#4 at LinkedHashMap.get(LinkedHashMap.java:445)                                      |
+|                                                                                                                                    |     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                    |
+|                                                                                                                                    |     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                          |
+|                                                                                                                                    |       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                |
+|                                                                                                                                    |         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                    |
+|                                                                                                                                    |         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                       |
+|                                                                                                                                    |         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                               |
+|                                                                                                                                    |         first.hash ➜ 4 at HashMap.getNode(HashMap.java:569)                                                           |
+|                                                                                                                                    |         first.key ➜ 4 at HashMap.getNode(HashMap.java:569)                                                            |
+|                                                                                                                                    |         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                      |
+|                                                                                                                                    |       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                |
+|                                                                                                                                    |       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                      |
+|                                                                                                                                    |     selectorNowFakeTag ➜ "tag3" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |
+|                                                                                                                                    |     $this$selectMain$lambda$3.setTag("tag3") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                   |
+|                                                                                                                                    |       tag = "tag3" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                   |
+|                                                                                                                                    |     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                  |
+|                                                                                                                                    |       switch                                                                                                          |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   result: void                                                                                                                     |                                                                                                                       |
+| switch                                                                                                                             |                                                                                                                       |
+|                                                                                                                                    |       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                               |
+|                                                                                                                                    |     switch                                                                                                            |
+|                                                                                                                                    |     DataStore.INSTANCE ➜ DataStore#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |
+|                                                                                                                                    |     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)              |
+|                                                                                                                                    |       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                       |
+|                                                                                                                                    |     newData.getTag(): "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                   |
+|                                                                                                                                    |       tag ➜ "tag4" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                   |
+|                                                                                                                                    |     selectorNowFakeTag = "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                |
+|                                                                                                                                    |     selectorNowId = 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                          |
+|                                                                                                                                    |     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                  |
+|                                                                                                                                    |       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                  |
+|                                                                                                                                    |     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                 |
+|                                                                                                                                    |       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                              |
+|                                                                                                                                    |   result: void                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| reselect(3): proxy                                                                                                                 |                                                                                                                       |
+|   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                |                                                                                                                       |
+|   looper.selectMain(3) at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                    |                                                                                                                       |
+|     Logs.INSTANCE ➜ Logs#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                  |                                                                                                                       |
+|     selectorNowId ➜ 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     INSTANCE.d("select traffic count proxy to 3, old id is 4") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                 |                                                                                                                       |
+|     selectorNowId ➜ 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 4 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 4 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                                 |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#4 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(3): Entry#6 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#6 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#4 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                             |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("tag4") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |                                                                                                                       |
+|       tag = "tag4" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     DataStore.INSTANCE ➜ DataStore#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                                        |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                               |                                                                                                                       |
+|       tag ➜ "proxy" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     selectorNowFakeTag = "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                            |                                                                                                                       |
+|     selectorNowId = 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)                |                                                                                                                       |
+|   looper.getSelectorNowFakeTag(): "proxy" at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21) |                                                                                                                       |
+|     selectorNowFakeTag ➜ "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:55)                                            |                                                                                                                       |
+|   result: proxy                                                                                                                    |                                                                                                                       |
+| reselect(4): tag4                                                                                                                  |                                                                                                                       |
+|   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                |                                                                                                                       |
+|   looper.selectMain(4) at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                    |                                                                                                                       |
+|     Logs.INSTANCE ➜ Logs#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                  |                                                                                                                       |
+|     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     INSTANCE.d("select traffic count proxy to 4, old id is 3") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                 |                                                                                                                       |
+|     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#4 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(3): Entry#6 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#6 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 3 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#4 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap ➜ LinkedHashMap#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                                 |                                                                                                                       |
+|     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         first.hash ➜ 4 at HashMap.getNode(HashMap.java:569)                                                                        |                                                                                                                       |
+|         first.key ➜ 4 at HashMap.getNode(HashMap.java:569)                                                                         |                                                                                                                       |
+|         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)                                                             |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                            |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     DataStore.INSTANCE ➜ DataStore#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                                        |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                                |                                                                                                                       |
+|       tag ➜ "tag4" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     selectorNowFakeTag = "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                             |                                                                                                                       |
+|     selectorNowId = 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   looper ➜ TrafficLooper#1 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)                |                                                                                                                       |
+|   looper.getSelectorNowFakeTag(): "tag4" at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)  |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:55)                                             |                                                                                                                       |
+|   result: tag4                                                                                                                     |                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingTrafficLooperLostSelectTest#1
+    hb: T-1:0
+  T0:3: Alloc TrafficLooper#2
+    hb: T-1:0
+  T0:4: Alloc Data#3
+    hb: T-1:0
+  T0:5: Alloc ContextScope#4
+    hb: T-1:0
+  T0:6: Alloc StandaloneCoroutine#5
+    hb: T-1:0
+  T0:7: Alloc LinkedHashMap#6
+    hb: T-1:0
+  T0:8: Alloc LinkedHashMap#7
+    hb: T-1:0
+  T0:9: Alloc State#8
+    hb: T-1:0
+  T0:10: Alloc ProxyInstance#9
+    hb: T-1:0
+  T0:11: Alloc Binder#10
+    hb: T-1:0
+  T0:12: Alloc CombinedContext#11
+    hb: T-1:0
+  T0:13: Alloc CombinedContext#12
+    hb: T-1:0
+  T0:14: Alloc ChildContinuation#13
+    hb: T-1:0
+  T0:15: Alloc ChildHandleNode#14
+    hb: T-1:0
+  T0:16: Alloc Entry#15
+    hb: T-1:0
+  T0:17: Alloc Entry#16
+    hb: T-1:0
+  T0:18: Alloc Node[]#17
+    hb: T-1:0
+  T0:19: Alloc LinkedValues#18
+    hb: T-1:0
+  T0:20: Alloc Entry#19
+    hb: T-1:0
+  T0:21: Alloc Entry#20
+    hb: T-1:0
+  T0:22: Alloc Node[]#21
+    hb: T-1:0
+  T0:23: Alloc LinkedEntrySet#22
+    hb: T-1:0
+  T0:24: Alloc ConfigBuildResult#23
+    hb: T-1:0
+  T0:25: Alloc BoxInstance#24
+    hb: T-1:0
+  T0:26: Alloc LinkedHashMap#25
+    hb: T-1:0
+  T0:27: Alloc JobImpl#26
+    hb: T-1:0
+  T0:28: Alloc ParkedLoopDispatcher#27
+    hb: T-1:0
+  T0:29: Alloc CancellableContinuationImpl#28
+    hb: T-1:0
+  T0:30: Alloc Entry#29
+    hb: T-1:0
+  T0:31: Alloc TrafficLooperData#30
+    hb: T-1:0
+  T0:32: Alloc Entry#31
+    hb: T-1:0
+  T0:33: Alloc TrafficLooperData#32
+    hb: T-1:0
+  T0:34: Alloc Entry#33
+    hb: T-1:0
+  T0:35: Alloc TrafficLooperData#34
+    hb: T-1:0
+  T0:36: Alloc EmptyList#35
+    hb: T-1:0
+  T0:37: Alloc LinkedHashMap#36
+    hb: T-1:0
+  T0:38: Alloc LinkedHashMap#37
+    hb: T-1:0
+  T0:39: Alloc NonDisposableHandle#38
+    hb: T-1:0
+  T0:40: Alloc Key#39
+    hb: T-1:0
+  T0:41: Alloc DispatchedContinuation#40
+    hb: T-1:0
+  T0:42: Alloc Active#41
+    hb: T-1:0
+  T0:43: Alloc TaskContextImpl#42
+    hb: T-1:0
+  T0:44: Alloc TrafficLooperData#43
+    hb: T-1:0
+  T0:45: Alloc Entry#44
+    hb: T-1:0
+  T0:46: Alloc Entry#45
+    hb: T-1:0
+  T0:47: Alloc Node[]#46
+    hb: T-1:0
+  T0:48: Alloc LinkedEntrySet#47
+    hb: T-1:0
+  T0:49: Alloc Entry#48
+    hb: T-1:0
+  T0:50: Alloc Entry#49
+    hb: T-1:0
+  T0:51: Alloc Node[]#50
+    hb: T-1:0
+  T0:52: Alloc #51
+    hb: T-1:0
+  T0:53: Alloc Symbol#52
+    hb: T-1:0
+  T0:54: Alloc Entry#53
+    hb: T-1:0
+  T0:55: Alloc SingletonList#54
+    hb: T-1:0
+  T0:56: Alloc SingletonList#55
+    hb: T-1:0
+  T0:57: Alloc Entry#56
+    hb: T-1:0
+  T0:58: Alloc TrafficUpdater#57
+    hb: T-1:0
+  T0:59: Alloc ObjectRef#58
+    hb: T-1:0
+  T0:60: Alloc #59
+    hb: T-1:0
+  T0:61: Alloc SingletonList#60
+    hb: T-1:0
+  T0:62: Alloc ProxyEntity#61
+    hb: T-1:0
+  T0:63: Alloc ProxyEntity#62
+    hb: T-1:0
+  T0:64: Alloc ArrayList#63
+    hb: T-1:0
+  T0:65: Alloc DispatchedContinuation#64
+    hb: T-1:0
+  T0:66: Alloc ProxyEntity#65
+    hb: T-1:0
+  T0:67: Alloc Object[]#66
+    hb: T-1:0
+  T0:68: ThreadFork [1]
+    hb: T-1:0
+  T0:69: Actor Start select(3)
+    hb: T-1:0
+  T0:70: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)
+    hb: T-1:0
+  T0:71: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:72: Read^req Plain (as Volatile) Logs.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0
+  T0:73: Read^rsp Plain (as Volatile) Logs.INSTANCE final read=Logs#67 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=2 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T0:3
+    hb: T-1:0
+  T0:76: Alloc String#68("select traffic count proxy to 3, old id is 2")
+    hb: T-1:0
+  T0:77: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0
+  T0:78: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:3
+    hb: T-1:0
+  T0:79: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0
+  T0:80: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=2 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:3
+    hb: T-1:0
+  T0:81: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:82: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0
+  T0:83: Read^req Plain (as Volatile) Node[]#17[2] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:84: Read^rsp Plain (as Volatile) Node[]#17[2] read=Entry#29 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) Entry#29.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) Entry#29.HashMap$Node.hash final read=2 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:30
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) Entry#29.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) Entry#29.HashMap$Node.key final read=Long#69(2) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:30
+    hb: T-1:0
+  T0:89: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:90: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0
+  T0:91: Read^req Plain (as Volatile) Entry#29.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:92: Read^rsp Plain (as Volatile) Entry#29.HashMap$Node.value read=TrafficLooperData#34 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:30
+    hb: T-1:0
+  T0:93: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    hb: T-1:0
+  T0:94: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    rf: T0:3
+    hb: T-1:0
+  T0:95: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:96: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0
+  T0:97: Read^req Plain (as Volatile) Node[]#17[3] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:98: Read^rsp Plain (as Volatile) Node[]#17[3] read=Entry#31 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0
+  T0:99: Read^req Plain (as Volatile) Entry#31.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:100: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.hash final read=3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0
+  T0:101: Read^req Plain (as Volatile) Entry#31.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:102: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.key final read=Long#70(3) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0
+  T0:103: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:104: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0
+  T0:105: Read^req Plain (as Volatile) Entry#31.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:106: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.value read=TrafficLooperData#43 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:32
+    hb: T-1:0
+  T0:107: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    hb: T-1:0
+  T0:108: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#71("tag2") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    rf: T0:3
+    hb: T-1:0
+  T0:109: Write Plain (as Volatile) TrafficLooperData#34.TrafficUpdater$TrafficLooperData.tag write=String#71("tag2") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0
+  T0:110: Write Plain (as Volatile) TrafficLooperData#34.TrafficUpdater$TrafficLooperData.ignore write=true at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) DataStore.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) DataStore.INSTANCE final read=DataStore#72 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) DataStore.profileTrafficStatistics at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) DataStore.profileTrafficStatistics read=false at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    hb: T-1:0
+  T0:116: Read^rsp Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag read=String#73("tag3") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    rf: T0:44
+    hb: T-1:0
+  T0:117: Write Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag write=String#73("tag3") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:75)
+    hb: T-1:0
+  T0:118: Write Plain (as Volatile) TrafficLooper#2.selectorNowId write=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:76)
+    hb: T-1:0
+  T0:119: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0
+  T0:120: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.ignore write=false at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0
+  T0:121: Actor End select(3)
+    hb: T-1:0
+  T0:122: ThreadFinish [0]
+    hb: T-1:0
+  T0:123: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:124: ThreadJoin^rsp []
+    senders: T1:55
+    hb: T-1:0, T1:55
+  T0:125: Actor Start reselect(3)
+    hb: T-1:0, T1:55
+  T0:126: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)
+    hb: T-1:0, T1:55
+  T0:127: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:55
+  T0:128: Read^req Plain (as Volatile) Logs.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T1:55
+  T0:129: Read^rsp Plain (as Volatile) Logs.INSTANCE final read=Logs#67 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:130: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T1:55
+  T0:131: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=4 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T1:51
+    hb: T-1:0, T1:55
+  T0:132: Alloc String#75("select traffic count proxy to 3, old id is 4")
+    hb: T-1:0, T1:55
+  T0:133: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T1:55
+  T0:134: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:3
+    hb: T-1:0, T1:55
+  T0:135: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T1:55
+  T0:136: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=4 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T1:51
+    hb: T-1:0, T1:55
+  T0:137: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:55
+  T0:138: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:139: Read^req Plain (as Volatile) Node[]#17[4] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:55
+  T0:140: Read^rsp Plain (as Volatile) Node[]#17[4] read=Entry#16 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T1:55
+  T0:141: Read^req Plain (as Volatile) Entry#16.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:142: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.hash final read=4 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:143: Read^req Plain (as Volatile) Entry#16.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:144: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.key final read=Long#76(4) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:145: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T1:55
+  T0:146: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:147: Read^req Plain (as Volatile) Entry#16.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T1:55
+  T0:148: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.value read=TrafficLooperData#32 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:149: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    hb: T-1:0, T1:55
+  T0:150: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    rf: T0:3
+    hb: T-1:0, T1:55
+  T0:151: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:55
+  T0:152: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:153: Read^req Plain (as Volatile) Node[]#17[3] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:55
+  T0:154: Read^rsp Plain (as Volatile) Node[]#17[3] read=Entry#31 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T1:55
+  T0:155: Read^req Plain (as Volatile) Entry#31.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:156: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.hash final read=3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:157: Read^req Plain (as Volatile) Entry#31.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:158: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.key final read=Long#70(3) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:159: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T1:55
+  T0:160: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:161: Read^req Plain (as Volatile) Entry#31.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T1:55
+  T0:162: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.value read=TrafficLooperData#43 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:163: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    hb: T-1:0, T1:55
+  T0:164: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    rf: T1:50
+    hb: T-1:0, T1:55
+  T0:165: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag write=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:166: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.ignore write=true at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T1:55
+  T0:167: Read^req Plain (as Volatile) DataStore.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    hb: T-1:0, T1:55
+  T0:168: Read^rsp Plain (as Volatile) DataStore.INSTANCE final read=DataStore#72 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:169: Read^req Plain (as Volatile) DataStore.profileTrafficStatistics at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    hb: T-1:0, T1:55
+  T0:170: Read^rsp Plain (as Volatile) DataStore.profileTrafficStatistics read=false at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:171: Read^req Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:172: Read^rsp Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag read=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    rf: T0:119
+    hb: T-1:0, T1:55
+  T0:173: Write Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:75)
+    hb: T-1:0, T1:55
+  T0:174: Write Plain (as Volatile) TrafficLooper#2.selectorNowId write=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:76)
+    hb: T-1:0, T1:55
+  T0:175: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:176: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.ignore write=false at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T1:55
+  T0:177: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)
+    hb: T-1:0, T1:55
+  T0:178: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:55
+  T0:179: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:55)
+    hb: T-1:0, T1:55
+  T0:180: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:55)
+    rf: T0:173
+    hb: T-1:0, T1:55
+  T0:181: Actor End reselect(3)
+    hb: T-1:0, T1:55
+  T0:182: Actor Start reselect(4)
+    hb: T-1:0, T1:55
+  T0:183: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)
+    hb: T-1:0, T1:55
+  T0:184: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:55
+  T0:185: Read^req Plain (as Volatile) Logs.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T1:55
+  T0:186: Read^rsp Plain (as Volatile) Logs.INSTANCE final read=Logs#67 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:187: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T1:55
+  T0:188: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T0:174
+    hb: T-1:0, T1:55
+  T0:189: Alloc String#78("select traffic count proxy to 4, old id is 3")
+    hb: T-1:0, T1:55
+  T0:190: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T1:55
+  T0:191: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:3
+    hb: T-1:0, T1:55
+  T0:192: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T1:55
+  T0:193: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:174
+    hb: T-1:0, T1:55
+  T0:194: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:55
+  T0:195: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:196: Read^req Plain (as Volatile) Node[]#17[3] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:55
+  T0:197: Read^rsp Plain (as Volatile) Node[]#17[3] read=Entry#31 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T1:55
+  T0:198: Read^req Plain (as Volatile) Entry#31.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:199: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.hash final read=3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:200: Read^req Plain (as Volatile) Entry#31.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:201: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.key final read=Long#70(3) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:202: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T1:55
+  T0:203: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:204: Read^req Plain (as Volatile) Entry#31.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T1:55
+  T0:205: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.value read=TrafficLooperData#43 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:32
+    hb: T-1:0, T1:55
+  T0:206: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    hb: T-1:0, T1:55
+  T0:207: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    rf: T0:3
+    hb: T-1:0, T1:55
+  T0:208: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:55
+  T0:209: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:210: Read^req Plain (as Volatile) Node[]#17[4] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:55
+  T0:211: Read^rsp Plain (as Volatile) Node[]#17[4] read=Entry#16 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T1:55
+  T0:212: Read^req Plain (as Volatile) Entry#16.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:213: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.hash final read=4 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:214: Read^req Plain (as Volatile) Entry#16.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:55
+  T0:215: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.key final read=Long#76(4) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:216: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T1:55
+  T0:217: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T1:55
+  T0:218: Read^req Plain (as Volatile) Entry#16.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T1:55
+  T0:219: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.value read=TrafficLooperData#32 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:17
+    hb: T-1:0, T1:55
+  T0:220: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    hb: T-1:0, T1:55
+  T0:221: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    rf: T0:173
+    hb: T-1:0, T1:55
+  T0:222: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:223: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.ignore write=true at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T1:55
+  T0:224: Read^req Plain (as Volatile) DataStore.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    hb: T-1:0, T1:55
+  T0:225: Read^rsp Plain (as Volatile) DataStore.INSTANCE final read=DataStore#72 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:226: Read^req Plain (as Volatile) DataStore.profileTrafficStatistics at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    hb: T-1:0, T1:55
+  T0:227: Read^rsp Plain (as Volatile) DataStore.profileTrafficStatistics read=false at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    rf: T-1:0
+    hb: T-1:0, T1:55
+  T0:228: Read^req Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:229: Read^rsp Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag read=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    rf: T0:165
+    hb: T-1:0, T1:55
+  T0:230: Write Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag write=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:75)
+    hb: T-1:0, T1:55
+  T0:231: Write Plain (as Volatile) TrafficLooper#2.selectorNowId write=4 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:76)
+    hb: T-1:0, T1:55
+  T0:232: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T1:55
+  T0:233: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.ignore write=false at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T1:55
+  T0:234: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)
+    hb: T-1:0, T1:55
+  T0:235: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:55
+  T0:236: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:55)
+    hb: T-1:0, T1:55
+  T0:237: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:55)
+    rf: T0:230
+    hb: T-1:0, T1:55
+  T0:238: Actor End reselect(4)
+    hb: T-1:0, T1:55
+  T0:239: ThreadFinish [0]
+    hb: T-1:0, T1:55
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:68
+    hb: T-1:0, T0:68
+  T1:2: Actor Start select(4)
+    hb: T-1:0, T0:68
+  T1:3: Read^req Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)
+    hb: T-1:0, T0:68
+  T1:4: Read^rsp Plain (as Volatile) FindingTrafficLooperLostSelectTest#1.looper final read=TrafficLooper#2 at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:68
+  T1:5: Read^req Plain (as Volatile) Logs.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T0:68
+  T1:6: Read^rsp Plain (as Volatile) Logs.INSTANCE final read=Logs#67 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:7: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    hb: T-1:0, T0:68
+  T1:8: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:58)
+    rf: T0:118
+    hb: T-1:0, T0:118
+  T1:9: Alloc String#79("select traffic count proxy to 4, old id is 3")
+    hb: T-1:0, T0:118
+  T1:10: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T0:118
+  T1:11: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:3
+    hb: T-1:0, T0:118
+  T1:12: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowId at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    hb: T-1:0, T0:118
+  T1:13: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowId read=3 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:59)
+    rf: T0:118
+    hb: T-1:0, T0:118
+  T1:14: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:118
+  T1:15: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T0:118
+  T1:16: Read^req Plain (as Volatile) Node[]#17[3] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:118
+  T1:17: Read^rsp Plain (as Volatile) Node[]#17[3] read=Entry#31 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T0:118
+  T1:18: Read^req Plain (as Volatile) Entry#31.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:118
+  T1:19: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.hash final read=3 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T0:118
+  T1:20: Read^req Plain (as Volatile) Entry#31.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:118
+  T1:21: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.key final read=Long#70(3) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:32
+    hb: T-1:0, T0:118
+  T1:22: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T0:118
+  T1:23: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T0:118
+  T1:24: Read^req Plain (as Volatile) Entry#31.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T0:118
+  T1:25: Read^rsp Plain (as Volatile) Entry#31.HashMap$Node.value read=TrafficLooperData#43 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:32
+    hb: T-1:0, T0:118
+  T1:26: Read^req Plain (as Volatile) TrafficLooper#2.idMap final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    hb: T-1:0, T0:118
+  T1:27: Read^rsp Plain (as Volatile) TrafficLooper#2.idMap final read=LinkedHashMap#6 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:60)
+    rf: T0:3
+    hb: T-1:0, T0:118
+  T1:28: Read^req Plain (as Volatile) LinkedHashMap#6.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:118
+  T1:29: Read^rsp Plain (as Volatile) LinkedHashMap#6.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:7
+    hb: T-1:0, T0:118
+  T1:30: Read^req Plain (as Volatile) Node[]#17[4] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:118
+  T1:31: Read^rsp Plain (as Volatile) Node[]#17[4] read=Entry#16 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:18
+    hb: T-1:0, T0:118
+  T1:32: Read^req Plain (as Volatile) Entry#16.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:118
+  T1:33: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.hash final read=4 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T0:118
+  T1:34: Read^req Plain (as Volatile) Entry#16.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:118
+  T1:35: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.key final read=Long#76(4) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:17
+    hb: T-1:0, T0:118
+  T1:36: Read^req Plain (as Volatile) LinkedHashMap#6.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T0:118
+  T1:37: Read^rsp Plain (as Volatile) LinkedHashMap#6.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:7
+    hb: T-1:0, T0:118
+  T1:38: Read^req Plain (as Volatile) Entry#16.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T0:118
+  T1:39: Read^rsp Plain (as Volatile) Entry#16.HashMap$Node.value read=TrafficLooperData#32 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:17
+    hb: T-1:0, T0:118
+  T1:40: Read^req Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    hb: T-1:0, T0:118
+  T1:41: Read^rsp Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag read=String#73("tag3") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:62)
+    rf: T0:117
+    hb: T-1:0, T0:118
+  T1:42: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag write=String#73("tag3") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T0:118
+  T1:43: Write Plain (as Volatile) TrafficLooperData#43.TrafficUpdater$TrafficLooperData.ignore write=true at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T0:118
+  T1:44: Read^req Plain (as Volatile) DataStore.INSTANCE final at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    hb: T-1:0, T0:118
+  T1:45: Read^rsp Plain (as Volatile) DataStore.INSTANCE final read=DataStore#72 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:65)
+    rf: T-1:0
+    hb: T-1:0, T0:118
+  T1:46: Read^req Plain (as Volatile) DataStore.profileTrafficStatistics at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    hb: T-1:0, T0:118
+  T1:47: Read^rsp Plain (as Volatile) DataStore.profileTrafficStatistics read=false at io/nekohasekai/sagernet/database/DataStore.getProfileTrafficStatistics(Database.kt:15)
+    rf: T-1:0
+    hb: T-1:0, T0:118
+  T1:48: Read^req Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T0:118
+  T1:49: Read^rsp Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag read=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.getTag(TrafficUpdater.kt:10)
+    rf: T0:33
+    hb: T-1:0, T0:118
+  T1:50: Write Plain (as Volatile) TrafficLooper#2.selectorNowFakeTag write=String#77("tag4") at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:75)
+    hb: T-1:0, T0:118
+  T1:51: Write Plain (as Volatile) TrafficLooper#2.selectorNowId write=4 at io/nekohasekai/sagernet/bg/proto/TrafficLooper.<unknown method>(TrafficLooper.kt:76)
+    hb: T-1:0, T0:118
+  T1:52: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag write=String#74("proxy") at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setTag(TrafficUpdater.kt:10)
+    hb: T-1:0, T0:118
+  T1:53: Write Plain (as Volatile) TrafficLooperData#32.TrafficUpdater$TrafficLooperData.ignore write=false at io/nekohasekai/sagernet/bg/proto/TrafficUpdater$TrafficLooperData.setIgnore(TrafficUpdater.kt:18)
+    hb: T-1:0, T0:118
+  T1:54: Actor End select(4)
+    hb: T-1:0, T0:118
+  T1:55: ThreadFinish [1]
+    hb: T-1:0, T0:118
+Coherence (adjacent atomic writes, including initialization):
+  DataStore.INSTANCE: T-1:0
+  DataStore.profileTrafficStatistics: T-1:0
+  Entry#16.HashMap$Node.hash: T0:17
+  Entry#16.HashMap$Node.key: T0:17
+  Entry#16.HashMap$Node.value: T0:17
+  Entry#29.HashMap$Node.hash: T0:30
+  Entry#29.HashMap$Node.key: T0:30
+  Entry#29.HashMap$Node.value: T0:30
+  Entry#31.HashMap$Node.hash: T0:32
+  Entry#31.HashMap$Node.key: T0:32
+  Entry#31.HashMap$Node.value: T0:32
+  FindingTrafficLooperLostSelectTest#1.looper: T0:2
+  LinkedHashMap#6.HashMap.table: T0:7
+  LinkedHashMap#6.accessOrder: T0:7
+  Logs.INSTANCE: T-1:0
+  Node[]#17[2]: T0:18
+  Node[]#17[3]: T0:18
+  Node[]#17[4]: T0:18
+  TrafficLooper#2.idMap: T0:3
+  TrafficLooper#2.selectorNowFakeTag: T0:3 -> T0:117 -> T1:50 -> T0:173 -> T0:230
+  TrafficLooper#2.selectorNowId: T0:3 -> T0:118 -> T1:51 -> T0:174 -> T0:231
+  TrafficLooperData#32.TrafficUpdater$TrafficLooperData.ignore: T0:33 -> T1:53 -> T0:166 -> T0:233
+  TrafficLooperData#32.TrafficUpdater$TrafficLooperData.tag: T0:33 -> T1:52 -> T0:165 -> T0:232
+  TrafficLooperData#34.TrafficUpdater$TrafficLooperData.ignore: T0:35 -> T0:110
+  TrafficLooperData#34.TrafficUpdater$TrafficLooperData.tag: T0:35 -> T0:109
+  TrafficLooperData#43.TrafficUpdater$TrafficLooperData.ignore: T0:44 -> T0:120 -> T1:43 -> T0:176 -> T0:223
+  TrafficLooperData#43.TrafficUpdater$TrafficLooperData.tag: T0:44 -> T1:42 -> T0:119 -> T0:175 -> T0:222
+
+---- FAILURE: sc(FindingTrafficLooperLostSelectTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingTrafficLooperLostSelectTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTrafficLooperLostSelectTest method=sc status=FAIL millis=7333

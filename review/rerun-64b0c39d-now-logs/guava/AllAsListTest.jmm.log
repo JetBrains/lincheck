@@ -1,0 +1,213 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+
+= Scenario 1 / 16 =
+| ------------------------------ |
+| Thread 1 | Thread 2 | Thread 3 |
+| ------------------------------ |
+| setA(1)  | setB(2)  | setC(3)  |
+| ------------------------------ |
+| result() |          |          |
+| ------------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+
+= Scenario 2 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| result() |          |
+| ------------------- |
+| setA(2)  | result() |
+| setB(2)  | setA(2)  |
+| ------------------- |
+| setA(3)  |          |
+| ------------------- |
+
+
+= Scenario 3 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setA(2)  |          |
+| ------------------- |
+| setA(3)  | setC(2)  |
+| setC(3)  | result() |
+| ------------------- |
+| setB(3)  |          |
+| ------------------- |
+
+
+= Scenario 4 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+| failC()  | result() |
+| setA(3)  | result() |
+| ------------------- |
+| setB(2)  |          |
+| ------------------- |
+
+
+= Scenario 5 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| result() |          |
+| ------------------- |
+| result() | setA(3)  |
+| setB(3)  | setA(3)  |
+| ------------------- |
+| result() |          |
+| ------------------- |
+
+
+= Scenario 6 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+| result() | result() |
+| setA(2)  | result() |
+| ------------------- |
+| setB(2)  |          |
+| ------------------- |
+
+
+= Scenario 7 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+| setB(2)  | setC(2)  |
+| setC(2)  | setB(2)  |
+| ------------------- |
+| setA(3)  |          |
+| ------------------- |
+
+
+= Scenario 8 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+| failC()  | setB(3)  |
+| setA(2)  | result() |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+
+
+= Scenario 9 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| result() |          |
+| ------------------- |
+| setA(2)  | setA(2)  |
+| setB(3)  | failC()  |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+
+
+= Scenario 10 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+| setB(2)  | setC(3)  |
+| failC()  | result() |
+| ------------------- |
+| setB(2)  |          |
+| ------------------- |
+
+
+= Scenario 11 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| result() |          |
+| ------------------- |
+| setB(3)  | setC(1)  |
+| setA(3)  | result() |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+
+
+= Scenario 12 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setB(2)  |          |
+| ------------------- |
+| result() | setB(3)  |
+| failC()  | result() |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+
+
+= Scenario 13 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setA(3)  |          |
+| ------------------- |
+| setA(2)  | failC()  |
+| setB(2)  | setB(1)  |
+| ------------------- |
+| result() |          |
+| ------------------- |
+
+
+= Scenario 14 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| result() |          |
+| ------------------- |
+| result() | setC(2)  |
+| result() | failC()  |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+
+
+= Scenario 15 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+| failC()  | result() |
+| setA(2)  | result() |
+| ------------------- |
+| setC(2)  |          |
+| ------------------- |
+
+
+= Scenario 16 / 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+| setC(2)  | setA(2)  |
+| setC(2)  | setA(2)  |
+| ------------------- |
+| failC()  |          |
+| ------------------- |
+
+HUNT_RESULT class=AllAsListTest method=jmm status=PASS millis=26352

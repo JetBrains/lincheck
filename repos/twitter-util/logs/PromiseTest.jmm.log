@@ -1,0 +1,702 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| setA(1)  | setA(2)  |
+| pollA()  | pollA()  |
+| ------------------- |
+
+
+= Scenario 2 / 5 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| setA(1)        | raiseA() |
+|                | pollA()  |
+| ------------------------- |
+| interruptedA() |          |
+| pollA()        |          |
+| ------------------------- |
+
+
+= Scenario 3 / 5 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| becomeAB() | setB(5)  |
+| pollA()    | pollB()  |
+| --------------------- |
+| pollA()    |          |
+| --------------------- |
+
+
+= Scenario 4 / 5 =
+| -------------------------------- |
+|      Thread 1       |  Thread 2  |
+| -------------------------------- |
+| raiseP()            | becomePC() |
+| -------------------------------- |
+| interruptedD()      |            |
+| interruptedParent() |            |
+| -------------------------------- |
+
+
+= Scenario 5 / 5 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| becomeAB()     | raiseB()       |
+| interruptedA() | interruptedB() |
+| ------------------------------- |
+| interruptedA() |                |
+| ------------------------------- |
+
+= Invalid execution results =
+| ---------------------------------------- |
+|     Thread 1      |       Thread 2       |
+| ---------------------------------------- |
+| becomeAB(): void  | raiseB(): void       |
+| interruptedA(): b | interruptedB(): null |
+| ---------------------------------------- |
+| interruptedA(): b |                      |
+| ---------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+|                              Thread 1                              |                                Thread 2                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| becomeAB()                                                         |                                                                        |
+|   a ➜ Promise#1                                                    |                                                                        |
+|   b ➜ Promise#2                                                    |                                                                        |
+|   a.become(Promise#2)                                              |                                                                        |
+|     isDefined(): false                                             |                                                                        |
+|     compress(): Promise#1                                          |                                                                        |
+|     that.link(Promise#1)                                           |                                                                        |
+|       loop(2 iterations) at Promise.link(Promise.scala:881)        |                                                                        |
+|         <iteration 1>                                              |                                                                        |
+|           state ➜ Empty$#1                                         |                                                                        |
+|           cas(Empty$#1, Promise#1): false                          |                                                                        |
+|             Promise$.MODULE$ ➜ Promise$#1                          |                                                                        |
+|             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1   |                                                                        |
+|             Promise$.MODULE$ ➜ Promise$#1                          |                                                                        |
+|             MODULE$.com$twitter$util$Promise$$stateOff(): 12       |                                                                        |
+|             switch                                                 |                                                                        |
+|                                                                    | raiseB()                                                               |
+|                                                                    |   b ➜ Promise#2                                                        |
+|                                                                    |   b.raise(Intr#7)                                                      |
+|                                                                    |     Promise$WaitQueue$.MODULE$ ➜ WaitQueue$#1                          |
+|                                                                    |     MODULE$.empty(): Empty$#1                                          |
+|                                                                    |     raise0(Intr#7, Empty$#1)                                           |
+|                                                                    |       loop(1 iterations) at Promise.raise0(Promise.scala:601)          |
+|                                                                    |         <iteration 1>                                                  |
+|                                                                    |           state ➜ Empty$#1                                             |
+|                                                                    |           Promise$WaitQueue$.MODULE$ ➜ WaitQueue$#1                    |
+|                                                                    |           MODULE$.merge(Empty$#1, Empty$#1): Empty$#1                  |
+|                                                                    |           cas(Empty$#1, Interrupted#11): true                          |
+|                                                                    |             Promise$.MODULE$ ➜ Promise$#1                              |
+|                                                                    |             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1       |
+|                                                                    |             Promise$.MODULE$ ➜ Promise$#1                              |
+|                                                                    |             MODULE$.com$twitter$util$Promise$$stateOff(): 12           |
+|                                                                    |             switch                                                     |
+|             state.compareAndSwapObject(Empty$#1, Promise#1): false |                                                                        |
+|         <iteration 2>                                              |                                                                        |
+|       Interrupted#11.signal(): Intr#7                              |                                                                        |
+|       Interrupted#11.waitq(): Empty$#1                             |                                                                        |
+|       target.raise0(Intr#7, Empty$#1)                              |                                                                        |
+|       BoxedUnit.UNIT ➜ BoxedUnit#1                                 |                                                                        |
+|       BoxedUnit.UNIT ➜ BoxedUnit#1                                 |                                                                        |
+|   result: void                                                     |                                                                        |
+| interruptedA(): b                                                  |                                                                        |
+|                                                                    |             state.compareAndSwapObject(Empty$#1, Interrupted#11): true |
+|                                                                    |       BoxedUnit.UNIT ➜ BoxedUnit#1                                     |
+|                                                                    |       BoxedUnit.UNIT ➜ BoxedUnit#1                                     |
+|                                                                    |   result: void                                                         |
+|                                                                    | interruptedB(): null                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| interruptedA(): b                                                  |                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                           |                                                         Thread 2                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| becomeAB()                                                                                                                  |                                                                                                                           |
+|   a ➜ Promise#1 at PromiseTest.becomeAB(PromiseTest.kt:40)                                                                  |                                                                                                                           |
+|   b ➜ Promise#2 at PromiseTest.becomeAB(PromiseTest.kt:40)                                                                  |                                                                                                                           |
+|   a.become(Promise#2) at PromiseTest.becomeAB(PromiseTest.kt:40)                                                            |                                                                                                                           |
+|     isDefined(): false at Promise.become(Promise.scala:745)                                                                 |                                                                                                                           |
+|       state ➜ Empty$#1 at Promise.isDefined(Promise.scala:917)                                                              |                                                                                                                           |
+|     compress(): Promise#1 at Promise.become(Promise.scala:751)                                                              |                                                                                                                           |
+|       state ➜ Empty$#1 at Promise.compress(Promise.scala:868)                                                               |                                                                                                                           |
+|     that.link(Promise#1) at Promise.become(Promise.scala:751)                                                               |                                                                                                                           |
+|       loop(2 iterations) at Promise.link(Promise.scala:881)                                                                 |                                                                                                                           |
+|         <iteration 1> at Promise.link(Promise.scala:881)                                                                    |                                                                                                                           |
+|           state ➜ Empty$#1 at Promise.link(Promise.scala:883)                                                               |                                                                                                                           |
+|           cas(Empty$#1, Promise#1): false at Promise.link(Promise.scala:889)                                                |                                                                                                                           |
+|             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                                 |                                                                                                                           |
+|             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                          |                                                                                                                           |
+|               com$twitter$util$Promise$$unsafe ➜ Unsafe#1 at Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)   |                                                                                                                           |
+|             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                                 |                                                                                                                           |
+|             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                              |                                                                                                                           |
+|               com$twitter$util$Promise$$stateOff ➜ 12 at Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)     |                                                                                                                           |
+|             switch                                                                                                          |                                                                                                                           |
+|                                                                                                                             | raiseB()                                                                                                                  |
+|                                                                                                                             |   b ➜ Promise#2 at PromiseTest.raiseB(PromiseTest.kt:37)                                                                  |
+|                                                                                                                             |   b.raise(Intr#7) at PromiseTest.raiseB(PromiseTest.kt:37)                                                                |
+|                                                                                                                             |     Promise$WaitQueue$.MODULE$ ➜ WaitQueue$#1 at Promise.raise(Promise.scala:594)                                         |
+|                                                                                                                             |     MODULE$.empty(): Empty$#1 at Promise.raise(Promise.scala:594)                                                         |
+|                                                                                                                             |       Promise$WaitQueue$Empty$.MODULE$ ➜ Empty$#1 at Promise.WaitQueue$.empty(Promise.scala:121)                          |
+|                                                                                                                             |     raise0(Intr#7, Empty$#1) at Promise.raise(Promise.scala:594)                                                          |
+|                                                                                                                             |       loop(1 iterations) at Promise.raise0(Promise.scala:601)                                                             |
+|                                                                                                                             |         <iteration 1> at Promise.raise0(Promise.scala:601)                                                                |
+|                                                                                                                             |           state ➜ Empty$#1 at Promise.raise0(Promise.scala:601)                                                           |
+|                                                                                                                             |           Promise$WaitQueue$.MODULE$ ➜ WaitQueue$#1 at Promise.raise0(Promise.scala:607)                                  |
+|                                                                                                                             |           MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:607)                                |
+|                                                                                                                             |             loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                             |
+|                                                                                                                             |               <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                                |
+|                                                                                                                             |                 Promise$WaitQueue$Empty$.MODULE$ ➜ Empty$#1 at Promise.WaitQueue$.merge(Promise.scala:110)                |
+|                                                                                                                             |           cas(Empty$#1, Interrupted#11): true at Promise.raise0(Promise.scala:607)                                        |
+|                                                                                                                             |             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                               |
+|                                                                                                                             |             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                        |
+|                                                                                                                             |               com$twitter$util$Promise$$unsafe ➜ Unsafe#1 at Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306) |
+|                                                                                                                             |             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                               |
+|                                                                                                                             |             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                            |
+|                                                                                                                             |               com$twitter$util$Promise$$stateOff ➜ 12 at Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)   |
+|                                                                                                                             |             switch                                                                                                        |
+|             state.compareAndSwapObject(Empty$#1, Promise#1): false at Promise.cas(Promise.scala:504)                        |                                                                                                                           |
+|         <iteration 2> at Promise.link(Promise.scala:881)                                                                    |                                                                                                                           |
+|           state ➜ Interrupted#11 at Promise.link(Promise.scala:883)                                                         |                                                                                                                           |
+|           cas(Interrupted#11, Promise#1): true at Promise.link(Promise.scala:906)                                           |                                                                                                                           |
+|             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                                 |                                                                                                                           |
+|             MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                          |                                                                                                                           |
+|               com$twitter$util$Promise$$unsafe ➜ Unsafe#1 at Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)   |                                                                                                                           |
+|             Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                                 |                                                                                                                           |
+|             MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                              |                                                                                                                           |
+|               com$twitter$util$Promise$$stateOff ➜ 12 at Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)     |                                                                                                                           |
+|             state.compareAndSwapObject(Interrupted#11, Promise#1): true at Promise.cas(Promise.scala:504)                   |                                                                                                                           |
+|       Interrupted#11.signal(): Intr#7 at Promise.link(Promise.scala:907)                                                    |                                                                                                                           |
+|         signal ➜ Intr#7 at Promise.Interrupted.signal(Promise.scala:304)                                                    |                                                                                                                           |
+|       Interrupted#11.waitq(): Empty$#1 at Promise.link(Promise.scala:907)                                                   |                                                                                                                           |
+|         waitq ➜ Empty$#1 at Promise.Interrupted.waitq(Promise.scala:304)                                                    |                                                                                                                           |
+|       target.raise0(Intr#7, Empty$#1) at Promise.link(Promise.scala:907)                                                    |                                                                                                                           |
+|         loop(1 iterations) at Promise.raise0(Promise.scala:601)                                                             |                                                                                                                           |
+|           <iteration 1> at Promise.raise0(Promise.scala:601)                                                                |                                                                                                                           |
+|             state ➜ Empty$#1 at Promise.raise0(Promise.scala:601)                                                           |                                                                                                                           |
+|             Promise$WaitQueue$.MODULE$ ➜ WaitQueue$#1 at Promise.raise0(Promise.scala:607)                                  |                                                                                                                           |
+|             MODULE$.merge(Empty$#1, Empty$#1): Empty$#1 at Promise.raise0(Promise.scala:607)                                |                                                                                                                           |
+|               loop(1 iterations) at Promise.WaitQueue$.merge(Promise.scala:110)                                             |                                                                                                                           |
+|                 <iteration 1> at Promise.WaitQueue$.merge(Promise.scala:110)                                                |                                                                                                                           |
+|                   Promise$WaitQueue$Empty$.MODULE$ ➜ Empty$#1 at Promise.WaitQueue$.merge(Promise.scala:110)                |                                                                                                                           |
+|             cas(Empty$#1, Interrupted#12): true at Promise.raise0(Promise.scala:607)                                        |                                                                                                                           |
+|               Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                               |                                                                                                                           |
+|               MODULE$.com$twitter$util$Promise$$unsafe(): Unsafe#1 at Promise.cas(Promise.scala:504)                        |                                                                                                                           |
+|                 com$twitter$util$Promise$$unsafe ➜ Unsafe#1 at Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306) |                                                                                                                           |
+|               Promise$.MODULE$ ➜ Promise$#1 at Promise.cas(Promise.scala:504)                                               |                                                                                                                           |
+|               MODULE$.com$twitter$util$Promise$$stateOff(): 12 at Promise.cas(Promise.scala:504)                            |                                                                                                                           |
+|                 com$twitter$util$Promise$$stateOff ➜ 12 at Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)   |                                                                                                                           |
+|               state.compareAndSwapObject(Empty$#1, Interrupted#12): true at Promise.cas(Promise.scala:504)                  |                                                                                                                           |
+|         BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.raise0(Promise.scala:607)                                                   |                                                                                                                           |
+|         BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.raise0(Promise.scala:601)                                                   |                                                                                                                           |
+|       BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.link(Promise.scala:907)                                                       |                                                                                                                           |
+|       BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.link(Promise.scala:883)                                                       |                                                                                                                           |
+|   result: void                                                                                                              |                                                                                                                           |
+| interruptedA(): b                                                                                                           |                                                                                                                           |
+|   a ➜ Promise#1 at PromiseTest.interruptedA(PromiseTest.kt:38)                                                              |                                                                                                                           |
+|   a.isInterrupted(): Some#16 at PromiseTest.interruptedA(PromiseTest.kt:38)                                                 |                                                                                                                           |
+|     state ➜ Interrupted#12 at Promise.isInterrupted(Promise.scala:694)                                                      |                                                                                                                           |
+|     state.signal(): Intr#7 at Promise.isInterrupted(Promise.scala:698)                                                      |                                                                                                                           |
+|       signal ➜ Intr#7 at Promise.Interrupted.signal(Promise.scala:304)                                                      |                                                                                                                           |
+|   TwitterUtilSupportKt.toNullable(Some#16): Intr#7 at PromiseTest.interruptedA(PromiseTest.kt:38)                           |                                                                                                                           |
+|     $this$toNullable.isEmpty(): false at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                          |                                                                                                                           |
+|       None$.MODULE$ ➜ None$#1 at Option.isEmpty(Option.scala:157)                                                           |                                                                                                                           |
+|     $this$toNullable.get(): Intr#7 at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                             |                                                                                                                           |
+|       value(): Intr#7 at Some.get(Option.scala:619)                                                                         |                                                                                                                           |
+|         value ➜ Intr#7 at Some.value(Option.scala:618)                                                                      |                                                                                                                           |
+|   Intr#7.getMessage(): "b" at PromiseTest.interruptedA(PromiseTest.kt:38)                                                   |                                                                                                                           |
+|   result: b                                                                                                                 |                                                                                                                           |
+|                                                                                                                             |             state.compareAndSwapObject(Empty$#1, Interrupted#11): true at Promise.cas(Promise.scala:504)                  |
+|                                                                                                                             |       BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.raise0(Promise.scala:607)                                                   |
+|                                                                                                                             |       BoxedUnit.UNIT ➜ BoxedUnit#1 at Promise.raise0(Promise.scala:601)                                                   |
+|                                                                                                                             |   result: void                                                                                                            |
+|                                                                                                                             | interruptedB(): null                                                                                                      |
+|                                                                                                                             |   b ➜ Promise#2 at PromiseTest.interruptedB(PromiseTest.kt:39)                                                            |
+|                                                                                                                             |   b.isInterrupted(): None$#1 at PromiseTest.interruptedB(PromiseTest.kt:39) [recursive call x 2 times]                    |
+|                                                                                                                             |     state ➜ Promise#1 at Promise.isInterrupted(Promise.scala:694)                                                         |
+|                                                                                                                             |     state ➜ Empty$#1 at Promise.isInterrupted(Promise.scala:694)                                                          |
+|                                                                                                                             |     None$.MODULE$ ➜ None$#1 at Promise.isInterrupted(Promise.scala:695)                                                   |
+|                                                                                                                             |   TwitterUtilSupportKt.toNullable(None$#1): null at PromiseTest.interruptedB(PromiseTest.kt:39)                           |
+|                                                                                                                             |     $this$toNullable.isEmpty(): true at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                         |
+|                                                                                                                             |       MODULE$ ➜ None$#1 at Option.isEmpty(Option.scala:157)                                                               |
+|                                                                                                                             |   result: null                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| interruptedA(): b                                                                                                           |                                                                                                                           |
+|   a ➜ Promise#1 at PromiseTest.interruptedA(PromiseTest.kt:38)                                                              |                                                                                                                           |
+|   a.isInterrupted(): Some#17 at PromiseTest.interruptedA(PromiseTest.kt:38)                                                 |                                                                                                                           |
+|     state ➜ Interrupted#12 at Promise.isInterrupted(Promise.scala:694)                                                      |                                                                                                                           |
+|     state.signal(): Intr#7 at Promise.isInterrupted(Promise.scala:698)                                                      |                                                                                                                           |
+|       signal ➜ Intr#7 at Promise.Interrupted.signal(Promise.scala:304)                                                      |                                                                                                                           |
+|   TwitterUtilSupportKt.toNullable(Some#17): Intr#7 at PromiseTest.interruptedA(PromiseTest.kt:38)                           |                                                                                                                           |
+|     $this$toNullable.isEmpty(): false at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                          |                                                                                                                           |
+|       None$.MODULE$ ➜ None$#1 at Option.isEmpty(Option.scala:157)                                                           |                                                                                                                           |
+|     $this$toNullable.get(): Intr#7 at TwitterUtilSupportKt.toNullable(TwitterUtilSupport.kt:16)                             |                                                                                                                           |
+|       value(): Intr#7 at Some.get(Option.scala:619)                                                                         |                                                                                                                           |
+|         value ➜ Intr#7 at Some.value(Option.scala:618)                                                                      |                                                                                                                           |
+|   Intr#7.getMessage(): "b" at PromiseTest.interruptedA(PromiseTest.kt:38)                                                   |                                                                                                                           |
+|   result: b                                                                                                                 |                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc PromiseTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start becomeAB()
+    hb: T-1:0
+  T0:5: Read^req Plain PromiseTest#1.a final at PromiseTest.becomeAB(PromiseTest.kt:40)
+    hb: T-1:0
+  T0:6: Read^rsp Plain PromiseTest#1.a final read=Promise#2 at PromiseTest.becomeAB(PromiseTest.kt:40)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain PromiseTest#1.b final at PromiseTest.becomeAB(PromiseTest.kt:40)
+    hb: T-1:0
+  T0:8: Read^rsp Plain PromiseTest#1.b final read=Promise#3 at PromiseTest.becomeAB(PromiseTest.kt:40)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile Promise#2.state at com/twitter/util/Promise.isDefined(Promise.scala:917)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile Promise#2.state read=Empty$#4 at com/twitter/util/Promise.isDefined(Promise.scala:917)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile Promise#2.state at com/twitter/util/Promise.compress(Promise.scala:868)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile Promise#2.state read=Empty$#4 at com/twitter/util/Promise.compress(Promise.scala:868)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile Promise#3.state at com/twitter/util/Promise.link(Promise.scala:883)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile Promise#3.state read=Empty$#4 at com/twitter/util/Promise.link(Promise.scala:883)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0
+  T0:16: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain Promise$.com$twitter$util$Promise$$unsafe final at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    hb: T-1:0
+  T0:18: Read^rsp Plain Promise$.com$twitter$util$Promise$$unsafe final read=Unsafe#6 at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0
+  T0:20: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain Promise$.com$twitter$util$Promise$$stateOff final at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Promise$.com$twitter$util$Promise$$stateOff final read=12 at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile Promise#3.state compareAndSet(Empty$#4, Promise#2) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile Promise#3.state read=Interrupted#7 compareAndSet(Empty$#4, Promise#2) at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T1:36
+    hb: T-1:0, T1:36
+  T0:25: Read^req Volatile Promise#3.state at com/twitter/util/Promise.link(Promise.scala:883)
+    hb: T-1:0, T1:36
+  T0:26: Read^rsp Volatile Promise#3.state read=Interrupted#7 at com/twitter/util/Promise.link(Promise.scala:883)
+    rf: T1:36
+    hb: T-1:0, T1:36
+  T0:27: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:28: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:29: Read^req Plain Promise$.com$twitter$util$Promise$$unsafe final at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    hb: T-1:0, T1:36
+  T0:30: Read^rsp Plain Promise$.com$twitter$util$Promise$$unsafe final read=Unsafe#6 at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:31: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:32: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:33: Read^req Plain Promise$.com$twitter$util$Promise$$stateOff final at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    hb: T-1:0, T1:36
+  T0:34: Read^rsp Plain Promise$.com$twitter$util$Promise$$stateOff final read=12 at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:35: Read^req Volatile Promise#3.state compareAndSet(Interrupted#7, Promise#2) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:36: Read^rsp Volatile Promise#3.state read=Interrupted#7 compareAndSet(Interrupted#7, Promise#2) at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T1:36
+    hb: T-1:0, T1:36
+  T0:37: Write Volatile Promise#3.state write=Promise#2 compareAndSet(Interrupted#7, Promise#2) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:38: Read^req Plain Interrupted#7.Promise$Interrupted.signal final at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    hb: T-1:0, T1:36
+  T0:39: Read^rsp Plain Interrupted#7.Promise$Interrupted.signal final read=Intr#8 at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    rf: T1:24
+    hb: T-1:0, T1:36
+  T0:40: Read^req Plain Interrupted#7.Promise$Interrupted.waitq final at com/twitter/util/Promise$Interrupted.waitq(Promise.scala:304)
+    hb: T-1:0, T1:36
+  T0:41: Read^rsp Plain Interrupted#7.Promise$Interrupted.waitq final read=Empty$#4 at com/twitter/util/Promise$Interrupted.waitq(Promise.scala:304)
+    rf: T1:24
+    hb: T-1:0, T1:36
+  T0:42: Read^req Volatile Promise#2.state at com/twitter/util/Promise.raise0(Promise.scala:601)
+    hb: T-1:0, T1:36
+  T0:43: Read^rsp Volatile Promise#2.state read=Empty$#4 at com/twitter/util/Promise.raise0(Promise.scala:601)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:44: Read^req Plain Promise$WaitQueue$.MODULE$ final at com/twitter/util/Promise.raise0(Promise.scala:607)
+    hb: T-1:0, T1:36
+  T0:45: Read^rsp Plain Promise$WaitQueue$.MODULE$ final read=WaitQueue$#9 at com/twitter/util/Promise.raise0(Promise.scala:607)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:46: Read^req Plain Promise$WaitQueue$Empty$.MODULE$ final at com/twitter/util/Promise$WaitQueue$.merge(Promise.scala:110)
+    hb: T-1:0, T1:36
+  T0:47: Read^rsp Plain Promise$WaitQueue$Empty$.MODULE$ final read=Empty$#4 at com/twitter/util/Promise$WaitQueue$.merge(Promise.scala:110)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:48: Alloc Interrupted#10
+    hb: T-1:0, T1:36
+  T0:49: Freeze Interrupted#10.Promise$Interrupted.signal, Interrupted#10.Promise$Interrupted.waitq
+    hb: T-1:0, T1:36
+  T0:50: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:51: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:52: Read^req Plain Promise$.com$twitter$util$Promise$$unsafe final at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    hb: T-1:0, T1:36
+  T0:53: Read^rsp Plain Promise$.com$twitter$util$Promise$$unsafe final read=Unsafe#6 at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:54: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:55: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:56: Read^req Plain Promise$.com$twitter$util$Promise$$stateOff final at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    hb: T-1:0, T1:36
+  T0:57: Read^rsp Plain Promise$.com$twitter$util$Promise$$stateOff final read=12 at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:58: Read^req Volatile Promise#2.state compareAndSet(Empty$#4, Interrupted#10) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:59: Read^rsp Volatile Promise#2.state read=Empty$#4 compareAndSet(Empty$#4, Interrupted#10) at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:60: Write Volatile Promise#2.state write=Interrupted#10 compareAndSet(Empty$#4, Interrupted#10) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T1:36
+  T0:61: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.raise0(Promise.scala:607)
+    hb: T-1:0, T1:36
+  T0:62: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.raise0(Promise.scala:607)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:63: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.raise0(Promise.scala:601)
+    hb: T-1:0, T1:36
+  T0:64: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.raise0(Promise.scala:601)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:65: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.link(Promise.scala:907)
+    hb: T-1:0, T1:36
+  T0:66: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.link(Promise.scala:907)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:67: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.link(Promise.scala:883)
+    hb: T-1:0, T1:36
+  T0:68: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.link(Promise.scala:883)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:69: Actor End becomeAB()
+    hb: T-1:0, T1:36
+  T0:70: Actor Start interruptedA()
+    hb: T-1:0, T1:36
+  T0:71: Read^req Plain PromiseTest#1.a final at PromiseTest.interruptedA(PromiseTest.kt:38)
+    hb: T-1:0, T1:36
+  T0:72: Read^rsp Plain PromiseTest#1.a final read=Promise#2 at PromiseTest.interruptedA(PromiseTest.kt:38)
+    rf: T0:2
+    hb: T-1:0, T1:36
+  T0:73: Read^req Volatile Promise#2.state at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    hb: T-1:0, T1:36
+  T0:74: Read^rsp Volatile Promise#2.state read=Interrupted#10 at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    rf: T0:60
+    hb: T-1:0, T1:36
+  T0:75: Read^req Plain Interrupted#10.Promise$Interrupted.signal final at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    hb: T-1:0, T1:36
+  T0:76: Read^rsp Plain Interrupted#10.Promise$Interrupted.signal final read=Intr#8 at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    rf: T0:48
+    hb: T-1:0, T1:36
+  T0:77: Alloc Some#12
+    hb: T-1:0, T1:36
+  T0:78: Freeze Some#12.value
+    hb: T-1:0, T1:36
+  T0:79: Read^req Plain None$.MODULE$ final at scala/Option.isEmpty(Option.scala:157)
+    hb: T-1:0, T1:36
+  T0:80: Read^rsp Plain None$.MODULE$ final read=None$#13 at scala/Option.isEmpty(Option.scala:157)
+    rf: T-1:0
+    hb: T-1:0, T1:36
+  T0:81: Read^req Plain Some#12.value final at scala/Some.value(Option.scala:618)
+    hb: T-1:0, T1:36
+  T0:82: Read^rsp Plain Some#12.value final read=Intr#8 at scala/Some.value(Option.scala:618)
+    rf: T0:77
+    hb: T-1:0, T1:36
+  T0:83: Read^req Plain Intr#8.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:36
+  T0:84: Read^rsp Plain Intr#8.Throwable.detailMessage read=String#14("b") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T1:13
+    hb: T-1:0, T1:36
+  T0:85: Actor End interruptedA()
+    hb: T-1:0, T1:36
+  T0:86: ThreadFinish [0]
+    hb: T-1:0, T1:36
+  T0:87: ThreadJoin^req [1]
+    hb: T-1:0, T1:36
+  T0:88: ThreadJoin^rsp []
+    senders: T1:54
+    hb: T-1:0, T1:54
+  T0:89: Actor Start interruptedA()
+    hb: T-1:0, T1:54
+  T0:90: Read^req Plain PromiseTest#1.a final at PromiseTest.interruptedA(PromiseTest.kt:38)
+    hb: T-1:0, T1:54
+  T0:91: Read^rsp Plain PromiseTest#1.a final read=Promise#2 at PromiseTest.interruptedA(PromiseTest.kt:38)
+    rf: T0:2
+    hb: T-1:0, T1:54
+  T0:92: Read^req Volatile Promise#2.state at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    hb: T-1:0, T1:54
+  T0:93: Read^rsp Volatile Promise#2.state read=Interrupted#10 at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    rf: T0:60
+    hb: T-1:0, T1:54
+  T0:94: Read^req Plain Interrupted#10.Promise$Interrupted.signal final at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    hb: T-1:0, T1:54
+  T0:95: Read^rsp Plain Interrupted#10.Promise$Interrupted.signal final read=Intr#8 at com/twitter/util/Promise$Interrupted.signal(Promise.scala:304)
+    rf: T0:48
+    hb: T-1:0, T1:54
+  T0:96: Alloc Some#15
+    hb: T-1:0, T1:54
+  T0:97: Freeze Some#15.value
+    hb: T-1:0, T1:54
+  T0:98: Read^req Plain None$.MODULE$ final at scala/Option.isEmpty(Option.scala:157)
+    hb: T-1:0, T1:54
+  T0:99: Read^rsp Plain None$.MODULE$ final read=None$#13 at scala/Option.isEmpty(Option.scala:157)
+    rf: T-1:0
+    hb: T-1:0, T1:54
+  T0:100: Read^req Plain Some#15.value final at scala/Some.value(Option.scala:618)
+    hb: T-1:0, T1:54
+  T0:101: Read^rsp Plain Some#15.value final read=Intr#8 at scala/Some.value(Option.scala:618)
+    rf: T0:96
+    hb: T-1:0, T1:54
+  T0:102: Read^req Plain Intr#8.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:54
+  T0:103: Read^rsp Plain Intr#8.Throwable.detailMessage read=String#14("b") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T1:13
+    hb: T-1:0, T1:54
+  T0:104: Actor End interruptedA()
+    hb: T-1:0, T1:54
+  T0:105: ThreadFinish [0]
+    hb: T-1:0, T1:54
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start raiseB()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain PromiseTest#1.b final at PromiseTest.raiseB(PromiseTest.kt:37)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain PromiseTest#1.b final read=Promise#3 at PromiseTest.raiseB(PromiseTest.kt:37)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Alloc Intr#8
+    hb: T-1:0, T0:3
+  T1:6: Write Plain Intr#8.Throwable.cause write=Intr#8 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#16 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Write Plain Intr#8.Throwable.stackTrace write=StackTraceElement[]#16 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:3
+  T1:10: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#17 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:12: Write Plain Intr#8.Throwable.suppressedExceptions write=EmptyList#17 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:3
+  T1:13: Write Plain Intr#8.Throwable.detailMessage write=String#14("b") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain Promise$WaitQueue$.MODULE$ final at com/twitter/util/Promise.raise(Promise.scala:594)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain Promise$WaitQueue$.MODULE$ final read=WaitQueue$#9 at com/twitter/util/Promise.raise(Promise.scala:594)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Read^req Plain Promise$WaitQueue$Empty$.MODULE$ final at com/twitter/util/Promise$WaitQueue$.empty(Promise.scala:121)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Plain Promise$WaitQueue$Empty$.MODULE$ final read=Empty$#4 at com/twitter/util/Promise$WaitQueue$.empty(Promise.scala:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Read^req Volatile Promise#3.state at com/twitter/util/Promise.raise0(Promise.scala:601)
+    hb: T-1:0, T0:3
+  T1:19: Read^rsp Volatile Promise#3.state read=Empty$#4 at com/twitter/util/Promise.raise0(Promise.scala:601)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:20: Read^req Plain Promise$WaitQueue$.MODULE$ final at com/twitter/util/Promise.raise0(Promise.scala:607)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Plain Promise$WaitQueue$.MODULE$ final read=WaitQueue$#9 at com/twitter/util/Promise.raise0(Promise.scala:607)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:22: Read^req Plain Promise$WaitQueue$Empty$.MODULE$ final at com/twitter/util/Promise$WaitQueue$.merge(Promise.scala:110)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Plain Promise$WaitQueue$Empty$.MODULE$ final read=Empty$#4 at com/twitter/util/Promise$WaitQueue$.merge(Promise.scala:110)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Alloc Interrupted#7
+    hb: T-1:0, T0:3
+  T1:25: Freeze Interrupted#7.Promise$Interrupted.signal, Interrupted#7.Promise$Interrupted.waitq
+    hb: T-1:0, T0:3
+  T1:26: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:28: Read^req Plain Promise$.com$twitter$util$Promise$$unsafe final at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Plain Promise$.com$twitter$util$Promise$$unsafe final read=Unsafe#6 at com/twitter/util/Promise$.com$twitter$util$Promise$$unsafe(Promise.scala:306)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Read^req Plain Promise$.MODULE$ final at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T0:3
+  T1:31: Read^rsp Plain Promise$.MODULE$ final read=Promise$#5 at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:32: Read^req Plain Promise$.com$twitter$util$Promise$$stateOff final at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    hb: T-1:0, T0:3
+  T1:33: Read^rsp Plain Promise$.com$twitter$util$Promise$$stateOff final read=12 at com/twitter/util/Promise$.com$twitter$util$Promise$$stateOff(Promise.scala:307)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:34: Read^req Volatile Promise#3.state compareAndSet(Empty$#4, Interrupted#7) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Volatile Promise#3.state read=Empty$#4 compareAndSet(Empty$#4, Interrupted#7) at com/twitter/util/Promise.cas(Promise.scala:504)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:36: Write Volatile Promise#3.state write=Interrupted#7 compareAndSet(Empty$#4, Interrupted#7) at com/twitter/util/Promise.cas(Promise.scala:504)
+    hb: T-1:0, T0:3
+  T1:37: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.raise0(Promise.scala:607)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.raise0(Promise.scala:607)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:39: Read^req Plain BoxedUnit.UNIT final at com/twitter/util/Promise.raise0(Promise.scala:601)
+    hb: T-1:0, T0:3
+  T1:40: Read^rsp Plain BoxedUnit.UNIT final read=BoxedUnit#11 at com/twitter/util/Promise.raise0(Promise.scala:601)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:41: Actor End raiseB()
+    hb: T-1:0, T0:3
+  T1:42: Actor Start interruptedB()
+    hb: T-1:0, T0:3
+  T1:43: Read^req Plain PromiseTest#1.b final at PromiseTest.interruptedB(PromiseTest.kt:39)
+    hb: T-1:0, T0:3
+  T1:44: Read^rsp Plain PromiseTest#1.b final read=Promise#3 at PromiseTest.interruptedB(PromiseTest.kt:39)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:45: Read^req Volatile Promise#3.state at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Volatile Promise#3.state read=Promise#2 at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    rf: T0:37
+    hb: T-1:0, T0:37
+  T1:47: Read^req Volatile Promise#2.state at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    hb: T-1:0, T0:37
+  T1:48: Read^rsp Volatile Promise#2.state read=Empty$#4 at com/twitter/util/Promise.isInterrupted(Promise.scala:694)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:49: Read^req Plain None$.MODULE$ final at com/twitter/util/Promise.isInterrupted(Promise.scala:695)
+    hb: T-1:0, T0:37
+  T1:50: Read^rsp Plain None$.MODULE$ final read=None$#13 at com/twitter/util/Promise.isInterrupted(Promise.scala:695)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:51: Read^req Plain None$.MODULE$ final at scala/Option.isEmpty(Option.scala:157)
+    hb: T-1:0, T0:37
+  T1:52: Read^rsp Plain None$.MODULE$ final read=None$#13 at scala/Option.isEmpty(Option.scala:157)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:53: Actor End interruptedB()
+    hb: T-1:0, T0:37
+  T1:54: ThreadFinish [1]
+    hb: T-1:0, T0:37
+Coherence (adjacent atomic writes, including initialization):
+  BoxedUnit.UNIT: T-1:0
+  Interrupted#10.Promise$Interrupted.signal: T0:48
+  Interrupted#7.Promise$Interrupted.signal: T1:24
+  Interrupted#7.Promise$Interrupted.waitq: T1:24
+  Intr#8.Throwable.cause: T1:5
+  Intr#8.Throwable.detailMessage: T1:5
+  Intr#8.Throwable.stackTrace: T1:5
+  Intr#8.Throwable.suppressedExceptions: T1:5
+  None$.MODULE$: T-1:0
+  Promise#2.state: T-1:0 -> T0:60
+  Promise#3.state: T-1:0 -> T1:36 -> T0:37
+  Promise$.MODULE$: T-1:0
+  Promise$.com$twitter$util$Promise$$stateOff: T-1:0
+  Promise$.com$twitter$util$Promise$$unsafe: T-1:0
+  Promise$WaitQueue$.MODULE$: T-1:0
+  Promise$WaitQueue$Empty$.MODULE$: T-1:0
+  PromiseTest#1.a: T0:2
+  PromiseTest#1.b: T0:2
+  Some#12.value: T0:77
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+Additional coherence edges involving plain writes:
+  Intr#8.Throwable.cause: T1:5 -> T1:6
+  Intr#8.Throwable.detailMessage: T1:5 -> T1:13
+  Intr#8.Throwable.stackTrace: T1:5 -> T1:9
+  Intr#8.Throwable.suppressedExceptions: T1:5 -> T1:12
+
+---- FAILURE: jmm(PromiseTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at PromiseTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=PromiseTest method=jmm status=FAIL millis=12285

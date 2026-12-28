@@ -1,0 +1,31 @@
+{
+  "finding": "F3",
+  "caption": "A failsafe Bulkhead with maxConcurrency 1 (zero wait time); one thread takes the permit, asks for a second one with a zero wait, releases the permit and asks again.",
+  "threads": [
+    {"id": "T1", "name": "caller"}
+  ],
+  "state": [
+    {"key": "permits", "label": "permits (free)", "kind": "value"},
+    {"key": "waiters", "label": "waiter list", "kind": "text"},
+    {"key": "holders", "label": "permit holder", "kind": "text"}
+  ],
+  "initial": {"permits": 1, "waiters": "empty", "holders": "none"},
+  "steps": [
+    {"thread": "T1", "op": "tryAcquirePermit()", "action": "takes the only permit",
+     "src": "BulkheadImpl.java:63-65", "set": {"permits": 0, "holders": "T1"}, "result": "true"},
+    {"thread": "T1", "op": "tryAcquirePermit(ZERO)", "action": "no permit is free: adds waiter W1 to the list",
+     "src": "BulkheadImpl.java:89-93, FutureLinkedList.java:42-54", "set": {"waiters": "W1"}},
+    {"thread": "T1", "op": "tryAcquirePermit(ZERO)", "action": "the zero-time get times out; the call returns without removing W1",
+     "src": "BulkheadImpl.java:77-80", "set": {"waiters": "W1 (abandoned)"}, "result": "false", "mark": "stale"},
+    {"thread": "T1", "op": "releasePermit()", "action": "gives the permit back and takes the first waiter, the abandoned W1",
+     "src": "BulkheadImpl.java:99-101, FutureLinkedList.java:60-67",
+     "set": {"permits": 1, "waiters": "empty", "holders": "none"}},
+    {"thread": "T1", "op": "releasePermit()", "action": "hands the permit to W1: permits back to 0, W1 completes with nobody waiting on it",
+     "src": "BulkheadImpl.java:102-104", "set": {"permits": 0, "holders": "W1 (nobody)"}, "mark": "bad"},
+    {"thread": "T1", "op": "tryAcquirePermit()", "action": "finds no free permit, although nobody holds one",
+     "src": "BulkheadImpl.java:63-67", "result": "false"},
+    {"thread": "T1", "op": "tryAcquirePermit() x2", "action": "the same on every later call: the permit is lost for good",
+     "src": "BulkheadImpl.java:63-67", "result": "false, false"}
+  ],
+  "outcome": "After releasePermit() every tryAcquirePermit() returned false, although the thread had given back the only permit and nobody holds one. The release went to the waiter of a call that had already returned false."
+}

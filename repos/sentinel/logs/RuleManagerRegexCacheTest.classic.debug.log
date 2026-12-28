@@ -1,0 +1,115 @@
+Sentinel Logger SPI loaded for <sentinelRecordLogger>: NoopSentinelLogger
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[DEBUG] Transforming kotlin/reflect/jvm/internal/WeakClassLoaderBox
+[DEBUG] Transforming kotlin/reflect/jvm/internal/ModuleByClassLoaderKt
+[DEBUG] Transforming java/net/URLClassLoader
+[DEBUG] Transforming java/lang/invoke/MethodHandleImpl$AsVarargsCollector
+[DEBUG] Transforming jdk/internal/loader/BuiltinClassLoader$1
+[DEBUG] Transforming jdk/internal/loader/BuiltinClassLoader$5
+[DEBUG] Transforming jdk/internal/loader/BuiltinClassLoader$2
+[DEBUG] Transforming jdk/internal/loader/AbstractClassLoaderValue$Memoizer
+[DEBUG] Transforming jdk/internal/loader/AbstractClassLoaderValue$Sub
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle$Constructor
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle$Interface
+[DEBUG] Transforming java/lang/invoke/MethodHandles$Lookup$ClassDefiner
+[DEBUG] Transforming java/lang/invoke/MethodHandles$Lookup$ClassOption
+[DEBUG] Transforming java/lang/invoke/MethodHandles$Lookup$ClassFile
+[DEBUG] Transforming java/lang/invoke/DelegatingMethodHandle$Holder
+[DEBUG] Transforming java/lang/invoke/MethodHandleImpl$IntrinsicMethodHandle
+[DEBUG] Transforming java/lang/invoke/DelegatingMethodHandle
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle$Accessor
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle$2
+[DEBUG] Transforming java/lang/invoke/BoundMethodHandle$Species_L
+[DEBUG] Transforming java/lang/invoke/SimpleMethodHandle
+[DEBUG] Transforming java/lang/invoke/BoundMethodHandle$Specializer$Factory
+[DEBUG] Transforming java/lang/invoke/BoundMethodHandle$SpeciesData
+[DEBUG] Transforming java/lang/invoke/BoundMethodHandle$Specializer
+[DEBUG] Transforming java/lang/invoke/BoundMethodHandle
+[DEBUG] Transforming java/lang/invoke/MethodHandleInfo
+[DEBUG] Transforming java/lang/invoke/MethodHandleImpl$1
+[DEBUG] Transforming java/lang/invoke/MethodHandleImpl$Intrinsic
+[DEBUG] Transforming java/lang/invoke/MethodHandleImpl
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle$Holder
+[DEBUG] Transforming java/lang/invoke/MethodType$ConcurrentWeakInternSet$WeakEntry
+[DEBUG] Transforming java/lang/invoke/MethodTypeForm
+[DEBUG] Transforming java/lang/invoke/MethodType$ConcurrentWeakInternSet
+[DEBUG] Transforming java/security/SecureClassLoader$DebugHolder
+[DEBUG] Transforming java/security/SecureClassLoader$1
+[DEBUG] Transforming java/security/SecureClassLoader$CodeSourceKey
+[DEBUG] Transforming jdk/internal/loader/ClassLoaderHelper
+[DEBUG] Transforming java/lang/ClassLoader$ParallelLoaders
+[DEBUG] Transforming java/lang/invoke/MethodHandleStatics
+[DEBUG] Transforming java/lang/invoke/MethodHandles$Lookup
+[DEBUG] Transforming java/lang/invoke/MethodHandles
+[DEBUG] Transforming jdk/internal/loader/BuiltinClassLoader$LoadedModule
+[DEBUG] Transforming jdk/internal/loader/ClassLoaderValue
+[DEBUG] Transforming jdk/internal/loader/AbstractClassLoaderValue
+[DEBUG] Transforming jdk/internal/loader/ClassLoaders$BootClassLoader
+[DEBUG] Transforming jdk/internal/loader/ArchivedClassLoaders
+[DEBUG] Transforming java/lang/StackTraceElement
+[DEBUG] Transforming jdk/internal/loader/ClassLoaders$PlatformClassLoader
+[DEBUG] Transforming jdk/internal/loader/ClassLoaders$AppClassLoader
+[DEBUG] Transforming jdk/internal/loader/ClassLoaders
+[DEBUG] Transforming jdk/internal/loader/BuiltinClassLoader
+[DEBUG] Transforming java/lang/invoke/MethodHandleNatives$CallSiteContext
+[DEBUG] Transforming java/lang/invoke/MethodType
+[DEBUG] Transforming java/lang/invoke/MethodHandleNatives
+[DEBUG] Transforming java/lang/invoke/DirectMethodHandle
+[DEBUG] Transforming java/lang/invoke/MethodHandle
+[DEBUG] Transforming jdk/internal/reflect/DelegatingClassLoader
+[DEBUG] Transforming java/security/SecureClassLoader
+[DEBUG] Transforming java/lang/ClassLoader
+[DEBUG] Transforming RuleManagerRegexCacheTest
+[DEBUG] Transforming java/util/HashMap
+[DEBUG] Transforming java/util/AbstractMap
+[DEBUG] Transforming java/util/Map
+[DEBUG] Transforming com/alibaba/csp/sentinel/slots/block/RuleManager
+[DEBUG] Transforming java/util/HashMap$Node
+[DEBUG] Transforming java/util/Map$Entry
+[DEBUG] Transforming com/alibaba/csp/sentinel/util/function/Function
+[DEBUG] Transforming com/alibaba/csp/sentinel/util/function/Predicate
+[DEBUG] Transforming java/util/ArrayList
+[DEBUG] Transforming java/util/AbstractList
+[DEBUG] Transforming java/util/AbstractCollection
+[DEBUG] Transforming java/util/Collection
+[DEBUG] Transforming java/util/List
+[DEBUG] Transforming java/util/RandomAccess
+[DEBUG] Transforming com/alibaba/csp/sentinel/slots/block/flow/FlowRule
+[DEBUG] Transforming com/alibaba/csp/sentinel/slots/block/AbstractRule
+[DEBUG] Transforming com/alibaba/csp/sentinel/slots/block/Rule
+[DEBUG] Transforming java/lang/invoke/MethodHandle$1
+[DEBUG] Transforming java/util/HashMap$EntrySet
+[DEBUG] Transforming java/util/AbstractSet
+[DEBUG] Transforming java/util/Set
+[DEBUG] Transforming java/util/HashMap$EntryIterator
+[DEBUG] Transforming java/util/HashMap$HashIterator
+[DEBUG] Transforming java/util/Iterator
+[DEBUG] No threads are available to switch
+[DEBUG] Transforming java/util/ArrayList$Itr
+[DEBUG] Transforming java/util/regex/Pattern
+[DEBUG] Transforming java/util/regex/Pattern$LastNode
+[DEBUG] Transforming java/util/regex/Pattern$Node
+[DEBUG] Transforming java/util/regex/Pattern$Slice
+[DEBUG] Transforming java/util/regex/Pattern$SliceNode
+[DEBUG] Transforming java/util/regex/Pattern$BnM
+[DEBUG] Transforming java/util/regex/Pattern$Start
+[DEBUG] Transforming java/util/regex/Pattern$TreeInfo
+[DEBUG] Transforming java/util/HashMap$KeySet
+[DEBUG] Transforming java/util/HashMap$KeyIterator
+[DEBUG] Transforming java/util/Collections
+[DEBUG] Transforming java/util/Collections$EmptyList
+[DEBUG] Transforming com/alibaba/csp/sentinel/config/SentinelConfig
+[DEBUG] Transforming com/alibaba/csp/sentinel/util/AssertUtil
+[DEBUG] Transforming java/util/concurrent/ConcurrentHashMap
+[DEBUG] Transforming java/util/concurrent/ConcurrentMap
+[DEBUG] No threads are available to switch
+[DEBUG] Transforming java/util/regex/Matcher
+[DEBUG] Transforming java/util/regex/MatchResult
+[DEBUG] No threads are available to switch
+[DEBUG] No threads are available to switch
+[DEBUG] No threads are available to switch
+[DEBUG] No threads are available to switch
+[DEBUG] Transforming java/util/Arrays
+[DEBUG] Transforming java/util/Collections$EmptyMap
+[INFO] Iteration finished: 1 invocations run
+HUNT_RESULT class=RuleManagerRegexCacheTest method=classic status=PASS millis=4947

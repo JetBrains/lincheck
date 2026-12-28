@@ -1,0 +1,32 @@
+{
+  "finding": "F1",
+  "caption": "An AppenderAttachableImpl (a COWArrayList underneath) with no appender; thread 1 logs twice while thread 2 attaches appender a.",
+  "threads": [
+    {"id": "T1", "name": "logging"},
+    {"id": "T2", "name": "configuring"}
+  ],
+  "state": [
+    {"key": "list", "label": "underlying list", "kind": "array"},
+    {"key": "fresh", "label": "fresh flag", "kind": "value"},
+    {"key": "taken", "label": "copy T1 has taken", "kind": "text"},
+    {"key": "ourCopy", "label": "cached array (ourCopy)", "kind": "text"}
+  ],
+  "initial": {"list": [], "fresh": "false", "taken": "-", "ourCopy": "null"},
+  "steps": [
+    {"thread": "T1", "op": "appendLoop()", "action": "asTypedArray() finds the flag clear and starts refreshCopy: copies the list, then is paused",
+     "src": "COWArrayList.java:102, 112", "reads": "fresh → false; list → []", "set": {"taken": "[]"}},
+    {"thread": "T2", "op": "addAppender(a)", "action": "addIfAbsent adds a to the underlying list",
+     "src": "COWArrayList.java:146", "set": {"list": ["a"]}},
+    {"thread": "T2", "op": "addAppender(a)", "action": "markAsStale() clears the flag (it was clear already)",
+     "src": "COWArrayList.java:142, 147", "set": {"fresh": "false"}, "result": "void"},
+    {"thread": "T1", "op": "appendLoop()", "action": "resumes: stores the copy taken before the add and sets the flag",
+     "src": "COWArrayList.java:112-113", "set": {"ourCopy": "[]", "fresh": "true", "taken": "-"}, "mark": "stale"},
+    {"thread": "T1", "op": "appendLoop()", "action": "loops over the empty copy: no appender is called; fine, the event can count as logged before the add",
+     "src": "AppenderAttachableImpl.java:48-54", "result": "0"},
+    {"thread": "after", "op": "appendLoop()", "action": "asTypedArray() trusts the flag and returns the old copy, so a is skipped",
+     "src": "COWArrayList.java:102, 138", "reads": "fresh → true; ourCopy → []", "mark": "bad", "result": "0"},
+    {"thread": "after", "op": "isAttached(a)", "action": "walks the underlying list and finds a",
+     "src": "AppenderAttachableImpl.java:95", "reads": "list → [a]", "result": "true"}
+  ],
+  "outcome": "The second event skipped appender a, although addAppender(a) had returned before it was logged and isAttached(a) says true. In every sequential order the second event is logged after the add, so a must receive it; the stale copy stays until the list changes again."
+}

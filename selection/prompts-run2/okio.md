@@ -1,0 +1,24 @@
+# Brief: square/okio (second run)
+
+You are one agent of the second run of a bug hunt that tests the concurrent data structures of open-source JVM
+repositories with Lincheck's experimental model checker under the relaxed Java memory model.
+
+1. Read `./GUIDE.md`, `./GUIDE-ADDENDUM.md` and `./GUIDE-RUN2.md` completely before
+   doing anything else. `GUIDE-RUN2.md` wins where they differ, then the addendum.
+2. Look at the reference examples: `./repos/jctools/` (RESULT.md, tests/, jcstress/, herd/), and an
+   explanation with its state story: `./site/content/explanations/F01.md`, `./stories/F01.json`.
+3. Do the work for your repository and write the deliverables of `GUIDE-RUN2.md` §3 into
+   `./repos/okio/`. Work only inside that directory.
+
+## Your repository
+- GitHub: square/okio (9052 stars on 2026-12-08)
+- Directory: `./repos/okio/`
+- Artifacts: com.squareup.okio:okio-jvm:3.18.2
+- First command: `cd . && bin/hunt-fetch repos/okio com.squareup.okio:okio-jvm:3.18.2`
+- JDK 17 (the default); switch to JDK 21 only if the class files need it.
+
+## Starting points
+Recalled from general knowledge of the project, NOT verified: confirm every class and method against the
+fetched sources before writing a test.
+
+The repository now redirects to lysine-dev/okio. okio.SegmentPool (a lock-free sharded stack of recycled segments with a LOCK sentinel: take/recycle, byteCount), okio.Pipe (lock + condition), okio.AsyncTimeout (a watchdog thread: skip), okio.Throttler (synchronized). Kotlin library: compile with HUNT_KOTLINC_ARGS=-Xskip-metadata-version-check if needed.

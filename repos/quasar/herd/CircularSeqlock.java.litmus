@@ -1,0 +1,20 @@
+Java CircularSeqlock
+
+{
+t = 1; s = 1;
+0:T=t; 0:S=s;
+1:T=t; 1:S=s;
+}
+
+Thread0 {
+  T.setVolatile(2);
+  S.setOpaque(2);
+}
+
+Thread1 {
+  int v = S.get();
+  int t = T.getVolatile();
+}
+
+exists
+(1:v=2 /\ 1:t=1)

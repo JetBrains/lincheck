@@ -1,0 +1,209 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| produce(2) | produce(3) |
+|            | produce(4) |
+| ----------------------- |
+| obtain()   |            |
+| ----------------------- |
+
+---- FAILURE: classic(FindingBufferLostElementTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| produce(2): true | produce(3): true |
+|                  | produce(4): true |
+| ----------------------------------- |
+| obtain(): [2, 3] |                  |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------- |
+|                         Thread 1                          |     Thread 2     |
+| ---------------------------------------------------------------------------- |
+| produce(2): true                                          |                  |
+|   channels.save(2): true                                  |                  |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1          |                  |
+|     dataPartitioner.partition(1, 2): 0                    |                  |
+|     IF_POSSIBLE.equals(IF_POSSIBLE): true                 |                  |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1          |                  |
+|     dataPartitioner.maxRetryCount(): 3                    |                  |
+|     loop(1 iterations) at Channels.save(Channels.java:57) |                  |
+|       <iteration 1>                                       |                  |
+|         Array<QueueBuffer>#1[0] ➜ Buffer#1                |                  |
+|         bufferChannels[index].save(2): true               |                  |
+|           index ➜ AtomicRangeInteger#1                    |                  |
+|           index.getAndIncrement(): 0                      |                  |
+|           Array<Object>#1[0] ➜ null                       |                  |
+|           switch                                          |                  |
+|                                                           | produce(3): true |
+|                                                           | produce(4): true |
+|           Array<Object>#1[0] = 2                          |                  |
+|   result: true                                            |                  |
+| ---------------------------------------------------------------------------- |
+| obtain(): [2, 3]                                          |                  |
+| ---------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                                |                                                        Thread 2                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| produce(2): true                                                                                                                      |                                                                                                                        |
+|   channels.save(2): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                         |                                                                                                                        |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                                   |                                                                                                                        |
+|     dataPartitioner.partition(1, 2): 0 at Channels.save(Channels.java:49)                                                             |                                                                                                                        |
+|       i ➜ 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                   |                                                                                                                        |
+|       i = 1 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                   |                                                                                                                        |
+|       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                          |                                                                                                                        |
+|     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                                          |                                                                                                                        |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                                   |                                                                                                                        |
+|     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                                             |                                                                                                                        |
+|     loop(1 iterations) at Channels.save(Channels.java:57)                                                                             |                                                                                                                        |
+|       <iteration 1> at Channels.save(Channels.java:57)                                                                                |                                                                                                                        |
+|         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                         |                                                                                                                        |
+|         bufferChannels[index].save(2): true at Channels.save(Channels.java:58)                                                        |                                                                                                                        |
+|           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                 |                                                                                                                        |
+|           index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                                   |                                                                                                                        |
+|             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                      |                                                                                                                        |
+|               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                         |                                                                                                                        |
+|                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |                                                                                                                        |
+|                 values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                     |                                                                                                                        |
+|                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                        |                                                                                                                        |
+|                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)                                        |                                                                                                                        |
+|           Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                                    |                                                                                                                        |
+|           switch                                                                                                                      |                                                                                                                        |
+|                                                                                                                                       | produce(3): true                                                                                                       |
+|                                                                                                                                       |   channels.save(3): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)          |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                    |
+|                                                                                                                                       |     dataPartitioner.partition(1, 3): 0 at Channels.save(Channels.java:49)                                              |
+|                                                                                                                                       |       i ➜ 1 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                    |
+|                                                                                                                                       |       i = 2 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                    |
+|                                                                                                                                       |       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                           |
+|                                                                                                                                       |     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                           |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                    |
+|                                                                                                                                       |     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                              |
+|                                                                                                                                       |     loop(1 iterations) at Channels.save(Channels.java:57)                                                              |
+|                                                                                                                                       |       <iteration 1> at Channels.save(Channels.java:57)                                                                 |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                          |
+|                                                                                                                                       |         bufferChannels[index].save(3): true at Channels.save(Channels.java:58)                                         |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                  |
+|                                                                                                                                       |           index.getAndIncrement(): 1 at Buffer.save(Buffer.java:45)                                                    |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                          |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)        |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 2 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)      |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                         |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)        |
+|                                                                                                                                       |                 startValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                       |
+|                                                                                                                                       |                 values[15].compareAndSet(2, 0): true at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44) |
+|                                                                                                                                       |             endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)                             |
+|                                                                                                                                       |           Array<Object>#1[1] ➜ null at Buffer.save(Buffer.java:46)                                                     |
+|                                                                                                                                       |           Array<Object>#1[1] = 3 at Buffer.save(Buffer.java:53)                                                        |
+|                                                                                                                                       |   result: true                                                                                                         |
+|                                                                                                                                       | produce(4): true                                                                                                       |
+|                                                                                                                                       |   channels.save(4): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)          |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                    |
+|                                                                                                                                       |     dataPartitioner.partition(1, 4): 0 at Channels.save(Channels.java:49)                                              |
+|                                                                                                                                       |       i ➜ 2 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                    |
+|                                                                                                                                       |       i = 3 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                    |
+|                                                                                                                                       |       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                           |
+|                                                                                                                                       |     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                           |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                    |
+|                                                                                                                                       |     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                              |
+|                                                                                                                                       |     loop(1 iterations) at Channels.save(Channels.java:57)                                                              |
+|                                                                                                                                       |       <iteration 1> at Channels.save(Channels.java:57)                                                                 |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                          |
+|                                                                                                                                       |         bufferChannels[index].save(4): true at Channels.save(Channels.java:58)                                         |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                  |
+|                                                                                                                                       |           index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                    |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                          |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)        |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)      |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                         |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)                         |
+|                                                                                                                                       |           Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                     |
+|                                                                                                                                       |           Array<Object>#1[0] = 4 at Buffer.save(Buffer.java:53)                                                        |
+|                                                                                                                                       |   result: true                                                                                                         |
+|           Array<Object>#1[0] = 2 at Buffer.save(Buffer.java:53)                                                                       |                                                                                                                        |
+|   result: true                                                                                                                        |                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| obtain(): [2, 3]                                                                                                                      |                                                                                                                        |
+|   ArrayList.<init>(): ArrayList#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                |                                                                                                                        |
+|     AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                        |                                                                                                                        |
+|       AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                           |                                                                                                                        |
+|         Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                         |                                                                                                                        |
+|   channels.getBuffer(0): Buffer#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                |                                                                                                                        |
+|     Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.getBuffer(Channels.java:91)                                                        |                                                                                                                        |
+|   Buffer#1.obtain(ArrayList#1) at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                   |                                                                                                                        |
+|     obtain(ArrayList#1, 0, 2) at Buffer.obtain(Buffer.java:64)                                                                        |                                                                                                                        |
+|       loop(3 iterations) at Buffer.obtain(Buffer.java:68)                                                                             |                                                                                                                        |
+|         <iteration 1> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                        |
+|           Array<Object>#1[0] ➜ 2 at Buffer.obtain(Buffer.java:69)                                                                     |                                                                                                                        |
+|           Array<Object>#1[0] ➜ 2 at Buffer.obtain(Buffer.java:70)                                                                     |                                                                                                                        |
+|           consumeList.add(2): true at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                        |
+|             add(2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                                                           |                                                                                                                        |
+|               grow(): Array<Object>#3 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                 |                                                                                                                        |
+|                 Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                             |                                                                                                                        |
+|           Array<Object>#1[0] = null at Buffer.obtain(Buffer.java:71)                                                                  |                                                                                                                        |
+|         <iteration 2> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                        |
+|           Array<Object>#1[1] ➜ 3 at Buffer.obtain(Buffer.java:69)                                                                     |                                                                                                                        |
+|           Array<Object>#1[1] ➜ 3 at Buffer.obtain(Buffer.java:70)                                                                     |                                                                                                                        |
+|           consumeList.add(3): true at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                        |
+|             add(3, Array<Object>#3, 1) at ArrayList.add(ArrayList.java:467)                                                           |                                                                                                                        |
+|           Array<Object>#1[1] = null at Buffer.obtain(Buffer.java:71)                                                                  |                                                                                                                        |
+|         <iteration 3> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                        |
+|   CollectionsKt.sorted(ArrayList#1): ArrayList#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23) |                                                                                                                        |
+|     $this$sorted.size(): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1040)                                    |                                                                                                                        |
+|     ArrayList#1.toTypedArray() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                                |                                                                                                                        |
+|       toArray(Array<Comparable>#1): Array<Comparable>#2 at ArraysKt__ArraysJVMKt.<unknown method>(ArraysJVM.kt:38)                    |                                                                                                                        |
+|         a.getClass(): Comparable[].class at ArrayList.toArray(ArrayList.java:400)                                                     |                                                                                                                        |
+|         Arrays.copyOf(Array<Object>#3, 2, Comparable[].class): Array<Comparable>#2 at ArrayList.toArray(ArrayList.java:400)           |                                                                                                                        |
+|     ArraysKt.sort(Array<Comparable>#2) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                        |                                                                                                                        |
+|       Arrays.sort(Array<Comparable>#2) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:2031)                                 |                                                                                                                        |
+|     ArraysKt.asList(Array<Comparable>#2): ArrayList#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)         |                                                                                                                        |
+|       ArraysUtilJVM.asList(Array<Comparable>#2): ArrayList#1 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)            |                                                                                                                        |
+|         Arrays.asList(Array<Comparable>#2): ArrayList#1 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                |                                                                                                                        |
+|           AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                       |                                                                                                                        |
+|             Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                     |                                                                                                                        |
+|   result: [2, 3]                                                                                                                      |                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingBufferLostElementTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBufferLostElementTest method=classic status=FAIL millis=31033

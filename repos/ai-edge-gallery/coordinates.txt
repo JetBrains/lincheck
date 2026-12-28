@@ -1,0 +1,5 @@
+github:google-ai-edge/gallery@ec4f562d81d586a415494a9da2aa770b6899df39
+# Compiled from upstream sources (Android/src/app/src/main/java/com/google/ai/edge/gallery/worker/), copied unmodified
+# into kotlin-src/; no Maven dependencies (the two files need only the JDK and kotlin-stdlib, which the kit provides).
+# Compile-only stubs: java-src/android/{content/Context,net/ConnectivityManager,net/Network,net/NetworkCapabilities,util/Log}.java,
+# kotlin-src/stubs/HuggingFaceUrlsStub.kt (see RESULT.md).

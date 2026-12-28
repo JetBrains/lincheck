@@ -1,0 +1,20 @@
+Java EventDispatcherProxyPublish
+
+{
+h = 0; m = 0;
+0:H=h; 0:M=m;
+1:H=h; 1:M=m;
+}
+
+Thread0 {
+  H.set(1);
+  M.set(1);
+}
+
+Thread1 {
+  int m = M.get();
+  int h = H.get();
+}
+
+exists
+(1:m=1 /\ 1:h=0)

@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "Micronaut ConcurrentLinkedHashMap with capacity 100 that maps key 2 to 2; thread T1 removes the mapping 2 → 2 while thread T2 replaces the value of key 2 and then reads it.",
+  "threads": [
+    {"id": "T1", "name": "remove(2, 2)"},
+    {"id": "T2", "name": "replace, then get"}
+  ],
+  "state": [
+    {"key": "table", "label": "hash table (data)", "kind": "text"},
+    {"key": "wv", "label": "node's weighted value (value, weight)", "kind": "value"},
+    {"key": "status", "label": "entry state by weight (lines 130-137)", "kind": "value"}
+  ],
+  "initial": {"table": "empty", "wv": "—", "status": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 2)", "action": "creates a node for key 2 with weighted value (2, 1) and puts it into the hash table",
+     "src": "ConcurrentLinkedHashMap.java:650-657", "set": {"table": "2 → node", "wv": "(2, 1)", "status": "alive"}, "result": "null"},
+    {"thread": "T1", "op": "remove(2, 2)", "action": "finds the node and reads its weighted value; the value equals 2",
+     "src": "ConcurrentLinkedHashMap.java:788-795", "reads": "node.get() → (2, 1)"},
+    {"thread": "T1", "op": "remove(2, 2)", "action": "tryToRetire CASes the weighted value to (2, −1): the entry is retired but still in the hash table; T1 is paused inside data.remove, before the table drops the node",
+     "src": "ConcurrentLinkedHashMap.java:796, 481-484", "set": {"wv": "(2, −1)", "status": "retired, still in the table"}},
+    {"thread": "T2", "op": "replace(2, 3)", "action": "finds the same node in the hash table, sees a negative weight and answers as if key 2 were not mapped; nothing is stored",
+     "src": "ConcurrentLinkedHashMap.java:819, 826-828", "reads": "node.get() → (2, −1)", "result": "null"},
+    {"thread": "T2", "op": "get(2)", "action": "finds the node in the hash table and returns its value without looking at the weight",
+     "src": "ConcurrentLinkedHashMap.java:602-607", "reads": "node.get().value → 2", "mark": "bad", "result": "2"},
+    {"thread": "T1", "op": "remove(2, 2)", "action": "resumes: data.remove(2, node) takes the node out of the hash table and queues the removal task",
+     "src": "ConcurrentLinkedHashMap.java:797-799", "set": {"table": "empty"}, "result": "true"}
+  ],
+  "outcome": "replace(2, 3) returned null (no mapping) and the same thread's next get(2) returned 2, while remove(2, 2) returned true. If the removal came first, get(2) would return null; if it came later, replace would have found 2, stored 3 and returned 2."
+}

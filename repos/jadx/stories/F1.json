@@ -1,0 +1,30 @@
+{
+  "finding": "F1",
+  "caption": "A fresh RootNode whose ClassInfo cache has no entry for class C2; two threads each look C2 up twice with ClassInfo.fromName.",
+  "threads": [
+    {"id": "T1", "name": "thread 1"},
+    {"id": "T2", "name": "thread 2"}
+  ],
+  "state": [
+    {"key": "map", "label": "InfoStorage.classes[C2]", "kind": "value"},
+    {"key": "t1", "label": "objects thread 1 got", "kind": "text"},
+    {"key": "t2", "label": "objects thread 2 got", "kind": "text"},
+    {"key": "t2new", "label": "thread 2's new object", "kind": "value"}
+  ],
+  "initial": {"map": null, "t1": "-", "t2": "-", "t2new": null},
+  "steps": [
+    {"thread": "T2", "op": "same(2)", "action": "first lookup: getCls reads the HashMap without the lock and misses",
+     "src": "ClassInfo.java:33, InfoStorage.java:22", "reads": "classes[C2] → null"},
+    {"thread": "T1", "op": "same(2)", "action": "first lookup misses too, builds ClassInfo#1 and registers it: put finds no entry",
+     "src": "ClassInfo.java:33-39, InfoStorage.java:26-28", "set": {"map": "#1", "t1": "#1"}},
+    {"thread": "T1", "op": "same(2)", "action": "second lookup finds #1; thread 1 got the same object twice",
+     "src": "ClassInfo.java:33-35", "reads": "classes[C2] → #1", "set": {"t1": "#1, #1"}, "result": "true"},
+    {"thread": "T2", "op": "same(2)", "action": "builds its own ClassInfo#2 after the miss",
+     "src": "ClassInfo.java:38", "set": {"t2new": "#2"}},
+    {"thread": "T2", "op": "same(2)", "action": "putCls: put replaces #1 by #2 and returns #1, so putCls returns #1",
+     "src": "InfoStorage.java:27-28", "set": {"map": "#2", "t2": "#1"}, "mark": "bad"},
+    {"thread": "T2", "op": "same(2)", "action": "second lookup finds #2: a different object than the first lookup returned",
+     "src": "ClassInfo.java:33-35", "reads": "classes[C2] → #2", "set": {"t2": "#1, #2"}, "result": "false"}
+  ],
+  "outcome": "Thread 2 got two different ClassInfo objects for the same class, and the cache now hands out #2 while both threads hold #1. In any sequential order every lookup returns the one object registered first."
+}

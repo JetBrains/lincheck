@@ -1,0 +1,20 @@
+AArch64 SimplePublisherSubscriberLost-llsc
+"SimplePublisher, store-buffering shape of the lost delivery, CAS as LDAXR/STLXR (no LSE): subscribe() stores subscriber, osip=false, loses the CAS on processingQueue; send() wins the CAS, releases processingQueue, peeks the queue, reads subscriber"
+{
+s=0; o=1; q=0; h=0;
+0:X1=s; 0:X2=o; 0:X3=q;
+1:X1=s; 1:X3=q; 1:X4=h;
+0:X5=1; 0:X8=0; 0:X12=2;
+1:X6=1; 1:X9=0; 1:X12=2;
+}
+ P0                  | P1                 ;
+ STR W5,[X1]         | LDAXR W5,[X3]      ;
+ STLR W8,[X2]        | CMP W5,#0          ;
+ LDAXR W6,[X3]       | B.NE L10           ;
+ CMP W6,#0           | STLXR W12,W6,[X3]  ;
+ B.NE L00            | L10:               ;
+ STLXR W12,W5,[X3]   | STLR W9,[X3]       ;
+ L00:                | LDAR W10,[X4]      ;
+                     | LDR W11,[X1]       ;
+locations [0:X6; 1:X5; 1:X12; 1:X11;]
+exists (0:X6=1 /\ 1:X5=0 /\ 1:X12=0 /\ 1:X11=0)

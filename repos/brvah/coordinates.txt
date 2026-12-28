@@ -1,0 +1,12 @@
+github:CymChad/BaseRecyclerViewAdapterHelper@40997b531652019b10ed2fdd2712da5709dd90d3
+# No dependency fetched: nothing was compiled or run (0 hunt-* calls).
+# The pinned commit is HEAD of master on 2026-12-12 (committed 2026-10-22, GitHub commits API).
+# The library module is published as an Android .aar on Maven Central: io.github.cymchad:BaseRecyclerViewAdapterHelper4,
+# newest release 4.4.2 (maven-metadata.xml lastUpdated 2026-10-22), the same versionName as library/build.gradle.kts:11
+# at the pinned commit. Not downloaded, since nothing was tested.
+# Read for the inventory and observation O1 (curl GET into upstream-dl/, deleted afterwards):
+https://dl.google.com/dl/android/maven2/androidx/recyclerview/recyclerview/1.4.0/recyclerview-1.4.0-sources.jar
+https://raw.githubusercontent.com/wiki/CymChad/BaseRecyclerViewAdapterHelper/Home.md
+https://raw.githubusercontent.com/wiki/CymChad/BaseRecyclerViewAdapterHelper/BaseQuickAdapter.md
+https://raw.githubusercontent.com/wiki/CymChad/BaseRecyclerViewAdapterHelper/BaseDifferAdapter.md
+https://raw.githubusercontent.com/wiki/CymChad/BaseRecyclerViewAdapterHelper/BaseNodeAdapter.md

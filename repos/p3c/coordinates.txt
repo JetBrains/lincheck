@@ -1,0 +1,13 @@
+github:alibaba/p3c@6c59c8c36ecd8722c712d5685b8c3822c1c8b030
+com.alibaba.p3c:p3c-pmd:2.1.1
+# Maven Central, the newest release of p3c-pmd (2.1.1, 2020-08-23; maven-metadata.xml), the version of p3c-pmd/pom.xml at
+# the pinned commit. bin/hunt-fetch with its dependencies (pmd-core, pmd-java, pmd-vm 6.15.0, ...: lib/). The sources jar
+# (sources/) is identical to p3c-pmd/src/main/java at the pinned commit for every class the tests reach
+# (MethodTooLongRule, AbstractAliRule, NodeSortUtils, ViolationUtils, I18nResources); only ClassMustHaveAuthorRule differs.
+# github line: the pinned master commit (sparse clone, deleted afterwards), read for the survey (p3c-pmd, idea-plugin,
+# eclipse-plugin) and for the IDEA plugin code that shares one rule object between threads. Nothing from it is compiled.
+# Read-only references (GET), saved under upstream-dl/ (not committed):
+# https://raw.githubusercontent.com/pmd/pmd/pmd_releases/6.15.0/... (RuleSetFactory, RuleSet, RuleSets, PmdRunnable,
+#   AbstractPMDProcessor, SourceCodeProcessor, RuleContext, Report, AbstractRule, AbstractJavaRule, PMDASMClassLoader)
+# https://raw.githubusercontent.com/JetBrains/intellij-community/183/... (LocalInspectionTool, GlobalInspectionContextImpl,
+#   platform/platform-impl/src/com/intellij/concurrency/JobLauncherImpl.java); 183 = IDEA 2018.3, the plugin's idea_version.

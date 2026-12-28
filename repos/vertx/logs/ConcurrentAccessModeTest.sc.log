@@ -1,0 +1,6 @@
+== oneSlot under SC
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+HUNT_PART oneSlot SC PASS
+== twoSlots under SC
+HUNT_PART twoSlots SC PASS
+HUNT_RESULT class=ConcurrentAccessModeTest method=sc status=PASS millis=1718

@@ -1,0 +1,41 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| setFlag()    | runTimeKey() |
+| --------------------------- |
+| runTimeKey() |              |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=runTimeKey/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| setFlag()    | runTimeKey() |
+| --------------------------- |
+| runTimeKey() |              |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 44 invocations (fewest in one scenario: 44); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=runTimeKey/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| setFlag()    | literalKey() |
+| --------------------------- |
+| literalKey() |              |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=literalKey/sc outcome=PASS
+HUNT_RESULT class=ToolGapPreRunStringKeyTest method=all status=PASS millis=9008

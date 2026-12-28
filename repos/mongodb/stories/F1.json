@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "ConcurrentPool of size 2 with one item in use; T1 returns the item while T2 closes the pool.",
+  "threads": [
+    {"id": "T1", "name": "owner returning the item"},
+    {"id": "T2", "name": "closer"}
+  ],
+  "state": [
+    {"key": "closed", "label": "closed", "kind": "value"},
+    {"key": "permits", "label": "permits", "kind": "value"},
+    {"key": "idle", "label": "idle deque", "kind": "array"},
+    {"key": "item", "label": "item 0", "kind": "value"},
+    {"key": "seen", "label": "T1: closed it read", "kind": "value"}
+  ],
+  "initial": {"closed": "false", "permits": 2, "idle": [], "item": "—", "seen": "—"},
+  "steps": [
+    {"thread": "init", "op": "get(0)", "action": "takes a permit, finds no idle item and creates item 0",
+     "src": "ConcurrentPool.java:153, 157, 159, 379", "set": {"permits": 1, "item": "in use, open"}, "result": "item 0"},
+    {"thread": "T1", "op": "release(item 0)", "action": "checks whether the pool is closed",
+     "src": "ConcurrentPool.java:118", "reads": "closed → false", "set": {"seen": "false"}},
+    {"thread": "T1", "op": "release(item 0)", "action": "enters available.addLast: builds the deque node, not linked yet",
+     "src": "ConcurrentPool.java:126"},
+    {"thread": "T2", "op": "close()", "action": "sets closed = true under the lock",
+     "src": "ConcurrentPool.java:418-421", "set": {"closed": "true"}},
+    {"thread": "T2", "op": "close()", "action": "walks the idle deque to close every idle item: the deque is empty",
+     "src": "ConcurrentPool.java:244-249", "reads": "idle deque → empty", "result": "void"},
+    {"thread": "T1", "op": "release(item 0)", "action": "links the node: item 0 is now idle in a closed pool",
+     "src": "ConcurrentPool.java:126", "set": {"idle": ["item 0"], "item": "idle, open"}, "mark": "bad"},
+    {"thread": "T1", "op": "release(item 0)", "action": "gives back its permit",
+     "src": "ConcurrentPool.java:129", "set": {"permits": 2}, "result": "void"},
+    {"thread": "after", "op": "idle(), open()", "action": "the closed pool still holds item 0, and item 0 was never closed; get and getImmediate now throw and a second close() does nothing, so nothing will close it",
+     "src": "ConcurrentPool.java:243, 261-263, 443-444", "result": "1, 1", "mark": "bad"}
+  ],
+  "outcome": "After release and close both returned, the closed pool held one open item. In either sequential order the item ends up closed: by close() if release came first, by release() itself if close came first."
+}

@@ -1,0 +1,174 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core read (get on a read-only snapshot) returns null for a key that is in the map the whole time",
+   "title": "A get on a read-only snapshot returns null for a present key while a sibling key is removed: the tomb node's key is compared by identity",
+   "structure": "com.romix.scala.collection.concurrent.TrieMap",
+   "summary": "remove(32) contracts the second-level node holding keys 2 and 32 into a tomb node (TNode) with the stored Key(2) (TrieMap.java:509-511, 878-881). A read-only snapshot taken before remove's cleanParent (523-525) descends into that node (426, 447-449) and INode.cleanReadOnly compares keys with tn.k == k (465) instead of equals, so an equal but distinct key object is not found (468); the snapshot's new generation makes the clean-up GCAS abort without retry (114, 143, 152-155, 577-578), so later snapshots miss the key too.",
+   "evidence": "classic checker re-run FAIL (verify-logs/FindingSnapshotTombIdentityTest.classic.log): put(2,20), put(32,320) | remove(32): 320 || snapshotGet(2): null | snapshotGet(2): null; all racing accesses volatile/CAS. The identity comparison itself also shows on a plain JVM without threads (out/logs/PortSequentialDefectsTest.sequential.log, snapshot-get-after-lnode-remove: observed [null,1], expected [1,1]).",
+   "contract": "java.util.Map.get: 'if this map contains a mapping from a key k to a value v such that Objects.equals(key, k), then this method returns v' (JDK 17 Map.java:223-227); TrieMap.readOnlySnapshot: 'Returns a read-only snapshot of this TrieMap. This operation is lock-free and linearizable.' (TrieMap.java:1285-1286)",
+   "upstream": "fixed on master (PR #24), not released (merged 2019-08-21; 0.2.23 from 2014 is the newest release)",
+   "repro": [
+    {
+     "class": "FindingSnapshotTombIdentityTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotTombIdentityTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotTombIdentityTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSnapshotTombIdentityTest.kt",
+    "CtrieSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingSnapshotTombIdentityTest.classic.log",
+    "FindingSnapshotTombIdentityTest.classic.log",
+    "FindingSnapshotTombIdentityTest.sc.log",
+    "FindingSnapshotTombIdentityTest.jmm.log",
+    "PortSequentialDefectsTest.sequential.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Port defect: Scala's TrieMap.scala:288 writes tn.k == k, which is equals in Scala. Hidden by Integer keys from the boxing cache. Keys with fully equal hash codes show it without a second thread (LNode removal leaves a TNode, LNode.removed 742-751)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "an entry stored by a completed put is erased by a clear() that, by the put's own result, had already taken effect: silent data loss",
+   "title": "clear() can take effect twice and erase a concurrent put: RDCSS_ROOT reads desc.committed before the helping thread has set it",
+   "structure": "com.romix.scala.collection.concurrent.TrieMap",
+   "summary": "clear() swaps the root by RDCSS (TrieMap.java:1314-1318, 1162-1166). A put that finds the descriptor in the root completes it: it CASes the root to the new empty node (1137) and only then writes desc.committed = true (1138). If the owner runs in between, its own CAS fails, it sees the new root (1117-1119), reads committed == false (1166) and clear() retries, clearing again after the helper's put(2, 3) had inserted into the already cleared map.",
+   "evidence": "classic checker re-run FAIL (verify-logs/FindingClearTwiceTest.classic.log): put(2,1) | clear(): void || put(2,3): null | get(2): null, trace identical to the agent's; neither linearization (clear;put -> put null, get 3; put;clear -> put 1, get null) gives this. The same scenario on Scala's scala.collection.concurrent.TrieMap 2.13.18 also FAILs under classic (verify-logs/VerifyScalaTrieMapDoubleClearTest.classic.log), helper CAS at TrieMap.scala:774, committed read false at 791.",
+   "contract": "README.md:35 (also at tag java-concurrent-hash-trie-map-0.2.23): 'It supports O(1), atomic, lock-free snapshots which are used to implement linearizable lock-free size, iterator and clear operations.'",
+   "upstream": "not found (romix issues/PRs #1-#27; scala/bug and scala/scala searches for TrieMap clear / RDCSS); same code on romix master (TrieMap.java:1093, 1121) and on scala/scala 2.13.x (TrieMap.scala:778-781, 791-797, 885-888)",
+   "repro": [
+    {
+     "class": "FindingClearTwiceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingClearTwiceTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingClearTwiceTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyScalaTrieMapDoubleClearTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingClearTwiceTest.kt",
+    "CtrieSupport.kt",
+    "VerifyScalaTrieMapDoubleClearTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingClearTwiceTest.classic.log",
+    "FindingClearTwiceTest.classic.log",
+    "FindingClearTwiceTest.sc.log",
+    "FindingClearTwiceTest.jmm.log",
+    "verify-logs/VerifyScalaTrieMapDoubleClearTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Scala's own TrieMap (scala-library 2.13.18, unchanged on scala/scala 2.13.x) has the identical RDCSS_ROOT/RDCSS_Complete/clear and fails the same scenario under classic; per the brief no separate candidate was created, the lead may want one. The first run's Scala clear-vs-put scenario inserted a key absent from the start, so a double clear stayed linearizable there. snapshot()/readOnlySnapshot() share RDCSS_ROOT but a retry there only yields a later snapshot. VerifyScalaTrieMapDoubleClearTest needs lib/scala-library-2.13.18.jar (coordinates.txt)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "putIfAbsent (and computeIfAbsent through it) reports the value as stored and stores nothing; replace(k, v) inserts an absent key; replace(k, o, n) and remove(k, v) throw",
+   "title": "On keys with equal hash codes, putIfAbsent stores nothing, replace(key, value) inserts an absent key, and replace(key, old, new) and remove(key, value) throw: the list-node branches test ListMap.get's Option against null",
+   "structure": "com.romix.scala.collection.concurrent.TrieMap",
+   "summary": "Keys whose hash codes are equal live in an LNode (TrieMap.java:953-970), whose lookup ListMap.get returns None, never null (ListMap.java:184-190, 77-79). The LNode branches of rec_insertif test that result against null (TrieMap.java:363 never true, 372 always true, 381-382 casts None to Some), and rec_remove's branch handles only Some with the identical value and otherwise reaches 'Should not happen' (543-557). Scala's original matches on None/Some.",
+   "evidence": "plain JUnit, one thread, no Lincheck (verify-logs/FindingLNodeConditionalOpsTest.sequential.log, FAIL): on {Aa->1, BB->2} (hash 2112) putIfAbsent(C#,3) -> null and get(C#) -> null; computeIfAbsent(C#){3} -> 3 and get -> null; replace(C#,3) -> null and get -> 3; replace(C#,3,4) -> ClassCastException; remove(C#,3) and remove(Aa,9) -> RuntimeException: Should not happen; control putIfAbsent(Zz,3) on a non-colliding key stores 3.",
+   "contract": "java.util.concurrent.ConcurrentMap (JDK 17): putIfAbsent 'If the specified key is not already associated with a value, associates it with the given value.' (ConcurrentMap.java:127-128); replace(k, v) 'Replaces the entry for a key only if currently mapped to some value.' (223); replace(k, o, n) / remove(k, v) 'only if currently mapped to a given value' ... 'return false' (191-200, 160-169); README.md:22-23 'This class implements all the ConcurrentMap & Iterator methods and passes all the tests. Can be used as a drop-in replacement for usual Java maps, including ConcurrentHashMap.'",
+   "upstream": "putIfAbsent part fixed on master by PR #25 (merged 2019-08-21), not released; replace(k, v), replace(k, o, n) and remove(k, v) LNode branches unchanged on master (TrieMap.java:371, 380-381, 541-551); no issue found",
+   "repro": [
+    {
+     "class": "FindingLNodeConditionalOpsTest",
+     "method": "sequential",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingLNodeConditionalOpsTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingLNodeConditionalOpsTest.sequential.log",
+    "PortSequentialDefectsTest.sequential.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Added by the verifier from the agent's Notes (items 1-4, one root cause). Item 5 of the Notes (replace(k, old, new) compares the value by identity) is F4. Item 6 is F1. Item 7 (TrieMap.empty() shares a mutable static instance) has no documented contract; fixed on master."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core conditional update returns false and is not applied although the current value equals oldValue",
+   "title": "replace(key, oldValue, newValue) compares the current value by identity, so an equal value that is another object never matches",
+   "structure": "com.romix.scala.collection.concurrent.TrieMap",
+   "summary": "replace(K, V, V) passes oldValue as the condition of rec_insertif (TrieMap.java:1433-1438), which checks the key with equals but the value with sn.v == cond (328; LNode branch 382). An equal but distinct value (a Long above 127, a String built at run time) never matches: replace returns false and keeps the old value, while remove(k, v) on the same node compares with equals (509). Scala's public replace uses full equals (TrieMap.scala:979-982, 204).",
+   "evidence": "plain JUnit, one thread, no Lincheck (verify-logs/FindingReplaceIdentityTest.sequential.log, FAIL): with a = Long.valueOf(1000), b = Long.valueOf(1000) (a.equals(b), a != b): replace(2, b, 2000) -> false, get -> 1000; two equal Strings: replace(3, s2, \"w\") -> false, get -> abc; LNode key: replace(\"Aa\", b, 2000) -> false; control replace(2, a, 2000) with the identical object -> true; contrast remove(2, b) -> true.",
+   "contract": "java.util.concurrent.ConcurrentMap.replace(K, V, V): 'Replaces the entry for a key only if currently mapped to a given value. This is equivalent to, for this map: if (map.containsKey(key) && Objects.equals(map.get(key), oldValue)) { map.put(key, newValue); return true; } else { return false; } except that the action is performed atomically.' (JDK 17 ConcurrentMap.java:191-202); README.md:22 'This class implements all the ConcurrentMap & Iterator methods'",
+   "upstream": "not fixed on master (TrieMap.java:327 sn.v == cond, 381 LNode == cond, replace 1389-1393 unchanged); no issue or PR found (#1-#27); 0.2.23 is the newest release",
+   "repro": [
+    {
+     "class": "FindingReplaceIdentityTest",
+     "method": "sequential",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingReplaceIdentityTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingReplaceIdentityTest.sequential.log",
+    "PortSequentialDefectsTest.sequential.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Added at the coordinator's request (agent's Notes, item 5). Values in the test are typed Any: a first run with Kotlin Long values (verify-logs/FindingReplaceIdentityTest.sequential.v1-unboxed.log) re-boxed at every call, so its control was not a control; it is not evidence. Callers that pass back the object returned by get (including the JDK default compute/merge/computeIfPresent) are unaffected."
+  }
+ ]
+}

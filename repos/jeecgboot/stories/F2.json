@@ -1,0 +1,27 @@
+{
+  "finding": "F2",
+  "caption": "DySmsLimit after four SMS from IP 10.0.0.7 in the current minute (limit: 5 per minute); T1 and T2 handle two more SMS requests from that IP at the same time.",
+  "threads": [
+    {"id": "T1", "name": "SMS request"},
+    {"id": "T2", "name": "SMS request"}
+  ],
+  "state": [
+    {"key": "count", "label": "ipRequestCount[10.0.0.7]", "kind": "value"},
+    {"key": "sent", "label": "SMS allowed this minute", "kind": "value"},
+    {"key": "t2", "label": "T2's requestCount", "kind": "value"}
+  ],
+  "initial": {"count": 0, "sent": 0, "t2": "-"},
+  "steps": [
+    {"thread": "init", "op": "send() ×4", "action": "four requests inside the minute: each reads the count, writes count + 1 and is allowed",
+     "src": "DySmsLimit.java:80, 96-99", "set": {"count": 4, "sent": 4}, "result": "true ×4"},
+    {"thread": "T2", "op": "send()", "action": "reads the window start and the IP's count; the IP is not blacklisted",
+     "src": "DySmsLimit.java:79-83", "reads": "ipRequestCount → 4", "set": {"t2": 4}},
+    {"thread": "T1", "op": "send()", "action": "reads the count, writes count + 1 and, as 4 < 5, allows the fifth SMS",
+     "src": "DySmsLimit.java:80, 96-99", "reads": "ipRequestCount → 4", "set": {"count": 5, "sent": 5}, "result": "true"},
+    {"thread": "T2", "op": "send()", "action": "continues with the count it read before T1's write: writes 4 + 1 and allows a sixth SMS",
+     "src": "DySmsLimit.java:96-99", "mark": "bad", "set": {"count": 5, "sent": 6}, "result": "true"},
+    {"thread": "after", "op": "send()", "action": "reads the count 5, which is not below the limit, writes 6 and refuses",
+     "src": "DySmsLimit.java:80, 96-106", "reads": "ipRequestCount → 5", "set": {"count": 6}, "result": "false"}
+  ],
+  "outcome": "Six SMS requests from one IP were allowed within one minute, against the documented limit of five. One after the other, the sixth request reads the count 5 and is refused; here both concurrent requests read 4 before either wrote it back."
+}

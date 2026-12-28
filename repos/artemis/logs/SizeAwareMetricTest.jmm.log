@@ -1,0 +1,109 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| isOver()  |          |
+| -------------------- |
+| getSize() | add()    |
+| isOver()  | isOver() |
+| -------------------- |
+| getSize() |          |
+| -------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove()  |          |
+| -------------------- |
+| add()     | add()    |
+| add()     | add()    |
+| -------------------- |
+| getSize() |          |
+| -------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| isOver() |           |
+| -------------------- |
+| add()    | add()     |
+| isOver() | getSize() |
+| -------------------- |
+| add()    |           |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add()    |           |
+| -------------------- |
+| isOver() | getSize() |
+| remove() | remove()  |
+| -------------------- |
+| add()    |           |
+| -------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove()  |          |
+| -------------------- |
+| isOver()  | remove() |
+| getSize() | add()    |
+| -------------------- |
+| add()     |          |
+| -------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| getSize() |           |
+| --------------------- |
+| add()     | getSize() |
+| add()     | remove()  |
+| --------------------- |
+| getSize() |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| getSize() |          |
+| -------------------- |
+| getSize() | remove() |
+| isOver()  | remove() |
+| -------------------- |
+| remove()  |          |
+| -------------------- |
+
+
+= Scenario 8 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove()  |          |
+| -------------------- |
+| getSize() | remove() |
+| add()     | add()    |
+| -------------------- |
+| add()     |          |
+| -------------------- |
+
+HUNT_RESULT class=SizeAwareMetricTest method=jmm status=PASS millis=26742

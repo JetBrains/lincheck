@@ -1,0 +1,26 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| addBound(1) |           |
+| ----------------------- |
+| addBound(2) | collect() |
+| ----------------------- |
+| collect()   |           |
+| ----------------------- |
+
+
+= Scenario 2 / 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(1, 1) |           |
+| --------------------- |
+| add(1, 2) | collect() |
+| --------------------- |
+| collect() |           |
+| --------------------- |
+
+HUNT_RESULT class=io.opentelemetry.sdk.metrics.internal.state.DeltaStorageRotationTest method=jmm status=TIMEOUT millis=540000

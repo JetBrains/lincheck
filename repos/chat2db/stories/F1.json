@@ -1,0 +1,101 @@
+{
+  "finding": "F1",
+  "caption": "FileResultSnapshotStore with one registered snapshot S that a download holds (one lease); thread T1 ends the download while thread T2 releases S.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "download ends: unhold(S)"
+    },
+    {
+      "id": "T2",
+      "name": "client: release(S)"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "snapshots map",
+      "kind": "text"
+    },
+    {
+      "key": "leases",
+      "label": "S.leases",
+      "kind": "value"
+    },
+    {
+      "key": "flag",
+      "label": "S.releaseRequested",
+      "kind": "value"
+    },
+    {
+      "key": "t2",
+      "label": "T2's decision",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "map": "S",
+    "leases": 0,
+    "flag": false,
+    "t2": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "hold(S)",
+      "action": "a download takes a lease: the count goes from 0 to 1",
+      "src": "FileResultSnapshotStore.java:473, ResultSnapshot.java:115",
+      "set": {
+        "leases": 1
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "release(S)",
+      "action": "finds S and reads its lease count; a lease is open, so the delete is to be deferred",
+      "src": "FileResultSnapshotStore.java:498-499",
+      "reads": "leases → 1",
+      "set": {
+        "t2": "defer: set the flag"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "unhold(S)",
+      "action": "finds S and drops its lease: the count goes from 1 to 0",
+      "src": "FileResultSnapshotStore.java:479, 483",
+      "set": {
+        "leases": 0
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "unhold(S)",
+      "action": "reads the flag to see whether a release waits for this last lease; none does yet, so it deletes nothing",
+      "src": "FileResultSnapshotStore.java:484",
+      "reads": "releaseRequested → false",
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "release(S)",
+      "action": "sets the flag as decided in its first step and returns; no lease is left, so no unhold will ever read it",
+      "src": "FileResultSnapshotStore.java:501, ResultSnapshot.java:131",
+      "set": {
+        "flag": true
+      },
+      "mark": "bad",
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "exists(S)",
+      "action": "S is still in the map, with no lease and a pending release",
+      "src": "FileResultSnapshotStore.java:451",
+      "result": "true",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "exists(S) returned true after both unhold(S) and release(S) finished. If unhold ran first, release would have deleted S at once; if release ran first, unhold would have seen the flag and deleted S. The snapshot stays until a later release reaches it, at the latest the expiry sweep at the end of its 30-minute lifetime."
+}

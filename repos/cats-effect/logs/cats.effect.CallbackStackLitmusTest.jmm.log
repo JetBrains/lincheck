@@ -1,0 +1,117 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== subclassedAtomicProbe under JMM: set -> [r1=0 r2=1, r1=1 r2=0, r1=1 r2=1], lazySet -> [r1=0 r2=0, r1=0 r2=1, r1=1 r2=0, r1=1 r2=1]
+== getVsComplete under JMM
+exhausted=true completed=9
+values={direct=false callback=1=1, direct=true callback=0=7, direct=true callback=1=1}
+exceptions={}
+
+#Total invocations   = 10         
+    #consistent      = 9    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 86.00
+#Events per event struct (avg) = 107.40
+#Events in exec graph    (max) = 99
+#Events in event struct  (max) = 132
+#Events ratio (struct / graph) = 1.249
+HUNT_PART getVsComplete JMM outcomes=[direct=false callback=1, direct=true callback=0, direct=true callback=1] exhausted=true
+== applyVsClearAndPack(middle) under JMM
+exhausted=true completed=93
+values={cb1=1 cb2=0 cb3=1 invoked=true=36, cb1=1 cb2=1 cb3=1 invoked=true=57}
+exceptions={}
+
+#Total invocations   = 117         
+    #consistent      = 93    
+    #inconsistent    = 24
+    #blocked         = 0
+#Discarded early     = 173
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 24
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 165.06
+#Events per event struct (avg) = 224.73
+#Events in exec graph    (max) = 181
+#Events in event struct  (max) = 278
+#Events ratio (struct / graph) = 1.361
+HUNT_PART applyVsClearAndPack(middle) JMM outcomes=[cb1=1 cb2=0 cb3=1 invoked=true, cb1=1 cb2=1 cb3=1 invoked=true] exhausted=true
+== applyVsClearAndPack(top) under JMM
+exhausted=true completed=101
+values={cb1=1 cb2=1 cb3=0 invoked=true=47, cb1=1 cb2=1 cb3=1 invoked=true=54}
+exceptions={}
+
+#Total invocations   = 129         
+    #consistent      = 101    
+    #inconsistent    = 28
+    #blocked         = 0
+#Discarded early     = 175
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 28
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 164.03
+#Events per event struct (avg) = 215.88
+#Events in exec graph    (max) = 181
+#Events in event struct  (max) = 269
+#Events ratio (struct / graph) = 1.316
+HUNT_PART applyVsClearAndPack(top) JMM outcomes=[cb1=1 cb2=1 cb3=0 invoked=true, cb1=1 cb2=1 cb3=1 invoked=true] exhausted=true
+== pushVsClearAndPack under JMM
+exhausted=true completed=4
+values={cb1=1 cb2=0 cb3=1 invoked=true=4}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 154.75
+#Events per event struct (avg) = 164.00
+#Events in exec graph    (max) = 159
+#Events in event struct  (max) = 174
+#Events ratio (struct / graph) = 1.060
+HUNT_PART pushVsClearAndPack JMM outcomes=[cb1=1 cb2=0 cb3=1 invoked=true] exhausted=true
+HUNT_RESULT class=cats.effect.CallbackStackLitmusTest method=jmm status=PASS millis=9963

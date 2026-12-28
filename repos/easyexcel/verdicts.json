@@ -1,0 +1,181 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core operation (the reader's converter lookup) returns another reader's converter, so its cells are converted with foreign code",
+   "title": "Concurrent EasyExcel readers and writers use, or lose, each other's custom converters: the workbook holders put them into DefaultConverterLoader's static default maps, which are handed out without a copy",
+   "structure": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "summary": "DefaultConverterLoader.loadDefaultReadConverter() returns the static HashMap allConverter itself (DefaultConverterLoader.java:180-191), and every workbook-level read holder takes it (AbstractReadHolder.java:98) and puts its reader's custom converters into it (line 105) without a lock. Two readers that register a converter for the same key therefore overwrite each other, and a reader whose sheet starts after the other's registration converts with the other reader's converter. The write holder does the same with defaultWriteConverter (F3), and the unsynchronised HashMap can also lose a registration (F2).",
+   "evidence": "classic FAIL, re-run by the verifier: reset(); readA(): A || readB(): A, a valid interleaving (B puts, A puts the same key, B's lookup finds A). Without Lincheck, two real threads released together ended with both readers holding the same converter in 79,053 of 200,000 trials (verify-logs/FindingReadConverterRealThreadsTest.realThreads.log). The agent's sc/jmm failures are tool gap G2, not evidence.",
+   "contract": "AbstractParameterBuilder.java:38-44, Javadoc of registerConverter on the per-read/per-write builder: 'Custom type conversions override the default.' (also BasicParameter.java:31-33). Concurrent use of separate readers/writers is supported: https://easyexcel.opensource.alibaba.com/qa/ (必读 -> 不支持功能) lists only '单个文件的并发写入、读取' (concurrent read/write of one file) as unsupported; update.md:265 (2.2.0-beta1) '修复读取转换器的并发问题'. The read guide's comment that a registered converter 'becomes global' (变成全局了) contrasts it with a single @ExcelProperty field, not with other reads.",
+   "upstream": "known, not fixed upstream: alibaba/easyexcel#3670 (open since 2024-01-23) describes the override under concurrency; #3129 (sequential leak) closed 2023-04-25 without a fix; repository archived (last push 2024-10-29, HEAD aae9c61a = the pinned commit), 4.0.3 is the last release. Fixed in the successor Apache Fesod 2.1.0-incubating (apache/fesod#972, issue #971: copyDefaultReadConverter() and Collections.unmodifiableMap; 2.0.2-incubating still affected)",
+   "repro": [
+    {
+     "class": "FindingReadConverterCrossTalkTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingReadConverterRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingReadConverterCrossTalkTest.kt",
+    "FindingReadConverterRealThreadsTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "FindingReadConverterCrossTalkTest.classic.log",
+    "verify-logs/FindingReadConverterCrossTalkTest.classic.log",
+    "verify-logs/FindingReadConverterRealThreadsTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "G1 (new; same defect as penpot G3): identity-based hashCode() is 0 inside the run, so in-run ConverterKeys hash to 3481/3524 and pre-run default entries are unreachable; results of the finding tests do not depend on it",
+    "G2 (new; L15/L16 family): under sc/jmm Locale.defaultLocale's initial value resolves to an object of the current execution; ClassCastException in GlobalConfiguration.<init>, so sc/jmm results of F1/F2 are not evidence"
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap G2, not evidence)",
+    "jmm": "FAIL (tool gap G2, not evidence)",
+    "real_threads": "FAIL (79,053/200,000)"
+   },
+   "notes": "Merge decision: F1, F2 and F3 are one finding (one root cause, one fix: copy the default maps; Apache Fesod fixed both paths that way). F2 and F3 carry merge_into=F1. explanations/F1.md now covers the write path and the lost entry. The project is archived; the successor Fesod fixed it in 2.1.0-incubating."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "merge_into": "F1",
+   "severity_reason": "a registration is lost from the shared map and the reader's cells of that type fail with ExcelDataConvertException 'Converter not found'",
+   "title": "Two EasyExcel readers that register converters for different types at the same time can lose one: unsynchronised HashMap.put on DefaultConverterLoader's shared static read converter map",
+   "structure": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "summary": "Same path as F1 (AbstractReadHolder.java:98, 105 into the static 64-bucket HashMap of DefaultConverterLoader.java:68). When two readers insert new keys into the same bucket, both HashMap.putVal calls read the same next == null and the second write unlinks the first thread's node, so one reader's converter is missing although its put returned; its read fails with 'Converter not found' (ConverterUtils.java:175-177).",
+   "evidence": "classic FAIL, re-run by the verifier: reset(); readA(): A || readB(): B; convertA(): A, convertB(): missing, with the lost-insert trace at HashMap.putVal (JDK 17 lines 639-640). Without Lincheck, two real threads lost one of two entries 5 times in 916 trials (types Number and Enum, sharing bucket 44 in that JVM; HashMap.size ended 38 for 37 entries) (verify-logs/FindingReadConverterRealThreadsTest.realThreads.log). The agent's sc/jmm failures are G2, not evidence.",
+   "contract": "As F1; independent of the 'global' reading of the docs: two registrations that both returned must both be present. AbstractParameterBuilder.java:38-44, Javadoc of registerConverter on the per-read/per-write builder: 'Custom type conversions override the default.' (also BasicParameter.java:31-33). Concurrent use of separate readers/writers is supported: https://easyexcel.opensource.alibaba.com/qa/ (必读 -> 不支持功能) lists only '单个文件的并发写入、读取' (concurrent read/write of one file) as unsupported; update.md:265 (2.2.0-beta1) '修复读取转换器的并发问题'. The read guide's comment that a registered converter 'becomes global' (变成全局了) contrasts it with a single @ExcelProperty field, not with other reads.",
+   "upstream": "not reported as a lost entry; alibaba/easyexcel#3670 and #2628 ask for the copy that removes it; fixed with F1 in Apache Fesod 2.1.0-incubating. #977 (2019) is a different lazy-loading race of 2.1.x.",
+   "repro": [
+    {
+     "class": "FindingReadConverterLostPutTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingReadConverterRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingReadConverterLostPutTest.kt",
+    "FindingReadConverterRealThreadsTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "FindingReadConverterLostPutTest.classic.log",
+    "verify-logs/FindingReadConverterLostPutTest.classic.log",
+    "verify-logs/FindingReadConverterRealThreadsTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "G1 (new; same defect as penpot G3): identity-based hashCode() is 0 inside the run, so in-run ConverterKeys hash to 3481/3524 and pre-run default entries are unreachable; results of the finding tests do not depend on it",
+    "G2 (new; L15/L16 family): under sc/jmm Locale.defaultLocale's initial value resolves to an object of the current execution; ClassCastException in GlobalConfiguration.<init>, so sc/jmm results of F1/F2 are not evidence"
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap G2, not evidence)",
+    "jmm": "FAIL (tool gap G2, not evidence)",
+    "real_threads": "FAIL (5 lost entries in 916 trials)"
+   },
+   "notes": "Merge into F1 (same fix site, AbstractReadHolder.java:98). Bucket collision: forced inside the run by G1; the agent's pair collides with the JVM's real hashes; real threads reproduce it with a pair that collides in their JVM. For real converter keys (hash from two identity hash codes) two new keys share a bucket with a chance of about 1/64 per JVM run, and only the first concurrent registration of a new key can race (a present key is replaced in place); resizes after 12 new keys add a bucket-independent race (not tested)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "merge_into": "F1",
+   "severity_reason": "a core operation (the writer's converter lookup) returns another writer's converter, so its fields are written with foreign code",
+   "title": "Concurrent EasyExcel writers use each other's custom converters: the workbook-level write holder puts them into DefaultConverterLoader's static default write map, which is handed out without a copy",
+   "structure": "com.alibaba.excel.write.metadata.holder.AbstractWriteHolder",
+   "summary": "WriteWorkbookHolder.java:168 -> AbstractWriteHolder.java:226 takes the static HashMap defaultWriteConverter itself (DefaultConverterLoader.java:162-164) and line 233 puts each custom converter into it. Two writers that register a converter for the same type overwrite each other, and one writes with the other's converter (looked up at AbstractExcelWriteExecutor.java:313-315).",
+   "evidence": "classic FAIL, re-run by the verifier: reset(); writeA(): A || writeB(): A (B puts, A puts the same key, B's lookup finds A). The agent's sc and jmm also FAIL cleanly (writeA(): B || writeB(): B, no tool error). Not run on real threads (F1's mechanism, which was).",
+   "contract": "AbstractParameterBuilder.java:38-44, Javadoc of registerConverter on the per-read/per-write builder: 'Custom type conversions override the default.' (also BasicParameter.java:31-33). Concurrent use of separate readers/writers is supported: https://easyexcel.opensource.alibaba.com/qa/ (必读 -> 不支持功能) lists only '单个文件的并发写入、读取' (concurrent read/write of one file) as unsupported; update.md:265 (2.2.0-beta1) '修复读取转换器的并发问题'. The read guide's comment that a registered converter 'becomes global' (变成全局了) contrasts it with a single @ExcelProperty field, not with other reads.",
+   "upstream": "known, not fixed upstream: alibaba/easyexcel#2628 (open since 2022-08-05) quotes these lines; repository archived. Fixed in Apache Fesod by apache/fesod#893 (2026-04-10) and #972; first release with it 2.1.0-incubating (2.0.2-incubating still affected); apache/fesod#729 reported the same leak.",
+   "repro": [
+    {
+     "class": "FindingWriteConverterCrossTalkTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingWriteConverterCrossTalkTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingWriteConverterCrossTalkTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingWriteConverterCrossTalkTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "FindingWriteConverterCrossTalkTest.classic.log",
+    "verify-logs/FindingWriteConverterCrossTalkTest.classic.log",
+    "FindingWriteConverterCrossTalkTest.sc.log",
+    "FindingWriteConverterCrossTalkTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "G1 (new; same defect as penpot G3): identity-based hashCode() is 0 inside the run, so in-run ConverterKeys hash to 3481/3524 and pre-run default entries are unreachable; results of the finding tests do not depend on it"
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL",
+    "real_threads": "not run"
+   },
+   "notes": "Merge into F1 (same effect, twin site; one fix in DefaultConverterLoader removes both)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: in analysed code an identity-based hashCode() is 0 (Injections.hashCodeDeterministic -> identityHashCodeDeterministic returns 0), also for Class objects and enum constants whose hash was computed before the run; hash structures filled before the run miss their keys",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapPreRunIdentityHashTest.kt",
+   "log": "verify-logs/ToolGapPreRunIdentityHashTest.all.log",
+   "notes": "One-thread scenario, no EasyExcel code: Integer.class.hashCode() (1229416514 before the run), an enum constant's hashCode() (1746572565) and a lookup in a HashMap filled before the run with a data-class key around Integer.class give false, false, missing inside the run (trace: hash(PreRunTypeKey#1): 0, Array<Node>#1[0] -> null), FAIL under classic, sc and jmm. Code: Injections.java:1058-1075 returns identityHashCodeDeterministic (1110-1114, always 0) when hashCode() equals the identity hash. Same defect as the penpot verifier's G3 (ToolGapIdentityHashTest, 'new'); same function as L31 (fixed for a value hash of 1 of new objects), different trigger. Not in data/lincheck-issues.json. Effect here: no default converter is found inside a run and all in-run ConverterKeys hash to 3481/3524; the finding tests avoid depending on it."
+  },
+  {
+   "title": "G2: under sc/jmm the initial value of a JDK static field (Locale.defaultLocale) resolves to an object allocated in the current execution: the init label caches it as an object number that a later execution gives to a new object",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapStaticPreRunObjectTest.kt",
+   "log": "verify-logs/ToolGapStaticPreRunObjectTest.variants.log",
+   "notes": "Method variants: two threads each construct ReducedLocaleConfiguration (flag = Boolean.TRUE; locale = Locale.getDefault()). classic PASS (6 invocations, exhausted); sc FAIL: reducedLocale(): false || reducedLocale(): ClassCastException; graph: T1:3 Alloc ReducedLocaleConfiguration#4 and both reads of Locale.defaultLocale (rf: Init) return #4 (null for the thread that reads before the allocation). The agent's five-field shape fails the same way (agentShape/sc); a static of the test's own class read the same way passes (2 executions), and so does the first attempt without the Boolean read (method all). Code: InitializationLabel.getInitialValue caches the value ID (EventLabel.kt:240-241) registered by getOrRegisterInitialValueID (EventStructure.kt:1078-1081), but the number is not kept for the pre-run object across executions. No catalogue entry describes it; family of L15/L16 (objects created outside the analysed code; listed as fixed in GUIDE-RUN3.md section 1), plausibly from their fix's numbering of such objects (EventStructureObjectTracker.kt:131-142). Every EasyExcel holder builds a GlobalConfiguration (GlobalConfiguration.java:55 reads Locale.getDefault()), so sc/jmm results of EasyExcel read-holder code are unreliable."
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "slug": "smarttube",
+ "repo": "yuliskov/SmartTube",
+ "source": "upstream",
+ "commit": "d0f199eee5db3b46e2a6af54c75bd3c1efea9831",
+ "artifacts": [
+  "github:yuliskov/SmartTube@d0f199eee5db3b46e2a6af54c75bd3c1efea9831"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrLivePrefetcher.Fetch, .PrefetchedDataSource",
+   "kind": "future",
+   "mechanism": "CountDownLatch + volatile data/error (lines 183-254), timed await (10 s)",
+   "tested": "tests/SabrLivePrefetcherFetchTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrLivePrefetcher (prefetch, dataSourceFor, clear)",
+   "kind": "cache",
+   "mechanism": "synchronized TreeMap of fetches (lines 78, 95-165), volatile pausedUntilMs (line 83), static ThreadPoolExecutor (lines 72, 167-177)",
+   "tested": "no: prefetch() submits to a static thread pool the test cannot control; every map access is under the instance monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrLivePrefetcher.FirstSegmentDataSource",
+   "kind": "other",
+   "mechanism": "plain isDone flag (line 272)",
+   "tested": "no: used on one loading thread only (Javadoc, lines 256-259)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.manifest.SabrManifest (session refresh, lines 354-512)",
+   "kind": "state machine",
+   "mechanism": "synchronized methods; lock released around SessionRefresher.refresh and its callback (lines 405-411); volatile sessionOrigin/poToken/config (lines 119-120, 139)",
+   "tested": "no: needs protobuf-generated classes (no published artifact, no protoc in the kit) and the SABR parser; all session state is under the manifest's monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.manifest.SabrManifest (request building, lines 540-640)",
+   "kind": "other",
+   "mechanism": "unsynchronized reads of the HashMap sabrStreams and of the other track's SabrStream state; ConcurrentHashMap lastRequests (line 161)",
+   "tested": "no: same build problem; the one cross-thread read found (getInitializedFormat of the discarded format, line 735, lines 751-764) is unused for that format; not a candidate"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.manifest.SabrCdnSelector",
+   "kind": "state machine",
+   "mechanism": "synchronized getCurrentUrl/maybeAdvance (lines 34-66)",
+   "tested": "no: every access under one monitor; the shared state is GoogleVideoHosts' registry"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.GoogleVideoHosts",
+   "kind": "registry",
+   "mechanism": "static HashMap sFailedNetworks guarded by synchronized (sFailedNetworks) (lines 28, 128-175), TTL from System.nanoTime (line 178)",
+   "tested": "no: static state (addendum B3) and a wall clock; one lock per access"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.parser.SabrStream",
+   "kind": "other",
+   "mechanism": "volatile isInitRequest/responseError/protectionStatus/nextRequestPolicyCount (lines 115-133), static volatile listeners (lines 117-119)",
+   "tested": "no: single-value handoffs; nextRequestPolicyCount++ (line 663) has one writer"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.parser.SabrProcessor",
+   "kind": "other",
+   "mechanism": "volatile poToken, liveMetadata (lines 67, 75), ConcurrentHashMap newestLiveHeaders (line 85)",
+   "tested": "no: volatile publication of immutable protobuf messages; JDK concurrent map"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.DefaultSabrChunkSource.SessionWaitChunk",
+   "kind": "other",
+   "mechanism": "volatile canceled + Thread.sleep(50) polling of SabrManifest.isSessionRefreshPending (lines 1327-1354)",
+   "tested": "no: sleep-polling; needs SabrManifest"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrMediaPeriod",
+   "kind": "map",
+   "mechanism": "synchronized emsg-handler map also accessed on the loading thread (lines 228, 601-604)",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrRefusedRequest, ValidatedNetwork, DefaultSabrChunkSource.liveHeadWaitListener",
+   "kind": "other",
+   "mechanism": "static volatile last value or listener (lines 14, 16, 131)",
+   "tested": "no: static state; single-value publication"
+  },
+  {
+   "fqn": "com.liskovsoft.smartyoutubetv2.common.utils.CopyOnWriteHashList",
+   "kind": "other",
+   "mechanism": "CopyOnWriteArrayList subclass; add = indexOf/contains/remove/super.add in sequence (lines 7-31)",
+   "tested": "no: unused (no reference in the repository or its submodules) and undocumented, so no contract; its add is not atomic"
+  },
+  {
+   "fqn": "com.liskovsoft.smartyoutubetv2.common.misc.DialServer",
+   "kind": "other",
+   "mechanism": "volatile mRunning/mAppRunning (lines 61-62), static synchronized startStop (line 76)",
+   "tested": "no: DIAL network server"
+  },
+  {
+   "fqn": "com.liskovsoft.smartyoutubetv2.common.autoframerate.internal.UhdHelper",
+   "kind": "other",
+   "mechanism": "AtomicBoolean + synchronized on it (lines 48, 88, 188)",
+   "tested": "no: Android display-mode switching"
+  },
+  {
+   "fqn": "com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData, GeneralData",
+   "kind": "cache",
+   "mechanism": "synchronized restoreState (lines 173, 578)",
+   "tested": "no: Android SharedPreferences"
+  },
+  {
+   "fqn": "com.liskovsoft.leanbackassistant.channels.UpdateChannelsWorker",
+   "kind": "other",
+   "mechanism": "static volatile sIsWorkScheduled (line 35)",
+   "tested": "no: Android WorkManager"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.TimestampAdjuster (vendored ExoPlayer 2.10.6)",
+   "kind": "lazy init",
+   "mechanism": "plain offset published through volatile lastSampleTimestampUs + synchronized/wait/notifyAll (lines 38-42, 134-164)",
+   "tested": "tests/TimestampAdjusterTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.decoder.SimpleDecoder (vendored ExoPlayer 2.10.6)",
+   "kind": "buffer",
+   "mechanism": "own decode thread, one lock + wait/notify, buffers written outside the lock (lines 29-305)",
+   "tested": "tests/SimpleDecoderTest.kt"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.ConditionVariable (vendored)",
+   "kind": "latch",
+   "mechanism": "synchronized + wait/notifyAll, timed block on SystemClock (lines 31-77)",
+   "tested": "no: one monitor; the timed wait is the known Object.wait(t) gap (gkd)"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.PriorityTaskManager (vendored)",
+   "kind": "lock",
+   "mechanism": "synchronized (lock) + PriorityQueue + wait/notifyAll (lines 59-117)",
+   "tested": "no: one monitor, not used by SmartTube's code"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.source.SampleMetadataQueue / SampleQueue (vendored)",
+   "kind": "queue",
+   "mechanism": "synchronized metadata, sample data handed over through it; unsynchronized index getters (lines 107-160)",
+   "tested": "no: needs Format (Parcelable) and most of ExoPlayer core"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.DefaultAllocator (vendored)",
+   "kind": "pool",
+   "mechanism": "synchronized methods",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.Loader (vendored)",
+   "kind": "scheduler",
+   "mechanism": "volatile executorThread/canceled/released (lines 331-333), Handler messages",
+   "tested": "no: Android Handler/Looper"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.upstream.cache.SimpleCache, CachedContentIndex (vendored)",
+   "kind": "cache",
+   "mechanism": "synchronized + wait in startReadWrite, static set of locked directories, AtomicFile",
+   "tested": "no: file system and static state; not used by SmartTube's code"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.ExoPlayerImplInternal, PlaybackInfo (vendored)",
+   "kind": "state machine",
+   "mechanism": "Handler playback thread, volatile positions (PlaybackInfo lines 70-80)",
+   "tested": "no: Android Handler/HandlerThread"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.trackselection.DefaultTrackSelector (vendored)",
+   "kind": "other",
+   "mechanism": "AtomicReference<Parameters> (line 1381)",
+   "tested": "no: single-value publication of an immutable object"
+  },
+  {
+   "fqn": "ExoPlayer chunks and loadables: ContainerMediaChunk, DataChunk, InitializationChunk, ParsingLoadable, HlsMediaChunk (vendored)",
+   "kind": "other",
+   "mechanism": "volatile loadCanceled / volatile result",
+   "tested": "no: cancellation flags"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.google.android.exoplayer2.source.sabr.SabrLivePrefetcher.Fetch, .PrefetchedDataSource",
+   "test": "tests/SabrLivePrefetcherFetchTest.kt",
+   "operations": "litmus: Fetch.load (prefetch thread) || PrefetchedDataSource.open + reads (loading thread); handoff (123 or upstream 9), burst (9|B), refused request (9)",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.util.TimestampAdjuster",
+   "test": "tests/TimestampAdjusterTest.kt",
+   "operations": "litmus (HLS protocol): master (setFirstSampleTimestampUs if DO_NOT_OFFSET, 2 x adjustSampleTimestamp) || rendition (waitUntilInitialized, getTimestampOffsetUs, adjustTsTimestamp)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.android.exoplayer2.decoder.SimpleDecoder",
+   "test": "tests/SimpleDecoderTest.kt",
+   "operations": "litmus: playback thread (dequeue/queue inputs, flush, poll/release outputs, release) || the decoder's own thread; flush during decode (21), two samples through one output buffer (10;20;); unbounded polling under classic, bounded under sc/jmm",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [],
+ "tool_gaps": []
+}

@@ -1,0 +1,97 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(FindingSpscArrayQueueNegativeSizeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1    |     Thread 2     |
+| --------------------------------- |
+| offer(1): true | poll(): 1        |
+|                | size(): -1       |
+|                | isEmpty(): false |
+| --------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------ |
+|              Thread 1               |     Thread 2     |
+| ------------------------------------------------------ |
+| offer(1): true                      |                  |
+|   q.offer(1): true                  |                  |
+|     producerIndex ➜ 0               |                  |
+|     SpscArrayQueue#1[0].get(): null |                  |
+|     SpscArrayQueue#1[0].lazySet(1)  |                  |
+|     switch                          |                  |
+|                                     | poll(): 1        |
+|                                     | size(): -1       |
+|                                     | isEmpty(): false |
+|     producerIndex.lazySet(1)        |                  |
+|   result: true                      |                  |
+| ------------------------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                    Thread 1                                                    |                                                      Thread 2                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                 |                                                                                                                    |
+|   q.offer(1): true at FindingSpscArrayQueueNegativeSizeTest.offer(FindingSpscArrayQueueNegativeSizeTest.kt:14) |                                                                                                                    |
+|     producerIndex ➜ 0 at SpscArrayQueue.offer(SpscArrayQueue.java:52)                                          |                                                                                                                    |
+|     SpscArrayQueue#1[0].get(): null at SpscArrayQueue.offer(SpscArrayQueue.java:54)                            |                                                                                                                    |
+|     SpscArrayQueue#1[0].lazySet(1) at SpscArrayQueue.offer(SpscArrayQueue.java:57)                             |                                                                                                                    |
+|     switch                                                                                                     |                                                                                                                    |
+|                                                                                                                | poll(): 1                                                                                                          |
+|                                                                                                                |   q.poll(): 1 at FindingSpscArrayQueueNegativeSizeTest.poll(FindingSpscArrayQueueNegativeSizeTest.kt:15)           |
+|                                                                                                                |     consumerIndex ➜ 0 at SpscArrayQueue.poll(SpscArrayQueue.java:64)                                               |
+|                                                                                                                |     SpscArrayQueue#1[0].get(): 1 at SpscArrayQueue.poll(SpscArrayQueue.java:67)                                    |
+|                                                                                                                |     SpscArrayQueue#1[0].lazySet(null) at SpscArrayQueue.poll(SpscArrayQueue.java:69)                               |
+|                                                                                                                |     consumerIndex.lazySet(1) at SpscArrayQueue.poll(SpscArrayQueue.java:70)                                        |
+|                                                                                                                |   result: 1                                                                                                        |
+|                                                                                                                | size(): -1                                                                                                         |
+|                                                                                                                |   q.size(): -1 at FindingSpscArrayQueueNegativeSizeTest.size(FindingSpscArrayQueueNegativeSizeTest.kt:16)          |
+|                                                                                                                |     consumerIndex ➜ 1 at SpscArrayQueue.size(SpscArrayQueue.java:93)                                               |
+|                                                                                                                |     loop(1 iterations) at SpscArrayQueue.size(SpscArrayQueue.java:95)                                              |
+|                                                                                                                |       <iteration 1> at SpscArrayQueue.size(SpscArrayQueue.java:95)                                                 |
+|                                                                                                                |         producerIndex ➜ 0 at SpscArrayQueue.size(SpscArrayQueue.java:95)                                           |
+|                                                                                                                |         consumerIndex ➜ 1 at SpscArrayQueue.size(SpscArrayQueue.java:96)                                           |
+|                                                                                                                |   result: -1                                                                                                       |
+|                                                                                                                | isEmpty(): false                                                                                                   |
+|                                                                                                                |   q.isEmpty(): false at FindingSpscArrayQueueNegativeSizeTest.isEmpty(FindingSpscArrayQueueNegativeSizeTest.kt:17) |
+|                                                                                                                |     producerIndex ➜ 0 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:83)                                            |
+|                                                                                                                |     consumerIndex ➜ 1 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:83)                                            |
+|                                                                                                                |   result: false                                                                                                    |
+|     producerIndex.lazySet(1) at SpscArrayQueue.offer(SpscArrayQueue.java:58)                                   |                                                                                                                    |
+|   result: true                                                                                                 |                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at FindingSpscArrayQueueNegativeSizeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSpscArrayQueueNegativeSizeTest method=classic status=FAIL millis=2321

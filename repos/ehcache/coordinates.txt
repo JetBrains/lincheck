@@ -1,0 +1,1 @@
+org.ehcache:ehcache:3.12.0

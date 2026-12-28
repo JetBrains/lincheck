@@ -1,0 +1,107 @@
+{
+  "finding": "F1",
+  "caption": "One CacheData whose listener was registered while the config was absent; the task thread stored \"A\" and checks the listeners while the application thread stores the deletion.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "config task thread"
+    },
+    {
+      "id": "T2",
+      "name": "application thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "content",
+      "label": "content",
+      "kind": "value"
+    },
+    {
+      "key": "md5",
+      "label": "md5",
+      "kind": "value"
+    },
+    {
+      "key": "lastCallMd5",
+      "label": "listener's lastCallMd5",
+      "kind": "value"
+    },
+    {
+      "key": "seen",
+      "label": "listener's last content",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "content": "null",
+    "md5": "\"\"",
+    "lastCallMd5": "\"\"",
+    "seen": "none"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "store(\"A\")",
+      "action": "setConfigContentAndKey stores version A under configLock",
+      "src": "CacheData.java:235-238",
+      "set": {
+        "content": "A",
+        "md5": "md5(A)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "checkListenerMd5()",
+      "action": "reads md5 and compares it with the listener's lastCallMd5: they differ",
+      "src": "CacheData.java:443",
+      "reads": "md5 → \"7fc56270e7a70fa81a5935b72eacbe29\" (md5 of A), lastCallMd5 → \"\""
+    },
+    {
+      "thread": "T1",
+      "op": "checkListenerMd5()",
+      "action": "reads content for the notification call, without configLock",
+      "src": "CacheData.java:444",
+      "reads": "content → A"
+    },
+    {
+      "thread": "T2",
+      "op": "delete()",
+      "action": "setConfigContentAndKey(null, null) stores the deletion under configLock",
+      "src": "CacheData.java:235-242",
+      "set": {
+        "content": "null",
+        "md5": "\"\""
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "checkListenerMd5()",
+      "action": "reads md5 again for the same call: the new version's",
+      "src": "CacheData.java:444",
+      "reads": "md5 → \"\"",
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "checkListenerMd5()",
+      "action": "notifies the listener with content A and records the new version's md5",
+      "src": "CacheData.java:567, 577",
+      "set": {
+        "seen": "A",
+        "lastCallMd5": "\"\""
+      },
+      "result": "void",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "checkAndReport()",
+      "action": "a later check finds md5 equal to lastCallMd5 and does not call the listener",
+      "src": "CacheData.java:443",
+      "reads": "md5 → \"\", lastCallMd5 → \"\"",
+      "result": "listener=A cache=null"
+    }
+  ],
+  "outcome": "The listener believes the config is \"A\" while the cache (and the server) hold nothing, and no later check corrects it. In every sequential order the listener ends with the cache's content: told \"A\" and then null, or never called."
+}

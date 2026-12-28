@@ -1,0 +1,10 @@
+AArch64 ASeqHashCacheArm
+"ASeq.hashCode on AArch64 without compiler reordering: two plain loads of _hash racing with a plain store"
+{
+0:X0=128; 0:X1=h;
+1:X1=h;
+}
+ P0           | P1           ;
+ STR W0,[X1]  | LDR W3,[X1]  ;
+              | LDR W5,[X1]  ;
+exists (1:X3=128 /\ 1:X5=0)

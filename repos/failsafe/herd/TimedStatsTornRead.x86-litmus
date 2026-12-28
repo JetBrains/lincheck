@@ -1,0 +1,11 @@
+X86_64 TimedStatsTornRead
+"failsafe TimedCircuitStats on x86-64: plain store of summary.successes, monitor exit and enter (lock cmpxchg), plain store of summary.failures; reader: volatile loads of state/stats (MOV), MOV failures, MOV, MOV, MOV successes. Run with: herd7 -model x86tso-mixed.cat"
+{ [s]=0; [f]=0; [m]=1; [st]=0; [sx]=0; }
+ P0                  | P1               ;
+ movl $1,(s)         | mov (st),%eax    ;
+ movl $0,%eax        | mov (sx),%eax    ;
+ xchg %eax,(m)       | mov (f),%ebx     ;
+ movl $1,%ecx        | mov (st),%eax    ;
+ xchg %ecx,(m)       | mov (sx),%eax    ;
+ movl $1,(f)         | mov (s),%ecx     ;
+exists (1:rbx=1 /\ 1:rcx=0)

@@ -1,0 +1,34 @@
+{
+  "finding": "F2",
+  "caption": "ArthasCommandSessionManager of a new MCP session m (no binding yet); threads T1 and T2 handle two requests of m at the same time, then the MCP session is closed.",
+  "threads": [
+    {"id": "T1", "name": "request 1"},
+    {"id": "T2", "name": "request 2"}
+  ],
+  "state": [
+    {"key": "binding", "label": "sessionBindings[\"m\"]", "kind": "value"},
+    {"key": "open", "label": "open Arthas sessions", "kind": "text"},
+    {"key": "t1", "label": "T1's binding", "kind": "value"},
+    {"key": "t2", "label": "T2's binding", "kind": "value"}
+  ],
+  "initial": {"binding": "null", "open": "-", "t1": "-", "t2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "getCommandSession(\"m\")", "action": "looks the binding up in the map and finds none",
+     "src": "ArthasCommandSessionManager.java:101", "reads": "sessionBindings[\"m\"] → null"},
+    {"thread": "T2", "op": "getCommandSession(\"m\")", "action": "creates Arthas session a1; the binding is not in the map yet",
+     "src": "ArthasCommandSessionManager.java:104, 82", "set": {"open": "a1", "t2": "a1"}},
+    {"thread": "T1", "op": "getCommandSession(\"m\")", "action": "looks the binding up and also finds none",
+     "src": "ArthasCommandSessionManager.java:101", "reads": "sessionBindings[\"m\"] → null", "mark": "stale"},
+    {"thread": "T1", "op": "getCommandSession(\"m\")", "action": "creates a second Arthas session, a2",
+     "src": "ArthasCommandSessionManager.java:104, 82", "set": {"open": "a1, a2", "t1": "a2"}},
+    {"thread": "T1", "op": "getCommandSession(\"m\")", "action": "puts its binding and returns its Arthas session",
+     "src": "ArthasCommandSessionManager.java:105, 138", "set": {"binding": "a2"}, "result": "a2"},
+    {"thread": "T2", "op": "getCommandSession(\"m\")", "action": "puts its binding over T1's and returns a different Arthas session",
+     "src": "ArthasCommandSessionManager.java:105, 138", "set": {"binding": "a1"}, "result": "a1", "mark": "bad"},
+    {"thread": "after", "op": "closeCommandSession(\"m\")", "action": "removes the binding in the map and closes its session, a1",
+     "src": "ArthasCommandSessionManager.java:158-160", "set": {"binding": "null", "open": "a2"}},
+    {"thread": "after", "op": "openSessions()", "action": "a2 is still open and no binding refers to it",
+     "result": "1", "mark": "bad"}
+  ],
+  "outcome": "The two requests of one MCP session ran in two Arthas sessions, a1 and a2, and a2 stays open after the MCP session is closed. Sequentially the first request creates a1, the second finds its binding, and close() leaves no session open."
+}

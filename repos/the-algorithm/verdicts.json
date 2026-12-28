@@ -1,0 +1,81 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a search (the index's core read) returns a document that is only partly indexed: present in one term of the query, absent from another",
+      "title": "Earlybird searcher returns the first posting of a document that is still being indexed (SkipListPostingsEnum accepts a pointer equal to the published pool length)",
+      "structure": "com.twitter.search.core.earlybird.index.inverted.SkipListPostingsEnum",
+      "summary": "The writer publishes SkipListPostingList.getMaxPublishedPointer() = IntBlockPool.length(), the index of the next free slot, and SkipListPostingsEnum treats every pointer <= that value as published. In a field without positions and payloads the next document's ID is stored exactly at that index, so a searcher whose snapshot predates the document returns it for the first term it was added to but not for the later ones: search() = [[5, 10], [10]].",
+      "evidence": "classic FAIL (agent's log and the verifier's re-run): a plain interleaving in which the searcher reads published = 26, index(5) runs to the end, and the enumerator accepts isPointerPublished(26) for doc 5 of term 0 and rejects 28 for term 1; sc and jmm FAIL the same way",
+      "contract": "\"maxPublishedPointer exists to prevent us from returning documents that are partially indexed. These pointers are safe to follow, but the documents should not be returned.\" (SkipListPostingsEnum.java:25-26); \"the reader should skip over these doc IDs to ensure that the readers provide an immutable view of the doc IDs in a posting list\" (TermsArray.java:112-114); SyncData distinguishes documents \"fully indexed, and safe to return to searchers and those that are in progress and should not be returned to searchers\" (EarlybirdIndexSegmentData.java:46-48)",
+      "upstream": "not found (GitHub issue search: 0 results; SkipListPostingsEnum and SkipListContainer unchanged since the initial dump ef4c5eb65e; pinned commit c54bec0d = head of main)",
+      "repro": [
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingPostingsEnumOffByOneTest.kt", "PostingListSupport.kt"],
+      "logs": [
+        "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest.classic.log",
+        "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest.sc.log",
+        "com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest.jmm.log",
+        "verify-logs/com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Upstream code compiled from github:twitter/the-algorithm@c54bec0d; the 15 tested files are byte-identical with upstream, and none of the 13 stubs lies on the tested path (SearchLongGauge is statistics only; EarlybirdRealtimeIndexSegmentData is a Javadoc-only import). The tests model Earlybird's real publication (SyncData built from getMaxPublishedPointer() after every document, passed unchanged to SkipListPostingList.postings). Only fields without positions and payloads (e.g. numeric fields, IndexOptions.DOCS) and terms that already have a list are affected. In Earlybird a searcher starts at the snapshot's smallest doc ID, so an in-order new tweet (smaller doc ID) stays hidden; a late tweet (larger doc ID) can show half-indexed. Tower heights come from an unseeded Random, so indices shift by one between runs (verifier's run: snapshot 27). Fix: pointer < maxPublishedPointer."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a searcher's query throws ArrayIndexOutOfBoundsException",
+      "title": "Earlybird searcher follows a skip-list link to a node being inserted, reads the node's forward pointer as the fill value -2 and throws ArrayIndexOutOfBoundsException",
+      "structure": "com.twitter.search.core.earlybird.index.inverted.SkipListContainer",
+      "summary": "SkipListContainer.insert writes the new node with plain stores, then the volatile maxPoolPointer, then links the node with a plain store that the volatile store does not order. A reader that sees the link can read the node's forward pointer as INITIAL_VALUE -2; its recovery (volatile read of maxPoolPointer, re-read) does not help when the volatile read returns the old value, and the enumerator then uses -2 as a pointer, asking IntBlockPool for block 262143.",
+      "evidence": "sc PASS (exhausted, 6 executions) and classic PASS (20000 invocations) in the verifier's re-runs, jmm FAIL with the message-passing graph (link rf the writer's store, forward pointer and maxPoolPointer rf the initial state); herd7: JAM21 Sometimes, AArch64 (C2: STR; STLR; STR vs LDR; addr-dep LDR; LDAR; LDR) Sometimes, the same with DMB ISH after the STLR (interpreter/C1) Never, x86-TSO Never",
+      "contract": "\"This implementation is lock free and thread safe with ONE writer thread and MULTIPLE reader threads.\" (SkipListContainer.java:25-26); \"The returned pointer is guaranteed to be memory safe to follow to its target. The data structure it points to will be consistent and safe to traverse.\" (TermsArray.java:111-112); \"These pointers are safe to follow\" (SkipListPostingsEnum.java:26)",
+      "upstream": "not found (GitHub issue search: 0 results; SkipListContainer unchanged since the initial dump ef4c5eb65e; pinned commit c54bec0d = head of main)",
+      "repro": [
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingSkipListStaleForwardPointerTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingSkipListStaleForwardPointerTest", "method": "sc", "expect": "PASS"},
+        {"class": "com.twitter.search.core.earlybird.index.inverted.FindingSkipListStaleForwardPointerTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["FindingSkipListStaleForwardPointerTest.kt", "PostingListSupport.kt"],
+      "logs": [
+        "com.twitter.search.core.earlybird.index.inverted.FindingSkipListStaleForwardPointerTest.jmm.log",
+        "verify-logs/com.twitter.search.core.earlybird.index.inverted.FindingSkipListStaleForwardPointerTest.jmm.log"
+      ],
+      "litmus": [
+        "herd/SkipListStaleForwardPointer.java.litmus",
+        "herd/SkipListStaleForwardPointer.litmus",
+        "herd/SkipListStaleForwardPointerFence.litmus",
+        "herd/SkipListStaleForwardPointer.x86-litmus"
+      ],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Observable only on ARM/POWER with a C2-compiled writer (the interpreter and C1 put a full barrier after a volatile store; the fenced control litmus is Never), not on x86, so no jcstress. No allocation lies between the forward-pointer store (line 379) and the link store (line 386) unless the insert opens a new block. The pass logs are verify-logs/...FindingSkipListStaleForwardPointerTest.{sc,classic}.log; the small sc execution count matches the few SC-consistent reads-from choices of this scenario. With -ea the reader fails the assert at SkipListContainer.java:630 instead. The same insert/link order is used by InvertedRealtimeIndex's terms skip list (insertToTermsSkipList), not tested."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "HnswIndex (per-item ReentrantReadWriteLocks via ConcurrentHashMap.computeIfAbsent, a global ReentrantLock): sc and jmm time out within the first scenario of two inserts and a search",
+      "defect": "L26",
+      "genuine": false,
+      "test": "tests/HnswIndexSmallTest.kt",
+      "log": "HnswIndexSmallTest.sc.log",
+      "notes": "Presented as the catalogued L26, not as a new defect or a regression, so no reducer was run. Not demonstrated as a Lincheck defect: classic times out on the same scenarios too (HnswIndexSmallTest.classic.log, HnswIndexTest.classic.log), while L26 is a timeout where classic finishes in seconds. The '[WARN] Failed to get object field offset for field arg$1/arg$2' lines (lambda hidden-class fields) caused no failure. HnswIndex remains untested."
+    }
+  ]
+}

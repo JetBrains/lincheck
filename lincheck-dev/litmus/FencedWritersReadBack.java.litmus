@@ -1,0 +1,26 @@
+Java FencedWritersReadBack
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+}
+
+Thread0 {
+  releaseFence();
+  X.set(1);
+  fullFence();
+  int r03 = X.get();
+  acquireFence();
+}
+
+Thread1 {
+  releaseFence();
+  X.set(2);
+  fullFence();
+  int r13 = X.get();
+  acquireFence();
+}
+
+locations [0:r03; 1:r13;]
+exists (0:r03=2 /\ 1:r13=1)

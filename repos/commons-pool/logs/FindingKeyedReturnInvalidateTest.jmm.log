@@ -1,0 +1,1098 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+| Thread 1 |   Thread 2   |
+| ----------------------- |
+| borrow() |              |
+| ----------------------- |
+| ret()    | invalidate() |
+| ----------------------- |
+| borrow() |              |
+| borrow() |              |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Expected to replay event with label [0, 324] Write(DefaultPooledObject@41::createInstant, 44) but got Write(DefaultPooledObject@41::createInstant, 113)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 324] Write(DefaultPooledObject@41::createInstant, 44) but got Write(DefaultPooledObject@41::createInstant, 113)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1447)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:752)
+		at org.apache.commons.pool2.impl.DefaultPooledObject.<init>(DefaultPooledObject.java:44)
+		at KeyedResFactory.wrap(PoolFixtures.kt:55)
+		at KeyedResFactory.wrap(PoolFixtures.kt:53)
+		at org.apache.commons.pool2.BaseKeyedPooledObjectFactory.makeObject(BaseKeyedPooledObjectFactory.java:84)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:880)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:459)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:598)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:369)
+		at FindingKeyedReturnInvalidateTest.borrow(FindingKeyedReturnInvalidateTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 325] Read^req(DefaultPooledObject@41::createInstant) but got Freeze(DefaultPooledObject@41::object, DefaultPooledObject@41::systemClock, DefaultPooledObject@41::createInstant)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 325] Read^req(DefaultPooledObject@41::createInstant) but got Freeze(DefaultPooledObject@41::object, DefaultPooledObject@41::systemClock, DefaultPooledObject@41::createInstant)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1444)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:114)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1034)
+		at org.apache.commons.pool2.impl.DefaultPooledObject.<init>(DefaultPooledObject.java:62)
+		at KeyedResFactory.wrap(PoolFixtures.kt:55)
+		at KeyedResFactory.wrap(PoolFixtures.kt:53)
+		at org.apache.commons.pool2.BaseKeyedPooledObjectFactory.makeObject(BaseKeyedPooledObjectFactory.java:84)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:880)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:459)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:598)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:369)
+		at FindingKeyedReturnInvalidateTest.borrow(FindingKeyedReturnInvalidateTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:892)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:459)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:598)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:369)
+		at FindingKeyedReturnInvalidateTest.borrow(FindingKeyedReturnInvalidateTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool$ObjectDeque.access$100(GenericKeyedObjectPool.java:98)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:896)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:459)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:598)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:369)
+		at FindingKeyedReturnInvalidateTest.borrow(FindingKeyedReturnInvalidateTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.deregister(GenericKeyedObjectPool.java:922)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:526)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:598)
+		at org.apache.commons.pool2.impl.GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:369)
+		at FindingKeyedReturnInvalidateTest.borrow(FindingKeyedReturnInvalidateTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[INFO] Iteration finished: 2 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1506.50
+#Events per event struct (avg) = 1507.00
+#Events in exec graph    (max) = 1904
+#Events in event struct  (max) = 1905
+#Events ratio (struct / graph) = 1.000
+= The execution failed with an unexpected exception =
+| ------------------------------------------------------ |
+|            Thread 1             |       Thread 2       |
+| ------------------------------------------------------ |
+| borrow(): IllegalStateException |                      |
+| ------------------------------------------------------ |
+| ret(): <hung>                   | invalidate(): <hung> |
+| ------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+	at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingKeyedReturnInvalidateTest#1
+    hb: T-1:0
+  T0:3: Actor Start borrow()
+    hb: T-1:0
+  T0:4: Read^req Plain FindingKeyedReturnInvalidateTest#1.pool final at FindingKeyedReturnInvalidateTest.<unknown method>(FindingKeyedReturnInvalidateTest.kt:36)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingKeyedReturnInvalidateTest#1.pool final read=GenericKeyedObjectPool#2 at FindingKeyedReturnInvalidateTest.<unknown method>(FindingKeyedReturnInvalidateTest.kt:36)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain FindingKeyedReturnInvalidateTest#1.key final at FindingKeyedReturnInvalidateTest.<unknown method>(FindingKeyedReturnInvalidateTest.kt:36)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingKeyedReturnInvalidateTest#1.key final read=Key#3 at FindingKeyedReturnInvalidateTest.<unknown method>(FindingKeyedReturnInvalidateTest.kt:36)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.maxWaitDuration at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.maxWaitDuration read=Duration#4 at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.closed at org/apache/commons/pool2/impl/BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.closed read=false at org/apache/commons/pool2/impl/BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.abandonedConfig at org/apache/commons/pool2/impl/GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:438)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.abandonedConfig read=null at org/apache/commons/pool2/impl/GenericKeyedObjectPool.borrowObject(GenericKeyedObjectPool.java:438)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.blockWhenExhausted at org/apache/commons/pool2/impl/BaseGenericObjectPool.getBlockWhenExhausted(BaseGenericObjectPool.java:538)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.blockWhenExhausted read=false at org/apache/commons/pool2/impl/BaseGenericObjectPool.getBlockWhenExhausted(BaseGenericObjectPool.java:538)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain GenericKeyedObjectPool#2.keyLock final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1500)
+    hb: T-1:0
+  T0:17: Read^rsp Plain GenericKeyedObjectPool#2.keyLock final read=ReentrantReadWriteLock#5 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1500)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain ReentrantReadWriteLock#5.readerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    hb: T-1:0
+  T0:19: Read^rsp Plain ReentrantReadWriteLock#5.readerLock final read=ReadLock#6 at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain ReadLock#6.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    hb: T-1:0
+  T0:21: Read^rsp Plain ReadLock#6.ReentrantReadWriteLock$ReadLock.sync final read=FairSync#7 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:27: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:29: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Volatile FairSync#7.AbstractQueuedSynchronizer.state write=65536 compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:33: Write Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReader write=TestThread#9 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:479)
+    hb: T-1:0
+  T0:34: Write Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReaderHoldCount write=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:480)
+    hb: T-1:0
+  T0:35: Read^req Plain GenericKeyedObjectPool#2.poolMap final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1504)
+    hb: T-1:0
+  T0:36: Read^rsp Plain GenericKeyedObjectPool#2.poolMap final read=ConcurrentHashMap#10 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1504)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain Key#3.id final at Key.hashCode(PoolFixtures.kt:0)
+    hb: T-1:0
+  T0:38: Read^rsp Plain Key#3.id final read=2 at Key.hashCode(PoolFixtures.kt:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile ConcurrentHashMap#10.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile ConcurrentHashMap#10.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain ReadLock#6.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    hb: T-1:0
+  T0:42: Read^rsp Plain ReadLock#6.ReentrantReadWriteLock$ReadLock.sync final read=FairSync#7 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReader at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    hb: T-1:0
+  T0:44: Read^rsp Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReader read=TestThread#9 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    rf: T0:33
+    hb: T-1:0
+  T0:45: Read^req Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReaderHoldCount at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)
+    hb: T-1:0
+  T0:46: Read^rsp Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReaderHoldCount read=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)
+    rf: T0:34
+    hb: T-1:0
+  T0:47: Write Plain FairSync#7.ReentrantReadWriteLock$Sync.firstReader write=null at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:420)
+    hb: T-1:0
+  T0:48: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=65536 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:32
+    hb: T-1:0
+  T0:50: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:51: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:53: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=65536 compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:32
+    hb: T-1:0
+  T0:56: Write Volatile FairSync#7.AbstractQueuedSynchronizer.state write=0 compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:57: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain GenericKeyedObjectPool#2.keyLock final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1508)
+    hb: T-1:0
+  T0:60: Read^rsp Plain GenericKeyedObjectPool#2.keyLock final read=ReentrantReadWriteLock#5 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Plain ReentrantReadWriteLock#5.writerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.writeLock(ReentrantReadWriteLock.java:246)
+    hb: T-1:0
+  T0:62: Read^rsp Plain ReentrantReadWriteLock#5.writerLock final read=WriteLock#11 at java/util/concurrent/locks/ReentrantReadWriteLock.writeLock(ReentrantReadWriteLock.java:246)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain WriteLock#11.ReentrantReadWriteLock$WriteLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.lock(ReentrantReadWriteLock.java:959)
+    hb: T-1:0
+  T0:64: Read^rsp Plain WriteLock#11.ReentrantReadWriteLock$WriteLock.sync final read=FairSync#7 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.lock(ReentrantReadWriteLock.java:959)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:56
+    hb: T-1:0
+  T0:67: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:70: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:72: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:56
+    hb: T-1:0
+  T0:75: Write Volatile FairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:76: Write Plain FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:77: Alloc AtomicBoolean#12
+    hb: T-1:0
+  T0:78: Read^req Plain GenericKeyedObjectPool#2.poolMap final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1511)
+    hb: T-1:0
+  T0:79: Read^rsp Plain GenericKeyedObjectPool#2.poolMap final read=ConcurrentHashMap#10 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1511)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Alloc GenericKeyedObjectPool$$Lambda$194#13
+    hb: T-1:0
+  T0:81: Read^req Plain Key#3.id final at Key.hashCode(PoolFixtures.kt:0)
+    hb: T-1:0
+  T0:82: Read^rsp Plain Key#3.id final read=2 at Key.hashCode(PoolFixtures.kt:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Volatile ConcurrentHashMap#10.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile ConcurrentHashMap#10.table read=null at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Volatile ConcurrentHashMap#10.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:86: Read^rsp Volatile ConcurrentHashMap#10.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Volatile ConcurrentHashMap#10.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile ConcurrentHashMap#10.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:90: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Plain ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:92: Read^rsp Plain ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:93: Read^req Volatile ConcurrentHashMap#10.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile ConcurrentHashMap#10.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:95: Write Volatile ConcurrentHashMap#10.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:96: Read^req Volatile ConcurrentHashMap#10.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile ConcurrentHashMap#10.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Alloc Node[]#14
+    hb: T-1:0
+  T0:99: Write Volatile ConcurrentHashMap#10.table write=Node[]#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:100: Write Volatile ConcurrentHashMap#10.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:101: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:105: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Read^req Acquire Node[]#14[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:108: Read^rsp Acquire Node[]#14[2] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:98
+    hb: T-1:0
+  T0:109: Alloc ReservationNode#15
+    hb: T-1:0
+  T0:110: Write Plain ReservationNode#15.ConcurrentHashMap$Node.hash final write=-3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:111: Write Plain ReservationNode#15.ConcurrentHashMap$Node.key final write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:112: Write Volatile ReservationNode#15.ConcurrentHashMap$Node.val write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:113: Freeze ReservationNode#15.ConcurrentHashMap$Node.hash, ReservationNode#15.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:114: Lock^req ReservationNode#15
+    hb: T-1:0
+  T0:115: Lock^rsp ReservationNode#15
+    senders: T0:109
+    hb: T-1:0
+  T0:116: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:117: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:119: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:120: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:121: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:122: Read^req Volatile Node[]#14[2] compareAndSet(null, ReservationNode#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:123: Read^rsp Volatile Node[]#14[2] read=null compareAndSet(null, ReservationNode#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:98
+    hb: T-1:0
+  T0:124: Write Volatile Node[]#14[2] write=ReservationNode#15 compareAndSet(null, ReservationNode#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:125: Write Volatile AtomicBoolean#12.value write=true at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1512)
+    hb: T-1:0
+  T0:126: Read^req Plain GenericKeyedObjectPool#2.fairness final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1513)
+    hb: T-1:0
+  T0:127: Read^rsp Plain GenericKeyedObjectPool#2.fairness final read=false at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1513)
+    rf: T-1:0
+    hb: T-1:0
+  T0:128: Alloc ObjectDeque#16
+    hb: T-1:0
+  T0:129: Alloc AtomicInteger#17
+    hb: T-1:0
+  T0:130: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount final write=AtomicInteger#17 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.<init>(GenericKeyedObjectPool.java:106)
+    hb: T-1:0
+  T0:131: Alloc Object#18
+    hb: T-1:0
+  T0:132: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock final write=Object#18 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.<init>(GenericKeyedObjectPool.java:109)
+    hb: T-1:0
+  T0:133: Alloc ConcurrentHashMap#19
+    hb: T-1:0
+  T0:134: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.allObjects final write=ConcurrentHashMap#19 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.<init>(GenericKeyedObjectPool.java:115)
+    hb: T-1:0
+  T0:135: Alloc AtomicLong#20
+    hb: T-1:0
+  T0:136: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested final write=AtomicLong#20 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.<init>(GenericKeyedObjectPool.java:124)
+    hb: T-1:0
+  T0:137: Alloc LinkedBlockingDeque#21
+    hb: T-1:0
+  T0:138: Write Plain LinkedBlockingDeque#21.capacity final write=2147483647 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:389)
+    hb: T-1:0
+  T0:139: Alloc InterruptibleReentrantLock#22
+    hb: T-1:0
+  T0:140: Alloc NonfairSync#23
+    hb: T-1:0
+  T0:141: Write Plain InterruptibleReentrantLock#22.ReentrantLock.sync final write=NonfairSync#23 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:304)
+    hb: T-1:0
+  T0:142: Freeze InterruptibleReentrantLock#22.ReentrantLock.sync
+    hb: T-1:0
+  T0:143: Write Plain LinkedBlockingDeque#21.lock final write=InterruptibleReentrantLock#22 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:390)
+    hb: T-1:0
+  T0:144: Read^req Plain LinkedBlockingDeque#21.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:391)
+    hb: T-1:0
+  T0:145: Read^rsp Plain LinkedBlockingDeque#21.lock final read=InterruptibleReentrantLock#22 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:391)
+    rf: T0:143
+    hb: T-1:0
+  T0:146: Read^req Plain InterruptibleReentrantLock#22.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0
+  T0:147: Read^rsp Plain InterruptibleReentrantLock#22.ReentrantLock.sync final read=NonfairSync#23 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T0:141
+    hb: T-1:0
+  T0:148: Alloc ConditionObject#24
+    hb: T-1:0
+  T0:149: Freeze ConditionObject#24.AbstractQueuedSynchronizer$ConditionObject.this$0
+    hb: T-1:0
+  T0:150: Write Plain LinkedBlockingDeque#21.notEmpty final write=ConditionObject#24 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:391)
+    hb: T-1:0
+  T0:151: Read^req Plain LinkedBlockingDeque#21.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:392)
+    hb: T-1:0
+  T0:152: Read^rsp Plain LinkedBlockingDeque#21.lock final read=InterruptibleReentrantLock#22 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:392)
+    rf: T0:143
+    hb: T-1:0
+  T0:153: Read^req Plain InterruptibleReentrantLock#22.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0
+  T0:154: Read^rsp Plain InterruptibleReentrantLock#22.ReentrantLock.sync final read=NonfairSync#23 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T0:141
+    hb: T-1:0
+  T0:155: Alloc ConditionObject#25
+    hb: T-1:0
+  T0:156: Freeze ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0
+    hb: T-1:0
+  T0:157: Write Plain LinkedBlockingDeque#21.notFull final write=ConditionObject#25 at org/apache/commons/pool2/impl/LinkedBlockingDeque.<init>(LinkedBlockingDeque.java:392)
+    hb: T-1:0
+  T0:158: Freeze LinkedBlockingDeque#21.capacity, LinkedBlockingDeque#21.lock, LinkedBlockingDeque#21.notEmpty, LinkedBlockingDeque#21.notFull
+    hb: T-1:0
+  T0:159: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects final write=LinkedBlockingDeque#21 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.<init>(GenericKeyedObjectPool.java:132)
+    hb: T-1:0
+  T0:160: Freeze ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.allObjects, ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount, ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects, ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock, ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested
+    hb: T-1:0
+  T0:161: Read^req Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested final at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getNumInterested(GenericKeyedObjectPool.java:169)
+    hb: T-1:0
+  T0:162: Read^rsp Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested final read=AtomicLong#20 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getNumInterested(GenericKeyedObjectPool.java:169)
+    rf: T0:136
+    hb: T-1:0
+  T0:163: Read^req Volatile AtomicLong#20.value fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1514)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile AtomicLong#20.value read=0 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1514)
+    rf: T0:135
+    hb: T-1:0
+  T0:165: Write Volatile AtomicLong#20.value write=1 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1514)
+    hb: T-1:0
+  T0:166: Read^req Plain GenericKeyedObjectPool#2.poolKeyList final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1518)
+    hb: T-1:0
+  T0:167: Read^rsp Plain GenericKeyedObjectPool#2.poolKeyList final read=ArrayList#26 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.lambda$register$13(GenericKeyedObjectPool.java:1518)
+    rf: T-1:0
+    hb: T-1:0
+  T0:168: Read^req Plain ArrayList#26.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:169: Read^rsp Plain ArrayList#26.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T-1:0
+    hb: T-1:0
+  T0:170: Write Plain ArrayList#26.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:171: Read^req Plain ArrayList#26.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:172: Read^rsp Plain ArrayList#26.elementData read=Object[]#27 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0
+  T0:173: Read^req Plain ArrayList#26.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:174: Read^rsp Plain ArrayList#26.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0
+  T0:175: Read^req Plain ArrayList#26.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:176: Read^rsp Plain ArrayList#26.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T-1:0
+    hb: T-1:0
+  T0:177: Read^req Plain ArrayList#26.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:178: Read^rsp Plain ArrayList#26.elementData read=Object[]#27 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T-1:0
+    hb: T-1:0
+  T0:179: Read^req Plain ArrayList#26.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:180: Read^rsp Plain ArrayList#26.elementData read=Object[]#27 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:181: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:182: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#27 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:183: Alloc Object[]#28
+    hb: T-1:0
+  T0:184: Write Plain ArrayList#26.elementData write=Object[]#28 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:185: Write Plain Object[]#28[0] write=Key#3 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:186: Write Plain ArrayList#26.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:187: Alloc Node#29
+    hb: T-1:0
+  T0:188: Write Plain Node#29.ConcurrentHashMap$Node.hash final write=2 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:189: Write Plain Node#29.ConcurrentHashMap$Node.key final write=Key#3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:190: Write Volatile Node#29.ConcurrentHashMap$Node.val write=ObjectDeque#16 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:191: Freeze Node#29.ConcurrentHashMap$Node.hash, Node#29.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:192: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:193: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:194: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:195: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:196: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:197: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:198: Write Release Node[]#14[2] write=Node#29 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:199: Unlock ReservationNode#15
+    hb: T-1:0
+  T0:200: Read^req Volatile ConcurrentHashMap#10.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:201: Read^rsp Volatile ConcurrentHashMap#10.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:202: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:203: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:204: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:205: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:206: Read^req Volatile ConcurrentHashMap#10.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:207: Read^rsp Volatile ConcurrentHashMap#10.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:208: Read^req Volatile ConcurrentHashMap#10.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:209: Read^rsp Volatile ConcurrentHashMap#10.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T-1:0
+    hb: T-1:0
+  T0:210: Write Volatile ConcurrentHashMap#10.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:211: Read^req Volatile ConcurrentHashMap#10.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:212: Read^rsp Volatile ConcurrentHashMap#10.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:100
+    hb: T-1:0
+  T0:213: Read^req Volatile AtomicBoolean#12.value at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1521)
+    hb: T-1:0
+  T0:214: Read^rsp Volatile AtomicBoolean#12.value read=true at org/apache/commons/pool2/impl/GenericKeyedObjectPool.register(GenericKeyedObjectPool.java:1521)
+    rf: T0:125
+    hb: T-1:0
+  T0:215: Read^req Plain WriteLock#11.ReentrantReadWriteLock$WriteLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.unlock(ReentrantReadWriteLock.java:1147)
+    hb: T-1:0
+  T0:216: Read^rsp Plain WriteLock#11.ReentrantReadWriteLock$WriteLock.sync final read=FairSync#7 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.unlock(ReentrantReadWriteLock.java:1147)
+    rf: T-1:0
+    hb: T-1:0
+  T0:217: Read^req Plain FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:218: Read^rsp Plain FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:76
+    hb: T-1:0
+  T0:219: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:220: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:75
+    hb: T-1:0
+  T0:221: Write Plain FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:222: Write Volatile FairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:223: Read^req Volatile FairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:224: Read^rsp Volatile FairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Read^req Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects final at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getIdleObjects(GenericKeyedObjectPool.java:160)
+    hb: T-1:0
+  T0:226: Read^rsp Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects final read=LinkedBlockingDeque#21 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getIdleObjects(GenericKeyedObjectPool.java:160)
+    rf: T0:159
+    hb: T-1:0
+  T0:227: Read^req Plain LinkedBlockingDeque#21.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:908)
+    hb: T-1:0
+  T0:228: Read^rsp Plain LinkedBlockingDeque#21.lock final read=InterruptibleReentrantLock#22 at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:908)
+    rf: T0:143
+    hb: T-1:0
+  T0:229: Read^req Plain InterruptibleReentrantLock#22.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:230: Read^rsp Plain InterruptibleReentrantLock#22.ReentrantLock.sync final read=NonfairSync#23 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T0:141
+    hb: T-1:0
+  T0:231: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:232: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:234: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:235: Read^req Volatile NonfairSync#23.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:236: Read^rsp Volatile NonfairSync#23.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:140
+    hb: T-1:0
+  T0:237: Write Volatile NonfairSync#23.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:238: Write Plain NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:239: Read^req Plain LinkedBlockingDeque#21.first at org/apache/commons/pool2/impl/LinkedBlockingDeque.unlinkFirst(LinkedBlockingDeque.java:1445)
+    hb: T-1:0
+  T0:240: Read^rsp Plain LinkedBlockingDeque#21.first read=null at org/apache/commons/pool2/impl/LinkedBlockingDeque.unlinkFirst(LinkedBlockingDeque.java:1445)
+    rf: T0:137
+    hb: T-1:0
+  T0:241: Read^req Plain LinkedBlockingDeque#21.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:912)
+    hb: T-1:0
+  T0:242: Read^rsp Plain LinkedBlockingDeque#21.lock final read=InterruptibleReentrantLock#22 at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:912)
+    rf: T0:143
+    hb: T-1:0
+  T0:243: Read^req Plain InterruptibleReentrantLock#22.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:244: Read^rsp Plain InterruptibleReentrantLock#22.ReentrantLock.sync final read=NonfairSync#23 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T0:141
+    hb: T-1:0
+  T0:245: Read^req Volatile NonfairSync#23.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:246: Read^rsp Volatile NonfairSync#23.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:237
+    hb: T-1:0
+  T0:247: Read^req Plain NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:248: Read^rsp Plain NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:238
+    hb: T-1:0
+  T0:249: Write Plain NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:250: Write Volatile NonfairSync#23.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:251: Read^req Volatile NonfairSync#23.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:252: Read^rsp Volatile NonfairSync#23.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T0:140
+    hb: T-1:0
+  T0:253: Read^req Plain Duration.ZERO final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:810)
+    hb: T-1:0
+  T0:254: Read^rsp Plain Duration.ZERO final read=Duration#30 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:810)
+    rf: T-1:0
+    hb: T-1:0
+  T0:255: Read^req Volatile GenericKeyedObjectPool#2.maxTotalPerKey at org/apache/commons/pool2/impl/GenericKeyedObjectPool.getMaxTotalPerKey(GenericKeyedObjectPool.java:1252)
+    hb: T-1:0
+  T0:256: Read^rsp Volatile GenericKeyedObjectPool#2.maxTotalPerKey read=1 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.getMaxTotalPerKey(GenericKeyedObjectPool.java:1252)
+    rf: T-1:0
+    hb: T-1:0
+  T0:257: Read^req Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.maxTotal at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)
+    hb: T-1:0
+  T0:258: Read^rsp Volatile GenericKeyedObjectPool#2.BaseGenericObjectPool.maxTotal read=-1 at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)
+    rf: T-1:0
+    hb: T-1:0
+  T0:259: Read^req Plain GenericKeyedObjectPool#2.poolMap final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:818)
+    hb: T-1:0
+  T0:260: Read^rsp Plain GenericKeyedObjectPool#2.poolMap final read=ConcurrentHashMap#10 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:818)
+    rf: T-1:0
+    hb: T-1:0
+  T0:261: Read^req Plain Key#3.id final at Key.hashCode(PoolFixtures.kt:0)
+    hb: T-1:0
+  T0:262: Read^rsp Plain Key#3.id final read=2 at Key.hashCode(PoolFixtures.kt:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:263: Read^req Volatile ConcurrentHashMap#10.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:264: Read^rsp Volatile ConcurrentHashMap#10.table read=Node[]#14 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:99
+    hb: T-1:0
+  T0:265: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:266: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#8 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:267: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:268: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:269: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:270: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:271: Read^req Acquire Node[]#14[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:272: Read^rsp Acquire Node[]#14[2] read=Node#29 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:198
+    hb: T-1:0
+  T0:273: Read^req Plain Node#29.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:274: Read^rsp Plain Node#29.ConcurrentHashMap$Node.hash final read=2 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:188
+    hb: T-1:0
+  T0:275: Read^req Plain Node#29.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:276: Read^rsp Plain Node#29.ConcurrentHashMap$Node.key final read=Key#3 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:189
+    hb: T-1:0
+  T0:277: Read^req Volatile Node#29.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:278: Read^rsp Volatile Node#29.ConcurrentHashMap$Node.val read=ObjectDeque#16 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:190
+    hb: T-1:0
+  T0:279: Read^req Plain GenericKeyedObjectPool#2.numTotal final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:824)
+    hb: T-1:0
+  T0:280: Read^rsp Plain GenericKeyedObjectPool#2.numTotal final read=AtomicInteger#31 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:824)
+    rf: T-1:0
+    hb: T-1:0
+  T0:281: Read^req Volatile AtomicInteger#31.value fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:824)
+    hb: T-1:0
+  T0:282: Read^rsp Volatile AtomicInteger#31.value read=0 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:824)
+    rf: T-1:0
+    hb: T-1:0
+  T0:283: Write Volatile AtomicInteger#31.value write=1 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:824)
+    hb: T-1:0
+  T0:284: Read^req Plain Duration.ZERO final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:843)
+    hb: T-1:0
+  T0:285: Read^rsp Plain Duration.ZERO final read=Duration#30 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:843)
+    rf: T-1:0
+    hb: T-1:0
+  T0:286: Read^req Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock final at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.access$100(GenericKeyedObjectPool.java:98)
+    hb: T-1:0
+  T0:287: Read^rsp Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock final read=Object#18 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.access$100(GenericKeyedObjectPool.java:98)
+    rf: T0:132
+    hb: T-1:0
+  T0:288: Lock^req Object#18
+    hb: T-1:0
+  T0:289: Lock^rsp Object#18
+    senders: T0:131
+    hb: T-1:0
+  T0:290: Read^req Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount final at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getCreateCount(GenericKeyedObjectPool.java:151)
+    hb: T-1:0
+  T0:291: Read^rsp Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount final read=AtomicInteger#17 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.getCreateCount(GenericKeyedObjectPool.java:151)
+    rf: T0:130
+    hb: T-1:0
+  T0:292: Read^req Volatile AtomicInteger#17.value fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:845)
+    hb: T-1:0
+  T0:293: Read^rsp Volatile AtomicInteger#17.value read=0 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:845)
+    rf: T0:129
+    hb: T-1:0
+  T0:294: Write Volatile AtomicInteger#17.value write=1 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:845)
+    hb: T-1:0
+  T0:295: Read^req Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCount at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.access$208(GenericKeyedObjectPool.java:98)
+    hb: T-1:0
+  T0:296: Read^rsp Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCount read=0 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.access$208(GenericKeyedObjectPool.java:98)
+    rf: T0:128
+    hb: T-1:0
+  T0:297: Write Plain ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCount write=1 at org/apache/commons/pool2/impl/GenericKeyedObjectPool$ObjectDeque.access$208(GenericKeyedObjectPool.java:98)
+    hb: T-1:0
+  T0:298: Read^req Plain Boolean.TRUE final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:868)
+    hb: T-1:0
+  T0:299: Read^rsp Plain Boolean.TRUE final read=Boolean#32(true) at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:868)
+    rf: T-1:0
+    hb: T-1:0
+  T0:300: Unlock Object#18
+    hb: T-1:0
+  T0:301: Read^req Plain GenericKeyedObjectPool#2.factory final at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:880)
+    hb: T-1:0
+  T0:302: Read^rsp Plain GenericKeyedObjectPool#2.factory final read=KeyedResFactory#33 at org/apache/commons/pool2/impl/GenericKeyedObjectPool.create(GenericKeyedObjectPool.java:880)
+    rf: T-1:0
+    hb: T-1:0
+  T0:303: Read^req Plain KeyedResFactory#33.counter final at KeyedResFactory.create(PoolFixtures.kt:54)
+    hb: T-1:0
+  T0:304: Read^rsp Plain KeyedResFactory#33.counter final read=LiveCounter#34 at KeyedResFactory.create(PoolFixtures.kt:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:305: Read^req Plain LiveCounter#34.live final at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:306: Read^rsp Plain LiveCounter#34.live final read=AtomicInteger#35 at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:307: Read^req Volatile AtomicInteger#35.value fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:308: Read^rsp Volatile AtomicInteger#35.value read=0 fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:309: Write Volatile AtomicInteger#35.value write=1 fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:310: Read^req Plain LiveCounter#34.maxLive final at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:311: Read^rsp Plain LiveCounter#34.maxLive final read=1 at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:312: Alloc Res#36
+    hb: T-1:0
+  T0:313: Alloc AtomicBoolean#37
+    hb: T-1:0
+  T0:314: Write Plain Res#36.destroyed final write=AtomicBoolean#37 at Res.<init>(PoolFixtures.kt:18)
+    hb: T-1:0
+  T0:315: Freeze Res#36.destroyed
+    hb: T-1:0
+  T0:316: Alloc BaseKeyedPooledObjectFactory$$Lambda$215#38
+    hb: T-1:0
+  T0:317: Alloc DefaultPooledObject#39
+    hb: T-1:0
+  T0:318: Read^req Plain PooledObjectState.IDLE final at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    hb: T-1:0
+  T0:319: Read^rsp Plain PooledObjectState.IDLE final read=PooledObjectState#40 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:320: Write Plain DefaultPooledObject#39.state write=PooledObjectState#40 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    hb: T-1:0
+  T0:321: Write Plain DefaultPooledObject#39.systemClock final write=SystemClock#41 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:43)
+    hb: T-1:0
+  T0:322: Read^req Plain DefaultPooledObject#39.systemClock final at org/apache/commons/pool2/impl/DefaultPooledObject.now(DefaultPooledObject.java:277)
+    hb: T-1:0
+  T0:323: Read^rsp Plain DefaultPooledObject#39.systemClock final read=SystemClock#41 at org/apache/commons/pool2/impl/DefaultPooledObject.now(DefaultPooledObject.java:277)
+    rf: T0:321
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  ArrayList#26.AbstractList.modCount: T-1:0
+  ArrayList#26.elementData: T-1:0
+  ArrayList#26.size: T-1:0
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicBoolean#12.value: T0:77 -> T0:125
+  AtomicInteger#17.value: T0:129 -> T0:294
+  AtomicInteger#31.value: T-1:0 -> T0:283
+  AtomicInteger#35.value: T-1:0 -> T0:309
+  AtomicLong#20.value: T0:135 -> T0:165
+  Boolean.TRUE: T-1:0
+  ConcurrentHashMap#10.baseCount: T-1:0 -> T0:210
+  ConcurrentHashMap#10.counterCells: T-1:0
+  ConcurrentHashMap#10.sizeCtl: T-1:0 -> T0:95 -> T0:100
+  ConcurrentHashMap#10.table: T-1:0 -> T0:99
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  DefaultPooledObject#39.state: T0:317
+  DefaultPooledObject#39.systemClock: T0:317
+  Duration.ZERO: T-1:0
+  FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  FairSync#7.AbstractQueuedSynchronizer.head: T-1:0
+  FairSync#7.AbstractQueuedSynchronizer.state: T-1:0 -> T0:32 -> T0:56 -> T0:75 -> T0:222
+  FairSync#7.ReentrantReadWriteLock$Sync.firstReader: T-1:0
+  FairSync#7.ReentrantReadWriteLock$Sync.firstReaderHoldCount: T-1:0
+  FindingKeyedReturnInvalidateTest#1.key: T0:2
+  FindingKeyedReturnInvalidateTest#1.pool: T0:2
+  GenericKeyedObjectPool#2.BaseGenericObjectPool.abandonedConfig: T-1:0
+  GenericKeyedObjectPool#2.BaseGenericObjectPool.blockWhenExhausted: T-1:0
+  GenericKeyedObjectPool#2.BaseGenericObjectPool.closed: T-1:0
+  GenericKeyedObjectPool#2.BaseGenericObjectPool.maxTotal: T-1:0
+  GenericKeyedObjectPool#2.BaseGenericObjectPool.maxWaitDuration: T-1:0
+  GenericKeyedObjectPool#2.factory: T-1:0
+  GenericKeyedObjectPool#2.fairness: T-1:0
+  GenericKeyedObjectPool#2.keyLock: T-1:0
+  GenericKeyedObjectPool#2.maxTotalPerKey: T-1:0
+  GenericKeyedObjectPool#2.numTotal: T-1:0
+  GenericKeyedObjectPool#2.poolKeyList: T-1:0
+  GenericKeyedObjectPool#2.poolMap: T-1:0
+  InterruptibleReentrantLock#22.ReentrantLock.sync: T0:139
+  Key#3.id: T-1:0
+  KeyedResFactory#33.counter: T-1:0
+  LinkedBlockingDeque#21.capacity: T0:137
+  LinkedBlockingDeque#21.first: T0:137
+  LinkedBlockingDeque#21.lock: T0:137
+  LinkedBlockingDeque#21.notEmpty: T0:137
+  LinkedBlockingDeque#21.notFull: T0:137
+  LiveCounter#34.live: T-1:0
+  LiveCounter#34.maxLive: T-1:0
+  Node#29.ConcurrentHashMap$Node.hash: T0:187
+  Node#29.ConcurrentHashMap$Node.key: T0:187
+  Node#29.ConcurrentHashMap$Node.val: T0:187 -> T0:190
+  Node[]#14[2]: T0:98 -> T0:124 -> T0:198
+  NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread: T0:140
+  NonfairSync#23.AbstractQueuedSynchronizer.head: T0:140
+  NonfairSync#23.AbstractQueuedSynchronizer.state: T0:140 -> T0:237 -> T0:250
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.allObjects: T0:128
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount: T0:128
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects: T0:128
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCount: T0:128
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock: T0:128
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested: T0:128
+  Object[]#28[0]: T0:183
+  PooledObjectState.IDLE: T-1:0
+  ReadLock#6.ReentrantReadWriteLock$ReadLock.sync: T-1:0
+  ReentrantReadWriteLock#5.readerLock: T-1:0
+  ReentrantReadWriteLock#5.writerLock: T-1:0
+  Res#36.destroyed: T0:312
+  ReservationNode#15.ConcurrentHashMap$Node.hash: T0:109
+  ReservationNode#15.ConcurrentHashMap$Node.key: T0:109
+  ReservationNode#15.ConcurrentHashMap$Node.val: T0:109 -> T0:112
+  WriteLock#11.ReentrantReadWriteLock$WriteLock.sync: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayList#26.AbstractList.modCount: T-1:0 -> T0:170
+  ArrayList#26.elementData: T-1:0 -> T0:184
+  ArrayList#26.size: T-1:0 -> T0:186
+  DefaultPooledObject#39.state: T0:317 -> T0:320
+  DefaultPooledObject#39.systemClock: T0:317 -> T0:321
+  FairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:76, T-1:0 -> T0:221, T0:76 -> T0:221
+  FairSync#7.ReentrantReadWriteLock$Sync.firstReader: T-1:0 -> T0:33, T-1:0 -> T0:47, T0:33 -> T0:47
+  FairSync#7.ReentrantReadWriteLock$Sync.firstReaderHoldCount: T-1:0 -> T0:34
+  InterruptibleReentrantLock#22.ReentrantLock.sync: T0:139 -> T0:141
+  LinkedBlockingDeque#21.capacity: T0:137 -> T0:138
+  LinkedBlockingDeque#21.lock: T0:137 -> T0:143
+  LinkedBlockingDeque#21.notEmpty: T0:137 -> T0:150
+  LinkedBlockingDeque#21.notFull: T0:137 -> T0:157
+  Node#29.ConcurrentHashMap$Node.hash: T0:187 -> T0:188
+  Node#29.ConcurrentHashMap$Node.key: T0:187 -> T0:189
+  NonfairSync#23.AbstractOwnableSynchronizer.exclusiveOwnerThread: T0:140 -> T0:238, T0:140 -> T0:249, T0:238 -> T0:249
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.allObjects: T0:128 -> T0:134
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.createCount: T0:128 -> T0:130
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.idleObjects: T0:128 -> T0:159
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCount: T0:128 -> T0:297
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.makeObjectCountLock: T0:128 -> T0:132
+  ObjectDeque#16.GenericKeyedObjectPool$ObjectDeque.numInterested: T0:128 -> T0:136
+  Object[]#28[0]: T0:183 -> T0:185
+  Res#36.destroyed: T0:312 -> T0:314
+  ReservationNode#15.ConcurrentHashMap$Node.hash: T0:109 -> T0:110
+  ReservationNode#15.ConcurrentHashMap$Node.key: T0:109 -> T0:111
+
+---- FAILURE: jmm(FindingKeyedReturnInvalidateTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingKeyedReturnInvalidateTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingKeyedReturnInvalidateTest method=jmm status=FAIL millis=39047

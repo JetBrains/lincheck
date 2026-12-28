@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F121 stephenc/high-scale-lib · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=high-scale-lib">stephenc/high-scale-lib</a>
+  <span class="pager">
+    <a href="F93.html" id="prev" title="Previous (F93) — key ←">←&nbsp;F93</a>
+    <a href="F120.html" id="next" title="Next (F120) — key →">F120&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F121</span>NonBlockingHashMapLong.putIfAbsent(0, v) from two threads: both return null although only one value is stored</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=lock-free">Lock-free protocol gap</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    <span class="tag known">known upstream</span>
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a> <span class="muted">★ 165 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.github.stephenc.high-scale-lib:high-scale-lib:1.1.4</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.cliffc.high_scale_lib.NonBlockingHashMapLong</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingNbhmlZeroKeyTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingNbhmlZeroKeyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingNbhmlZeroKeyTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingNbhmlZeroKeyTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/verify-logs/FindingNbhmlZeroKeyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1)</td><td class='t1'>putIfAbsent(2)</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1'>putIfAbsent(2): null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.putIfAbsent(0, 1): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    putIfAbsent(0, 1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      putIfMatch(0, 1, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td><td class='t1 e'></td></tr><tr><td class='t0'>        CAS(36, Object#1, 1): true at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _val_1.compareAndSwapObject(Object#1, 1): true at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.get(0): 1 at FindingNbhmlZeroKeyTest.get(FindingNbhmlZeroKeyTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    get(0): 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:365)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _val_1 ➜ 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:355)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/logs/FindingNbhmlZeroKeyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1)</td><td class='t1'>putIfAbsent(2)</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1'>putIfAbsent(2): null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.putIfAbsent(0, 1): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    putIfAbsent(0, 1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      putIfMatch(0, 1, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td><td class='t1 e'></td></tr><tr><td class='t0'>        CAS(36, Object#1, 1): true at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _val_1.compareAndSwapObject(Object#1, 1): true at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.get(0): 1 at FindingNbhmlZeroKeyTest.get(FindingNbhmlZeroKeyTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    get(0): 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:365)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _val_1 ➜ 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:355)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/high-scale-lib/FindingNbhmlZeroKeyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1)</td><td class='t1'>putIfAbsent(2)</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1'>putIfAbsent(2): null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>putIfAbsent(2): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.putIfAbsent(0, 2): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    putIfAbsent(0, 2): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      putIfMatch(0, 2, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(36, Object#1, 2): false at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>putIfAbsent(1): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.putIfAbsent(0, 1): null at FindingNbhmlZeroKeyTest.putIfAbsent(FindingNbhmlZeroKeyTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    putIfAbsent(0, 1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:77) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      putIfMatch(0, 1, Object#1): null at NonBlockingHashMapLong.putIfAbsent(NonBlockingHashMapLong.java:279)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _val_1 ➜ Object#1 at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:307)</td><td class='t1 e'></td></tr><tr><td class='t0'>        CAS(36, Object#1, 1): true at NonBlockingHashMapLong.putIfMatch(NonBlockingHashMapLong.java:312)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _val_1.compareAndSwapObject(Object#1, 1): true at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          _val_1.compareAndSwapObject(Object#1, 2): false at NonBlockingHashMapLong.CAS(NonBlockingHashMapLong.java:114)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>get(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.get(0): 1 at FindingNbhmlZeroKeyTest.get(FindingNbhmlZeroKeyTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    get(0): 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:365)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _val_1 ➜ 1 at NonBlockingHashMapLong.get(NonBlockingHashMapLong.java:355)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/high-scale-lib/tests/FindingNbhmlZeroKeyTest.kt</span><a class="raw" href="../../repos/high-scale-lib/tests/FindingNbhmlZeroKeyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// high-scale-lib 1.1.4 — NonBlockingHashMapLong keeps key 0 in the plain field _val_1 and updates it with one CAS</span>
+<span class="c1">// whose result is ignored: two putIfAbsent(0, …) can both return null (stephenc/high-scale-lib#5, JCTools #434).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.cliffc.high_scale_lib.NonBlockingHashMapLong</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentMap</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingNbhmlZeroKeyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">map</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Long</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NonBlockingHashMapLong</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">putIfAbsent</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// Two threads put-if-absent key 0 into an empty map.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbhmlZeroKeyTest</span><span class="o">::</span><span class="n">putIfAbsent</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbhmlZeroKeyTest</span><span class="o">::</span><span class="n">putIfAbsent</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbhmlZeroKeyTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Long</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NonBlockingHashMapLong</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F121</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

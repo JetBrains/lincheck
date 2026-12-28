@@ -1,0 +1,655 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ------------------------------------------------ |
+|   Thread 1    |             Thread 2             |
+| ------------------------------------------------ |
+| enter(): void | enter(): NullPointerException #1 |
+| ------------------------------------------------ |
+| threads(): 1  |                                  |
+| ------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.NullPointerException: null
+	at com.alibaba.csp.sentinel.node.StatisticNode.increaseThreadNum(Unknown Source)
+	at ClusterNodeOriginTest.enter(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ClusterNodeOriginTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start enter()
+    hb: T-1:0
+  T0:5: Read^req Plain ClusterNodeOriginTest#1.cluster final at ClusterNodeOriginTest.enter(ClusterNodeOriginTest.kt:27)
+    hb: T-1:0
+  T0:6: Read^rsp Plain ClusterNodeOriginTest#1.cluster final read=ClusterNode#2 at ClusterNodeOriginTest.enter(ClusterNodeOriginTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    hb: T-1:0
+  T0:8: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#3 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:10: Read^rsp Plain HashMap#3.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain ClusterNode#2.lock final at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:104)
+    hb: T-1:0
+  T0:12: Read^rsp Plain ClusterNode#2.lock final read=ReentrantLock#4 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:104)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain ReentrantLock#4.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:14: Read^rsp Plain ReentrantLock#4.sync final read=NonfairSync#5 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:16: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:18: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile NonfairSync#5.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile NonfairSync#5.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile NonfairSync#5.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:22: Write Plain NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#7 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:23: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:106)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#3 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:106)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:26: Read^rsp Plain HashMap#3.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Alloc StatisticNode#8
+    hb: T-1:0
+  T0:28: Read^req Volatile SampleCountProperty.SAMPLE_COUNT at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:96)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile SampleCountProperty.SAMPLE_COUNT read=2 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile IntervalProperty.INTERVAL at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:96)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile IntervalProperty.INTERVAL read=1000 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc ArrayMetric#9
+    hb: T-1:0
+  T0:33: Alloc OccupiableBucketLeapArray#10
+    hb: T-1:0
+  T0:34: Alloc ReentrantLock#11
+    hb: T-1:0
+  T0:35: Alloc NonfairSync#12
+    hb: T-1:0
+  T0:36: Write Plain ReentrantLock#11.sync final write=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:37: Freeze ReentrantLock#11.sync
+    hb: T-1:0
+  T0:38: Write Plain OccupiableBucketLeapArray#10.LeapArray.updateLock final write=ReentrantLock#11 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:53)
+    hb: T-1:0
+  T0:39: Alloc StringBuilder#13
+    hb: T-1:0
+  T0:40: Write Plain OccupiableBucketLeapArray#10.LeapArray.windowLengthInMs write=500 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:66)
+    hb: T-1:0
+  T0:41: Write Plain OccupiableBucketLeapArray#10.LeapArray.intervalInMs write=1000 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:67)
+    hb: T-1:0
+  T0:42: Write Plain OccupiableBucketLeapArray#10.LeapArray.intervalInSecond write=Double#14(1.0) at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:68)
+    hb: T-1:0
+  T0:43: Write Plain OccupiableBucketLeapArray#10.LeapArray.sampleCount write=2 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:69)
+    hb: T-1:0
+  T0:44: Alloc AtomicReferenceArray#15
+    hb: T-1:0
+  T0:45: Freeze AtomicReferenceArray#15.array
+    hb: T-1:0
+  T0:46: Write Plain OccupiableBucketLeapArray#10.LeapArray.array final write=AtomicReferenceArray#15 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:71)
+    hb: T-1:0
+  T0:47: Freeze OccupiableBucketLeapArray#10.LeapArray.array, OccupiableBucketLeapArray#10.LeapArray.updateLock
+    hb: T-1:0
+  T0:48: Alloc FutureBucketLeapArray#16
+    hb: T-1:0
+  T0:49: Alloc ReentrantLock#17
+    hb: T-1:0
+  T0:50: Alloc NonfairSync#18
+    hb: T-1:0
+  T0:51: Write Plain ReentrantLock#17.sync final write=NonfairSync#18 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:52: Freeze ReentrantLock#17.sync
+    hb: T-1:0
+  T0:53: Write Plain FutureBucketLeapArray#16.LeapArray.updateLock final write=ReentrantLock#17 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:53)
+    hb: T-1:0
+  T0:54: Alloc StringBuilder#19
+    hb: T-1:0
+  T0:55: Write Plain FutureBucketLeapArray#16.LeapArray.windowLengthInMs write=500 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:66)
+    hb: T-1:0
+  T0:56: Write Plain FutureBucketLeapArray#16.LeapArray.intervalInMs write=1000 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:67)
+    hb: T-1:0
+  T0:57: Write Plain FutureBucketLeapArray#16.LeapArray.intervalInSecond write=Double#14(1.0) at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:68)
+    hb: T-1:0
+  T0:58: Write Plain FutureBucketLeapArray#16.LeapArray.sampleCount write=2 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:69)
+    hb: T-1:0
+  T0:59: Alloc AtomicReferenceArray#20
+    hb: T-1:0
+  T0:60: Freeze AtomicReferenceArray#20.array
+    hb: T-1:0
+  T0:61: Write Plain FutureBucketLeapArray#16.LeapArray.array final write=AtomicReferenceArray#20 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:71)
+    hb: T-1:0
+  T0:62: Freeze FutureBucketLeapArray#16.LeapArray.array, FutureBucketLeapArray#16.LeapArray.updateLock
+    hb: T-1:0
+  T0:63: Write Plain OccupiableBucketLeapArray#10.borrowArray final write=FutureBucketLeapArray#16 at com/alibaba/csp/sentinel/slots/statistic/metric/occupy/OccupiableBucketLeapArray.<init>(OccupiableBucketLeapArray.java:36)
+    hb: T-1:0
+  T0:64: Freeze OccupiableBucketLeapArray#10.borrowArray
+    hb: T-1:0
+  T0:65: Write Plain ArrayMetric#9.data final write=OccupiableBucketLeapArray#10 at com/alibaba/csp/sentinel/slots/statistic/metric/ArrayMetric.<init>(ArrayMetric.java:41)
+    hb: T-1:0
+  T0:66: Freeze ArrayMetric#9.data
+    hb: T-1:0
+  T0:67: Write Volatile StatisticNode#8.rollingCounterInSecond write=ArrayMetric#9 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:96)
+    hb: T-1:0
+  T0:68: Alloc ArrayMetric#21
+    hb: T-1:0
+  T0:69: Alloc BucketLeapArray#22
+    hb: T-1:0
+  T0:70: Alloc ReentrantLock#23
+    hb: T-1:0
+  T0:71: Alloc NonfairSync#24
+    hb: T-1:0
+  T0:72: Write Plain ReentrantLock#23.sync final write=NonfairSync#24 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:73: Freeze ReentrantLock#23.sync
+    hb: T-1:0
+  T0:74: Write Plain BucketLeapArray#22.LeapArray.updateLock final write=ReentrantLock#23 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:53)
+    hb: T-1:0
+  T0:75: Alloc StringBuilder#25
+    hb: T-1:0
+  T0:76: Write Plain BucketLeapArray#22.LeapArray.windowLengthInMs write=1000 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:66)
+    hb: T-1:0
+  T0:77: Write Plain BucketLeapArray#22.LeapArray.intervalInMs write=60000 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:67)
+    hb: T-1:0
+  T0:78: Write Plain BucketLeapArray#22.LeapArray.intervalInSecond write=Double#26(60.0) at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:68)
+    hb: T-1:0
+  T0:79: Write Plain BucketLeapArray#22.LeapArray.sampleCount write=60 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:69)
+    hb: T-1:0
+  T0:80: Alloc AtomicReferenceArray#27
+    hb: T-1:0
+  T0:81: Freeze AtomicReferenceArray#27.array
+    hb: T-1:0
+  T0:82: Write Plain BucketLeapArray#22.LeapArray.array final write=AtomicReferenceArray#27 at com/alibaba/csp/sentinel/slots/statistic/base/LeapArray.<init>(LeapArray.java:71)
+    hb: T-1:0
+  T0:83: Freeze BucketLeapArray#22.LeapArray.array, BucketLeapArray#22.LeapArray.updateLock
+    hb: T-1:0
+  T0:84: Write Plain ArrayMetric#21.data final write=BucketLeapArray#22 at com/alibaba/csp/sentinel/slots/statistic/metric/ArrayMetric.<init>(ArrayMetric.java:48)
+    hb: T-1:0
+  T0:85: Freeze ArrayMetric#21.data
+    hb: T-1:0
+  T0:86: Write Plain StatisticNode#8.rollingCounterInMinute write=ArrayMetric#21 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:103)
+    hb: T-1:0
+  T0:87: Alloc LongAdder#28
+    hb: T-1:0
+  T0:88: Write Plain StatisticNode#8.curThreadNum write=LongAdder#28 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:108)
+    hb: T-1:0
+  T0:89: Write Plain StatisticNode#8.lastFetchTime write=-1 at com/alibaba/csp/sentinel/node/StatisticNode.<init>(StatisticNode.java:113)
+    hb: T-1:0
+  T0:90: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:110)
+    hb: T-1:0
+  T0:91: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#3 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:110)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain HashMap#3.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0
+  T0:93: Read^rsp Plain HashMap#3.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Alloc HashMap#29
+    hb: T-1:0
+  T0:95: Write Plain HashMap#29.loadFactor final write=Float#30(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:96: Write Plain HashMap#29.threshold write=1 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:97: Freeze HashMap#29.loadFactor
+    hb: T-1:0
+  T0:98: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:111)
+    hb: T-1:0
+  T0:99: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#3 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:111)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Plain HashMap#3.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0
+  T0:101: Read^rsp Plain HashMap#3.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T-1:0
+    hb: T-1:0
+  T0:102: Read^req Plain HashMap#29.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:103: Read^rsp Plain HashMap#29.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:94
+    hb: T-1:0
+  T0:104: Read^req Plain HashMap#29.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:105: Read^rsp Plain HashMap#29.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:94
+    hb: T-1:0
+  T0:106: Read^req Plain HashMap#29.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:107: Read^rsp Plain HashMap#29.threshold read=1 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:96
+    hb: T-1:0
+  T0:108: Read^req Plain HashMap#29.loadFactor final at java/util/HashMap.resize(HashMap.java:696)
+    hb: T-1:0
+  T0:109: Read^rsp Plain HashMap#29.loadFactor final read=Float#30(0.75) at java/util/HashMap.resize(HashMap.java:696)
+    rf: T0:95
+    hb: T-1:0
+  T0:110: Write Plain HashMap#29.threshold write=0 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:111: Alloc Node[]#31
+    hb: T-1:0
+  T0:112: Write Plain HashMap#29.table write=Node[]#31 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:113: Read^req Plain Node[]#31[0] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:114: Read^rsp Plain Node[]#31[0] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:111
+    hb: T-1:0
+  T0:115: Alloc Node#32
+    hb: T-1:0
+  T0:116: Write Plain Node#32.HashMap$Node.hash final write=96800 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:117: Write Plain Node#32.HashMap$Node.key final write=String#33("app") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:118: Write Plain Node#32.HashMap$Node.value write=StatisticNode#8 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:119: Write Plain Node#32.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:120: Freeze Node#32.HashMap$Node.hash, Node#32.HashMap$Node.key
+    hb: T-1:0
+  T0:121: Write Plain Node[]#31[0] write=Node#32 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:122: Read^req Plain HashMap#29.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:123: Read^rsp Plain HashMap#29.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:94
+    hb: T-1:0
+  T0:124: Write Plain HashMap#29.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:125: Read^req Plain HashMap#29.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:126: Read^rsp Plain HashMap#29.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:94
+    hb: T-1:0
+  T0:127: Write Plain HashMap#29.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:128: Read^req Plain HashMap#29.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:129: Read^rsp Plain HashMap#29.threshold read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:110
+    hb: T-1:0
+  T0:130: Read^req Plain HashMap#29.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:131: Read^rsp Plain HashMap#29.table read=Node[]#31 at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:112
+    hb: T-1:0
+  T0:132: Read^req Plain HashMap#29.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:133: Read^rsp Plain HashMap#29.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:110
+    hb: T-1:0
+  T0:134: Read^req Plain HashMap#29.loadFactor final at java/util/HashMap.resize(HashMap.java:696)
+    hb: T-1:0
+  T0:135: Read^rsp Plain HashMap#29.loadFactor final read=Float#30(0.75) at java/util/HashMap.resize(HashMap.java:696)
+    rf: T0:95
+    hb: T-1:0
+  T0:136: Write Plain HashMap#29.threshold write=1 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:137: Alloc Node[]#34
+    hb: T-1:0
+  T0:138: Write Plain HashMap#29.table write=Node[]#34 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:139: Read^req Plain Node[]#31[0] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:140: Read^rsp Plain Node[]#31[0] read=Node#32 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:121
+    hb: T-1:0
+  T0:141: Write Plain Node[]#31[0] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:142: Read^req Plain Node#32.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:143: Read^rsp Plain Node#32.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:119
+    hb: T-1:0
+  T0:144: Read^req Plain Node#32.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:145: Read^rsp Plain Node#32.HashMap$Node.hash final read=96800 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:116
+    hb: T-1:0
+  T0:146: Write Plain Node[]#34[0] write=Node#32 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:147: Write Plain ClusterNode#2.originCountMap write=HashMap#29 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:113)
+    hb: T-1:0
+  T0:148: Read^req Plain ClusterNode#2.lock final at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:116)
+    hb: T-1:0
+  T0:149: Read^rsp Plain ClusterNode#2.lock final read=ReentrantLock#4 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:116)
+    rf: T-1:0
+    hb: T-1:0
+  T0:150: Read^req Plain ReentrantLock#4.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:151: Read^rsp Plain ReentrantLock#4.sync final read=NonfairSync#5 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Volatile NonfairSync#5.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile NonfairSync#5.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:21
+    hb: T-1:0
+  T0:154: Read^req Plain NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:155: Read^rsp Plain NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#7 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:22
+    hb: T-1:0
+  T0:156: Write Plain NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:157: Write Volatile NonfairSync#5.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:158: Read^req Volatile NonfairSync#5.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:159: Read^rsp Volatile NonfairSync#5.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:160: Read^req Plain StatisticNode#8.curThreadNum at com/alibaba/csp/sentinel/node/StatisticNode.increaseThreadNum(StatisticNode.java:274)
+    hb: T-1:0
+  T0:161: Read^rsp Plain StatisticNode#8.curThreadNum read=LongAdder#28 at com/alibaba/csp/sentinel/node/StatisticNode.increaseThreadNum(StatisticNode.java:274)
+    rf: T0:88
+    hb: T-1:0
+  T0:162: Read^req Volatile LongAdder#28.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:163: Read^rsp Volatile LongAdder#28.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:87
+    hb: T-1:0
+  T0:164: Read^req Volatile LongAdder#28.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:165: Read^rsp Volatile LongAdder#28.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:87
+    hb: T-1:0
+  T0:166: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:167: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#35 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:168: Read^req Release LongAdder#28.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:169: Read^rsp Release LongAdder#28.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:87
+    hb: T-1:0
+  T0:170: Write Release LongAdder#28.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:171: Actor End enter()
+    hb: T-1:0
+  T0:172: ThreadFinish [0]
+    hb: T-1:0
+  T0:173: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:174: ThreadJoin^rsp []
+    senders: T1:20
+    hb: T-1:0, T1:20
+  T0:175: Actor Start threads()
+    hb: T-1:0, T1:20
+  T0:176: Read^req Plain ClusterNodeOriginTest#1.cluster final at ClusterNodeOriginTest.threads(ClusterNodeOriginTest.kt:31)
+    hb: T-1:0, T1:20
+  T0:177: Read^rsp Plain ClusterNodeOriginTest#1.cluster final read=ClusterNode#2 at ClusterNodeOriginTest.threads(ClusterNodeOriginTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T1:20
+  T0:178: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    hb: T-1:0, T1:20
+  T0:179: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#29 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    rf: T0:147
+    hb: T-1:0, T1:20
+  T0:180: Read^req Plain HashMap#29.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:20
+  T0:181: Read^rsp Plain HashMap#29.table read=Node[]#34 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:138
+    hb: T-1:0, T1:20
+  T0:182: Read^req Plain Node[]#34[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:20
+  T0:183: Read^rsp Plain Node[]#34[0] read=Node#32 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:146
+    hb: T-1:0, T1:20
+  T0:184: Read^req Plain Node#32.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:20
+  T0:185: Read^rsp Plain Node#32.HashMap$Node.hash final read=96800 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:116
+    hb: T-1:0, T1:20
+  T0:186: Read^req Plain Node#32.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:20
+  T0:187: Read^rsp Plain Node#32.HashMap$Node.key final read=String#33("app") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:117
+    hb: T-1:0, T1:20
+  T0:188: Read^req Plain Node#32.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T1:20
+  T0:189: Read^rsp Plain Node#32.HashMap$Node.value read=StatisticNode#8 at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:118
+    hb: T-1:0, T1:20
+  T0:190: Read^req Plain StatisticNode#8.curThreadNum at com/alibaba/csp/sentinel/node/StatisticNode.curThreadNum(StatisticNode.java:242)
+    hb: T-1:0, T1:20
+  T0:191: Read^rsp Plain StatisticNode#8.curThreadNum read=LongAdder#28 at com/alibaba/csp/sentinel/node/StatisticNode.curThreadNum(StatisticNode.java:242)
+    rf: T0:88
+    hb: T-1:0, T1:20
+  T0:192: Read^req Volatile LongAdder#28.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T1:20
+  T0:193: Read^rsp Volatile LongAdder#28.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T0:87
+    hb: T-1:0, T1:20
+  T0:194: Read^req Volatile LongAdder#28.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T1:20
+  T0:195: Read^rsp Volatile LongAdder#28.Striped64.base read=1 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T0:170
+    hb: T-1:0, T1:20
+  T0:196: Actor End threads()
+    hb: T-1:0, T1:20
+  T0:197: ThreadFinish [0]
+    hb: T-1:0, T1:20
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start enter()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain ClusterNodeOriginTest#1.cluster final at ClusterNodeOriginTest.enter(ClusterNodeOriginTest.kt:27)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain ClusterNodeOriginTest#1.cluster final read=ClusterNode#2 at ClusterNodeOriginTest.enter(ClusterNodeOriginTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain ClusterNode#2.originCountMap at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain ClusterNode#2.originCountMap read=HashMap#29 at com/alibaba/csp/sentinel/node/ClusterNode.getOrCreateOriginNode(ClusterNode.java:102)
+    rf: T0:147
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain HashMap#29.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain HashMap#29.table read=Node[]#34 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:138
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain Node[]#34[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain Node[]#34[0] read=Node#32 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:146
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain Node#32.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain Node#32.HashMap$Node.hash final read=96800 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:116
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain Node#32.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain Node#32.HashMap$Node.key final read=String#33("app") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:117
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain Node#32.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain Node#32.HashMap$Node.value read=StatisticNode#8 at java/util/HashMap.get(HashMap.java:556)
+    rf: T0:118
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain StatisticNode#8.curThreadNum at com/alibaba/csp/sentinel/node/StatisticNode.increaseThreadNum(StatisticNode.java:274)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain StatisticNode#8.curThreadNum read=null at com/alibaba/csp/sentinel/node/StatisticNode.increaseThreadNum(StatisticNode.java:274)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:19: Actor End enter()
+    hb: T-1:0, T0:3
+  T1:20: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  ArrayMetric#21.data: T0:68
+  ArrayMetric#9.data: T0:32
+  BucketLeapArray#22.LeapArray.array: T0:69
+  BucketLeapArray#22.LeapArray.intervalInMs: T0:69
+  BucketLeapArray#22.LeapArray.intervalInSecond: T0:69
+  BucketLeapArray#22.LeapArray.sampleCount: T0:69
+  BucketLeapArray#22.LeapArray.updateLock: T0:69
+  BucketLeapArray#22.LeapArray.windowLengthInMs: T0:69
+  ClusterNode#2.lock: T-1:0
+  ClusterNode#2.originCountMap: T-1:0
+  ClusterNodeOriginTest#1.cluster: T0:2
+  FutureBucketLeapArray#16.LeapArray.array: T0:48
+  FutureBucketLeapArray#16.LeapArray.intervalInMs: T0:48
+  FutureBucketLeapArray#16.LeapArray.intervalInSecond: T0:48
+  FutureBucketLeapArray#16.LeapArray.sampleCount: T0:48
+  FutureBucketLeapArray#16.LeapArray.updateLock: T0:48
+  FutureBucketLeapArray#16.LeapArray.windowLengthInMs: T0:48
+  HashMap#29.loadFactor: T0:94
+  HashMap#29.modCount: T0:94
+  HashMap#29.size: T0:94
+  HashMap#29.table: T0:94
+  HashMap#29.threshold: T0:94
+  HashMap#3.size: T-1:0
+  HashMap#3.table: T-1:0
+  IntervalProperty.INTERVAL: T-1:0
+  LongAdder#28.Striped64.base: T0:87 -> T0:170
+  LongAdder#28.Striped64.cells: T0:87
+  Node#32.HashMap$Node.hash: T0:115
+  Node#32.HashMap$Node.key: T0:115
+  Node#32.HashMap$Node.next: T0:115
+  Node#32.HashMap$Node.value: T0:115
+  Node[]#31[0]: T0:111
+  Node[]#34[0]: T0:137
+  NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  NonfairSync#5.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#5.AbstractQueuedSynchronizer.state: T-1:0 -> T0:21 -> T0:157
+  OccupiableBucketLeapArray#10.LeapArray.array: T0:33
+  OccupiableBucketLeapArray#10.LeapArray.intervalInMs: T0:33
+  OccupiableBucketLeapArray#10.LeapArray.intervalInSecond: T0:33
+  OccupiableBucketLeapArray#10.LeapArray.sampleCount: T0:33
+  OccupiableBucketLeapArray#10.LeapArray.updateLock: T0:33
+  OccupiableBucketLeapArray#10.LeapArray.windowLengthInMs: T0:33
+  OccupiableBucketLeapArray#10.borrowArray: T0:33
+  ReentrantLock#11.sync: T0:34
+  ReentrantLock#17.sync: T0:49
+  ReentrantLock#23.sync: T0:70
+  ReentrantLock#4.sync: T-1:0
+  SampleCountProperty.SAMPLE_COUNT: T-1:0
+  StatisticNode#8.curThreadNum: T0:27
+  StatisticNode#8.lastFetchTime: T0:27
+  StatisticNode#8.rollingCounterInMinute: T0:27
+  StatisticNode#8.rollingCounterInSecond: T0:27 -> T0:67
+  Striped64.BASE: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayMetric#21.data: T0:68 -> T0:84
+  ArrayMetric#9.data: T0:32 -> T0:65
+  BucketLeapArray#22.LeapArray.array: T0:69 -> T0:82
+  BucketLeapArray#22.LeapArray.intervalInMs: T0:69 -> T0:77
+  BucketLeapArray#22.LeapArray.intervalInSecond: T0:69 -> T0:78
+  BucketLeapArray#22.LeapArray.sampleCount: T0:69 -> T0:79
+  BucketLeapArray#22.LeapArray.updateLock: T0:69 -> T0:74
+  BucketLeapArray#22.LeapArray.windowLengthInMs: T0:69 -> T0:76
+  ClusterNode#2.originCountMap: T-1:0 -> T0:147
+  FutureBucketLeapArray#16.LeapArray.array: T0:48 -> T0:61
+  FutureBucketLeapArray#16.LeapArray.intervalInMs: T0:48 -> T0:56
+  FutureBucketLeapArray#16.LeapArray.intervalInSecond: T0:48 -> T0:57
+  FutureBucketLeapArray#16.LeapArray.sampleCount: T0:48 -> T0:58
+  FutureBucketLeapArray#16.LeapArray.updateLock: T0:48 -> T0:53
+  FutureBucketLeapArray#16.LeapArray.windowLengthInMs: T0:48 -> T0:55
+  HashMap#29.loadFactor: T0:94 -> T0:95
+  HashMap#29.modCount: T0:94 -> T0:124
+  HashMap#29.size: T0:94 -> T0:127
+  HashMap#29.table: T0:94 -> T0:112, T0:94 -> T0:138, T0:112 -> T0:138
+  HashMap#29.threshold: T0:94 -> T0:96, T0:94 -> T0:110, T0:94 -> T0:136, T0:96 -> T0:110, T0:96 -> T0:136, T0:110 -> T0:136
+  Node#32.HashMap$Node.hash: T0:115 -> T0:116
+  Node#32.HashMap$Node.key: T0:115 -> T0:117
+  Node#32.HashMap$Node.next: T0:115 -> T0:119
+  Node#32.HashMap$Node.value: T0:115 -> T0:118
+  Node[]#31[0]: T0:111 -> T0:121, T0:111 -> T0:141, T0:121 -> T0:141
+  Node[]#34[0]: T0:137 -> T0:146
+  NonfairSync#5.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:22, T-1:0 -> T0:156, T0:22 -> T0:156
+  OccupiableBucketLeapArray#10.LeapArray.array: T0:33 -> T0:46
+  OccupiableBucketLeapArray#10.LeapArray.intervalInMs: T0:33 -> T0:41
+  OccupiableBucketLeapArray#10.LeapArray.intervalInSecond: T0:33 -> T0:42
+  OccupiableBucketLeapArray#10.LeapArray.sampleCount: T0:33 -> T0:43
+  OccupiableBucketLeapArray#10.LeapArray.updateLock: T0:33 -> T0:38
+  OccupiableBucketLeapArray#10.LeapArray.windowLengthInMs: T0:33 -> T0:40
+  OccupiableBucketLeapArray#10.borrowArray: T0:33 -> T0:63
+  ReentrantLock#11.sync: T0:34 -> T0:36
+  ReentrantLock#17.sync: T0:49 -> T0:51
+  ReentrantLock#23.sync: T0:70 -> T0:72
+  StatisticNode#8.curThreadNum: T0:27 -> T0:88
+  StatisticNode#8.lastFetchTime: T0:27 -> T0:89
+  StatisticNode#8.rollingCounterInMinute: T0:27 -> T0:86
+
+---- FAILURE: jmm(ClusterNodeOriginTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at ClusterNodeOriginTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ClusterNodeOriginTest method=jmm status=FAIL millis=3970

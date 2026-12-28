@@ -1,0 +1,20 @@
+Java SeqMpmcStaleSeqAfterPosition
+
+{
+s = 1; t = 0;
+0:S=s; 0:T=t;
+1:S=s; 1:T=t;
+}
+
+Thread0 {
+  S.setRelease(2);
+  T.setOpaque(1);
+}
+
+Thread1 {
+  int t = T.getOpaque();
+  int s = S.getAcquire();
+}
+
+exists
+(1:t=1 /\ 1:s=1)

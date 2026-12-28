@@ -1,0 +1,974 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 1) |           |
+| --------------------- |
+| list()    | put(3, 1) |
+| --------------------- |
+| list()    |           |
+| --------------------- |
+
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|                  Thread 1                  |    Thread 2     |
+| ------------------------------------------------------------ |
+| put(2, 1): void                            |                 |
+| ------------------------------------------------------------ |
+| list(): ConcurrentModificationException #1 | put(3, 1): void |
+| ------------------------------------------------------------ |
+| list(): t2=1,t3=1                          |                 |
+| ------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                   |             Thread 2             |
+| -------------------------------------------------------------------------------------------------------------- |
+| put(2, 1)                                                                   |                                  |
+| -------------------------------------------------------------------------------------------------------------- |
+| list(): ConcurrentModificationException #1                                  |                                  |
+|   cache ➜ MergingCache#1                                                    |                                  |
+|   cache.getCachedObjects(): ArrayList#1                                     |                                  |
+|   CacheFakesKt.describe(ArrayList#1): threw ConcurrentModificationException |                                  |
+|     objects.iterator(): Itr#1                                               |                                  |
+|     loop(2 iterations) at CacheFakesKt.describe(CacheFakes.kt:30)           |                                  |
+|       <iteration 1>                                                         |                                  |
+|       <iteration 2>                                                         |                                  |
+|         it.hasNext(): true                                                  |                                  |
+|           cursor ➜ 1                                                        |                                  |
+|           this$0 ➜ ArrayList#1                                              |                                  |
+|           switch                                                            |                                  |
+|                                                                             | put(3, 1)                        |
+|                                                                             |   cache ➜ MergingCache#1         |
+|                                                                             |   name = "t3"                    |
+|                                                                             |   version = 1                    |
+|                                                                             |   cache.cacheObject(Obj#2)       |
+|                                                                             |     cacheSync ➜ Object#1         |
+|                                                                             |     MONITORENTER                 |
+|                                                                             |     objectList ➜ ArrayList#1     |
+|                                                                             |     detectCaseSensitivity(Obj#2) |
+|                                                                             |     objectList ➜ ArrayList#1     |
+|                                                                             |     objectList.add(Obj#2): true  |
+|                                                                             |     switch                       |
+|           size ➜ 2                                                          |                                  |
+|         sb.length(): 4                                                      |                                  |
+|         sb.append(','): StringBuilder#1                                     |                                  |
+|         it.next(): threw ConcurrentModificationException                    |                                  |
+|   result: ConcurrentModificationException #1                                |                                  |
+|                                                                             |     objectMap ➜ null             |
+|                                                                             |     MONITOREXIT                  |
+|                                                                             |   result: void                   |
+| -------------------------------------------------------------------------------------------------------------- |
+| list(): t2=1,t3=1                                                           |                                  |
+| -------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.ConcurrentModificationException: null
+	at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1095)
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:1049)
+	at CacheFakesKt.describe(CacheFakes.kt:32)
+	at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                    |                                                   Thread 2                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 1)                                                                                                                                      |                                                                                                               |
+|   cache ➜ MergingCache#1 at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)                                                     |                                                                                                               |
+|   name = "t2" at Obj.<init>(CacheFakes.kt:9)                                                                                                   |                                                                                                               |
+|   version = 1 at Obj.<init>(CacheFakes.kt:9)                                                                                                   |                                                                                                               |
+|   cache.cacheObject(Obj#1) at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)                                                   |                                                                                                               |
+|     cacheSync ➜ Object#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)                                                      |                                                                                                               |
+|     MONITORENTER at AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)                                                              |                                                                                                               |
+|     objectList ➜ null at AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)                                                         |                                                                                                               |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:630)                                                                                 |                                                                                                               |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                      |                                                                                                               |
+|     elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                      |                                                                                                               |
+|     objectList = ArrayList#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:109)                                                  |                                                                                                               |
+|     detectCaseSensitivity(Obj#1) at AbstractObjectCache.cacheObject(AbstractObjectCache.java:111)                                              |                                                                                                               |
+|       caseSensitive ➜ true at AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)                                          |                                                                                                               |
+|       object.getDataSource(): null at AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:261)                                  |                                                                                                               |
+|     objectList ➜ ArrayList#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)                                                  |                                                                                                               |
+|     objectList.add(Obj#1): true at AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)                                               |                                                                                                               |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:495)                                                                                        |                                                                                                               |
+|       modCount = 1 at ArrayList.add(ArrayList.java:495)                                                                                        |                                                                                                               |
+|       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:496)                                                                       |                                                                                                               |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:496)                                                                                            |                                                                                                               |
+|       add(Obj#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:496)                                                                      |                                                                                                               |
+|         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                                                |                                                                                                               |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                       |                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                                  |                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                                  |                                                                                                               |
+|           DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                            |                                                                                                               |
+|           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                            |                                                                                                               |
+|           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                                  |                                                                                                               |
+|         Array<Object>#2[0] = Obj#1 at ArrayList.add(ArrayList.java:484)                                                                        |                                                                                                               |
+|         size = 1 at ArrayList.add(ArrayList.java:485)                                                                                          |                                                                                                               |
+|     objectMap ➜ null at AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)                                                          |                                                                                                               |
+|     MONITOREXIT at AbstractObjectCache.cacheObject(AbstractObjectCache.java:119)                                                               |                                                                                                               |
+|   result: void                                                                                                                                 |                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| list(): ConcurrentModificationException #1                                                                                                     |                                                                                                               |
+|   cache ➜ MergingCache#1 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)                                                    |                                                                                                               |
+|   cache.getCachedObjects(): ArrayList#1 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)                                     |                                                                                                               |
+|     cacheSync ➜ Object#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)                                                  |                                                                                                               |
+|     MONITORENTER at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)                                                          |                                                                                                               |
+|     objectList ➜ ArrayList#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                              |                                                                                                               |
+|     objectList ➜ ArrayList#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                              |                                                                                                               |
+|     MONITOREXIT at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                                           |                                                                                                               |
+|   CacheFakesKt.describe(ArrayList#1): threw ConcurrentModificationException at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17) |                                                                                                               |
+|     objects.iterator(): Itr#1 at CacheFakesKt.describe(CacheFakes.kt:29)                                                                       |                                                                                                               |
+|       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:1037)                                                                                |                                                                                                               |
+|       this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                        |                                                                                                               |
+|       modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                                |                                                                                                               |
+|       expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                        |                                                                                                               |
+|     loop(2 iterations) at CacheFakesKt.describe(CacheFakes.kt:30)                                                                              |                                                                                                               |
+|       <iteration 1> at CacheFakesKt.describe(CacheFakes.kt:30)                                                                                 |                                                                                                               |
+|         it.hasNext(): true at CacheFakesKt.describe(CacheFakes.kt:30)                                                                          |                                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                             |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                   |                                                                                                               |
+|           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                               |                                                                                                               |
+|         sb.length(): 0 at CacheFakesKt.describe(CacheFakes.kt:31)                                                                              |                                                                                                               |
+|         it.next(): Obj#1 at CacheFakesKt.describe(CacheFakes.kt:32)                                                                            |                                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                                                  |                                                                                                               |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|             modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                          |                                                                                                               |
+|             expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:1050)                                                                                |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1051)                                                                      |                                                                                                               |
+|           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:1051)                                                                                  |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1053)                                                                      |                                                                                                               |
+|           elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:1053)                                                             |                                                                                                               |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:1056)                                                                                |                                                                                                               |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:1057)                                                                               |                                                                                                               |
+|           Array<Object>#2[0] ➜ Obj#1 at ArrayList.Itr.next(ArrayList.java:1057)                                                                |                                                                                                               |
+|         Obj#1.toString(): "t2=1" at CacheFakesKt.describe(CacheFakes.kt:32)                                                                    |                                                                                                               |
+|           name ➜ "t2" at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|           version ➜ 1 at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|         sb.append("t2=1"): StringBuilder#1 at CacheFakesKt.describe(CacheFakes.kt:32)                                                          |                                                                                                               |
+|       <iteration 2> at CacheFakesKt.describe(CacheFakes.kt:30)                                                                                 |                                                                                                               |
+|         it.hasNext(): true at CacheFakesKt.describe(CacheFakes.kt:30)                                                                          |                                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                             |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                   |                                                                                                               |
+|           switch                                                                                                                               |                                                                                                               |
+|                                                                                                                                                | put(3, 1)                                                                                                     |
+|                                                                                                                                                |   cache ➜ MergingCache#1 at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)                    |
+|                                                                                                                                                |   name = "t3" at Obj.<init>(CacheFakes.kt:9)                                                                  |
+|                                                                                                                                                |   version = 1 at Obj.<init>(CacheFakes.kt:9)                                                                  |
+|                                                                                                                                                |   cache.cacheObject(Obj#2) at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)                  |
+|                                                                                                                                                |     cacheSync ➜ Object#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)                     |
+|                                                                                                                                                |     MONITORENTER at AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)                             |
+|                                                                                                                                                |     objectList ➜ ArrayList#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)                 |
+|                                                                                                                                                |     detectCaseSensitivity(Obj#2) at AbstractObjectCache.cacheObject(AbstractObjectCache.java:111)             |
+|                                                                                                                                                |       caseSensitive ➜ true at AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)         |
+|                                                                                                                                                |       object.getDataSource(): null at AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:261) |
+|                                                                                                                                                |     objectList ➜ ArrayList#1 at AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)                 |
+|                                                                                                                                                |     objectList.add(Obj#2): true at AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)              |
+|                                                                                                                                                |       modCount ➜ 1 at ArrayList.add(ArrayList.java:495)                                                       |
+|                                                                                                                                                |       modCount = 2 at ArrayList.add(ArrayList.java:495)                                                       |
+|                                                                                                                                                |       elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:496)                                      |
+|                                                                                                                                                |       size ➜ 1 at ArrayList.add(ArrayList.java:496)                                                           |
+|                                                                                                                                                |       add(Obj#2, Array<Object>#2, 1) at ArrayList.add(ArrayList.java:496)                                     |
+|                                                                                                                                                |         Array<Object>#2[1] = Obj#2 at ArrayList.add(ArrayList.java:484)                                       |
+|                                                                                                                                                |         size = 2 at ArrayList.add(ArrayList.java:485)                                                         |
+|                                                                                                                                                |     switch                                                                                                    |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                               |                                                                                                               |
+|         sb.length(): 4 at CacheFakesKt.describe(CacheFakes.kt:31)                                                                              |                                                                                                               |
+|         sb.append(','): StringBuilder#1 at CacheFakesKt.describe(CacheFakes.kt:31)                                                             |                                                                                                               |
+|         it.next(): threw ConcurrentModificationException at CacheFakesKt.describe(CacheFakes.kt:32)                                            |                                                                                                               |
+|           checkForComodification(): threw ConcurrentModificationException at ArrayList.Itr.next(ArrayList.java:1049)                           |                                                                                                               |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                          |                                                                                                               |
+|             expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|   result: ConcurrentModificationException #1                                                                                                   |                                                                                                               |
+|                                                                                                                                                |     objectMap ➜ null at AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)                         |
+|                                                                                                                                                |     MONITOREXIT at AbstractObjectCache.cacheObject(AbstractObjectCache.java:119)                              |
+|                                                                                                                                                |   result: void                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| list(): t2=1,t3=1                                                                                                                              |                                                                                                               |
+|   cache ➜ MergingCache#1 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)                                                    |                                                                                                               |
+|   cache.getCachedObjects(): ArrayList#1 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)                                     |                                                                                                               |
+|     cacheSync ➜ Object#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)                                                  |                                                                                                               |
+|     MONITORENTER at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)                                                          |                                                                                                               |
+|     objectList ➜ ArrayList#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                              |                                                                                                               |
+|     objectList ➜ ArrayList#1 at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                              |                                                                                                               |
+|     MONITOREXIT at AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)                                                           |                                                                                                               |
+|   CacheFakesKt.describe(ArrayList#1): "t2=1,t3=1" at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)                           |                                                                                                               |
+|     objects.iterator(): Itr#2 at CacheFakesKt.describe(CacheFakes.kt:29)                                                                       |                                                                                                               |
+|       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:1037)                                                                                |                                                                                                               |
+|       this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                        |                                                                                                               |
+|       modCount ➜ 2 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                                |                                                                                                               |
+|       expectedModCount = 2 at ArrayList.Itr.<init>(ArrayList.java:1038)                                                                        |                                                                                                               |
+|     loop(3 iterations) at CacheFakesKt.describe(CacheFakes.kt:30)                                                                              |                                                                                                               |
+|       <iteration 1> at CacheFakesKt.describe(CacheFakes.kt:30)                                                                                 |                                                                                                               |
+|         it.hasNext(): true at CacheFakesKt.describe(CacheFakes.kt:30)                                                                          |                                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                             |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                   |                                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                               |                                                                                                               |
+|         sb.length(): 0 at CacheFakesKt.describe(CacheFakes.kt:31)                                                                              |                                                                                                               |
+|         it.next(): Obj#1 at CacheFakesKt.describe(CacheFakes.kt:32)                                                                            |                                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                                                  |                                                                                                               |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                          |                                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:1050)                                                                                |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1051)                                                                      |                                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                                                  |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1053)                                                                      |                                                                                                               |
+|           elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:1053)                                                             |                                                                                                               |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:1056)                                                                                |                                                                                                               |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:1057)                                                                               |                                                                                                               |
+|           Array<Object>#2[0] ➜ Obj#1 at ArrayList.Itr.next(ArrayList.java:1057)                                                                |                                                                                                               |
+|         Obj#1.toString(): "t2=1" at CacheFakesKt.describe(CacheFakes.kt:32)                                                                    |                                                                                                               |
+|           name ➜ "t2" at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|           version ➜ 1 at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|         sb.append("t2=1"): StringBuilder#2 at CacheFakesKt.describe(CacheFakes.kt:32)                                                          |                                                                                                               |
+|       <iteration 2> at CacheFakesKt.describe(CacheFakes.kt:30)                                                                                 |                                                                                                               |
+|         it.hasNext(): true at CacheFakesKt.describe(CacheFakes.kt:30)                                                                          |                                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                             |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                   |                                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                               |                                                                                                               |
+|         sb.length(): 4 at CacheFakesKt.describe(CacheFakes.kt:31)                                                                              |                                                                                                               |
+|         sb.append(','): StringBuilder#2 at CacheFakesKt.describe(CacheFakes.kt:31)                                                             |                                                                                                               |
+|         it.next(): Obj#2 at CacheFakesKt.describe(CacheFakes.kt:32)                                                                            |                                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                                                  |                                                                                                               |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                          |                                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                                                  |                                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:1050)                                                                                |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1051)                                                                      |                                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)                                                                                  |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:1053)                                                                      |                                                                                                               |
+|           elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:1053)                                                             |                                                                                                               |
+|           cursor = 2 at ArrayList.Itr.next(ArrayList.java:1056)                                                                                |                                                                                                               |
+|           lastRet = 1 at ArrayList.Itr.next(ArrayList.java:1057)                                                                               |                                                                                                               |
+|           Array<Object>#2[1] ➜ Obj#2 at ArrayList.Itr.next(ArrayList.java:1057)                                                                |                                                                                                               |
+|         Obj#2.toString(): "t3=1" at CacheFakesKt.describe(CacheFakes.kt:32)                                                                    |                                                                                                               |
+|           name ➜ "t3" at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|           version ➜ 1 at Obj.toString(CacheFakes.kt:15)                                                                                        |                                                                                                               |
+|         sb.append("t3=1"): StringBuilder#2 at CacheFakesKt.describe(CacheFakes.kt:32)                                                          |                                                                                                               |
+|       <iteration 3> at CacheFakesKt.describe(CacheFakes.kt:30)                                                                                 |                                                                                                               |
+|         it.hasNext(): false at CacheFakesKt.describe(CacheFakes.kt:30)                                                                         |                                                                                                               |
+|           cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                             |                                                                                                               |
+|           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                   |                                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                                               |                                                                                                               |
+|     sb.toString(): "t2=1,t3=1" at CacheFakesKt.describe(CacheFakes.kt:34)                                                                      |                                                                                                               |
+|   result: t2=1,t3=1                                                                                                                            |                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCacheIterationTest#1
+    hb: T-1:0
+  T0:3: Alloc MergingCache#2
+    hb: T-1:0
+  T0:4: Alloc Object#3
+    hb: T-1:0
+  T0:5: Actor Start put(2, 1)
+    hb: T-1:0
+  T0:6: Read^req Plain FindingCacheIterationTest#1.cache final at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingCacheIterationTest#1.cache final read=MergingCache#2 at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Alloc String#4("t2")
+    hb: T-1:0
+  T0:9: Alloc Obj#5
+    hb: T-1:0
+  T0:10: Write Plain Obj#5.name final write=String#4("t2") at Obj.<init>(CacheFakes.kt:9)
+    hb: T-1:0
+  T0:11: Write Plain Obj#5.version final write=1 at Obj.<init>(CacheFakes.kt:9)
+    hb: T-1:0
+  T0:12: Freeze Obj#5.name, Obj#5.version
+    hb: T-1:0
+  T0:13: Read^req Plain MergingCache#2.AbstractObjectCache.cacheSync final at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)
+    hb: T-1:0
+  T0:14: Read^rsp Plain MergingCache#2.AbstractObjectCache.cacheSync final read=Object#3 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Lock^req Object#3
+    hb: T-1:0
+  T0:16: Lock^rsp Object#3
+    senders: T0:4
+    hb: T-1:0
+  T0:17: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)
+    hb: T-1:0
+  T0:18: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=null at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Alloc ArrayList#6
+    hb: T-1:0
+  T0:20: Write Plain ArrayList#6.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:630)
+    hb: T-1:0
+  T0:21: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#6.elementData write=Object[]#7 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:24: Write Plain MergingCache#2.AbstractObjectCache.objectList write=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:109)
+    hb: T-1:0
+  T0:25: Read^req Volatile MergingCache#2.AbstractObjectCache.caseSensitive at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile MergingCache#2.AbstractObjectCache.caseSensitive read=true at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)
+    rf: T0:3
+    hb: T-1:0
+  T0:27: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)
+    hb: T-1:0
+  T0:28: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)
+    rf: T0:24
+    hb: T-1:0
+  T0:29: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:30: Read^rsp Plain ArrayList#6.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:20
+    hb: T-1:0
+  T0:31: Write Plain ArrayList#6.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:32: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ArrayList#6.elementData read=Object[]#7 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:23
+    hb: T-1:0
+  T0:34: Read^req Plain ArrayList#6.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:35: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:19
+    hb: T-1:0
+  T0:36: Read^req Plain ArrayList#6.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:19
+    hb: T-1:0
+  T0:38: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:39: Read^rsp Plain ArrayList#6.elementData read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:23
+    hb: T-1:0
+  T0:40: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ArrayList#6.elementData read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:23
+    hb: T-1:0
+  T0:42: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:43: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Alloc Object[]#8
+    hb: T-1:0
+  T0:45: Write Plain ArrayList#6.elementData write=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:46: Write Plain Object[]#8[0] write=Obj#5 at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:47: Write Plain ArrayList#6.size write=1 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:48: Read^req Plain MergingCache#2.AbstractObjectCache.objectMap at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)
+    hb: T-1:0
+  T0:49: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectMap read=null at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)
+    rf: T0:3
+    hb: T-1:0
+  T0:50: Unlock Object#3
+    hb: T-1:0
+  T0:51: Actor End put(2, 1)
+    hb: T-1:0
+  T0:52: ThreadFinish [0]
+    hb: T-1:0
+  T0:53: ThreadFork [1]
+    hb: T-1:0
+  T0:54: Actor Start list()
+    hb: T-1:0
+  T0:55: Read^req Plain FindingCacheIterationTest#1.cache final at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)
+    hb: T-1:0
+  T0:56: Read^rsp Plain FindingCacheIterationTest#1.cache final read=MergingCache#2 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:57: Read^req Plain MergingCache#2.AbstractObjectCache.cacheSync final at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)
+    hb: T-1:0
+  T0:58: Read^rsp Plain MergingCache#2.AbstractObjectCache.cacheSync final read=Object#3 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)
+    rf: T0:3
+    hb: T-1:0
+  T0:59: Lock^req Object#3
+    hb: T-1:0
+  T0:60: Lock^rsp Object#3
+    senders: T0:50
+    hb: T-1:0
+  T0:61: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    hb: T-1:0
+  T0:62: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    rf: T0:24
+    hb: T-1:0
+  T0:63: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    hb: T-1:0
+  T0:64: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    rf: T0:24
+    hb: T-1:0
+  T0:65: Unlock Object#3
+    hb: T-1:0
+  T0:66: Alloc StringBuilder#9
+    hb: T-1:0
+  T0:67: Alloc Itr#10
+    hb: T-1:0
+  T0:68: Write Plain Itr#10.ArrayList$Itr.this$0 final write=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:1041)
+    hb: T-1:0
+  T0:69: Write Plain Itr#10.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1037)
+    hb: T-1:0
+  T0:70: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0
+  T0:71: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T0:68
+    hb: T-1:0
+  T0:72: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0
+  T0:73: Read^rsp Plain ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T0:31
+    hb: T-1:0
+  T0:74: Write Plain Itr#10.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0
+  T0:75: Freeze Itr#10.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:76: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:77: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:67
+    hb: T-1:0
+  T0:78: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:79: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:68
+    hb: T-1:0
+  T0:80: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:81: Read^rsp Plain ArrayList#6.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:47
+    hb: T-1:0
+  T0:82: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:68
+    hb: T-1:0
+  T0:84: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:85: Read^rsp Plain ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:31
+    hb: T-1:0
+  T0:86: Read^req Plain Itr#10.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:87: Read^rsp Plain Itr#10.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:74
+    hb: T-1:0
+  T0:88: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0
+  T0:89: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:67
+    hb: T-1:0
+  T0:90: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:68
+    hb: T-1:0
+  T0:92: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0
+  T0:93: Read^rsp Plain ArrayList#6.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:47
+    hb: T-1:0
+  T0:94: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0
+  T0:95: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:68
+    hb: T-1:0
+  T0:96: Read^req Plain ArrayList#6.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0
+  T0:97: Read^rsp Plain ArrayList#6.elementData read=Object[]#8 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:45
+    hb: T-1:0
+  T0:98: Write Plain Itr#10.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0
+  T0:99: Write Plain Itr#10.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0
+  T0:100: Read^req Plain Object[]#8[0] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0
+  T0:101: Read^rsp Plain Object[]#8[0] read=Obj#5 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:46
+    hb: T-1:0
+  T0:102: Read^req Plain Obj#5.name final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0
+  T0:103: Read^rsp Plain Obj#5.name final read=String#4("t2") at Obj.toString(CacheFakes.kt:15)
+    rf: T0:10
+    hb: T-1:0
+  T0:104: Read^req Plain Obj#5.version final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0
+  T0:105: Read^rsp Plain Obj#5.version final read=1 at Obj.toString(CacheFakes.kt:15)
+    rf: T0:11
+    hb: T-1:0
+  T0:106: Alloc String#11("t2=1")
+    hb: T-1:0
+  T0:107: Read^req Plain Itr#10.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:108: Read^rsp Plain Itr#10.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:98
+    hb: T-1:0
+  T0:109: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:110: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:68
+    hb: T-1:0
+  T0:111: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0
+  T0:112: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T1:28
+    hb: T-1:0
+  T0:113: Read^req Plain Itr#10.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:114: Read^rsp Plain Itr#10.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:68
+    hb: T-1:0
+  T0:115: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:116: Read^rsp Plain ArrayList#6.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T1:22
+    hb: T-1:0
+  T0:117: Read^req Plain Itr#10.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0
+  T0:118: Read^rsp Plain Itr#10.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:74
+    hb: T-1:0
+  T0:119: Alloc ConcurrentModificationException#12
+    hb: T-1:0
+  T0:120: Write Plain ConcurrentModificationException#12.Throwable.cause write=ConcurrentModificationException#12 at java/lang/Throwable.<init>(Throwable.java:200)
+    hb: T-1:0
+  T0:121: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0
+  T0:122: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#13 at java/lang/Throwable.<init>(Throwable.java:213)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Write Plain ConcurrentModificationException#12.Throwable.stackTrace write=StackTraceElement[]#13 at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0
+  T0:124: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0
+  T0:125: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#14 at java/lang/Throwable.<init>(Throwable.java:234)
+    rf: T-1:0
+    hb: T-1:0
+  T0:126: Write Plain ConcurrentModificationException#12.Throwable.suppressedExceptions write=EmptyList#14 at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0
+  T0:127: Lock^req ConcurrentModificationException#12
+    hb: T-1:0
+  T0:128: Lock^rsp ConcurrentModificationException#12
+    senders: T0:119
+    hb: T-1:0
+  T0:129: Read^req Plain ConcurrentModificationException#12.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    hb: T-1:0
+  T0:130: Read^rsp Plain ConcurrentModificationException#12.Throwable.stackTrace read=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    rf: T0:123
+    hb: T-1:0
+  T0:131: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0
+  T0:132: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Write Plain ConcurrentModificationException#12.Throwable.stackTrace write=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0
+  T0:134: Unlock ConcurrentModificationException#12
+    hb: T-1:0
+  T0:135: Actor End list()
+    hb: T-1:0
+  T0:136: ThreadFinish [0]
+    hb: T-1:0
+  T0:137: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:138: ThreadJoin^rsp []
+    senders: T1:33
+    hb: T-1:0, T1:33
+  T0:139: Actor Start list()
+    hb: T-1:0, T1:33
+  T0:140: Read^req Plain FindingCacheIterationTest#1.cache final at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)
+    hb: T-1:0, T1:33
+  T0:141: Read^rsp Plain FindingCacheIterationTest#1.cache final read=MergingCache#2 at FindingCacheIterationTest.list(FindingCacheIterationTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:33
+  T0:142: Read^req Plain MergingCache#2.AbstractObjectCache.cacheSync final at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)
+    hb: T-1:0, T1:33
+  T0:143: Read^rsp Plain MergingCache#2.AbstractObjectCache.cacheSync final read=Object#3 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:73)
+    rf: T0:3
+    hb: T-1:0, T1:33
+  T0:144: Lock^req Object#3
+    hb: T-1:0, T1:33
+  T0:145: Lock^rsp Object#3
+    senders: T1:31
+    hb: T-1:0, T1:33
+  T0:146: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    hb: T-1:0, T1:33
+  T0:147: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    rf: T0:24
+    hb: T-1:0, T1:33
+  T0:148: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    hb: T-1:0, T1:33
+  T0:149: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.getCachedObjects(AbstractObjectCache.java:74)
+    rf: T0:24
+    hb: T-1:0, T1:33
+  T0:150: Unlock Object#3
+    hb: T-1:0, T1:33
+  T0:151: Alloc StringBuilder#15
+    hb: T-1:0, T1:33
+  T0:152: Alloc Itr#16
+    hb: T-1:0, T1:33
+  T0:153: Write Plain Itr#16.ArrayList$Itr.this$0 final write=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:1041)
+    hb: T-1:0, T1:33
+  T0:154: Write Plain Itr#16.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:1037)
+    hb: T-1:0, T1:33
+  T0:155: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:33
+  T0:156: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:157: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:33
+  T0:158: Read^rsp Plain ArrayList#6.AbstractList.modCount read=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    rf: T1:22
+    hb: T-1:0, T1:33
+  T0:159: Write Plain Itr#16.ArrayList$Itr.expectedModCount write=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:1038)
+    hb: T-1:0, T1:33
+  T0:160: Freeze Itr#16.ArrayList$Itr.this$0
+    hb: T-1:0, T1:33
+  T0:161: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:162: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:152
+    hb: T-1:0, T1:33
+  T0:163: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:164: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:165: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:166: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:167: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:168: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:169: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:170: Read^rsp Plain ArrayList#6.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T1:22
+    hb: T-1:0, T1:33
+  T0:171: Read^req Plain Itr#16.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:172: Read^rsp Plain Itr#16.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:159
+    hb: T-1:0, T1:33
+  T0:173: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:33
+  T0:174: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:152
+    hb: T-1:0, T1:33
+  T0:175: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:33
+  T0:176: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:177: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:33
+  T0:178: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:179: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:33
+  T0:180: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:181: Read^req Plain ArrayList#6.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:33
+  T0:182: Read^rsp Plain ArrayList#6.elementData read=Object[]#8 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:45
+    hb: T-1:0, T1:33
+  T0:183: Write Plain Itr#16.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:33
+  T0:184: Write Plain Itr#16.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:33
+  T0:185: Read^req Plain Object[]#8[0] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:33
+  T0:186: Read^rsp Plain Object[]#8[0] read=Obj#5 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:46
+    hb: T-1:0, T1:33
+  T0:187: Read^req Plain Obj#5.name final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0, T1:33
+  T0:188: Read^rsp Plain Obj#5.name final read=String#4("t2") at Obj.toString(CacheFakes.kt:15)
+    rf: T0:10
+    hb: T-1:0, T1:33
+  T0:189: Read^req Plain Obj#5.version final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0, T1:33
+  T0:190: Read^rsp Plain Obj#5.version final read=1 at Obj.toString(CacheFakes.kt:15)
+    rf: T0:11
+    hb: T-1:0, T1:33
+  T0:191: Alloc String#17("t2=1")
+    hb: T-1:0, T1:33
+  T0:192: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:193: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:183
+    hb: T-1:0, T1:33
+  T0:194: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:195: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:196: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:197: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:198: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:199: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:200: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:201: Read^rsp Plain ArrayList#6.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T1:22
+    hb: T-1:0, T1:33
+  T0:202: Read^req Plain Itr#16.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:33
+  T0:203: Read^rsp Plain Itr#16.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:159
+    hb: T-1:0, T1:33
+  T0:204: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:33
+  T0:205: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:183
+    hb: T-1:0, T1:33
+  T0:206: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:33
+  T0:207: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:208: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:33
+  T0:209: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:210: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:33
+  T0:211: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:212: Read^req Plain ArrayList#6.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:33
+  T0:213: Read^rsp Plain ArrayList#6.elementData read=Object[]#8 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:45
+    hb: T-1:0, T1:33
+  T0:214: Write Plain Itr#16.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:33
+  T0:215: Write Plain Itr#16.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:33
+  T0:216: Read^req Plain Object[]#8[1] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:33
+  T0:217: Read^rsp Plain Object[]#8[1] read=Obj#18 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T1:27
+    hb: T-1:0, T1:33
+  T0:218: Read^req Plain Obj#18.name final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0, T1:33
+  T0:219: Read^rsp Plain Obj#18.name final read=String#19("t3") at Obj.toString(CacheFakes.kt:15)
+    rf: T1:7
+    hb: T-1:0, T1:33
+  T0:220: Read^req Plain Obj#18.version final at Obj.toString(CacheFakes.kt:15)
+    hb: T-1:0, T1:33
+  T0:221: Read^rsp Plain Obj#18.version final read=1 at Obj.toString(CacheFakes.kt:15)
+    rf: T1:8
+    hb: T-1:0, T1:33
+  T0:222: Alloc String#20("t3=1")
+    hb: T-1:0, T1:33
+  T0:223: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:224: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:214
+    hb: T-1:0, T1:33
+  T0:225: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:226: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:153
+    hb: T-1:0, T1:33
+  T0:227: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:33
+  T0:228: Read^rsp Plain ArrayList#6.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T1:28
+    hb: T-1:0, T1:33
+  T0:229: Actor End list()
+    hb: T-1:0, T1:33
+  T0:230: ThreadFinish [0]
+    hb: T-1:0, T1:33
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:53
+    hb: T-1:0, T0:53
+  T1:2: Actor Start put(3, 1)
+    hb: T-1:0, T0:53
+  T1:3: Read^req Plain FindingCacheIterationTest#1.cache final at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)
+    hb: T-1:0, T0:53
+  T1:4: Read^rsp Plain FindingCacheIterationTest#1.cache final read=MergingCache#2 at FindingCacheIterationTest.put(FindingCacheIterationTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:53
+  T1:5: Alloc String#19("t3")
+    hb: T-1:0, T0:53
+  T1:6: Alloc Obj#18
+    hb: T-1:0, T0:53
+  T1:7: Write Plain Obj#18.name final write=String#19("t3") at Obj.<init>(CacheFakes.kt:9)
+    hb: T-1:0, T0:53
+  T1:8: Write Plain Obj#18.version final write=1 at Obj.<init>(CacheFakes.kt:9)
+    hb: T-1:0, T0:53
+  T1:9: Freeze Obj#18.name, Obj#18.version
+    hb: T-1:0, T0:53
+  T1:10: Read^req Plain MergingCache#2.AbstractObjectCache.cacheSync final at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)
+    hb: T-1:0, T0:53
+  T1:11: Read^rsp Plain MergingCache#2.AbstractObjectCache.cacheSync final read=Object#3 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:107)
+    rf: T0:3
+    hb: T-1:0, T0:53
+  T1:12: Lock^req Object#3
+    hb: T-1:0, T0:53
+  T1:13: Lock^rsp Object#3
+    senders: T0:65
+    hb: T-1:0, T0:65
+  T1:14: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)
+    hb: T-1:0, T0:65
+  T1:15: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:108)
+    rf: T0:24
+    hb: T-1:0, T0:65
+  T1:16: Read^req Volatile MergingCache#2.AbstractObjectCache.caseSensitive at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)
+    hb: T-1:0, T0:65
+  T1:17: Read^rsp Volatile MergingCache#2.AbstractObjectCache.caseSensitive read=true at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.detectCaseSensitivity(AbstractObjectCache.java:260)
+    rf: T0:3
+    hb: T-1:0, T0:65
+  T1:18: Read^req Plain MergingCache#2.AbstractObjectCache.objectList at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)
+    hb: T-1:0, T0:65
+  T1:19: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectList read=ArrayList#6 at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:112)
+    rf: T0:24
+    hb: T-1:0, T0:65
+  T1:20: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0, T0:65
+  T1:21: Read^rsp Plain ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:31
+    hb: T-1:0, T0:65
+  T1:22: Write Plain ArrayList#6.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0, T0:65
+  T1:23: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0, T0:65
+  T1:24: Read^rsp Plain ArrayList#6.elementData read=Object[]#8 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:45
+    hb: T-1:0, T0:65
+  T1:25: Read^req Plain ArrayList#6.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0, T0:65
+  T1:26: Read^rsp Plain ArrayList#6.size read=1 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:47
+    hb: T-1:0, T0:65
+  T1:27: Write Plain Object[]#8[1] write=Obj#18 at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0, T0:65
+  T1:28: Write Plain ArrayList#6.size write=2 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0, T0:65
+  T1:29: Read^req Plain MergingCache#2.AbstractObjectCache.objectMap at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)
+    hb: T-1:0, T0:65
+  T1:30: Read^rsp Plain MergingCache#2.AbstractObjectCache.objectMap read=null at org/jkiss/dbeaver/model/struct/cache/AbstractObjectCache.cacheObject(AbstractObjectCache.java:113)
+    rf: T0:3
+    hb: T-1:0, T0:65
+  T1:31: Unlock Object#3
+    hb: T-1:0, T0:65
+  T1:32: Actor End put(3, 1)
+    hb: T-1:0, T0:65
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:65
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#6.AbstractList.modCount: T0:19
+  ArrayList#6.elementData: T0:19
+  ArrayList#6.size: T0:19
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  FindingCacheIterationTest#1.cache: T0:2
+  Itr#10.ArrayList$Itr.cursor: T0:67
+  Itr#10.ArrayList$Itr.expectedModCount: T0:67
+  Itr#10.ArrayList$Itr.lastRet: T0:67
+  Itr#10.ArrayList$Itr.this$0: T0:67
+  MergingCache#2.AbstractObjectCache.cacheSync: T0:3
+  MergingCache#2.AbstractObjectCache.caseSensitive: T0:3
+  MergingCache#2.AbstractObjectCache.objectList: T0:3
+  MergingCache#2.AbstractObjectCache.objectMap: T0:3
+  Obj#18.name: T1:6
+  Obj#18.version: T1:6
+  Obj#5.name: T0:9
+  Obj#5.version: T0:9
+  Object[]#8[0]: T0:44
+  Object[]#8[1]: T0:44
+Additional coherence edges involving plain writes:
+  ArrayList#6.AbstractList.modCount: T0:19 -> T0:20, T0:19 -> T0:31, T0:19 -> T1:22, T0:20 -> T0:31, T0:20 -> T1:22, T0:31 -> T1:22
+  ArrayList#6.elementData: T0:19 -> T0:23, T0:19 -> T0:45, T0:23 -> T0:45
+  ArrayList#6.size: T0:19 -> T0:47, T0:19 -> T1:28, T0:47 -> T1:28
+  ConcurrentModificationException#12.Throwable.cause: T0:119 -> T0:120
+  ConcurrentModificationException#12.Throwable.stackTrace: T0:119 -> T0:123, T0:119 -> T0:133, T0:123 -> T0:133
+  ConcurrentModificationException#12.Throwable.suppressedExceptions: T0:119 -> T0:126
+  Itr#10.ArrayList$Itr.cursor: T0:67 -> T0:98
+  Itr#10.ArrayList$Itr.expectedModCount: T0:67 -> T0:74
+  Itr#10.ArrayList$Itr.lastRet: T0:67 -> T0:69, T0:67 -> T0:99, T0:69 -> T0:99
+  Itr#10.ArrayList$Itr.this$0: T0:67 -> T0:68
+  Itr#16.ArrayList$Itr.cursor: T0:152 -> T0:183, T0:152 -> T0:214, T0:183 -> T0:214
+  Itr#16.ArrayList$Itr.expectedModCount: T0:152 -> T0:159
+  Itr#16.ArrayList$Itr.lastRet: T0:152 -> T0:154, T0:152 -> T0:184, T0:152 -> T0:215, T0:154 -> T0:184, T0:154 -> T0:215, T0:184 -> T0:215
+  Itr#16.ArrayList$Itr.this$0: T0:152 -> T0:153
+  MergingCache#2.AbstractObjectCache.objectList: T0:3 -> T0:24
+  Obj#18.name: T1:6 -> T1:7
+  Obj#18.version: T1:6 -> T1:8
+  Obj#5.name: T0:9 -> T0:10
+  Obj#5.version: T0:9 -> T0:11
+  Object[]#8[0]: T0:44 -> T0:46
+  Object[]#8[1]: T0:44 -> T1:27
+
+---- FAILURE: jmm(FindingCacheIterationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCacheIterationTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCacheIterationTest method=jmm status=FAIL millis=9373

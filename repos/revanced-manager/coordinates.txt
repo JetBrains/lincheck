@@ -1,0 +1,6 @@
+github:ReVanced/revanced-manager@2a88257b71d35c9f141907ffea67c87e51bbb0db
+# app/src/main/java/app/revanced/manager/data/redux/Redux.kt -> kotlin-src/ (unmodified; identical on main, dev, v2.6.0 and v2.7.0-dev.11)
+# app/src/main/java/app/revanced/manager/util/Constants.kt -> kotlin-src/ (unmodified; defines the log tag)
+# stub: java-src/android/util/Log.java (no-op d/e)
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2 (lib-first; https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.jar; sources jar extracted to sources/kotlinx-coroutines-1.10.2/. The app declares no direct coroutines dependency; 1.10.2 is the highest version among the POMs of its direct dependencies that were checked: ktor-client-core-jvm 3.4.3 -> 1.10.2; androidx lifecycle 2.10.0, work 2.11.1, datastore 1.2.0, paging 3.4.2, compose runtime 1.10.4 -> 1.9.0; room 2.8.4 -> 1.8.1)
+# kotlin-stdlib 2.2.0 from the Lincheck classpath (the app builds with Kotlin 2.3.21)

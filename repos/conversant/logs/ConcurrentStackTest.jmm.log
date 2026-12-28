@@ -1,0 +1,80 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| push(1)  | push(1)  |
+| pop()    | push(1)  |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 2 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| pop()    |          |
+| ------------------- |
+| push(1)  | pop()    |
+| push(-1) | peek()   |
+| ------------------- |
+| push(-1) |          |
+| ------------------- |
+
+
+= Scenario 3 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| push(1)  |          |
+| ------------------- |
+| peek()   | pop()    |
+| peek()   | pop()    |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 4 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| pop()    |          |
+| ------------------- |
+| pop()    | push(0)  |
+| pop()    | pop()    |
+| ------------------- |
+| push(0)  |          |
+| ------------------- |
+
+
+= Scenario 5 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| push(0)  |          |
+| ------------------- |
+| peek()   | pop()    |
+| push(1)  | pop()    |
+| ------------------- |
+| pop()    |          |
+| ------------------- |
+
+
+= Scenario 6 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| push(1)  |          |
+| ------------------- |
+| peek()   | pop()    |
+| push(1)  | push(0)  |
+| ------------------- |
+| push(0)  |          |
+| ------------------- |
+
+HUNT_RESULT class=ConcurrentStackTest method=jmm status=PASS millis=113541

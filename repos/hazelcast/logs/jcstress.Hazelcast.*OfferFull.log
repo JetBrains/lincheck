@@ -1,0 +1,3148 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 4 cores per package, 2 threads per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #4: package #0, core #0, thread #4
+    CPU  #1: package #0, core #1, thread #1
+    CPU  #5: package #0, core #1, thread #5
+    CPU  #2: package #0, core #2, thread #2
+    CPU  #6: package #0, core #2, thread #6
+    CPU  #3: package #0, core #3, thread #3
+    CPU  #7: package #0, core #3, thread #7
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 0)
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 8
+    Spinning style: Thread.onSpinWait()
+    Test selection: "Hazelcast.*OfferFull"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-12-08-18-20-50.bin.gz"
+    Test results: "./repos/hazelcast/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+(ETA: in 00:04:24; at Tue, 2026-12-08 18:25:25)
+(Sampling Rate: 382.93 K/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        260   <0.01%   Acceptable  linearizable
+   false, true    240,570    8.16%   Acceptable  linearizable
+   true, false  2,696,594   91.50%   Acceptable  linearizable
+    true, true      9,663    0.33%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:02:19; at Tue, 2026-12-08 18:23:20)
+(Sampling Rate: 1.52 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1200315084]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        618    0.04%   Acceptable  linearizable
+   false, true  1,543,304   97.16%   Acceptable  linearizable
+   true, false     44,480    2.80%   Acceptable  linearizable
+    true, true          2   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:17; at Tue, 2026-12-08 18:22:18)
+(Sampling Rate: 2.36 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,708    0.04%   Acceptable  linearizable
+   false, true    124,841    3.00%   Acceptable  linearizable
+   true, false  4,039,916   96.94%   Acceptable  linearizable
+    true, true      1,081    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:24; at Tue, 2026-12-08 18:22:27)
+(Sampling Rate: 2.51 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        406    0.01%   Acceptable  linearizable
+   false, true  1,558,074   47.55%   Acceptable  linearizable
+   true, false  1,713,784   52.30%   Acceptable  linearizable
+    true, true      4,402    0.13%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:04; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 2.82 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        518    0.04%   Acceptable  linearizable
+   false, true  1,172,734   95.24%   Acceptable  linearizable
+   true, false     58,028    4.71%   Acceptable  linearizable
+    true, true          4   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:06; at Tue, 2026-12-08 18:22:15)
+(Sampling Rate: 2.55 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,659    0.06%   Acceptable  linearizable
+   false, true     49,646    1.80%   Acceptable  linearizable
+   true, false  2,700,556   98.11%   Acceptable  linearizable
+    true, true        670    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:04; at Tue, 2026-12-08 18:22:13)
+(Sampling Rate: 2.71 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,811    0.37%   Acceptable  linearizable
+   false, true     17,586    1.11%   Acceptable  linearizable
+   true, false  1,556,037   98.52%   Acceptable  linearizable
+    true, true         10   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:03; at Tue, 2026-12-08 18:22:14)
+(Sampling Rate: 2.66 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=715249274]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        256   <0.01%   Acceptable  linearizable
+   false, true    125,175    4.33%   Acceptable  linearizable
+   true, false  2,758,137   95.43%   Acceptable  linearizable
+    true, true      6,538    0.23%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:59; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 2.84 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=346762559]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        219   <0.01%   Acceptable  linearizable
+   false, true  1,494,075   44.25%   Acceptable  linearizable
+   true, false  1,876,484   55.57%   Acceptable  linearizable
+    true, true      5,728    0.17%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:01:00; at Tue, 2026-12-08 18:22:13)
+(Sampling Rate: 2.85 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        549    0.02%   Acceptable  linearizable
+   false, true    269,743    7.67%   Acceptable  linearizable
+   true, false  3,231,299   91.94%   Acceptable  linearizable
+    true, true     13,155    0.37%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:59; at Tue, 2026-12-08 18:22:12)
+(Sampling Rate: 3.00 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,250    0.06%   Acceptable  linearizable
+   false, true    134,239    3.57%   Acceptable  linearizable
+   true, false  3,619,351   96.34%   Acceptable  linearizable
+    true, true      1,151    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:57; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.18 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=787587479]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        171   <0.01%   Acceptable  linearizable
+   false, true    650,213   19.91%   Acceptable  linearizable
+   true, false  2,603,276   79.70%   Acceptable  linearizable
+    true, true     12,766    0.39%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:59; at Tue, 2026-12-08 18:22:14)
+(Sampling Rate: 3.08 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=954900415]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        228    0.02%   Acceptable  linearizable
+   false, true     16,756    1.24%   Acceptable  linearizable
+   true, false  1,332,058   98.74%   Acceptable  linearizable
+    true, true          2   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:57; at Tue, 2026-12-08 18:22:12)
+(Sampling Rate: 3.14 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,127    0.04%   Acceptable  linearizable
+   false, true  1,755,288   62.28%   Acceptable  linearizable
+   true, false  1,050,975   37.29%   Acceptable  linearizable
+    true, true     11,036    0.39%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:55; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.25 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,141    0.07%   Acceptable  linearizable
+   false, true    111,949    3.45%   Acceptable  linearizable
+   true, false  3,130,205   96.43%   Acceptable  linearizable
+    true, true      1,651    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:53; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.39 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        352   <0.01%   Acceptable  linearizable
+   false, true    222,559    5.10%   Acceptable  linearizable
+   true, false  4,130,317   94.63%   Acceptable  linearizable
+    true, true     11,438    0.26%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:53; at Tue, 2026-12-08 18:22:11)
+(Sampling Rate: 3.38 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=510266967]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        673    0.04%   Acceptable  linearizable
+   false, true  1,657,001   97.12%   Acceptable  linearizable
+   true, false     48,488    2.84%   Acceptable  linearizable
+    true, true          2   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:51; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.43 M/sec)
+(JVMs: 0 starting, 4 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 30 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,923    0.06%   Acceptable  linearizable
+   false, true     54,869    1.69%   Acceptable  linearizable
+   true, false  3,186,203   98.22%   Acceptable  linearizable
+    true, true      1,056    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:52; at Tue, 2026-12-08 18:22:12)
+(Sampling Rate: 3.32 M/sec)
+(JVMs: 0 starting, 4 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 32 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        320    0.02%   Acceptable  linearizable
+   false, true     10,752    0.77%   Acceptable  linearizable
+   true, false  1,378,931   99.20%   Acceptable  linearizable
+    true, true          1   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:50; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.39 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 33 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      218    0.02%   Acceptable  linearizable
+   false, true  554,782   44.87%   Acceptable  linearizable
+   true, false  678,939   54.91%   Acceptable  linearizable
+    true, true    2,407    0.19%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:49; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.36 M/sec)
+(JVMs: 0 starting, 4 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 34 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1924659770]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        632    0.04%   Acceptable  linearizable
+   false, true    105,716    6.53%   Acceptable  linearizable
+   true, false  1,510,628   93.38%   Acceptable  linearizable
+    true, true        810    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:47; at Tue, 2026-12-08 18:22:07)
+(Sampling Rate: 3.42 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 35 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        223    0.02%   Acceptable  linearizable
+   false, true     10,926    1.01%   Acceptable  linearizable
+   true, false  1,074,213   98.97%   Acceptable  linearizable
+    true, true          2   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:49; at Tue, 2026-12-08 18:22:12)
+(Sampling Rate: 3.17 M/sec)
+(JVMs: 0 starting, 4 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 36 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=176728929]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,404    0.04%   Acceptable  linearizable
+   false, true    120,017    3.50%   Acceptable  linearizable
+   true, false  3,302,406   96.42%   Acceptable  linearizable
+    true, true      1,319    0.04%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:47; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.31 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 37 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1442527871]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      214    0.02%   Acceptable  linearizable
+   false, true   13,987    1.42%   Acceptable  linearizable
+   true, false  973,881   98.56%   Acceptable  linearizable
+    true, true        2   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:46; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.31 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 38 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=439314225]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        535    0.02%   Acceptable  linearizable
+   false, true    239,479   10.17%   Acceptable  linearizable
+   true, false  2,107,293   89.48%   Acceptable  linearizable
+    true, true      7,759    0.33%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:45; at Tue, 2026-12-08 18:22:09)
+(Sampling Rate: 3.33 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 39 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,776    0.09%   Acceptable  linearizable
+   false, true    103,197    5.12%   Acceptable  linearizable
+   true, false  1,908,945   94.72%   Acceptable  linearizable
+    true, true      1,333    0.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:45; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.21 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 41 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      216    0.06%   Acceptable  linearizable
+   false, true  319,949   85.91%   Acceptable  linearizable
+   true, false   52,236   14.03%   Acceptable  linearizable
+    true, true        3   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:44; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.17 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 42 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      236    0.03%   Acceptable  linearizable
+   false, true  148,542   19.22%   Acceptable  linearizable
+   true, false  615,254   79.59%   Acceptable  linearizable
+    true, true    8,954    1.16%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:43; at Tue, 2026-12-08 18:22:10)
+(Sampling Rate: 3.12 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        765    0.06%   Acceptable  linearizable
+   false, true  1,148,736   96.09%   Acceptable  linearizable
+   true, false     45,942    3.84%   Acceptable  linearizable
+    true, true          1   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:45; at Tue, 2026-12-08 18:22:13)
+(Sampling Rate: 2.97 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 44 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        508    0.04%   Acceptable  linearizable
+   false, true    108,243    8.28%   Acceptable  linearizable
+   true, false  1,198,680   91.64%   Acceptable  linearizable
+    true, true        595    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:43; at Tue, 2026-12-08 18:22:11)
+(Sampling Rate: 3.00 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 45 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1986123030]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false       65   <0.01%   Acceptable  linearizable
+   false, true  259,672   34.51%   Acceptable  linearizable
+   true, false  491,630   65.33%   Acceptable  linearizable
+    true, true    1,139    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:42; at Tue, 2026-12-08 18:22:11)
+(Sampling Rate: 2.98 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 46 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      641    0.04%   Acceptable  linearizable
+   false, true  960,160   57.97%   Acceptable  linearizable
+   true, false  690,305   41.68%   Acceptable  linearizable
+    true, true    5,080    0.31%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:44; at Tue, 2026-12-08 18:22:15)
+(Sampling Rate: 2.82 M/sec)
+(JVMs: 1 starting, 3 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 47 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=870514349]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        369    0.02%   Acceptable  linearizable
+   false, true    258,047   13.89%   Acceptable  linearizable
+   true, false  1,594,727   85.81%   Acceptable  linearizable
+    true, true      5,283    0.28%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:42; at Tue, 2026-12-08 18:22:13)
+(Sampling Rate: 2.87 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 48 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=440717159]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        215    0.01%   Acceptable  linearizable
+   false, true    159,648    9.78%   Acceptable  linearizable
+   true, false  1,465,134   89.71%   Acceptable  linearizable
+    true, true      8,149    0.50%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:42; at Tue, 2026-12-08 18:22:14)
+(Sampling Rate: 2.84 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 49 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=839965061]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        530    0.04%   Acceptable  linearizable
+   false, true     89,686    6.14%   Acceptable  linearizable
+   true, false  1,370,901   93.79%   Acceptable  linearizable
+    true, true        509    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:41; at Tue, 2026-12-08 18:22:14)
+(Sampling Rate: 2.83 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 50 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      134    0.03%   Acceptable  linearizable
+   false, true   26,079    5.32%   Acceptable  linearizable
+   true, false  463,950   94.65%   Acceptable  linearizable
+    true, true        1   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:41; at Tue, 2026-12-08 18:22:15)
+(Sampling Rate: 2.76 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 51 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,843    0.08%   Acceptable  linearizable
+   false, true    159,177    6.59%   Acceptable  linearizable
+   true, false  2,251,796   93.26%   Acceptable  linearizable
+    true, true      1,795    0.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:41; at Tue, 2026-12-08 18:22:16)
+(Sampling Rate: 2.73 M/sec)
+(JVMs: 0 starting, 4 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 52 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #3 (package #0, core #3, thread #3)
+    producer: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=225002954]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        239   <0.01%   Acceptable  linearizable
+   false, true    141,168    5.43%   Acceptable  linearizable
+   true, false  2,445,650   94.13%   Acceptable  linearizable
+    true, true     11,209    0.43%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:40; at Tue, 2026-12-08 18:22:15)
+(Sampling Rate: 2.78 M/sec)
+(JVMs: 0 starting, 3 running, 0 finishing)
+(CPUs: 8 configured, 6 allocated)
+(Results: 112 planned; 53 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #4 (package #0, core #0, thread #4)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1394282644]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        303    0.03%   Acceptable  linearizable
+   false, true     20,004    1.76%   Acceptable  linearizable
+   true, false  1,118,813   98.22%   Acceptable  linearizable
+    true, true          4   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:14)
+(Sampling Rate: 2.80 M/sec)
+(JVMs: 0 starting, 3 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 54 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #1 (package #0, core #1, thread #1)
+    producer: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      522    0.05%   Acceptable  linearizable
+   false, true  965,718   95.51%   Acceptable  linearizable
+   true, false   44,880    4.44%   Acceptable  linearizable
+    true, true        4   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:15)
+(Sampling Rate: 2.74 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 6 allocated)
+(Results: 112 planned; 55 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    1,002    0.11%   Acceptable  linearizable
+   false, true  839,799   90.97%   Acceptable  linearizable
+   true, false   81,960    8.88%   Acceptable  linearizable
+    true, true      362    0.04%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:17)
+(Sampling Rate: 2.65 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 6 allocated)
+(Results: 112 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 0
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #6 (package #0, core #2, thread #6)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1608645739]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,524    0.06%   Acceptable  linearizable
+   false, true    128,975    5.37%   Acceptable  linearizable
+   true, false  2,271,952   94.52%   Acceptable  linearizable
+    true, true      1,255    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:17)
+(Sampling Rate: 2.66 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 57 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      639    0.05%   Acceptable  linearizable
+   false, true  914,482   70.19%   Acceptable  linearizable
+   true, false  383,469   29.43%   Acceptable  linearizable
+    true, true    4,316    0.33%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:39; at Tue, 2026-12-08 18:22:21)
+(Sampling Rate: 2.52 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 58 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      462    0.05%   Acceptable  linearizable
+   false, true  790,525   90.17%   Acceptable  linearizable
+   true, false   85,263    9.73%   Acceptable  linearizable
+    true, true      474    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:20)
+(Sampling Rate: 2.53 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 59 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1598866048]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        194    0.02%   Acceptable  linearizable
+   false, true     21,747    1.98%   Acceptable  linearizable
+   true, false  1,074,937   98.00%   Acceptable  linearizable
+    true, true          6   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:23)
+(Sampling Rate: 2.42 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 60 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=864678948]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        289    0.02%   Acceptable  linearizable
+   false, true     21,432    1.46%   Acceptable  linearizable
+   true, false  1,441,187   98.51%   Acceptable  linearizable
+    true, true         56   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:37; at Tue, 2026-12-08 18:22:22)
+(Sampling Rate: 2.44 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 61 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1171552787]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,370    0.12%   Acceptable  linearizable
+   false, true    147,645    4.07%   Acceptable  linearizable
+   true, false  3,476,427   95.77%   Acceptable  linearizable
+    true, true      1,504    0.04%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:38; at Tue, 2026-12-08 18:22:25)
+(Sampling Rate: 2.39 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 62 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=594158177]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,612    0.08%   Acceptable  linearizable
+   false, true    155,628    7.75%   Acceptable  linearizable
+   true, false  1,847,896   92.08%   Acceptable  linearizable
+    true, true      1,770    0.09%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:37; at Tue, 2026-12-08 18:22:24)
+(Sampling Rate: 2.40 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 63 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,031    0.15%   Acceptable  linearizable
+   false, true    882,728   25.90%   Acceptable  linearizable
+   true, false  2,460,327   72.20%   Acceptable  linearizable
+    true, true     59,801    1.75%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:37; at Tue, 2026-12-08 18:22:27)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 64 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,056    0.13%   Acceptable  linearizable
+   false, true  1,469,000   96.45%   Acceptable  linearizable
+   true, false     52,054    3.42%   Acceptable  linearizable
+    true, true         14   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:36; at Tue, 2026-12-08 18:22:26)
+(Sampling Rate: 2.38 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 65 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2078934702]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,869    0.10%   Acceptable  linearizable
+   false, true    275,680    9.23%   Acceptable  linearizable
+   true, false  2,706,214   90.59%   Acceptable  linearizable
+    true, true      2,623    0.09%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:36; at Tue, 2026-12-08 18:22:28)
+(Sampling Rate: 2.35 M/sec)
+(JVMs: 1 starting, 1 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 66 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        489    0.03%   Acceptable  linearizable
+   false, true     34,687    2.43%   Acceptable  linearizable
+   true, false  1,393,369   97.53%   Acceptable  linearizable
+    true, true        178    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:35; at Tue, 2026-12-08 18:22:27)
+(Sampling Rate: 2.38 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 67 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,258    0.29%   Acceptable  linearizable
+   false, true    285,158   19.56%   Acceptable  linearizable
+   true, false  1,168,303   80.14%   Acceptable  linearizable
+    true, true        125   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:35; at Tue, 2026-12-08 18:22:28)
+(Sampling Rate: 2.32 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 68 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        330    0.02%   Acceptable  linearizable
+   false, true     56,208    3.51%   Acceptable  linearizable
+   true, false  1,545,693   96.46%   Acceptable  linearizable
+    true, true        253    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:33; at Tue, 2026-12-08 18:22:27)
+(Sampling Rate: 2.35 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 69 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,386    0.28%   Acceptable  linearizable
+   false, true  1,875,984   46.53%   Acceptable  linearizable
+   true, false  2,122,848   52.65%   Acceptable  linearizable
+    true, true     21,648    0.54%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:33; at Tue, 2026-12-08 18:22:29)
+(Sampling Rate: 2.35 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 70 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1386764222]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        792    0.02%   Acceptable  linearizable
+   false, true    788,579   23.39%   Acceptable  linearizable
+   true, false  2,564,081   76.05%   Acceptable  linearizable
+    true, true     17,934    0.53%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:32; at Tue, 2026-12-08 18:22:29)
+(Sampling Rate: 2.37 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 71 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        372    0.02%   Acceptable  linearizable
+   false, true     83,857    5.17%   Acceptable  linearizable
+   true, false  1,537,288   94.80%   Acceptable  linearizable
+    true, true        167    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:32; at Tue, 2026-12-08 18:22:29)
+(Sampling Rate: 2.36 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 72 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,360    0.30%   Acceptable  linearizable
+   false, true    166,416   11.62%   Acceptable  linearizable
+   true, false  1,261,169   88.06%   Acceptable  linearizable
+    true, true        299    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:31; at Tue, 2026-12-08 18:22:29)
+(Sampling Rate: 2.34 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 73 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,306    0.12%   Acceptable  linearizable
+   false, true    185,879    9.85%   Acceptable  linearizable
+   true, false  1,697,054   89.95%   Acceptable  linearizable
+    true, true      1,347    0.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:30; at Tue, 2026-12-08 18:22:31)
+(Sampling Rate: 2.31 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 74 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     16,554    0.61%   Acceptable  linearizable
+   false, true    363,146   13.29%   Acceptable  linearizable
+   true, false  2,346,342   85.88%   Acceptable  linearizable
+    true, true      6,009    0.22%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:30; at Tue, 2026-12-08 18:22:31)
+(Sampling Rate: 2.32 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 75 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1059759991]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        567    0.04%   Acceptable  linearizable
+   false, true  1,292,843   93.67%   Acceptable  linearizable
+   true, false     85,835    6.22%   Acceptable  linearizable
+    true, true        902    0.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:29; at Tue, 2026-12-08 18:22:32)
+(Sampling Rate: 2.28 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 76 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=955568805]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    1,453    0.10%   Acceptable  linearizable
+   false, true  653,260   47.09%   Acceptable  linearizable
+   true, false  727,694   52.45%   Acceptable  linearizable
+    true, true    4,979    0.36%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:29; at Tue, 2026-12-08 18:22:33)
+(Sampling Rate: 2.25 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 77 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        661    0.03%   Acceptable  linearizable
+   false, true    830,406   32.44%   Acceptable  linearizable
+   true, false  1,721,100   67.23%   Acceptable  linearizable
+    true, true      7,699    0.30%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:28; at Tue, 2026-12-08 18:22:35)
+(Sampling Rate: 2.21 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 78 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1191739224]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      826    0.05%   Acceptable  linearizable
+   false, true  850,009   50.77%   Acceptable  linearizable
+   true, false  820,734   49.03%   Acceptable  linearizable
+    true, true    2,537    0.15%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:27; at Tue, 2026-12-08 18:22:34)
+(Sampling Rate: 2.23 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 79 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=359367885]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        653    0.03%   Acceptable  linearizable
+   false, true    626,470   28.49%   Acceptable  linearizable
+   true, false  1,564,990   71.17%   Acceptable  linearizable
+    true, true      6,793    0.31%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:27; at Tue, 2026-12-08 18:22:36)
+(Sampling Rate: 2.18 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 80 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        680    0.06%   Acceptable  linearizable
+   false, true  1,011,743   94.56%   Acceptable  linearizable
+   true, false     57,412    5.37%   Acceptable  linearizable
+    true, true        169    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:26; at Tue, 2026-12-08 18:22:35)
+(Sampling Rate: 2.20 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 81 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        688    0.05%   Acceptable  linearizable
+   false, true     55,431    3.69%   Acceptable  linearizable
+   true, false  1,447,755   96.27%   Acceptable  linearizable
+    true, true         50   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:25; at Tue, 2026-12-08 18:22:37)
+(Sampling Rate: 2.15 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 82 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        506    0.04%   Acceptable  linearizable
+   false, true     20,084    1.46%   Acceptable  linearizable
+   true, false  1,351,780   98.50%   Acceptable  linearizable
+    true, true         33   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:24; at Tue, 2026-12-08 18:22:36)
+(Sampling Rate: 2.17 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 83 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,872    0.44%   Acceptable  linearizable
+   false, true    357,453   13.28%   Acceptable  linearizable
+   true, false  2,314,109   85.99%   Acceptable  linearizable
+    true, true      7,657    0.28%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:24; at Tue, 2026-12-08 18:22:38)
+(Sampling Rate: 2.14 M/sec)
+(JVMs: 0 starting, 2 running, 2 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 84 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        440    0.04%   Acceptable  linearizable
+   false, true     16,273    1.34%   Acceptable  linearizable
+   true, false  1,200,875   98.61%   Acceptable  linearizable
+    true, true        176    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:23; at Tue, 2026-12-08 18:22:37)
+(Sampling Rate: 2.15 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 85 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,243    0.04%   Acceptable  linearizable
+   false, true  1,558,411   55.14%   Acceptable  linearizable
+   true, false  1,262,890   44.69%   Acceptable  linearizable
+    true, true      3,562    0.13%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:22; at Tue, 2026-12-08 18:22:38)
+(Sampling Rate: 2.13 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 86 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      220    0.02%   Acceptable  linearizable
+   false, true   23,017    2.30%   Acceptable  linearizable
+   true, false  979,342   97.67%   Acceptable  linearizable
+    true, true      145    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:21; at Tue, 2026-12-08 18:22:37)
+(Sampling Rate: 2.14 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 87 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=735365528]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      7,738    0.27%   Acceptable  linearizable
+   false, true  1,720,617   60.55%   Acceptable  linearizable
+   true, false  1,085,294   38.19%   Acceptable  linearizable
+    true, true     27,817    0.98%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:20; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.12 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 88 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     13,621    0.47%   Acceptable  linearizable
+   false, true  1,760,169   60.26%   Acceptable  linearizable
+   true, false  1,112,533   38.09%   Acceptable  linearizable
+    true, true     34,503    1.18%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:19; at Tue, 2026-12-08 18:22:38)
+(Sampling Rate: 2.14 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 89 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,597    0.11%   Acceptable  linearizable
+   false, true  1,377,273   95.23%   Acceptable  linearizable
+   true, false     67,164    4.64%   Acceptable  linearizable
+    true, true        290    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:19; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.11 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 90 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=455495752]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        870    0.05%   Acceptable  linearizable
+   false, true  1,592,008   96.05%   Acceptable  linearizable
+   true, false     63,907    3.86%   Acceptable  linearizable
+    true, true        739    0.04%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:18; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.12 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 91 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     40,556    1.31%   Acceptable  linearizable
+   false, true    440,553   14.26%   Acceptable  linearizable
+   true, false  2,602,653   84.22%   Acceptable  linearizable
+    true, true      6,689    0.22%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:17; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.11 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 92 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,299    0.09%   Acceptable  linearizable
+   false, true    156,137    4.31%   Acceptable  linearizable
+   true, false  3,462,348   95.57%   Acceptable  linearizable
+    true, true      1,143    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:16; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.15 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 93 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,218    0.06%   Acceptable  linearizable
+   false, true    147,793    3.89%   Acceptable  linearizable
+   true, false  3,646,452   95.98%   Acceptable  linearizable
+    true, true      2,768    0.07%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:15; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.15 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 94 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=901441723]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,284    0.03%   Acceptable  linearizable
+   false, true    775,458   17.80%   Acceptable  linearizable
+   true, false  3,552,301   81.53%   Acceptable  linearizable
+    true, true     27,943    0.64%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:14; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.19 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 95 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1958899665]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,638    0.14%   Acceptable  linearizable
+   false, true  2,034,969   77.56%   Acceptable  linearizable
+   true, false    559,858   21.34%   Acceptable  linearizable
+    true, true     25,401    0.97%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:13; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.18 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 96 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     27,236    0.82%   Acceptable  linearizable
+   false, true    389,758   11.68%   Acceptable  linearizable
+   true, false  2,915,436   87.39%   Acceptable  linearizable
+    true, true      3,781    0.11%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:12; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.21 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 97 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,289    0.18%   Acceptable  linearizable
+   false, true    396,396   21.70%   Acceptable  linearizable
+   true, false  1,426,585   78.11%   Acceptable  linearizable
+    true, true        214    0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:11; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.19 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 98 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        534    0.03%   Acceptable  linearizable
+   false, true     27,490    1.56%   Acceptable  linearizable
+   true, false  1,733,023   98.40%   Acceptable  linearizable
+    true, true        157   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:10; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.21 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 99 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,155    0.06%   Acceptable  linearizable
+   false, true  1,969,245   96.46%   Acceptable  linearizable
+   true, false     70,586    3.46%   Acceptable  linearizable
+    true, true        538    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:10; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.19 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 100 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,186    0.08%   Acceptable  linearizable
+   false, true  1,375,577   94.52%   Acceptable  linearizable
+   true, false     77,810    5.35%   Acceptable  linearizable
+    true, true        711    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:09; at Tue, 2026-12-08 18:22:39)
+(Sampling Rate: 2.20 M/sec)
+(JVMs: 0 starting, 2 running, 1 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 101 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=714924366]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,381    0.05%   Acceptable  linearizable
+   false, true  2,563,285   97.55%   Acceptable  linearizable
+   true, false     62,320    2.37%   Acceptable  linearizable
+    true, true        778    0.03%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:08; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.19 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 102 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=340916824]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,305    0.07%   Acceptable  linearizable
+   false, true  1,674,366   95.35%   Acceptable  linearizable
+   true, false     79,392    4.52%   Acceptable  linearizable
+    true, true      1,021    0.06%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:07; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.20 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 103 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,830    0.11%   Acceptable  linearizable
+   false, true    145,326    4.05%   Acceptable  linearizable
+   true, false  3,434,668   95.78%   Acceptable  linearizable
+    true, true      2,239    0.06%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:06; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.20 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 104 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,197    0.03%   Acceptable  linearizable
+   false, true    622,263   14.31%   Acceptable  linearizable
+   true, false  3,707,038   85.23%   Acceptable  linearizable
+    true, true     18,808    0.43%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:05; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.24 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 105 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,232    0.16%   Acceptable  linearizable
+   false, true    123,138    8.68%   Acceptable  linearizable
+   true, false  1,293,325   91.11%   Acceptable  linearizable
+    true, true        749    0.05%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:04; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.22 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 106 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1182453130]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        965    0.03%   Acceptable  linearizable
+   false, true    235,370    8.04%   Acceptable  linearizable
+   true, false  2,687,307   91.84%   Acceptable  linearizable
+    true, true      2,304    0.08%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:03; at Tue, 2026-12-08 18:22:40)
+(Sampling Rate: 2.23 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 107 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1961001952]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        393    0.02%   Acceptable  linearizable
+   false, true     23,635    1.43%   Acceptable  linearizable
+   true, false  1,630,685   98.53%   Acceptable  linearizable
+    true, true        251    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:02; at Tue, 2026-12-08 18:22:41)
+(Sampling Rate: 2.22 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 108 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1958000814]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        551    0.03%   Acceptable  linearizable
+   false, true     28,380    1.33%   Acceptable  linearizable
+   true, false  2,098,235   98.63%   Acceptable  linearizable
+    true, true        118   <0.01%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:01; at Tue, 2026-12-08 18:22:41)
+(Sampling Rate: 2.22 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 109 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=876276850]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,684    0.06%   Acceptable  linearizable
+   false, true  1,025,999   23.13%   Acceptable  linearizable
+   true, false  3,298,955   74.36%   Acceptable  linearizable
+    true, true    108,708    2.45%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: in 00:00:00; at Tue, 2026-12-08 18:22:41)
+(Sampling Rate: 2.23 M/sec)
+(JVMs: 0 starting, 2 running, 0 finishing)
+(CPUs: 8 configured, 8 allocated)
+(Results: 112 planned; 110 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+    <system>: CPU #4 (package #0, core #0, thread #4)
+    <system>: CPU #5 (package #0, core #1, thread #5)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,195    0.06%   Acceptable  linearizable
+   false, true  1,859,184   96.37%   Acceptable  linearizable
+   true, false     68,460    3.55%   Acceptable  linearizable
+    true, true        349    0.02%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 2.24 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 8 configured, 4 allocated)
+(Results: 112 planned; 111 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #2 (package #0, core #2, thread #2)
+    producer: CPU #3 (package #0, core #3, thread #3)
+    <system>: CPU #6 (package #0, core #2, thread #6)
+    <system>: CPU #7 (package #0, core #3, thread #7)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      2,359    0.06%   Acceptable  linearizable
+   false, true  1,083,133   25.93%   Acceptable  linearizable
+   true, false  3,036,813   72.69%   Acceptable  linearizable
+    true, true     55,481    1.33%  Interesting  poll()==null and offer()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 2.25 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 8 configured, 0 allocated)
+(Results: 112 planned; 112 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 2.22 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 8 configured, 0 allocated)
+(Results: 112 planned; 112 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 2 matching test results.
+
+.......... [OK] hunt.HazelcastManyToOneOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     105,798    0.09%   Acceptable  linearizable
+   false, true  33,120,398   28.54%   Acceptable  linearizable
+   true, false  82,645,177   71.22%   Acceptable  linearizable
+    true, true     168,155    0.14%  Interesting  poll()==null and offer()==false: not linearizable
+
+.......... [OK] hunt.HazelcastOneToOneOfferFull
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     170,486    0.14%   Acceptable  linearizable
+   false, true  33,076,939   28.03%   Acceptable  linearizable
+   true, false  84,327,454   71.45%   Acceptable  linearizable
+    true, true     446,902    0.38%  Interesting  poll()==null and offer()==false: not linearizable
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/hazelcast/out/jcstress/results/index.html

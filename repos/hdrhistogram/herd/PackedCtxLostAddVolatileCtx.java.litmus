@@ -1,0 +1,33 @@
+Java PackedCtxLostAddVolatileCtx
+
+{
+leaf = 0; entry = 0; other = 0; ctx = 0; exit = 0;
+0:LEAF=leaf; 0:ENTRY=entry; 0:OTHER=other; 0:CTX=ctx; 0:EXIT=exit;
+1:LEAF=leaf; 1:ENTRY=entry; 1:CTX=ctx; 1:EXIT=exit;
+}
+
+Thread0 {
+  int e = ENTRY.compareAndExchange(0, 1);
+  LEAF.setRelease(0);
+  int o = OTHER.getVolatile();
+  CTX.setVolatile(1);
+  int x = EXIT.getVolatile();
+  int cp = 9;
+  if (x == 1) {
+    cp = LEAF.getAndAdd(1);
+  }
+}
+
+Thread1 {
+  int c = CTX.getVolatile();
+  int en = 9;
+  int old = 9;
+  if (c == 1) {
+    en = ENTRY.getVolatile();
+    old = LEAF.getAndAdd(1);
+  }
+  EXIT.setVolatile(1);
+}
+
+exists
+(1:c=1 /\ 1:old=0 /\ 0:x=1 /\ 0:cp=0)

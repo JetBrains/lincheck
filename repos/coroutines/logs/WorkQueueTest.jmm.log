@@ -1,0 +1,994 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_WARMUP addFair=true steal=1 poll=null
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 5 executions per scenario in 4225 ms
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 15 executions per scenario in 1886 ms
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 60 executions per scenario in 2910 ms
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 240 executions per scenario in 3899 ms
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 960 executions per scenario in 3435 ms
+
+= Iteration 1 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(1) |          |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| addFair(3) | steal()  |
+| poll()     |          |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+
+
+= Iteration 2 / 10 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| addFair(1) |          |          |
+| -------------------------------- |
+| addFair(2) | steal()  | steal()  |
+| poll()     |          |          |
+| -------------------------------- |
+| poll()     |          |          |
+| -------------------------------- |
+
+
+= Iteration 3 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 4 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| addFair(2) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| addFair(3) |          |
+| --------------------- |
+
+
+= Iteration 5 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| steal()    | steal()  |
+| poll()     | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 6 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 7 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+| steal()    | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+
+
+= Iteration 8 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| addFair(2) |          |
+| --------------------- |
+| poll()     | steal()  |
+| steal()    | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+
+= Iteration 9 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| steal()  | steal()  |
+| poll()   | steal()  |
+| ------------------- |
+| steal()  |          |
+| ------------------- |
+
+
+= Iteration 10 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| poll()     |          |
+| --------------------- |
+| addFair(3) | steal()  |
+| addFair(2) | steal()  |
+| --------------------- |
+| steal()    |          |
+| --------------------- |
+
+HUNT_LINCHECK WorkQueue fair add, poll, steal: passed with at most 1000 executions per scenario in 3445 ms
+HUNT_LINCHECK WorkQueue fair add, poll, steal => at most 1000 executions per scenario, stopped by the cap
+HUNT_PART WorkQueueTest.JMM / linearizability of fair add, poll, steal: PASS in 19841 ms
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] warm-up on real threads: 111
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] at most 5 executions: exhausted=false completed=5 in 475 ms
+  outcomes={111=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 203.20
+#Events per event struct (avg) = 205.80
+#Events in exec graph    (max) = 214
+#Events in event struct  (max) = 217
+#Events ratio (struct / graph) = 1.013
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] at most 15 executions: exhausted=false completed=13 in 520 ms
+  outcomes={111=13}
+  stats=#Total invocations   = 15         
+    #consistent      = 13    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 197.33
+#Events per event struct (avg) = 205.60
+#Events in exec graph    (max) = 223
+#Events in event struct  (max) = 249
+#Events ratio (struct / graph) = 1.042
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] at most 60 executions: exhausted=false completed=53 in 1111 ms
+  outcomes={111=53}
+  stats=#Total invocations   = 60         
+    #consistent      = 53    
+    #inconsistent    = 7
+    #blocked         = 0
+#Discarded early     = 8
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 7
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 202.02
+#Events per event struct (avg) = 224.28
+#Events in exec graph    (max) = 251
+#Events in event struct  (max) = 299
+#Events ratio (struct / graph) = 1.110
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] at most 240 executions: exhausted=true completed=62 in 1281 ms
+  outcomes={111=62}
+  stats=#Total invocations   = 72         
+    #consistent      = 62    
+    #inconsistent    = 10
+    #blocked         = 0
+#Discarded early     = 10
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 10
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 201.40
+#Events per event struct (avg) = 222.01
+#Events in exec graph    (max) = 251
+#Events in event struct  (max) = 299
+#Events ratio (struct / graph) = 1.102
+HUNT_LITMUS WorkQueue exactly-once (STEAL_ANY) [JMM] => exhausted
+HUNT_PART WorkQueueTest.JMM / exactly-once litmus, STEAL_ANY: PASS in 3419 ms
+HUNT_LITMUS WorkQueue exactly-once (STEAL_BLOCKING_ONLY) [JMM] warm-up on real threads: 111
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_BLOCKING_ONLY) [JMM] at most 5 executions: exhausted=false completed=5 in 388 ms
+  outcomes={111=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 215.20
+#Events per event struct (avg) = 217.80
+#Events in exec graph    (max) = 223
+#Events in event struct  (max) = 226
+#Events ratio (struct / graph) = 1.012
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_BLOCKING_ONLY) [JMM] at most 15 executions: exhausted=false completed=15 in 448 ms
+  outcomes={111=15}
+  stats=#Total invocations   = 15         
+    #consistent      = 15    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 219.13
+#Events per event struct (avg) = 222.20
+#Events in exec graph    (max) = 235
+#Events in event struct  (max) = 239
+#Events ratio (struct / graph) = 1.014
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS WorkQueue exactly-once (STEAL_BLOCKING_ONLY) [JMM] at most 60 executions: exhausted=true completed=34 in 803 ms
+  outcomes={111=34}
+  stats=#Total invocations   = 38         
+    #consistent      = 34    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 200.11
+#Events per event struct (avg) = 212.05
+#Events in exec graph    (max) = 235
+#Events in event struct  (max) = 239
+#Events ratio (struct / graph) = 1.060
+HUNT_LITMUS WorkQueue exactly-once (STEAL_BLOCKING_ONLY) [JMM] => exhausted
+HUNT_PART WorkQueueTest.JMM / exactly-once litmus, STEAL_BLOCKING_ONLY: PASS in 1651 ms
+HUNT_RESULT class=WorkQueueTest method=jmm status=PASS millis=25166

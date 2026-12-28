@@ -1,0 +1,126 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| nap()    | nap()    |
+| ------------------- |
+
+= The execution has hung =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| nap(): <hung> | nap(): <hung> |
+| ----------------------------- |
+
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------ |
+|               Thread 1                |             Thread 2             |
+| ------------------------------------------------------------------------ |
+| nap(): <hung>                         |                                  |
+|   LockSupport.parkNanos(1000000)      |                                  |
+|     switch                            |                                  |
+|                                       | nap(): <hung>                    |
+|                                       |   switch                         |
+|     LockSupport.U ➜ Unsafe#1          |                                  |
+|     switch                            |                                  |
+|                                       |   LockSupport.parkNanos(1000000) |
+|                                       |     switch                       |
+|     PARK                              |                                  |
+|     switch (reason: thread is parked) |                                  |
+|                                       |     LockSupport.U ➜ Unsafe#1     |
+|                                       |     PARK                         |
+| ------------------------------------------------------------------------ |
+All unfinished threads are in deadlock
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                         Thread 1                                         |                                         Thread 2                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nap(): <hung>                                                                            |                                                                                          |
+|   LockSupport.parkNanos(1000000) at ToolGapTimedParkTest.nap(ToolGapTimedParkTest.kt:12) |                                                                                          |
+|     switch                                                                               |                                                                                          |
+|                                                                                          | nap(): <hung>                                                                            |
+|                                                                                          |   switch                                                                                 |
+|     LockSupport.U ➜ Unsafe#1 at LockSupport.parkNanos(LockSupport.java:376)              |                                                                                          |
+|     switch                                                                               |                                                                                          |
+|                                                                                          |   LockSupport.parkNanos(1000000) at ToolGapTimedParkTest.nap(ToolGapTimedParkTest.kt:12) |
+|                                                                                          |     switch                                                                               |
+|     PARK at LockSupport.parkNanos(LockSupport.java:376)                                  |                                                                                          |
+|     switch (reason: thread is parked)                                                    |                                                                                          |
+|                                                                                          |     LockSupport.U ➜ Unsafe#1 at LockSupport.parkNanos(LockSupport.java:376)              |
+|                                                                                          |     PARK at LockSupport.parkNanos(LockSupport.java:376)                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapTimedParkTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start nap()
+    hb: T-1:0
+  T0:5: Read^req Volatile LockSupport.U final at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:376)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile LockSupport.U final read=Unsafe#2 at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:376)
+    rf: T-1:0
+    hb: T-1:0
+  T0:7: Park^req T0
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start nap()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile LockSupport.U final at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:376)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile LockSupport.U final read=Unsafe#2 at java/util/concurrent/locks/LockSupport.parkNanos(LockSupport.java:376)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:5: Park^req T1
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  LockSupport.U: T-1:0
+
+---- FAILURE: sc(ToolGapTimedParkTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapTimedParkTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapTimedParkTest method=sc status=FAIL millis=10233

@@ -1,0 +1,1494 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+witness search (29550 ms): exhausted=false completed=5
+values={100,200=4}
+exceptions={java.lang.IllegalStateException: persisted totals = 100,207=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: persisted totals = 100,207
+	at FindingTrafficPersistTornTest.checkModel$lambda$2(FindingTrafficPersistTornTest.kt:33)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                 Main Thread                                 |                                        Thread 1                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ShadowsocksSupportKt.persistDuringReport(true): "100,207"                   |                                                                                         |
+|   LocalServerSocket.huntReset()                                             |                                                                                         |
+|   ProfileManager.INSTANCE ➜ ProfileManager#1                                |                                                                                         |
+|   id = 2                                                                    |                                                                                         |
+|   tx = 100                                                                  |                                                                                         |
+|   rx = 200                                                                  |                                                                                         |
+|   dirty = false                                                             |                                                                                         |
+|   INSTANCE.huntReset(Profile#1)                                             |                                                                                         |
+|   statFile.getName(): "stat_main"                                           |                                                                                         |
+|   socketFile.delete(): false                                                |                                                                                         |
+|   socketFile.getAbsolutePath(): "/nonexistent/stat_main"                    |                                                                                         |
+|   LocalSocketAddress$Namespace.FILESYSTEM ➜ FILESYSTEM                      |                                                                                         |
+|   name = "/nonexistent/stat_main"                                           |                                                                                         |
+|   namespace = FILESYSTEM                                                    |                                                                                         |
+|   $this$localSocket$lambda$0.bind(LocalSocketAddress#1)                     |                                                                                         |
+|   Thread#1.localSocket = LocalSocket#1                                      |                                                                                         |
+|   Thread#1.localSocket ➜ LocalSocket#1                                      |                                                                                         |
+|   localSocket.getFileDescriptor(): null                                     |                                                                                         |
+|   Thread#1.serverSocket = LocalServerSocket#1                               |                                                                                         |
+|   ChannelKt.Channel$default(1, null, null, 6, null): BufferedChannel#1      |                                                                                         |
+|   Thread#1.closeChannel = BufferedChannel#1                                 |                                                                                         |
+|   Thread#1.running = true                                                   |                                                                                         |
+|   Thread#1.buffer = ByteArray#1                                             |                                                                                         |
+|   Thread#1.buffer ➜ ByteArray#1                                             |                                                                                         |
+|   ByteBuffer.wrap(ByteArray#1): HeapByteBuffer#1                            |                                                                                         |
+|   ByteOrder.LITTLE_ENDIAN ➜ ByteOrder#1                                     |                                                                                         |
+|   HeapByteBuffer#1.order(ByteOrder#1): HeapByteBuffer#1                     |                                                                                         |
+|   Thread#1.stat = HeapByteBuffer#1                                          |                                                                                         |
+|   Thread#1.start()                                                          |                                                                                         |
+|   thread = Thread#1                                                         |                                                                                         |
+|   txRate = 0                                                                |                                                                                         |
+|   rxRate = 0                                                                |                                                                                         |
+|   txTotal = 0                                                               |                                                                                         |
+|   rxTotal = 0                                                               |                                                                                         |
+|   current = TrafficStats#1                                                  |                                                                                         |
+|   txRate = 0                                                                |                                                                                         |
+|   rxRate = 0                                                                |                                                                                         |
+|   txTotal = 0                                                               |                                                                                         |
+|   rxTotal = 0                                                               |                                                                                         |
+|   out = TrafficStats#2                                                      |                                                                                         |
+|   bytes = ByteArray#2                                                       |                                                                                         |
+|   lock = Object#1                                                           |                                                                                         |
+|   bytes ➜ ByteArray#2                                                       |                                                                                         |
+|   ByteArray#2[0] = 5                                                        |                                                                                         |
+|   bytes ➜ ByteArray#2                                                       |                                                                                         |
+|   ByteArray#2[8] = 7                                                        |                                                                                         |
+|   monitor.getThread(): Thread#1                                             |                                                                                         |
+|   LocalServerSocket.huntConnect(StatReport#1, Thread#1)                     |                                                                                         |
+|   monitor.persistStats(2)                                                   |                                                                                         |
+|     current ➜ TrafficStats#1                                                |                                                                                         |
+|     persisted ➜ null                                                        |                                                                                         |
+|     persisted = TrafficStats#1                                              |                                                                                         |
+|     ProfileManager.INSTANCE ➜ ProfileManager#1                              |                                                                                         |
+|     INSTANCE.getProfile(2): Profile#2                                       |                                                                                         |
+|     profile.getTx(): 100                                                    |                                                                                         |
+|     current.getTxTotal(): 0                                                 |                                                                                         |
+|     profile.setTx(100)                                                      |                                                                                         |
+|     profile.getRx(): 200                                                    |                                                                                         |
+|     current.getRxTotal(): 7                                                 |                                                                                         |
+|       switch                                                                |                                                                                         |
+|                                                                             | run()                                                                                   |
+|                                                                             |   Thread#1.localSocket ➜ LocalSocket#1                                                  |
+|                                                                             |   loop(2 iterations) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56) |
+|                                                                             |     <iteration 1>                                                                       |
+|                                                                             |       Thread#1.running ➜ true                                                           |
+|                                                                             |       Thread#1.serverSocket ➜ LocalServerSocket#1                                       |
+|                                                                             |       serverSocket.accept(): StatReport#1                                               |
+|                                                                             |       Thread#1.accept(StatReport#1)                                                     |
+|                                                                             |         Thread#1.acceptInternal(StatReport#1)                                           |
+|                                                                             |           socket.getInputStream(): ByteArrayInputStream#1                               |
+|                                                                             |           Thread#1.buffer ➜ ByteArray#1                                                 |
+|                                                                             |           ByteArrayInputStream#1.read(ByteArray#1): 16                                  |
+|                                                                             |           Thread#1.stat ➜ HeapByteBuffer#1                                              |
+|                                                                             |           stat.getLong(0): 5                                                            |
+|                                                                             |           Thread#1.stat ➜ HeapByteBuffer#1                                              |
+|                                                                             |           stat.getLong(8): 7                                                            |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           getCurrent(): TrafficStats#1                                                  |
+|                                                                             |           TrafficStats#1.getTxTotal(): 0                                                |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           getCurrent(): TrafficStats#1                                                  |
+|                                                                             |           TrafficStats#1.setTxTotal(5)                                                  |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           TrafficMonitor.setDirty(TrafficMonitor#1, true)                               |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           getCurrent(): TrafficStats#1                                                  |
+|                                                                             |           TrafficStats#1.getRxTotal(): 0                                                |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           getCurrent(): TrafficStats#1                                                  |
+|                                                                             |           TrafficStats#1.setRxTotal(7)                                                  |
+|                                                                             |           switch                                                                        |
+|       rxTotal ➜ 7                                                           |                                                                                         |
+|     profile.setRx(207)                                                      |                                                                                         |
+|     ProfileManager.INSTANCE ➜ ProfileManager#1                              |                                                                                         |
+|     INSTANCE.updateProfile(Profile#2)                                       |                                                                                         |
+|   report.awaitHandled()                                                     |                                                                                         |
+|     lock ➜ Object#1                                                         |                                                                                         |
+|     MONITORENTER                                                            |                                                                                         |
+|     loop(2 iterations) at StatReport.awaitHandled(ShadowsocksSupport.kt:49) |                                                                                         |
+|       <iteration 1>                                                         |                                                                                         |
+|         closed ➜ false                                                      |                                                                                         |
+|         lock ➜ Object#1                                                     |                                                                                         |
+|         WAIT                                                                |                                                                                         |
+|         switch                                                              |                                                                                         |
+|                                                                             |           Thread#1.this$0 ➜ TrafficMonitor#1                                            |
+|                                                                             |           TrafficMonitor.setDirty(TrafficMonitor#1, true)                               |
+|                                                                             |         Unit.INSTANCE ➜ Unit                                                            |
+|                                                                             |         CloseableKt.closeFinally(StatReport#1, null)                                    |
+|                                                                             |           lock ➜ Object#1                                                               |
+|                                                                             |           MONITORENTER                                                                  |
+|                                                                             |           closed = true                                                                 |
+|                                                                             |           lock ➜ Object#1                                                               |
+|                                                                             |           NOTIFY                                                                        |
+|                                                                             |           switch                                                                        |
+|         switch                                                              |                                                                                         |
+|                                                                             |           Unit.INSTANCE ➜ Unit                                                          |
+|                                                                             |           MONITOREXIT                                                                   |
+|                                                                             |     <iteration 2>                                                                       |
+|                                                                             |       Thread#1.running ➜ true                                                           |
+|                                                                             |       Thread#1.serverSocket ➜ LocalServerSocket#1                                       |
+|                                                                             |       serverSocket.accept()                                                             |
+|                                                                             |         loop(19 iterations) at LocalServerSocket.accept(LocalServerSocket.java:21)      |
+|                                                                             |           <iterations 1-9>                                                              |
+|                                                                             |           <iteration 1>                                                                 |
+|                                                                             |             switch                                                                      |
+|       <iteration 2>                                                         |                                                                                         |
+|     Unit.INSTANCE ➜ Unit                                                    |                                                                                         |
+|     MONITOREXIT                                                             |                                                                                         |
+|   ProfileManager.INSTANCE ➜ ProfileManager#1                                |                                                                                         |
+|   INSTANCE.getProfile(2): Profile#3                                         |                                                                                         |
+|   profile.getTx(): 100                                                      |                                                                                         |
+|   profile.getRx(): 207                                                      |                                                                                         |
+| FindingTrafficPersistTornTestKt.atomic("100,207"): false                    |                                                                                         |
+|                                                                             |             huntPending ➜ null                                                          |
+|                                                                             |             LockSupport.park()                                                          |
+|                                                                             |           <iterations 2-9>                                                              |
+|                                                                             |           <iteration 10>                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Main Thread                                                                    |                                                         Thread 1                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ShadowsocksSupportKt.persistDuringReport(true): "100,207" at FindingTrafficPersistTornTest.<unknown method>(FindingTrafficPersistTornTest.kt:32) |                                                                                                                           |
+|   LocalServerSocket.huntReset() at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:91)                                               |                                                                                                                           |
+|     LocalServerSocket.huntPending = null at LocalServerSocket.huntReset(LocalServerSocket.java:41)                                               |                                                                                                                           |
+|   ProfileManager.INSTANCE ➜ ProfileManager#1 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:92)                                  |                                                                                                                           |
+|   id = 2 at Profile.<init>(ProfileManager.kt:7)                                                                                                  |                                                                                                                           |
+|   tx = 100 at Profile.<init>(ProfileManager.kt:7)                                                                                                |                                                                                                                           |
+|   rx = 200 at Profile.<init>(ProfileManager.kt:7)                                                                                                |                                                                                                                           |
+|   dirty = false at Profile.<init>(ProfileManager.kt:7)                                                                                           |                                                                                                                           |
+|   INSTANCE.huntReset(Profile#1) at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:92)                                               |                                                                                                                           |
+|     profile.getId(): 2 at ProfileManager.huntReset(ProfileManager.kt:19)                                                                         |                                                                                                                           |
+|       id ➜ 2 at Profile.getId(ProfileManager.kt:7)                                                                                               |                                                                                                                           |
+|     storedId = 2 at ProfileManager.huntReset(ProfileManager.kt:19)                                                                               |                                                                                                                           |
+|     profile.getTx(): 100 at ProfileManager.huntReset(ProfileManager.kt:20)                                                                       |                                                                                                                           |
+|       tx ➜ 100 at Profile.getTx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     storedTx = 100 at ProfileManager.huntReset(ProfileManager.kt:20)                                                                             |                                                                                                                           |
+|     profile.getRx(): 200 at ProfileManager.huntReset(ProfileManager.kt:21)                                                                       |                                                                                                                           |
+|       rx ➜ 200 at Profile.getRx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     storedRx = 200 at ProfileManager.huntReset(ProfileManager.kt:21)                                                                             |                                                                                                                           |
+|   statFile.getName(): "stat_main" at TrafficMonitor.<unknown method>(TrafficMonitor.kt:36)                                                       |                                                                                                                           |
+|   socketFile.delete(): false at LocalSocketListener.<unknown method>(LocalSocketListener.kt:41)                                                  |                                                                                                                           |
+|   socketFile.getAbsolutePath(): "/nonexistent/stat_main" at LocalSocketListener.<unknown method>(LocalSocketListener.kt:42)                      |                                                                                                                           |
+|   LocalSocketAddress$Namespace.FILESYSTEM ➜ FILESYSTEM at LocalSocketListener.<unknown method>(LocalSocketListener.kt:42)                        |                                                                                                                           |
+|   name = "/nonexistent/stat_main" at LocalSocketAddress.<init>(LocalSocketAddress.java:11)                                                       |                                                                                                                           |
+|   namespace = FILESYSTEM at LocalSocketAddress.<init>(LocalSocketAddress.java:12)                                                                |                                                                                                                           |
+|   $this$localSocket$lambda$0.bind(LocalSocketAddress#1) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:42)                       |                                                                                                                           |
+|   Thread#1.localSocket = LocalSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:40)                                        |                                                                                                                           |
+|   Thread#1.localSocket ➜ LocalSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)                                        |                                                                                                                           |
+|   localSocket.getFileDescriptor(): null at LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)                                       |                                                                                                                           |
+|   Thread#1.serverSocket = LocalServerSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)                                 |                                                                                                                           |
+|   ChannelKt.Channel$default(1, null, null, 6, null): BufferedChannel#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:45)        |                                                                                                                           |
+|     BufferOverflow.SUSPEND ➜ SUSPEND at ChannelKt.Channel$default(Channel.kt:775)                                                                |                                                                                                                           |
+|     ChannelKt.Channel(1, SUSPEND, null): BufferedChannel#1 at ChannelKt.Channel$default(Channel.kt:773)                                          |                                                                                                                           |
+|       BufferOverflow.SUSPEND ➜ SUSPEND at ChannelKt.Channel(Channel.kt:797)                                                                      |                                                                                                                           |
+|       capacity = 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:41)                                                                    |                                                                                                                           |
+|       onUndeliveredElement = null at BufferedChannel.<unknown method>(BufferedChannel.kt:42)                                                     |                                                                                                                           |
+|       capacity ➜ 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:46)                                                                    |                                                                                                                           |
+|       capacity ➜ 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:68)                                                                    |                                                                                                                           |
+|       BufferedChannelKt.initialBufferEnd(1): 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:68)                                        |                                                                                                                           |
+|       bufferEnd = 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:68)                                                                   |                                                                                                                           |
+|       getBufferEndCounter(): 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:87)                                                        |                                                                                                                           |
+|         bufferEnd$FU ➜ CASUpdater#1 at BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)                                                 |                                                                                                                           |
+|         bufferEnd.get(): 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:72)                                                            |                                                                                                                           |
+|       completedExpandBuffersAndPauseFlag = 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:87)                                          |                                                                                                                           |
+|       _prev = null at ConcurrentLinkedListNode.<unknown method>(ConcurrentLinkedList.kt:98)                                                      |                                                                                                                           |
+|       id = 0 at Segment.<unknown method>(ConcurrentLinkedList.kt:197)                                                                            |                                                                                                                           |
+|       cleanedAndPointers = 196608 at Segment.<unknown method>(ConcurrentLinkedList.kt:216)                                                       |                                                                                                                           |
+|       _channel = BufferedChannel#1 at ChannelSegment.<unknown method>(BufferedChannel.kt:2742)                                                   |                                                                                                                           |
+|       BufferedChannelKt.SEGMENT_SIZE ➜ 32 at ChannelSegment.<unknown method>(BufferedChannel.kt:2745)                                            |                                                                                                                           |
+|       data = AtomicReferenceArray#1 at ChannelSegment.<unknown method>(BufferedChannel.kt:2745)                                                  |                                                                                                                           |
+|       sendSegment = ChannelSegment#1 at BufferedChannel.<unknown method>(BufferedChannel.kt:99)                                                  |                                                                                                                           |
+|       receiveSegment = ChannelSegment#1 at BufferedChannel.<unknown method>(BufferedChannel.kt:100)                                              |                                                                                                                           |
+|       isRendezvousOrUnlimited(): false at BufferedChannel.<unknown method>(BufferedChannel.kt:105)                                               |                                                                                                                           |
+|         getBufferEndCounter(): 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:90)                                                      |                                                                                                                           |
+|           bufferEnd$FU ➜ CASUpdater#1 at BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)                                               |                                                                                                                           |
+|           bufferEnd.get(): 1 at BufferedChannel.<unknown method>(BufferedChannel.kt:72)                                                          |                                                                                                                           |
+|       BufferedChannel#1.bufferEndSegment = ChannelSegment#1 at BufferedChannel.<unknown method>(BufferedChannel.kt:105)                          |                                                                                                                           |
+|       onUndeliveredElement ➜ null at BufferedChannel.<unknown method>(BufferedChannel.kt:1541)                                                   |                                                                                                                           |
+|       BufferedChannel#1.onUndeliveredElementReceiveCancellationConstructor = null at BufferedChannel.<unknown method>(BufferedChannel.kt:1541)   |                                                                                                                           |
+|       BufferedChannelKt.getNO_CLOSE_CAUSE(): <NO_CLOSE_CAUSE> at BufferedChannel.<unknown method>(BufferedChannel.kt:1721)                       |                                                                                                                           |
+|         BufferedChannelKt.NO_CLOSE_CAUSE ➜ <NO_CLOSE_CAUSE> at BufferedChannelKt.access$getNO_CLOSE_CAUSE$p(BufferedChannel.kt:1)                |                                                                                                                           |
+|       _closeCause = <NO_CLOSE_CAUSE> at BufferedChannel.<unknown method>(BufferedChannel.kt:1721)                                                |                                                                                                                           |
+|   Thread#1.closeChannel = BufferedChannel#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:45)                                   |                                                                                                                           |
+|   Thread#1.running = true at LocalSocketListener.<unknown method>(LocalSocketListener.kt:47)                                                     |                                                                                                                           |
+|   Thread#1.buffer = ByteArray#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:37)                                                          |                                                                                                                           |
+|   Thread#1.buffer ➜ ByteArray#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)                                                          |                                                                                                                           |
+|   ByteBuffer.wrap(ByteArray#1): HeapByteBuffer#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)                                         |                                                                                                                           |
+|   ByteOrder.LITTLE_ENDIAN ➜ ByteOrder#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)                                                  |                                                                                                                           |
+|   HeapByteBuffer#1.order(ByteOrder#1): HeapByteBuffer#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)                                  |                                                                                                                           |
+|   Thread#1.stat = HeapByteBuffer#1 at TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)                                                       |                                                                                                                           |
+|   Thread#1.start() at TrafficMonitor.<unknown method>(TrafficMonitor.kt:56)                                                                      |                                                                                                                           |
+|   thread = Thread#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:56)                                                                     |                                                                                                                           |
+|   txRate = 0 at TrafficStats.<init>(TrafficStats.kt:29)                                                                                          |                                                                                                                           |
+|   rxRate = 0 at TrafficStats.<init>(TrafficStats.kt:30)                                                                                          |                                                                                                                           |
+|   txTotal = 0 at TrafficStats.<init>(TrafficStats.kt:33)                                                                                         |                                                                                                                           |
+|   rxTotal = 0 at TrafficStats.<init>(TrafficStats.kt:34)                                                                                         |                                                                                                                           |
+|   current = TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)                                                              |                                                                                                                           |
+|   txRate = 0 at TrafficStats.<init>(TrafficStats.kt:29)                                                                                          |                                                                                                                           |
+|   rxRate = 0 at TrafficStats.<init>(TrafficStats.kt:30)                                                                                          |                                                                                                                           |
+|   txTotal = 0 at TrafficStats.<init>(TrafficStats.kt:33)                                                                                         |                                                                                                                           |
+|   rxTotal = 0 at TrafficStats.<init>(TrafficStats.kt:34)                                                                                         |                                                                                                                           |
+|   out = TrafficStats#2 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:59)                                                                  |                                                                                                                           |
+|   bytes = ByteArray#2 at StatReport.<init>(ShadowsocksSupport.kt:29)                                                                             |                                                                                                                           |
+|   lock = Object#1 at StatReport.<init>(ShadowsocksSupport.kt:30)                                                                                 |                                                                                                                           |
+|   bytes ➜ ByteArray#2 at StatReport.<init>(ShadowsocksSupport.kt:35)                                                                             |                                                                                                                           |
+|   ByteArray#2[0] = 5 at StatReport.<init>(ShadowsocksSupport.kt:35)                                                                              |                                                                                                                           |
+|   bytes ➜ ByteArray#2 at StatReport.<init>(ShadowsocksSupport.kt:36)                                                                             |                                                                                                                           |
+|   ByteArray#2[8] = 7 at StatReport.<init>(ShadowsocksSupport.kt:36)                                                                              |                                                                                                                           |
+|   monitor.getThread(): Thread#1 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:95)                                               |                                                                                                                           |
+|     thread ➜ Thread#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:36)                                                                   |                                                                                                                           |
+|   LocalServerSocket.huntConnect(StatReport#1, Thread#1) at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:95)                       |                                                                                                                           |
+|     LocalServerSocket.huntPending = StatReport#1 at LocalServerSocket.huntConnect(LocalServerSocket.java:35)                                     |                                                                                                                           |
+|     LockSupport.unpark(Thread#1) at LocalServerSocket.huntConnect(LocalServerSocket.java:36)                                                     |                                                                                                                           |
+|       LockSupport.U ➜ Unsafe#1 at LockSupport.unpark(LockSupport.java:177)                                                                       |                                                                                                                           |
+|       UNPARK at LockSupport.unpark(LockSupport.java:177)                                                                                         |                                                                                                                           |
+|   monitor.persistStats(2) at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:97)                                                     |                                                                                                                           |
+|     current ➜ TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:92)                                                            |                                                                                                                           |
+|     persisted ➜ null at TrafficMonitor.<unknown method>(TrafficMonitor.kt:93)                                                                    |                                                                                                                           |
+|     persisted = TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:94)                                                          |                                                                                                                           |
+|     ProfileManager.INSTANCE ➜ ProfileManager#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:97)                                          |                                                                                                                           |
+|     INSTANCE.getProfile(2): Profile#2 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:97)                                                   |                                                                                                                           |
+|       storedId ➜ 2 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                            |                                                                                                                           |
+|       storedTx ➜ 100 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                          |                                                                                                                           |
+|       storedRx ➜ 200 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                          |                                                                                                                           |
+|       id = 2 at Profile.<init>(ProfileManager.kt:7)                                                                                              |                                                                                                                           |
+|       tx = 100 at Profile.<init>(ProfileManager.kt:7)                                                                                            |                                                                                                                           |
+|       rx = 200 at Profile.<init>(ProfileManager.kt:7)                                                                                            |                                                                                                                           |
+|       dirty = false at Profile.<init>(ProfileManager.kt:7)                                                                                       |                                                                                                                           |
+|     profile.getTx(): 100 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:98)                                                                |                                                                                                                           |
+|       tx ➜ 100 at Profile.getTx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     current.getTxTotal(): 0 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:98)                                                             |                                                                                                                           |
+|       txTotal ➜ 0 at TrafficStats.getTxTotal(TrafficStats.kt:33)                                                                                 |                                                                                                                           |
+|     profile.setTx(100) at TrafficMonitor.<unknown method>(TrafficMonitor.kt:98)                                                                  |                                                                                                                           |
+|       tx = 100 at Profile.setTx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     profile.getRx(): 200 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:99)                                                                |                                                                                                                           |
+|       rx ➜ 200 at Profile.getRx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     current.getRxTotal(): 7 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:99)                                                             |                                                                                                                           |
+|       switch                                                                                                                                     |                                                                                                                           |
+|                                                                                                                                                  | run()                                                                                                                     |
+|                                                                                                                                                  |   Thread#1.localSocket ➜ LocalSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:55)                 |
+|                                                                                                                                                  |   loop(2 iterations) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)                                   |
+|                                                                                                                                                  |     <iteration 1> at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)                                      |
+|                                                                                                                                                  |       Thread#1.running ➜ true at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)                          |
+|                                                                                                                                                  |       Thread#1.serverSocket ➜ LocalServerSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)      |
+|                                                                                                                                                  |       serverSocket.accept(): StatReport#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)              |
+|                                                                                                                                                  |         loop(1 iterations) at LocalServerSocket.accept(LocalServerSocket.java:21)                                         |
+|                                                                                                                                                  |           <iteration 1> at LocalServerSocket.accept(LocalServerSocket.java:21)                                            |
+|                                                                                                                                                  |             huntPending ➜ StatReport#1 at LocalServerSocket.accept(LocalServerSocket.java:21)                             |
+|                                                                                                                                                  |         huntPending = null at LocalServerSocket.accept(LocalServerSocket.java:23)                                         |
+|                                                                                                                                                  |       Thread#1.accept(StatReport#1) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)                    |
+|                                                                                                                                                  |         Thread#1.acceptInternal(StatReport#1) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:52)          |
+|                                                                                                                                                  |           socket.getInputStream(): ByteArrayInputStream#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:40) |
+|                                                                                                                                                  |             bytes ➜ ByteArray#2 at StatReport.getInputStream(ShadowsocksSupport.kt:39)                                    |
+|                                                                                                                                                  |           Thread#1.buffer ➜ ByteArray#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:40)                   |
+|                                                                                                                                                  |           ByteArrayInputStream#1.read(ByteArray#1): 16 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:40)    |
+|                                                                                                                                                  |           Thread#1.stat ➜ HeapByteBuffer#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:45)                |
+|                                                                                                                                                  |           stat.getLong(0): 5 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:45)                              |
+|                                                                                                                                                  |           Thread#1.stat ➜ HeapByteBuffer#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:46)                |
+|                                                                                                                                                  |           stat.getLong(8): 7 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:46)                              |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:47)              |
+|                                                                                                                                                  |           getCurrent(): TrafficStats#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:47)                    |
+|                                                                                                                                                  |             current ➜ TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)                             |
+|                                                                                                                                                  |           TrafficStats#1.getTxTotal(): 0 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:47)                  |
+|                                                                                                                                                  |             txTotal ➜ 0 at TrafficStats.getTxTotal(TrafficStats.kt:33)                                                    |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:48)              |
+|                                                                                                                                                  |           getCurrent(): TrafficStats#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:48)                    |
+|                                                                                                                                                  |             current ➜ TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)                             |
+|                                                                                                                                                  |           TrafficStats#1.setTxTotal(5) at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:48)                    |
+|                                                                                                                                                  |             txTotal = 5 at TrafficStats.setTxTotal(TrafficStats.kt:33)                                                    |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:49)              |
+|                                                                                                                                                  |           TrafficMonitor.setDirty(TrafficMonitor#1, true) at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:49) |
+|                                                                                                                                                  |             dirty = true at TrafficMonitor.<unknown method>(TrafficMonitor.kt:35)                                         |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:51)              |
+|                                                                                                                                                  |           getCurrent(): TrafficStats#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:51)                    |
+|                                                                                                                                                  |             current ➜ TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)                             |
+|                                                                                                                                                  |           TrafficStats#1.getRxTotal(): 0 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:51)                  |
+|                                                                                                                                                  |             rxTotal ➜ 0 at TrafficStats.getRxTotal(TrafficStats.kt:34)                                                    |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:52)              |
+|                                                                                                                                                  |           getCurrent(): TrafficStats#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:52)                    |
+|                                                                                                                                                  |             current ➜ TrafficStats#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)                             |
+|                                                                                                                                                  |           TrafficStats#1.setRxTotal(7) at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:52)                    |
+|                                                                                                                                                  |             rxTotal = 7 at TrafficStats.setRxTotal(TrafficStats.kt:34)                                                    |
+|                                                                                                                                                  |           switch                                                                                                          |
+|       rxTotal ➜ 7 at TrafficStats.getRxTotal(TrafficStats.kt:34)                                                                                 |                                                                                                                           |
+|     profile.setRx(207) at TrafficMonitor.<unknown method>(TrafficMonitor.kt:99)                                                                  |                                                                                                                           |
+|       rx = 207 at Profile.setRx(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|     ProfileManager.INSTANCE ➜ ProfileManager#1 at TrafficMonitor.<unknown method>(TrafficMonitor.kt:100)                                         |                                                                                                                           |
+|     INSTANCE.updateProfile(Profile#2) at TrafficMonitor.<unknown method>(TrafficMonitor.kt:100)                                                  |                                                                                                                           |
+|       profile.getId(): 2 at ProfileManager.updateProfile(ProfileManager.kt:27)                                                                   |                                                                                                                           |
+|         id ➜ 2 at Profile.getId(ProfileManager.kt:7)                                                                                             |                                                                                                                           |
+|       storedId ➜ 2 at ProfileManager.updateProfile(ProfileManager.kt:27)                                                                         |                                                                                                                           |
+|       profile.getTx(): 100 at ProfileManager.updateProfile(ProfileManager.kt:28)                                                                 |                                                                                                                           |
+|         tx ➜ 100 at Profile.getTx(ProfileManager.kt:7)                                                                                           |                                                                                                                           |
+|       storedTx = 100 at ProfileManager.updateProfile(ProfileManager.kt:28)                                                                       |                                                                                                                           |
+|       profile.getRx(): 207 at ProfileManager.updateProfile(ProfileManager.kt:29)                                                                 |                                                                                                                           |
+|         rx ➜ 207 at Profile.getRx(ProfileManager.kt:7)                                                                                           |                                                                                                                           |
+|       storedRx = 207 at ProfileManager.updateProfile(ProfileManager.kt:29)                                                                       |                                                                                                                           |
+|   report.awaitHandled() at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:98)                                                       |                                                                                                                           |
+|     lock ➜ Object#1 at StatReport.awaitHandled(ShadowsocksSupport.kt:48)                                                                         |                                                                                                                           |
+|     MONITORENTER at StatReport.awaitHandled(ShadowsocksSupport.kt:48)                                                                            |                                                                                                                           |
+|     loop(2 iterations) at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                      |                                                                                                                           |
+|       <iteration 1> at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                         |                                                                                                                           |
+|         closed ➜ false at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                      |                                                                                                                           |
+|         lock ➜ Object#1 at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                     |                                                                                                                           |
+|         WAIT at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                                |                                                                                                                           |
+|         switch                                                                                                                                   |                                                                                                                           |
+|                                                                                                                                                  |           Thread#1.this$0 ➜ TrafficMonitor#1 at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:53)              |
+|                                                                                                                                                  |           TrafficMonitor.setDirty(TrafficMonitor#1, true) at TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:53) |
+|                                                                                                                                                  |             dirty = true at TrafficMonitor.<unknown method>(TrafficMonitor.kt:35)                                         |
+|                                                                                                                                                  |         Unit.INSTANCE ➜ Unit at LocalSocketListener.<unknown method>(LocalSocketListener.kt:52)                           |
+|                                                                                                                                                  |         CloseableKt.closeFinally(StatReport#1, null) at LocalSocketListener.<unknown method>(LocalSocketListener.kt:52)   |
+|                                                                                                                                                  |           lock ➜ Object#1 at StatReport.close(ShadowsocksSupport.kt:42)                                                   |
+|                                                                                                                                                  |           MONITORENTER at StatReport.close(ShadowsocksSupport.kt:42)                                                      |
+|                                                                                                                                                  |           closed = true at StatReport.close(ShadowsocksSupport.kt:43)                                                     |
+|                                                                                                                                                  |           lock ➜ Object#1 at StatReport.close(ShadowsocksSupport.kt:44)                                                   |
+|                                                                                                                                                  |           NOTIFY at StatReport.close(ShadowsocksSupport.kt:44)                                                            |
+|                                                                                                                                                  |           switch                                                                                                          |
+|         switch                                                                                                                                   |                                                                                                                           |
+|                                                                                                                                                  |           Unit.INSTANCE ➜ Unit at StatReport.close(ShadowsocksSupport.kt:45)                                              |
+|                                                                                                                                                  |           MONITOREXIT at StatReport.close(ShadowsocksSupport.kt:42)                                                       |
+|                                                                                                                                                  |     <iteration 2> at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)                                      |
+|                                                                                                                                                  |       Thread#1.running ➜ true at LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)                          |
+|                                                                                                                                                  |       Thread#1.serverSocket ➜ LocalServerSocket#1 at LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)      |
+|                                                                                                                                                  |       serverSocket.accept() at LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)                            |
+|                                                                                                                                                  |         loop(19 iterations) at LocalServerSocket.accept(LocalServerSocket.java:21)                                        |
+|                                                                                                                                                  |           <iterations 1-9> at LocalServerSocket.accept(LocalServerSocket.java:21)                                         |
+|                                                                                                                                                  |             huntPending ➜ null at LocalServerSocket.accept(LocalServerSocket.java:21)                                     |
+|                                                                                                                                                  |             LockSupport.park() at LocalServerSocket.accept(LocalServerSocket.java:26)                                     |
+|                                                                                                                                                  |               LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:341)                                          |
+|                                                                                                                                                  |               PARK at LockSupport.park(LockSupport.java:341)                                                              |
+|                                                                                                                                                  |           <iteration 1> at LocalServerSocket.accept(LocalServerSocket.java:21)                                            |
+|                                                                                                                                                  |             switch                                                                                                        |
+|       <iteration 2> at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                         |                                                                                                                           |
+|         closed ➜ true at StatReport.awaitHandled(ShadowsocksSupport.kt:49)                                                                       |                                                                                                                           |
+|     Unit.INSTANCE ➜ Unit at StatReport.awaitHandled(ShadowsocksSupport.kt:50)                                                                    |                                                                                                                           |
+|     MONITOREXIT at StatReport.awaitHandled(ShadowsocksSupport.kt:48)                                                                             |                                                                                                                           |
+|   ProfileManager.INSTANCE ➜ ProfileManager#1 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:99)                                  |                                                                                                                           |
+|   INSTANCE.getProfile(2): Profile#3 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:99)                                           |                                                                                                                           |
+|     storedId ➜ 2 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                              |                                                                                                                           |
+|     storedTx ➜ 100 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                            |                                                                                                                           |
+|     storedRx ➜ 207 at ProfileManager.getProfile(ProfileManager.kt:24)                                                                            |                                                                                                                           |
+|     id = 2 at Profile.<init>(ProfileManager.kt:7)                                                                                                |                                                                                                                           |
+|     tx = 100 at Profile.<init>(ProfileManager.kt:7)                                                                                              |                                                                                                                           |
+|     rx = 207 at Profile.<init>(ProfileManager.kt:7)                                                                                              |                                                                                                                           |
+|     dirty = false at Profile.<init>(ProfileManager.kt:7)                                                                                         |                                                                                                                           |
+|   profile.getTx(): 100 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:100)                                                       |                                                                                                                           |
+|     tx ➜ 100 at Profile.getTx(ProfileManager.kt:7)                                                                                               |                                                                                                                           |
+|   profile.getRx(): 207 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:100)                                                       |                                                                                                                           |
+|     rx ➜ 207 at Profile.getRx(ProfileManager.kt:7)                                                                                               |                                                                                                                           |
+| FindingTrafficPersistTornTestKt.atomic("100,207"): false at FindingTrafficPersistTornTest.<unknown method>(FindingTrafficPersistTornTest.kt:33)  |                                                                                                                           |
+|                                                                                                                                                  |             huntPending ➜ null at LocalServerSocket.accept(LocalServerSocket.java:21)                                     |
+|                                                                                                                                                  |             LockSupport.park() at LocalServerSocket.accept(LocalServerSocket.java:26)                                     |
+|                                                                                                                                                  |               LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:341)                                          |
+|                                                                                                                                                  |               PARK at LockSupport.park(LockSupport.java:341)                                                              |
+|                                                                                                                                                  |           <iterations 2-9> at LocalServerSocket.accept(LocalServerSocket.java:21)                                         |
+|                                                                                                                                                  |             huntPending ➜ null at LocalServerSocket.accept(LocalServerSocket.java:21)                                     |
+|                                                                                                                                                  |             LockSupport.park() at LocalServerSocket.accept(LocalServerSocket.java:26)                                     |
+|                                                                                                                                                  |               LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:341)                                          |
+|                                                                                                                                                  |               PARK at LockSupport.park(LockSupport.java:341)                                                              |
+|                                                                                                                                                  |           <iteration 10> at LocalServerSocket.accept(LocalServerSocket.java:21)                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Write Volatile LocalServerSocket.huntPending write=null at android/net/LocalServerSocket.huntReset(LocalServerSocket.java:41)
+    hb: T-1:0
+  T0:3: Read^req Plain ProfileManager.INSTANCE final at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:92)
+    hb: T-1:0
+  T0:4: Read^rsp Plain ProfileManager.INSTANCE final read=ProfileManager#1 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:92)
+    rf: T-1:0
+    hb: T-1:0
+  T0:5: Alloc Profile#2
+    hb: T-1:0
+  T0:6: Write Plain Profile#2.id write=2 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:7: Write Plain Profile#2.tx write=100 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:8: Write Plain Profile#2.rx write=200 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:9: Write Plain Profile#2.dirty write=false at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:10: Read^req Plain Profile#2.id at com/github/shadowsocks/database/Profile.getId(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:11: Read^rsp Plain Profile#2.id read=2 at com/github/shadowsocks/database/Profile.getId(ProfileManager.kt:7)
+    rf: T0:6
+    hb: T-1:0
+  T0:12: Write Plain ProfileManager.storedId write=2 at com/github/shadowsocks/database/ProfileManager.huntReset(ProfileManager.kt:19)
+    hb: T-1:0
+  T0:13: Read^req Plain Profile#2.tx at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:14: Read^rsp Plain Profile#2.tx read=100 at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    rf: T0:7
+    hb: T-1:0
+  T0:15: Write Plain ProfileManager.storedTx write=100 at com/github/shadowsocks/database/ProfileManager.huntReset(ProfileManager.kt:20)
+    hb: T-1:0
+  T0:16: Read^req Plain Profile#2.rx at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Profile#2.rx read=200 at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    rf: T0:8
+    hb: T-1:0
+  T0:18: Write Plain ProfileManager.storedRx write=200 at com/github/shadowsocks/database/ProfileManager.huntReset(ProfileManager.kt:21)
+    hb: T-1:0
+  T0:19: Alloc File#3
+    hb: T-1:0
+  T0:20: Freeze File#3.path, File#3.prefixLength
+    hb: T-1:0
+  T0:21: Alloc TrafficMonitor#4
+    hb: T-1:0
+  T0:22: Alloc String#5("TrafficMonitor-stat_main")
+    hb: T-1:0
+  T0:23: Alloc #6
+    hb: T-1:0
+  T0:24: Write Plain #6.TrafficMonitor$thread$1.this$0 final write=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:0)
+    hb: T-1:0
+  T0:25: Freeze #6.Thread.blockerLock, #6.Thread.stackSize, #6.Thread.tid
+    hb: T-1:0
+  T0:26: Alloc LocalSocket#7
+    hb: T-1:0
+  T0:27: Read^req Plain LocalSocketAddress$Namespace.FILESYSTEM final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:42)
+    hb: T-1:0
+  T0:28: Read^rsp Plain LocalSocketAddress$Namespace.FILESYSTEM final read=Namespace#8 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Alloc LocalSocketAddress#9
+    hb: T-1:0
+  T0:30: Write Plain LocalSocketAddress#9.name final write=String#10("/nonexistent/stat_main") at android/net/LocalSocketAddress.<init>(LocalSocketAddress.java:11)
+    hb: T-1:0
+  T0:31: Write Plain LocalSocketAddress#9.namespace final write=Namespace#8 at android/net/LocalSocketAddress.<init>(LocalSocketAddress.java:12)
+    hb: T-1:0
+  T0:32: Freeze LocalSocketAddress#9.name, LocalSocketAddress#9.namespace
+    hb: T-1:0
+  T0:33: Write Plain #6.LocalSocketListener.localSocket final write=LocalSocket#7 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:40)
+    hb: T-1:0
+  T0:34: Read^req Plain #6.LocalSocketListener.localSocket final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)
+    hb: T-1:0
+  T0:35: Read^rsp Plain #6.LocalSocketListener.localSocket final read=LocalSocket#7 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)
+    rf: T0:33
+    hb: T-1:0
+  T0:36: Alloc LocalServerSocket#11
+    hb: T-1:0
+  T0:37: Write Plain #6.LocalSocketListener.serverSocket final write=LocalServerSocket#11 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:44)
+    hb: T-1:0
+  T0:38: Read^req Plain BufferOverflow.SUSPEND final at kotlinx/coroutines/channels/ChannelKt.Channel$default(Channel.kt:775)
+    hb: T-1:0
+  T0:39: Read^rsp Plain BufferOverflow.SUSPEND final read=BufferOverflow#12 at kotlinx/coroutines/channels/ChannelKt.Channel$default(Channel.kt:775)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Plain BufferOverflow.SUSPEND final at kotlinx/coroutines/channels/ChannelKt.Channel(Channel.kt:797)
+    hb: T-1:0
+  T0:41: Read^rsp Plain BufferOverflow.SUSPEND final read=BufferOverflow#12 at kotlinx/coroutines/channels/ChannelKt.Channel(Channel.kt:797)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Alloc BufferedChannel#13
+    hb: T-1:0
+  T0:43: Write Plain BufferedChannel#13.capacity final write=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:41)
+    hb: T-1:0
+  T0:44: Write Plain BufferedChannel#13.onUndeliveredElement final write=null at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:42)
+    hb: T-1:0
+  T0:45: Read^req Plain BufferedChannel#13.capacity final at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:46)
+    hb: T-1:0
+  T0:46: Read^rsp Plain BufferedChannel#13.capacity final read=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:46)
+    rf: T0:43
+    hb: T-1:0
+  T0:47: Read^req Plain BufferedChannel#13.capacity final at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:68)
+    hb: T-1:0
+  T0:48: Read^rsp Plain BufferedChannel#13.capacity final read=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:68)
+    rf: T0:43
+    hb: T-1:0
+  T0:49: Write Volatile BufferedChannel#13.bufferEnd write=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:68)
+    hb: T-1:0
+  T0:50: Read^req Plain BufferedChannel.bufferEnd$FU final at kotlinx/coroutines/channels/BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)
+    hb: T-1:0
+  T0:51: Read^rsp Plain BufferedChannel.bufferEnd$FU final read=CASUpdater#14 at kotlinx/coroutines/channels/BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile BufferedChannel#13.bufferEnd at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:72)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile BufferedChannel#13.bufferEnd read=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:72)
+    rf: T0:49
+    hb: T-1:0
+  T0:54: Write Volatile BufferedChannel#13.completedExpandBuffersAndPauseFlag write=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:87)
+    hb: T-1:0
+  T0:55: Alloc ChannelSegment#15
+    hb: T-1:0
+  T0:56: Write Volatile ChannelSegment#15.ConcurrentLinkedListNode._prev write=null at kotlinx/coroutines/internal/ConcurrentLinkedListNode.<unknown method>(ConcurrentLinkedList.kt:98)
+    hb: T-1:0
+  T0:57: Write Plain ChannelSegment#15.Segment.id final write=0 at kotlinx/coroutines/internal/Segment.<unknown method>(ConcurrentLinkedList.kt:197)
+    hb: T-1:0
+  T0:58: Write Volatile ChannelSegment#15.Segment.cleanedAndPointers write=196608 at kotlinx/coroutines/internal/Segment.<unknown method>(ConcurrentLinkedList.kt:216)
+    hb: T-1:0
+  T0:59: Freeze ChannelSegment#15.Segment.id
+    hb: T-1:0
+  T0:60: Write Plain ChannelSegment#15._channel final write=BufferedChannel#13 at kotlinx/coroutines/channels/ChannelSegment.<unknown method>(BufferedChannel.kt:2742)
+    hb: T-1:0
+  T0:61: Read^req Plain BufferedChannelKt.SEGMENT_SIZE final at kotlinx/coroutines/channels/ChannelSegment.<unknown method>(BufferedChannel.kt:2745)
+    hb: T-1:0
+  T0:62: Read^rsp Plain BufferedChannelKt.SEGMENT_SIZE final read=32 at kotlinx/coroutines/channels/ChannelSegment.<unknown method>(BufferedChannel.kt:2745)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Alloc AtomicReferenceArray#16
+    hb: T-1:0
+  T0:64: Freeze AtomicReferenceArray#16.array
+    hb: T-1:0
+  T0:65: Write Plain ChannelSegment#15.data final write=AtomicReferenceArray#16 at kotlinx/coroutines/channels/ChannelSegment.<unknown method>(BufferedChannel.kt:2745)
+    hb: T-1:0
+  T0:66: Freeze ChannelSegment#15._channel, ChannelSegment#15.data
+    hb: T-1:0
+  T0:67: Write Volatile BufferedChannel#13.sendSegment write=ChannelSegment#15 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:99)
+    hb: T-1:0
+  T0:68: Write Volatile BufferedChannel#13.receiveSegment write=ChannelSegment#15 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:100)
+    hb: T-1:0
+  T0:69: Read^req Plain BufferedChannel.bufferEnd$FU final at kotlinx/coroutines/channels/BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)
+    hb: T-1:0
+  T0:70: Read^rsp Plain BufferedChannel.bufferEnd$FU final read=CASUpdater#14 at kotlinx/coroutines/channels/BufferedChannel.getBufferEndCounter(BufferedChannel.kt:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Volatile BufferedChannel#13.bufferEnd at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:72)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile BufferedChannel#13.bufferEnd read=1 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:72)
+    rf: T0:49
+    hb: T-1:0
+  T0:73: Write Volatile BufferedChannel#13.bufferEndSegment write=ChannelSegment#15 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:105)
+    hb: T-1:0
+  T0:74: Read^req Plain BufferedChannel#13.onUndeliveredElement final at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:1541)
+    hb: T-1:0
+  T0:75: Read^rsp Plain BufferedChannel#13.onUndeliveredElement final read=null at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:1541)
+    rf: T0:44
+    hb: T-1:0
+  T0:76: Write Plain BufferedChannel#13.onUndeliveredElementReceiveCancellationConstructor final write=null at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:1541)
+    hb: T-1:0
+  T0:77: Read^req Plain BufferedChannelKt.NO_CLOSE_CAUSE final at kotlinx/coroutines/channels/BufferedChannelKt.access$getNO_CLOSE_CAUSE$p(BufferedChannel.kt:1)
+    hb: T-1:0
+  T0:78: Read^rsp Plain BufferedChannelKt.NO_CLOSE_CAUSE final read=Symbol#17 at kotlinx/coroutines/channels/BufferedChannelKt.access$getNO_CLOSE_CAUSE$p(BufferedChannel.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Write Volatile BufferedChannel#13._closeCause write=Symbol#17 at kotlinx/coroutines/channels/BufferedChannel.<unknown method>(BufferedChannel.kt:1721)
+    hb: T-1:0
+  T0:80: Freeze BufferedChannel#13.capacity, BufferedChannel#13.onUndeliveredElement, BufferedChannel#13.onUndeliveredElementReceiveCancellationConstructor
+    hb: T-1:0
+  T0:81: Write Plain #6.LocalSocketListener.closeChannel final write=BufferedChannel#13 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:45)
+    hb: T-1:0
+  T0:82: Write Volatile #6.LocalSocketListener.running write=true at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:47)
+    hb: T-1:0
+  T0:83: Freeze #6.LocalSocketListener.closeChannel, #6.LocalSocketListener.localSocket, #6.LocalSocketListener.serverSocket
+    hb: T-1:0
+  T0:84: Alloc byte[]#18
+    hb: T-1:0
+  T0:85: Write Plain #6.TrafficMonitor$thread$1.buffer final write=byte[]#18 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:37)
+    hb: T-1:0
+  T0:86: Read^req Plain #6.TrafficMonitor$thread$1.buffer final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)
+    hb: T-1:0
+  T0:87: Read^rsp Plain #6.TrafficMonitor$thread$1.buffer final read=byte[]#18 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)
+    rf: T0:85
+    hb: T-1:0
+  T0:88: Read^req Plain ByteOrder.LITTLE_ENDIAN final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)
+    hb: T-1:0
+  T0:89: Read^rsp Plain ByteOrder.LITTLE_ENDIAN final read=ByteOrder#19 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Write Plain #6.TrafficMonitor$thread$1.stat final write=HeapByteBuffer#20 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.<init>(TrafficMonitor.kt:38)
+    hb: T-1:0
+  T0:91: Freeze #6.TrafficMonitor$thread$1.buffer, #6.TrafficMonitor$thread$1.stat, #6.TrafficMonitor$thread$1.this$0
+    hb: T-1:0
+  T0:92: ThreadFork [1]
+    hb: T-1:0
+  T0:93: Write Plain TrafficMonitor#4.thread final write=#6 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:56)
+    hb: T-1:0
+  T0:94: Alloc TrafficStats#21
+    hb: T-1:0
+  T0:95: Write Plain TrafficStats#21.txRate write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:29)
+    hb: T-1:0
+  T0:96: Write Plain TrafficStats#21.rxRate write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:30)
+    hb: T-1:0
+  T0:97: Write Plain TrafficStats#21.txTotal write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:33)
+    hb: T-1:0
+  T0:98: Write Plain TrafficStats#21.rxTotal write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:34)
+    hb: T-1:0
+  T0:99: Write Plain TrafficMonitor#4.current final write=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    hb: T-1:0
+  T0:100: Alloc TrafficStats#22
+    hb: T-1:0
+  T0:101: Write Plain TrafficStats#22.txRate write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:29)
+    hb: T-1:0
+  T0:102: Write Plain TrafficStats#22.rxRate write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:30)
+    hb: T-1:0
+  T0:103: Write Plain TrafficStats#22.txTotal write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:33)
+    hb: T-1:0
+  T0:104: Write Plain TrafficStats#22.rxTotal write=0 at com/github/shadowsocks/aidl/TrafficStats.<init>(TrafficStats.kt:34)
+    hb: T-1:0
+  T0:105: Write Plain TrafficMonitor#4.out write=TrafficStats#22 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:59)
+    hb: T-1:0
+  T0:106: Freeze TrafficMonitor#4.current, TrafficMonitor#4.thread
+    hb: T-1:0
+  T0:107: Alloc StatReport#23
+    hb: T-1:0
+  T0:108: Alloc byte[]#24
+    hb: T-1:0
+  T0:109: Write Plain StatReport#23.bytes final write=byte[]#24 at StatReport.<init>(ShadowsocksSupport.kt:29)
+    hb: T-1:0
+  T0:110: Alloc Object#25
+    hb: T-1:0
+  T0:111: Write Plain StatReport#23.lock final write=Object#25 at StatReport.<init>(ShadowsocksSupport.kt:30)
+    hb: T-1:0
+  T0:112: Read^req Plain StatReport#23.bytes final at StatReport.<init>(ShadowsocksSupport.kt:35)
+    hb: T-1:0
+  T0:113: Read^rsp Plain StatReport#23.bytes final read=byte[]#24 at StatReport.<init>(ShadowsocksSupport.kt:35)
+    rf: T0:109
+    hb: T-1:0
+  T0:114: Write Plain byte[]#24[0] write=5 at StatReport.<init>(ShadowsocksSupport.kt:35)
+    hb: T-1:0
+  T0:115: Read^req Plain StatReport#23.bytes final at StatReport.<init>(ShadowsocksSupport.kt:36)
+    hb: T-1:0
+  T0:116: Read^rsp Plain StatReport#23.bytes final read=byte[]#24 at StatReport.<init>(ShadowsocksSupport.kt:36)
+    rf: T0:109
+    hb: T-1:0
+  T0:117: Write Plain byte[]#24[8] write=7 at StatReport.<init>(ShadowsocksSupport.kt:36)
+    hb: T-1:0
+  T0:118: Freeze StatReport#23.bytes, StatReport#23.lock
+    hb: T-1:0
+  T0:119: Read^req Plain TrafficMonitor#4.thread final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:36)
+    hb: T-1:0
+  T0:120: Read^rsp Plain TrafficMonitor#4.thread final read=#6 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:36)
+    rf: T0:93
+    hb: T-1:0
+  T0:121: Write Volatile LocalServerSocket.huntPending write=StatReport#23 at android/net/LocalServerSocket.huntConnect(LocalServerSocket.java:35)
+    hb: T-1:0
+  T0:122: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    hb: T-1:0
+  T0:123: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.unpark(LockSupport.java:177)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Unpark T1
+    hb: T-1:0
+  T0:125: Read^req Plain TrafficMonitor#4.current final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:92)
+    hb: T-1:0
+  T0:126: Read^rsp Plain TrafficMonitor#4.current final read=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:92)
+    rf: T0:99
+    hb: T-1:0
+  T0:127: Read^req Plain TrafficMonitor#4.persisted at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:93)
+    hb: T-1:0
+  T0:128: Read^rsp Plain TrafficMonitor#4.persisted read=null at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:93)
+    rf: T0:21
+    hb: T-1:0
+  T0:129: Write Plain TrafficMonitor#4.persisted write=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:94)
+    hb: T-1:0
+  T0:130: Read^req Plain ProfileManager.INSTANCE final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:97)
+    hb: T-1:0
+  T0:131: Read^rsp Plain ProfileManager.INSTANCE final read=ProfileManager#1 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:97)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Read^req Plain ProfileManager.storedId at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0
+  T0:133: Read^rsp Plain ProfileManager.storedId read=2 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:12
+    hb: T-1:0
+  T0:134: Read^req Plain ProfileManager.storedTx at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0
+  T0:135: Read^rsp Plain ProfileManager.storedTx read=100 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:15
+    hb: T-1:0
+  T0:136: Read^req Plain ProfileManager.storedRx at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0
+  T0:137: Read^rsp Plain ProfileManager.storedRx read=200 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:18
+    hb: T-1:0
+  T0:138: Alloc Profile#27
+    hb: T-1:0
+  T0:139: Write Plain Profile#27.id write=2 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:140: Write Plain Profile#27.tx write=100 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:141: Write Plain Profile#27.rx write=200 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:142: Write Plain Profile#27.dirty write=false at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:143: Read^req Plain Profile#27.tx at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:144: Read^rsp Plain Profile#27.tx read=100 at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    rf: T0:140
+    hb: T-1:0
+  T0:145: Read^req Plain TrafficStats#21.txTotal at com/github/shadowsocks/aidl/TrafficStats.getTxTotal(TrafficStats.kt:33)
+    hb: T-1:0
+  T0:146: Read^rsp Plain TrafficStats#21.txTotal read=0 at com/github/shadowsocks/aidl/TrafficStats.getTxTotal(TrafficStats.kt:33)
+    rf: T0:97
+    hb: T-1:0
+  T0:147: Write Plain Profile#27.tx write=100 at com/github/shadowsocks/database/Profile.setTx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:148: Read^req Plain Profile#27.rx at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:149: Read^rsp Plain Profile#27.rx read=200 at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    rf: T0:141
+    hb: T-1:0
+  T0:150: Read^req Plain TrafficStats#21.rxTotal at com/github/shadowsocks/aidl/TrafficStats.getRxTotal(TrafficStats.kt:34)
+    hb: T-1:0
+  T0:151: Read^rsp Plain TrafficStats#21.rxTotal read=7 at com/github/shadowsocks/aidl/TrafficStats.getRxTotal(TrafficStats.kt:34)
+    rf: T1:44
+    hb: T-1:0
+  T0:152: Write Plain Profile#27.rx write=207 at com/github/shadowsocks/database/Profile.setRx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:153: Read^req Plain ProfileManager.INSTANCE final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:100)
+    hb: T-1:0
+  T0:154: Read^rsp Plain ProfileManager.INSTANCE final read=ProfileManager#1 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:155: Read^req Plain Profile#27.id at com/github/shadowsocks/database/Profile.getId(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:156: Read^rsp Plain Profile#27.id read=2 at com/github/shadowsocks/database/Profile.getId(ProfileManager.kt:7)
+    rf: T0:139
+    hb: T-1:0
+  T0:157: Read^req Plain ProfileManager.storedId at com/github/shadowsocks/database/ProfileManager.updateProfile(ProfileManager.kt:27)
+    hb: T-1:0
+  T0:158: Read^rsp Plain ProfileManager.storedId read=2 at com/github/shadowsocks/database/ProfileManager.updateProfile(ProfileManager.kt:27)
+    rf: T0:12
+    hb: T-1:0
+  T0:159: Read^req Plain Profile#27.tx at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:160: Read^rsp Plain Profile#27.tx read=100 at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    rf: T0:147
+    hb: T-1:0
+  T0:161: Write Plain ProfileManager.storedTx write=100 at com/github/shadowsocks/database/ProfileManager.updateProfile(ProfileManager.kt:28)
+    hb: T-1:0
+  T0:162: Read^req Plain Profile#27.rx at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    hb: T-1:0
+  T0:163: Read^rsp Plain Profile#27.rx read=207 at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    rf: T0:152
+    hb: T-1:0
+  T0:164: Write Plain ProfileManager.storedRx write=207 at com/github/shadowsocks/database/ProfileManager.updateProfile(ProfileManager.kt:29)
+    hb: T-1:0
+  T0:165: Read^req Plain StatReport#23.lock final at StatReport.awaitHandled(ShadowsocksSupport.kt:48)
+    hb: T-1:0
+  T0:166: Read^rsp Plain StatReport#23.lock final read=Object#25 at StatReport.awaitHandled(ShadowsocksSupport.kt:48)
+    rf: T0:111
+    hb: T-1:0
+  T0:167: Lock^req Object#25
+    hb: T-1:0
+  T0:168: Lock^rsp Object#25
+    senders: T0:110
+    hb: T-1:0
+  T0:169: Read^req Plain StatReport#23.closed at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    hb: T-1:0
+  T0:170: Read^rsp Plain StatReport#23.closed read=false at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    rf: T0:107
+    hb: T-1:0
+  T0:171: Read^req Plain StatReport#23.lock final at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    hb: T-1:0
+  T0:172: Read^rsp Plain StatReport#23.lock final read=Object#25 at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    rf: T0:111
+    hb: T-1:0
+  T0:173: Unlock Object#25
+    hb: T-1:0
+  T0:174: Wait^req Object#25
+    hb: T-1:0
+  T0:175: Wait^rsp Object#25
+    senders: T1:57
+    hb: T-1:0, T1:57
+  T0:176: Lock^req Object#25
+    hb: T-1:0, T1:57
+  T0:177: Lock^rsp Object#25
+    senders: T1:60
+    hb: T-1:0, T1:60
+  T0:178: Read^req Plain StatReport#23.closed at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    hb: T-1:0, T1:60
+  T0:179: Read^rsp Plain StatReport#23.closed read=true at StatReport.awaitHandled(ShadowsocksSupport.kt:49)
+    rf: T1:54
+    hb: T-1:0, T1:60
+  T0:180: Read^req Plain Unit.INSTANCE final at StatReport.awaitHandled(ShadowsocksSupport.kt:50)
+    hb: T-1:0, T1:60
+  T0:181: Read^rsp Plain Unit.INSTANCE final read=Unit#28 at StatReport.awaitHandled(ShadowsocksSupport.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:182: Unlock Object#25
+    hb: T-1:0, T1:60
+  T0:183: Read^req Plain ProfileManager.INSTANCE final at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:99)
+    hb: T-1:0, T1:60
+  T0:184: Read^rsp Plain ProfileManager.INSTANCE final read=ProfileManager#1 at ShadowsocksSupportKt.<unknown method>(ShadowsocksSupport.kt:99)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:185: Read^req Plain ProfileManager.storedId at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0, T1:60
+  T0:186: Read^rsp Plain ProfileManager.storedId read=2 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:12
+    hb: T-1:0, T1:60
+  T0:187: Read^req Plain ProfileManager.storedTx at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0, T1:60
+  T0:188: Read^rsp Plain ProfileManager.storedTx read=100 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:161
+    hb: T-1:0, T1:60
+  T0:189: Read^req Plain ProfileManager.storedRx at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    hb: T-1:0, T1:60
+  T0:190: Read^rsp Plain ProfileManager.storedRx read=207 at com/github/shadowsocks/database/ProfileManager.getProfile(ProfileManager.kt:24)
+    rf: T0:164
+    hb: T-1:0, T1:60
+  T0:191: Alloc Profile#29
+    hb: T-1:0, T1:60
+  T0:192: Write Plain Profile#29.id write=2 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:193: Write Plain Profile#29.tx write=100 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:194: Write Plain Profile#29.rx write=207 at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:195: Write Plain Profile#29.dirty write=false at com/github/shadowsocks/database/Profile.<init>(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:196: Read^req Plain Profile#29.tx at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:197: Read^rsp Plain Profile#29.tx read=100 at com/github/shadowsocks/database/Profile.getTx(ProfileManager.kt:7)
+    rf: T0:193
+    hb: T-1:0, T1:60
+  T0:198: Read^req Plain Profile#29.rx at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    hb: T-1:0, T1:60
+  T0:199: Read^rsp Plain Profile#29.rx read=207 at com/github/shadowsocks/database/Profile.getRx(ProfileManager.kt:7)
+    rf: T0:194
+    hb: T-1:0, T1:60
+  T0:200: Alloc String#30("100,207")
+    hb: T-1:0, T1:60
+  T0:201: Alloc String#31("persisted totals = 100,207")
+    hb: T-1:0, T1:60
+  T0:202: Alloc IllegalStateException#32
+    hb: T-1:0, T1:60
+  T0:203: Write Plain IllegalStateException#32.Throwable.cause write=IllegalStateException#32 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:60
+  T0:204: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:60
+  T0:205: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#33 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:206: Write Plain IllegalStateException#32.Throwable.stackTrace write=StackTraceElement[]#33 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:60
+  T0:207: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:60
+  T0:208: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#34 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:209: Write Plain IllegalStateException#32.Throwable.suppressedExceptions write=EmptyList#34 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:60
+  T0:210: Lock^req IllegalStateException#32
+    hb: T-1:0, T1:60
+  T0:211: Lock^rsp IllegalStateException#32
+    senders: T0:202
+    hb: T-1:0, T1:60
+  T0:212: Read^req Plain IllegalStateException#32.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:60
+  T0:213: Read^rsp Plain IllegalStateException#32.Throwable.stackTrace read=StackTraceElement[]#33 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:206
+    hb: T-1:0, T1:60
+  T0:214: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:60
+  T0:215: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#33 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:216: Write Plain IllegalStateException#32.Throwable.stackTrace write=StackTraceElement[]#33 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:60
+  T0:217: Unlock IllegalStateException#32
+    hb: T-1:0, T1:60
+  T0:218: Write Plain IllegalStateException#32.Throwable.detailMessage write=String#31("persisted totals = 100,207") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:60
+  T0:219: ThreadFinish [0]
+    hb: T-1:0, T1:60
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:92
+    hb: T-1:0, T0:92
+  T1:2: Read^req Plain #6.LocalSocketListener.localSocket final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:55)
+    hb: T-1:0, T0:92
+  T1:3: Read^rsp Plain #6.LocalSocketListener.localSocket final read=LocalSocket#7 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:55)
+    rf: T0:33
+    hb: T-1:0, T0:92
+  T1:4: Read^req Volatile #6.LocalSocketListener.running at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)
+    hb: T-1:0, T0:92
+  T1:5: Read^rsp Volatile #6.LocalSocketListener.running read=true at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)
+    rf: T0:82
+    hb: T-1:0, T0:92
+  T1:6: Read^req Plain #6.LocalSocketListener.serverSocket final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)
+    hb: T-1:0, T0:92
+  T1:7: Read^rsp Plain #6.LocalSocketListener.serverSocket final read=LocalServerSocket#11 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)
+    rf: T0:37
+    hb: T-1:0, T0:92
+  T1:8: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:92
+  T1:9: Read^rsp Volatile LocalServerSocket.huntPending read=StatReport#23 at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T0:121
+    hb: T-1:0, T0:121
+  T1:10: Write Volatile LocalServerSocket.huntPending write=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:23)
+    hb: T-1:0, T0:121
+  T1:11: Read^req Plain StatReport#23.bytes final at StatReport.getInputStream(ShadowsocksSupport.kt:39)
+    hb: T-1:0, T0:121
+  T1:12: Read^rsp Plain StatReport#23.bytes final read=byte[]#24 at StatReport.getInputStream(ShadowsocksSupport.kt:39)
+    rf: T0:109
+    hb: T-1:0, T0:121
+  T1:13: Alloc ByteArrayInputStream#35
+    hb: T-1:0, T0:121
+  T1:14: Read^req Plain #6.TrafficMonitor$thread$1.buffer final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:40)
+    hb: T-1:0, T0:121
+  T1:15: Read^rsp Plain #6.TrafficMonitor$thread$1.buffer final read=byte[]#18 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:40)
+    rf: T0:85
+    hb: T-1:0, T0:121
+  T1:16: Read^req Plain #6.TrafficMonitor$thread$1.stat final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:45)
+    hb: T-1:0, T0:121
+  T1:17: Read^rsp Plain #6.TrafficMonitor$thread$1.stat final read=HeapByteBuffer#20 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:45)
+    rf: T0:90
+    hb: T-1:0, T0:121
+  T1:18: Read^req Plain #6.TrafficMonitor$thread$1.stat final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:46)
+    hb: T-1:0, T0:121
+  T1:19: Read^rsp Plain #6.TrafficMonitor$thread$1.stat final read=HeapByteBuffer#20 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:46)
+    rf: T0:90
+    hb: T-1:0, T0:121
+  T1:20: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:47)
+    hb: T-1:0, T0:121
+  T1:21: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:47)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:22: Read^req Plain TrafficMonitor#4.current final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    hb: T-1:0, T0:121
+  T1:23: Read^rsp Plain TrafficMonitor#4.current final read=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    rf: T0:99
+    hb: T-1:0, T0:121
+  T1:24: Read^req Plain TrafficStats#21.txTotal at com/github/shadowsocks/aidl/TrafficStats.getTxTotal(TrafficStats.kt:33)
+    hb: T-1:0, T0:121
+  T1:25: Read^rsp Plain TrafficStats#21.txTotal read=0 at com/github/shadowsocks/aidl/TrafficStats.getTxTotal(TrafficStats.kt:33)
+    rf: T0:97
+    hb: T-1:0, T0:121
+  T1:26: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:48)
+    hb: T-1:0, T0:121
+  T1:27: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:48)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:28: Read^req Plain TrafficMonitor#4.current final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    hb: T-1:0, T0:121
+  T1:29: Read^rsp Plain TrafficMonitor#4.current final read=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    rf: T0:99
+    hb: T-1:0, T0:121
+  T1:30: Write Plain TrafficStats#21.txTotal write=5 at com/github/shadowsocks/aidl/TrafficStats.setTxTotal(TrafficStats.kt:33)
+    hb: T-1:0, T0:121
+  T1:31: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:49)
+    hb: T-1:0, T0:121
+  T1:32: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:49)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:33: Write Plain TrafficMonitor#4.dirty write=true at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:35)
+    hb: T-1:0, T0:121
+  T1:34: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:51)
+    hb: T-1:0, T0:121
+  T1:35: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:51)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:36: Read^req Plain TrafficMonitor#4.current final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    hb: T-1:0, T0:121
+  T1:37: Read^rsp Plain TrafficMonitor#4.current final read=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    rf: T0:99
+    hb: T-1:0, T0:121
+  T1:38: Read^req Plain TrafficStats#21.rxTotal at com/github/shadowsocks/aidl/TrafficStats.getRxTotal(TrafficStats.kt:34)
+    hb: T-1:0, T0:121
+  T1:39: Read^rsp Plain TrafficStats#21.rxTotal read=0 at com/github/shadowsocks/aidl/TrafficStats.getRxTotal(TrafficStats.kt:34)
+    rf: T0:98
+    hb: T-1:0, T0:121
+  T1:40: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:52)
+    hb: T-1:0, T0:121
+  T1:41: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:52)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:42: Read^req Plain TrafficMonitor#4.current final at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    hb: T-1:0, T0:121
+  T1:43: Read^rsp Plain TrafficMonitor#4.current final read=TrafficStats#21 at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:58)
+    rf: T0:99
+    hb: T-1:0, T0:121
+  T1:44: Write Plain TrafficStats#21.rxTotal write=7 at com/github/shadowsocks/aidl/TrafficStats.setRxTotal(TrafficStats.kt:34)
+    hb: T-1:0, T0:121
+  T1:45: Read^req Plain #6.TrafficMonitor$thread$1.this$0 final at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:53)
+    hb: T-1:0, T0:121
+  T1:46: Read^rsp Plain #6.TrafficMonitor$thread$1.this$0 final read=TrafficMonitor#4 at com/github/shadowsocks/bg/TrafficMonitor$thread$1.acceptInternal(TrafficMonitor.kt:53)
+    rf: T0:24
+    hb: T-1:0, T0:121
+  T1:47: Write Plain TrafficMonitor#4.dirty write=true at com/github/shadowsocks/bg/TrafficMonitor.<unknown method>(TrafficMonitor.kt:35)
+    hb: T-1:0, T0:121
+  T1:48: Read^req Plain Unit.INSTANCE final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:52)
+    hb: T-1:0, T0:121
+  T1:49: Read^rsp Plain Unit.INSTANCE final read=Unit#28 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:52)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:50: Read^req Plain StatReport#23.lock final at StatReport.close(ShadowsocksSupport.kt:42)
+    hb: T-1:0, T0:121
+  T1:51: Read^rsp Plain StatReport#23.lock final read=Object#25 at StatReport.close(ShadowsocksSupport.kt:42)
+    rf: T0:111
+    hb: T-1:0, T0:121
+  T1:52: Lock^req Object#25
+    hb: T-1:0, T0:121
+  T1:53: Lock^rsp Object#25
+    senders: T0:173
+    hb: T-1:0, T0:173
+  T1:54: Write Plain StatReport#23.closed write=true at StatReport.close(ShadowsocksSupport.kt:43)
+    hb: T-1:0, T0:173
+  T1:55: Read^req Plain StatReport#23.lock final at StatReport.close(ShadowsocksSupport.kt:44)
+    hb: T-1:0, T0:173
+  T1:56: Read^rsp Plain StatReport#23.lock final read=Object#25 at StatReport.close(ShadowsocksSupport.kt:44)
+    rf: T0:111
+    hb: T-1:0, T0:173
+  T1:57: Notify Object#25
+    hb: T-1:0, T0:173
+  T1:58: Read^req Plain Unit.INSTANCE final at StatReport.close(ShadowsocksSupport.kt:45)
+    hb: T-1:0, T0:173
+  T1:59: Read^rsp Plain Unit.INSTANCE final read=Unit#28 at StatReport.close(ShadowsocksSupport.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:60: Unlock Object#25
+    hb: T-1:0, T0:173
+  T1:61: Read^req Volatile #6.LocalSocketListener.running at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)
+    hb: T-1:0, T0:173
+  T1:62: Read^rsp Volatile #6.LocalSocketListener.running read=true at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:56)
+    rf: T0:82
+    hb: T-1:0, T0:173
+  T1:63: Read^req Plain #6.LocalSocketListener.serverSocket final at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)
+    hb: T-1:0, T0:173
+  T1:64: Read^rsp Plain #6.LocalSocketListener.serverSocket final read=LocalServerSocket#11 at com/github/shadowsocks/net/LocalSocketListener.<unknown method>(LocalSocketListener.kt:58)
+    rf: T0:37
+    hb: T-1:0, T0:173
+  T1:65: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:66: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:67: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:68: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:69: Park^req T1
+    hb: T-1:0, T0:173
+  T1:70: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:71: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:72: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:73: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:74: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:75: Park^req T1
+    hb: T-1:0, T0:173
+  T1:76: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:77: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:78: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:79: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:80: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:81: Park^req T1
+    hb: T-1:0, T0:173
+  T1:82: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:83: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:84: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:85: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:86: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:87: Park^req T1
+    hb: T-1:0, T0:173
+  T1:88: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:89: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:90: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:91: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:92: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:93: Park^req T1
+    hb: T-1:0, T0:173
+  T1:94: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:95: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:96: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:97: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:98: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:99: Park^req T1
+    hb: T-1:0, T0:173
+  T1:100: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:101: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:102: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:103: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:104: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:105: Park^req T1
+    hb: T-1:0, T0:173
+  T1:106: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:107: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:108: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:109: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:110: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:111: Park^req T1
+    hb: T-1:0, T0:173
+  T1:112: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:113: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:114: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:115: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:116: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:117: Park^req T1
+    hb: T-1:0, T0:173
+  T1:118: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:119: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:120: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:121: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:122: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:123: Park^req T1
+    hb: T-1:0, T0:173
+  T1:124: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:125: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:126: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:127: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:128: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:129: Park^req T1
+    hb: T-1:0, T0:173
+  T1:130: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:131: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:132: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:133: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:134: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:135: Park^req T1
+    hb: T-1:0, T0:173
+  T1:136: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:137: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:138: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:139: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:140: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:141: Park^req T1
+    hb: T-1:0, T0:173
+  T1:142: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:143: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:144: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:145: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:146: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:147: Park^req T1
+    hb: T-1:0, T0:173
+  T1:148: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:149: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:150: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:151: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:152: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:153: Park^req T1
+    hb: T-1:0, T0:173
+  T1:154: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:155: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:156: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:157: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:158: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:159: Park^req T1
+    hb: T-1:0, T0:173
+  T1:160: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:161: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:162: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:163: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:164: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:165: Park^req T1
+    hb: T-1:0, T0:173
+  T1:166: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+  T1:167: Read^req Volatile LocalServerSocket.huntPending at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    hb: T-1:0, T0:173
+  T1:168: Read^rsp Volatile LocalServerSocket.huntPending read=null at android/net/LocalServerSocket.accept(LocalServerSocket.java:21)
+    rf: T1:10
+    hb: T-1:0, T0:173
+  T1:169: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    hb: T-1:0, T0:173
+  T1:170: Read^rsp Plain LockSupport.U final read=Unsafe#26 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:341)
+    rf: T-1:0
+    hb: T-1:0, T0:173
+  T1:171: Park^req T1
+    hb: T-1:0, T0:173
+  T1:172: Park^rsp T1
+    senders: T0:124
+    hb: T-1:0, T0:173
+Coherence (adjacent atomic writes, including initialization):
+  #6.LocalSocketListener.closeChannel: T0:23
+  #6.LocalSocketListener.localSocket: T0:23
+  #6.LocalSocketListener.running: T0:23 -> T0:82
+  #6.LocalSocketListener.serverSocket: T0:23
+  #6.TrafficMonitor$thread$1.buffer: T0:23
+  #6.TrafficMonitor$thread$1.stat: T0:23
+  #6.TrafficMonitor$thread$1.this$0: T0:23
+  BufferOverflow.SUSPEND: T-1:0
+  BufferedChannel#13._closeCause: T0:42 -> T0:79
+  BufferedChannel#13.bufferEnd: T0:42 -> T0:49
+  BufferedChannel#13.bufferEndSegment: T0:42 -> T0:73
+  BufferedChannel#13.capacity: T0:42
+  BufferedChannel#13.completedExpandBuffersAndPauseFlag: T0:42 -> T0:54
+  BufferedChannel#13.onUndeliveredElement: T0:42
+  BufferedChannel#13.onUndeliveredElementReceiveCancellationConstructor: T0:42
+  BufferedChannel#13.receiveSegment: T0:42 -> T0:68
+  BufferedChannel#13.sendSegment: T0:42 -> T0:67
+  BufferedChannel.bufferEnd$FU: T-1:0
+  BufferedChannelKt.NO_CLOSE_CAUSE: T-1:0
+  BufferedChannelKt.SEGMENT_SIZE: T-1:0
+  ByteOrder.LITTLE_ENDIAN: T-1:0
+  ChannelSegment#15.ConcurrentLinkedListNode._prev: T0:55 -> T0:56
+  ChannelSegment#15.Segment.cleanedAndPointers: T0:55 -> T0:58
+  ChannelSegment#15.Segment.id: T0:55
+  ChannelSegment#15._channel: T0:55
+  ChannelSegment#15.data: T0:55
+  LocalServerSocket.huntPending: T-1:0 -> T0:2 -> T0:121 -> T1:10
+  LocalSocketAddress#9.name: T0:29
+  LocalSocketAddress#9.namespace: T0:29
+  LocalSocketAddress$Namespace.FILESYSTEM: T-1:0
+  LockSupport.U: T-1:0
+  Profile#2.dirty: T0:5
+  Profile#2.id: T0:5
+  Profile#2.rx: T0:5
+  Profile#2.tx: T0:5
+  Profile#27.dirty: T0:138
+  Profile#27.id: T0:138
+  Profile#27.rx: T0:138
+  Profile#27.tx: T0:138
+  ProfileManager.INSTANCE: T-1:0
+  ProfileManager.storedId: T-1:0
+  ProfileManager.storedRx: T-1:0
+  ProfileManager.storedTx: T-1:0
+  StatReport#23.bytes: T0:107
+  StatReport#23.lock: T0:107
+  TrafficMonitor#4.current: T0:21
+  TrafficMonitor#4.dirty: T0:21
+  TrafficMonitor#4.out: T0:21
+  TrafficMonitor#4.persisted: T0:21
+  TrafficMonitor#4.thread: T0:21
+  TrafficStats#21.rxRate: T0:94
+  TrafficStats#21.rxTotal: T0:94
+  TrafficStats#21.txRate: T0:94
+  TrafficStats#21.txTotal: T0:94
+  TrafficStats#22.rxRate: T0:100
+  TrafficStats#22.rxTotal: T0:100
+  TrafficStats#22.txRate: T0:100
+  TrafficStats#22.txTotal: T0:100
+  byte[]#24[0]: T0:108
+  byte[]#24[8]: T0:108
+Additional coherence edges involving plain writes:
+  #6.LocalSocketListener.closeChannel: T0:23 -> T0:81
+  #6.LocalSocketListener.localSocket: T0:23 -> T0:33
+  #6.LocalSocketListener.serverSocket: T0:23 -> T0:37
+  #6.TrafficMonitor$thread$1.buffer: T0:23 -> T0:85
+  #6.TrafficMonitor$thread$1.stat: T0:23 -> T0:90
+  #6.TrafficMonitor$thread$1.this$0: T0:23 -> T0:24
+  BufferedChannel#13.capacity: T0:42 -> T0:43
+  BufferedChannel#13.onUndeliveredElement: T0:42 -> T0:44
+  BufferedChannel#13.onUndeliveredElementReceiveCancellationConstructor: T0:42 -> T0:76
+  ChannelSegment#15.Segment.id: T0:55 -> T0:57
+  ChannelSegment#15._channel: T0:55 -> T0:60
+  ChannelSegment#15.data: T0:55 -> T0:65
+  IllegalStateException#32.Throwable.cause: T0:202 -> T0:203
+  IllegalStateException#32.Throwable.detailMessage: T0:202 -> T0:218
+  IllegalStateException#32.Throwable.stackTrace: T0:202 -> T0:206, T0:202 -> T0:216, T0:206 -> T0:216
+  IllegalStateException#32.Throwable.suppressedExceptions: T0:202 -> T0:209
+  LocalSocketAddress#9.name: T0:29 -> T0:30
+  LocalSocketAddress#9.namespace: T0:29 -> T0:31
+  Profile#2.dirty: T0:5 -> T0:9
+  Profile#2.id: T0:5 -> T0:6
+  Profile#2.rx: T0:5 -> T0:8
+  Profile#2.tx: T0:5 -> T0:7
+  Profile#27.dirty: T0:138 -> T0:142
+  Profile#27.id: T0:138 -> T0:139
+  Profile#27.rx: T0:138 -> T0:141, T0:138 -> T0:152, T0:141 -> T0:152
+  Profile#27.tx: T0:138 -> T0:140, T0:138 -> T0:147, T0:140 -> T0:147
+  Profile#29.dirty: T0:191 -> T0:195
+  Profile#29.id: T0:191 -> T0:192
+  Profile#29.rx: T0:191 -> T0:194
+  Profile#29.tx: T0:191 -> T0:193
+  ProfileManager.storedId: T-1:0 -> T0:12
+  ProfileManager.storedRx: T-1:0 -> T0:18, T-1:0 -> T0:164, T0:18 -> T0:164
+  ProfileManager.storedTx: T-1:0 -> T0:15, T-1:0 -> T0:161, T0:15 -> T0:161
+  StatReport#23.bytes: T0:107 -> T0:109
+  StatReport#23.closed: T0:107 -> T1:54
+  StatReport#23.lock: T0:107 -> T0:111
+  TrafficMonitor#4.current: T0:21 -> T0:99
+  TrafficMonitor#4.dirty: T0:21 -> T1:33, T0:21 -> T1:47, T1:33 -> T1:47
+  TrafficMonitor#4.out: T0:21 -> T0:105
+  TrafficMonitor#4.persisted: T0:21 -> T0:129
+  TrafficMonitor#4.thread: T0:21 -> T0:93
+  TrafficStats#21.rxRate: T0:94 -> T0:96
+  TrafficStats#21.rxTotal: T0:94 -> T0:98, T0:94 -> T1:44, T0:98 -> T1:44
+  TrafficStats#21.txRate: T0:94 -> T0:95
+  TrafficStats#21.txTotal: T0:94 -> T0:97, T0:94 -> T1:30, T0:97 -> T1:30
+  TrafficStats#22.rxRate: T0:100 -> T0:102
+  TrafficStats#22.rxTotal: T0:100 -> T0:104
+  TrafficStats#22.txRate: T0:100 -> T0:101
+  TrafficStats#22.txTotal: T0:100 -> T0:103
+  byte[]#24[0]: T0:108 -> T0:114
+  byte[]#24[8]: T0:108 -> T0:117
+
+
+witness search stats: #Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 322.00
+#Events per event struct (avg) = 333.00
+#Events in exec graph    (max) = 340
+#Events in event struct  (max) = 367
+#Events ratio (struct / graph) = 1.034
+---- FAILURE: jmm(FindingTrafficPersistTornTest)
+java.lang.IllegalStateException: witness search: an outcome outside [100,200, 105,207], see above
+	at FindingTrafficPersistTornTest.checkModel(Unknown Source)
+	at FindingTrafficPersistTornTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTrafficPersistTornTest method=jmm status=FAIL millis=30630

@@ -1,0 +1,24 @@
+Java VolatileReadsAreNoPush
+
+{
+x = 0; y = 0; f = 0; g = 0;
+0:X=x; 0:Y=y; 0:F=f; 0:G=g;
+1:X=x; 1:Y=y; 1:F=f; 1:G=g;
+}
+
+Thread0 {
+  X.set(1);
+  int r01 = F.getVolatile();
+  int r02 = F.getVolatile();
+  int r03 = Y.get();
+}
+
+Thread1 {
+  Y.set(1);
+  int r11 = G.getVolatile();
+  int r12 = G.getVolatile();
+  int r13 = X.get();
+}
+
+locations [0:r01; 0:r02; 0:r03; 1:r11; 1:r12; 1:r13;]
+exists (0:r03=0 /\ 1:r13=0)

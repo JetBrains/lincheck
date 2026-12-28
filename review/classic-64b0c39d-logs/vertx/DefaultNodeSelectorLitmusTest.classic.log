@@ -1,0 +1,340 @@
+NETTY_ENV hasUnsafe=true javaVersion=17 mpscChunked(16)=io.netty.util.internal.shaded.org.jctools.queues.MpscChunkedArrayQueue mpscUnbounded=io.netty.util.internal.shaded.org.jctools.queues.MpscUnboundedArrayQueue spsc=io.netty.util.internal.shaded.org.jctools.queues.SpscLinkedQueue
+WARMUP selectVsInitialization=first=n1 second=n1 selectVsUpdate=first=n1 racing=n2 after=n2 selectThenEmptyUpdate=plain=none afterEmptyUpdate=pending
+== selectVsInitialization under classic
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+HUNT_PART selectVsInitialization classic PASS
+== selectVsUpdate under classic
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_PART selectVsUpdate classic PASS
+== selectThenEmptyUpdate under classic
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: outcome not allowed: plain=none afterEmptyUpdate=pending
+	at DefaultNodeSelectorLitmusTest.classic$lambda$11(DefaultNodeSelectorLitmusTest.kt:154)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                                                    Main Thread                                                    |
+| ----------------------------------------------------------------------------------------------------------------- |
+| DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(): "plain=none afterEmptyUpdate=pending"                    |
+| IllegalStateException.<init>("outcome not allowed: plain=none afterEmptyUpdate=pending"): IllegalStateException#1 |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                Main Thread                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(): "plain=none afterEmptyUpdate=pending" at DefaultNodeSelectorLitmusTest.<unknown method>(DefaultNodeSelectorLitmusTest.kt:153)                    |
+|   FakeClusteredNode.<init>(): FakeClusteredNode#1 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:112)                                                          |
+|     Object.<init>(): FakeClusteredNode#1 at FakeClusteredNode.<init>(DefaultNodeSelectorLitmusTest.kt:25)                                                                                                 |
+|   DefaultNodeSelector.<init>(): DefaultNodeSelector#1 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:113)                                                      |
+|     Object.<init>(): DefaultNodeSelector#1 at DefaultNodeSelector.<init>(DefaultNodeSelector.java:28)                                                                                                     |
+|     ConcurrentHashMap.<init>(): ConcurrentHashMap#1 at DefaultNodeSelector.<init>(DefaultNodeSelector.java:31)                                                                                            |
+|       AbstractMap.<init>(): ConcurrentHashMap#1 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:828)                                                                                                   |
+|         Object.<init>(): ConcurrentHashMap#1 at AbstractMap.<init>(AbstractMap.java:73)                                                                                                                   |
+|   selector1.init(FakeClusteredNode#1) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:114)                                                                      |
+|   SelectResult.<init>(): SelectResult#1 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:115)                                                                    |
+|     Object.<init>(): SelectResult#1 at SelectResult.<init>(DefaultNodeSelectorLitmusTest.kt:44)                                                                                                           |
+|   selector1.selectForSend("addr", SelectResult#1) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:116)                                                          |
+|     selectFor("addr", Lambda#1, SelectResult#1) at DefaultNodeSelector.selectForSend(DefaultNodeSelector.java:164)                                                                                        |
+|       entries.get("addr"): null at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:97)                                                                                                             |
+|         spread(2989041): 2989020 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                                                                     |
+|       DefaultNodeSelector.Node.<init>(): Node#1 at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:99)                                                                                             |
+|         Object.<init>(): Node#1 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:39)                                                                                                           |
+|         AtomicInteger.<init>(1): AtomicInteger#1 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:41)                                                                                          |
+|         PlatformDependent.newMpscQueue(16, 1073741824): MpscChunkedArrayQueue#1 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:42)                                                           |
+|           PlatformDependent.Mpsc.newChunkedMpscQueue(16, 1073741824): MpscChunkedArrayQueue#1 at PlatformDependent.newMpscQueue(PlatformDependent.java:1358)                                              |
+|             MpscChunkedArrayQueue.<init>(16, 1073741824): MpscChunkedArrayQueue#1 at PlatformDependent.Mpsc.newChunkedMpscQueue(PlatformDependent.java:1292)                                              |
+|               MpscChunkedArrayQueueColdProducerFields.<init>(16, 1073741824): MpscChunkedArrayQueue#1 at MpscChunkedArrayQueue.<init>(MpscChunkedArrayQueue.java:76)                                      |
+|                 BaseMpscLinkedArrayQueue.<init>(16): MpscChunkedArrayQueue#1 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:30)                                             |
+|                   BaseMpscLinkedArrayQueueColdProducerFields.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:190)                                      |
+|                     BaseMpscLinkedArrayQueuePad3.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueueColdProducerFields.<init>(BaseMpscLinkedArrayQueue.java:143)                                |
+|                       BaseMpscLinkedArrayQueueConsumerFields.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueuePad3.<init>(BaseMpscLinkedArrayQueue.java:122)                                  |
+|                         BaseMpscLinkedArrayQueuePad2.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueueConsumerFields.<init>(BaseMpscLinkedArrayQueue.java:97)                                 |
+|                           BaseMpscLinkedArrayQueueProducerFields.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueuePad2.<init>(BaseMpscLinkedArrayQueue.java:76)                               |
+|                             BaseMpscLinkedArrayQueuePad1.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueueProducerFields.<init>(BaseMpscLinkedArrayQueue.java:53)                             |
+|                               AbstractQueue.<init>(): MpscChunkedArrayQueue#1 at BaseMpscLinkedArrayQueuePad1.<init>(BaseMpscLinkedArrayQueue.java:32)                                                    |
+|                                 AbstractCollection.<init>(): MpscChunkedArrayQueue#1 at AbstractQueue.<init>(AbstractQueue.java:71)                                                                       |
+|                                   Object.<init>(): MpscChunkedArrayQueue#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                       |
+|                   RangeUtil.checkGreaterThanOrEqual(16, 2, "initialCapacity"): 16 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:191)                                                   |
+|                   Pow2.roundToPowerOfTwo(16): 16 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:193)                                                                                    |
+|                   UnsafeRefArrayAccess.allocateRefArray(17): Array<Object>#1 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:197)                                                        |
+|                   soProducerLimit(30) at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:202)                                                                                               |
+|                     producerLimit.putOrderedLong(30) at BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)                                                     |
+|                 RangeUtil.checkGreaterThanOrEqual(1073741824, 4, "maxCapacity"): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:31)                              |
+|                 Pow2.roundToPowerOfTwo(16): 16 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                                                           |
+|                 Pow2.roundToPowerOfTwo(1073741824): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                                           |
+|                 RangeUtil.checkLessThan(16, 1073741824, "initialCapacity"): 16 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                           |
+|                 Pow2.roundToPowerOfTwo(1073741824): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:34)                                                           |
+|       DefaultNodeSelector.Select.<init>(Lambda#1, SelectResult#1): Select#1 at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:100)                                                                |
+|         Object.<init>(): Select#1 at DefaultNodeSelector.Select.<init>(DefaultNodeSelector.java:84)                                                                                                       |
+|       node.queue.add(Select#1): true at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:100)                                                                                                       |
+|         offer(Select#1): true at AbstractQueue.add(AbstractQueue.java:95)                                                                                                                                 |
+|           offer(Select#1): true at MpscChunkedArrayQueue.offer(MpscChunkedArrayQueue.java:43)                                                                                                             |
+|             loop(1 iterations) at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                       |
+|               <iteration 1> at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                          |
+|                 lvProducerLimit(): 30 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                |
+|                 lvProducerIndex(): 0 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:242)                                                                                                 |
+|                 casProducerIndex(0, 2): true at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:273)                                                                                         |
+|                   producerIndex.compareAndSwapLong(0, 2): true at BaseMpscLinkedArrayQueueProducerFields.casProducerIndex(BaseMpscLinkedArrayQueue.java:72)                                               |
+|             LinkedArrayQueueUtil.modifiedCalcCircularRefElementOffset(0, 30): 16 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:279)                                                     |
+|             UnsafeRefArrayAccess.soRefElement(Array<Object>#1, 16, Select#1) at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:280)                                                         |
+|               buffer[0].putOrderedObject(Select#1) at UnsafeRefArrayAccess.soRefElement(UnsafeRefArrayAccess.java:63)                                                                                     |
+|       entries.putIfAbsent("addr", Node#1): null at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:101)                                                                                            |
+|         putVal("addr", Node#1, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1541)                                                                                                  |
+|           spread(2989041): 2989020 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                                               |
+|           loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                     |
+|             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                        |
+|               initTable(): Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                                                                         |
+|                 loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                                            |
+|                   <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                                               |
+|                     sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                                     |
+|             <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                        |
+|               tabAt(Array<Node>#1, 12): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                                                                     |
+|                 tab[12].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                                |
+|               ConcurrentHashMap.Node.<init>(2989020, "addr", Node#1): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                                     |
+|                 Object.<init>(): Node#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                                                                      |
+|               casTabAt(Array<Node>#1, 12, null, Node#1): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                                                    |
+|                 tab[12].compareAndSetReference(null, Node#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                              |
+|           addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                                                                         |
+|             baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                                                            |
+|             loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                                 |
+|               <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                                    |
+|       initializeNode(Node#1, "addr") at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:106)                                                                                                       |
+|         clusterManager.getRegistrations("addr", Lambda#2) at DefaultNodeSelector.initializeNode(DefaultNodeSelector.java:131)                                                                             |
+|   DefaultNodeSelectorLitmusTestKt.registrations(Array<String>#1): ArrayList#1 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:117)                              |
+|     ArrayList.<init>(): ArrayList#1 at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:54)                                                                                 |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                                                                                          |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                                                                             |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                                                           |
+|     loop(1 iterations) at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                              |
+|       <iteration 1> at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                                 |
+|   cluster1.pending.succeed(ArrayList#1) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:117)                                                                    |
+|     complete(ArrayList#1, null) at Completable.succeed(Completable.java:31)                                                                                                                               |
+|       succeed(Node#1, "addr", ArrayList#1) at DefaultNodeSelector.lambda$initializeNode$0(DefaultNodeSelector.java:133)                                                                                   |
+|         computeAccessible(ArrayList#1): EmptyList#1 at DefaultNodeSelector.succeed(DefaultNodeSelector.java:141)                                                                                          |
+|           registrations.isEmpty(): true at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:214)                                                                                            |
+|           Collections.emptyList(): EmptyList#1 at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:215)                                                                                     |
+|         data(EmptyList#1): null at DefaultNodeSelector.succeed(DefaultNodeSelector.java:142)                                                                                                              |
+|           nodeIds.isEmpty(): true at DefaultNodeSelector.data(DefaultNodeSelector.java:178)                                                                                                               |
+|         entries.remove("addr", Node#1): true at DefaultNodeSelector.succeed(DefaultNodeSelector.java:146)                                                                                                 |
+|           replaceNode("addr", null, Node#1): Node#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1552)                                                                                              |
+|             spread(2989041): 2989020 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                                                                                        |
+|             loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                              |
+|               <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                                 |
+|                 tabAt(Array<Node>#1, 12): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                                                                            |
+|                   tab[12].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                            |
+|                 MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                                                                                |
+|                 tabAt(Array<Node>#1, 12): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                                                                            |
+|                   tab[12].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                            |
+|                 loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                                                          |
+|                   <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                                                             |
+|                 setTabAt(Array<Node>#1, 12, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                                                           |
+|                   tab[12].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                                             |
+|                 MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                                                                                 |
+|             addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                                                                                                |
+|               baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                                                          |
+|         AtomicInteger#1.get(): 1 at DefaultNodeSelector.succeed(DefaultNodeSelector.java:147)                                                                                                             |
+|         node.signal(INSTANCE, 1) at DefaultNodeSelector.succeed(DefaultNodeSelector.java:147)                                                                                                             |
+|           loop(2 iterations) at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:46)                                                                                                              |
+|             <iteration 1> at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:46)                                                                                                                 |
+|               loop(2 iterations) at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:47)                                                                                                          |
+|                 <iteration 1> at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:47)                                                                                                             |
+|                   queue.poll(): Select#1 at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:48)                                                                                                  |
+|                     poll(): Select#1 at MpscChunkedArrayQueue.poll(MpscChunkedArrayQueue.java:43)                                                                                                         |
+|                       lpConsumerIndex(): 0 at BaseMpscLinkedArrayQueue.poll(BaseMpscLinkedArrayQueue.java:294)                                                                                            |
+|                       LinkedArrayQueueUtil.modifiedCalcCircularRefElementOffset(0, 30): 16 at BaseMpscLinkedArrayQueue.poll(BaseMpscLinkedArrayQueue.java:297)                                            |
+|                       UnsafeRefArrayAccess.lvRefElement(Array<Object>#1, 16): Select#1 at BaseMpscLinkedArrayQueue.poll(BaseMpscLinkedArrayQueue.java:298)                                                |
+|                         buffer[0].getObjectVolatile(): Select#1 at UnsafeRefArrayAccess.lvRefElement(UnsafeRefArrayAccess.java:89)                                                                        |
+|                       UnsafeRefArrayAccess.soRefElement(Array<Object>#1, 16, null) at BaseMpscLinkedArrayQueue.poll(BaseMpscLinkedArrayQueue.java:322)                                                    |
+|                         buffer[0].putOrderedObject(null) at UnsafeRefArrayAccess.soRefElement(UnsafeRefArrayAccess.java:63)                                                                               |
+|                       soConsumerIndex(2) at BaseMpscLinkedArrayQueue.poll(BaseMpscLinkedArrayQueue.java:323)                                                                                              |
+|                         consumerIndex.putOrderedLong(2) at BaseMpscLinkedArrayQueueConsumerFields.soConsumerIndex(BaseMpscLinkedArrayQueue.java:118)                                                      |
+|                   s.resolve(INSTANCE) at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:53)                                                                                                     |
+|                     op.select(INSTANCE): null at DefaultNodeSelector.Select.resolve(DefaultNodeSelector.java:89)                                                                                          |
+|                     callback.succeed(null) at DefaultNodeSelector.Select.resolve(DefaultNodeSelector.java:89)                                                                                             |
+|                       complete(null, null) at Completable.succeed(Completable.java:31)                                                                                                                    |
+|                         complete(null, null) at SelectResult.complete(DefaultNodeSelectorLitmusTest.kt:44)                                                                                                |
+|                 <iteration 2> at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:47)                                                                                                             |
+|               wip.addAndGet(-1): 0 at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:65)                                                                                                        |
+|             <iteration 2> at DefaultNodeSelector.Node.signal(DefaultNodeSelector.java:46)                                                                                                                 |
+|   FakeClusteredNode.<init>(): FakeClusteredNode#2 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:119)                                                          |
+|     Object.<init>(): FakeClusteredNode#2 at FakeClusteredNode.<init>(DefaultNodeSelectorLitmusTest.kt:25)                                                                                                 |
+|   DefaultNodeSelector.<init>(): DefaultNodeSelector#2 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:120)                                                      |
+|     Object.<init>(): DefaultNodeSelector#2 at DefaultNodeSelector.<init>(DefaultNodeSelector.java:28)                                                                                                     |
+|     ConcurrentHashMap.<init>(): ConcurrentHashMap#2 at DefaultNodeSelector.<init>(DefaultNodeSelector.java:31)                                                                                            |
+|       AbstractMap.<init>(): ConcurrentHashMap#2 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:828)                                                                                                   |
+|         Object.<init>(): ConcurrentHashMap#2 at AbstractMap.<init>(AbstractMap.java:73)                                                                                                                   |
+|   selector2.init(FakeClusteredNode#2) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:121)                                                                      |
+|   SelectResult.<init>(): SelectResult#2 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:122)                                                                    |
+|     Object.<init>(): SelectResult#2 at SelectResult.<init>(DefaultNodeSelectorLitmusTest.kt:44)                                                                                                           |
+|   selector2.selectForSend("addr", SelectResult#2) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:123)                                                          |
+|     selectFor("addr", Lambda#1, SelectResult#2) at DefaultNodeSelector.selectForSend(DefaultNodeSelector.java:164)                                                                                        |
+|       entries.get("addr"): null at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:97)                                                                                                             |
+|         spread(2989041): 2989020 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                                                                     |
+|       DefaultNodeSelector.Node.<init>(): Node#2 at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:99)                                                                                             |
+|         Object.<init>(): Node#2 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:39)                                                                                                           |
+|         AtomicInteger.<init>(1): AtomicInteger#2 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:41)                                                                                          |
+|         PlatformDependent.newMpscQueue(16, 1073741824): MpscChunkedArrayQueue#2 at DefaultNodeSelector.Node.<init>(DefaultNodeSelector.java:42)                                                           |
+|           PlatformDependent.Mpsc.newChunkedMpscQueue(16, 1073741824): MpscChunkedArrayQueue#2 at PlatformDependent.newMpscQueue(PlatformDependent.java:1358)                                              |
+|             MpscChunkedArrayQueue.<init>(16, 1073741824): MpscChunkedArrayQueue#2 at PlatformDependent.Mpsc.newChunkedMpscQueue(PlatformDependent.java:1292)                                              |
+|               MpscChunkedArrayQueueColdProducerFields.<init>(16, 1073741824): MpscChunkedArrayQueue#2 at MpscChunkedArrayQueue.<init>(MpscChunkedArrayQueue.java:76)                                      |
+|                 BaseMpscLinkedArrayQueue.<init>(16): MpscChunkedArrayQueue#2 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:30)                                             |
+|                   BaseMpscLinkedArrayQueueColdProducerFields.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:190)                                      |
+|                     BaseMpscLinkedArrayQueuePad3.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueueColdProducerFields.<init>(BaseMpscLinkedArrayQueue.java:143)                                |
+|                       BaseMpscLinkedArrayQueueConsumerFields.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueuePad3.<init>(BaseMpscLinkedArrayQueue.java:122)                                  |
+|                         BaseMpscLinkedArrayQueuePad2.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueueConsumerFields.<init>(BaseMpscLinkedArrayQueue.java:97)                                 |
+|                           BaseMpscLinkedArrayQueueProducerFields.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueuePad2.<init>(BaseMpscLinkedArrayQueue.java:76)                               |
+|                             BaseMpscLinkedArrayQueuePad1.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueueProducerFields.<init>(BaseMpscLinkedArrayQueue.java:53)                             |
+|                               AbstractQueue.<init>(): MpscChunkedArrayQueue#2 at BaseMpscLinkedArrayQueuePad1.<init>(BaseMpscLinkedArrayQueue.java:32)                                                    |
+|                                 AbstractCollection.<init>(): MpscChunkedArrayQueue#2 at AbstractQueue.<init>(AbstractQueue.java:71)                                                                       |
+|                                   Object.<init>(): MpscChunkedArrayQueue#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                       |
+|                   RangeUtil.checkGreaterThanOrEqual(16, 2, "initialCapacity"): 16 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:191)                                                   |
+|                   Pow2.roundToPowerOfTwo(16): 16 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:193)                                                                                    |
+|                   UnsafeRefArrayAccess.allocateRefArray(17): Array<Object>#3 at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:197)                                                        |
+|                   soProducerLimit(30) at BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:202)                                                                                               |
+|                     producerLimit.putOrderedLong(30) at BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)                                                     |
+|                 RangeUtil.checkGreaterThanOrEqual(1073741824, 4, "maxCapacity"): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:31)                              |
+|                 Pow2.roundToPowerOfTwo(16): 16 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                                                           |
+|                 Pow2.roundToPowerOfTwo(1073741824): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                                           |
+|                 RangeUtil.checkLessThan(16, 1073741824, "initialCapacity"): 16 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:32)                                           |
+|                 Pow2.roundToPowerOfTwo(1073741824): 1073741824 at MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:34)                                                           |
+|       DefaultNodeSelector.Select.<init>(Lambda#1, SelectResult#2): Select#2 at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:100)                                                                |
+|         Object.<init>(): Select#2 at DefaultNodeSelector.Select.<init>(DefaultNodeSelector.java:84)                                                                                                       |
+|       node.queue.add(Select#2): true at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:100)                                                                                                       |
+|         offer(Select#2): true at AbstractQueue.add(AbstractQueue.java:95)                                                                                                                                 |
+|           offer(Select#2): true at MpscChunkedArrayQueue.offer(MpscChunkedArrayQueue.java:43)                                                                                                             |
+|             loop(1 iterations) at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                       |
+|               <iteration 1> at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                          |
+|                 lvProducerLimit(): 30 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:241)                                                                                                |
+|                 lvProducerIndex(): 0 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:242)                                                                                                 |
+|                 casProducerIndex(0, 2): true at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:273)                                                                                         |
+|                   producerIndex.compareAndSwapLong(0, 2): true at BaseMpscLinkedArrayQueueProducerFields.casProducerIndex(BaseMpscLinkedArrayQueue.java:72)                                               |
+|             LinkedArrayQueueUtil.modifiedCalcCircularRefElementOffset(0, 30): 16 at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:279)                                                     |
+|             UnsafeRefArrayAccess.soRefElement(Array<Object>#3, 16, Select#2) at BaseMpscLinkedArrayQueue.offer(BaseMpscLinkedArrayQueue.java:280)                                                         |
+|               buffer[0].putOrderedObject(Select#2) at UnsafeRefArrayAccess.soRefElement(UnsafeRefArrayAccess.java:63)                                                                                     |
+|       entries.putIfAbsent("addr", Node#2): null at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:101)                                                                                            |
+|         putVal("addr", Node#2, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1541)                                                                                                  |
+|           spread(2989041): 2989020 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                                               |
+|           loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                     |
+|             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                        |
+|               initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                                                                         |
+|                 loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                                            |
+|                   <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                                               |
+|                     sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                                     |
+|             <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                                        |
+|               tabAt(Array<Node>#2, 12): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                                                                     |
+|                 tab[12].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                                |
+|               ConcurrentHashMap.Node.<init>(2989020, "addr", Node#2): Node#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                                     |
+|                 Object.<init>(): Node#2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                                                                      |
+|               casTabAt(Array<Node>#2, 12, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                                                    |
+|                 tab[12].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                              |
+|           addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                                                                         |
+|             baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                                                            |
+|             loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                                 |
+|               <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                                    |
+|       initializeNode(Node#2, "addr") at DefaultNodeSelector.selectFor(DefaultNodeSelector.java:106)                                                                                                       |
+|         clusterManager.getRegistrations("addr", Lambda#3) at DefaultNodeSelector.initializeNode(DefaultNodeSelector.java:131)                                                                             |
+|   DefaultNodeSelectorLitmusTestKt.registrations(Array<String>#2): ArrayList#2 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:124)                              |
+|     ArrayList.<init>(): ArrayList#2 at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:54)                                                                                 |
+|       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:168)                                                                                                                          |
+|         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                                                                                             |
+|           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                                                           |
+|     loop(1 iterations) at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                              |
+|       <iteration 1> at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                                 |
+|   RegistrationUpdateEvent.<init>("addr", ArrayList#2): RegistrationUpdateEvent#1 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:124)                           |
+|     Object.<init>(): RegistrationUpdateEvent#1 at RegistrationUpdateEvent.<init>(RegistrationUpdateEvent.java:27)                                                                                         |
+|   selector2.registrationsUpdated(RegistrationUpdateEvent#1) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:124)                                                |
+|     event.address(): "addr" at DefaultNodeSelector.registrationsUpdated(DefaultNodeSelector.java:238)                                                                                                     |
+|     event.registrations(): ArrayList#2 at DefaultNodeSelector.registrationsUpdated(DefaultNodeSelector.java:239)                                                                                          |
+|     computeAccessible(ArrayList#2): EmptyList#1 at DefaultNodeSelector.registrationsUpdated(DefaultNodeSelector.java:239)                                                                                 |
+|       registrations.isEmpty(): true at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:214)                                                                                                |
+|       Collections.emptyList(): EmptyList#1 at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:215)                                                                                         |
+|     data(EmptyList#1): null at DefaultNodeSelector.registrationsUpdated(DefaultNodeSelector.java:240)                                                                                                     |
+|       nodeIds.isEmpty(): true at DefaultNodeSelector.data(DefaultNodeSelector.java:178)                                                                                                                   |
+|     entries.remove("addr"): Node#2 at DefaultNodeSelector.registrationsUpdated(DefaultNodeSelector.java:253)                                                                                              |
+|       replaceNode("addr", null, null): Node#2 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                                                                                                    |
+|         spread(2989041): 2989020 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                                                                                            |
+|         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                                  |
+|           <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                                     |
+|             tabAt(Array<Node>#2, 12): Node#2 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                                                                                |
+|               tab[12].getReferenceAcquire(): Node#2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                                |
+|             MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                                                                                    |
+|             tabAt(Array<Node>#2, 12): Node#2 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                                                                                |
+|               tab[12].getReferenceAcquire(): Node#2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                                |
+|             loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                                                              |
+|               <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                                                                 |
+|             setTabAt(Array<Node>#2, 12, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                                                               |
+|               tab[12].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                                                 |
+|             MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                                                                                     |
+|         addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                                                                                                    |
+|           baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                                                              |
+|   DefaultNodeSelectorLitmusTestKt.registrations(Array<String>#3): ArrayList#3 at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:125)                              |
+|     ArrayList.<init>(): ArrayList#3 at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:54)                                                                                 |
+|       AbstractList.<init>(): ArrayList#3 at ArrayList.<init>(ArrayList.java:168)                                                                                                                          |
+|         AbstractCollection.<init>(): ArrayList#3 at AbstractList.<init>(AbstractList.java:78)                                                                                                             |
+|           Object.<init>(): ArrayList#3 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                                                           |
+|     loop(1 iterations) at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                              |
+|       <iteration 1> at DefaultNodeSelectorLitmusTestKt.registrations(DefaultNodeSelectorLitmusTest.kt:55)                                                                                                 |
+|   cluster2.pending.succeed(ArrayList#3) at DefaultNodeSelectorLitmusTestKt.selectThenEmptyUpdate(DefaultNodeSelectorLitmusTest.kt:125)                                                                    |
+|     complete(ArrayList#3, null) at Completable.succeed(Completable.java:31)                                                                                                                               |
+|       succeed(Node#2, "addr", ArrayList#3) at DefaultNodeSelector.lambda$initializeNode$0(DefaultNodeSelector.java:133)                                                                                   |
+|         computeAccessible(ArrayList#3): EmptyList#1 at DefaultNodeSelector.succeed(DefaultNodeSelector.java:141)                                                                                          |
+|           registrations.isEmpty(): true at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:214)                                                                                            |
+|           Collections.emptyList(): EmptyList#1 at DefaultNodeSelector.computeAccessible(DefaultNodeSelector.java:215)                                                                                     |
+|         data(EmptyList#1): null at DefaultNodeSelector.succeed(DefaultNodeSelector.java:142)                                                                                                              |
+|           nodeIds.isEmpty(): true at DefaultNodeSelector.data(DefaultNodeSelector.java:178)                                                                                                               |
+|         entries.remove("addr", Node#2): false at DefaultNodeSelector.succeed(DefaultNodeSelector.java:146)                                                                                                |
+|           replaceNode("addr", null, Node#2): null at ConcurrentHashMap.remove(ConcurrentHashMap.java:1552)                                                                                                |
+|             spread(2989041): 2989020 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                                                                                        |
+|             loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                              |
+|               <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                                                                 |
+|                 tabAt(Array<Node>#2, 12): null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                                                                              |
+|                   tab[12].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                              |
+| IllegalStateException.<init>("outcome not allowed: plain=none afterEmptyUpdate=pending"): IllegalStateException#1 at DefaultNodeSelectorLitmusTest.<unknown method>(DefaultNodeSelectorLitmusTest.kt:154) |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+HUNT_PART selectThenEmptyUpdate classic FAIL
+PROBLEM: selectThenEmptyUpdate under classic: failed
+---- FAILURE: classic(DefaultNodeSelectorLitmusTest)
+java.lang.IllegalStateException: selectThenEmptyUpdate under classic: failed
+	at Problems.failIfAny(VertxSupport.kt:16)
+	at DefaultNodeSelectorLitmusTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=DefaultNodeSelectorLitmusTest method=classic status=FAIL millis=226777

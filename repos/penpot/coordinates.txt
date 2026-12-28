@@ -1,0 +1,12 @@
+github:penpot/penpot@31c139b49f349699cb838968c8504f0f6813a360
+com.cognitect:transit-clj:1.2.372
+frankiesardo:linked:1.3.0
+funcool:cuerdas:2026.415
+funcool:datoteka:3.0.66
+lambdaisland:uri:1.19.155
+me.flowthing:pp:2026-03-01.107
+metosin:malli:0.20.3
+org.clojure:clojure:1.12.7
+org.clojure:data.fressian:1.1.1
+org.clojure:data.json:2.5.2
+org.clojure:test.check:1.1.3

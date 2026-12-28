@@ -1,0 +1,1 @@
+com.typesafe.akka:akka-actor_2.13:2.8.8

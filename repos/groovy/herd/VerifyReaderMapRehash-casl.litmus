@@ -1,0 +1,17 @@
+AArch64 VerifyReaderMapRehash-casl
+"Verifier's encoding of F1 for C2 on JDK 17 with LSE. Writer, inside synchronized(this): DMB ISHST after new Entry[8] (line 566), STR newTable[6] (line 590), STR table (line 615), then recordModification: monitorenter barrierLock = CASAL (fast_lock), STR lastWrite, monitorexit = CASL (fast_unlock). Reader get(2): LDR table (401), address-dependent LDR tab[6] (403), getTableForReading: CASAL, LDR table (201), CASL; LDR tab[6] through the first table value (413)."
+{
+s=0; t=0; l=0; w=0;
+0:X0=1; 0:X1=s; 0:X2=t; 0:X3=l; 0:X4=w; 0:X5=0; 0:X6=1; 0:X7=1; 0:X8=0;
+1:X1=s; 1:X2=t; 1:X3=l; 1:X6=0; 1:X7=1; 1:X11=1; 1:X12=0;
+}
+ P0                 | P1                 ;
+ DMB ISHST          | LDR W4,[X2]        ;
+ STR W0,[X1]        | EOR X9,X4,X4       ;
+ STR W0,[X2]        | ADD X10,X1,X9      ;
+ CASAL W5,W6,[X3]   | LDR W5,[X10]       ;
+ STR W0,[X4]        | CASAL W6,W7,[X3]   ;
+ CASL W7,W8,[X3]    | LDR W8,[X2]        ;
+                    | CASL W11,W12,[X3]  ;
+                    | LDR W13,[X10]      ;
+exists (0:X5=0 /\ 0:X7=1 /\ 1:X4=1 /\ 1:X5=0 /\ 1:X6=0 /\ 1:X8=1 /\ 1:X11=1 /\ 1:X13=0)

@@ -1,0 +1,51 @@
+{
+  "slug": "termux",
+  "repo": "termux/termux-app",
+  "source": "upstream",
+  "commit": "29e2f153cbc2434c7a448b16125cd800889ccf15",
+  "artifacts": ["github:termux/termux-app@29e2f153cbc2434c7a448b16125cd800889ccf15"],
+  "jdk": 17,
+  "inventory": [
+    {"fqn": "com.termux.terminal.ByteQueue", "kind": "buffer", "mechanism": "synchronized + wait()/notify(), blocking and non-blocking read, close", "tested": "tests/ByteQueueTest.kt, tests/ByteQueueBlockingTest.kt"},
+    {"fqn": "com.termux.terminal.TerminalSession (MSG_NEW_INPUT wakeup, lines 47, 144-152, 352-357)", "kind": "other", "mechanism": "AtomicBoolean CAS flag + ByteQueue + android.os.Handler message", "tested": "tests/NewInputWakeupTest.kt (transcription of the 6 protocol lines: the class needs the native pty and an Android Handler)"},
+    {"fqn": "com.termux.terminal.TerminalSession (mShellPid, mShellExitStatus)", "kind": "state machine", "mechanism": "synchronized writes in cleanupResources, plain reads in write/getPid", "tested": "no: main thread only (class Javadoc, line 26); the waiter thread gets mShellPid through Thread.start"},
+    {"fqn": "com.termux.terminal.TerminalBuffer", "kind": "map", "mechanism": "synchronized methods over a HashMap of terminal bitmaps (lines 560-740)", "tested": "no: every method synchronized, main thread only, needs android.graphics.Bitmap"},
+    {"fqn": "com.termux.terminal.ITermImage", "kind": "state machine", "mechanism": "synchronized methods (lines 115-357)", "tested": "no: every state access synchronized, main thread only, android.util.Base64"},
+    {"fqn": "com.termux.shared.shell.StreamGobbler", "kind": "other", "mechanism": "volatile flags + synchronized timed wait/notifyAll (suspend/resume)", "tested": "no: Thread subclass reading a process stream; suspend/resume never called in the repository; polling with timed waits"},
+    {"fqn": "com.termux.shared.shell.command.runner.app.AppShell", "kind": "other", "mechanism": "new Thread + two StreamGobblers joined", "tested": "no: runs a real Process; results handed over through join()"},
+    {"fqn": "com.termux.shared.shell.command.ExecutionCommand", "kind": "state machine", "mechanism": "synchronized setState/setStateFailed/shouldNotProcessResults (lines 264-340)", "tested": "no: every state access under one monitor; Android Intent/Uri fields"},
+    {"fqn": "com.termux.shared.shell.command.result.ResultData", "kind": "other", "mechanism": "synchronized setStateFailed", "tested": "no: data holder"},
+    {"fqn": "com.termux.shared.errors.Error", "kind": "other", "mechanism": "synchronized setters, plain getters", "tested": "no: data holder, not described as thread-safe"},
+    {"fqn": "com.termux.shared.file.filesystem.FileAttributes", "kind": "lazy init", "mechanism": "volatile double-checked locking (lines 67-69, 233-262)", "tested": "no: the JDK's correct volatile DCL (UnixFileAttributes copy); needs native stat"},
+    {"fqn": "com.termux.shared.settings.properties.SharedProperties", "kind": "cache", "mechanism": "synchronized (mLock) on every access", "tested": "no: one lock around everything; needs Context and a properties file"},
+    {"fqn": "com.termux.shared.termux.terminal.io.BellHandler", "kind": "lazy init", "mechanism": "non-volatile static double-checked locking (lines 14, 19-29), synchronized doBell rate limit", "tested": "no: static singleton (addendum B3), Handler(Looper.getMainLooper()), Vibrator; all fields final or default-valued, so the racy DCL publishes nothing unsafely"},
+    {"fqn": "com.termux.shared.termux.shell.TermuxShellManager", "kind": "id generator", "mechanism": "static synchronized counters (lines 99-121), unsynchronized reset in onAppExit (lines 92-96)", "tested": "no: static state (addendum B3); trivially synchronized"},
+    {"fqn": "com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences", "kind": "counter", "mechanism": "synchronized get-and-increment (lines 204-221)", "tested": "no: Android SharedPreferences"},
+    {"fqn": "com.termux.shared.termux.shell.am.TermuxAmSocketServer", "kind": "registry", "mechanism": "static synchronized start/stop/state (lines 102-160)", "tested": "no: static, local sockets"},
+    {"fqn": "com.termux.shared.net.socket.local.LocalSocketManager, LocalServerSocket", "kind": "other", "mechanism": "synchronized start/stop, listener and client threads", "tested": "no: JNI local sockets, real threads"},
+    {"fqn": "com.termux.app.TermuxService", "kind": "registry", "mechanism": "synchronized methods over the session/task lists, Handler.post", "tested": "no: Android Service"},
+    {"fqn": "com.termux.app.event.SystemEventReceiver", "kind": "lazy init", "mechanism": "static synchronized getInstance", "tested": "no: Android BroadcastReceiver; correct (synchronized)"},
+    {"fqn": "com.termux.app.fragments.settings.*PreferencesDataStore (12 classes)", "kind": "lazy init", "mechanism": "static synchronized getInstance", "tested": "no: Android PreferenceDataStore, UI thread"},
+    {"fqn": "com.termux.shared.termux.extrakeys.ExtraKeysView", "kind": "scheduler", "mechanism": "ScheduledExecutorService for key auto-repeat (line 541)", "tested": "no: Android View, real thread pool"},
+    {"fqn": "com.termux.shared.termux.crash.TermuxCrashUtils", "kind": "other", "mechanism": "static synchronized notifier + new Thread (lines 161-169)", "tested": "no: file I/O, Android notifications"},
+    {"fqn": "com.termux.view.TerminalView", "kind": "other", "mechanism": "synchronized autofill and cursor-blinker methods (lines 1121-1286)", "tested": "no: Android View"},
+    {"fqn": "com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment, TermuxAppShellEnvironment", "kind": "lazy init", "mechanism": "static synchronized init", "tested": "no: Android Context, static"}
+  ],
+  "structures": [
+    {"fqn": "com.termux.terminal.ByteQueue", "test": "tests/ByteQueueTest.kt",
+     "operations": "write1/write2 (producer), read(1..3, block=false) (consumer), close (no group); head moved to the last of 8 slots, at most 8 bytes per scenario so nothing blocks",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "com.termux.terminal.ByteQueue", "test": "tests/ByteQueueBlockingTest.kt",
+     "operations": "litmus: blocking write(5 B) into a queue of 2 || blocking reads; write + close || blocking read loop until -1; blocking writes || non-blocking read + close",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "com.termux.terminal.TerminalSession (MSG_NEW_INPUT wakeup protocol, transcribed, over the real ByteQueue)", "test": "tests/NewInputWakeupTest.kt",
+     "operations": "litmus: reader 3 x (write 1 B, compareAndSet, send) || main (take message, reset flag, non-blocking read) until quit; control with the reset after the read",
+     "classic": "PASS", "sc": "PASS", "jmm": "TIMEOUT", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [],
+  "tool_gaps": [
+    {"title": "Experimental checker (sc) ends with exhausted=true and completed=0 (no failure, no exception) for a terminating litmus program: a reader that can block in ByteQueue.write's wait() on a full queue, an AtomicBoolean CAS flag and a synchronized wait/notify message queue (variant B5); each part alone completes (B1-B4, C1-C4); classic ran the same program 5000 times with the expected outcome; jmm times out on it. Any outcome assertion passes vacuously. No listed defect id matches.",
+     "effect": "false pass (no execution completed, exploration reported exhausted)",
+     "test": "tests/ToolGapLooperTest.kt"}
+  ]
+}

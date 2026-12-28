@@ -1,0 +1,20 @@
+Java ScArrayClearVsEnqFinalStatePlain
+
+{
+s = 1; h = 0;
+0:S=s; 0:H=h;
+1:S=s; 1:H=h;
+}
+
+Thread0 {
+  S.set(0);
+  H.set(1);
+}
+
+Thread1 {
+  int r = H.getVolatile();
+  S.setVolatile(2);
+}
+
+exists
+(1:r=1 /\ s=0)

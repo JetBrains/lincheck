@@ -1,0 +1,14 @@
+AArch64 QuantilePanePublishCtorBarrier
+"As QuantilePanePublish, with the barrier HotSpot emits at the end of a constructor that wrote a final field (C2 MemBarRelease = DMB ISH; DubboMergingDigest has final fields) between the constructor's stores and the store that publishes the object."
+{
+uw=0; start=0; dummy=7; value=dummy;
+0:X1=value; 0:X2=uw; 0:X4=start;
+1:X1=value; 1:X4=start;
+0:X5=2; 0:X6=1;
+}
+ P0             | P1            ;
+ STLR W6,[X4]   | LDAR W7,[X4]  ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ DMB ISH        | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X7=1 /\ 1:X3=uw /\ 1:X4=0)

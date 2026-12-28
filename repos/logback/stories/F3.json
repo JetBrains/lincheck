@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "A fresh BatchedFixedIntervalInvocationGate with a batch of one token and a lull of 10 ms; two threads call isTooSoon(5) at the same time.",
+  "threads": [
+    {"id": "T1", "name": "caller 1"},
+    {"id": "T2", "name": "caller 2"}
+  ],
+  "state": [
+    {"key": "remaining", "label": "remaining tokens", "kind": "value"},
+    {"key": "next", "label": "atomicNext (end of lull)", "kind": "value"},
+    {"key": "passed", "label": "calls that proceeded", "kind": "value"}
+  ],
+  "initial": {"remaining": 1, "next": 0, "passed": 0},
+  "steps": [
+    {"thread": "T2", "op": "isTooSoon(5)", "action": "5 is not below the lull deadline, so it passes the lull check; paused before reading the tokens",
+     "src": "BatchedFixedIntervalInvocationGate.java:143", "reads": "atomicNext → 0"},
+    {"thread": "T1", "op": "isTooSoon(5)", "action": "passes the lull check, reads one token and takes it with the CAS",
+     "src": "BatchedFixedIntervalInvocationGate.java:143-153", "reads": "atomicNext → 0; remaining → 1", "set": {"remaining": 0}},
+    {"thread": "T1", "op": "isTooSoon(5)", "action": "took the last token: sets the lull deadline to 5 + 10, then re-arms the batch",
+     "src": "BatchedFixedIntervalInvocationGate.java:157-158", "set": {"next": 15, "remaining": 1, "passed": 1}, "result": "false"},
+    {"thread": "T2", "op": "isTooSoon(5)", "action": "resumes without checking the deadline again: finds the re-armed token and takes it",
+     "src": "BatchedFixedIntervalInvocationGate.java:148-153", "reads": "remaining → 1", "set": {"remaining": 0}, "mark": "stale"},
+    {"thread": "T2", "op": "isTooSoon(5)", "action": "also took a last token: sets the deadline and re-arms again; proceeds inside the lull",
+     "src": "BatchedFixedIntervalInvocationGate.java:157-160", "set": {"next": 15, "remaining": 1, "passed": 2}, "mark": "bad", "result": "false"},
+    {"thread": "after", "op": "isTooSoon(5)", "action": "5 is below the deadline 15: too soon",
+     "src": "BatchedFixedIntervalInvocationGate.java:143-144", "reads": "atomicNext → 15", "result": "true"}
+  ],
+  "outcome": "Two calls at the same time proceeded through a gate with a batch of one. In either order the first call takes the only token and starts the lull until 15 ms, so the second, at 5 ms, must get true."
+}

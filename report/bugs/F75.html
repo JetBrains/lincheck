@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F75 grpc/grpc-java · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=grpc">grpc/grpc-java</a>
+  <span class="pager">
+    <a href="F33.html" id="prev" title="Previous (F33) — key ←">←&nbsp;F33</a>
+    <a href="F27.html" id="next" title="Next (F27) — key →">F27&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F75</span>gRPC OkHttp server: a PING strike reset is lost and the next PING is answered with “too_many_pings”</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=lost-update">Lost update</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/grpc/grpc-java">grpc/grpc-java</a> <span class="muted">★ 12,078 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.grpc:grpc-core:1.85.1 (grpc-okhttp 1.85.1 read, not run)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.grpc.internal.KeepAliveEnforcer as used by io.grpc.okhttp.OkHttpServerTransport</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">KeepAliveEnforcerOkHttpTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">io.grpc.internal.KeepAliveEnforcerOkHttpTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">KeepAliveEnforcerOkHttpTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/grpc/logs/io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1'>frameSent(): void</td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>frameSent()</td></tr><tr><td class='t0'>    pingStrikes = 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes = 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>frameSent()</td></tr><tr><td class='t0 e'></td><td class='t1'>  enforcer.resetCounters() at KeepAliveEnforcerOkHttpTest.frameSent(KeepAliveEnforcerOkHttpTest.kt:44)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lastValidPingTime = 0 at KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    pingStrikes = 0 at KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    pingStrikes = 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): false at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes = 3 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 3 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/grpc/io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived()</td><td class='t1'>frameSent()</td></tr></tbody><tbody><tr><td class='t0'>pingReceived()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1'>frameSent(): void</td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>frameSent()</td></tr><tr><td class='t0'>    pingStrikes = 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes = 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): true at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 1 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>frameSent()</td></tr><tr><td class='t0 e'></td><td class='t1'>  enforcer.resetCounters() at KeepAliveEnforcerOkHttpTest.frameSent(KeepAliveEnforcerOkHttpTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lastValidPingTime = 0 at KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    pingStrikes = 0 at KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    pingStrikes = 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>pingReceived(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  enforcer.pingAcceptable(): false at KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ticker.nanoTime(): 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    hasOutstandingCalls ➜ false at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lastValidPingTime ➜ 0 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    compareNanos(7200000000000, 0): 7200000000000 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 2 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes = 3 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    pingStrikes ➜ 3 at KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/grpc/tests/KeepAliveEnforcerOkHttpTest.kt</span><a class="raw" href="../../repos/grpc/tests/KeepAliveEnforcerOkHttpTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// grpc-core 1.85.1 — io.grpc.internal.KeepAliveEnforcer, driven by two threads the way</span>
+<span class="c1">// io.grpc.okhttp.OkHttpServerTransport (grpc-okhttp 1.85.1) drives it:</span>
+<span class="c1">//  - the frame-reader thread calls pingAcceptable() for every client PING *without* the transport lock</span>
+<span class="c1">//    (OkHttpServerTransport.java:958);</span>
+<span class="c1">//  - every thread that writes HEADERS or DATA calls resetCounters() through the monitoring frame writer, under</span>
+<span class="c1">//    the transport lock (lines 197, 203, 210; frameWriter is @GuardedBy("lock")).</span>
+<span class="c1">// The enforcer keeps lastValidPingTime, hasOutstandingCalls and pingStrikes in plain fields</span>
+<span class="c1">// (KeepAliveEnforcer.java:37-39) and has no synchronization. In grpc-netty both calls come from the event loop.</span>
+<span class="c1">//</span>
+<span class="c1">// The package is io.grpc.internal only because the constructor that takes a Ticker is package-private.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">io.grpc.internal</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.TimeUnit</span>
+
+<span class="cm">/** Time does not advance: every PING of the scenario arrives earlier than the permitted keep-alive time. */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">FrozenKeepAliveTicker</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">KeepAliveEnforcer</span><span class="p">.</span><span class="na">Ticker</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">nanoTime</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="p">}</span>
+
+<span class="cm">/** Loads and initialises the classes outside the model checker. */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUp</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">enforcer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">KeepAliveEnforcer</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">MINUTES</span><span class="p">,</span><span class="w"> </span><span class="n">FrozenKeepAliveTicker</span><span class="p">())</span>
+<span class="w">    </span><span class="n">enforcer</span><span class="p">.</span><span class="na">pingAcceptable</span><span class="p">()</span>
+<span class="w">    </span><span class="n">enforcer</span><span class="p">.</span><span class="na">resetCounters</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A client sends three PINGs that are all too early (each one is a strike; two strikes are tolerated,</span>
+<span class="cm"> * MAX_PING_STRIKES = 2). While the second one is processed the server sends a frame, which resets the strikes</span>
+<span class="cm"> * ("PINGs are allowed in response to something sent"). In either order at most two strikes are on the</span>
+<span class="cm"> * counter when the third PING arrives, so it must be accepted.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">KeepAliveEnforcerOkHttpTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">enforcer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">KeepAliveEnforcer</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">MINUTES</span><span class="p">,</span><span class="w"> </span><span class="n">FrozenKeepAliveTicker</span><span class="p">())</span>
+
+<span class="w">    </span><span class="cm">/** The frame reader got a PING; false means "too_many_pings": the connection is torn down. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"reader"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">pingReceived</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">enforcer</span><span class="p">.</span><span class="na">pingAcceptable</span><span class="p">()</span>
+
+<span class="w">    </span><span class="cm">/** A thread wrote HEADERS or DATA. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"writer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">frameSent</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">enforcer</span><span class="p">.</span><span class="na">resetCounters</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">KeepAliveEnforcerOkHttpTest</span><span class="o">::</span><span class="n">pingReceived</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">KeepAliveEnforcerOkHttpTest</span><span class="o">::</span><span class="n">pingReceived</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">KeepAliveEnforcerOkHttpTest</span><span class="o">::</span><span class="n">frameSent</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">KeepAliveEnforcerOkHttpTest</span><span class="o">::</span><span class="n">pingReceived</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F75</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

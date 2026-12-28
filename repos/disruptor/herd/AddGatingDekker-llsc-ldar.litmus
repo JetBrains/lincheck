@@ -1,0 +1,15 @@
+AArch64 AddGatingDekker-llsc-ldar
+"As AddGatingDekker-llsc, with the cursor read as a volatile read (ldar), as before Disruptor 4.0.0"
+{
+cursor=0; gating=0;
+0:X0=1; 0:X1=cursor; 0:X2=gating;
+1:X1=cursor; 1:X2=gating; 1:X6=1; 1:X8=1;
+}
+ P0             | P1                ;
+ STLR W0,[X1]   | LDAXR W5,[X2]     ;
+ LDAR W3,[X2]   | CBNZ W5,Lfail     ;
+                | STLXR W8,W6,[X2]  ;
+                | CBNZ W8,Lfail     ;
+                | LDAR W4,[X1]      ;
+                | Lfail:            ;
+exists (0:X3=0 /\ 1:X8=0 /\ 1:X4=0)

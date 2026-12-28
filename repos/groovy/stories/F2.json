@@ -1,0 +1,28 @@
+{
+  "finding": "F2",
+  "caption": "A new, empty ConcurrentReaderHashMap (32 slots, threshold 24); putAll of a map with keys 2 and 3, then one thread gets key 2 and another gets key 3.",
+  "threads": [
+    {"id": "T1", "name": "thread 1"},
+    {"id": "T2", "name": "thread 2"}
+  ],
+  "state": [
+    {"key": "n", "label": "n = t.size()", "kind": "value"},
+    {"key": "threshold", "label": "threshold", "kind": "value"},
+    {"key": "count", "label": "count (mappings)", "kind": "value"},
+    {"key": "keys", "label": "keys in the map", "kind": "text"}
+  ],
+  "initial": {"n": "—", "threshold": 24, "count": 0, "keys": "(none)"},
+  "steps": [
+    {"thread": "init", "op": "putAll({2=2, 3=3})", "action": "takes the map's lock and reads the size of the argument",
+     "src": "ConcurrentReaderHashMap.java:766-767", "set": {"n": 2}},
+    {"thread": "init", "op": "putAll({2=2, 3=3})", "action": "n is not 0; the while condition 2 >= 24 is false",
+     "src": "ConcurrentReaderHashMap.java:768, 774", "reads": "threshold → 24"},
+    {"thread": "init", "op": "putAll({2=2, 3=3})", "action": "the while body, which also holds the for loop that puts the mappings, is skipped; nothing is copied",
+     "src": "ConcurrentReaderHashMap.java:775-784", "mark": "bad", "result": "void"},
+    {"thread": "T1", "op": "get(2)", "action": "the slot of key 2 is empty; the re-check under barrierLock confirms it",
+     "src": "ConcurrentReaderHashMap.java:401-414", "reads": "slot → null", "result": "null"},
+    {"thread": "T2", "op": "get(3)", "action": "the slot of key 3 is empty; the re-check under barrierLock confirms it",
+     "src": "ConcurrentReaderHashMap.java:401-414", "reads": "slot → null", "result": "null"}
+  ],
+  "outcome": "Both get calls returned null after putAll had returned, so putAll copied none of the two mappings. Map.putAll and the method's Javadoc require that it copies all of them; the copy loop sits inside the while loop meant only to grow the table, which does not run when the argument is smaller than the threshold."
+}

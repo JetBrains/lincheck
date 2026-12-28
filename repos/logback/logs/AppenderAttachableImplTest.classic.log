@@ -1,0 +1,494 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------------------------------------------- |
+|          Thread 1           |          Thread 2           |
+| --------------------------------------------------------- |
+| detachAppenderByName(0)     |                             |
+| --------------------------------------------------------- |
+| detachAndStopAllAppenders() | appendLoop()                |
+| appendLoop()                | detachAndStopAllAppenders() |
+| --------------------------------------------------------- |
+| detachAppenderByName(0)     |                             |
+| --------------------------------------------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------------------------------- |
+|          Thread 1           |    Thread 2    |
+| -------------------------------------------- |
+| detachAndStopAllAppenders() |                |
+| -------------------------------------------- |
+| addAppender(0)              | addAppender(1) |
+| addAppender(1)              | addAppender(0) |
+| -------------------------------------------- |
+| detachAppenderByName(0)     |                |
+| -------------------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | addAppender(0)          |
+| appendLoop()                | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+| addAppender(0)              |                         |
+| ----------------------------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------------------------------- |
+|          Thread 1           |    Thread 2    |
+| -------------------------------------------- |
+| addAppender(1)              |                |
+| -------------------------------------------- |
+| detachAndStopAllAppenders() | addAppender(0) |
+| appendLoop()                |                |
+| -------------------------------------------- |
+| addAppender(0)              |                |
+| -------------------------------------------- |
+
+
+= Scenario 2 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| appendLoop()                |                         |
+| ----------------------------------------------------- |
+| addAppender(0)              |                         |
+| ----------------------------------------------------- |
+
+
+= Scenario 3 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| addAppender(0)              |
+| --------------------------- |
+
+
+= Scenario 4 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| appendLoop()                |                         |
+| ----------------------------------------------------- |
+
+
+= Scenario 5 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| --------------------------- |
+
+
+= Scenario 6 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+
+
+= Scenario 7 =
+| ---------------------------------------- |
+|    Thread 1    |        Thread 2         |
+| ---------------------------------------- |
+| addAppender(1) |                         |
+| ---------------------------------------- |
+| appendLoop()   | detachAppenderByName(1) |
+| ---------------------------------------- |
+
+
+= Scenario 8 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| appendLoop()                |                         |
+| ----------------------------------------------------- |
+
+
+= Scenario 9 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| detachAndStopAllAppenders() |
+| --------------------------- |
+
+
+= Scenario 10 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| addAppender(1) |
+| appendLoop()   |
+| -------------- |
+
+
+= Scenario 11 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| --------------------------- |
+
+
+= Scenario 12 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| detachAndStopAllAppenders() |
+| --------------------------- |
+
+
+= Scenario 13 =
+| ----------------------- |
+|        Thread 1         |
+| ----------------------- |
+| addAppender(1)          |
+| detachAppenderByName(1) |
+| ----------------------- |
+
+
+= Scenario 14 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+
+
+= Scenario 15 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| addAppender(1) |
+| appendLoop()   |
+| -------------- |
+
+
+= Scenario 16 =
+| ----------------------- |
+|        Thread 1         |
+| ----------------------- |
+| addAppender(1)          |
+| detachAppenderByName(1) |
+| ----------------------- |
+
+
+= Scenario 17 =
+| -------------------------------------- |
+|   Thread 1   |        Thread 2         |
+| -------------------------------------- |
+| appendLoop() | detachAppenderByName(1) |
+| -------------------------------------- |
+
+
+= Scenario 18 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| --------------------------- |
+
+
+= Scenario 19 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+
+
+= Scenario 20 =
+| -------------------------------------- |
+|   Thread 1   |        Thread 2         |
+| -------------------------------------- |
+| appendLoop() | detachAppenderByName(1) |
+| -------------------------------------- |
+
+
+= Scenario 21 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| detachAndStopAllAppenders() |                         |
+| ----------------------------------------------------- |
+| appendLoop()                | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+
+
+= Scenario 22 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| detachAppenderByName(1)     |
+| --------------------------- |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| --------------------------- |
+
+
+= Scenario 23 =
+| ----------------------------------------------------- |
+|          Thread 1           |        Thread 2         |
+| ----------------------------------------------------- |
+| addAppender(1)              |                         |
+| ----------------------------------------------------- |
+| detachAndStopAllAppenders() | detachAppenderByName(1) |
+| ----------------------------------------------------- |
+| appendLoop()                |                         |
+| ----------------------------------------------------- |
+
+
+= Scenario 24 =
+| --------------------------- |
+|          Thread 1           |
+| --------------------------- |
+| addAppender(1)              |
+| --------------------------- |
+| detachAndStopAllAppenders() |
+| appendLoop()                |
+| --------------------------- |
+| detachAppenderByName(1)     |
+| --------------------------- |
+
+---- FAILURE: classic(AppenderAttachableImplTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------------ |
+|             Thread 1              |            Thread 2            |
+| ------------------------------------------------------------------ |
+| addAppender(1): void              |                                |
+| ------------------------------------------------------------------ |
+| detachAndStopAllAppenders(): void | detachAppenderByName(1): false |
+| appendLoop(): 2                   |                                |
+| ------------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                  Thread 1                                                   |                                             Thread 2                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addAppender(1)                                                                                              |                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| detachAndStopAllAppenders()                                                                                 |                                                                                                  |
+|   aai.detachAndStopAllAppenders()                                                                           |                                                                                                  |
+|     appenderList.iterator(): COWIterator#1                                                                  |                                                                                                  |
+|     loop(2 iterations) at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106) |                                                                                                  |
+|     appenderList.clear()                                                                                    |                                                                                                  |
+|       markAsStale()                                                                                         |                                                                                                  |
+|       underlyingList ➜ CopyOnWriteArrayList#1                                                               |                                                                                                  |
+|       underlyingList.clear()                                                                                |                                                                                                  |
+|         MONITORENTER                                                                                        |                                                                                                  |
+|         setArray(Array<Object>#3)                                                                           |                                                                                                  |
+|           switch                                                                                            |                                                                                                  |
+|                                                                                                             | detachAppenderByName(1): false                                                                   |
+|                                                                                                             |   Array<BitAppender>#1[1] ➜ BitAppender#1                                                        |
+|                                                                                                             |   appenders[i].getName(): "a1"                                                                   |
+|                                                                                                             |   aai.detachAppender("a1"): false                                                                |
+|                                                                                                             |     appenderList.asTypedArray(): Array<Appender>#2                                               |
+|                                                                                                             |     loop(1 iterations) at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:133) |
+|                                                                                                             |     appenderList.remove(BitAppender#1): false                                                    |
+|                                                                                                             |       underlyingList ➜ CopyOnWriteArrayList#1                                                    |
+|                                                                                                             |       underlyingList.remove(BitAppender#1): false [recursive call x 2 times]                     |
+|                                                                                                             |         getArray(): Array<Object>#2                                                              |
+|                                                                                                             |         indexOfRange(BitAppender#1, Array<Object>#2, 0, 1): 0                                    |
+|                                                                                                             |         MONITORENTER                                                                             |
+|                                                                                                             |         switch (reason: lock is already acquired)                                                |
+|           array = Array<Object>#3                                                                           |                                                                                                  |
+|         MONITOREXIT                                                                                         |                                                                                                  |
+|   result: void                                                                                              |                                                                                                  |
+| appendLoop(): 2                                                                                             |                                                                                                  |
+|                                                                                                             |         getArray(): Array<Object>#3                                                              |
+|                                                                                                             |         Math.min(0, 0): 0                                                                        |
+|                                                                                                             |         loop(1 iterations) at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:522)         |
+|                                                                                                             |         MONITOREXIT                                                                              |
+|                                                                                                             |       markAsStale()                                                                              |
+|                                                                                                             |   result: false                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                      Thread 1                                                                       |                                                                     Thread 2                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addAppender(1)                                                                                                                                      |                                                                                                                                                   |
+|   Array<BitAppender>#1[1] ➜ BitAppender#1 at AppenderAttachableImplTest.addAppender(AppenderAttachableImplTest.kt:18)                               |                                                                                                                                                   |
+|   aai.addAppender(BitAppender#1) at AppenderAttachableImplTest.addAppender(AppenderAttachableImplTest.kt:18)                                        |                                                                                                                                                   |
+|     appenderList.addIfAbsent(BitAppender#1) at AppenderAttachableImpl.addAppender(AppenderAttachableImpl.java:40)                                   |                                                                                                                                                   |
+|       underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.addIfAbsent(COWArrayList.java:146)                                                    |                                                                                                                                                   |
+|       underlyingList.addIfAbsent(BitAppender#1): true at COWArrayList.addIfAbsent(COWArrayList.java:146) [recursive call x 2 times]                 |                                                                                                                                                   |
+|         getArray(): Array<Object>#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:587)                                              |                                                                                                                                                   |
+|           array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                   |                                                                                                                                                   |
+|         indexOfRange(BitAppender#1, Array<Object>#1, 0, 0): -1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:588)                   |                                                                                                                                                   |
+|           loop(1 iterations) at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                                    |                                                                                                                                                   |
+|             <iteration 1> at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                                       |                                                                                                                                                   |
+|         MONITORENTER at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)                                                             |                                                                                                                                                   |
+|         getArray(): Array<Object>#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:598)                                              |                                                                                                                                                   |
+|           array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                   |                                                                                                                                                   |
+|         Arrays.copyOf(Array<Object>#1, 1): Array<Object>#2 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:610)                       |                                                                                                                                                   |
+|         setArray(Array<Object>#2) at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:612)                                                |                                                                                                                                                   |
+|           array = Array<Object>#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                                   |                                                                                                                                                   |
+|         MONITOREXIT at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:613)                                                              |                                                                                                                                                   |
+|       markAsStale() at COWArrayList.addIfAbsent(COWArrayList.java:147)                                                                              |                                                                                                                                                   |
+|         fresh ➜ AtomicBoolean#1 at COWArrayList.markAsStale(COWArrayList.java:142)                                                                  |                                                                                                                                                   |
+|         fresh.set(false) at COWArrayList.markAsStale(COWArrayList.java:142)                                                                         |                                                                                                                                                   |
+|   result: void                                                                                                                                      |                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| detachAndStopAllAppenders()                                                                                                                         |                                                                                                                                                   |
+|   aai.detachAndStopAllAppenders() at AppenderAttachableImplTest.detachAndStopAllAppenders(AppenderAttachableImplTest.kt:22)                         |                                                                                                                                                   |
+|     appenderList.iterator(): COWIterator#1 at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                     |                                                                                                                                                   |
+|       underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.iterator(COWArrayList.java:98)                                                        |                                                                                                                                                   |
+|       underlyingList.iterator(): COWIterator#1 at COWArrayList.iterator(COWArrayList.java:98)                                                       |                                                                                                                                                   |
+|         getArray(): Array<Object>#2 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                                                |                                                                                                                                                   |
+|           array ➜ Array<Object>#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                   |                                                                                                                                                   |
+|         CopyOnWriteArrayList.COWIterator.<init>(Array<Object>#2, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024) |                                                                                                                                                   |
+|           Object.<init>(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.<init>(CopyOnWriteArrayList.java:1083)                                 |                                                                                                                                                   |
+|     loop(2 iterations) at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                                         |                                                                                                                                                   |
+|       <iteration 1> at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                                            |                                                                                                                                                   |
+|         COWIterator#1.hasNext(): true at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                          |                                                                                                                                                   |
+|         COWIterator#1.next(): BitAppender#1 at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                    |                                                                                                                                                   |
+|           hasNext(): true at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1098)                                                  |                                                                                                                                                   |
+|           Array<Object>#2[0] ➜ BitAppender#1 at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1100)                               |                                                                                                                                                   |
+|         a.stop() at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:107)                                               |                                                                                                                                                   |
+|       <iteration 2> at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                                            |                                                                                                                                                   |
+|         COWIterator#1.hasNext(): false at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:106)                         |                                                                                                                                                   |
+|     appenderList.clear() at AppenderAttachableImpl.detachAndStopAllAppenders(AppenderAttachableImpl.java:109)                                       |                                                                                                                                                   |
+|       markAsStale() at COWArrayList.clear(COWArrayList.java:199)                                                                                    |                                                                                                                                                   |
+|         fresh ➜ AtomicBoolean#1 at COWArrayList.markAsStale(COWArrayList.java:142)                                                                  |                                                                                                                                                   |
+|         fresh.set(false) at COWArrayList.markAsStale(COWArrayList.java:142)                                                                         |                                                                                                                                                   |
+|       underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.clear(COWArrayList.java:200)                                                          |                                                                                                                                                   |
+|       underlyingList.clear() at COWArrayList.clear(COWArrayList.java:200)                                                                           |                                                                                                                                                   |
+|         MONITORENTER at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)                                                                   |                                                                                                                                                   |
+|         setArray(Array<Object>#3) at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:723)                                                      |                                                                                                                                                   |
+|           switch                                                                                                                                    |                                                                                                                                                   |
+|                                                                                                                                                     | detachAppenderByName(1): false                                                                                                                    |
+|                                                                                                                                                     |   Array<BitAppender>#1[1] ➜ BitAppender#1 at AppenderAttachableImplTest.detachAppenderByName(AppenderAttachableImplTest.kt:20)                    |
+|                                                                                                                                                     |   appenders[i].getName(): "a1" at AppenderAttachableImplTest.detachAppenderByName(AppenderAttachableImplTest.kt:20)                               |
+|                                                                                                                                                     |   aai.detachAppender("a1"): false at AppenderAttachableImplTest.detachAppenderByName(AppenderAttachableImplTest.kt:20)                            |
+|                                                                                                                                                     |     appenderList.asTypedArray(): Array<Appender>#2 at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:133)                      |
+|                                                                                                                                                     |       refreshCopyIfNecessary() at COWArrayList.asTypedArray(COWArrayList.java:137)                                                                |
+|                                                                                                                                                     |         isFresh(): false at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:102)                                                            |
+|                                                                                                                                                     |           fresh ➜ AtomicBoolean#1 at COWArrayList.isFresh(COWArrayList.java:108)                                                                  |
+|                                                                                                                                                     |           fresh.get(): false at COWArrayList.isFresh(COWArrayList.java:108)                                                                       |
+|                                                                                                                                                     |         refreshCopy() at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:103)                                                               |
+|                                                                                                                                                     |           underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.refreshCopy(COWArrayList.java:112)                                              |
+|                                                                                                                                                     |           underlyingList.toArray(Array<Appender>#1): Array<Appender>#2 at COWArrayList.refreshCopy(COWArrayList.java:112)                         |
+|                                                                                                                                                     |             getArray(): Array<Object>#2 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:369)                                            |
+|                                                                                                                                                     |               array ➜ Array<Object>#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                             |
+|                                                                                                                                                     |             a.getClass(): Appender[].class at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372)                                         |
+|                                                                                                                                                     |             Arrays.copyOf(Array<Object>#2, 1, Appender[].class): Array<Appender>#2 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372) |
+|                                                                                                                                                     |           ourCopy = Array<Appender>#2 at COWArrayList.refreshCopy(COWArrayList.java:112)                                                          |
+|                                                                                                                                                     |           fresh ➜ AtomicBoolean#1 at COWArrayList.refreshCopy(COWArrayList.java:113)                                                              |
+|                                                                                                                                                     |           fresh.set(true) at COWArrayList.refreshCopy(COWArrayList.java:113)                                                                      |
+|                                                                                                                                                     |       ourCopy ➜ Array<Appender>#2 at COWArrayList.asTypedArray(COWArrayList.java:138)                                                             |
+|                                                                                                                                                     |     loop(1 iterations) at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:133)                                                  |
+|                                                                                                                                                     |       <iteration 1> at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:133)                                                     |
+|                                                                                                                                                     |         Array<Appender>#2[0] ➜ BitAppender#1 at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:133)                            |
+|                                                                                                                                                     |         a.getName(): "a1" at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:134)                                               |
+|                                                                                                                                                     |     appenderList.remove(BitAppender#1): false at AppenderAttachableImpl.detachAppender(AppenderAttachableImpl.java:135)                           |
+|                                                                                                                                                     |       underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.remove(COWArrayList.java:159)                                                       |
+|                                                                                                                                                     |       underlyingList.remove(BitAppender#1): false at COWArrayList.remove(COWArrayList.java:159) [recursive call x 2 times]                        |
+|                                                                                                                                                     |         getArray(): Array<Object>#2 at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:507)                                                 |
+|                                                                                                                                                     |           array ➜ Array<Object>#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                 |
+|                                                                                                                                                     |         indexOfRange(BitAppender#1, Array<Object>#2, 0, 1): 0 at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:508)                       |
+|                                                                                                                                                     |           loop(1 iterations) at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                                  |
+|                                                                                                                                                     |             <iteration 1> at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)                                                     |
+|                                                                                                                                                     |               Array<Object>#2[0] ➜ BitAppender#1 at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)                              |
+|                                                                                                                                                     |               o.equals(BitAppender#1): true at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)                                   |
+|                                                                                                                                                     |         MONITORENTER at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:517)                                                                |
+|                                                                                                                                                     |         switch (reason: lock is already acquired)                                                                                                 |
+|           array = Array<Object>#3 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                                   |                                                                                                                                                   |
+|         MONITOREXIT at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:724)                                                                    |                                                                                                                                                   |
+|   result: void                                                                                                                                      |                                                                                                                                                   |
+| appendLoop(): 2                                                                                                                                     |                                                                                                                                                   |
+|   BitEvent.<init>(): BitEvent#1 at AppenderAttachableImplTest.appendLoop(AppenderAttachableImplTest.kt:24)                                          |                                                                                                                                                   |
+|     Object.<init>(): BitEvent#1 at BitEvent.<init>(LogbackTestSupport.kt:36)                                                                        |                                                                                                                                                   |
+|   aai.appendLoopOnAppenders(BitEvent#1): 1 at AppenderAttachableImplTest.appendLoop(AppenderAttachableImplTest.kt:25)                               |                                                                                                                                                   |
+|     appenderList.asTypedArray(): Array<Appender>#2 at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:48)                  |                                                                                                                                                   |
+|       refreshCopyIfNecessary() at COWArrayList.asTypedArray(COWArrayList.java:137)                                                                  |                                                                                                                                                   |
+|         isFresh(): true at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:102)                                                               |                                                                                                                                                   |
+|           fresh ➜ AtomicBoolean#1 at COWArrayList.isFresh(COWArrayList.java:108)                                                                    |                                                                                                                                                   |
+|           fresh.get(): true at COWArrayList.isFresh(COWArrayList.java:108)                                                                          |                                                                                                                                                   |
+|       ourCopy ➜ Array<Appender>#2 at COWArrayList.asTypedArray(COWArrayList.java:138)                                                               |                                                                                                                                                   |
+|     loop(2 iterations) at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:50)                                              |                                                                                                                                                   |
+|       <iteration 1> at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:50)                                                 |                                                                                                                                                   |
+|         Array<Appender>#2[0] ➜ BitAppender#1 at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:51)                        |                                                                                                                                                   |
+|         appenderArray[i].doAppend(BitEvent#1) at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:51)                       |                                                                                                                                                   |
+|           append(BitEvent#1) at BareAppender.doAppend(LogbackTestSupport.kt:14)                                                                     |                                                                                                                                                   |
+|             append(BitEvent#1) at BitAppender.append(LogbackTestSupport.kt:39)                                                                      |                                                                                                                                                   |
+|               event.getSeen(): 0 at BitAppender.append(LogbackTestSupport.kt:40)                                                                    |                                                                                                                                                   |
+|               event.setSeen(2) at BitAppender.append(LogbackTestSupport.kt:40)                                                                      |                                                                                                                                                   |
+|       <iteration 2> at AppenderAttachableImpl.appendLoopOnAppenders(AppenderAttachableImpl.java:50)                                                 |                                                                                                                                                   |
+|   event.getSeen(): 2 at AppenderAttachableImplTest.appendLoop(AppenderAttachableImplTest.kt:26)                                                     |                                                                                                                                                   |
+|   result: 2                                                                                                                                         |                                                                                                                                                   |
+|                                                                                                                                                     |         getArray(): Array<Object>#3 at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:518)                                                 |
+|                                                                                                                                                     |           array ➜ Array<Object>#3 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                 |
+|                                                                                                                                                     |         Math.min(0, 0): 0 at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:521)                                                           |
+|                                                                                                                                                     |         loop(1 iterations) at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:522)                                                          |
+|                                                                                                                                                     |           <iteration 1> at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:522)                                                             |
+|                                                                                                                                                     |         MONITOREXIT at CopyOnWriteArrayList.remove(CopyOnWriteArrayList.java:530)                                                                 |
+|                                                                                                                                                     |       markAsStale() at COWArrayList.remove(COWArrayList.java:160)                                                                                 |
+|                                                                                                                                                     |         fresh ➜ AtomicBoolean#1 at COWArrayList.markAsStale(COWArrayList.java:142)                                                                |
+|                                                                                                                                                     |         fresh.set(false) at COWArrayList.markAsStale(COWArrayList.java:142)                                                                       |
+|                                                                                                                                                     |   result: false                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at AppenderAttachableImplTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AppenderAttachableImplTest method=classic status=FAIL millis=48466

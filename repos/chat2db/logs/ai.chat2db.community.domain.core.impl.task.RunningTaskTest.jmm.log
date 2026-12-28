@@ -1,0 +1,59 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ------------------------------------ |
+|   Thread 1   |       Thread 2        |
+| ------------------------------------ |
+| register(0)  |                       |
+| ------------------------------------ |
+| register(1)  | requestCancellation() |
+| ------------------------------------ |
+| cancelled(0) |                       |
+| cancelled(1) |                       |
+| ------------------------------------ |
+
+
+= Scenario 2 / 4 =
+| ----------------------------------------- |
+|       Thread 1        |     Thread 2      |
+| ----------------------------------------- |
+| register(0)           |                   |
+| ----------------------------------------- |
+| requestCancellation() | cancelResources() |
+|                       | register(1)       |
+| ----------------------------------------- |
+| cancelled(0)          |                   |
+| cancelled(1)          |                   |
+| ----------------------------------------- |
+
+
+= Scenario 3 / 4 =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| register(0)           |                       |
+| --------------------------------------------- |
+| close()               | requestCancellation() |
+| --------------------------------------------- |
+| cancelled(0)          |                       |
+| requestCancellation() |                       |
+| --------------------------------------------- |
+
+
+= Scenario 4 / 4 =
+| ------------------------------------ |
+|   Thread 1   |       Thread 2        |
+| ------------------------------------ |
+| register(0)  | requestCancellation() |
+| clear(0)     | register(1)           |
+| ------------------------------------ |
+| cancelled(0) |                       |
+| cancelled(1) |                       |
+| ------------------------------------ |
+
+
+= No failure found: 4 scenarios, 15 invocations (fewest in one scenario: 2); exploration exhausted in 4 of 4 scenarios =
+HUNT_RESULT class=ai.chat2db.community.domain.core.impl.task.RunningTaskTest method=jmm status=PASS millis=23357

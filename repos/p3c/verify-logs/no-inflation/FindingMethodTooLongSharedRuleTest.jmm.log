@@ -1,0 +1,109 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| checkA() | checkB() |
+| ------------------- |
+
+= The execution has hung, see the thread dump =
+| ------------------------------ |
+|  Thread 1   |     Thread 2     |
+| ------------------------------ |
+| checkA(): 0 | checkB(): <hung> |
+| ------------------------------ |
+
+Thread-Lincheck-FindingMethodTooLongSharedRuleTest-0:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Thread.java:840)
+Thread-Lincheck-FindingMethodTooLongSharedRuleTest-1:
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventIndexingKt.getLocations(EventIndexing.kt:197)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.MutableAtomicMemoryAccessEventIndexImpl.index(EventIndexing.kt:302)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.MutableAtomicMemoryAccessEventIndexImpl.index(EventIndexing.kt:224)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.MutableEventIndex.index(EventIndexing.kt:49)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.MutableAtomicMemoryAccessEventIndexImpl.index(EventIndexing.kt:224)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionKt$incrementalTracker$1.onReset(ExtendedExecution.kt:346)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionKt$incrementalTracker$1.onReset(ExtendedExecution.kt:339)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionImpl.reset(ExtendedExecution.kt:288)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.canAppendLockResponse(EventStructure.kt:1306)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.chooseResponse(EventStructure.kt:1159)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1133)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addLockResponseEvent(EventStructure.kt:1517)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.tryCompleteLockResponse(EventStructureStrategy.kt:1103)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.acquireMonitor(EventStructureStrategy.kt:1063)
+	org.jetbrains.lincheck.strategy.managed.ManagedStrategy.lock(ManagedStrategy.kt:1049)
+	sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+	java.lang.Throwable.fillInStackTrace(Throwable.java)
+	java.lang.Throwable.<init>(Throwable.java:271)
+	java.lang.Exception.<init>(Exception.java:67)
+	java.lang.RuntimeException.<init>(RuntimeException.java:63)
+	java.util.MissingResourceException.<init>(MissingResourceException.java:60)
+	java.util.ResourceBundle.getObject(ResourceBundle.java:564)
+	java.util.ResourceBundle.getString(ResourceBundle.java:521)
+	com.alibaba.p3c.pmd.I18nResources.getMessageWithExceptionHandled(I18nResources.java:86)
+	com.alibaba.p3c.pmd.lang.java.rule.AbstractAliRule.addViolationWithMessage(AbstractAliRule.java:75)
+	com.alibaba.p3c.pmd.lang.java.util.ViolationUtils.addViolation(ViolationUtils.java:53)
+	com.alibaba.p3c.pmd.lang.java.util.ViolationUtils.addViolationWithPrecisePosition(ViolationUtils.java:43)
+	com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule.visit(MethodTooLongRule.java:93)
+	net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration.jjtAccept(ASTMethodDeclaration.java:33)
+	net.sourceforge.pmd.lang.java.ast.AbstractJavaNode.childrenAccept(AbstractJavaNode.java:60)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:84)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:130)
+	net.sourceforge.pmd.lang.java.ast.ASTClassOrInterfaceBodyDeclaration.jjtAccept(ASTClassOrInterfaceBodyDeclaration.java:43)
+	net.sourceforge.pmd.lang.java.ast.AbstractJavaNode.childrenAccept(AbstractJavaNode.java:60)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:84)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:125)
+	net.sourceforge.pmd.lang.java.ast.ASTClassOrInterfaceBody.jjtAccept(ASTClassOrInterfaceBody.java:32)
+	net.sourceforge.pmd.lang.java.ast.AbstractJavaNode.childrenAccept(AbstractJavaNode.java:60)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:84)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:95)
+	net.sourceforge.pmd.lang.java.ast.ASTClassOrInterfaceDeclaration.jjtAccept(ASTClassOrInterfaceDeclaration.java:55)
+	net.sourceforge.pmd.lang.java.ast.AbstractJavaNode.childrenAccept(AbstractJavaNode.java:60)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:84)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:280)
+	net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration.jjtAccept(ASTTypeDeclaration.java:37)
+	net.sourceforge.pmd.lang.java.ast.AbstractJavaNode.childrenAccept(AbstractJavaNode.java:60)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:84)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visit(AbstractJavaRule.java:255)
+	com.alibaba.p3c.pmd.lang.java.rule.AbstractAliRule.visit(AbstractAliRule.java:51)
+	com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule.visit(MethodTooLongRule.java:62)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.visitAll(AbstractJavaRule.java:39)
+	net.sourceforge.pmd.lang.java.rule.AbstractJavaRule.apply(AbstractJavaRule.java:27)
+	P3cFixtures.violations(P3cSupport.kt:67)
+	FindingMethodTooLongSharedRuleTest.checkB(FindingMethodTooLongSharedRuleTest.kt:18)
+	org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$144/0x000079da741db240.run(Unknown Source)
+	java.lang.Thread.run(Thread.java:840)
+
+---- FAILURE: jmm(FindingMethodTooLongSharedRuleTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingMethodTooLongSharedRuleTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingMethodTooLongSharedRuleTest method=jmm status=FAIL millis=74959

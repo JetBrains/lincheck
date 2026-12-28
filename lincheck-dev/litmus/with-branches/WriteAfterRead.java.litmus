@@ -1,0 +1,30 @@
+Java WriteAfterRead
+
+{
+x = 0; j0 = 0; j1 = 0;
+0:X=x; 0:J0=j0;
+1:X=x; 1:J1=j1;
+2:X=x; 2:J0=j0; 2:J1=j1;
+}
+
+Thread0 {
+  X.set(1);
+  J0.setRelease(1);
+}
+
+Thread1 {
+  int r = X.get();
+  if (r == 1) {
+    X.set(2);
+  }
+  J1.setRelease(1);
+}
+
+Thread2 {
+  int a = J0.getAcquire();
+  int b = J1.getAcquire();
+  int x = X.get();
+}
+
+exists
+(1:r=1 /\ 2:a=1 /\ 2:b=1 /\ 2:x=1)

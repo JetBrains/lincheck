@@ -1,0 +1,13 @@
+AArch64 OriginNodePublish-arm-plain
+"ClusterNode.getOrCreateOriginNode: plain store of StatisticNode.curThreadNum (cnt), then plain store publishing the map (ref); reader: plain load of ref, then an address-dependent plain load of cnt. No barrier between the writer's stores."
+{
+cnt=0; ref=0;
+0:X1=ref; 0:X2=cnt;
+1:X1=ref; 1:X2=cnt;
+0:X6=1;
+}
+ P0             | P1                   ;
+ STR W6,[X2]    | LDR W3,[X1]          ;
+ STR W6,[X1]    | EOR W7,W3,W3         ;
+                | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

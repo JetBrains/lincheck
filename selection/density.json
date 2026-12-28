@@ -1,0 +1,710 @@
+{
+ "elastic/elasticsearch": {
+  "cas": 598,
+  "lazyset": 1
+ },
+ "TheAlgorithms/Java": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "kdn251/interviews": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "spring-projects/spring-framework": {
+  "cas": 38,
+  "lazyset": 6
+ },
+ "JetBrains/kotlin": {
+  "cas": 266,
+  "lazyset": 29
+ },
+ "google/guava": {
+  "cas": 35,
+  "lazyset": 10
+ },
+ "ReactiveX/RxJava": {
+  "cas": 168,
+  "lazyset": 112
+ },
+ "lysine-dev/okhttp": {
+  "cas": 10,
+  "lazyset": 0
+ },
+ "apache/spark": {
+  "cas": 64,
+  "lazyset": 1
+ },
+ "apache/dubbo": {
+  "cas": 76,
+  "lazyset": 0
+ },
+ "alibaba/arthas": {
+  "cas": 14,
+  "lazyset": 1
+ },
+ "netty/netty": {
+  "cas": 99,
+  "lazyset": 9
+ },
+ "bumptech/glide": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "apache/kafka": {
+  "cas": 101,
+  "lazyset": 0
+ },
+ "alibaba/nacos": {
+  "cas": 58,
+  "lazyset": 0
+ },
+ "xuxueli/xxl-job": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "square/leakcanary": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "alibaba/canal": {
+  "cas": 7,
+  "lazyset": 1
+ },
+ "alibaba/druid": {
+  "cas": 16,
+  "lazyset": 2
+ },
+ "crossoverJie/JCSprout": {
+  "cas": 5,
+  "lazyset": 0
+ },
+ "apache/flink": {
+  "cas": 109,
+  "lazyset": 0
+ },
+ "apache/incubator-seata": {
+  "cas": 21,
+  "lazyset": 0
+ },
+ "apache/skywalking": {
+  "cas": 16,
+  "lazyset": 0
+ },
+ "Netflix/Hystrix": {
+  "cas": 16,
+  "lazyset": 0
+ },
+ "redisson/redisson": {
+  "cas": 103,
+  "lazyset": 0
+ },
+ "EnterpriseQualityCoding/FizzBuzzEnterpriseEdition": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "openjdk/jdk": {
+  "cas": 323,
+  "lazyset": 27
+ },
+ "alibaba/Sentinel": {
+  "cas": 18,
+  "lazyset": 0
+ },
+ "apache/rocketmq": {
+  "cas": 43,
+  "lazyset": 0
+ },
+ "brettwooldridge/HikariCP": {
+  "cas": 5,
+  "lazyset": 1
+ },
+ "apache/shardingsphere": {
+  "cas": 13,
+  "lazyset": 0
+ },
+ "JetBrains/intellij-community": {
+  "cas": 584,
+  "lazyset": 9
+ },
+ "ReactiveX/RxAndroid": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "williamfiset/algorithms": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "LMAX-Exchange/disruptor": {
+  "cas": 21,
+  "lazyset": 0
+ },
+ "ben-manes/caffeine": {
+  "cas": 21,
+  "lazyset": 1
+ },
+ "questdb/questdb": {
+  "cas": 152,
+  "lazyset": 10
+ },
+ "neo4j/neo4j": {
+  "cas": 81,
+  "lazyset": 0
+ },
+ "meta/fresco": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "prestodb/presto": {
+  "cas": 96,
+  "lazyset": 0
+ },
+ "quarkusio/quarkus": {
+  "cas": 79,
+  "lazyset": 0
+ },
+ "apache/hadoop": {
+  "cas": 61,
+  "lazyset": 0
+ },
+ "apache/pulsar": {
+  "cas": 197,
+  "lazyset": 1
+ },
+ "eclipse-vertx/vert.x": {
+  "cas": 52,
+  "lazyset": 0
+ },
+ "ktorio/ktor": {
+  "cas": 66,
+  "lazyset": 3
+ },
+ "scala/scala": {
+  "cas": 11,
+  "lazyset": 0
+ },
+ "Netflix/zuul": {
+  "cas": 2,
+  "lazyset": 0
+ },
+ "apache/druid": {
+  "cas": 99,
+  "lazyset": 1
+ },
+ "Kotlin/kotlinx.coroutines": {
+  "cas": 44,
+  "lazyset": 4
+ },
+ "trinodb/trino": {
+  "cas": 98,
+  "lazyset": 0
+ },
+ "akka/akka-core": {
+  "cas": 58,
+  "lazyset": 0
+ },
+ "apache/zookeeper": {
+  "cas": 18,
+  "lazyset": 0
+ },
+ "Netflix/eureka": {
+  "cas": 13,
+  "lazyset": 0
+ },
+ "google/guice": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "grpc/grpc-java": {
+  "cas": 29,
+  "lazyset": 1
+ },
+ "coil-kt/coil": {
+  "cas": 2,
+  "lazyset": 0
+ },
+ "clojure/clojure": {
+  "cas": 6,
+  "lazyset": 0
+ },
+ "resilience4j/resilience4j": {
+  "cas": 12,
+  "lazyset": 0
+ },
+ "apache/cassandra": {
+  "cas": 145,
+  "lazyset": 17
+ },
+ "InsertKoinIO/koin": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "apache/seatunnel": {
+  "cas": 48,
+  "lazyset": 1
+ },
+ "JetBrains/Exposed": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "lysine-dev/okio": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "aeron-io/aeron": {
+  "cas": 16,
+  "lazyset": 2
+ },
+ "alibaba/transmittable-thread-local": {
+  "cas": 8,
+  "lazyset": 0
+ },
+ "apache/tomcat": {
+  "cas": 65,
+  "lazyset": 0
+ },
+ "dropwizard/metrics": {
+  "cas": 10,
+  "lazyset": 0
+ },
+ "mapstruct/mapstruct": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "sqldelight/sqldelight": {
+  "cas": 5,
+  "lazyset": 0
+ },
+ "graphhopper/graphhopper": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "apache/storm": {
+  "cas": 14,
+  "lazyset": 0
+ },
+ "hazelcast/hazelcast": {
+  "cas": 237,
+  "lazyset": 25
+ },
+ "arrow-kt/arrow": {
+  "cas": 19,
+  "lazyset": 0
+ },
+ "EsotericSoftware/kryo": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "micronaut-projects/micronaut-core": {
+  "cas": 125,
+  "lazyset": 2
+ },
+ "apache/iotdb": {
+  "cas": 91,
+  "lazyset": 1
+ },
+ "apache/camel": {
+  "cas": 256,
+  "lazyset": 4
+ },
+ "AsyncHttpClient/async-http-client": {
+  "cas": 25,
+  "lazyset": 0
+ },
+ "vavr-io/vavr": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "androidx/androidx": {
+  "cas": 191,
+  "lazyset": 2
+ },
+ "JanusGraph/janusgraph": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "redis/lettuce": {
+  "cas": 30,
+  "lazyset": 0
+ },
+ "apache/hbase": {
+  "cas": 72,
+  "lazyset": 2
+ },
+ "oshi/oshi": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "reactor/reactor-core": {
+  "cas": 132,
+  "lazyset": 55
+ },
+ "line/armeria": {
+  "cas": 56,
+  "lazyset": 0
+ },
+ "apache/ignite": {
+  "cas": 289,
+  "lazyset": 3
+ },
+ "jankotek/mapdb": {
+  "cas": 20,
+  "lazyset": 0
+ },
+ "orientechnologies/orientdb": {
+  "cas": 23,
+  "lazyset": 36
+ },
+ "micrometer-metrics/micrometer": {
+  "cas": 23,
+  "lazyset": 0
+ },
+ "bytedeco/javacpp": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "h2database/h2database": {
+  "cas": 19,
+  "lazyset": 0
+ },
+ "puniverse/quasar": {
+  "cas": 34,
+  "lazyset": 1
+ },
+ "crate/crate": {
+  "cas": 93,
+  "lazyset": 1
+ },
+ "zio/zio": {
+  "cas": 29,
+  "lazyset": 6
+ },
+ "failsafe-lib/failsafe": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "jetty/jetty.project": {
+  "cas": 135,
+  "lazyset": 1
+ },
+ "JCTools/JCTools": {
+  "cas": 48,
+  "lazyset": 37
+ },
+ "OpenHFT/Chronicle-Queue": {
+  "cas": 6,
+  "lazyset": 0
+ },
+ "helidon-io/helidon": {
+  "cas": 140,
+  "lazyset": 10
+ },
+ "undertow-io/undertow": {
+  "cas": 31,
+  "lazyset": 1
+ },
+ "FasterXML/jackson-databind": {
+  "cas": 2,
+  "lazyset": 1
+ },
+ "apache/logging-log4j2": {
+  "cas": 18,
+  "lazyset": 0
+ },
+ "Netflix/concurrency-limits": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "apache/lucene": {
+  "cas": 23,
+  "lazyset": 0
+ },
+ "eclipse-openj9/openj9": {
+  "cas": 42,
+  "lazyset": 1
+ },
+ "aeron-io/simple-binary-encoding": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "aeron-io/agrona": {
+  "cas": 16,
+  "lazyset": 3
+ },
+ "qos-ch/logback": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "apache/curator": {
+  "cas": 41,
+  "lazyset": 0
+ },
+ "apache/commons-lang": {
+  "cas": 4,
+  "lazyset": 2
+ },
+ "OpenHFT/Chronicle-Map": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "cashapp/turbine": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "jgrapht/jgrapht": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "twitter/util": {
+  "cas": 20,
+  "lazyset": 0
+ },
+ "eclipse-collections/eclipse-collections": {
+  "cas": 6,
+  "lazyset": 0
+ },
+ "mongodb/mongo-java-driver": {
+  "cas": 11,
+  "lazyset": 0
+ },
+ "aws/aws-sdk-java-v2": {
+  "cas": 75,
+  "lazyset": 0
+ },
+ "Azure/azure-sdk-for-java": {
+  "cas": 169,
+  "lazyset": 0
+ },
+ "linkedin/rest.li": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "open-telemetry/opentelemetry-java": {
+  "cas": 30,
+  "lazyset": 0
+ },
+ "moquette-io/moquette": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "apache/geode": {
+  "cas": 278,
+  "lazyset": 1
+ },
+ "rsocket/rsocket-java": {
+  "cas": 28,
+  "lazyset": 16
+ },
+ "FasterXML/jackson-core": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "HdrHistogram/HdrHistogram": {
+  "cas": 2,
+  "lazyset": 7
+ },
+ "eclipse-paho/paho.mqtt.java": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "prometheus/client_java": {
+  "cas": 2,
+  "lazyset": 0
+ },
+ "typelevel/cats-effect": {
+  "cas": 18,
+  "lazyset": 8
+ },
+ "apache/tinkerpop": {
+  "cas": 8,
+  "lazyset": 0
+ },
+ "jdbi/jdbi": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "googleapis/google-cloud-java": {
+  "cas": 59,
+  "lazyset": 0
+ },
+ "ehcache/ehcache3": {
+  "cas": 19,
+  "lazyset": 0
+ },
+ "apache/bookkeeper": {
+  "cas": 57,
+  "lazyset": 0
+ },
+ "OpenHFT/Java-Thread-Affinity": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "apache/pekko": {
+  "cas": 62,
+  "lazyset": 0
+ },
+ "apache/ratis": {
+  "cas": 29,
+  "lazyset": 0
+ },
+ "Kotlin/kotlinx.collections.immutable": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "ReactiveX/RxNetty": {
+  "cas": 11,
+  "lazyset": 0
+ },
+ "infinispan/infinispan": {
+  "cas": 91,
+  "lazyset": 5
+ },
+ "killme2008/Metamorphosis": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "JetBrains/xodus": {
+  "cas": 9,
+  "lazyset": 0
+ },
+ "vladmihalcea/flexy-pool": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "linkedin/parseq": {
+  "cas": 9,
+  "lazyset": 0
+ },
+ "Kotlin/kotlinx-atomicfu": {
+  "cas": 42,
+  "lazyset": 15
+ },
+ "belaban/JGroups": {
+  "cas": 26,
+  "lazyset": 0
+ },
+ "apache/artemis": {
+  "cas": 56,
+  "lazyset": 11
+ },
+ "apple/servicetalk": {
+  "cas": 132,
+  "lazyset": 0
+ },
+ "smallrye/smallrye-mutiny": {
+  "cas": 92,
+  "lazyset": 6
+ },
+ "apache/skywalking-java": {
+  "cas": 11,
+  "lazyset": 0
+ },
+ "lmdbjava/lmdbjava": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "Netflix/spectator": {
+  "cas": 13,
+  "lazyset": 0
+ },
+ "cache2k/cache2k": {
+  "cas": 5,
+  "lazyset": 0
+ },
+ "apache/commons-collections": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "JetBrains/lincheck": {
+  "cas": 102,
+  "lazyset": 5
+ },
+ "OpenHFT/Chronicle-Core": {
+  "cas": 9,
+  "lazyset": 0
+ },
+ "airlift/airlift": {
+  "cas": 16,
+  "lazyset": 0
+ },
+ "OpenHFT/Chronicle-Wire": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "apache/commons-pool": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "openjdk/jcstress": {
+  "cas": 40,
+  "lazyset": 1
+ },
+ "npgall/concurrent-trees": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "ben-manes/concurrentlinkedhashmap": {
+  "cas": 2,
+  "lazyset": 1
+ },
+ "OpenHFT/Chronicle-Bytes": {
+  "cas": 7,
+  "lazyset": 1
+ },
+ "boundary/high-scale-lib": {
+  "cas": 5,
+  "lazyset": 0
+ },
+ "apache/commons-dbcp": {
+  "cas": 1,
+  "lazyset": 0
+ },
+ "apache/httpcomponents-core": {
+  "cas": 57,
+  "lazyset": 0
+ },
+ "conversant/disruptor": {
+  "cas": 9,
+  "lazyset": 0
+ },
+ "cliffclick/aa": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "jgroups-extras/jgroups-raft": {
+  "cas": 6,
+  "lazyset": 0
+ },
+ "OpenHFT/Chronicle-Threads": {
+  "cas": 4,
+  "lazyset": 0
+ },
+ "stephenc/high-scale-lib": {
+  "cas": 5,
+  "lazyset": 0
+ },
+ "romix/java-concurrent-hash-trie-map": {
+  "cas": 3,
+  "lazyset": 0
+ },
+ "vert-x3/vertx-rx": {
+  "cas": 14,
+  "lazyset": 0
+ },
+ "apache/commons-jcs": {
+  "cas": 10,
+  "lazyset": 0
+ },
+ "devexperts/dlcheck": {
+  "cas": 0,
+  "lazyset": 0
+ },
+ "wildfly/wildfly-common": {
+  "cas": 9,
+  "lazyset": 0
+ },
+ "fmeum/jazzer": {
+  "cas": 0,
+  "lazyset": 0
+ }
+}

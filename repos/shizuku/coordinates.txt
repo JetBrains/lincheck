@@ -1,0 +1,5 @@
+github:RikkaApps/Shizuku@b844bc491f1790c72328e1a8e5b2349f8978f0ea
+github:RikkaApps/Shizuku-API@a27f6e4151ba7b39965ca47edb2bf0aeed7102e5 (the `api` submodule pinned by that commit)
+https://repo1.maven.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar (classes.jar -> lib/shizuku-api-13.1.5.jar; sources jar -> sources/)
+https://repo1.maven.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.aar (classes.jar -> lib/shizuku-aidl-13.1.5.jar; sources jar -> sources/)
+https://repo1.maven.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar (classes.jar -> lib/shizuku-shared-13.1.5.jar; sources jar -> sources/)

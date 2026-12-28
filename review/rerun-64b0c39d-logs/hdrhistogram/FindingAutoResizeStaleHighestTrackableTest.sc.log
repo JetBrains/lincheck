@@ -1,0 +1,477 @@
+HDR_PROBE packed array, publication scenario run sequentially: physicalLength 16 -> 16 -> 32, get(0)=258 get(128)=1 get(136)=1
+HDR_PROBE packed array, last-leaf scenario run sequentially: physicalLength 16 -> 16 -> 32, get(0)=513
+HDR_PROBE packed array, expand scenario run sequentially: physicalLength 16 -> 16, get(0)=2 get(8)=1
+HDR_PROBE packed array, get(1000) of 64: java.lang.ArrayIndexOutOfBoundsException: Attempting access at index 1000, beyond virtualLength 64
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, record(0), shiftValuesLeft(1): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, shiftValuesLeft(1), record(0): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), record(4), shiftValuesLeft(1): n=2 c0=0 c1=0 c2=1 c4=0 c8=1 max=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), record(4): n=2 c0=0 c1=0 c2=1 c4=1 c8=0 max=7
+HDR_PROBE ConcurrentHistogram(0): record(4), record(8): highestTrackableValue 2 -> 7 -> 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE ConcurrentHistogram(0): record(8), record(4): highestTrackableValue 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE Recorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE SingleWriterRecorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE Histogram(1,15,0): record(1), recordValue(16): ArrayIndexOutOfBoundsException; n=1 c0=0 max=1 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(32): ArrayIndexOutOfBoundsException; n=1 c0=0 max=3 highestTrackableValue=15
+HDR_PROBE auto-resizing Histogram(0): record(1), shiftValuesLeft(1), recordValue(4): no exception; n=2 c0=1 max=7 highestTrackableValue=2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------ |
+|      Thread 1      | Thread 2  |
+| ------------------------------ |
+| record(4)          | record(8) |
+| ------------------------------ |
+| highestTrackable() |           |
+| counts()           |           |
+| roundTrip()        |           |
+| ------------------------------ |
+
+[ERROR] java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.jetbrains.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:305)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:63)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$69(EventStructure.kt:1036)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:864)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:851)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:881)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:828)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:946)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:920)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:915)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1089)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+	at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+	at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+	at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+	at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2187)
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2184)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:177)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:174)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:62)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+	at java.base/java.lang.invoke.VarHandleLongs$Array.getVolatile(VarHandleLongs.java:768)
+	at java.base/java.util.concurrent.atomic.AtomicLongArray.get(AtomicLongArray.java:95)
+	... 36 more
+
+[ERROR] java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.jetbrains.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:305)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:63)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$69(EventStructure.kt:1036)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:864)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:851)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:881)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:828)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:946)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:920)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:915)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1089)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+	at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+	at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+	at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+	at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2187)
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2184)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:177)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:174)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:62)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+	at java.base/java.lang.invoke.VarHandleLongs$Array.getVolatile(VarHandleLongs.java:768)
+	at java.base/java.util.concurrent.atomic.AtomicLongArray.get(AtomicLongArray.java:95)
+	... 36 more
+
+[ERROR] java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.jetbrains.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:305)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:63)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$69(EventStructure.kt:1036)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:864)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:851)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:881)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:828)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:946)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:920)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:915)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1089)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+	at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+	at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+	at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+	at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 3
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2187)
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2184)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:177)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:174)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:62)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+	at java.base/java.lang.invoke.VarHandleLongs$Array.getVolatile(VarHandleLongs.java:768)
+	at java.base/java.util.concurrent.atomic.AtomicLongArray.get(AtomicLongArray.java:95)
+	... 36 more
+
+[ERROR] java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.jetbrains.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:305)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:63)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$69(EventStructure.kt:1036)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:864)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:851)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:881)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:828)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:946)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:920)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:915)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1089)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+	at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+	at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+	at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+	at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 3
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2187)
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2184)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:177)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:174)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:62)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+	at java.base/java.lang.invoke.VarHandleLongs$Array.getVolatile(VarHandleLongs.java:768)
+	at java.base/java.util.concurrent.atomic.AtomicLongArray.get(AtomicLongArray.java:95)
+	... 36 more
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1083)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+		at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+		at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+		at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+		at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+		at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 38] Read^rsp(ConcurrentHistogram@5::wrp, 6) but got Read^req(ConcurrentHistogram@5::wrp)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 38] Read^rsp(ConcurrentHistogram@5::wrp, 6) but got Read^req(ConcurrentHistogram@5::wrp)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:120)
+		at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+		at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+		at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 39] Read^req(org.HdrHistogram.WriterReaderPhaser::evenEndEpochUpdater) but got ActorLabel(spanKind=End, threadId=0, actor=record(4))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 39] Read^req(org.HdrHistogram.WriterReaderPhaser::evenEndEpochUpdater) but got ActorLabel(spanKind=End, threadId=0, actor=record(4))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 40] Read^rsp(org.HdrHistogram.WriterReaderPhaser::evenEndEpochUpdater, 9) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 40] Read^rsp(org.HdrHistogram.WriterReaderPhaser::evenEndEpochUpdater, 9) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.jetbrains.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:305)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:63)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRootEvent$lambda$69(EventStructure.kt:1036)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:864)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:851)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:881)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:828)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:946)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:920)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:915)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1089)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1419)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:727)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:873)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1845)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at org.HdrHistogram.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+	at org.HdrHistogram.ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+	at org.HdrHistogram.AbstractHistogram.recordSingleValue(AbstractHistogram.java:561)
+	at org.HdrHistogram.AbstractHistogram.recordValue(AbstractHistogram.java:467)
+	at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2187)
+	at java.base/java.lang.invoke.VarHandle$1.apply(VarHandle.java:2184)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:177)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:174)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:62)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+	at java.base/java.lang.invoke.VarHandleLongs$Array.getVolatile(VarHandleLongs.java:768)
+	at java.base/java.util.concurrent.atomic.AtomicLongArray.get(AtomicLongArray.java:95)
+	... 36 more
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAutoResizeStaleHighestTrackableTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start record(4)
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingAutoResizeStaleHighestTrackableTest#1.histogram final at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingAutoResizeStaleHighestTrackableTest#1.histogram final read=ConcurrentHistogram#2 at FindingAutoResizeStaleHighestTrackableTest.record(FindingAutoResizeStaleHighestTrackableTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile WriterReaderPhaser#3.startEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=0 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Volatile WriterReaderPhaser#3.startEpoch write=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:28: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[3] fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  AbstractHistogram.$assertionsDisabled: T-1:0
+  AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset: T-1:0
+  AtomicLongArrayWithNormalizingOffset#5[3]: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.subBucketMask: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.unitMagnitude: T-1:0
+  ConcurrentHistogram#2.activeCounts: T-1:0
+  ConcurrentHistogram#2.wrp: T-1:0
+  FindingAutoResizeStaleHighestTrackableTest#1.histogram: T0:2
+  WriterReaderPhaser#3.startEpoch: T-1:0 -> T0:27
+  WriterReaderPhaser.startEpochUpdater: T-1:0
+
+---- FAILURE: sc(FindingAutoResizeStaleHighestTrackableTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingAutoResizeStaleHighestTrackableTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAutoResizeStaleHighestTrackableTest method=sc status=FAIL millis=36077

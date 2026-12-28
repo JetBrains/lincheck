@@ -1,0 +1,18 @@
+AArch64 CasThenVolatileReadBothSides
+"both threads: a successful CAS, a volatile read, an acquire fence and a plain read of the other location"
+{
+x=0; y=0; c=0;
+0:X1=x; 0:X2=y; 0:X3=c; 0:X4=77; 0:X5=1; 0:X6=2; 0:X7=77; 0:X8=77;
+1:X1=x; 1:X2=y; 1:X3=c; 1:X4=77; 1:X5=1; 1:X6=2; 1:X7=77; 1:X8=77;
+}
+ P0                | P1                ;
+ LDAXR W4,[X1]     | LDAXR W4,[X2]     ;
+ CMP W4,#0         | CMP W4,#0         ;
+ B.NE L00          | B.NE L10          ;
+ STLXR W6,W5,[X1]  | STLXR W6,W5,[X2]  ;
+ L00:              | L10:              ;
+ LDAR W7,[X3]      | LDAR W7,[X3]      ;
+ DMB ISHLD         | DMB ISHLD         ;
+ LDR W8,[X2]       | LDR W8,[X1]       ;
+locations [0:X4; 0:X7; 0:X8; 1:X4; 1:X7; 1:X8; 0:X6; 1:X6;]
+exists (0:X4=0 /\ 0:X6=0 /\ 0:X8=0 /\ 1:X4=0 /\ 1:X6=0 /\ 1:X8=0)

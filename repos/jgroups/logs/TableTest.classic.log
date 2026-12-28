@@ -1,0 +1,122 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| removeMany() |          |
+| purge(3)     |          |
+| ----------------------- |
+| get(3)       | purge(3) |
+| purge(4)     | digest() |
+| digest()     | get(3)   |
+| ----------------------- |
+| get(2)       |          |
+| ----------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| purge(3)     |          |
+| removeMany() |          |
+| ----------------------- |
+| digest()     | get(3)   |
+| remove()     | add(3)   |
+| removeMany() | digest() |
+| ----------------------- |
+| removeMany() |          |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| remove()             |                      |
+| removeMany()         |                      |
+| ------------------------------------------- |
+| digest()             | highestDeliverable() |
+| get(4)               | highestDeliverable() |
+| highestDeliverable() | highestDeliverable() |
+| ------------------------------------------- |
+| add(3)               |                      |
+| ------------------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ----------------------------------- |
+|       Thread 1       |   Thread 2   |
+| ----------------------------------- |
+| digest()             |              |
+| remove()             |              |
+| ----------------------------------- |
+| digest()             | removeMany() |
+| highestDeliverable() | get(4)       |
+| digest()             | get(4)       |
+| ----------------------------------- |
+| purge(4)             |              |
+| ----------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| purge(3)             |                      |
+| highestDeliverable() |                      |
+| ------------------------------------------- |
+| get(3)               | highestDeliverable() |
+| remove()             | removeMany()         |
+| highestDeliverable() | remove()             |
+| ------------------------------------------- |
+| removeMany()         |                      |
+| ------------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| remove()             |                      |
+| add(3)               |                      |
+| ------------------------------------------- |
+| highestDeliverable() | purge(3)             |
+| removeMany()         | removeMany()         |
+| highestDeliverable() | highestDeliverable() |
+| ------------------------------------------- |
+| add(3)               |                      |
+| ------------------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------------- |
+|       Thread 1       | Thread 2 |
+| ------------------------------- |
+| get(3)               |          |
+| digest()             |          |
+| ------------------------------- |
+| highestDeliverable() | remove() |
+| removeMany()         | purge(3) |
+| digest()             | digest() |
+| ------------------------------- |
+| purge(4)             |          |
+| ------------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| purge(3)             |                      |
+| purge(4)             |                      |
+| ------------------------------------------- |
+| highestDeliverable() | remove()             |
+| highestDeliverable() | highestDeliverable() |
+| purge(3)             | highestDeliverable() |
+| ------------------------------------------- |
+| get(3)               |                      |
+| ------------------------------------------- |
+
+HUNT_RESULT class=TableTest method=classic status=PASS millis=63532

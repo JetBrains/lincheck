@@ -1,0 +1,25 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoEmitters under JMM
+exhausted=true completed=24
+values={OK FAIL_TERMINATED FAIL_TERMINATED 1,complete=6, OK FAIL_NON_SERIALIZED FAIL_TERMINATED 1,complete=6, FAIL_NON_SERIALIZED OK FAIL_TERMINATED 2,complete=6, FAIL_TERMINATED OK FAIL_TERMINATED 2,complete=6}
+exceptions={}
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoEmittersReentrant under JMM
+exhausted=true completed=40
+values={OK FAIL_TERMINATED FAIL_TERMINATED 1,complete=6, OK FAIL_NON_SERIALIZED FAIL_TERMINATED 1,complete=14, FAIL_NON_SERIALIZED OK FAIL_TERMINATED 2,complete=14, FAIL_TERMINATED OK FAIL_TERMINATED 2,complete=6}
+exceptions={}
+
+HUNT_RESULT class=SerializedSinkLitmusTest method=jmm status=PASS millis=8623

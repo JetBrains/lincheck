@@ -1,0 +1,2 @@
+com.squareup.okhttp3:okhttp-jvm:5.5.1
+com.squareup.okio:okio-fakefilesystem-jvm:3.18.1

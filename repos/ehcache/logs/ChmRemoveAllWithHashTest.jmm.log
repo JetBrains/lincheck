@@ -1,0 +1,1521 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------------------ |
+|       Thread 1       |   Thread 2    |
+| ------------------------------------ |
+| putIfAbsent(4, 3)    |               |
+| ------------------------------------ |
+| removeAllWithHash(4) | compute(4, 2) |
+| ------------------------------------ |
+| get(4)               |               |
+| ------------------------------------ |
+
+= Invalid execution results =
+| --------------------------------------------------- |
+|             Thread 1             |     Thread 2     |
+| --------------------------------------------------- |
+| putIfAbsent(4, 3): null          |                  |
+| --------------------------------------------------- |
+| removeAllWithHash(4): [4=2, 4=3] | compute(4, 2): 2 |
+| --------------------------------------------------- |
+| get(4): null                     |                  |
+| --------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                          Thread 1                                          |                                      Thread 2                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| putIfAbsent(4, 3): null                                                                    |                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| removeAllWithHash(4): [4=2, 4=3]                                                           |                                                                                     |
+|   map ➜ ConcurrentHashMap#1                                                                |                                                                                     |
+|   map.removeAllWithHash(4): ArrayList#7                                                    |                                                                                     |
+|     modCount = 0                                                                           |                                                                                     |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1                          |                                                                                     |
+|     elementData = Array<Object>#1                                                          |                                                                                     |
+|     spread(4): 8                                                                           |                                                                                     |
+|     table ➜ Array<Node>#4                                                                  |                                                                                     |
+|     loop(4 iterations) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461) |                                                                                     |
+|       <iteration 1>                                                                        |                                                                                     |
+|       <iteration 2>                                                                        |                                                                                     |
+|         tabAt(Array<Node>#4, 8): ReservationNode#4                                         |                                                                                     |
+|           ConcurrentHashMap.U ➜ Unsafe#1                                                   |                                                                                     |
+|           ConcurrentHashMap.ASHIFT ➜ 2                                                     |                                                                                     |
+|           ConcurrentHashMap.ABASE ➜ 16                                                     |                                                                                     |
+|           switch                                                                           |                                                                                     |
+|                                                                                            | compute(4, 2): 2                                                                    |
+|                                                                                            |   map ➜ ConcurrentHashMap#1                                                         |
+|                                                                                            |   map.compute(4, Lambda#8): 2                                                       |
+|                                                                                            |     spread(4): 8                                                                    |
+|                                                                                            |     table ➜ Array<Node>#4                                                           |
+|                                                                                            |     loop(1 iterations) at ConcurrentHashMap.compute(ConcurrentHashMap.java:1928)    |
+|                                                                                            |       <iteration 1>                                                                 |
+|                                                                                            |         tabAt(Array<Node>#4, 8): null                                               |
+|                                                                                            |         hash = -3                                                                   |
+|                                                                                            |         key = null                                                                  |
+|                                                                                            |         val = null                                                                  |
+|                                                                                            |         MONITORENTER                                                                |
+|                                                                                            |         casTabAt(Array<Node>#4, 8, null, ReservationNode#4): true                   |
+|                                                                                            |           ConcurrentHashMap.U ➜ Unsafe#1                                            |
+|                                                                                            |           ConcurrentHashMap.ASHIFT ➜ 2                                              |
+|                                                                                            |           ConcurrentHashMap.ABASE ➜ 16                                              |
+|                                                                                            |           switch                                                                    |
+|           tab[8].getObject(): ReservationNode#4                                            |                                                                                     |
+|         f.hash ➜ -3                                                                        |                                                                                     |
+|         MONITORENTER                                                                       |                                                                                     |
+|         switch                                                                             |                                                                                     |
+|                                                                                            |           tab[8].compareAndSwapObject(null, ReservationNode#4): true                |
+|                                                                                            |         remappingFunction.apply(4, null): 2                                         |
+|                                                                                            |         hash = 8                                                                    |
+|                                                                                            |         key = 4                                                                     |
+|                                                                                            |         val = 2                                                                     |
+|                                                                                            |         setTabAt(Array<Node>#4, 8, Node#8)                                          |
+|                                                                                            |         MONITOREXIT                                                                 |
+|                                                                                            |     addCount(1, 1)                                                                  |
+|                                                                                            |       switch                                                                        |
+|         tabAt(Array<Node>#4, 8): Node#8                                                    |                                                                                     |
+|           switch                                                                           |                                                                                     |
+|                                                                                            |       counterCells ➜ null                                                           |
+|                                                                                            |       U ➜ Unsafe#1                                                                  |
+|                                                                                            |       BASECOUNT ➜ 24                                                                |
+|                                                                                            |       baseCount ➜ 0                                                                 |
+|                                                                                            |       baseCount.compareAndSwapLong(0, 1): true                                      |
+|                                                                                            |       loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364) |
+|                                                                                            |   result: 2                                                                         |
+|           ConcurrentHashMap.U ➜ Unsafe#1                                                   |                                                                                     |
+|           ConcurrentHashMap.ASHIFT ➜ 2                                                     |                                                                                     |
+|           ConcurrentHashMap.ABASE ➜ 16                                                     |                                                                                     |
+|           tab[8].getObject(): Node#8                                                       |                                                                                     |
+|         MONITOREXIT                                                                        |                                                                                     |
+|       <iteration 3>                                                                        |                                                                                     |
+|       <iteration 4>                                                                        |                                                                                     |
+|   ArrayList#7.map()                                                                        |                                                                                     |
+|   CollectionsKt.sorted(ArrayList#8): ArrayList#2                                           |                                                                                     |
+|   result: [4=2, 4=3]                                                                       |                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(4): null                                                                               |                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                                |                                                            Thread 2                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| putIfAbsent(4, 3): null                                                                                                               |                                                                                                                                |
+|   map ➜ ConcurrentHashMap#1 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:17)                              |                                                                                                                                |
+|   map.putIfAbsent(4, 3): null at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:17)                            |                                                                                                                                |
+|     putVal(4, 3, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1570)                                            |                                                                                                                                |
+|       spread(4): 8 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1041)                                                           |                                                                                                                                |
+|       table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1043)                                                           |                                                                                                                                |
+|       loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1045)                                                     |                                                                                                                                |
+|         <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1045)                                                        |                                                                                                                                |
+|           initTable(): Array<Node>#4 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1046)                                         |                                                                                                                                |
+|             loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2314)                                            |                                                                                                                                |
+|               <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2314)                                               |                                                                                                                                |
+|                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2314)                                              |                                                                                                                                |
+|                 sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2315)                                               |                                                                                                                                |
+|                 U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)                                              |                                                                                                                                |
+|                 SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)                                              |                                                                                                                                |
+|                 sizeCtl.compareAndSwapInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)                    |                                                                                                                                |
+|             table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2319)                                                  |                                                                                                                                |
+|             table = Array<Node>#4 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2323)                                         |                                                                                                                                |
+|             sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2327)                                                  |                                                                                                                                |
+|         <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1045)                                                        |                                                                                                                                |
+|           tabAt(Array<Node>#4, 8): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1047)                                      |                                                                                                                                |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                     |                                                                                                                                |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|             tab[8].getObject(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|           hash = 8 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:653)                                                       |                                                                                                                                |
+|           key = 4 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:654)                                                        |                                                                                                                                |
+|           val = 3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:655)                                                        |                                                                                                                                |
+|           casTabAt(Array<Node>#4, 8, null, Node#7): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1048)                     |                                                                                                                                |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                                  |                                                                                                                                |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                                    |                                                                                                                                |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                                    |                                                                                                                                |
+|             tab[8].compareAndSwapObject(null, Node#7): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                 |                                                                                                                                |
+|       addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1104)                                                         |                                                                                                                                |
+|         counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                |                                                                                                                                |
+|         U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                       |                                                                                                                                |
+|         BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                     |                                                                                                                                |
+|         baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                      |                                                                                                                                |
+|         baseCount.compareAndSwapLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)                           |                                                                                                                                |
+|         loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                                 |                                                                                                                                |
+|           <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                                    |                                                                                                                                |
+|             sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                                   |                                                                                                                                |
+|   result: null                                                                                                                        |                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| removeAllWithHash(4): [4=2, 4=3]                                                                                                      |                                                                                                                                |
+|   map ➜ ConcurrentHashMap#1 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                              |                                                                                                                                |
+|   map.removeAllWithHash(4): ArrayList#7 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                  |                                                                                                                                |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                        |                                                                                                                                |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                             |                                                                                                                                |
+|     elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                             |                                                                                                                                |
+|     spread(4): 8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6457)                                                  |                                                                                                                                |
+|     table ➜ Array<Node>#4 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6458)                                         |                                                                                                                                |
+|     loop(4 iterations) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461)                                            |                                                                                                                                |
+|       <iteration 1> at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461)                                               |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): Node#7 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6462)                           |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): Node#7 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|         f.hash ➜ 8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)                                                |                                                                                                                                |
+|         MONITORENTER at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6468)                                              |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): Node#7 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6469)                           |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): Node#7 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|         nodesAt(Node#7, ArrayList#7): 1 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6470)                           |                                                                                                                                |
+|           loop(2 iterations) at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                |                                                                                                                                |
+|             <iteration 1> at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                   |                                                                                                                                |
+|               q.key ➜ 4 at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                                                     |                                                                                                                                |
+|               q.val ➜ 3 at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                                                     |                                                                                                                                |
+|               key = 4 at AbstractMap.SimpleImmutableEntry.<init>(AbstractMap.java:768)                                                |                                                                                                                                |
+|               value = 3 at AbstractMap.SimpleImmutableEntry.<init>(AbstractMap.java:769)                                              |                                                                                                                                |
+|               nodes.add(SimpleImmutableEntry#5): true at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                       |                                                                                                                                |
+|                 modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                     |                                                                                                                                |
+|                 modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                     |                                                                                                                                |
+|                 elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                    |                                                                                                                                |
+|                 size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                         |                                                                                                                                |
+|                 add(SimpleImmutableEntry#5, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                  |                                                                                                                                |
+|                   grow(): Array<Object>#8 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                             |                                                                                                                                |
+|                     size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                    |                                                                                                                                |
+|                     elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                               |                                                                                                                                |
+|                     elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                               |                                                                                                                                |
+|                     DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                         |                                                                                                                                |
+|                     Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                         |                                                                                                                                |
+|                     elementData = Array<Object>#8 at ArrayList.grow(ArrayList.java:239)                                               |                                                                                                                                |
+|                   Array<Object>#8[0] = SimpleImmutableEntry#5 at ArrayList.add(ArrayList.java:455)                                    |                                                                                                                                |
+|                   size = 1 at ArrayList.add(ArrayList.java:456)                                                                       |                                                                                                                                |
+|               q.next ➜ null at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                 |                                                                                                                                |
+|             <iteration 2> at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                   |                                                                                                                                |
+|         setTabAt(Array<Node>#4, 8, null) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6471)                          |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                    |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                      |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                      |                                                                                                                                |
+|           tab[8].putObjectVolatile(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                    |                                                                                                                                |
+|         MONITOREXIT at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6473)                                               |                                                                                                                                |
+|         addCount(-1, -1) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6475)                                          |                                                                                                                                |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                              |                                                                                                                                |
+|           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                     |                                                                                                                                |
+|           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                   |                                                                                                                                |
+|           baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                    |                                                                                                                                |
+|           baseCount.compareAndSwapLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)                         |                                                                                                                                |
+|       <iteration 2> at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461)                                               |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): ReservationNode#4 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6462)                |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           switch                                                                                                                      |                                                                                                                                |
+|                                                                                                                                       | compute(4, 2): 2                                                                                                               |
+|                                                                                                                                       |   map ➜ ConcurrentHashMap#1 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:21)                       |
+|                                                                                                                                       |   map.compute(4, Lambda#8): 2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:21)                     |
+|                                                                                                                                       |     spread(4): 8 at ConcurrentHashMap.compute(ConcurrentHashMap.java:1922)                                                     |
+|                                                                                                                                       |     table ➜ Array<Node>#4 at ConcurrentHashMap.compute(ConcurrentHashMap.java:1926)                                            |
+|                                                                                                                                       |     loop(1 iterations) at ConcurrentHashMap.compute(ConcurrentHashMap.java:1928)                                               |
+|                                                                                                                                       |       <iteration 1> at ConcurrentHashMap.compute(ConcurrentHashMap.java:1928)                                                  |
+|                                                                                                                                       |         tabAt(Array<Node>#4, 8): null at ConcurrentHashMap.compute(ConcurrentHashMap.java:1930)                                |
+|                                                                                                                                       |           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                |
+|                                                                                                                                       |           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                  |
+|                                                                                                                                       |           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                  |
+|                                                                                                                                       |           tab[8].getObject(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                      |
+|                                                                                                                                       |         hash = -3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:653)                                                 |
+|                                                                                                                                       |         key = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:654)                                                |
+|                                                                                                                                       |         val = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:655)                                                |
+|                                                                                                                                       |         MONITORENTER at ConcurrentHashMap.compute(ConcurrentHashMap.java:1932)                                                 |
+|                                                                                                                                       |         casTabAt(Array<Node>#4, 8, null, ReservationNode#4): true at ConcurrentHashMap.compute(ConcurrentHashMap.java:1933)    |
+|                                                                                                                                       |           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                             |
+|                                                                                                                                       |           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                               |
+|                                                                                                                                       |           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)                               |
+|                                                                                                                                       |           switch                                                                                                               |
+|           tab[8].getObject(): ReservationNode#4 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                |                                                                                                                                |
+|         f.hash ➜ -3 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)                                               |                                                                                                                                |
+|         MONITORENTER at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6468)                                              |                                                                                                                                |
+|         switch                                                                                                                        |                                                                                                                                |
+|                                                                                                                                       |           tab[8].compareAndSwapObject(null, ReservationNode#4): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794) |
+|                                                                                                                                       |         remappingFunction.apply(4, null): 2 at ConcurrentHashMap.compute(ConcurrentHashMap.java:1937)                          |
+|                                                                                                                                       |           $tmp0.invoke(4, null): 2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:21)                |
+|                                                                                                                                       |         hash = 8 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:653)                                                  |
+|                                                                                                                                       |         key = 4 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:654)                                                   |
+|                                                                                                                                       |         val = 2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:655)                                                   |
+|                                                                                                                                       |         setTabAt(Array<Node>#4, 8, Node#8) at ConcurrentHashMap.compute(ConcurrentHashMap.java:1942)                           |
+|                                                                                                                                       |           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                             |
+|                                                                                                                                       |           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                               |
+|                                                                                                                                       |           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                               |
+|                                                                                                                                       |           tab[8].putObjectVolatile(Node#8) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                           |
+|                                                                                                                                       |         MONITOREXIT at ConcurrentHashMap.compute(ConcurrentHashMap.java:1945)                                                  |
+|                                                                                                                                       |     addCount(1, 1) at ConcurrentHashMap.compute(ConcurrentHashMap.java:2023)                                                   |
+|                                                                                                                                       |       switch                                                                                                                   |
+|         tabAt(Array<Node>#4, 8): Node#8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6469)                           |                                                                                                                                |
+|           switch                                                                                                                      |                                                                                                                                |
+|                                                                                                                                       |       counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                           |
+|                                                                                                                                       |       U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                  |
+|                                                                                                                                       |       BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                |
+|                                                                                                                                       |       baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                 |
+|                                                                                                                                       |       baseCount.compareAndSwapLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)                      |
+|                                                                                                                                       |       loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                            |
+|                                                                                                                                       |         <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                               |
+|                                                                                                                                       |           sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)                                              |
+|                                                                                                                                       |   result: 2                                                                                                                    |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): Node#8 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|         MONITOREXIT at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6473)                                               |                                                                                                                                |
+|       <iteration 3> at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461)                                               |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): Node#8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6462)                           |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): Node#8 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|         f.hash ➜ 8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)                                                |                                                                                                                                |
+|         MONITORENTER at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6468)                                              |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): Node#8 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6469)                           |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): Node#8 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|         nodesAt(Node#8, ArrayList#7): 1 at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6470)                           |                                                                                                                                |
+|           loop(2 iterations) at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                |                                                                                                                                |
+|             <iteration 1> at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                   |                                                                                                                                |
+|               q.key ➜ 4 at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                                                     |                                                                                                                                |
+|               q.val ➜ 2 at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                                                     |                                                                                                                                |
+|               key = 4 at AbstractMap.SimpleImmutableEntry.<init>(AbstractMap.java:768)                                                |                                                                                                                                |
+|               value = 2 at AbstractMap.SimpleImmutableEntry.<init>(AbstractMap.java:769)                                              |                                                                                                                                |
+|               nodes.add(SimpleImmutableEntry#6): true at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)                       |                                                                                                                                |
+|                 modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                     |                                                                                                                                |
+|                 modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                     |                                                                                                                                |
+|                 elementData ➜ Array<Object>#8 at ArrayList.add(ArrayList.java:467)                                                    |                                                                                                                                |
+|                 size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                         |                                                                                                                                |
+|                 add(SimpleImmutableEntry#6, Array<Object>#8, 1) at ArrayList.add(ArrayList.java:467)                                  |                                                                                                                                |
+|                   Array<Object>#8[1] = SimpleImmutableEntry#6 at ArrayList.add(ArrayList.java:455)                                    |                                                                                                                                |
+|                   size = 2 at ArrayList.add(ArrayList.java:456)                                                                       |                                                                                                                                |
+|               q.next ➜ null at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                 |                                                                                                                                |
+|             <iteration 2> at ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)                                                   |                                                                                                                                |
+|         setTabAt(Array<Node>#4, 8, null) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6471)                          |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                    |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                      |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                      |                                                                                                                                |
+|           tab[8].putObjectVolatile(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)                                    |                                                                                                                                |
+|         MONITOREXIT at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6473)                                               |                                                                                                                                |
+|         addCount(-1, -1) at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6475)                                          |                                                                                                                                |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                              |                                                                                                                                |
+|           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                     |                                                                                                                                |
+|           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                   |                                                                                                                                |
+|           baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)                                                    |                                                                                                                                |
+|           baseCount.compareAndSwapLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)                         |                                                                                                                                |
+|       <iteration 4> at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6461)                                               |                                                                                                                                |
+|         tabAt(Array<Node>#4, 8): null at ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6462)                             |                                                                                                                                |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                       |                                                                                                                                |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                         |                                                                                                                                |
+|           tab[8].getObject(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                             |                                                                                                                                |
+|   ArrayList#7.map() at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                                      |                                                                                                                                |
+|     CollectionsKt.collectionSizeOrDefault(ArrayList#7, 10): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563) |                                                                                                                                |
+|       $this$collectionSizeOrDefault.size(): 2 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)                  |                                                                                                                                |
+|         size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                |                                                                                                                                |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                        |                                                                                                                                |
+|     elementData = Array<Object>#9 at ArrayList.<init>(ArrayList.java:156)                                                             |                                                                                                                                |
+|     mapTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)                                                   |                                                                                                                                |
+|       iterator(): Itr#4 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                                       |                                                                                                                                |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                      |                                                                                                                                |
+|         this$0 ➜ ArrayList#7 at ArrayList.Itr.<init>(ArrayList.java:956)                                                              |                                                                                                                                |
+|         modCount ➜ 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                      |                                                                                                                                |
+|         expectedModCount = 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                              |                                                                                                                                |
+|       loop(3 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                                      |                                                                                                                                |
+|         <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                                         |                                                                                                                                |
+|           Itr#4.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                               |                                                                                                                                |
+|             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                   |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                         |                                                                                                                                |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                     |                                                                                                                                |
+|           Itr#4.next(): SimpleImmutableEntry#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                |                                                                                                                                |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                        |                                                                                                                                |
+|               this$0 ➜ ArrayList#7 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                                |
+|               modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                               |                                                                                                                                |
+|               expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                                |
+|             cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                      |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.next(ArrayList.java:969)                                                            |                                                                                                                                |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                        |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.next(ArrayList.java:971)                                                            |                                                                                                                                |
+|             elementData ➜ Array<Object>#8 at ArrayList.Itr.next(ArrayList.java:971)                                                   |                                                                                                                                |
+|             cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                      |                                                                                                                                |
+|             lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                     |                                                                                                                                |
+|             Array<Object>#8[0] ➜ SimpleImmutableEntry#5 at ArrayList.Itr.next(ArrayList.java:975)                                     |                                                                                                                                |
+|           map$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)                                        |                                                                                                                                |
+|             it.getKey(): 4 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                               |                                                                                                                                |
+|               key ➜ 4 at AbstractMap.SimpleImmutableEntry.getKey(AbstractMap.java:789)                                                |                                                                                                                                |
+|             it.getValue(): 3 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                             |                                                                                                                                |
+|               value ➜ 3 at AbstractMap.SimpleImmutableEntry.getValue(AbstractMap.java:798)                                            |                                                                                                                                |
+|           destination$iv.add("4=3"): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)                     |                                                                                                                                |
+|             modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                |
+|             modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                |
+|             elementData ➜ Array<Object>#9 at ArrayList.add(ArrayList.java:467)                                                        |                                                                                                                                |
+|             size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                |
+|             add("4=3", Array<Object>#9, 0) at ArrayList.add(ArrayList.java:467)                                                       |                                                                                                                                |
+|               Array<Object>#9[0] = "4=3" at ArrayList.add(ArrayList.java:455)                                                         |                                                                                                                                |
+|               size = 1 at ArrayList.add(ArrayList.java:456)                                                                           |                                                                                                                                |
+|         <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                                         |                                                                                                                                |
+|           Itr#4.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                               |                                                                                                                                |
+|             cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                   |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                         |                                                                                                                                |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                     |                                                                                                                                |
+|           Itr#4.next(): SimpleImmutableEntry#6 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                |                                                                                                                                |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                        |                                                                                                                                |
+|               this$0 ➜ ArrayList#7 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                                |
+|               modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                               |                                                                                                                                |
+|               expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                       |                                                                                                                                |
+|             cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                                      |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.next(ArrayList.java:969)                                                            |                                                                                                                                |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                        |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.next(ArrayList.java:971)                                                            |                                                                                                                                |
+|             elementData ➜ Array<Object>#8 at ArrayList.Itr.next(ArrayList.java:971)                                                   |                                                                                                                                |
+|             cursor = 2 at ArrayList.Itr.next(ArrayList.java:974)                                                                      |                                                                                                                                |
+|             lastRet = 1 at ArrayList.Itr.next(ArrayList.java:975)                                                                     |                                                                                                                                |
+|             Array<Object>#8[1] ➜ SimpleImmutableEntry#6 at ArrayList.Itr.next(ArrayList.java:975)                                     |                                                                                                                                |
+|           map$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)                                        |                                                                                                                                |
+|             it.getKey(): 4 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                               |                                                                                                                                |
+|               key ➜ 4 at AbstractMap.SimpleImmutableEntry.getKey(AbstractMap.java:789)                                                |                                                                                                                                |
+|             it.getValue(): 2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)                             |                                                                                                                                |
+|               value ➜ 2 at AbstractMap.SimpleImmutableEntry.getValue(AbstractMap.java:798)                                            |                                                                                                                                |
+|           destination$iv.add("4=2"): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)                     |                                                                                                                                |
+|             modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                |
+|             modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                |
+|             elementData ➜ Array<Object>#9 at ArrayList.add(ArrayList.java:467)                                                        |                                                                                                                                |
+|             size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                |
+|             add("4=2", Array<Object>#9, 1) at ArrayList.add(ArrayList.java:467)                                                       |                                                                                                                                |
+|               Array<Object>#9[1] = "4=2" at ArrayList.add(ArrayList.java:455)                                                         |                                                                                                                                |
+|               size = 2 at ArrayList.add(ArrayList.java:456)                                                                           |                                                                                                                                |
+|         <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                                         |                                                                                                                                |
+|           Itr#4.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)                              |                                                                                                                                |
+|             cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                   |                                                                                                                                |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                         |                                                                                                                                |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                     |                                                                                                                                |
+|   CollectionsKt.sorted(ArrayList#8): ArrayList#2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)         |                                                                                                                                |
+|     $this$sorted.size(): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1040)                                    |                                                                                                                                |
+|       size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                  |                                                                                                                                |
+|     ArrayList#8.toTypedArray() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                                |                                                                                                                                |
+|       toArray(Array<Comparable>#3): Array<Comparable>#4 at ArraysKt__ArraysJVMKt.<unknown method>(ArraysJVM.kt:38)                    |                                                                                                                                |
+|         size ➜ 2 at ArrayList.toArray(ArrayList.java:398)                                                                             |                                                                                                                                |
+|         elementData ➜ Array<Object>#9 at ArrayList.toArray(ArrayList.java:400)                                                        |                                                                                                                                |
+|         size ➜ 2 at ArrayList.toArray(ArrayList.java:400)                                                                             |                                                                                                                                |
+|         a.getClass(): Comparable[].class at ArrayList.toArray(ArrayList.java:400)                                                     |                                                                                                                                |
+|         Arrays.copyOf(Array<Object>#9, 2, Comparable[].class): Array<Comparable>#4 at ArrayList.toArray(ArrayList.java:400)           |                                                                                                                                |
+|     ArraysKt.sort(Array<Comparable>#4) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                        |                                                                                                                                |
+|       Arrays.sort(Array<Comparable>#4) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:2031)                                 |                                                                                                                                |
+|     ArraysKt.asList(Array<Comparable>#4): ArrayList#2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)         |                                                                                                                                |
+|       ArraysUtilJVM.asList(Array<Comparable>#4): ArrayList#2 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)            |                                                                                                                                |
+|         Arrays.asList(Array<Comparable>#4): ArrayList#2 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                |                                                                                                                                |
+|           modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                  |                                                                                                                                |
+|   result: [4=2, 4=3]                                                                                                                  |                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(4): null                                                                                                                          |                                                                                                                                |
+|   map ➜ ConcurrentHashMap#1 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:18)                              |                                                                                                                                |
+|   map.get(4): null at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:18)                                       |                                                                                                                                |
+|     spread(4): 8 at ConcurrentHashMap.get(ConcurrentHashMap.java:965)                                                                 |                                                                                                                                |
+|     table ➜ Array<Node>#4 at ConcurrentHashMap.get(ConcurrentHashMap.java:966)                                                        |                                                                                                                                |
+|     tabAt(Array<Node>#4, 8): null at ConcurrentHashMap.get(ConcurrentHashMap.java:967)                                                |                                                                                                                                |
+|       ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                           |                                                                                                                                |
+|       ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                             |                                                                                                                                |
+|       ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                             |                                                                                                                                |
+|       tab[8].getObject(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)                                                 |                                                                                                                                |
+|   result: null                                                                                                                        |                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ChmRemoveAllWithHashTest#1
+    hb: T-1:0
+  T0:3: Actor Start putIfAbsent(4, 3)
+    hb: T-1:0
+  T0:4: Read^req Plain ChmRemoveAllWithHashTest#1.map final at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:17)
+    hb: T-1:0
+  T0:5: Read^rsp Plain ChmRemoveAllWithHashTest#1.map final read=ConcurrentHashMap#2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1043)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ConcurrentHashMap#2.table read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1043)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2314)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ConcurrentHashMap#2.table read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile ConcurrentHashMap#2.sizeCtl at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2315)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile ConcurrentHashMap#2.sizeCtl read=0 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2315)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    hb: T-1:0
+  T0:13: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain ConcurrentHashMap.SIZECTL final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    hb: T-1:0
+  T0:15: Read^rsp Plain ConcurrentHashMap.SIZECTL final read=20 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile ConcurrentHashMap#2.sizeCtl compareAndSet(0, -1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ConcurrentHashMap#2.sizeCtl read=0 compareAndSet(0, -1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Volatile ConcurrentHashMap#2.sizeCtl write=-1 compareAndSet(0, -1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2317)
+    hb: T-1:0
+  T0:19: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2319)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ConcurrentHashMap#2.table read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2319)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Alloc Node[]#4
+    hb: T-1:0
+  T0:22: Write Volatile ConcurrentHashMap#2.table write=Node[]#4 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2323)
+    hb: T-1:0
+  T0:23: Write Volatile ConcurrentHashMap#2.sizeCtl write=12 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:24: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:31: Read^rsp Plain Node[]#4[8] read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:21
+    hb: T-1:0
+  T0:32: Alloc Node#5
+    hb: T-1:0
+  T0:33: Write Plain Node#5.ConcurrentHashMap$Node.hash final write=8 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:653)
+    hb: T-1:0
+  T0:34: Write Plain Node#5.ConcurrentHashMap$Node.key final write=Integer#6(4) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:654)
+    hb: T-1:0
+  T0:35: Write Volatile Node#5.ConcurrentHashMap$Node.val write=Integer#7(3) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:655)
+    hb: T-1:0
+  T0:36: Freeze Node#5.ConcurrentHashMap$Node.hash, Node#5.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:37: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0
+  T0:40: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0
+  T0:42: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile Node[]#4[8] compareAndSet(null, Node#5) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile Node[]#4[8] read=null compareAndSet(null, Node#5) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T0:21
+    hb: T-1:0
+  T0:45: Write Volatile Node[]#4[8] write=Node#5 compareAndSet(null, Node#5) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0
+  T0:46: Read^req Volatile ConcurrentHashMap#2.counterCells at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ConcurrentHashMap#2.counterCells read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain ConcurrentHashMap.BASECOUNT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:51: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile ConcurrentHashMap#2.baseCount at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=0 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile ConcurrentHashMap#2.baseCount compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=0 compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Volatile ConcurrentHashMap#2.baseCount write=1 compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0
+  T0:57: Read^req Volatile ConcurrentHashMap#2.sizeCtl at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile ConcurrentHashMap#2.sizeCtl read=12 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)
+    rf: T0:23
+    hb: T-1:0
+  T0:59: Actor End putIfAbsent(4, 3)
+    hb: T-1:0
+  T0:60: ThreadFinish [0]
+    hb: T-1:0
+  T0:61: ThreadFork [1]
+    hb: T-1:0
+  T0:62: Actor Start removeAllWithHash(4)
+    hb: T-1:0
+  T0:63: Read^req Plain ChmRemoveAllWithHashTest#1.map final at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)
+    hb: T-1:0
+  T0:64: Read^rsp Plain ChmRemoveAllWithHashTest#1.map final read=ConcurrentHashMap#2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:65: Alloc ArrayList#8
+    hb: T-1:0
+  T0:66: Write Plain ArrayList#8.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:67: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:68: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Write Plain ArrayList#8.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:70: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6458)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile ConcurrentHashMap#2.table read=Node[]#4 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6458)
+    rf: T0:22
+    hb: T-1:0
+  T0:72: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:73: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:75: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:77: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:79: Read^rsp Plain Node[]#4[8] read=Node#5 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:45
+    hb: T-1:0
+  T0:80: Read^req Plain Node#5.ConcurrentHashMap$Node.hash final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    hb: T-1:0
+  T0:81: Read^rsp Plain Node#5.ConcurrentHashMap$Node.hash final read=8 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    rf: T0:33
+    hb: T-1:0
+  T0:82: Lock^req Node#5
+    hb: T-1:0
+  T0:83: Lock^rsp Node#5
+    senders: T0:32
+    hb: T-1:0
+  T0:84: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:85: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:87: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:89: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Node[]#4[8] read=Node#5 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:45
+    hb: T-1:0
+  T0:92: Read^req Plain Node#5.ConcurrentHashMap$Node.key final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    hb: T-1:0
+  T0:93: Read^rsp Plain Node#5.ConcurrentHashMap$Node.key final read=Integer#6(4) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    rf: T0:34
+    hb: T-1:0
+  T0:94: Read^req Volatile Node#5.ConcurrentHashMap$Node.val at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile Node#5.ConcurrentHashMap$Node.val read=Integer#7(3) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    rf: T0:35
+    hb: T-1:0
+  T0:96: Alloc SimpleImmutableEntry#10
+    hb: T-1:0
+  T0:97: Write Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key final write=Integer#6(4) at java/util/AbstractMap$SimpleImmutableEntry.<init>(AbstractMap.java:768)
+    hb: T-1:0
+  T0:98: Write Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value final write=Integer#7(3) at java/util/AbstractMap$SimpleImmutableEntry.<init>(AbstractMap.java:769)
+    hb: T-1:0
+  T0:99: Freeze SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key, SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value
+    hb: T-1:0
+  T0:100: Read^req Plain ArrayList#8.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:101: Read^rsp Plain ArrayList#8.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:66
+    hb: T-1:0
+  T0:102: Write Plain ArrayList#8.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:103: Read^req Plain ArrayList#8.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ArrayList#8.elementData read=Object[]#9 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:69
+    hb: T-1:0
+  T0:105: Read^req Plain ArrayList#8.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ArrayList#8.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:65
+    hb: T-1:0
+  T0:107: Read^req Plain ArrayList#8.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:108: Read^rsp Plain ArrayList#8.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:65
+    hb: T-1:0
+  T0:109: Read^req Plain ArrayList#8.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:110: Read^rsp Plain ArrayList#8.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:69
+    hb: T-1:0
+  T0:111: Read^req Plain ArrayList#8.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:112: Read^rsp Plain ArrayList#8.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:69
+    hb: T-1:0
+  T0:113: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:114: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Alloc Object[]#11
+    hb: T-1:0
+  T0:116: Write Plain ArrayList#8.elementData write=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:117: Write Plain Object[]#11[0] write=SimpleImmutableEntry#10 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:118: Write Plain ArrayList#8.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:119: Read^req Volatile Node#5.ConcurrentHashMap$Node.next at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)
+    hb: T-1:0
+  T0:120: Read^rsp Volatile Node#5.ConcurrentHashMap$Node.next read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)
+    rf: T0:32
+    hb: T-1:0
+  T0:121: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0
+  T0:122: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0
+  T0:124: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0
+  T0:126: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:127: Write Volatile Node[]#4[8] write=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0
+  T0:128: Unlock Node#5
+    hb: T-1:0
+  T0:129: Read^req Volatile ConcurrentHashMap#2.counterCells at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:130: Read^rsp Volatile ConcurrentHashMap#2.counterCells read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:132: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Plain ConcurrentHashMap.BASECOUNT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:134: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:135: Read^req Volatile ConcurrentHashMap#2.baseCount at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0
+  T0:136: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=1 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T0:56
+    hb: T-1:0
+  T0:137: Read^req Volatile ConcurrentHashMap#2.baseCount compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0
+  T0:138: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=1 compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    rf: T0:56
+    hb: T-1:0
+  T0:139: Write Volatile ConcurrentHashMap#2.baseCount write=0 compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0
+  T0:140: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:141: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:142: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:143: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:144: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:145: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0
+  T0:146: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0
+  T0:147: Read^rsp Plain Node[]#4[8] read=ReservationNode#12 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T1:32
+    hb: T-1:0
+  T0:148: Read^req Plain ReservationNode#12.ConcurrentHashMap$Node.hash final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    hb: T-1:0
+  T0:149: Read^rsp Plain ReservationNode#12.ConcurrentHashMap$Node.hash final read=-3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    rf: T1:18
+    hb: T-1:0
+  T0:150: Lock^req ReservationNode#12
+    hb: T-1:0
+  T0:151: Lock^rsp ReservationNode#12
+    senders: T1:45
+    hb: T-1:0, T1:45
+  T0:152: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:153: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:154: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:155: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:156: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:157: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:158: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:159: Read^rsp Plain Node[]#4[8] read=Node#13 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T1:44
+    hb: T-1:0, T1:45
+  T0:160: Unlock ReservationNode#12
+    hb: T-1:0, T1:45
+  T0:161: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:162: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:163: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:164: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:165: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:166: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:167: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:168: Read^rsp Plain Node[]#4[8] read=Node#13 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T1:44
+    hb: T-1:0, T1:45
+  T0:169: Read^req Plain Node#13.ConcurrentHashMap$Node.hash final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    hb: T-1:0, T1:45
+  T0:170: Read^rsp Plain Node#13.ConcurrentHashMap$Node.hash final read=8 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.removeAllWithHash(ConcurrentHashMap.java:6464)
+    rf: T1:34
+    hb: T-1:0, T1:45
+  T0:171: Lock^req Node#13
+    hb: T-1:0, T1:45
+  T0:172: Lock^rsp Node#13
+    senders: T1:33
+    hb: T-1:0, T1:45
+  T0:173: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:174: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:175: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:176: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:177: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:178: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:179: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:45
+  T0:180: Read^rsp Plain Node[]#4[8] read=Node#13 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T1:44
+    hb: T-1:0, T1:45
+  T0:181: Read^req Plain Node#13.ConcurrentHashMap$Node.key final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    hb: T-1:0, T1:45
+  T0:182: Read^rsp Plain Node#13.ConcurrentHashMap$Node.key final read=Integer#6(4) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    rf: T1:35
+    hb: T-1:0, T1:45
+  T0:183: Read^req Volatile Node#13.ConcurrentHashMap$Node.val at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    hb: T-1:0, T1:45
+  T0:184: Read^rsp Volatile Node#13.ConcurrentHashMap$Node.val read=Integer#14(2) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6442)
+    rf: T1:36
+    hb: T-1:0, T1:45
+  T0:185: Alloc SimpleImmutableEntry#15
+    hb: T-1:0, T1:45
+  T0:186: Write Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.key final write=Integer#6(4) at java/util/AbstractMap$SimpleImmutableEntry.<init>(AbstractMap.java:768)
+    hb: T-1:0, T1:45
+  T0:187: Write Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.value final write=Integer#14(2) at java/util/AbstractMap$SimpleImmutableEntry.<init>(AbstractMap.java:769)
+    hb: T-1:0, T1:45
+  T0:188: Freeze SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.key, SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.value
+    hb: T-1:0, T1:45
+  T0:189: Read^req Plain ArrayList#8.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:45
+  T0:190: Read^rsp Plain ArrayList#8.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:102
+    hb: T-1:0, T1:45
+  T0:191: Write Plain ArrayList#8.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:45
+  T0:192: Read^req Plain ArrayList#8.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:45
+  T0:193: Read^rsp Plain ArrayList#8.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:116
+    hb: T-1:0, T1:45
+  T0:194: Read^req Plain ArrayList#8.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:45
+  T0:195: Read^rsp Plain ArrayList#8.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:118
+    hb: T-1:0, T1:45
+  T0:196: Write Plain Object[]#11[1] write=SimpleImmutableEntry#15 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:45
+  T0:197: Write Plain ArrayList#8.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:45
+  T0:198: Read^req Volatile Node#13.ConcurrentHashMap$Node.next at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)
+    hb: T-1:0, T1:45
+  T0:199: Read^rsp Volatile Node#13.ConcurrentHashMap$Node.next read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.nodesAt(ConcurrentHashMap.java:6441)
+    rf: T1:33
+    hb: T-1:0, T1:45
+  T0:200: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T1:45
+  T0:201: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:202: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T1:45
+  T0:203: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:204: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T1:45
+  T0:205: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:206: Write Volatile Node[]#4[8] write=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T1:45
+  T0:207: Unlock Node#13
+    hb: T-1:0, T1:45
+  T0:208: Read^req Volatile ConcurrentHashMap#2.counterCells at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T1:45
+  T0:209: Read^rsp Volatile ConcurrentHashMap#2.counterCells read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:210: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T1:45
+  T0:211: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:212: Read^req Plain ConcurrentHashMap.BASECOUNT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T1:45
+  T0:213: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:214: Read^req Volatile ConcurrentHashMap#2.baseCount at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T1:45
+  T0:215: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=1 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T1:56
+    hb: T-1:0, T1:56
+  T0:216: Read^req Volatile ConcurrentHashMap#2.baseCount compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0, T1:56
+  T0:217: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=1 compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    rf: T1:56
+    hb: T-1:0, T1:56
+  T0:218: Write Volatile ConcurrentHashMap#2.baseCount write=0 compareAndSet(1, 0) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0, T1:56
+  T0:219: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:56
+  T0:220: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:221: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:56
+  T0:222: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:223: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:56
+  T0:224: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:225: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:56
+  T0:226: Read^rsp Plain Node[]#4[8] read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:206
+    hb: T-1:0, T1:56
+  T0:227: Read^req Plain ArrayList#8.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:56
+  T0:228: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:229: Alloc ArrayList#16
+    hb: T-1:0, T1:56
+  T0:230: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:56
+  T0:231: Alloc Object[]#17
+    hb: T-1:0, T1:56
+  T0:232: Write Plain ArrayList#16.elementData write=Object[]#17 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0, T1:56
+  T0:233: Alloc Itr#18
+    hb: T-1:0, T1:56
+  T0:234: Write Plain Itr#18.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:56
+  T0:235: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:56
+  T0:236: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:237: Read^req Plain ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:56
+  T0:238: Read^rsp Plain ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:191
+    hb: T-1:0, T1:56
+  T0:239: Write Plain Itr#18.ArrayList$Itr.expectedModCount write=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:56
+  T0:240: Freeze Itr#18.ArrayList$Itr.this$0
+    hb: T-1:0, T1:56
+  T0:241: Read^req Plain Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:242: Read^rsp Plain Itr#18.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:243: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:244: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:245: Read^req Plain ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:246: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:247: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:248: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:249: Read^req Plain ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:250: Read^rsp Plain ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:191
+    hb: T-1:0, T1:56
+  T0:251: Read^req Plain Itr#18.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:252: Read^rsp Plain Itr#18.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:239
+    hb: T-1:0, T1:56
+  T0:253: Read^req Plain Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:56
+  T0:254: Read^rsp Plain Itr#18.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:255: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:56
+  T0:256: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:257: Read^req Plain ArrayList#8.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:56
+  T0:258: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:259: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:56
+  T0:260: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:261: Read^req Plain ArrayList#8.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:56
+  T0:262: Read^rsp Plain ArrayList#8.elementData read=Object[]#11 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:116
+    hb: T-1:0, T1:56
+  T0:263: Write Plain Itr#18.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:56
+  T0:264: Write Plain Itr#18.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:56
+  T0:265: Read^req Plain Object[]#11[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:56
+  T0:266: Read^rsp Plain Object[]#11[0] read=SimpleImmutableEntry#10 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:117
+    hb: T-1:0, T1:56
+  T0:267: Read^req Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key final at java/util/AbstractMap$SimpleImmutableEntry.getKey(AbstractMap.java:789)
+    hb: T-1:0, T1:56
+  T0:268: Read^rsp Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key final read=Integer#6(4) at java/util/AbstractMap$SimpleImmutableEntry.getKey(AbstractMap.java:789)
+    rf: T0:97
+    hb: T-1:0, T1:56
+  T0:269: Read^req Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value final at java/util/AbstractMap$SimpleImmutableEntry.getValue(AbstractMap.java:798)
+    hb: T-1:0, T1:56
+  T0:270: Read^rsp Plain SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value final read=Integer#7(3) at java/util/AbstractMap$SimpleImmutableEntry.getValue(AbstractMap.java:798)
+    rf: T0:98
+    hb: T-1:0, T1:56
+  T0:271: Alloc String#19("4=3")
+    hb: T-1:0, T1:56
+  T0:272: Read^req Plain ArrayList#16.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:56
+  T0:273: Read^rsp Plain ArrayList#16.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:230
+    hb: T-1:0, T1:56
+  T0:274: Write Plain ArrayList#16.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:56
+  T0:275: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:56
+  T0:276: Read^rsp Plain ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:232
+    hb: T-1:0, T1:56
+  T0:277: Read^req Plain ArrayList#16.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:56
+  T0:278: Read^rsp Plain ArrayList#16.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:229
+    hb: T-1:0, T1:56
+  T0:279: Write Plain Object[]#17[0] write=String#19("4=3") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:56
+  T0:280: Write Plain ArrayList#16.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:56
+  T0:281: Read^req Plain Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:282: Read^rsp Plain Itr#18.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:263
+    hb: T-1:0, T1:56
+  T0:283: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:284: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:285: Read^req Plain ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:286: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:287: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:288: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:289: Read^req Plain ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:290: Read^rsp Plain ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:191
+    hb: T-1:0, T1:56
+  T0:291: Read^req Plain Itr#18.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:56
+  T0:292: Read^rsp Plain Itr#18.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:239
+    hb: T-1:0, T1:56
+  T0:293: Read^req Plain Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:56
+  T0:294: Read^rsp Plain Itr#18.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:263
+    hb: T-1:0, T1:56
+  T0:295: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:56
+  T0:296: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:297: Read^req Plain ArrayList#8.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:56
+  T0:298: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:299: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:56
+  T0:300: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:301: Read^req Plain ArrayList#8.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:56
+  T0:302: Read^rsp Plain ArrayList#8.elementData read=Object[]#11 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:116
+    hb: T-1:0, T1:56
+  T0:303: Write Plain Itr#18.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:56
+  T0:304: Write Plain Itr#18.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:56
+  T0:305: Read^req Plain Object[]#11[1] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:56
+  T0:306: Read^rsp Plain Object[]#11[1] read=SimpleImmutableEntry#15 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:196
+    hb: T-1:0, T1:56
+  T0:307: Read^req Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.key final at java/util/AbstractMap$SimpleImmutableEntry.getKey(AbstractMap.java:789)
+    hb: T-1:0, T1:56
+  T0:308: Read^rsp Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.key final read=Integer#6(4) at java/util/AbstractMap$SimpleImmutableEntry.getKey(AbstractMap.java:789)
+    rf: T0:186
+    hb: T-1:0, T1:56
+  T0:309: Read^req Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.value final at java/util/AbstractMap$SimpleImmutableEntry.getValue(AbstractMap.java:798)
+    hb: T-1:0, T1:56
+  T0:310: Read^rsp Plain SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.value final read=Integer#14(2) at java/util/AbstractMap$SimpleImmutableEntry.getValue(AbstractMap.java:798)
+    rf: T0:187
+    hb: T-1:0, T1:56
+  T0:311: Alloc String#20("4=2")
+    hb: T-1:0, T1:56
+  T0:312: Read^req Plain ArrayList#16.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:56
+  T0:313: Read^rsp Plain ArrayList#16.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:274
+    hb: T-1:0, T1:56
+  T0:314: Write Plain ArrayList#16.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:56
+  T0:315: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:56
+  T0:316: Read^rsp Plain ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:232
+    hb: T-1:0, T1:56
+  T0:317: Read^req Plain ArrayList#16.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:56
+  T0:318: Read^rsp Plain ArrayList#16.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:280
+    hb: T-1:0, T1:56
+  T0:319: Write Plain Object[]#17[1] write=String#20("4=2") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:56
+  T0:320: Write Plain ArrayList#16.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:56
+  T0:321: Read^req Plain Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:322: Read^rsp Plain Itr#18.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:303
+    hb: T-1:0, T1:56
+  T0:323: Read^req Plain Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:324: Read^rsp Plain Itr#18.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:233
+    hb: T-1:0, T1:56
+  T0:325: Read^req Plain ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:56
+  T0:326: Read^rsp Plain ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0, T1:56
+  T0:327: Read^req Plain ArrayList#16.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:56
+  T0:328: Read^rsp Plain ArrayList#16.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:320
+    hb: T-1:0, T1:56
+  T0:329: Alloc Comparable[]#21
+    hb: T-1:0, T1:56
+  T0:330: Read^req Plain ArrayList#16.size at java/util/ArrayList.toArray(ArrayList.java:398)
+    hb: T-1:0, T1:56
+  T0:331: Read^rsp Plain ArrayList#16.size read=2 at java/util/ArrayList.toArray(ArrayList.java:398)
+    rf: T0:320
+    hb: T-1:0, T1:56
+  T0:332: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.toArray(ArrayList.java:400)
+    hb: T-1:0, T1:56
+  T0:333: Read^rsp Plain ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.toArray(ArrayList.java:400)
+    rf: T0:232
+    hb: T-1:0, T1:56
+  T0:334: Read^req Plain ArrayList#16.size at java/util/ArrayList.toArray(ArrayList.java:400)
+    hb: T-1:0, T1:56
+  T0:335: Read^rsp Plain ArrayList#16.size read=2 at java/util/ArrayList.toArray(ArrayList.java:400)
+    rf: T0:320
+    hb: T-1:0, T1:56
+  T0:336: Alloc Comparable[]#22
+    hb: T-1:0, T1:56
+  T0:337: Alloc ArrayList#23
+    hb: T-1:0, T1:56
+  T0:338: Write Plain ArrayList#23.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:56
+  T0:339: Actor End removeAllWithHash(4)
+    hb: T-1:0, T1:56
+  T0:340: ThreadFinish [0]
+    hb: T-1:0, T1:56
+  T0:341: ThreadJoin^req [1]
+    hb: T-1:0, T1:56
+  T0:342: ThreadJoin^rsp []
+    senders: T1:60
+    hb: T-1:0, T1:60
+  T0:343: Actor Start get(4)
+    hb: T-1:0, T1:60
+  T0:344: Read^req Plain ChmRemoveAllWithHashTest#1.map final at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:18)
+    hb: T-1:0, T1:60
+  T0:345: Read^rsp Plain ChmRemoveAllWithHashTest#1.map final read=ConcurrentHashMap#2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:60
+  T0:346: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:966)
+    hb: T-1:0, T1:60
+  T0:347: Read^rsp Volatile ConcurrentHashMap#2.table read=Node[]#4 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:966)
+    rf: T0:22
+    hb: T-1:0, T1:60
+  T0:348: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:60
+  T0:349: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:350: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:60
+  T0:351: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:352: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:60
+  T0:353: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T1:60
+  T0:354: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T1:60
+  T0:355: Read^rsp Plain Node[]#4[8] read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:206
+    hb: T-1:0, T1:60
+  T0:356: Actor End get(4)
+    hb: T-1:0, T1:60
+  T0:357: ThreadFinish [0]
+    hb: T-1:0, T1:60
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:61
+    hb: T-1:0, T0:61
+  T1:2: Actor Start compute(4, 2)
+    hb: T-1:0, T0:61
+  T1:3: Read^req Plain ChmRemoveAllWithHashTest#1.map final at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:21)
+    hb: T-1:0, T0:61
+  T1:4: Read^rsp Plain ChmRemoveAllWithHashTest#1.map final read=ConcurrentHashMap#2 at ChmRemoveAllWithHashTest.<unknown method>(ChmRemoveAllWithHashTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:61
+  T1:5: Alloc ChmRemoveAllWithHashTest$$Lambda$271#24
+    hb: T-1:0, T0:61
+  T1:6: Alloc ChmRemoveAllWithHashTest$$Lambda$272#25
+    hb: T-1:0, T0:61
+  T1:7: Read^req Volatile ConcurrentHashMap#2.table at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.compute(ConcurrentHashMap.java:1926)
+    hb: T-1:0, T0:61
+  T1:8: Read^rsp Volatile ConcurrentHashMap#2.table read=Node[]#4 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.compute(ConcurrentHashMap.java:1926)
+    rf: T0:22
+    hb: T-1:0, T0:61
+  T1:9: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T0:61
+  T1:10: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:11: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T0:61
+  T1:12: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:13: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T0:61
+  T1:14: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:15: Read^req Plain Node[]#4[8] at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    hb: T-1:0, T0:61
+  T1:16: Read^rsp Plain Node[]#4[8] read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:789)
+    rf: T0:127
+    hb: T-1:0, T0:61
+  T1:17: Alloc ReservationNode#12
+    hb: T-1:0, T0:61
+  T1:18: Write Plain ReservationNode#12.ConcurrentHashMap$Node.hash final write=-3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:653)
+    hb: T-1:0, T0:61
+  T1:19: Write Plain ReservationNode#12.ConcurrentHashMap$Node.key final write=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:654)
+    hb: T-1:0, T0:61
+  T1:20: Write Volatile ReservationNode#12.ConcurrentHashMap$Node.val write=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:655)
+    hb: T-1:0, T0:61
+  T1:21: Freeze ReservationNode#12.ConcurrentHashMap$Node.hash, ReservationNode#12.ConcurrentHashMap$Node.key
+    hb: T-1:0, T0:61
+  T1:22: Lock^req ReservationNode#12
+    hb: T-1:0, T0:61
+  T1:23: Lock^rsp ReservationNode#12
+    senders: T1:17
+    hb: T-1:0, T0:61
+  T1:24: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0, T0:61
+  T1:25: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:26: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0, T0:61
+  T1:27: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:28: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0, T0:61
+  T1:29: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T-1:0
+    hb: T-1:0, T0:61
+  T1:30: Read^req Volatile Node[]#4[8] compareAndSet(null, ReservationNode#12) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0, T0:61
+  T1:31: Read^rsp Volatile Node[]#4[8] read=null compareAndSet(null, ReservationNode#12) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    rf: T0:127
+    hb: T-1:0, T0:127
+  T1:32: Write Volatile Node[]#4[8] write=ReservationNode#12 compareAndSet(null, ReservationNode#12) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:794)
+    hb: T-1:0, T0:127
+  T1:33: Alloc Node#13
+    hb: T-1:0, T0:127
+  T1:34: Write Plain Node#13.ConcurrentHashMap$Node.hash final write=8 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:653)
+    hb: T-1:0, T0:127
+  T1:35: Write Plain Node#13.ConcurrentHashMap$Node.key final write=Integer#6(4) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:654)
+    hb: T-1:0, T0:127
+  T1:36: Write Volatile Node#13.ConcurrentHashMap$Node.val write=Integer#14(2) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:655)
+    hb: T-1:0, T0:127
+  T1:37: Freeze Node#13.ConcurrentHashMap$Node.hash, Node#13.ConcurrentHashMap$Node.key
+    hb: T-1:0, T0:127
+  T1:38: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T0:127
+  T1:39: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:40: Read^req Plain ConcurrentHashMap.ASHIFT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T0:127
+  T1:41: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:42: Read^req Plain ConcurrentHashMap.ABASE final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T0:127
+  T1:43: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:44: Write Volatile Node[]#4[8] write=Node#13 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:798)
+    hb: T-1:0, T0:127
+  T1:45: Unlock ReservationNode#12
+    hb: T-1:0, T0:127
+  T1:46: Read^req Volatile ConcurrentHashMap#2.counterCells at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T0:127
+  T1:47: Read^rsp Volatile ConcurrentHashMap#2.counterCells read=null at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:48: Read^req Plain ConcurrentHashMap.U final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T0:127
+  T1:49: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#3 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:50: Read^req Plain ConcurrentHashMap.BASECOUNT final at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T0:127
+  T1:51: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T-1:0
+    hb: T-1:0, T0:127
+  T1:52: Read^req Volatile ConcurrentHashMap#2.baseCount at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    hb: T-1:0, T0:127
+  T1:53: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=0 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2347)
+    rf: T0:139
+    hb: T-1:0, T0:139
+  T1:54: Read^req Volatile ConcurrentHashMap#2.baseCount compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0, T0:139
+  T1:55: Read^rsp Volatile ConcurrentHashMap#2.baseCount read=0 compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    rf: T0:139
+    hb: T-1:0, T0:139
+  T1:56: Write Volatile ConcurrentHashMap#2.baseCount write=1 compareAndSet(0, 1) at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2348)
+    hb: T-1:0, T0:139
+  T1:57: Read^req Volatile ConcurrentHashMap#2.sizeCtl at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)
+    hb: T-1:0, T0:139
+  T1:58: Read^rsp Volatile ConcurrentHashMap#2.sizeCtl read=12 at org/ehcache/impl/internal/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2364)
+    rf: T0:23
+    hb: T-1:0, T0:139
+  T1:59: Actor End compute(4, 2)
+    hb: T-1:0, T0:139
+  T1:60: ThreadFinish [1]
+    hb: T-1:0, T0:139
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#8.AbstractList.modCount: T0:65
+  ArrayList#8.elementData: T0:65
+  ArrayList#8.size: T0:65
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ChmRemoveAllWithHashTest#1.map: T0:2
+  ConcurrentHashMap#2.baseCount: T-1:0 -> T0:56 -> T0:139 -> T1:56 -> T0:218
+  ConcurrentHashMap#2.counterCells: T-1:0
+  ConcurrentHashMap#2.sizeCtl: T-1:0 -> T0:18 -> T0:23
+  ConcurrentHashMap#2.table: T-1:0 -> T0:22
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  Node#13.ConcurrentHashMap$Node.val: T1:33 -> T1:36
+  Node#5.ConcurrentHashMap$Node.hash: T0:32
+  Node#5.ConcurrentHashMap$Node.key: T0:32
+  Node#5.ConcurrentHashMap$Node.next: T0:32
+  Node#5.ConcurrentHashMap$Node.val: T0:32 -> T0:35
+  Node[]#4[8]: T0:21 -> T0:45 -> T0:127 -> T1:32 -> T1:44 -> T0:206
+  Object[]#11[0]: T0:115
+  ReservationNode#12.ConcurrentHashMap$Node.hash: T1:17
+  ReservationNode#12.ConcurrentHashMap$Node.key: T1:17
+  ReservationNode#12.ConcurrentHashMap$Node.val: T1:17 -> T1:20
+  SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key: T0:96
+  SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value: T0:96
+Additional coherence edges involving plain writes:
+  ArrayList#16.AbstractList.modCount: T0:229 -> T0:230, T0:229 -> T0:274, T0:229 -> T0:314, T0:230 -> T0:274, T0:230 -> T0:314, T0:274 -> T0:314
+  ArrayList#16.elementData: T0:229 -> T0:232
+  ArrayList#16.size: T0:229 -> T0:280, T0:229 -> T0:320, T0:280 -> T0:320
+  ArrayList#23.AbstractList.modCount: T0:337 -> T0:338
+  ArrayList#8.AbstractList.modCount: T0:65 -> T0:66, T0:65 -> T0:102, T0:65 -> T0:191, T0:66 -> T0:102, T0:66 -> T0:191, T0:102 -> T0:191
+  ArrayList#8.elementData: T0:65 -> T0:69, T0:65 -> T0:116, T0:69 -> T0:116
+  ArrayList#8.size: T0:65 -> T0:118, T0:65 -> T0:197, T0:118 -> T0:197
+  Itr#18.ArrayList$Itr.cursor: T0:233 -> T0:263, T0:233 -> T0:303, T0:263 -> T0:303
+  Itr#18.ArrayList$Itr.expectedModCount: T0:233 -> T0:239
+  Itr#18.ArrayList$Itr.lastRet: T0:233 -> T0:234, T0:233 -> T0:264, T0:233 -> T0:304, T0:234 -> T0:264, T0:234 -> T0:304, T0:264 -> T0:304
+  Node#13.ConcurrentHashMap$Node.hash: T1:33 -> T1:34
+  Node#13.ConcurrentHashMap$Node.key: T1:33 -> T1:35
+  Node#5.ConcurrentHashMap$Node.hash: T0:32 -> T0:33
+  Node#5.ConcurrentHashMap$Node.key: T0:32 -> T0:34
+  Object[]#11[0]: T0:115 -> T0:117
+  Object[]#11[1]: T0:115 -> T0:196
+  Object[]#17[0]: T0:231 -> T0:279
+  Object[]#17[1]: T0:231 -> T0:319
+  ReservationNode#12.ConcurrentHashMap$Node.hash: T1:17 -> T1:18
+  ReservationNode#12.ConcurrentHashMap$Node.key: T1:17 -> T1:19
+  SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.key: T0:96 -> T0:97
+  SimpleImmutableEntry#10.AbstractMap$SimpleImmutableEntry.value: T0:96 -> T0:98
+  SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.key: T0:185 -> T0:186
+  SimpleImmutableEntry#15.AbstractMap$SimpleImmutableEntry.value: T0:185 -> T0:187
+
+---- FAILURE: jmm(ChmRemoveAllWithHashTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ChmRemoveAllWithHashTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ChmRemoveAllWithHashTest method=jmm status=FAIL millis=17138

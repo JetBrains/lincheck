@@ -1,0 +1,47 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| nap()    | nap()    |
+| ------------------- |
+| one()    |          |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP check=short-nap outcome=PASS millis=7018
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| nap()    | nap()    |
+| ------------------- |
+| one()    |          |
+| ------------------- |
+
+= The execution has hung, see the thread dump =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| nap(): <hung> | nap(): <hung> |
+| ----------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Thread-Lincheck-ToolGapLongNapCase-0:
+	java.lang.Thread.sleep(Native Method)
+	ToolGapLongNapCase.nap(ToolGapThreadStartNpeTest.kt:29)
+	java.lang.Thread.run(Unknown Source)
+Thread-Lincheck-ToolGapLongNapCase-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Unknown Source)
+
+TOOLGAP check=long-nap outcome=FAIL-HANG millis=2462
+TOOLGAP done
+HUNT_RESULT class=ToolGapThreadStartNpeTest method=sc status=PASS millis=23878

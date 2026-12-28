@@ -1,0 +1,302 @@
+{
+ "slug": "androidutilcode",
+ "repo": "Blankj/AndroidUtilCode",
+ "source": "upstream",
+ "commit": "7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809",
+ "artifacts": [
+  "github:Blankj/AndroidUtilCode@7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809 (ThreadUtils.java, BusUtils.java; byte-identical in com.blankj:utilcodex:1.31.1)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.Task (run / cancel)",
+   "kind": "state machine",
+   "mechanism": "AtomicInteger state: CAS in run() (lines 1201, 1210, 1237, 1249), check-then-set under synchronized (state) in cancel() (lines 1265-1268); volatile runner, isSchedule",
+   "tested": "tests/FindingTaskCancelAfterSuccessTest.kt, tests/FindingTaskCancelAfterFailTest.kt, tests/ThreadUtilsTaskTest.kt"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.Task (timeout)",
+   "kind": "state machine",
+   "mechanism": "java.util.Timer task calling timeout() (check-then-set under the same lock, lines 1284-1292), then onTimeout()/onDone() unconditionally (lines 1214-1222)",
+   "tested": "no: runs on a real Timer thread; by reading it has F1's shape (onSuccess and onTimeout)"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.SyncValue",
+   "kind": "future",
+   "mechanism": "AtomicBoolean CAS flag + plain mValue + CountDownLatch (lines 1343-1378)",
+   "tested": "tests/FindingSyncValueNullTest.kt"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils (execute, TASK_POOL_MAP, cancel(ExecutorService))",
+   "kind": "registry",
+   "mechanism": "synchronized (TASK_POOL_MAP) check-then-put on a static ConcurrentHashMap (lines 941-972), static Timer",
+   "tested": "no: static state, real pools and Timer; Android Handler in the static initializer"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils (getPoolByTypeAndPriority)",
+   "kind": "cache",
+   "mechanism": "synchronized over a static HashMap of ConcurrentHashMaps (lines 978-996)",
+   "tested": "no: static, one lock, creates real thread pools"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.ThreadPoolExecutor4Util, LinkedBlockingQueue4Util",
+   "kind": "pool",
+   "mechanism": "ThreadPoolExecutor subclass with an AtomicInteger submitted count; offer() returns false to force a new thread; volatile mPool, plain mCapacity (lines 998-1108)",
+   "tested": "no: the JDK pool starts real threads"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.UtilsThreadFactory",
+   "kind": "id generator",
+   "mechanism": "AtomicLong / static AtomicInteger counters (lines 1110-1152)",
+   "tested": "no: trivial atomics"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils (getGlobalDeliver, sDeliver)",
+   "kind": "lazy init",
+   "mechanism": "plain static field, racy lazy initialisation (lines 1380-1390)",
+   "tested": "no: static; the published Executor has no fields, so the race only creates a second equivalent object"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.BusUtils (register / unregister / post)",
+   "kind": "event bus",
+   "mechanism": "ConcurrentHashMap + CopyOnWriteArraySet/CopyOnWriteArrayList, synchronized (mClassName_BusesMap), tag recording after the lock (lines 108-156, 192-221, 308-327), Method.invoke",
+   "tested": "tests/FindingBusRegisterPostTest.kt, tests/BusUtilsTest.kt"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.BusUtils (sticky events)",
+   "kind": "event bus",
+   "mechanism": "synchronized (mClassName_Tag_Arg4StickyMap) around a map of ConcurrentHashMaps (lines 158-190, 347-389)",
+   "tested": "no: budget; by reading F3's window also hides sticky events from the second object (line 175); a postSticky racing with register can deliver twice, as greenrobot EventBus, which the README says it follows"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.BusUtils.BusInfo.method",
+   "kind": "lazy init",
+   "mechanism": "plain field set on first post (lines 228-234)",
+   "tested": "no: racy but idempotent lookup that publishes a JDK java.lang.reflect.Method"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheMemoryUtils (getInstance)",
+   "kind": "registry",
+   "mechanism": "double-checked locking over a static HashMap read without the lock (lines 54-66)",
+   "tested": "no: static; a null from the racy read falls back to the locked path, and the instance's fields are final"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheMemoryUtils (put / get / remove)",
+   "kind": "cache",
+   "mechanism": "delegates to androidx.collection.LruCache (synchronized)",
+   "tested": "no: no own coordination"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheDiskUtils (getInstance)",
+   "kind": "registry",
+   "mechanism": "double-checked locking over a static HashMap (lines 128-143)",
+   "tested": "no: static, as CacheMemoryUtils"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheDiskUtils (getDiskCacheManager)",
+   "kind": "lazy init",
+   "mechanism": "plain non-volatile field, no lock (lines 155-168); DiskCacheManager has only final fields",
+   "tested": "no: file system, and the manager starts a thread in its constructor; by reading two threads can create two managers with separate counters"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheDiskUtils.DiskCacheManager",
+   "kind": "cache",
+   "mechanism": "AtomicLong/AtomicInteger size and count, Collections.synchronizedMap, an init thread joined by wait2InitOk (lines 650-807)",
+   "tested": "no: file system, real thread"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.CacheDoubleUtils (getInstance)",
+   "kind": "registry",
+   "mechanism": "double-checked locking over a static HashMap (lines 48-62)",
+   "tested": "no: static, as CacheMemoryUtils"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.SPUtils (getInstance)",
+   "kind": "registry",
+   "mechanism": "double-checked locking over a static HashMap (lines 64-77)",
+   "tested": "no: Android SharedPreferences"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.UiMessageUtils",
+   "kind": "listeners",
+   "mechanism": "synchronized lists and a SparseArray, Handler of the main Looper (lines 27-191)",
+   "tested": "no: Android Handler/Looper, main thread"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.UtilsActivityLifecycleImpl",
+   "kind": "listeners",
+   "mechanism": "CopyOnWriteArrayList + ConcurrentHashMap (lines 37-38, 106)",
+   "tested": "no: Android activity callbacks; delegates to JDK concurrent collections"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.NetworkUtils.NetworkChangedReceiver",
+   "kind": "listeners",
+   "mechanism": "plain HashSet changed on the main thread through runOnUiThread, read by isRegistered from any thread (lines 874-925)",
+   "tested": "no: Android BroadcastReceiver, main thread"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.MessengerUtils",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap and plain HashMap, plain static sLocalClient (lines 42-71)",
+   "tested": "no: Android IPC (Messenger, Service)"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ApiUtils",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap + synchronized (apiClass) double-check over a plain HashMap filled by the injected init() (lines 28-101)",
+   "tested": "no: static singleton; reflection newInstance"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.DebouncingUtils",
+   "kind": "rate limiter",
+   "mechanism": "get-then-put on a static ConcurrentHashMap, SystemClock (lines 59-74)",
+   "tested": "no: static, Android clock; by reading two concurrent isValid calls for one key can both pass, but it debounces UI clicks on the main thread"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.DeviceUtils (getUniqueDeviceId)",
+   "kind": "lazy init",
+   "mechanism": "volatile static double-checked locking (lines 447-514)",
+   "tested": "no: correct volatile pattern; Android Settings/SharedPreferences"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.GsonUtils (getGson)",
+   "kind": "lazy init",
+   "mechanism": "get-then-put on a static ConcurrentHashMap (lines 70-81)",
+   "tested": "no: static; a race only builds a second equivalent Gson"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.LogUtils",
+   "kind": "other",
+   "mechanism": "static single-thread executor for file writes (lines 104, 223, 572), static config",
+   "tested": "no: file I/O, static"
+  },
+  {
+   "fqn": "com.blankj.subutil.util.http.HttpUtils (getInstance)",
+   "kind": "lazy init",
+   "mechanism": "non-volatile static field, synchronized without a second check (lines 43-56)",
+   "tested": "no: static, trivial (a race replaces the instance)"
+  },
+  {
+   "fqn": "com.blankj.subutil.util.http.ExecutorFactory",
+   "kind": "pool",
+   "mechanism": "static ThreadPoolExecutor and a main-thread Handler executor (lines 19-39)",
+   "tested": "no: JDK pool, Android Handler"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.Task",
+   "test": "tests/FindingTaskCancelAfterSuccessTest.kt",
+   "operations": "run() || cancel(false); post: callbacks()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.Task",
+   "test": "tests/FindingTaskCancelAfterFailTest.kt",
+   "operations": "run() with a throwing doInBackground || cancel(false); post: callbacks()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.Task",
+   "test": "tests/ThreadUtilsTaskTest.kt",
+   "operations": "4 control scenarios: cancel || cancel; run, then cancel || cancel; cancel, then run || cancel; run || isDone, isCanceled",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.ThreadUtils.SyncValue",
+   "test": "tests/FindingSyncValueNullTest.kt",
+   "operations": "litmus: setValue(\"v\") || getValue()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.BusUtils",
+   "test": "tests/FindingBusRegisterPostTest.kt",
+   "operations": "register(a) || register(b); post(TAG) (fresh instance per execution, private methods by reflection; -Dsun.reflect.inflationThreshold=2147483647)",
+   "classic": "FAIL",
+   "sc": "FAIL (CRASH without the inflation flag, G1)",
+   "jmm": "FAIL (CRASH without the inflation flag, G1)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.blankj.utilcode.util.BusUtils",
+   "test": "tests/BusUtilsTest.kt",
+   "operations": "2 control scenarios once the class is known: register(a) || register(b); post; unregister(a) || post; post: post",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "ThreadUtils.Task: cancel() racing with the end of run() delivers onCancel and onSuccess (or onFail), and onDone twice",
+   "structure": "com.blankj.utilcode.util.ThreadUtils.Task",
+   "class": "BUG-SC",
+   "test": "tests/FindingTaskCancelAfterSuccessTest.kt, tests/FindingTaskCancelAfterFailTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "cancel(boolean) checks state.get() > RUNNING (ThreadUtils.java:1266) and writes state.set(CANCELLED) (line 1267) inside synchronized (state), but run() never takes that lock: its compareAndSet(NEW, RUNNING) (line 1210) and compareAndSet(RUNNING, COMPLETING) (line 1237; RUNNING -> EXCEPTIONAL on line 1249 when doInBackground throws) can land between cancel's check and its write. run() then delivers onSuccess+onDone (lines 1238-1244) and cancel() overwrites COMPLETING and delivers onCancel+onDone (lines 1275-1281). Observed: onSuccess=1 onFail=0 onCancel=1 onDone=2 (and onFail=1 onCancel=1 onDone=2). All accesses are atomic, volatile or locked: a plain interleaving bug.",
+   "contract": "No Javadoc on the callbacks. Implied by the state machine (distinct terminal states, ThreadUtils.java:1170-1176; each callback guarded by a successful state change; a lock that exists to make cancel's check-then-set atomic) and by the library's own test ThreadUtilsTest.cancelPoolTask (lib/utilcode/src/test/java/com/blankj/utilcode/util/ThreadUtilsTest.java:369-402), which counts a CountDownLatch(count) down once in each of onSuccess, onCancel and onFail. isCanceled() (line 1296) returns true for a task whose onSuccess ran.",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (issue search 'ThreadUtils cancel', 'onCancel onSuccess': #1339, #714 are unrelated); present in com.blankj:utilcodex:1.31.1",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ThreadUtils.SyncValue: the blocking getValue() returns null while setValue(v) runs",
+   "structure": "com.blankj.utilcode.util.ThreadUtils.SyncValue",
+   "class": "BUG-SC",
+   "test": "tests/FindingSyncValueNullTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "setValue claims the flag with mFlag.compareAndSet(false, true) (ThreadUtils.java:1350) and stores the plain field mValue only afterwards (line 1351), then counts the latch down (line 1352). getValue skips mLatch.await() whenever mFlag.get() is true (line 1357) and returns mValue at once (line 1364), so between lines 1350 and 1351 it returns null. sc: 5 of 47 executions return null, jmm: 5 of 49; classic reports the interleaving. The timed getValue(timeout, unit, defaultValue) has the same shortcut (lines 1368, 1376).",
+   "contract": "No Javadoc. Evident from the class: the blocking getValue() waits on a latch that setValue counts down after storing the value (ThreadUtils.java:1349-1365), so it promises the stored value; the flag is an optimisation of that wait.",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (issue search 'SyncValue': only #1328, unrelated); public API, unused in the repository; present in com.blankj:utilcodex:1.31.1",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "BusUtils: a post() that starts after register(b) returned misses b while the first register() of b's class is still recording the class",
+   "structure": "com.blankj.utilcode.util.BusUtils",
+   "class": "BUG-SC",
+   "test": "tests/FindingBusRegisterPostTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "registerInner adds the object to its class's set under synchronized (mClassName_BusesMap) (BusUtils.java:113-126); only the thread that created the set (isNeedRecordTags, line 118) then runs recordTags after the lock (line 128), which adds the class to busInfo.subClassNames (line 145). post finds objects only through subClassNames (realInvokeMethod, lines 311-321). A second register of the same class in between adds its object, records nothing and returns; a post from that thread then reaches nobody. Observed: registerB(): void, then post(): \"\" (no receiver) under all three checkers (sc/jmm need -Dsun.reflect.inflationThreshold=2147483647, G1).",
+   "contract": "plugin/bus-gradle-plugin/README.md, line 5: '它也是一款线程安全的事件总线' ('it is also a thread-safe event bus'); its example registers and then posts: 'BusUtils.post(TAG_NO_PARAM);// noParamFun() will receive' (line 103).",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (issue search 'BusUtils register': plugin set-up reports and #990, the subclass-support request); present in com.blankj:utilcodex:1.31.1",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (L20, state that survives executions): sc/jmm crash with 'Check failed' in EventStructure.addObjectAllocationEvent and 'Expected to replay event ...' when JDK 17 reflection inflates a Method accessor (MethodAccessorGenerator, after 15 Method.invoke calls counted across executions) inside a replayed execution; found with BusUtils (FindingBusRegisterPostTest, logs out/logs/FindingBusRegisterPostTest.{sc,jmm}.default-inflation.log). Workaround: -Dsun.reflect.inflationThreshold=2147483647. Not reduced: tests/ToolGapReflectionInflationTest.kt passes under sc in two variants (16th call in the first execution; in the 8th of 17 executions).",
+   "effect": "crash",
+   "test": "tests/ToolGapReflectionInflationTest.kt (does not reproduce; evidence in the FindingBusRegisterPostTest logs)"
+  }
+ ]
+}

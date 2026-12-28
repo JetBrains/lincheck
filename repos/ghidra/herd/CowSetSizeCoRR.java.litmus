@@ -1,0 +1,19 @@
+Java CowSetSizeCoRR
+
+{
+size = 0;
+0:SIZE=size;
+1:SIZE=size;
+}
+
+Thread0 {
+  SIZE.set(1);
+}
+
+Thread1 {
+  int r1 = SIZE.get();
+  int r2 = SIZE.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

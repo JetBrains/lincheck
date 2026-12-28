@@ -1,0 +1,636 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| getOrCreate(2) |                |
+| ------------------------------- |
+| getOrCreate(2) | getOrCreate(2) |
+| get(3)         | get(3)         |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+| getOrCreate(2) | getOrCreate(2) |
+| get(2)         | get(3)         |
+| ------------------------------- |
+| getOrCreate(3) |                |
+| ------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(3) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(3)         |                |
+| ------------------------------- |
+| getOrCreate(2) | get(3)         |
+| getOrCreate(2) | getOrCreate(2) |
+| ------------------------------- |
+| get(3)         |                |
+| ------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| getOrCreate(2) |                |
+| ------------------------------- |
+| get(2)         | get(2)         |
+| get(2)         | getOrCreate(2) |
+| ------------------------------- |
+| getOrCreate(3) |                |
+| ------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+| get(3)         | get(2)         |
+| getOrCreate(2) | getOrCreate(2) |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(2) |          |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 2 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| get(3)         |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 3 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(2) |          |
+| ------------------------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+| get(3)   | get(2)   |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 6 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 7 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| get(2)   |
+| get(2)   |
+| -------- |
+
+
+= Scenario 9 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 10 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 11 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| get(2)   |
+| -------- |
+
+
+= Scenario 13 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| -------------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 15 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| -------------- |
+
+
+= Scenario 16 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 17 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 18 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 19 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| -------------- |
+| get(2)         |
+| -------------- |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 20 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| -------------- |
+| getOrCreate(2) |
+| -------------- |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 21 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| -------------- |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 22 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| -------------- |
+| get(2)         |
+| get(2)         |
+| -------------- |
+
+---- FAILURE: classic(KeyedDataStorageTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|     Thread 1      |   Thread 2   |
+| -------------------------------- |
+| getOrCreate(2): 1 | get(2): null |
+| -------------------------------- |
+| get(2): 2         |              |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------ |
+|     Thread 1      |                                            Thread 2                                            |
+| ------------------------------------------------------------------------------------------------------------------ |
+|                   | get(2): null                                                                                   |
+|                   |   KeyedDataStorageTestKt.storageKey(2): "md5-2"                                                |
+|                   |   storage.get("md5-2"): null                                                                   |
+|                   |     get("md5-2", false, null): null                                                            |
+|                   |       loop(1 iterations) at KeyedDataStorage.get(KeyedDataStorage.java:131)                    |
+|                   |       load("md5-2"): null                                                                      |
+|                   |       l.set(null)                                                                              |
+|                   |       core.remove("md5-2"): SoftReference#1                                                    |
+|                   |         replaceNode("md5-2", null, null): SoftReference#1                                      |
+|                   |           spread(103695267): 103695757                                                         |
+|                   |           table ➜ Array<Node>#1                                                                |
+|                   |           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)     |
+|                   |             <iteration 1>                                                                      |
+|                   |               tabAt(Array<Node>#1, 13): Node#1                                                 |
+|                   |               switch                                                                           |
+| getOrCreate(2): 1 |                                                                                                |
+|                   |               MONITORENTER                                                                     |
+|                   |               tabAt(Array<Node>#1, 13): Node#1                                                 |
+|                   |               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128) |
+|                   |               e.val ➜ SoftReference#1                                                          |
+|                   |               e.next ➜ null                                                                    |
+|                   |               setTabAt(Array<Node>#1, 13, null)                                                |
+|                   |               MONITOREXIT                                                                      |
+|                   |           addCount(-1, -1)                                                                     |
+|                   |   result: null                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------ |
+| get(2): 2         |                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                     |                                                                    Thread 2                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                 | get(2): null                                                                                                                                    |
+|                                                                                                                                                 |   KeyedDataStorageTestKt.storageKey(2): "md5-2" at KeyedDataStorageTest.get(KeyedDataStorageTest.kt:46)                                         |
+|                                                                                                                                                 |   storage.get("md5-2"): null at KeyedDataStorageTest.get(KeyedDataStorageTest.kt:46)                                                            |
+|                                                                                                                                                 |     get("md5-2", false, null): null at KeyedDataStorage.get(KeyedDataStorage.java:121)                                                          |
+|                                                                                                                                                 |       loop(1 iterations) at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                     |
+|                                                                                                                                                 |         <iteration 1> at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                        |
+|                                                                                                                                                 |           totalQuery.incrementAndGet(): 1 at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                    |
+|                                                                                                                                                 |           core.get("md5-2"): null at KeyedDataStorage.get(KeyedDataStorage.java:132)                                                            |
+|                                                                                                                                                 |             spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                   |
+|                                                                                                                                                 |             table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                   |
+|                                                                                                                                                 |           KeyedDataStorage.Loading.<init>(): Loading#1 at KeyedDataStorage.get(KeyedDataStorage.java:152)                                       |
+|                                                                                                                                                 |             Object.<init>(): Loading#1 at KeyedDataStorage.Loading.<init>(KeyedDataStorage.java:73)                                             |
+|                                                                                                                                                 |           core.putIfAbsent("md5-2", Loading#1): null at KeyedDataStorage.get(KeyedDataStorage.java:153)                                         |
+|                                                                                                                                                 |             putVal("md5-2", Loading#1, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1541)                                |
+|                                                                                                                                                 |               spread(103695267): 103695757 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                             |
+|                                                                                                                                                 |               table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                             |
+|                                                                                                                                                 |               loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                       |
+|                                                                                                                                                 |                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                          |
+|                                                                                                                                                 |                   initTable(): Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                           |
+|                                                                                                                                                 |                     loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                              |
+|                                                                                                                                                 |                       <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                 |
+|                                                                                                                                                 |                         table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                |
+|                                                                                                                                                 |                         sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                 |
+|                                                                                                                                                 |                         sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                       |
+|                                                                                                                                                 |                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                    |
+|                                                                                                                                                 |                     table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                           |
+|                                                                                                                                                 |                     sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                    |
+|                                                                                                                                                 |                 <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                          |
+|                                                                                                                                                 |                   tabAt(Array<Node>#1, 13): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                       |
+|                                                                                                                                                 |                     tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                  |
+|                                                                                                                                                 |                   ConcurrentHashMap.Node.<init>(103695757, "md5-2", Loading#1): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019) |
+|                                                                                                                                                 |                     Object.<init>(): Node#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                        |
+|                                                                                                                                                 |                   casTabAt(Array<Node>#1, 13, null, Node#1): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                      |
+|                                                                                                                                                 |                     tab[13].compareAndSetReference(null, Node#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                |
+|                                                                                                                                                 |               addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                           |
+|                                                                                                                                                 |                 counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                  |
+|                                                                                                                                                 |                 baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                        |
+|                                                                                                                                                 |                 baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                              |
+|                                                                                                                                                 |                 loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                   |
+|                                                                                                                                                 |                   <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                      |
+|                                                                                                                                                 |                     sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                     |
+|                                                                                                                                                 |       load("md5-2"): null at KeyedDataStorage.get(KeyedDataStorage.java:161)                                                                    |
+|                                                                                                                                                 |         load("md5-2"): null at FakeDiskStorage.load(KeyedDataStorageTest.kt:25)                                                                 |
+|                                                                                                                                                 |           disk.containsKey("md5-2"): false at FakeDiskStorage.load(KeyedDataStorageTest.kt:30)                                                  |
+|                                                                                                                                                 |             get("md5-2"): null at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                                     |
+|                                                                                                                                                 |               spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                 |
+|                                                                                                                                                 |               table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                 |
+|                                                                                                                                                 |       l.set(null) at KeyedDataStorage.get(KeyedDataStorage.java:173)                                                                            |
+|                                                                                                                                                 |         MONITORENTER at KeyedDataStorage.Loading.set(KeyedDataStorage.java:0)                                                                   |
+|                                                                                                                                                 |         set = true at KeyedDataStorage.Loading.set(KeyedDataStorage.java:78)                                                                    |
+|                                                                                                                                                 |         value = null at KeyedDataStorage.Loading.set(KeyedDataStorage.java:79)                                                                  |
+|                                                                                                                                                 |         NOTIFY at KeyedDataStorage.Loading.set(KeyedDataStorage.java:80)                                                                        |
+|                                                                                                                                                 |         MONITOREXIT at KeyedDataStorage.Loading.set(KeyedDataStorage.java:81)                                                                   |
+|                                                                                                                                                 |       core.remove("md5-2"): SoftReference#1 at KeyedDataStorage.get(KeyedDataStorage.java:180)                                                  |
+|                                                                                                                                                 |         replaceNode("md5-2", null, null): SoftReference#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                              |
+|                                                                                                                                                 |           spread(103695267): 103695757 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                            |
+|                                                                                                                                                 |           table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                                   |
+|                                                                                                                                                 |           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                      |
+|                                                                                                                                                 |             <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                         |
+|                                                                                                                                                 |               tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                    |
+|                                                                                                                                                 |                 tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |
+|                                                                                                                                                 |               switch                                                                                                                            |
+| getOrCreate(2): 1                                                                                                                               |                                                                                                                                                 |
+|   KeyedDataStorageTestKt.storageKey(2): "md5-2" at KeyedDataStorageTest.getOrCreate(KeyedDataStorageTest.kt:49)                                 |                                                                                                                                                 |
+|   storage.getOrCreate("md5-2", "params"): StoredRecord#1 at KeyedDataStorageTest.getOrCreate(KeyedDataStorageTest.kt:49)                        |                                                                                                                                                 |
+|     get("md5-2", true, "params"): StoredRecord#1 at KeyedDataStorage.getOrCreate(KeyedDataStorage.java:111)                                     |                                                                                                                                                 |
+|       loop(1 iterations) at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                     |                                                                                                                                                 |
+|         <iteration 1> at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                        |                                                                                                                                                 |
+|           totalQuery.incrementAndGet(): 2 at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                    |                                                                                                                                                 |
+|           core.get("md5-2"): Loading#1 at KeyedDataStorage.get(KeyedDataStorage.java:132)                                                       |                                                                                                                                                 |
+|             spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                   |                                                                                                                                                 |
+|             table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                          |                                                                                                                                                 |
+|             tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                               |                                                                                                                                                 |
+|               tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                      |                                                                                                                                                 |
+|             e.val ➜ Loading#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                              |                                                                                                                                                 |
+|           value.get(): null at KeyedDataStorage.get(KeyedDataStorage.java:145)                                                                  |                                                                                                                                                 |
+|             MONITORENTER at KeyedDataStorage.Loading.get(KeyedDataStorage.java:0)                                                               |                                                                                                                                                 |
+|             loop(1 iterations) at KeyedDataStorage.Loading.get(KeyedDataStorage.java:89)                                                        |                                                                                                                                                 |
+|               <iteration 1> at KeyedDataStorage.Loading.get(KeyedDataStorage.java:89)                                                           |                                                                                                                                                 |
+|                 set ➜ true at KeyedDataStorage.Loading.get(KeyedDataStorage.java:89)                                                            |                                                                                                                                                 |
+|             value ➜ null at KeyedDataStorage.Loading.get(KeyedDataStorage.java:91)                                                              |                                                                                                                                                 |
+|             MONITOREXIT at KeyedDataStorage.Loading.get(KeyedDataStorage.java:91)                                                               |                                                                                                                                                 |
+|           KeyedDataStorage.Loading.<init>(): Loading#2 at KeyedDataStorage.get(KeyedDataStorage.java:152)                                       |                                                                                                                                                 |
+|             Object.<init>(): Loading#2 at KeyedDataStorage.Loading.<init>(KeyedDataStorage.java:73)                                             |                                                                                                                                                 |
+|           core.replace("md5-2", Loading#1, Loading#2): true at KeyedDataStorage.get(KeyedDataStorage.java:153)                                  |                                                                                                                                                 |
+|             replaceNode("md5-2", Loading#2, Loading#1): Loading#1 at ConcurrentHashMap.replace(ConcurrentHashMap.java:1563)                     |                                                                                                                                                 |
+|               spread(103695267): 103695757 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                        |                                                                                                                                                 |
+|               table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                               |                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                  |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                     |                                                                                                                                                 |
+|                   tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                |                                                                                                                                                 |
+|                     tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                |                                                                                                                                                 |
+|                   MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                    |                                                                                                                                                 |
+|                   tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                |                                                                                                                                                 |
+|                     tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                |                                                                                                                                                 |
+|                   loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                              |                                                                                                                                                 |
+|                     <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                 |                                                                                                                                                 |
+|                   e.val ➜ Loading#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)                                               |                                                                                                                                                 |
+|                   e.val = Loading#2 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1136)                                               |                                                                                                                                                 |
+|                   MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                     |                                                                                                                                                 |
+|       load("md5-2"): null at KeyedDataStorage.get(KeyedDataStorage.java:161)                                                                    |                                                                                                                                                 |
+|         load("md5-2"): null at FakeDiskStorage.load(KeyedDataStorageTest.kt:25)                                                                 |                                                                                                                                                 |
+|           disk.containsKey("md5-2"): false at FakeDiskStorage.load(KeyedDataStorageTest.kt:30)                                                  |                                                                                                                                                 |
+|             get("md5-2"): null at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                                     |                                                                                                                                                 |
+|               spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                 |                                                                                                                                                 |
+|               table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                 |                                                                                                                                                 |
+|       create("md5-2", "params"): StoredRecord#1 at KeyedDataStorage.get(KeyedDataStorage.java:163)                                              |                                                                                                                                                 |
+|         create("md5-2", "params"): StoredRecord#1 at FakeDiskStorage.create(KeyedDataStorageTest.kt:25)                                         |                                                                                                                                                 |
+|           disk.put("md5-2", true): null at FakeDiskStorage.create(KeyedDataStorageTest.kt:33)                                                   |                                                                                                                                                 |
+|             putVal("md5-2", true, false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                            |                                                                                                                                                 |
+|               spread(103695267): 103695757 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                             |                                                                                                                                                 |
+|               table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                             |                                                                                                                                                 |
+|               loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                       |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                          |                                                                                                                                                 |
+|                   initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                           |                                                                                                                                                 |
+|                     loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                              |                                                                                                                                                 |
+|                       <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                 |                                                                                                                                                 |
+|                         table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                |                                                                                                                                                 |
+|                         sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                 |                                                                                                                                                 |
+|                         sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                       |                                                                                                                                                 |
+|                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                    |                                                                                                                                                 |
+|                     table = Array<Node>#2 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                           |                                                                                                                                                 |
+|                     sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                    |                                                                                                                                                 |
+|                 <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                          |                                                                                                                                                 |
+|                   tabAt(Array<Node>#2, 13): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                       |                                                                                                                                                 |
+|                     tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                  |                                                                                                                                                 |
+|                   ConcurrentHashMap.Node.<init>(103695757, "md5-2", true): Node#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)      |                                                                                                                                                 |
+|                     Object.<init>(): Node#2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                        |                                                                                                                                                 |
+|                   casTabAt(Array<Node>#2, 13, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                      |                                                                                                                                                 |
+|                     tab[13].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                |                                                                                                                                                 |
+|               addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                           |                                                                                                                                                 |
+|                 counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                  |                                                                                                                                                 |
+|                 baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                        |                                                                                                                                                 |
+|                 baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                              |                                                                                                                                                 |
+|                 loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                   |                                                                                                                                                 |
+|                   <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                      |                                                                                                                                                 |
+|                     sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                     |                                                                                                                                                 |
+|           objects.incrementAndGet(): 1 at FakeDiskStorage.create(KeyedDataStorageTest.kt:34)                                                    |                                                                                                                                                 |
+|           StoredRecord.<init>(1): StoredRecord#1 at FakeDiskStorage.create(KeyedDataStorageTest.kt:34)                                          |                                                                                                                                                 |
+|             Object.<init>(): StoredRecord#1 at StoredRecord.<init>(KeyedDataStorageTest.kt:22)                                                  |                                                                                                                                                 |
+|       l.set(StoredRecord#1) at KeyedDataStorage.get(KeyedDataStorage.java:173)                                                                  |                                                                                                                                                 |
+|         MONITORENTER at KeyedDataStorage.Loading.set(KeyedDataStorage.java:0)                                                                   |                                                                                                                                                 |
+|         set = true at KeyedDataStorage.Loading.set(KeyedDataStorage.java:78)                                                                    |                                                                                                                                                 |
+|         value = StoredRecord#1 at KeyedDataStorage.Loading.set(KeyedDataStorage.java:79)                                                        |                                                                                                                                                 |
+|         NOTIFY at KeyedDataStorage.Loading.set(KeyedDataStorage.java:80)                                                                        |                                                                                                                                                 |
+|         MONITOREXIT at KeyedDataStorage.Loading.set(KeyedDataStorage.java:81)                                                                   |                                                                                                                                                 |
+|       SoftReference.<init>(StoredRecord#1): SoftReference#1 at KeyedDataStorage.get(KeyedDataStorage.java:178)                                  |                                                                                                                                                 |
+|       core.put("md5-2", SoftReference#1): Loading#2 at KeyedDataStorage.get(KeyedDataStorage.java:178)                                          |                                                                                                                                                 |
+|         putVal("md5-2", SoftReference#1, false): Loading#2 at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                |                                                                                                                                                 |
+|           spread(103695267): 103695757 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                 |                                                                                                                                                 |
+|           table ➜ Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                        |                                                                                                                                                 |
+|           loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                           |                                                                                                                                                 |
+|             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                              |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                         |                                                                                                                                                 |
+|                 tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                                 |
+|               MONITORENTER at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1031)                                                             |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1032)                                         |                                                                                                                                                 |
+|                 tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)                                                       |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)                                                          |                                                                                                                                                 |
+|               e.val ➜ Loading#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1040)                                                        |                                                                                                                                                 |
+|               e.val = SoftReference#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1042)                                                  |                                                                                                                                                 |
+|               MONITOREXIT at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1065)                                                              |                                                                                                                                                 |
+|   StoredRecord#1.getId(): 1 at KeyedDataStorageTest.getOrCreate(KeyedDataStorageTest.kt:49)                                                     |                                                                                                                                                 |
+|   result: 1                                                                                                                                     |                                                                                                                                                 |
+|                                                                                                                                                 |               MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                        |
+|                                                                                                                                                 |               tabAt(Array<Node>#1, 13): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                    |
+|                                                                                                                                                 |                 tab[13].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |
+|                                                                                                                                                 |               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                  |
+|                                                                                                                                                 |                 <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                     |
+|                                                                                                                                                 |               e.val ➜ SoftReference#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)                                             |
+|                                                                                                                                                 |               e.next ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                       |
+|                                                                                                                                                 |               setTabAt(Array<Node>#1, 13, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                   |
+|                                                                                                                                                 |                 tab[13].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                     |
+|                                                                                                                                                 |               MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                         |
+|                                                                                                                                                 |           addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                                        |
+|                                                                                                                                                 |             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                      |
+|                                                                                                                                                 |             baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                            |
+|                                                                                                                                                 |             baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                  |
+|                                                                                                                                                 |   result: null                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): 2                                                                                                                                       |                                                                                                                                                 |
+|   KeyedDataStorageTestKt.storageKey(2): "md5-2" at KeyedDataStorageTest.get(KeyedDataStorageTest.kt:46)                                         |                                                                                                                                                 |
+|   storage.get("md5-2"): StoredRecord#2 at KeyedDataStorageTest.get(KeyedDataStorageTest.kt:46)                                                  |                                                                                                                                                 |
+|     get("md5-2", false, null): StoredRecord#2 at KeyedDataStorage.get(KeyedDataStorage.java:121)                                                |                                                                                                                                                 |
+|       loop(1 iterations) at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                     |                                                                                                                                                 |
+|         <iteration 1> at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                                        |                                                                                                                                                 |
+|           totalQuery.incrementAndGet(): 3 at KeyedDataStorage.get(KeyedDataStorage.java:131)                                                    |                                                                                                                                                 |
+|           core.get("md5-2"): null at KeyedDataStorage.get(KeyedDataStorage.java:132)                                                            |                                                                                                                                                 |
+|             spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                   |                                                                                                                                                 |
+|             table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                          |                                                                                                                                                 |
+|             tabAt(Array<Node>#1, 13): null at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                 |                                                                                                                                                 |
+|               tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                        |                                                                                                                                                 |
+|           KeyedDataStorage.Loading.<init>(): Loading#3 at KeyedDataStorage.get(KeyedDataStorage.java:152)                                       |                                                                                                                                                 |
+|             Object.<init>(): Loading#3 at KeyedDataStorage.Loading.<init>(KeyedDataStorage.java:73)                                             |                                                                                                                                                 |
+|           core.putIfAbsent("md5-2", Loading#3): null at KeyedDataStorage.get(KeyedDataStorage.java:153)                                         |                                                                                                                                                 |
+|             putVal("md5-2", Loading#3, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1541)                                |                                                                                                                                                 |
+|               spread(103695267): 103695757 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                             |                                                                                                                                                 |
+|               table ➜ Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                    |                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                       |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                          |                                                                                                                                                 |
+|                   tabAt(Array<Node>#1, 13): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                       |                                                                                                                                                 |
+|                     tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                  |                                                                                                                                                 |
+|                   ConcurrentHashMap.Node.<init>(103695757, "md5-2", Loading#3): Node#3 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019) |                                                                                                                                                 |
+|                     Object.<init>(): Node#3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                        |                                                                                                                                                 |
+|                   casTabAt(Array<Node>#1, 13, null, Node#3): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                      |                                                                                                                                                 |
+|                     tab[13].compareAndSetReference(null, Node#3): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                |                                                                                                                                                 |
+|               addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                           |                                                                                                                                                 |
+|                 counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                  |                                                                                                                                                 |
+|                 baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                        |                                                                                                                                                 |
+|                 baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                              |                                                                                                                                                 |
+|                 loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                   |                                                                                                                                                 |
+|                   <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                      |                                                                                                                                                 |
+|                     sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                     |                                                                                                                                                 |
+|       load("md5-2"): StoredRecord#2 at KeyedDataStorage.get(KeyedDataStorage.java:161)                                                          |                                                                                                                                                 |
+|         load("md5-2"): StoredRecord#2 at FakeDiskStorage.load(KeyedDataStorageTest.kt:25)                                                       |                                                                                                                                                 |
+|           disk.containsKey("md5-2"): true at FakeDiskStorage.load(KeyedDataStorageTest.kt:30)                                                   |                                                                                                                                                 |
+|             get("md5-2"): true at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                                     |                                                                                                                                                 |
+|               spread(103695267): 103695757 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                 |                                                                                                                                                 |
+|               table ➜ Array<Node>#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                        |                                                                                                                                                 |
+|               tabAt(Array<Node>#2, 13): Node#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                             |                                                                                                                                                 |
+|                 tab[13].getReferenceAcquire(): Node#2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                                 |
+|               e.val ➜ true at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                 |                                                                                                                                                 |
+|           objects.incrementAndGet(): 2 at FakeDiskStorage.load(KeyedDataStorageTest.kt:30)                                                      |                                                                                                                                                 |
+|           StoredRecord.<init>(2): StoredRecord#2 at FakeDiskStorage.load(KeyedDataStorageTest.kt:30)                                            |                                                                                                                                                 |
+|             Object.<init>(): StoredRecord#2 at StoredRecord.<init>(KeyedDataStorageTest.kt:22)                                                  |                                                                                                                                                 |
+|       l.set(StoredRecord#2) at KeyedDataStorage.get(KeyedDataStorage.java:173)                                                                  |                                                                                                                                                 |
+|         MONITORENTER at KeyedDataStorage.Loading.set(KeyedDataStorage.java:0)                                                                   |                                                                                                                                                 |
+|         set = true at KeyedDataStorage.Loading.set(KeyedDataStorage.java:78)                                                                    |                                                                                                                                                 |
+|         value = StoredRecord#2 at KeyedDataStorage.Loading.set(KeyedDataStorage.java:79)                                                        |                                                                                                                                                 |
+|         NOTIFY at KeyedDataStorage.Loading.set(KeyedDataStorage.java:80)                                                                        |                                                                                                                                                 |
+|         MONITOREXIT at KeyedDataStorage.Loading.set(KeyedDataStorage.java:81)                                                                   |                                                                                                                                                 |
+|       SoftReference.<init>(StoredRecord#2): SoftReference#2 at KeyedDataStorage.get(KeyedDataStorage.java:178)                                  |                                                                                                                                                 |
+|       core.put("md5-2", SoftReference#2): Loading#3 at KeyedDataStorage.get(KeyedDataStorage.java:178)                                          |                                                                                                                                                 |
+|         putVal("md5-2", SoftReference#2, false): Loading#3 at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                |                                                                                                                                                 |
+|           spread(103695267): 103695757 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                 |                                                                                                                                                 |
+|           table ➜ Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                        |                                                                                                                                                 |
+|           loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                           |                                                                                                                                                 |
+|             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                              |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 13): Node#3 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                         |                                                                                                                                                 |
+|                 tab[13].getReferenceAcquire(): Node#3 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                                 |
+|               MONITORENTER at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1031)                                                             |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 13): Node#3 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1032)                                         |                                                                                                                                                 |
+|                 tab[13].getReferenceAcquire(): Node#3 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)                                                       |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)                                                          |                                                                                                                                                 |
+|               e.val ➜ Loading#3 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1040)                                                        |                                                                                                                                                 |
+|               e.val = SoftReference#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1042)                                                  |                                                                                                                                                 |
+|               MONITOREXIT at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1065)                                                              |                                                                                                                                                 |
+|   StoredRecord#2.getId(): 2 at KeyedDataStorageTest.get(KeyedDataStorageTest.kt:46)                                                             |                                                                                                                                                 |
+|   result: 2                                                                                                                                     |                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at KeyedDataStorageTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=KeyedDataStorageTest method=classic status=FAIL millis=32812

@@ -1,0 +1,166 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "Latent in the app: set/delete come only from the Access Tokens screen, which lists tokens only after the first load; were it reached, high (a deleted token is sent on every request until restart).",
+      "title": "HostTokenRepositoryImpl: a token deleted while the first load runs comes back in memory and is sent again until the app restarts",
+      "structure": "zed.rainxch.core.data.repository.HostTokenRepositoryImpl",
+      "summary": "get() runs the lazy load under the Mutex loadOnce, set()/delete() run the same load under the other Mutex rmwLock, so both pass the loaded check (line 153) and read KSafe (154). When the get's load publishes its list (cache.value = list, line 162) after the delete has persisted [] and set cache = [] (170, 177), memory holds the deleted token again and loaded stays true, so HostTokenInterceptor keeps sending it until restart.",
+      "evidence": "classic: agent's FindingHostTokenDeleteTest re-run FAIL (get(3): null, get(2): t2 [1,1] || delete(2): void; trace: both loads read KSafe, the delete publishes and persists [], the get publishes the old list); verifier's VerifyHostTokenPostTest FAIL with get(h2) = t2 in a post part after both threads finished (no real-time order). Own-thread variant TIMEOUT (no failure in 120 s).",
+      "contract": "PR #1063 (added HostTokenInterceptor, https://github.com/komi-store/komi-store/pull/1063): \"It reads the token on every request, so adding, replacing or deleting a token takes effect without a restart.\" set/delete load first (HostTokenRepositoryImpl.kt:68, 85) to work before the init load ends.",
+      "upstream": "not found (issues/PRs searched; head of main = pinned 19eb7447; open PR #1274 keeps loadOnce for get and rmwLock + ensureLoadedLocked for set/delete)",
+      "repro": [
+        {
+          "class": "FindingHostTokenDeleteTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyHostTokenPostTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingHostTokenDeleteTest.kt",
+        "VerifyOwnThreadTest.kt",
+        "KomiSupport.kt",
+        "HostTokenRepositoryTest.kt"
+      ],
+      "logs": [
+        "FindingHostTokenDeleteTest.classic.log",
+        "verify-logs/FindingHostTokenDeleteTest.classic.log",
+        "verify-logs/VerifyHostTokenPostTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT",
+        "jmm": "TIMEOUT"
+      },
+      "notes": "Constructor bypassed (Unsafe.allocateInstance + the constructor's field values); the test's first get runs the same ensureLoaded() that init launches on Dispatchers.Default (line 49). KSafe replaced by a synchronized in-memory stub: the window is repository code between lines 154 and 162, and real KSafe 3.3.0 get/put only add suspension points (KSafe.kt:154-180). App reachability: HostTokensViewModel is the only caller of set (lines 249, 290) and delete (266); its list comes from observeAll() = cache.asStateFlow().onStart { ensureLoaded() } (line 52), so delete/replace/undo start after loaded = true; only an Add confirmed before the first KSafe read and decode end could race. A set loses its token the same way (by reading)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "A completed invalidate is lost for the in-memory copy: get, the cache's core operation, returns the invalidated value until the row's original expiry (6 h for details, stats, releases).",
+      "title": "CacheManager: a get that overlaps an invalidate of the same key puts the invalidated value back into memory, where later gets return it until the row's original expiry",
+      "structure": "zed.rainxch.core.data.cache.CacheManager",
+      "summary": "get() reads the row (CacheManager.kt:69) and stores it into the in-memory map in a second Mutex section (70-73) without checking that nothing changed. An invalidate() in between removes nothing from memory and deletes the row (146-147); the get then stores the stale row, and every later get returns it from memory while its expiresAt lies ahead (51).",
+      "evidence": "classic: agent's FindingCacheInvalidateTest re-run FAIL (get(2): v2, get(2): v2 [1,1] || invalidate(2): void; trace: row read at 69, switch, memory remove at 146 and row delete at 147, then the store at 72); verifier's VerifyCacheOwnThreadTest FAIL with T2's own get(2) = v2 after its own invalidate(2) (no real-time order).",
+      "contract": "No KDoc; invalidate's evident contract is that a later get misses. PR #548 (https://github.com/komi-store/komi-store/pull/548): \"CacheManager.memoryCache is a plain HashMap mutated from any caller's coroutine — Home, Details, Search, Profile repositories all hit it concurrently\"; PR #1023: \"The cache is invalidated solely by refreshRepository, whose only caller is the refresh gesture.\"",
+      "upstream": "not found (issues/PRs searched; open PR #1274 rewrites get but still stores the disk row unconditionally; invalidate unchanged)",
+      "repro": [
+        {
+          "class": "FindingCacheInvalidateTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyCacheOwnThreadTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingCacheInvalidateTest.kt",
+        "VerifyOwnThreadTest.kt",
+        "CacheManagerTest.kt",
+        "KomiSupport.kt"
+      ],
+      "logs": [
+        "FindingCacheInvalidateTest.classic.log",
+        "verify-logs/FindingCacheInvalidateTest.classic.log",
+        "verify-logs/VerifyCacheOwnThreadTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT (replay errors: wall clock, spotube G1)",
+        "jmm": "FAIL (replay error: wall clock, spotube G1; not evidence)"
+      },
+      "notes": "Built with its own constructor (appScope = null drops only the hourly janitor) over FakeCacheDao (one synchronized block per Room statement); rows expire at Long.MAX_VALUE / 2. App: DetailsRepositoryImpl.refreshRepository invalidates repo id, stats, latest release and releases after the backend re-poll (DetailsRepositoryImpl.kt:240-243); the same refresh then calls getRepoStats (DetailsViewModel.kt:3274), which reads memory first (DetailsRepositoryImpl.kt:640), so a restored entry makes the refreshed page show the old stats for up to 6 h; loadInitial reads these keys in parallel once the repository is shown (DetailsViewModel.kt:2845-2901) and the refresh is enabled from then. Close timing needed. clearAll (logout, Tweaks cache clearing) has the same window by reading."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "A pause is lost: cancel cancels no job and stops no transfer but shows Paused (or the job overwrites it with Downloading); the download continues and an AlwaysInstall download installs.",
+      "title": "DefaultDownloadOrchestrator: a pause (cancel) that overlaps the enqueue of the same download cancels no job and stops no transfer; the download goes on and can install",
+      "structure": "zed.rainxch.core.data.services.DefaultDownloadOrchestrator",
+      "summary": "enqueue() publishes the download under stateMutex (DefaultDownloadOrchestrator.kt:118), launches its job (123-142) and records it in activeJobs only in a later locked block (143-145); cancel() takes the job (671), reads the entry (674), cuts the transfer (679) and writes Paused (707-712) in separate steps. A cancel between lines 118 and 144 finds no job and, before the transfer registers, nothing to cut, yet writes Paused; the job runs on (and can overwrite Paused with Downloading, 200-206).",
+      "evidence": "classic: agent's FindingOrchestratorCancelTest re-run FAIL (enqueue(): true, state(): Paused/transferring [1,1] || cancel(): true; trace: activeJobs.remove null at 671, cancelDownload false at 679, Paused written, then the job registers its transfer and activeJobs.put at 144); verifier's VerifyOrchestratorOwnThreadTest FAIL with cancel(): false, state(): Paused/transferring (cancel reads no entry at 674, enqueue runs whole, cancel writes Paused over the new entry), no real-time order.",
+      "contract": "PR #1021 (https://github.com/komi-store/komi-store/pull/1021): \"Pause replaces cancel.\", \"queued shows pause\", \"a paused transfer renders as its own PAUSED state instead of a frozen progress bar\"; DefaultDownloadOrchestrator.kt:704: \"The network call is only cut by cancelDownload above, so wait for the job after it, not before.\"",
+      "upstream": "not found (issues/PRs searched; open PR #1274 still records the job in a second locked block after launchDownload; open PRs #1288 and #952 do not touch enqueue/cancel's job handling)",
+      "repro": [
+        {
+          "class": "FindingOrchestratorCancelTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyOrchestratorOwnThreadTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingOrchestratorCancelTest.kt",
+        "VerifyOwnThreadTest.kt",
+        "OrchestratorTest.kt",
+        "KomiSupport.kt"
+      ],
+      "logs": [
+        "FindingOrchestratorCancelTest.classic.log",
+        "verify-logs/FindingOrchestratorCancelTest.classic.log",
+        "verify-logs/VerifyOrchestratorOwnThreadTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT (first version)",
+        "jmm": "TIMEOUT (first version)"
+      },
+      "notes": "appScope on Dispatchers.Unconfined in the test vs CoroutineScope(Dispatchers.IO + SupervisorJob()) in the app (SharedModule.kt:98-100, 327): every test interleaving is an IO schedule (the job's first steps on a worker while the enqueuing thread has not reached line 143); IO only adds the job-starts-after-the-pause schedule. Fakes match the real downloaders: cancelDownload with no registered id returns false and records nothing (DesktopDownloader.kt:550-560, AndroidDownloader.kt:564-575), a cut call fails at once (PartialAborted, DesktopDownloader.kt:379-383, 200-201). Callers: enqueue from DetailsViewModel/AppsViewModel (viewModelScope) and via resume from the notification's Resume; cancel from the screens and the notification's Pause (DownloadCancelReceiver.kt:53-63, app IO scope), so two threads can overlap; on the main thread only when enqueue waits for a busy stateMutex at line 151. Window lines 118-144, short. By reading: cancelling enqueue's caller while it waits at line 143 (DetailsViewModel.kt:1786, AppsViewModel.kt:1616) leaves an unrecorded job that discard cannot stop."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Wall clock (kotlin.time.Clock.System.now, CacheManager.kt:43/46) captured in the suspend lambda of CacheManager.get breaks sc/jmm replay: 'Expected to replay event ... Write(@33::$currentTime, 1797098311255) but got Write(@33::$currentTime, 1797098313461)'",
+      "defect": "pitfall:clock",
+      "genuine": true,
+      "test": "n/a (known; spotube tests/ToolGapClockSourceTest.kt)",
+      "log": "FindingCacheInvalidateTest.jmm.log",
+      "notes": "Confirmed from the logs without re-running: jmm.log:12 and sc.log:12 show the replay divergence on $currentTime; jmm then FAIL, sc TIMEOUT. spotube's verifier lists kotlin.time.Clock.System.now() among the sources that break replay (G1, GUIDE-RUN3 §6 'The clock'). Not a new defect; the agent did not present it as one."
+    },
+    {
+      "title": "sc/jmm time out on kotlinx Mutex + MutableStateFlow + JSON decoding code (all three finding tests; an early sc 'execution has hung' report with the thread running inside Lincheck's Injections.lock from StateFlowImpl.updateState)",
+      "defect": "L26",
+      "genuine": true,
+      "test": "n/a (known)",
+      "log": "FindingHostTokenDeleteTest.sc.log",
+      "notes": "Confirmed from the logs without re-running: FindingHostTokenDeleteTest.{sc,jmm}.log and run1-enqueue-returns-id/FindingOrchestratorCancelTest.{sc,jmm}.log TIMEOUT at 120 s with no report, while classic fails in 16-31 s; run1-two-tokens/FindingHostTokenDeleteTest.sc.log's dump shows the thread running in Lincheck code (not parked): slowness, not a deadlock."
+    }
+  ]
+}

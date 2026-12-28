@@ -1,0 +1,268 @@
+{
+  "slug": "floci",
+  "repo": "floci-io/floci",
+  "source": "mixed",
+  "commit": "03a5a482bf1f230f2259d2dfd1a9c8503a77aba2",
+  "artifacts": [
+    "github:floci-io/floci@03a5a482bf1f230f2259d2dfd1a9c8503a77aba2",
+    "io.floci:floci-core:0.1.0 (sources jar: 8 storage files compiled with JDK 17; its class files are Java 25)"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "io.floci.aws.services.cloudformation.WaitConditionSignals",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap of per-stack concurrent key sets (computeIfAbsent(...).add, computeIfPresent removal) + synchronized/notifyAll on each handle + timed wait",
+      "tested": "tests/FindingWaitCancelLostTest.kt"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.docker.PerKeyContainerPool",
+      "kind": "pool",
+      "mechanism": "ConcurrentHashMap of containers + per-key start-lock objects (synchronized) + AtomicLong generation + volatile refusal flag",
+      "tested": "tests/FindingStopAllLeakTest.kt, tests/PerKeyContainerPoolResetTest.kt"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.concurrent.KeyedWriteLocks",
+      "kind": "lock",
+      "mechanism": "reference-counted Semaphore(1) per key in a ConcurrentHashMap, entries created and removed in compute()",
+      "tested": "tests/KeyedWriteLocksTest.kt"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambda.LambdaConcurrencyLimiter",
+      "kind": "rate limiter",
+      "mechanism": "CAS loops on AtomicInteger counters in ConcurrentHashMaps + synchronized validate-then-set",
+      "tested": "tests/LambdaConcurrencyLimiterTest.kt"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.concurrent.WorkerResetFence",
+      "kind": "lock",
+      "mechanism": "synchronized + timed Object.wait/notifyAll + volatile",
+      "tested": "no: timed Object.wait in both loops (lines 71, 117), a §6 tool gap; correct by reading"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.concurrent.KeyedWorkQueue",
+      "kind": "queue",
+      "mechanism": "synchronized per-key queues drained by an executor of virtual threads",
+      "tested": "no: creates its own virtual-thread executor"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.concurrent.VersionedSignal",
+      "kind": "other",
+      "mechanism": "synchronized version counter + notifyAll + TimeUnit.timedWait",
+      "tested": "no: timed Object.wait (line 27)"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.docker.DockerCircuitBreaker",
+      "kind": "state machine",
+      "mechanism": "AtomicBoolean/AtomicInteger + volatile + synchronized + own ScheduledExecutorService",
+      "tested": "no: probes Docker on its own scheduler thread"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.SweepWorker",
+      "kind": "scheduler",
+      "mechanism": "ReentrantLock + volatile + ScheduledExecutorService",
+      "tested": "no: runs on its own scheduler thread; correct by reading"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.MemoizedSupplier",
+      "kind": "lazy init",
+      "mechanism": "one volatile field, unsynchronised resolution",
+      "tested": "no: \"Concurrent first callers may resolve more than once\" (its Javadoc): by design"
+    },
+    {
+      "fqn": "io.floci.aws.core.storage.AccountAwareStorageBackend",
+      "kind": "map",
+      "mechanism": "synchronized + ConcurrentHashMap owner tracking + volatile",
+      "tested": "no: over the budget of four; compiled as the store of WaitConditionSignals"
+    },
+    {
+      "fqn": "io.floci.core.storage.InMemoryStorage",
+      "kind": "map",
+      "mechanism": "synchronized writers + volatile ConcurrentHashMap replaced by a copy in apply",
+      "tested": "no: another artifact; used only as a store under test"
+    },
+    {
+      "fqn": "io.floci.aws.services.sqs.GuardedMessageQueue",
+      "kind": "queue",
+      "mechanism": "ReentrantLock + volatile closed flag + persistent message list",
+      "tested": "no: Java 22 unnamed variables and JDK 21 APIs (no JDK 17 compile), UUID and HMAC receipt handles"
+    },
+    {
+      "fqn": "io.floci.aws.services.sqs.MessageList",
+      "kind": "queue",
+      "mechanism": "immutable list, confined to GuardedMessageQueue's lock",
+      "tested": "no: no concurrency of its own"
+    },
+    {
+      "fqn": "io.floci.aws.services.sqs.SqsService",
+      "kind": "other",
+      "mechanism": "synchronized + timed Object.wait/notifyAll per queue (lines 1552, 1639)",
+      "tested": "no: timed wait, and the whole service"
+    },
+    {
+      "fqn": "io.floci.aws.services.stepfunctions.HistoryChain",
+      "kind": "other",
+      "mechanism": "synchronized + AtomicLong/AtomicBoolean + volatile",
+      "tested": "no: needs the ASL executor; atomic by construction"
+    },
+    {
+      "fqn": "io.floci.aws.services.stepfunctions.model.ExecutionStatusSubscription",
+      "kind": "future",
+      "mechanism": "synchronized + notifyAll + timedWait",
+      "tested": "no: timed wait"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambda.WarmPool",
+      "kind": "pool",
+      "mechanism": "synchronized + ConcurrentHashMap + CountDownLatch + timedWait + ScheduledExecutorService",
+      "tested": "no: needs the Docker container launcher; timed waits"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambda.ProvisionedConcurrencyPool",
+      "kind": "pool",
+      "mechanism": "synchronized + CountDownLatch + timedWait + own executors (virtual threads)",
+      "tested": "no: Docker launcher, own executors, timed waits"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambda.ResponseChunkQueue",
+      "kind": "queue",
+      "mechanism": "LinkedBlockingQueue + volatile flag",
+      "tested": "no: a JDK queue and a flag, nothing of its own"
+    },
+    {
+      "fqn": "io.floci.aws.services.bedrockruntime.backend.CliSlots",
+      "kind": "rate limiter",
+      "mechanism": "synchronized + wait(timeout)/notifyAll",
+      "tested": "no: timed Object.wait (line 58)"
+    },
+    {
+      "fqn": "io.floci.aws.services.redshift.proxy.BackendResponseCoordinator",
+      "kind": "other",
+      "mechanism": "ReentrantLock + Condition",
+      "tested": "no: drives the PostgreSQL wire protocol over sockets"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambdaweb.LambdaWebEnvironmentManager",
+      "kind": "registry",
+      "mechanism": "atomics + CompletableFuture + ConcurrentHashMap + virtual threads + volatile",
+      "tested": "no: manages Docker environments"
+    },
+    {
+      "fqn": "io.floci.aws.services.cloudwatch.metrics.MetricKeyIndex",
+      "kind": "map",
+      "mechanism": "ConcurrentHashMap + volatile built flag",
+      "tested": "no: JDK collections only"
+    },
+    {
+      "fqn": "io.floci.aws.core.storage.PartitionedFileStorage",
+      "kind": "map",
+      "mechanism": "ReentrantReadWriteLock + per-partition ReentrantLock + ConcurrentHashMap + scheduler",
+      "tested": "no: file I/O"
+    },
+    {
+      "fqn": "io.floci.aws.core.storage.EntryJournal",
+      "kind": "other",
+      "mechanism": "volatile writer + synchronized stream",
+      "tested": "no: file I/O"
+    },
+    {
+      "fqn": "io.floci.aws.services.ecr.registry.EcrRegistryManager",
+      "kind": "other",
+      "mechanism": "synchronized + timed wait/notifyAll + volatile",
+      "tested": "no: runs a Docker registry; timed wait (line 723)"
+    },
+    {
+      "fqn": "io.floci.aws.services.codeartifact.SidecarRepositoryLease",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap of uses + synchronized + volatile; delegates to PerKeyContainerPool",
+      "tested": "no: over budget; its two pool calls are the control test's operations"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.AwsDateHeaderFilter",
+      "kind": "cache",
+      "mechanism": "one volatile cached header",
+      "tested": "no: reads the wall clock; a single volatile reference"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "io.floci.aws.services.cloudformation.WaitConditionSignals",
+      "test": "tests/FindingWaitCancelLostTest.kt",
+      "operations": "await (parent, timeout passed) ‖ await (nested, 12 h) with a probe for cancel reachability",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.docker.PerKeyContainerPool",
+      "test": "tests/FindingStopAllLeakTest.kt, tests/PerKeyContainerPoolResetTest.kt",
+      "operations": "ensureReady/stopAll/leaked (finding); ensureReady/stopAllStrictExcept/stopContainerStrict/leaked (control: classic PASS, sc/jmm TIMEOUT)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.floci.aws.core.common.concurrent.KeyedWriteLocks",
+      "test": "tests/KeyedWriteLocksTest.kt",
+      "operations": "acquire/tryAcquire/release/size (critical, tryCritical, hold, unhold, entries)",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "io.floci.aws.services.lambda.LambdaConcurrencyLimiter",
+      "test": "tests/LambdaConcurrencyLimiterTest.kt",
+      "operations": "acquire (unreserved, reserved)/validateAndSetReserved/clearReserved",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "WaitConditionSignals loses a cancellation: a wait that registers while another wait of the same stack ends sits in a set the map no longer holds, so cancel cannot wake it",
+      "structure": "io.floci.aws.services.cloudformation.WaitConditionSignals",
+      "class": "BUG-SC",
+      "test": "tests/FindingWaitCancelLostTest.kt",
+      "checkers": {
+        "classic": "FAIL: nestedWaitReachableFromParent() = false (33 s)",
+        "sc": "TIMEOUT (120 s)",
+        "jmm": "FAIL: false (91 s)"
+      },
+      "explanation": "await takes the stack's set with waitingByStack.computeIfAbsent(...) and adds its handle afterwards (WaitConditionSignals.java:250); a wait that ends removes its handle and drops the empty set in one computeIfPresent (lines 266-269). When the add lands after the drop, the handle is in an orphaned set: cancel reads waitingByStack.get(stackId) (line 349), finds nothing and notifies nobody, and the wait, which already checked cancelledStacks (lines 254-255, 300), sleeps in timedWait (line 286) until its timeout, up to 43200 s. All accesses are ConcurrentHashMap operations and monitors: a plain interleaving.",
+      "contract": "\"{@link #cancel} ends the wait early, for the stack whose id is {@code stackId} or a stack it is nested in\" (await Javadoc, WaitConditionSignals.java:239-240); \"Registered before the first check of cancelledStacks, so a cancel either finds this wait to wake or is seen by that check\" (lines 247-248); DeleteStack relies on it (CloudFormationService.java:2426-2428).",
+      "herd": "not run",
+      "upstream": "not found; file unchanged on main 22f47e16 (last change #10313)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "PerKeyContainerPool.stopAll() leaks a container that a concurrent first use registers after the sweep: clear() forgets it and the generation check does not notice",
+      "structure": "io.floci.aws.core.common.docker.PerKeyContainerPool",
+      "class": "BUG-SC",
+      "test": "tests/FindingStopAllLeakTest.kt",
+      "checkers": {
+        "classic": "FAIL: leaked() = 1 (23 s)",
+        "sc": "FAIL: leaked() = 1 (29 s)",
+        "jmm": "FAIL: leaked() = 1 (32 s)"
+      },
+      "explanation": "stopAll bumps generation (PerKeyContainerPool.java:262), stops what its containers.forEach finds (lines 277-283) and then calls containers.clear() (line 284). A concurrent ensureReady that reads the generation after the bump (line 170) and puts its container after the walk passed its slot (line 184) sees an unchanged generation (line 185) and returns; clear() then drops the entry, so the container runs, is never stopped and isTracked is false (lines 208-209).",
+      "contract": "\"Registering first means stopAll() either sees it in the map and stops it, or runs entirely before this put and gets caught by the generation check below; there is no window where neither happens\" (PerKeyContainerPool.java:181-183); the generation exists so a start can stop its container \"instead of leaving it running with nothing left able to ever stop it again\" (lines 46-48).",
+      "herd": "not run",
+      "upstream": "residual of known bug: #4411 and #4447 (merged 2026-09) claimed to close this register-vs-reset gap; file unchanged on main 22f47e16. stopAll() has no production caller at the pinned commit",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "sc/jmm TIMEOUT (120 s) on scenarios through ConcurrentHashMap bins, monitors and AQS (L26): all three passing classes and F1's sc run",
+      "effect": "hang",
+      "test": "n/a"
+    }
+  ]
+}

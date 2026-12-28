@@ -1,0 +1,88 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[INFO] Iteration finished: 135 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 135         
+    #consistent      = 115    
+    #inconsistent    = 20
+    #blocked         = 0
+#Discarded early     = 49
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 8
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 12
+    #coher.  phase   = 12
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 624.05
+#Events per event struct (avg) = 884.81
+#Events in exec graph    (max) = 684
+#Events in event struct  (max) = 1133
+#Events ratio (struct / graph) = 1.418
+[INFO] Iteration finished: 303 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 303         
+    #consistent      = 275    
+    #inconsistent    = 28
+    #blocked         = 0
+#Discarded early     = 28
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 17
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 11
+    #coher.  phase   = 11
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1537.02
+#Events per event struct (avg) = 1705.69
+#Events in exec graph    (max) = 2706
+#Events in event struct  (max) = 2907
+#Events ratio (struct / graph) = 1.110
+[INFO] Iteration finished: 1000 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 1000         
+    #consistent      = 985    
+    #inconsistent    = 15
+    #blocked         = 0
+#Discarded early     = 326
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 5
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 10
+    #coher.  phase   = 10
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 931.75
+#Events per event struct (avg) = 1441.69
+#Events in exec graph    (max) = 974
+#Events in event struct  (max) = 1952
+#Events ratio (struct / graph) = 1.547
+[INFO] Iteration finished: 1000 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 1000         
+    #consistent      = 759    
+    #inconsistent    = 241
+    #blocked         = 0
+#Discarded early     = 626
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 219
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 22
+    #coher.  phase   = 22
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 733.33
+#Events per event struct (avg) = 1016.52
+#Events in exec graph    (max) = 821
+#Events in event struct  (max) = 1575
+#Events ratio (struct / graph) = 1.386
+HUNT_RESULT class=AsyncSemaphoreTest method=jmm status=PASS millis=52659

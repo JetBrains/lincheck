@@ -1,0 +1,131 @@
+{
+  "finding": "F1",
+  "caption": "ExportTaskExecutionService whose pool has no free worker; export task 2 is submitted (T1) and later cancelled (T2) while it waits in the queue; then a worker runs the queue and the scheduler drains. The steps run one after another: no race is needed.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "request (submit)"
+    },
+    {
+      "id": "T2",
+      "name": "user (cancel)"
+    }
+  ],
+  "state": [
+    {
+      "key": "handles",
+      "label": "handles map",
+      "kind": "text"
+    },
+    {
+      "key": "hstate",
+      "label": "handle.state",
+      "kind": "value"
+    },
+    {
+      "key": "future",
+      "label": "handle.future",
+      "kind": "value"
+    },
+    {
+      "key": "queue",
+      "label": "pool queue",
+      "kind": "array"
+    },
+    {
+      "key": "exited",
+      "label": "handle.exited",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "handles": "{}",
+    "hstate": "-",
+    "future": "null",
+    "queue": [],
+    "exited": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "submit(2)",
+      "action": "creates the handle in state QUEUED and registers it",
+      "src": "ExportTaskExecutionService.java:52-53",
+      "set": {
+        "handles": "{2 → handle}",
+        "hstate": "QUEUED",
+        "exited": "false"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "submit(2)",
+      "action": "hands the wrapper to the pool, which wraps it in a FutureTask and queues it",
+      "src": "ExportTaskExecutionService.java:56",
+      "set": {
+        "queue": [
+          "FutureTask (NEW)"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "submit(2)",
+      "action": "stores the FutureTask in handle.future",
+      "src": "ExportTaskExecutionService.java:74",
+      "set": {
+        "future": "FutureTask (NEW)"
+      },
+      "result": "Future"
+    },
+    {
+      "thread": "T2",
+      "op": "cancel(2)",
+      "action": "the handle is QUEUED: its state becomes CANCELLED",
+      "src": "ExportTaskExecutionService.java:160-161",
+      "set": {
+        "hstate": "CANCELLED"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "cancel(2)",
+      "action": "handle.future is set, so it calls future.cancel(false): the FutureTask becomes CANCELLED",
+      "src": "ExportTaskExecutionService.java:162-165; FutureTask.java:164-167",
+      "set": {
+        "future": "FutureTask (CANCELLED)",
+        "queue": [
+          "FutureTask (CANCELLED)"
+        ]
+      },
+      "result": "QUEUED_CANCELLED"
+    },
+    {
+      "thread": "after",
+      "op": "pool worker",
+      "action": "takes the FutureTask and calls run(): the state is not NEW, so it returns at once; the wrapper with tryStart() and the finally that sets exited never runs",
+      "src": "FutureTask.java:307-310; ExportTaskExecutionService.java:56-72",
+      "set": {
+        "queue": []
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "drainCompleted()",
+      "action": "exited is false, so the handle is kept",
+      "src": "ExportTaskExecutionService.java:108-118",
+      "reads": "handle.exited → false",
+      "result": "[]",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "activeCount()",
+      "action": "the handle is still registered, and every later drain keeps it",
+      "src": "ExportTaskExecutionService.java:121",
+      "result": "1"
+    }
+  ],
+  "outcome": "cancel() answered QUEUED_CANCELLED and the pool processed its queue, yet drainCompleted() never returns task 2 and its handle stays in handles for good, although the service promises to remove a handle once its task has ended. Only a cancel() that runs between lines 53 and 74, while handle.future is still null, lets the wrapper run and mark the handle exited."
+}

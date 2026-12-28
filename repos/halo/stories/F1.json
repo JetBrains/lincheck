@@ -1,0 +1,135 @@
+{
+ "finding": "F1",
+ "caption": "A non-unique SingleValueIndex inside a DefaultIndices; extension n1 has key k1; T1 moves n1 to key k2 while T2 inserts n2 with key k1.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "update(n1, k2)"
+  },
+  {
+   "id": "T2",
+   "name": "insert(n2, k1)"
+  }
+ ],
+ "state": [
+  {
+   "key": "k1",
+   "label": "index: k1 →",
+   "kind": "value"
+  },
+  {
+   "key": "S",
+   "label": "set S (content)",
+   "kind": "value"
+  },
+  {
+   "key": "k2",
+   "label": "index: k2 →",
+   "kind": "value"
+  },
+  {
+   "key": "inv",
+   "label": "invertedIndex",
+   "kind": "text"
+  }
+ ],
+ "initial": {
+  "k1": "absent",
+  "S": "-",
+  "k2": "absent",
+  "inv": ""
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "insert(n1, k1)",
+   "action": "compute creates the set S = {n1} under k1 and records n1 → k1",
+   "src": "SingleValueIndex.java:544-553",
+   "set": {
+    "k1": "S",
+    "S": "{n1}",
+    "inv": "n1 → k1"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k2)",
+   "action": "removeKey: computeIfPresent(k1) runs the function, which removes n1 from S in place and returns null because S is empty",
+   "src": "SingleValueIndex.java:521-524; ConcurrentSkipListMap.java:1487",
+   "set": {
+    "S": "{}"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k2)",
+   "action": "enters doRemove(k1, S) and finds k1's node; the thread is switched out before the CAS",
+   "src": "ConcurrentSkipListMap.java:1492, 764-768"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "takes n2's lock (free: the lock is per name); compute(k1) finds the node, still holding S",
+   "src": "DefaultIndices.java:59-62; ConcurrentSkipListMap.java:1518, 1524",
+   "reads": "k1 → S"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "the function adds n2 to S in place; the CAS from S to the same S succeeds",
+   "src": "SingleValueIndex.java:548; ConcurrentSkipListMap.java:1526",
+   "set": {
+    "S": "{n2}"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "records n2 → k1 in the inverted index",
+   "src": "SingleValueIndex.java:553",
+   "set": {
+    "inv": "n1 → k1, n2 → k1"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k2)",
+   "action": "doRemove resumes: the node still holds S and S.equals(S) is true, so the CAS to null succeeds and k1's node is unlinked, with n2 in its set",
+   "src": "ConcurrentSkipListMap.java:778-782",
+   "reads": "node value → S (now {n2})",
+   "mark": "bad",
+   "set": {
+    "k1": "absent"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k2)",
+   "action": "removes n1 → k1 from the inverted index, then adds n1 under k2",
+   "src": "SingleValueIndex.java:525, 544-553",
+   "set": {
+    "k2": "{n1}",
+    "inv": "n2 → k1, n1 → k2"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "after",
+   "op": "equal(k1)",
+   "action": "index.get(k1) finds no node",
+   "src": "SingleValueIndex.java:57-60",
+   "result": "[]",
+   "mark": "bad"
+  },
+  {
+   "thread": "after",
+   "op": "equal(k2), keyOf(n2)",
+   "action": "k2 lists n1; the inverted index still maps n2 to k1",
+   "src": "SingleValueIndex.java:57-60, 367-370",
+   "result": "[n1], k1"
+  }
+ ],
+ "outcome": "After both writes, n2 has key k1 in the inverted index but equal(k1) returns []. In either sequential order of the two writes, equal(k1) returns [n2]."
+}

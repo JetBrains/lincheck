@@ -1,0 +1,32 @@
+{
+  "finding": "F3",
+  "caption": "The cache of a mutable property source with caching disabled (timeToLive null); two threads each run a bind: override(), one lookup, close().",
+  "threads": [
+    {"id": "T1", "name": "bind 1"},
+    {"id": "T2", "name": "bind 2"}
+  ],
+  "state": [
+    {"key": "ttl", "label": "timeToLive", "kind": "value"},
+    {"key": "last", "label": "lastAccessed", "kind": "value"},
+    {"key": "o1", "label": "T1 override (saved ttl, lastAccessed)", "kind": "text"},
+    {"key": "o2", "label": "T2 override (saved ttl, lastAccessed)", "kind": "text"}
+  ],
+  "initial": {"ttl": "null (disabled)", "last": "t0", "o1": "-", "o2": "-"},
+  "steps": [
+    {"thread": "T1", "op": "bind()", "action": "override() saves the current settings; the saved time-to-live is null, so it clears lastAccessed; then it enables caching",
+     "src": "SoftReferenceConfigurationPropertyCache.java:67-72, 134", "set": {"o1": "(null, t0)", "last": null, "ttl": "UNLIMITED"}},
+    {"thread": "T2", "op": "bind()", "action": "override() saves the settings thread 1 installed; the saved time-to-live is not null, so it does not clear; enables caching again",
+     "src": "SoftReferenceConfigurationPropertyCache.java:67-72, 134", "reads": "timeToLive → UNLIMITED, lastAccessed → null", "set": {"o2": "(UNLIMITED, null)"}, "mark": "stale"},
+    {"thread": "T2", "op": "bind()", "action": "the lookup finds lastAccessed null, so it refreshes the value",
+     "src": "SoftReferenceConfigurationPropertyCache.java:93-96, 109-110"},
+    {"thread": "T1", "op": "bind()", "action": "the lookup refreshes the value too and records the access time",
+     "src": "SoftReferenceConfigurationPropertyCache.java:93-98", "set": {"last": "t1"}},
+    {"thread": "T1", "op": "bind()", "action": "close() restores the settings thread 1 saved: caching disabled",
+     "src": "SoftReferenceConfigurationPropertyCache.java:76-78, 138-140", "set": {"ttl": "null (disabled)", "last": "t0"}, "result": "void"},
+    {"thread": "T2", "op": "bind()", "action": "records its access time, then close() restores the settings thread 2 saved: caching enabled",
+     "src": "SoftReferenceConfigurationPropertyCache.java:98, 76-78, 138-140", "set": {"ttl": "UNLIMITED", "last": null}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "cachingDisabled()", "action": "the first lookup refreshes (lastAccessed is null) and records the access; the second finds timeToLive UNLIMITED and returns the cached value",
+     "src": "SoftReferenceConfigurationPropertyCache.java:98, 107-112", "set": {"last": "t2"}, "result": "false", "mark": "bad"}
+  ],
+  "outcome": "Both overrides were closed, yet caching stays enabled with an unlimited time-to-live. Run one after the other, each bind restores the disabled setting it found, so caching would be disabled afterwards."
+}

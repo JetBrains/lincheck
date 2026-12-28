@@ -1,0 +1,90 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| pubValue1() | pubValue2() |
+| ------------------------- |
+| pubAgree()  |             |
+| ------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| pubValue1() | pubInit()   |
+|             | pubValue2() |
+| ------------------------- |
+| pubAgree()  |             |
+| ------------------------- |
+
+
+= Scenario 3 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| syncValue() | syncValue() |
+| ------------------------- |
+
+---- FAILURE: classic(LazyShippedTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= The execution has hung, see the thread dump =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| syncValue(): <hung> | syncValue(): <hung> |
+| ----------------------------------------- |
+
+Thread-Lincheck-LazyShippedTest-0:
+	kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:81)
+	LazyOpsBase.syncValue(LazyTests.kt:37)
+	java.lang.Thread.run(Thread.java:840)
+Thread-Lincheck-LazyShippedTest-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+	LazyOpsBase.sync$lambda$0(LazyTests.kt:32)
+	LazyOpsBase$$Lambda$157/0x00007945e81b1220.invoke(Unknown Source)
+	kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+	LazyOpsBase.syncValue(LazyTests.kt:37)
+	java.lang.Thread.run(Thread.java:840)
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ThreeCheckers.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LazyShippedTest method=classic status=FAIL millis=34663

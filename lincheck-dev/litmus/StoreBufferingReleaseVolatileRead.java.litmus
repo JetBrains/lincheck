@@ -1,0 +1,22 @@
+Java StoreBufferingReleaseVolatileRead
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  X.setRelease(1);
+  int r01 = X.getVolatile();
+  int r02 = Y.getVolatile();
+}
+
+Thread1 {
+  Y.setRelease(1);
+  int r11 = Y.getVolatile();
+  int r12 = X.getVolatile();
+}
+
+locations [0:r01; 0:r02; 1:r11; 1:r12;]
+exists (0:r02=0 /\ 1:r12=0)

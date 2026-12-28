@@ -1,0 +1,29 @@
+{
+  "finding": "F4",
+  "caption": "An empty org.telegram.messenger.LruCache of size 2; thread 1 puts \"a@1\" while thread 2 puts \"a@2\".",
+  "threads": [
+    {"id": "T1", "name": "put(\"a@1\")"},
+    {"id": "T2", "name": "put(\"a@2\")"}
+  ],
+  "state": [
+    {"key": "map", "label": "map keys", "kind": "text"},
+    {"key": "filters", "label": "mapFilters[\"a\"]", "kind": "text"},
+    {"key": "local2", "label": "T2's list arr", "kind": "text"}
+  ],
+  "initial": {"map": "{}", "filters": "-", "local2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "put(\"a@2\")", "action": "stores the entry under the monitor and leaves it", "src": "LruCache.java:95-101",
+     "set": {"map": "{a@2}"}},
+    {"thread": "T2", "op": "put(\"a@2\")", "action": "looks up the list of image \"a\" outside the lock: there is none, so it creates an empty list A",
+     "src": "LruCache.java:105-107", "reads": "mapFilters.get(\"a\") → null", "set": {"local2": "A = []"}},
+    {"thread": "T1", "op": "put(\"a@1\")", "action": "stores its entry, finds no list for \"a\", creates list B = [\"1\"] and puts it into the index",
+     "src": "LruCache.java:95-111", "set": {"map": "{a@2, a@1}", "filters": "B = [1]"}, "result": "null"},
+    {"thread": "T2", "op": "put(\"a@2\")", "action": "finishes mapFilters.put(\"a\", A): list B and its filter \"1\" are replaced",
+     "src": "LruCache.java:108", "set": {"filters": "A = []"}, "mark": "stale"},
+    {"thread": "T2", "op": "put(\"a@2\")", "action": "adds filter \"2\" to its list A", "src": "LruCache.java:110-111",
+     "set": {"filters": "A = [2]", "local2": "A = [2]"}, "result": "null"},
+    {"thread": "after", "op": "getFilterKeys(\"a\")", "action": "reads the index: filter \"1\" is missing although \"a@1\" is cached",
+     "src": "LruCache.java:68-71", "mark": "bad", "result": "[2]"}
+  ],
+  "outcome": "Both filtered versions of \"a\" are in the cache, but the filter index lists only \"2\"; in any order of the two puts it lists \"1\" and \"2\"."
+}

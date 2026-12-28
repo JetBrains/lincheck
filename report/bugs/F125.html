@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F125 apache/httpcomponents-core · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=httpcore5">apache/httpcomponents-core</a>
+  <span class="pager">
+    <a href="F124.html" id="prev" title="Previous (F124) — key ←">←&nbsp;F124</a>
+    <a href="F112.html" id="next" title="Next (F112) — key →">F112&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F125</span>BasicFuture: isDone() can return true while isCancelled() still returns false for a future being cancelled</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/httpcomponents-core">apache/httpcomponents-core</a> <span class="muted">★ 367 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.httpcomponents.core5:httpcore5:5.5</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.hc.core5.concurrent.BasicFuture</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingBasicFutureDoneNotCancelledTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingBasicFutureDoneNotCancelledTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingBasicFutureDoneNotCancelledTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingBasicFutureDoneNotCancelledTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/httpcore5/logs/FindingBasicFutureDoneNotCancelledTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel()</td><td class='t1'>isDone()</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled()</td></tr></tbody><tbody><tr><td class='t0'>isCancelled()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock()</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0'>    cancelled = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll()</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock() at BasicFuture.cancel(BasicFuture.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)</td><td class='t1 e'></td></tr><tr><td class='t0'>        initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at BasicFuture.cancel(BasicFuture.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at BasicFuture.cancel(BasicFuture.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isDone(): true at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at BasicFuture.isDone(BasicFuture.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isCancelled(): false at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    cancelled ➜ false at BasicFuture.isCancelled(BasicFuture.java:74)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr><tr><td class='t0'>    cancelled = true at BasicFuture.cancel(BasicFuture.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll() at BasicFuture.cancel(BasicFuture.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>      firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>          exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock() at BasicFuture.cancel(BasicFuture.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)</td><td class='t1 e'></td></tr><tr><td class='t0'>        tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)</td><td class='t1 e'></td></tr><tr><td class='t0'>        head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.isCancelled(): true at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    cancelled ➜ true at BasicFuture.isCancelled(BasicFuture.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/httpcore5/verify-logs/FindingBasicFutureDoneNotCancelledTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel()</td><td class='t1'>isDone()</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled()</td></tr></tbody><tbody><tr><td class='t0'>isCancelled()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock()</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0'>    cancelled = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll()</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock() at BasicFuture.cancel(BasicFuture.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)</td><td class='t1 e'></td></tr><tr><td class='t0'>        initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at BasicFuture.cancel(BasicFuture.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at BasicFuture.cancel(BasicFuture.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isDone(): true at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at BasicFuture.isDone(BasicFuture.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isCancelled(): false at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    cancelled ➜ false at BasicFuture.isCancelled(BasicFuture.java:74)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr><tr><td class='t0'>    cancelled = true at BasicFuture.cancel(BasicFuture.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll() at BasicFuture.cancel(BasicFuture.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>      firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>          exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock() at BasicFuture.cancel(BasicFuture.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)</td><td class='t1 e'></td></tr><tr><td class='t0'>        tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)</td><td class='t1 e'></td></tr><tr><td class='t0'>        head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.isCancelled(): true at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    cancelled ➜ true at BasicFuture.isCancelled(BasicFuture.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/httpcore5/FindingBasicFutureDoneNotCancelledTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel()</td><td class='t1'>isDone()</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled()</td></tr></tbody><tbody><tr><td class='t0'>isCancelled()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock()</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0'>    cancelled = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll()</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>cancel(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.cancel(): true at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.lock() at BasicFuture.cancel(BasicFuture.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)</td><td class='t1 e'></td></tr><tr><td class='t0'>        initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at BasicFuture.cancel(BasicFuture.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at BasicFuture.cancel(BasicFuture.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDone(): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isDone(): true at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at BasicFuture.isDone(BasicFuture.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>isCancelled(): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  f.isCancelled(): false at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    cancelled ➜ false at BasicFuture.isCancelled(BasicFuture.java:74)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr><tr><td class='t0'>    cancelled = true at BasicFuture.cancel(BasicFuture.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>    condition.signalAll() at BasicFuture.cancel(BasicFuture.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>      firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>          exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lock.unlock() at BasicFuture.cancel(BasicFuture.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)</td><td class='t1 e'></td></tr><tr><td class='t0'>        tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)</td><td class='t1 e'></td></tr><tr><td class='t0'>          getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>          setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)</td><td class='t1 e'></td></tr><tr><td class='t0'>            state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)</td><td class='t1 e'></td></tr><tr><td class='t0'>        head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isCancelled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  f.isCancelled(): true at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    cancelled ➜ true at BasicFuture.isCancelled(BasicFuture.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/httpcore5/tests/FindingBasicFutureDoneNotCancelledTest.kt</span><a class="raw" href="../../repos/httpcore5/tests/FindingBasicFutureDoneNotCancelledTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// httpcore5 5.5 — BasicFuture.cancel() makes the future done before it marks it cancelled</span>
+<span class="c1">// (BasicFuture.java:184-185, two volatile writes under the lock), while isDone() and isCancelled() read the flags</span>
+<span class="c1">// without the lock: a reader can see a done future that is not cancelled, and then see it cancelled.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.hc.core5.concurrent.BasicFuture</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingBasicFutureDoneNotCancelledTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BasicFuture</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isDone</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">isDone</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isCancelled</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">isCancelled</span>
+
+<span class="w">    </span><span class="c1">// cancel() is the only way this future can complete, so a done future must be a cancelled one.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBasicFutureDoneNotCancelledTest</span><span class="o">::</span><span class="n">cancel</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBasicFutureDoneNotCancelledTest</span><span class="o">::</span><span class="n">isDone</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBasicFutureDoneNotCancelledTest</span><span class="o">::</span><span class="n">isCancelled</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBasicFutureDoneNotCancelledTest</span><span class="o">::</span><span class="n">isCancelled</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warmUp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FindingBasicFutureDoneNotCancelledTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">warmUp</span><span class="p">.</span><span class="na">isDone</span><span class="p">();</span><span class="w"> </span><span class="n">warmUp</span><span class="p">.</span><span class="na">cancel</span><span class="p">();</span><span class="w"> </span><span class="n">warmUp</span><span class="p">.</span><span class="na">isCancelled</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F125</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

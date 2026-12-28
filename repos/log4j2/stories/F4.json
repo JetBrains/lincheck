@@ -1,0 +1,25 @@
+{
+  "finding": "F4",
+  "caption": "A fresh Lazy.lazy value whose supplier builds [7, 8]; T1 reads it for the first time while T2 sets it to [5, 5], then T1 reads it again.",
+  "threads": [
+    {"id": "T1", "name": "value()[0], then value()[0]"},
+    {"id": "T2", "name": "set([5, 5])"}
+  ],
+  "state": [
+    {"key": "value", "label": "SafeLazy.value (volatile)", "kind": "value"},
+    {"key": "lock", "label": "lock owner", "kind": "value"}
+  ],
+  "initial": {"value": null, "lock": "free"},
+  "steps": [
+    {"thread": "T1", "op": "value()", "action": "finds the field empty, takes the lock and finds it empty again",
+     "src": "LazyUtil.java:107-111", "reads": "value → null, value → null", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "value()", "action": "runs the supplier, which builds [7, 8]", "src": "LazyUtil.java:113"},
+    {"thread": "T2", "op": "set([5, 5])", "action": "writes the field without the lock and returns",
+     "src": "LazyUtil.java:125", "set": {"value": "[5, 5]"}, "result": "void"},
+    {"thread": "T1", "op": "value()", "action": "stores the computed table over the one set() stored, unlocks",
+     "src": "LazyUtil.java:114-117", "set": {"value": "[7, 8]", "lock": "free"}, "mark": "bad", "result": "7"},
+    {"thread": "after", "op": "value()", "action": "the field holds the computed table", "src": "LazyUtil.java:107",
+     "reads": "value → [7, 8]", "result": "7"}
+  ],
+  "outcome": "Both reads returned 7 although set([5, 5]) returned in between. If set came first, the first read had to return 5; if the first read came first, the last one had to."
+}

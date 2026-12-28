@@ -1,0 +1,136 @@
+{
+  "finding": "F3",
+  "caption": "A CacheableAnnotationAttribute whose value \"dflt\" equals its default and was read once before; two threads call isValueEquivalentToDefaultValue().",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "isValueEquivalentToDefaultValue()"
+    },
+    {
+      "id": "T2",
+      "name": "isValueEquivalentToDefaultValue()"
+    }
+  ],
+  "state": [
+    {
+      "key": "value",
+      "label": "valueInvoked / value (volatile)",
+      "kind": "text"
+    },
+    {
+      "key": "flag",
+      "label": "defaultValueInvoked (plain, memory)",
+      "kind": "value"
+    },
+    {
+      "key": "dflt",
+      "label": "defaultValue (plain, memory)",
+      "kind": "value"
+    },
+    {
+      "key": "pend",
+      "label": "T1's stores not yet visible to T2",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "value": "false / null",
+    "flag": false,
+    "dflt": null,
+    "pend": []
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "getValue()",
+      "action": "computes the value and stores the flag and the value (both volatile)",
+      "src": "CacheableAnnotationAttribute.java:50-51",
+      "set": {
+        "value": "true / dflt"
+      },
+      "result": "dflt"
+    },
+    {
+      "thread": "T1",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "the default is not cached yet: gets it from the attribute method",
+      "src": "CacheableAnnotationAttribute.java:60-61",
+      "reads": "defaultValueInvoked → false; getDefaultValue() → dflt"
+    },
+    {
+      "thread": "T1",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "stores defaultValue with a plain store, which does not reach T2 yet",
+      "src": "CacheableAnnotationAttribute.java:61",
+      "set": {
+        "pend": [
+          "defaultValue = dflt"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "stores the flag with a plain store; nothing orders it after the first store, and it becomes visible first",
+      "src": "CacheableAnnotationAttribute.java:62",
+      "set": {
+        "flag": true
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "sees the flag set and skips the computation",
+      "src": "CacheableAnnotationAttribute.java:60",
+      "reads": "defaultValueInvoked → true"
+    },
+    {
+      "thread": "T2",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "getValue() reads the volatile fields written before the threads started",
+      "src": "CacheableAnnotationAttribute.java:47, 55",
+      "reads": "valueInvoked → true, value → dflt"
+    },
+    {
+      "thread": "T2",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "reads defaultValue and gets the old null",
+      "src": "CacheableAnnotationAttribute.java:64",
+      "reads": "defaultValue → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "compares the value with the stale default: equals(dflt, null) is false",
+      "src": "CacheableAnnotationAttribute.java:64",
+      "mark": "bad",
+      "result": "false"
+    },
+    {
+      "thread": "T1",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "compares the value with its own store of the default",
+      "src": "CacheableAnnotationAttribute.java:64",
+      "reads": "value → dflt, defaultValue → dflt (own store)",
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "",
+      "action": "the store of defaultValue becomes visible to T2, too late",
+      "set": {
+        "dflt": "dflt",
+        "pend": []
+      }
+    },
+    {
+      "thread": "after",
+      "op": "isValueEquivalentToDefaultValue()",
+      "action": "after the threads are joined both stores are visible",
+      "src": "CacheableAnnotationAttribute.java:60-64",
+      "result": "true"
+    }
+  ],
+  "outcome": "Thread 2 returned false although the value equals the default. It saw thread 1's flag but not thread 1's earlier store of the default; with plain fields the Java memory model and Arm hardware allow this, x86 does not."
+}

@@ -1,0 +1,394 @@
+[
+ {
+  "id": "F46",
+  "key": "ec-syncstack-minoptional",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (the log warns that RichIterable could not be instrumented - MethodTooLargeException - but the switch point lies between two instrumented synchronized methods of SynchronizedStack, so the trace does not depend on it)",
+  "checked": [
+   "classic trace read against SynchronizedStack.java:647-653 (isEmpty, own critical section) and 1148-1154 (min, own critical section); the pop() runs between MONITOREXIT and the next MONITORENTER - an ordinary scheduler switch",
+   "SynchronizedStack.java 13.0.0 has no minOptional/maxOptional/minByOptional/maxByOptional (only getFirstOptional, getLastOptional, detectOptional, detectWithOptional are overridden); the class implements MutableStack directly",
+   "default body read in upstream/api-13.0.0/RichIterable.java:753-760: if (isEmpty()) return Optional.empty(); return Optional.of(min())",
+   "contract quote found at RichIterable.java:746-747 ('If the container is empty Optional.empty() is returned'; documented throws are ClassCastException and NullPointerException only); class Javadoc SynchronizedStack.java:90-92 ('A synchronized view ... as per Collections.synchronizedCollection'); reference guide 2-Collection_Containers.adoc:1548",
+   "the collection and map wrappers do it in one critical section through their base class: AbstractSynchronizedRichIterable.java:1131-1137 (AbstractSynchronizedMapIterable extends it)",
+   "exception stack in the log: MinProcedure.getResult:34 <- ArrayStack.min:836 <- SynchronizedStack.min:1152 <- RichIterable.minOptional:759",
+   "stack object is created in the test instance; no static state",
+   "upstream master fetched with gh api: SynchronizedStack.java still has no minOptional (0 occurrences)"
+  ],
+  "concerns": "Impact only: a rarely used wrapper and method, and the caller gets an unchecked exception instead of Optional.empty. The sibling methods named in the notes (maxOptional, minByOptional, toImmutableSortedList) were read, not run. By grep the same gap is wider than reported: the eight Synchronized<Primitive>ObjectMap classes (e.g. SynchronizedIntObjectMap: synchronized isEmpty() and min(), no minOptional) also implement RichIterable directly and inherit the default - read only, not tested, not part of this finding.",
+  "severity": "low",
+  "note": "Genuine check-then-act across two critical sections of a per-method-synchronized view; the documented answer for an empty container is Optional.empty, and the wrappers built on AbstractSynchronizedRichIterable override the method under one lock."
+ },
+ {
+  "id": "F47",
+  "key": "ec-chm-tostring",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "classic trace read against ConcurrentHashMap.java:1111-1139 (remove: bucket CAS at 1130, addToSize(-1) at 1132 afterwards) and 1379-1404 (toString: isEmpty() at 1382, iterator.next() at 1392 before any hasNext())",
+   "exception stack in the log: HashIterator.nextEntry:1545 <- EntryIterator.next <- toString:1392; nextEntry throws when this.next == null (1540-1546)",
+   "isEmpty() is size()==0 over the volatile counter (635-652); all racing accesses are volatile/CAS/AtomicReferenceArray - no memory-model reasoning needed",
+   "a simpler schedule gives the same exception (toString passes isEmpty, the whole remove runs, then the iterator is created), so the result does not hinge on the unlink-before-decrement window shown in the trace",
+   "class declaration: 'extends AbstractMutableMap implements ConcurrentMutableMap' (57-59) - a ConcurrentMap; no Javadoc permits toString to throw",
+   "upstream: PR #1960 'Fix Map.toString() for self-referential entries.' merged 2026-07-14 (gh api); master copy has no map-level toString override; latest release is still 13.0.0 (2025-07-29)"
+  ],
+  "concerns": "The second scenario of the test (toString during the first put, which counts before it links) was never reached by the checker, and the ConcurrentHashMapUnsafe twin was not run; both are claims by reading. The window needs the map to become empty exactly during toString.",
+  "severity": "low",
+  "note": "Real: a concurrent map whose toString() throws NoSuchElementException when the last entry is removed during the call; gone on master as a side effect of PR #1960 (the override was deleted), still present in the latest release."
+ },
+ {
+  "id": "F48",
+  "key": "vertx-outbound-queue-close",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the lost message (classic checker, real memory; the inner JCTools queue is not even touched on this path - the element goes to the plain `overflow` field). The `[null]` variant and the outcome histograms come from the experimental checker and from FindingMessageQueueClearTest; I did not re-read those graphs.",
+  "checked": [
+   "classic trace of closeVsWrite read against OutboundMessageQueue.java:68-99 (write(), off-loop branch: read volatile eventuallyClosed at 81, mqp.add at 85, consumer.execute(this::drain) at 87), 124-130 (drain(): if (closed) return) and 149-160 (close(): closed = true; eventuallyClosed = true; releaseMessages()) - every step is a library line, the switch falls between line 81 and line 85",
+   "MessagePassingQueue.java:188-201 (add: wipCompareAndSet(0,1) then plain overflow = element, returns DRAIN_REQUIRED) and 321-338 (clear(): reads overflow, then wip, polls `pending` times) - explains `mqp.add(\"m\"): 4` after the release and, by reading, the [null] variant",
+   "nothing releases the queue a second time: releaseMessages() is called only from close() and from drainMessageQueue()'s finally, which drain() never reaches once closed is set",
+   "production subclass read: VertxConnection.java:603-628 (handleDispose writes or cancels with CLOSED_EXCEPTION), 256-270 and 271-278 (close() called from writeClose/handleClosed), 468-485 (writeToChannel wraps the promise) - a lost message is a promise that never completes",
+   "test objects (LoopExecutor, RecordingQueue) are created inside the explored block; the control program writeVsWrite passes under classic in the same log",
+   "upstream master fetched with gh api: same check-then-add (method renamed to add), same drain(); no issue or PR about it (searched 'OutboundMessageQueue')",
+   "contract quote found at OutboundMessageQueue.java:188-193 ('Release a message, this is called when the queue has been closed and message resource cleanup.')"
+  ],
+  "concerns": "Internal API (io.vertx.core.internal); no sentence says 'every message is written or disposed' - it is inferred from handleDispose and from what VertxConnection does with it. The consequence inside a running connection (write promise never completed, buffer never released; NullPointerException inside close() for the [null] variant) was read, not run. The window is a few instructions wide and needs an off-event-loop writer exactly at close.",
+  "severity": "medium",
+  "note": "The interleaving is real and short: an off-loop write() that passed the eventuallyClosed check adds its message after close() has released the queue, and the drain it schedules returns at once. Unchanged on master; the contract is implied, not written."
+ },
+ {
+  "id": "F49",
+  "key": "vertx-taskqueue-close",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving on real memory). The NullPointerException-in-close() outcome is shown only by the experimental checker under SC (3 of 13 executions); it is an ordinary interleaving between the two reads of currentTask at line 236, but the classic log stops at the 'thread without task' outcome.",
+  "checked": [
+   "classic trace read against TaskQueue.java:60-97: run() leaves synchronized(tasks) at line 83 and writes currentThread (85) and currentTask (86) outside it, clears them at 94-95 in finally; close() reads them under the lock at 235-236 - the switch falls between lines 85 and 86",
+   "'// @protectedby tasks' is at TaskQueue.java:39, directly above the field block that includes currentThread and currentTask (45-46)",
+   "caller read: WorkerTaskQueue.java:34-47 - if (activeThread != null) { activeThread.interrupt(); ((WorkerTask) closeResult.activeTask()).onCompletion(...) } dereferences the task unconditionally; shutdown is called from ContextImpl.java:82 and 85",
+   "upstream master fetched with gh api: TaskQueue.java and WorkerTaskQueue.java are byte-identical to 5.2.3; no matching issue found",
+   "test creates the TaskQueue, executor and worker thread inside the explored block; warm-up outcome on the plain JVM is the idle one"
+  ],
+  "concerns": "Two windows of two adjacent field writes each, hit only when a context is closed exactly while a blocking task starts or finishes: rare in practice. On a JIT-compiled close() the two loads of currentTask at line 236 are likely merged, so the NPE inside close() itself may need the interpreter; the NPE in WorkerTaskQueue.shutdown ('thread without task') does not. The effect in a running Vert.x (close future failed with NPE, suspended tasks not cancelled) was read, not run.",
+  "severity": "low",
+  "note": "Real: state documented as protected by the `tasks` lock is written outside it, and the only caller dereferences the task whenever the thread is non-null. Rare (context close racing a task boundary), unchanged on master."
+ },
+ {
+  "id": "F50",
+  "key": "kafka-wakeup-lost",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result. The test is a model of the consumer, not the consumer: it adds a volatile write to a test field (`timedOut = true`) only to give the classic checker a switch point between the timed wait's last look at the future and clearTask(); that point exists in the real code (the path from CompletableFuture.timedGet to the finally block).",
+  "checked": [
+   "classic trace read against WakeupTrigger.java:40-63 (wakeup: ActiveFuture -> completeExceptionally; wasTriggered ? null : new WakeupFuture()), 75-95 (setActiveTask) and 138-147 (clearTask): setActiveTask, future.isDone() false, switch, wakeup() completes the future and stores null, clearTask() finds null, next call sees no WakeupFuture",
+   "the model matches the consumer: AsyncKafkaConsumer.java:1819-1823 (commitSync: setActiveTask, ConsumerUtils.getResult(commitFuture, requestTimer), clearTask in finally), 1841-1848, 2053-2060 (collectFetch swallows the TimeoutException and poll goes on); ConsumerUtils.java:219-231 only rethrows",
+   "JDK 17 CompletableFuture.timedGet (CompletableFuture.java:1917-1961): the last read of `result` is at 1926, after it the method only cleans the stack and throws TimeoutException at 1960 - a completion after that read is never looked at",
+   "contract quote found at KafkaConsumer.java:1917-1919 ('The thread which is blocking in an operation will throw WakeupException. If no thread is blocking ... the next call to such a method will raise it instead.') and 996-997",
+   "the code's own comment (WakeupTrigger.java:48-50) states the intent that a wakeup which does not reach the waiter is carried to the next call - the lost case is the one where completeExceptionally succeeds but the waiter has already given up",
+   "CompletableEventReaper.java:95-110 read: if the background reaper completes the future first, wakeup() returns a WakeupFuture and nothing is lost - the bug needs the application-side timer to expire first",
+   "upstream: trunk WakeupTrigger.java is byte-identical (gh api, diff); sibling lost-wakeup fixes exist and are merged: PR #15784 (KAFKA-16577, 2024-05-15) and PR #21586 (2026-03-09)"
+  ],
+  "concerns": "The consumer itself was never run (it needs a broker); the finding rests on the fidelity of a five-line model, which I checked line by line. The window is the time between the timed wait giving up and the finally block (exception construction, microseconds) and needs a timed-out blocking call at the moment of wakeup(). Applications that follow the documented shutdown pattern (closed flag plus wakeup) do not notice. The Javadoc does not say which exception wins when timeout and wakeup coincide. Apache JIRA was not searched.",
+  "severity": "low",
+  "note": "Real lost wake-up in the new consumer: wakeup() succeeds in completing a future whose waiter has just timed out, forgets the wake-up, and neither this call nor the next raises WakeupException - contrary to the wakeup() Javadoc and to the intent stated in the code. Very narrow window; shown on a model of the three WakeupTrigger calls, not on a running consumer."
+ },
+ {
+  "id": "F51",
+  "key": "kafka-wakeup-double",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "The only failing checker is the experimental one, and only with the hunt's patch: the archival Lincheck patch instruments the body of AtomicReference.getAndUpdate so that its get() and weakCompareAndSetVolatile() become events (unpatched, the update is invisible - L02). The classic PASS is the named blind spot L24 (no switch point inside getAndUpdate). The patch runs the real JDK loop, and I checked by hand that the reported execution is a legal sequentially consistent interleaving of it; no result here comes from the checker's own model of the atomic.",
+  "checked": [
+   "sc execution graph read event by event (WakeupTriggerTest.sc.log): T1:9 get() reads ActiveFuture#6 at AtomicReference.java:185; the function completes CompletableFuture#2 (T1:34); the application thread reads that result (T0:21), clears (T0:33), installs ActiveFuture#13 (T0:48); T1:38 the CAS at line 189 reads ActiveFuture#13 and fails; T1:40 re-reads at line 191; the function runs again and completes CompletableFuture#11 (T1:65); T0:52 second call woken; T0:64 clear; T1:69 CAS fails again; T1:75 installs WakeupFuture#21",
+   "the write order printed for AtomicReference#4.value (init -> T0:17 -> T0:33 -> T0:48 -> T0:64 -> T1:75) and every read are consistent with one total order respecting both threads' program order - no value that an interleaving could not produce",
+   "JDK 17 AtomicReference.java:173-193: the function is re-applied exactly when the re-read value differs from the previous one (haveNext); Javadoc: 'The function should be side-effect-free, since it may be re-applied when attempted updates fail due to contention among threads.'",
+   "WakeupTrigger.java:41-63: the update function calls active.future().completeExceptionally(new WakeupException()) - a side effect - and the class comment (34-39) says 'If the current task has already been woken-up, do nothing'",
+   "classic log: status=PASS; jcstress/KafkaWakeupTriggerDoubleWakeup.java exists but was never compiled or run",
+   "trunk WakeupTrigger.java byte-identical (gh api)"
+  ],
+  "concerns": "No reproduction on real memory: the classic checker cannot interleave inside getAndUpdate and the jcstress program was not run, so the evidence is the patched experimental checker under SC plus the JDK source. The window is long on the application side: the waking thread must stay between completeExceptionally (which unparks the waiter) and its compare-and-set while the application thread leaves one blocking call and enters the next - plausible mainly when the waker is preempted by the thread it has just unparked (few cores). No sentence says 'exactly one WakeupException per wakeup()'.",
+  "severity": "low",
+  "note": "Genuine misuse of getAndUpdate with a side-effecting function: one wakeup() can complete the futures of two consecutive blocking calls and then leave a third wake-up pending. Seen only by the experimental checker (with the hunt's patch); the classic checker is blind to it by construction and no hardware run exists."
+ },
+ {
+  "id": "F52",
+  "key": "elasticsearch-cache-ghost",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving on real memory; the switch is inside ReentrantLock.lock() of lruLock, before its CAS). The put variants ran under the classic checker only because Java records crash the experimental one (L09); they are not needed for the finding.",
+  "checked": [
+   "classic trace read against Cache.java:494-502 (computeIfAbsent: future.complete(entry) at 500, promote(entry, now) at 501), 282-300 (CacheSegment.remove: map.remove under the write lock, then notifyWithInvalidated), 576-590 (notifyWithInvalidated: f.get(), lruLock, delete), 884-890 (delete notifies only if unlink returned true), 906-941 (unlink acts only on state EXISTING), 852-866 (promote: case NEW -> linkAtHead), 947-964 (linkAtHead: count++, state = EXISTING)",
+   "Entry.state starts as NEW (Cache.java:171); between line 500 and the lruLock acquisition of line 501 the entry is visible, complete and still NEW - the whole invalidate() fits there",
+   "contract quote found at Cache.java:593-594 ('A removal notification will be issued for invalidated entries with ... INVALIDATED'), 36-39 ('with notifications for all evictions'), 674 ('The number of entries in the cache'); the test reads count() only after both operations returned",
+   "design intent: notifyWithInvalidated waits for an in-flight load (f.get()) precisely so that it can delete and announce the entry; main's new removeIf Javadoc says 'Like invalidate(Object), this waits for in-flight loads of matching keys to complete'",
+   "upstream main fetched with gh api and diffed: differs from 9.5.6 only by the added removeIf, which goes through the same notifyWithInvalidated path",
+   "test: cache, loader and listener are created per test instance; a warm-up runs the code once before the checker"
+  ],
+  "concerns": "Consequences were read, not run: the ghost keeps its weight and value in the LRU list; a weight- or time-bounded cache later evicts it and reports EVICTED instead of INVALIDATED (and evictEntry's value-equal removal can then drop a newer mapping, Cache.java:310-336), an unbounded cache keeps it until invalidateAll(). The loser of the lruLock race is normally the invalidating thread (it has to wake from f.get() while the loader goes straight to promote), so the ghost needs lruLock contention or a preempted loader; no stress run exists. Nothing says whether the maintainers treat count() drift as a bug - the missing INVALIDATED notification is the part the Javadoc states outright.",
+  "severity": "medium",
+  "note": "Real: invalidate() racing with the end of a computeIfAbsent() load removes the mapping but neither unlinks nor announces the entry, and the loader then links it into the LRU list. Violates the documented INVALIDATED notification; unchanged on main."
+ },
+ {
+  "id": "F53",
+  "key": "redisson-lru-orphan",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving on real memory; the switch is inside ConcurrentLinkedQueue.offer, after the node is linked). Record defect, not a checker defect: `repro` is empty and `repro_note` says 'reproduced with jcstress or a plain JVM run' - there is no jcstress program and no plain-JVM run for this finding; the reproduction is FindingLruOrphanedEntryTest.classic (run through RedissonFindingsSuite, whose by-class extract carries no HUNT_RESULT line, which is why publish/build_data.py fell back to that default text).",
+  "checked": [
+   "classic trace of FindingLruOrphanedEntryTest read against AbstractCacheMap.java:191-207 (put: isFull -> onMapFull, then onValueCreate(entry) at 198, then map.put at 199), LRUCacheMap.java:36-39 (onValueCreate = queue.add), 52-60 (onMapFull: queue.poll(), then map.remove(key, removedValue)), FastRemovalQueue.java:155-177 (poll: a referenced node gets a reprieve and is re-queued, the next live node is claimed) and 141-150 (moveToTail only flags a node that is still indexed - it never re-queues)",
+   "hand-traced the scenario: the evicting put(3,3) reprieves the old entry of key 1 (it was read), claims the fresh, not yet mapped entry, fails map.remove(1, fresh) because the map still holds the old entry; put(1,9) then maps the fresh entry, which is in no queue and no index - no later poll can return it, and a get cannot re-queue it",
+   "second scenario (FindingLruStaleQueueNodeTest) traced against AbstractCacheMap.java:487-500 (putIfAbsent maps at 490, queues at 500) and 268-276 (remove): the entry is queued after it was unmapped and the next eviction is spent on it",
+   "permanence: each put evicts at most one entry (AbstractCacheMap.java:193-197), so an excess entry is never worked off",
+   "contract: no Javadoc states a hard bound (LRUCacheMap class comment is 'LRU (least recently used) cache.'); upstream test fetched with gh api: redisson/src/test/java/org/redisson/misc/LFUCacheMapTest.java:583-622 (concurrentTrafficRespectsMaxSizeAndDoesNotThrow: 8 threads of put/get/remove, then assertThat(map.size()).isLessThanOrEqualTo(maxSize)) and line 539 ('no entry may be lost and the size bound must still hold'); AbstractCacheMapTest.java:92-97 ('eviction should hold the line at maxSize', single-threaded, all implementations)",
+   "upstream LRUCacheMapTest.java has only single-threaded tests - the concurrent bound is tested upstream for LFUCacheMap, not for LRUCacheMap"
+  ],
+  "concerns": "The contract is inferred: nothing in the Javadoc promises a hard size bound or says anything about concurrent use, and the upstream test that asserts the bound after concurrent traffic covers the sibling LFUCacheMap only (it shares AbstractCacheMap.put). By the hunt's own rule B4 ('approximate caches ... by design unless the Javadoc promises exactness') the plain overshoot scenario (c) is not a finding on its own; what carries F53 is the broken bookkeeping of (a) and (b): an entry that the LRU policy can never reach again. The orphan needs the evictor's poll to get past every older node (all recently read, or a tiny cache) inside a window of a few instructions; no run with free threads exists. Impact is memory only - the orphan is still replaced, removed and invalidated by key.",
+  "severity": "low",
+  "note": "The interleavings are real and the orphaned entry is permanent: it is mapped but unknown to the eviction queue. Whether that is a bug rests on an implied bound (upstream asserts it under concurrency only for the LFU sibling). The record's repro_note is wrong: no jcstress or plain-JVM reproduction exists, only the classic Lincheck run."
+ },
+ {
+  "id": "F54",
+  "key": "druid-awaitable-counter",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "The classic report is a hang report, so I checked that the hang is not the checker's: Lincheck lets LockSupport.park return at once (spurious wake-up), which turns the real deadlock into two spinning acquire loops ('active lock detected'); the queue state it reaches (the waiter for count 1 linked behind the waiter for count 2, state == 1) is a state of the real JDK code from which neither thread can proceed, with or without spurious wake-ups. No user equals(), no static state, no thread started inside an operation. Open checker question, not a refutation: the experimental checker passed the Lincheck-style class under sc (92 s) and jmm (153 s) and found the hang only in the litmus form (invocation 97) - a possible false negative or an unexhausted search.",
+  "checked": [
+   "classic trace read against ConcurrentAwaitableCounter.java:52-60 (tryAcquireShared: state > countWhenWaitStarted), 84-87 (increment = releaseShared(1)), 93-101 (awaitCount: read count at 96, acquireSharedInterruptibly(currentCount) at 98)",
+   "JDK 17 AbstractQueuedLongSynchronizer.acquire (lines 269-360) read: tryAcquireShared is called only when `first || pred == null` (300-303); a queued node whose predecessor is not head only sets WAITING and parks (341-357), also after a wake-up; a first waiter that fails does not signal its successor (signalNextIfShared runs only after a successful acquire, 314-315)",
+   "trace steps match those lines: T1 fails tryAcquireShared(0) twice and holds an unqueued node; T2 increments (no queue to signal), reads count 1, queues first; T1 reads tail = T2's node, casTail succeeds; from then on T1 only reads node.prev/head/status and parks, never calling tryAcquireShared(0) again although state is 1",
+   "contract quote found at ConcurrentAwaitableCounter.java:89-92 ('Await until the increment is called on this counter object the specified number of times from the creation of this counter object') and 27-30",
+   "the scenario is a legitimate client: each wait is for an increment the other thread makes unconditionally or right after its own wait",
+   "callers in the artifact: HttpPostEmitter.java:425 (flush, timed wait) and 958; master's ConcurrentAwaitableCounter.java is byte-identical (gh api), 39.0.0 identical to 37.0.0 (local diff)",
+   "litmus sc log: 'Concurrent test has hung' at invocation 97, status=FAIL",
+   "BaseHttpEmittingConfig.java:51: DEFAULT_FLUSH_TIME_OUT = Long.MAX_VALUE"
+  ],
+  "concerns": "Not run on free threads (the deadlock on a real JVM is reasoned from the JDK source). In general use the stuck waiter is released by the next increment, so the symptom is a late return, or a hang/timeout only when no further increment comes; in Druid's own HttpPostEmitter.flush that means a delayed flush or a spurious 'Timed out ... during flushing' (default timeout is unbounded), and the code comment there already calls the wait 'not that important'. Tested on 37.0.0 because 39.0.0 needs Java 25. Record defect: the record says jdk 21, but the logs were produced on JDK 17 (RESULT.md says so, and the logged JDK line numbers match the JDK 17 sources); a replay on JDK 21 is not what was verified.",
+  "severity": "low",
+  "note": "Real liveness bug of the class: a waiter that read an older count can queue behind one that read a newer count, and the FIFO synchronizer never re-evaluates it although its count has been reached. The hang report is faithful to the JDK 17 acquire loop; impact inside Druid is small."
+ },
+ {
+  "id": "F55",
+  "key": "druid-nullable-aggregator",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving of plain accesses on real memory)",
+  "checked": [
+   "classic trace read against NullableNumericAggregator.java:57-67 (aggregate: isNullResult = false at 62-63, delegate.aggregate() at 65) and 69-77 (get: flag, then delegate.get()), LongMaxAggregator.java:37-47 (max starts at Long.MIN_VALUE, aggregate reads max, then the selector, then writes): flag cleared, switch, get() returns Long.MIN_VALUE, then max = 5",
+   "contract quote found at Aggregator.java:36-38 ('ingestion threads call aggregate() simultaneously with query threads calling the various \"get\" methods. Instances of this class must be thread-safe.') and NullableNumericAggregator.java:31-33 (null, or the delegate's aggregated value)",
+   "reachability read in OnheapIncrementalIndex.java:244-251 (an existing row's aggregators are updated in place, no lock), 256-264 (a new row is aggregated before it is published) and 442-489 (query getters, no lock): the window exists only for a published row whose metric was null in all earlier events",
+   "upstream: PR #15697 (merged 2024-01-18) body read with gh api - it adds synchronization to HyperUniquesAggregator and CardinalityAggregator 'to help them adhere to the contract of Aggregator: concurrent calls to \"aggregate\" and \"get\" must be thread-safe'; PR #11124 (2021) clarified the contract; master's NullableNumericAggregator.java is byte-identical",
+   "test: the selector, delegate and wrapper are created per test instance; the sequential answers (null before, 5 after) are printed by the warm-up"
+  ],
+  "concerns": "Impact is small and partly self-healing: the leaked value is the delegate's identity (Long.MIN_VALUE for longMax, Long.MAX_VALUE for longMin, 0 for sums), which disappears as soon as the row is combined with any other row of the same result group, and the next read of the same row is correct; the window is a few instructions wide and opens only on the first non-null value of an already published row. Not run through OnheapIncrementalIndex. Real-time queries are not atomic across the metrics of a row anyway, so the maintainers may shrug. Both fields are plain, so swapping the two statements would leave a relaxed-memory variant. Record defect: the record says jdk 21, but the logs were produced on JDK 17 (RESULT.md says so, and the logged JDK line numbers match the JDK 17 sources); a replay on JDK 21 is not what was verified.",
+  "severity": "low",
+  "note": "Real against an unconditional contract sentence ('must be thread-safe' for aggregate() vs the getters): a query can read the delegate's start value, which is neither the documented null nor the aggregate. Transient and rare; the maintainers' appetite for it is unknown."
+ },
+ {
+  "id": "F56",
+  "key": "hdr-autoresize-highest-trackable",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result (real memory; the damage is observed by executing encode and decode in the post part, not inferred). The sc and jmm runs do not count either way: the library's auto-resize catches an IndexOutOfBoundsException, and an out-of-bounds access crashes the experimental checker (L07).",
+  "checked": [
+   "classic trace read against AbstractHistogram.java:569-577 (handleRecordException: resize(value) at 573, addToCountAtIndex at 575, plain read of countsArrayLength and plain write of highestTrackableValue at 576) - thread 1 reads countsArrayLength = 4, thread 2 runs its whole record(8), thread 1 stores 7",
+   "ConcurrentHistogram.java:336-399: resize() works under wrp.readerLock() and calls establishSize (AbstractHistogram.java:374-381) inside it; line 576 of the caller runs after readerUnlock and outside any writer critical section, so nothing orders it against another thread's resize",
+   "consequence executed in the same log: highestTrackable() = 7 with a recorded 8 and max=15; roundTrip() throws ArrayIndexOutOfBoundsException - encodeIntoByteBuffer writes highestTrackableValue into the header (AbstractHistogram.java:1992), decodeFromByteBuffer sizes the new histogram from it (2121-2129), fillCountsArrayFromSourceBuffer then sets a count past the array (2221)",
+   "contract quote found at ConcurrentHistogram.java:18-25 ('guarantees lossless recording ... and supports auto-resize and shift operations that may result from or occur concurrently with other recording operations'; 'concurrent recording, auto-sizing, and value shifting are the only thread-safe behaviors provided')",
+   "the test reads, encodes and decodes only after both recordings have returned; the helper uses the public encodeIntoByteBuffer / Histogram.decodeFromByteBuffer",
+   "upstream master fetched with gh api: handleRecordException is unchanged (same line 576); issue #46 'Concurrent write resize issue' (2014) exists and is closed",
+   "Recorder.java:133-140 and 282-288: Recorder.recordValue records into an auto-resizing ConcurrentHistogram (InternalConcurrentHistogram calls super(numberOfSignificantValueDigits)), so the path is the one of the recommended recorder; 0 significant digits is legal (AbstractHistogram.java:284-285)"
+  ],
+  "concerns": "Shown by the classic checker only, with numberOfSignificantValueDigits = 0 to keep the arrays tiny (a legal value; the code path is the same for any precision). The window is narrow: the other thread's establishSize and its own line-576 store must both fall between this thread's read of countsArrayLength and its store. The wrong value lasts until the next resize; the histogram keeps recording correctly meanwhile - only the metadata and therefore the encoded form are wrong. No run with free threads.",
+  "severity": "medium",
+  "note": "Real: after two concurrent auto-resizing records the histogram can be left, at rest, with highestTrackableValue below a recorded value, and its encoded form then fails to decode. Concurrent recording with auto-resize is exactly what the class documents as thread-safe (and what Recorder relies on)."
+ },
+ {
+  "id": "F57",
+  "key": "tomcat-stringcache-reset",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the two classic results. The structure is static, which is a known source of false failures (L20), so I checked it specifically: every test instance re-initialises the static cache in its constructor, and each trace starts with a read of the freshly built array before the reset - no leftover is involved. The sc/jmm runs end in a checker-internal error on the static field ('Wow! You've caught a bug in Lincheck') and count for nothing; the wrong-string run needs -Dtomcat.util.buf.StringCache.cacheSize=4 only to keep HashMap.clear() under the classic checker's loop bound (with the default it reports a false hang).",
+  "checked": [
+   "NullPointerException trace read against StringCache.java:395-398 (single null test of the static volatile ccCache), 482-485 (hit path calls find) and 654-660 (find reads ccCache four more times), 239-250 (reset stores null under synchronized(ccStats), a lock the hit path never takes): array read at 397 and twice at 655, reset() runs, null read at 656; stack trace in the log is find:656 <- toString:485",
+   "wrong-string trace read against the same lines plus 399-460 (training installs a new array at 453): the old array's entry compares equal at 656, reset and two lookups of \"zb\" build [zb], the read at 659 takes the new array and returns ccCache[0].value without comparing again",
+   "concurrent use is intended: the cache is static and called from CharChunk.java:446 and ByteChunk.java:629; comments 'If training, everything is synced' (400) and 'We don't care about safety for the stats' (489); upstream SpotBugs filter: 'Array is only ever updated as a whole, not element by element' for ccCache/bcCache",
+   "reset() is public ('Resets all cache statistics and clears the cache.', 236-238) and the object is registered as the type=StringCache MBean (StandardServer.java:953 in the upstream copy)",
+   "upstream main fetched with gh api: find(CharChunk) and reset() are textually the same",
+   "the ByteChunk twin has the same shape (548-554) - read only"
+  ],
+  "concerns": "No sentence promises thread safety (class Javadoc: 'This class implements a String cache for ByteChunk and CharChunk'); the contract is the evident design. The cache is off by default (tomcat.util.buf.StringCache.byte.enabled / char.enabled) and reset() is a management operation, so the exception needs an administrator resetting an enabled, trained cache under traffic. The wrong string additionally needs a full retraining (20002 lookups with the default threshold) to complete while one lookup sits between lines 656 and 659 - shown only with trainThreshold 0; treat it as theoretical. Bugzilla was not searched.",
+  "severity": "low",
+  "note": "Real: the lookup tests the volatile cache array once and re-reads the field four times, so a concurrent reset() makes it throw NullPointerException (a wrong string is possible only in theory). Narrow reach: opt-in cache plus a JMX reset under load."
+ },
+ {
+  "id": "F58",
+  "key": "metrics-sliding-window-ticks",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic results. The wiped-window scenario ran under the classic checker only (the experimental one was not tried: JDK-allocated Instants, L15), with raised loop bounds because a cleaning pass walks 900 buckets. The test moves a manual clock inside the operations; that is legitimate (the library only sees clock.getTick()), but it hides how long the first thread must be stalled on a real clock.",
+  "checked": [
+   "wiped-window trace read against SlidingTimeWindowMovingAverages.java:97-111 (tickIfNecessary: CAS on lastTick at 105, then plain writes at 107 and cleanOldBuckets at 108) and 142-159 (cleanOldBuckets: plain reads of oldestBucketTime at 145/150, plain write at 152, cleanBucketRange(oldestBucketIndex, newOldestIndex) at 157, plain write at 158) and 161-173 (cleanBucketRange: fromIndex >= toIndex takes the wrap-around branch)",
+   "hand-computed the scenario from the source: after the initial mark at second 900 oldestBucketIndex = 1; thread 1 (second 901) computes newOldestIndex = 2 and stalls; thread 2 (second 902) cleans [1,3) and stores oldestBucketIndex = 3; thread 1 then calls cleanBucketRange(3, 2), which resets buckets 3..899 and 0..1 - including bucket 0 with the 5 events; the rate is 10 instead of 15, as in the log",
+   "tick-overlap trace read against lines 105-107: thread 2 wins the CAS for second 1 and stalls before line 107, thread 1 ticks second 2, thread 2 stores the stale index 1; the later mark(4) lands in the previous second's bucket and is outside the window 59 s later (rate 0 instead of 4)",
+   "contract: class Javadoc lines 12-16 ('include strictly only the events in the sliding time window, every event having the same weight'); manual core.rst:33 ('Like all Metrics classes, SharedMetricRegistries is fully thread-safe'); the CAS in tickIfNecessary shows that concurrent callers are expected",
+   "upstream issue #3347 read with gh api: it reports stale reads of currentBucketIndex and proposes volatile; it was closed by the stale bot (label Stale, state_reason not_planned) with no maintainer comment - not a maintainer decision, and it does not mention overlapping ticks or the reset of the ring",
+   "default branch (release/4.2.x) fetched with gh api: tickIfNecessary is unchanged"
+  ],
+  "concerns": "Not run on a real clock. Both scenarios need the thread that decided to tick second k to be stalled inside a body of a few hundred nanoseconds until another thread has completed the tick of second k+1: for a busy meter (the tick follows the second boundary immediately) that is a stall of about a second; it becomes plausible only when the first call of second k comes late in that second and the thread is then preempted. The class is opt-in (Meter's default is ExponentialMovingAverages). The stale-index scenario alone (events counted one second early) is within what a moving average tolerates; the finding stands on the wipe. The follow-up claim ('the next tick resets the rest') was read, not run. The upstream line of the record ('closed as not planned') should say 'closed by the stale bot'.",
+  "severity": "low",
+  "note": "Real: the CAS picks who ticks, but the tick bodies of two consecutive seconds can overlap on plain fields, and a stale oldestBucketIndex then makes cleanBucketRange take its wrap-around branch and reset 899 of the 900 buckets. Requires a stall across a second boundary, so rare; shown on a manual clock only."
+ },
+ {
+  "id": "F59",
+  "key": "metrics-shared-registries-default",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving; all racing accesses are an AtomicReference CAS and ConcurrentHashMap operations). The class is static (L20 risk): every test instance clears the map and nulls the default name through the package-private 'visible for testing' hook, and the trace starts from that clean state, so no leftover is involved. The operations themselves use the public API only.",
+  "checked": [
+   "classic trace read against SharedMetricRegistries.java:72-78 (setDefault: defaultRegistryName.compareAndSet(null, name) at 73, add(name, registry) at 74 with the putIfAbsent result ignored, return metricRegistry at 75), 99-106 (tryGetDefault: reads the name, then getOrCreate(name)) and 40-51 (getOrCreate creates and adds a fresh registry when none is mapped)",
+   "trace: CAS of the name, switch inside putIfAbsent before the bin is read, tryGetDefault installs MetricRegistry#2, putIfAbsent returns MetricRegistry#2, setDefault still returns MetricRegistry#1; the post-part tryGetDefault returns the other registry",
+   "the one-argument setDefault(String) (lines 60-63) is synchronized and registers the registry before it publishes the name - the safe order; the two-argument overload is neither",
+   "contract quote found at SharedMetricRegistries.java:65-71 ('Sets the provided registry as the default one under the provided name') and upstream docs core.rst:33 ('Like all Metrics classes, SharedMetricRegistries is fully thread-safe')",
+   "default branch (release/4.2.x) fetched with gh api: setDefault(String, MetricRegistry) is unchanged"
+  ],
+  "concerns": "The same method leaves another registry as the default even sequentially when one is already registered under the name (the ignored putIfAbsent result), so a maintainer may file the race under that known sloppiness rather than as a concurrency bug. The window is one preemption between lines 73 and 74, once per process (the default can be set only once), and needs a concurrent getDefault()/tryGetDefault() at start-up. Nothing beyond this scenario was run.",
+  "severity": "low",
+  "note": "Real: setDefault publishes the default's name before it registers the registry, so a concurrent tryGetDefault() creates a fresh registry under that name and setDefault returns a registry that is not, and never becomes, the default."
+ },
+ {
+  "id": "F60",
+  "key": "pulsar-bitset-scan-clear",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result: it reports the program's own ArrayIndexOutOfBoundsException with the JDK stack. The record's `sc: FAIL` and `jmm: FAIL` are wrong labels: both logs end in \"Wow! You've caught a bug in Lincheck\" (twice each) with no result table - the out-of-bounds read crashes the experimental checker (L07). They should read 'checker error', as for F56, F57 and F61. Under jmm every StampedLock optimistic read would fail falsely on JDK 17 anyway (L05).",
+  "checked": [
+   "classic trace read against ConcurrentBitSet.java:115-127 (nextSetBit: tryOptimisticRead, super.nextSetBit, validate afterwards) and JDK 17 BitSet.java:713-732 (the loop re-reads the plain field wordsInUse: `if (++u == wordsInUse) return -1; word = words[u];`): wordsInUse read as 2, clear(64) runs (word 1 zeroed, recalculateWordsInUse stores 0), word 1 reads 0, ++u is 2, never equal to 0, words[2] is out of bounds",
+   "exception stack in the log: BitSet.nextSetBit(BitSet.java:730) <- ConcurrentBitSet.nextSetBit(ConcurrentBitSet.java:118) - the exception leaves the method before validate(stamp) can reject the read",
+   "contract quote found at ConcurrentBitSet.java:25-29 ('A BitSet that is protected by a StampedLock to provide thread-safe access'); upstream PR #22361 '[fix][misc] Make ConcurrentBitSet thread safe' (merged 2024-03-27) says the class 'isn't thread safe although it claims this in the javadoc'",
+   "in-library caller without external locking: ConcurrentOpenLongPairRangeSet.java:182, 223-233, 245 (nextSetBit / nextClearBit scans) against 426-434 (clear), bit sets created at 458",
+   "upstream master ConcurrentBitSet.java is byte-identical (gh api, diff)"
+  ],
+  "concerns": "Not stress-tested: a JIT may hoist the load of wordsInUse out of the loop, which would hide this particular exception in compiled code (the Java-level race stays). The managed cursor, the main production user, was moved under its own lock by PR #22966 (2024), so the remaining reach is other users of the class and of ConcurrentOpenLongPairRangeSet. The second scenario of the test (safeLength) and the siblings named in the notes (previousSetBit, toByteArray, toString) were read, not run. Record defect: the record says jdk 21, the logs are from JDK 17 (Thread.java:840, BitSet.java:730).",
+  "severity": "medium",
+  "note": "Real and classic for StampedLock: java.util.BitSet code is run in optimistic mode although it is not written to survive torn state, so a concurrent clear() makes nextSetBit throw before the stamp is validated."
+ },
+ {
+  "id": "F61",
+  "key": "pulsar-bitset-clone",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result (real memory, Object.clone() executed natively). Only the classic checker counts here: Object.clone() of a non-array object crashes the experimental checker (L08), and Arrays.copyOf is invisible to it.",
+  "checked": [
+   "classic trace read against ConcurrentBitSet.java:393-407 (clone: super.clone() in optimistic mode, then again under the READ lock) and JDK 17 BitSet.java:1097-1110 (clone: `if (!sizeIsSticky) trimToSize();`) and 1116-1121 (trimToSize: `words = Arrays.copyOf(words, wordsInUse)`): the trimmed copy is computed, set(1) runs completely under the write lock and writes the old array, the copy is stored into `words`; validate fails, the retry under the read lock trims again to one zero word; get(1) is false after set(1) returned",
+   "BitSet.clone() is therefore a writer of shared state executed with no lock or with the shared lock; upstream's own rule in PR #22361 (body read with gh api): 'modifications must use the write lock'",
+   "precondition checked in the JDK source: the size is not sticky for a set made by the no-arg constructor or any set that has grown (ensureCapacity clears sizeIsSticky), and wordsInUse != words.length",
+   "in-library caller: ConcurrentOpenLongPairRangeSet.java:303 clones its bit sets (cardinality) while other threads set bits (97-112, 383); those sets are created with a size (sticky) and become eligible after their first growth",
+   "upstream master ConcurrentBitSet.java is byte-identical (gh api, diff)"
+  ],
+  "concerns": "Classic checker only; no run with free threads. The second consequence in the notes (set() indexing the trimmed array and throwing) was read, not observed. Reach as for F60: the managed cursor uses the range set under its own lock since PR #22966. Record defect: the record says jdk 21, the logs are from JDK 17.",
+  "severity": "medium",
+  "note": "Real: clone() of the thread-safe bit set calls BitSet.clone(), which first trims the shared `words` array - a write made in optimistic mode or under the read lock - and can silently discard a set() that has already returned."
+ },
+ {
+  "id": "F62",
+  "key": "quasar-arrayqueue-duplicate",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving on real memory; every racing access is a volatile field/array access or a CAS through a VarHandle, which the classic checker handles as atomics)",
+  "checked": [
+   "classic trace (capacity 1) read against ArrayQueue.java:55-63 (enq: preEnq, then set), 66-78 (preEnq: CAS on tail), 81-97 (poll: reads head and the slot, compareAndSetHead at 93, clears the slot only afterwards with cas(slot, v, null) at 94)",
+   "re-derived the interleaving by hand from the source: consumer A wins CAS head 0->1 and stalls before line 94; the producer wins CAS tail 1->2 and stalls before set; consumer B sees head 1 < tail 2, reads the stale 1 from the slot, wins CAS head 1->2 and clears; the producer stores 2 into a slot that is now behind head; A's cas(0, 1, null) fails; the final poll returns null - element 1 delivered twice, element 2 lost. Matches the log line by line (`cas(0, 1, null): false`)",
+   "the non-null test in poll (`v == null`, line 93) is the only guard against an unwritten slot and cannot tell a stale element from a new one",
+   "ArrayQueue is what Channels.newChannel builds for singleConsumer = false (Channels.java:135-136)",
+   "upstream: last commit on master is of 2018-11-03 (gh api); no issue names ArrayQueue duplicates"
+  ],
+  "concerns": "Needs two coinciding stalls: one consumer between two adjacent instructions for a whole lap of the ring, and the producer of the reused position between its tail CAS and its store when the second consumer arrives. Demonstrated for capacities 1 and 2 only (2 is the smallest the channel factory creates); for realistic capacities the window is far harder to hit. Not reproduced through a channel or on free threads. The project is unmaintained since 2018.",
+  "severity": "medium",
+  "note": "Real algorithmic bug of the multi-consumer bounded queue: poll() advances head before it clears the slot, so a second consumer can take the stale element again after a producer has claimed the slot for the next lap, and that producer's element is lost."
+ },
+ {
+  "id": "F63",
+  "key": "quasar-ticker-lost-message",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving on real memory). The consumer is single-threaded by design; the test respects that with a non-parallel group for poll().",
+  "checked": [
+   "classic trace read against CircularBuffer.java:60-72 (preEnq: multi-producer CAS on tail), 74-83 (postEnq: lastWritten is incremented once per completed enq), CircularObjectBuffer.java:32-37 (enq: preEnq, orderedSet, postEnq) and CircularBuffer.java:119-131 (poll0: `while (lastWritten <= head)` 'wait for enq to complete', grabValue, `head >= tail - capacity` check, head++)",
+   "trace: producer 1 claims position 0 and stalls before orderedSet; producer 2 claims position 1, writes it and bumps lastWritten to 1; the consumer's wait loop falls through (1 > 0), it grabs the unwritten slot 0, passes the overflow check and advances; poll() returns null and position 0 is never read again - nothing was displaced (two messages, capacity 2)",
+   "lastWritten is a count of completed enqueues, not the highest contiguous written position, so with more than one producer it cannot serve as the consumer's guard",
+   "multi-producer is the default: Channels.java:89 (defaultSingleProducer = false), 132 (DISPLACE -> new CircularObjectBuffer(bufferSize, singleProducer)), 152-154",
+   "contract quote found at Channels.java:83-85 ('The oldest message in the queue will be removed to make room for the new message') - loss is promised only on overflow",
+   "upstream: last commit on master is of 2018-11-03 (gh api); no issue found for CircularObjectBuffer"
+  ],
+  "concerns": "Not reproduced through Channels/TickerChannelConsumer; the consequence there (receive() returning null, which callers read as 'channel closed') was read, not run. The window is a producer between its claim and its store while a later producer completes - short, but it needs no second coincidence and recurs on every close pair of sends. The project is unmaintained since 2018.",
+  "severity": "medium",
+  "note": "Real: in the default multi-producer ticker channel the consumer's 'wait for enq to complete' guard counts completed enqueues instead of naming a position, so it can read a claimed but unwritten slot, return null and skip that message for good."
+ },
+ {
+  "id": "F64",
+  "key": "reactor-best-effort-error",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving; the published state is a volatile getAndSet, the error a plain field written after it - the failing outcome is already a sequentially consistent one). The first verification accepted this finding on the upstream PR title without re-deriving it; I re-derived it from the source and the trace.",
+  "checked": [
+   "classic trace read against SinkManyBestEffort.java:168-184 (tryEmitError: SUBSCRIBERS.getAndSet(this, TERMINATED) at 172, `this.error = error` at 178), 196-222 (subscribe: add(p) false -> `Throwable e = error`; null -> wrapped.onComplete()) and 232-237 (add returns false once subscribers == TERMINATED)",
+   "trace: getAndSet, switch, the whole subscribe() (reads error == null, calls onComplete), then `error = RuntimeException#1`; tryEmitError returns OK",
+   "contract: field comment at SinkManyBestEffort.java:54-57 ('Stores the error that terminated this sink, for immediate replay to late subscribers'); a subscriber of a sink that was only ever failed must never see onComplete",
+   "upstream PR #4480 read with gh api: 'Fix JMM visibility bug in SinkManyBestEffort#tryEmitError', created 2026-11-12, open, unmerged; its description is this exact window ('A late subscriber arriving between the CAS and the plain write sees TERMINATED subscribers but reads error == null, receiving onComplete instead of onError')",
+   "test: the sink is created per test instance; the shared BOOM exception lives outside the scenario, which only matters to the experimental checker - sc and jmm report the same result table as classic"
+  ],
+  "concerns": "Known upstream one week before the hunt (PR #4480), so it is a confirmation, not a discovery. The window is two adjacent statements; it needs a subscriber arriving exactly while the sink is being failed. The siblings named in the notes (directAllOrNothing, DirectProcessor) were read, not run.",
+  "severity": "low",
+  "note": "Real and already reported upstream (open PR #4480): the sink publishes TERMINATED before it stores the error, so a subscriber arriving in between is completed normally instead of receiving the error."
+ },
+ {
+  "id": "F65",
+  "key": "jdk-deque-pollfirst",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving of volatile reads and a CAS on real memory). This is the example of Lincheck's own README (lincheck/README.md:95-99), so it works as a control of the harness rather than as a finding of the hunt.",
+  "checked": [
+   "classic trace read against JDK 17 ConcurrentLinkedDeque.java:913-932 (pollFirst: `item = p.item`, '// recheck for linearizability' `if (first.prev != null) continue restart;`, then ITEM.compareAndSet(p, item, null)): item 1 read, first.prev read as null, switch, addFirst(2) and peekLast(): 1 run, then the CAS takes the item of what is now the second node",
+   "non-linearizable: pollFirst(): 1 forces pollFirst before addFirst(2), after which peekLast() would have to return 2",
+   "implementation comment at ConcurrentLinkedDeque.java:236-241: 'We believe (without full proof) that all single-element Deque operations that operate directly at the two ends of the Deque (e.g., addFirst, peekLast, pollLast) are linearizable' - the scenario uses only such operations",
+   "openjdk/jdk master fetched with gh api: ConcurrentLinkedDeque.java is byte-identical to the JDK 17 source; no commit in openjdk/jdk mentions 8256833; the id appears in the concurrency-interest archive of 2020-11 (kabutz/concurrency-interest-archive, GitHub code search)"
+  ],
+  "concerns": "Known since 2020 (JDK-8256833) and published by the Lincheck authors themselves; the JBS entry could not be read from here (GitHub only). The public Javadoc does not use the word 'linearizable'; the claim is in the implementation comment.",
+  "severity": "low",
+  "note": "Real, long known and unfixed (JDK-8256833): the 'recheck for linearizability' and the CAS that takes the item are not atomic. It is Lincheck's README example - count it as a control, not as a discovery."
+ },
+ {
+  "id": "F66",
+  "key": "ec-syncstack-getlast",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "SynchronizedStack.java:682-686 (13.0.0): getLast() is 'return this.delegate.getLast();' with no synchronized block; getFirst/getFirstOptional directly above hold the lock",
+   "classic trace read against ArrayStack.java:319-324 (checkEmptyStack, then delegate.getFirst()) and FastList.java:519-523 (isEmpty() ? null : items[0]) and 1146-1156 (remove: items[--size] = null): check passes, pop() runs, getFirst() returns null",
+   "upstream fix verified with gh api: PR #1980 'Fix SynchronizedStack.getLast() to hold the lock.', merged 2026-10-11; master (fetched with gh api) has the synchronized block at lines 685-691",
+   "interface Javadoc read: OrderedIterable.java:94-99 says 'If the iterable is empty, null is returned'",
+   "scanned all 164 overridden methods of SynchronizedStack.java: only getLast() and iterator() (documented as needing manual synchronization) lack synchronized (this.lock)"
+  ],
+  "concerns": "The visible symptom is weak: null is the documented empty answer of the interface (ArrayStack itself throws EmptyStackException), and the stack really was emptied by the concurrent pop, so a caller coding against the interface sees nothing wrong. The defect is the unlocked read of a non-thread-safe delegate, which upstream fixed as a bug. Second scenario of the test (getLast vs first push) was not reached.",
+  "severity": "low",
+  "note": "Real and already fixed upstream (#1980, unreleased): the only accessor of the synchronized view that skips the lock. The demonstrated outcome (null instead of EmptyStackException) is harmless by the interface contract; count it as a known bug, not a discovery."
+ },
+ {
+  "id": "F67",
+  "key": "metrics-registry-getoradd",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic interleaving of ConcurrentHashMap operations on real memory). One step of the trace looks odd and is correct: putIfAbsent returns the counter although remove() ran after the bin was read - JDK 17's putVal answers from the first node without locking when onlyIfAbsent is set.",
+  "checked": [
+   "classic trace read against MetricRegistry.java:515-530 (getOrAdd: get at 516, register at 521, second get at 523, fall-through throw at 529) and 164-169 (register: putIfAbsent, 'A metric named ... already exists')",
+   "trace: thread 2 reads null, thread 1 registers its counter, thread 2's putIfAbsent sees it and throws, thread 3 removes the metric, thread 2's second get returns null and line 529 throws 'hits is already used for a different type of metric' although only counters were ever registered",
+   "contract quote found at MetricRegistry.java:185-190 ('Return the Counter registered under this name; or create and register a new Counter if none is registered.') - no exception documented",
+   "upstream issue #982 read with gh api: 'Make use of computeIfAbsent in MetricRegistry.getOrAdd to avoid potential concurrency issue', created 2016-07-08, labels bug and Stale, closed 2019-09-19; its body describes exactly this exception and tells clients to 'either avoid removing metrics or catch the exception and retry'",
+   "default branch (release/4.2.x) fetched with gh api: getOrAdd is unchanged"
+  ],
+  "concerns": "Known upstream for ten years and effectively documented as a caveat in the issue; needs three threads and create/remove churn on one metric name. It is a rediscovery, not a new finding.",
+  "severity": "low",
+  "note": "Real and already known (#982, labelled bug, closed stale without a fix): counter(name) can throw a misleading 'already used for a different type of metric' when the metric is removed between the lost registration race and the re-read."
+ }
+]

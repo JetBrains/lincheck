@@ -1,0 +1,23 @@
+CLOG replace step=100000 size=128 maxSize=130 pinned=119
+CLOG replace step=200000 size=128 maxSize=130 pinned=123
+CLOG replace step=300000 size=128 maxSize=130 pinned=123
+CLOG replace step=400000 size=128 maxSize=130 pinned=124
+CLOG replace step=500000 size=128 maxSize=130 pinned=125
+CLOG replace step=600000 size=128 maxSize=130 pinned=126
+CLOG replace step=700000 size=128 maxSize=130 pinned=126
+CLOG replace step=800000 size=128 maxSize=130 pinned=126
+CLOG replace step=900000 size=128 maxSize=130 pinned=126
+CLOG replace step=1000000 size=128 maxSize=130 pinned=126
+CLOG replace probe: a new message logged 10 times within the timeout is printed 1 times; size afterwards=128
+CLOG control-put step=100000 size=128 maxSize=128 pinned=0
+CLOG control-put step=200000 size=128 maxSize=128 pinned=0
+CLOG control-put step=300000 size=128 maxSize=128 pinned=0
+CLOG control-put step=400000 size=128 maxSize=128 pinned=0
+CLOG control-put step=500000 size=128 maxSize=128 pinned=0
+CLOG control-put step=600000 size=128 maxSize=128 pinned=0
+CLOG control-put step=700000 size=128 maxSize=128 pinned=0
+CLOG control-put step=800000 size=128 maxSize=128 pinned=0
+CLOG control-put step=900000 size=128 maxSize=128 pinned=0
+CLOG control-put step=1000000 size=128 maxSize=128 pinned=0
+CLOG control-put probe: a new message logged 10 times within the timeout is printed 1 times; size afterwards=128
+HUNT_RESULT class=VerifyLogThrottleReplaceTest method=clog status=PASS millis=2036

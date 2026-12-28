@@ -1,0 +1,11 @@
+AArch64 PackageMapPublish-compiled
+"PackageCache.reload() as C1/C2 compile it: the plain store of the last entry into its table slot (HashMap.putVal), then the plain putstatic of packageMap with no allocation or barrier in between; the lookup loads packageMap and then the slot through it (address dependency)"
+{
+cell=0; dummy=7; pub=dummy;
+0:X1=pub; 0:X2=cell; 0:X5=1;
+1:X1=pub;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ STR X2,[X1]    | LDR W4,[X3]   ;
+exists (1:X3=cell /\ 1:X4=0)

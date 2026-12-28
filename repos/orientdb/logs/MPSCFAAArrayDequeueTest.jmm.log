@@ -1,0 +1,54 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| offer(1)    |            |
+| ------------------------ |
+| poll()      | offer(2)   |
+| poll()      | peekLast() |
+| ------------------------ |
+| peekFirst() |            |
+| ------------------------ |
+
+
+= Scenario 2 / 4 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| peekLast()  |            |
+| ------------------------ |
+| peekFirst() | peekLast() |
+| poll()      | peekLast() |
+| ------------------------ |
+| peekLast()  |            |
+| ------------------------ |
+
+
+= Scenario 3 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| peekFirst() |             |
+| ------------------------- |
+| peek()      | peekFirst() |
+| peekFirst() | offer(1)    |
+| ------------------------- |
+| offer(1)    |             |
+| ------------------------- |
+
+
+= Scenario 4 / 4 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| offer(0)  |             |
+| ----------------------- |
+| offer(1)  | peekFirst() |
+| poll()    | peekFirst() |
+| ----------------------- |
+| offer(-1) |             |
+| ----------------------- |
+
+HUNT_RESULT class=MPSCFAAArrayDequeueTest method=jmm status=PASS millis=85494

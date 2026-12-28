@@ -1,0 +1,22 @@
+Java AddGatingDekkerAcquireGet
+
+{
+c = 0; g = 0;
+0:C=c; 0:G=g;
+1:C=c; 1:G=g;
+}
+
+Thread0 {
+  releaseFence();
+  C.set(1);
+  fullFence();
+  int r0 = G.getVolatile();
+}
+
+Thread1 {
+  int e = G.compareAndExchange(0, 1);
+  int r1 = C.getAcquire();
+}
+
+exists
+(0:r0=0 /\ 1:r1=0)

@@ -1,0 +1,515 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 5) |           |
+| --------------------- |
+| get(2)    | put(2, 5) |
+| keys()    | put(3, 5) |
+| --------------------- |
+| get(3)    |           |
+| --------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| keys()    | keys()    |
+| put(2, 5) | remove(2) |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(3) |          |
+| -------------------- |
+| put(2, 4) | keys()   |
+| put(3, 4) | get(3)   |
+| -------------------- |
+| remove(2) |          |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 5) |           |
+| --------------------- |
+| keys()    | get(3)    |
+| put(2, 4) | remove(2) |
+| --------------------- |
+| put(3, 4) |           |
+| --------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| remove(2) | put(2, 4) |
+| put(2, 4) | put(2, 4) |
+| --------------------- |
+| remove(2) |           |
+| --------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| put(2, 5) | remove(2) |
+| remove(2) | get(3)    |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+| keys()    | put(3, 5) |
+| keys()    | keys()    |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+| keys()    | put(3, 5) |
+| keys()    |           |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 4) |          |
+| -------------------- |
+| keys()    | keys()   |
+| keys()    |          |
+| -------------------- |
+| put(2, 4) |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 4) |
+| keys()    |
+| keys()    |
+| put(2, 4) |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 4) |          |
+| -------------------- |
+| keys()    | keys()   |
+| keys()    |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 4) |
+| keys()    |
+| keys()    |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 4) |          |
+| -------------------- |
+| keys()    | keys()   |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 4) |
+| keys()    |
+| --------- |
+
+
+= Scenario 8 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 4) |
+| keys()    |
+| --------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| keys()   | keys()   |
+| ------------------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+| keys()   |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+| keys()   |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+| keys()   |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| keys()   |
+| -------- |
+| keys()   |
+| -------- |
+
+= Invalid execution results =
+| -------------------------------------------- |
+|  Thread 1  |            Thread 2             |
+| -------------------------------------------- |
+| keys(): [] | keys(): NullPointerException #1 |
+| -------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------- |
+|  Thread 1  |            Thread 2             |
+| -------------------------------------------- |
+| keys(): [] |                                 |
+|            | keys(): NullPointerException #1 |
+| -------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "Object.toString()" because "<local12>" is null
+	at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                           |                                               Thread 2                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| keys(): []                                                                                                                  |                                                                                                      |
+|   map ➜ Tree#1 at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)                                                         |                                                                                                      |
+|   map.keySet(): UnmodifiableSet#1 at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)                                      |                                                                                                      |
+|     view ➜ UnmodifiableNavigableMap#1 at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)                                     |                                                                                                      |
+|     view.keySet(): UnmodifiableSet#1 at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155) [recursive call x 2 times]           |                                                                                                      |
+|       keySet ➜ null at Collections.UnmodifiableMap.keySet(Collections.java:1677)                                            |                                                                                                      |
+|       m ➜ TreeMap#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678)                                            |                                                                                                      |
+|       navigableKeySet(): KeySet#1 at TreeMap.keySet(TreeMap.java:1129)                                                      |                                                                                                      |
+|         navigableKeySet ➜ null at TreeMap.navigableKeySet(TreeMap.java:1136)                                                |                                                                                                      |
+|         m = TreeMap#1 at TreeMap.KeySet.<init>(TreeMap.java:1429)                                                           |                                                                                                      |
+|         navigableKeySet = KeySet#1 at TreeMap.navigableKeySet(TreeMap.java:1137)                                            |                                                                                                      |
+|       Collections.unmodifiableSet(KeySet#1): UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678) |                                                                                                      |
+|         s.getClass(): KeySet.class at Collections.unmodifiableSet(Collections.java:1238)                                    |                                                                                                      |
+|         c = KeySet#1 at Collections.UnmodifiableCollection.<init>(Collections.java:1063)                                    |                                                                                                      |
+|       keySet = UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678)                               |                                                                                                      |
+|       keySet ➜ UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1679)                               |                                                                                                      |
+|   UnmodifiableSet#1.toString(): "[]" at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)                                   |                                                                                                      |
+|     c ➜ KeySet#1 at Collections.UnmodifiableCollection.toString(Collections.java:1072)                                      |                                                                                                      |
+|     c.toString(): "[]" at Collections.UnmodifiableCollection.toString(Collections.java:1072)                                |                                                                                                      |
+|       iterator(): KeyIterator#1 at AbstractCollection.toString(AbstractCollection.java:451)                                 |                                                                                                      |
+|         m ➜ TreeMap#1 at TreeMap.KeySet.iterator(TreeMap.java:1432)                                                         |                                                                                                      |
+|         m ➜ TreeMap#1 at TreeMap.KeySet.iterator(TreeMap.java:1433)                                                         |                                                                                                      |
+|         m.keyIterator(): KeyIterator#1 at TreeMap.KeySet.iterator(TreeMap.java:1433)                                        |                                                                                                      |
+|           getFirstEntry(): null at TreeMap.keyIterator(TreeMap.java:1420)                                                   |                                                                                                      |
+|             root ➜ null at TreeMap.getFirstEntry(TreeMap.java:2480)                                                         |                                                                                                      |
+|           modCount ➜ 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                            |                                                                                                      |
+|           expectedModCount = 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                    |                                                                                                      |
+|           lastReturned = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1508)                                     |                                                                                                      |
+|           next = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1509)                                             |                                                                                                      |
+|       it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:452)                                       |                                                                                                      |
+|         next ➜ null at TreeMap.PrivateEntryIterator.hasNext(TreeMap.java:1513)                                              |                                                                                                      |
+|   result: []                                                                                                                |                                                                                                      |
+|                                                                                                                             | keys(): NullPointerException #1                                                                      |
+|                                                                                                                             |   map ➜ Tree#1 at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)                                  |
+|                                                                                                                             |   map.keySet(): null at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)                            |
+|                                                                                                                             |     view ➜ UnmodifiableNavigableMap#1 at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)              |
+|                                                                                                                             |     view.keySet(): null at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)                            |
+|                                                                                                                             |       keySet ➜ UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1677)        |
+|                                                                                                                             |       keySet ➜ null at Collections.UnmodifiableMap.keySet(Collections.java:1679)                     |
+|                                                                                                                             |   Object.toString(): threw NullPointerException at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25) |
+|                                                                                                                             |   result: NullPointerException #1                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CopyOnWriteMapTest#1
+    hb: T-1:0
+  T0:3: Alloc Tree#2
+    hb: T-1:0
+  T0:4: Alloc TreeMap#3
+    hb: T-1:0
+  T0:5: Alloc UnmodifiableNavigableMap#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start keys()
+    hb: T-1:0
+  T0:8: Read^req Plain CopyOnWriteMapTest#1.map final at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)
+    hb: T-1:0
+  T0:9: Read^rsp Plain CopyOnWriteMapTest#1.map final read=Tree#2 at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Read^req Volatile Tree#2.CopyOnWriteMap.view at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile Tree#2.CopyOnWriteMap.view read=UnmodifiableNavigableMap#4 at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    rf: T0:3
+    hb: T-1:0
+  T0:12: Read^req Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    hb: T-1:0
+  T0:13: Read^rsp Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=null at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    rf: T0:5
+    hb: T-1:0
+  T0:14: Read^req Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.m final at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    hb: T-1:0
+  T0:15: Read^rsp Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.m final read=TreeMap#3 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    rf: T0:5
+    hb: T-1:0
+  T0:16: Read^req Plain TreeMap#3.navigableKeySet at java/util/TreeMap.navigableKeySet(TreeMap.java:1136)
+    hb: T-1:0
+  T0:17: Read^rsp Plain TreeMap#3.navigableKeySet read=null at java/util/TreeMap.navigableKeySet(TreeMap.java:1136)
+    rf: T0:4
+    hb: T-1:0
+  T0:18: Alloc KeySet#5
+    hb: T-1:0
+  T0:19: Write Plain KeySet#5.TreeMap$KeySet.m final write=TreeMap#3 at java/util/TreeMap$KeySet.<init>(TreeMap.java:1429)
+    hb: T-1:0
+  T0:20: Freeze KeySet#5.TreeMap$KeySet.m
+    hb: T-1:0
+  T0:21: Write Plain TreeMap#3.navigableKeySet write=KeySet#5 at java/util/TreeMap.navigableKeySet(TreeMap.java:1137)
+    hb: T-1:0
+  T0:22: Alloc UnmodifiableSet#6
+    hb: T-1:0
+  T0:23: Write Plain UnmodifiableSet#6.Collections$UnmodifiableCollection.c final write=KeySet#5 at java/util/Collections$UnmodifiableCollection.<init>(Collections.java:1063)
+    hb: T-1:0
+  T0:24: Freeze UnmodifiableSet#6.Collections$UnmodifiableCollection.c
+    hb: T-1:0
+  T0:25: Write Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet write=UnmodifiableSet#6 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    hb: T-1:0
+  T0:26: Read^req Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    hb: T-1:0
+  T0:27: Read^rsp Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=UnmodifiableSet#6 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    rf: T0:25
+    hb: T-1:0
+  T0:28: Read^req Plain UnmodifiableSet#6.Collections$UnmodifiableCollection.c final at java/util/Collections$UnmodifiableCollection.toString(Collections.java:1072)
+    hb: T-1:0
+  T0:29: Read^rsp Plain UnmodifiableSet#6.Collections$UnmodifiableCollection.c final read=KeySet#5 at java/util/Collections$UnmodifiableCollection.toString(Collections.java:1072)
+    rf: T0:23
+    hb: T-1:0
+  T0:30: Read^req Plain KeySet#5.TreeMap$KeySet.m final at java/util/TreeMap$KeySet.iterator(TreeMap.java:1432)
+    hb: T-1:0
+  T0:31: Read^rsp Plain KeySet#5.TreeMap$KeySet.m final read=TreeMap#3 at java/util/TreeMap$KeySet.iterator(TreeMap.java:1432)
+    rf: T0:19
+    hb: T-1:0
+  T0:32: Read^req Plain KeySet#5.TreeMap$KeySet.m final at java/util/TreeMap$KeySet.iterator(TreeMap.java:1433)
+    hb: T-1:0
+  T0:33: Read^rsp Plain KeySet#5.TreeMap$KeySet.m final read=TreeMap#3 at java/util/TreeMap$KeySet.iterator(TreeMap.java:1433)
+    rf: T0:19
+    hb: T-1:0
+  T0:34: Read^req Plain TreeMap#3.root at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    hb: T-1:0
+  T0:35: Read^rsp Plain TreeMap#3.root read=null at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    rf: T0:4
+    hb: T-1:0
+  T0:36: Alloc KeyIterator#7
+    hb: T-1:0
+  T0:37: Write Plain KeyIterator#7.TreeMap$PrivateEntryIterator.this$0 final write=TreeMap#3 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1506)
+    hb: T-1:0
+  T0:38: Read^req Plain TreeMap#3.modCount at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0
+  T0:39: Read^rsp Plain TreeMap#3.modCount read=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    rf: T0:4
+    hb: T-1:0
+  T0:40: Write Plain KeyIterator#7.TreeMap$PrivateEntryIterator.expectedModCount write=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0
+  T0:41: Write Plain KeyIterator#7.TreeMap$PrivateEntryIterator.lastReturned write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1508)
+    hb: T-1:0
+  T0:42: Write Plain KeyIterator#7.TreeMap$PrivateEntryIterator.next write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1509)
+    hb: T-1:0
+  T0:43: Freeze KeyIterator#7.TreeMap$PrivateEntryIterator.this$0
+    hb: T-1:0
+  T0:44: Read^req Plain KeyIterator#7.TreeMap$PrivateEntryIterator.next at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    hb: T-1:0
+  T0:45: Read^rsp Plain KeyIterator#7.TreeMap$PrivateEntryIterator.next read=null at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    rf: T0:42
+    hb: T-1:0
+  T0:46: Actor End keys()
+    hb: T-1:0
+  T0:47: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start keys()
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain CopyOnWriteMapTest#1.map final at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain CopyOnWriteMapTest#1.map final read=Tree#2 at CopyOnWriteMapTest.keys(CopyOnWriteMapTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Volatile Tree#2.CopyOnWriteMap.view at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Volatile Tree#2.CopyOnWriteMap.view read=UnmodifiableNavigableMap#4 at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    rf: T0:3
+    hb: T-1:0, T0:6
+  T1:7: Read^req Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    hb: T-1:0, T0:6
+  T1:8: Read^rsp Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=UnmodifiableSet#6 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    rf: T0:25
+    hb: T-1:0, T0:6
+  T1:9: Read^req Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    hb: T-1:0, T0:6
+  T1:10: Read^rsp Plain UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=null at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    rf: T0:5
+    hb: T-1:0, T0:6
+  T1:11: Actor End keys()
+    hb: T-1:0, T0:6
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:6
+Coherence (adjacent atomic writes, including initialization):
+  CopyOnWriteMapTest#1.map: T0:2
+  KeyIterator#7.TreeMap$PrivateEntryIterator.expectedModCount: T0:36
+  KeyIterator#7.TreeMap$PrivateEntryIterator.lastReturned: T0:36
+  KeyIterator#7.TreeMap$PrivateEntryIterator.next: T0:36
+  KeyIterator#7.TreeMap$PrivateEntryIterator.this$0: T0:36
+  KeySet#5.TreeMap$KeySet.m: T0:18
+  Tree#2.CopyOnWriteMap.view: T0:3
+  TreeMap#3.modCount: T0:4
+  TreeMap#3.navigableKeySet: T0:4
+  TreeMap#3.root: T0:4
+  UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet: T0:5
+  UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.m: T0:5
+  UnmodifiableSet#6.Collections$UnmodifiableCollection.c: T0:22
+Additional coherence edges involving plain writes:
+  KeyIterator#7.TreeMap$PrivateEntryIterator.expectedModCount: T0:36 -> T0:40
+  KeyIterator#7.TreeMap$PrivateEntryIterator.lastReturned: T0:36 -> T0:41
+  KeyIterator#7.TreeMap$PrivateEntryIterator.next: T0:36 -> T0:42
+  KeyIterator#7.TreeMap$PrivateEntryIterator.this$0: T0:36 -> T0:37
+  KeySet#5.TreeMap$KeySet.m: T0:18 -> T0:19
+  TreeMap#3.navigableKeySet: T0:4 -> T0:21
+  UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet: T0:5 -> T0:25
+  UnmodifiableSet#6.Collections$UnmodifiableCollection.c: T0:22 -> T0:23
+
+---- FAILURE: jmm(CopyOnWriteMapTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at CopyOnWriteMapTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=CopyOnWriteMapTest method=jmm status=FAIL millis=24695

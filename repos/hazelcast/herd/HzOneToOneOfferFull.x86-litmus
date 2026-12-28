@@ -1,0 +1,10 @@
+X86_64 HzOneToOneOfferFull
+"Hazelcast OneToOneConcurrentArrayQueue as HotSpot compiles it on x86-64: lazySet = plain MOV store, volatile load = MOV (store-to-load forwarding for the read-backs). Run with: herd7 -model x86tso-mixed.cat"
+{ [h]=0; [s0]=1; [s1]=0; [t]=1; }
+ P0               | P1                ;
+ movq $0,(s0)     | movq (t),%rdi     ;
+ movq $1,(h)      | movq $1,(s1)      ;
+ movq (h),%rax    | movq $2,(t)       ;
+ movq (s1),%rbx   | movq (t),%r9      ;
+                  | movq (h),%rbx     ;
+exists (0:rax=1 /\ 0:rbx=0 /\ 1:r9=2 /\ 1:rbx=0)

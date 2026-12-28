@@ -1,0 +1,20 @@
+Java LirsNewEntryPeek
+
+{
+v = 0; s = 0;
+0:V=v; 0:S=s;
+1:V=v; 1:S=s;
+}
+
+Thread0 {
+  V.set(1);
+  S.set(1);
+}
+
+Thread1 {
+  int r1 = S.get();
+  int r2 = V.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

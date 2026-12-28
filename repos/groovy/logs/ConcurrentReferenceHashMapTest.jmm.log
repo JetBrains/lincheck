@@ -1,0 +1,46 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|     Thread 1      | Thread 2  |
+| ----------------------------- |
+| remove(3)         |           |
+| remove(3)         |           |
+| ----------------------------- |
+| putIfAbsent(3, 3) | get(4)    |
+| get(3)            | put(2, 3) |
+| ----------------------------- |
+| put(3, 3)         |           |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| get(3)           |                  |
+| applyIfAbsent(3) |                  |
+| ----------------------------------- |
+| applyIfAbsent(4) | remove(3)        |
+| applyIfAbsent(2) | applyIfAbsent(2) |
+| ----------------------------------- |
+| put(4, 3)        |                  |
+| ----------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------------- |
+|     Thread 1      | Thread 2  |
+| ----------------------------- |
+| applyIfAbsent(3)  |           |
+| putIfAbsent(3, 2) |           |
+| ----------------------------- |
+| putIfAbsent(3, 2) | get(3)    |
+| putIfAbsent(3, 3) | remove(3) |
+| ----------------------------- |
+| put(3, 2)         |           |
+| ----------------------------- |
+
+HUNT_RESULT class=ConcurrentReferenceHashMapTest method=jmm status=TIMEOUT millis=120000

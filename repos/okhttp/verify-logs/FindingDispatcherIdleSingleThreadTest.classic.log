@@ -1,0 +1,1080 @@
+WARM-UP [maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to retransform classes in batch of size 3, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1313)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at okhttp3.OkHttpClient.<init>(OkHttpClient.kt:270)
+		at okhttp3.OkHttpClient$Builder.build(OkHttpClient.kt:1385)
+		at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:41)
+		at FindingDispatcherIdleSingleThreadTest.classic$lambda$5(FindingDispatcherIdleSingleThreadTest.kt:78)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:42)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:41)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at okhttp3.ConnectionPool.<init>(ConnectionPool.kt:47)
+		at okhttp3.ConnectionPool.<init>(ConnectionPool.kt:75)
+		at okhttp3.ConnectionPool.<init>(ConnectionPool.kt:83)
+		at okhttp3.OkHttpClient.<init>(OkHttpClient.kt:274)
+		at okhttp3.OkHttpClient$Builder.build(OkHttpClient.kt:1385)
+		at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:41)
+		at FindingDispatcherIdleSingleThreadTest.classic$lambda$5(FindingDispatcherIdleSingleThreadTest.kt:78)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:42)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:41)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Failed to retransform classes in batch of size 1, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2225)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at okhttp3.HttpUrl$Builder.parse$okhttp(HttpUrl.kt:1336)
+		at okhttp3.HttpUrl$Companion.get(HttpUrl.kt:1741)
+		at okhttp3.Request$Builder.url(Request.kt:230)
+		at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:52)
+		at FindingDispatcherIdleSingleThreadTest.classic$lambda$5(FindingDispatcherIdleSingleThreadTest.kt:78)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:42)
+		at org.jetbrains.lincheck.runner.LambdaRunner$RunnableLambdaBlock.invoke(LambdaRunner.kt:41)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+---- FAILURE: classic(FindingDispatcherIdleSingleThreadTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: idle callback ran while a call was running: [maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]
+	at FindingDispatcherIdleSingleThreadTest.classic$lambda$5(FindingDispatcherIdleSingleThreadTest.kt:79)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| -------------------- |
+|  Main Thread  |
+| -------------------- |
+| FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(false): IdleRun#1  |
+| r.getSeen(): ArrayList#27  |
+| CollectionsKt.listOf(0): SingletonList#2  |
+| o.getClass(): SingletonList.class  |
+| equalsRange(SingletonList#2, 0, 2): false  |
+| checkForComodification(0)  |
+| r.getText(): "[maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]"  |
+| IllegalStateException.<init>("idle callback ran while a call was running: [maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]"): IllegalStateException#1 |
+| -------------------- |
+
+Detailed trace:
+| -------------------- |
+|  Main Thread  |
+| -------------------- |
+[VERIFIER: detailed trace trimmed: the log was 15 MB, mostly the OkHttpClient/TLS set-up inside the run. Kept: the end of the detailed trace, from the second enqueue on, with call 1 finishing: Dispatcher.finished -> promoteAndExecute (remove at Dispatcher.kt:192, runningAsyncCalls.add(AsyncCall#2) at :234, Effects with the idle callback at :237) -> idleCallback.run() at :267 seeing runningCallsCount() = 1. Long runs of spaces and dashes were squeezed.]
+|  Platform.platform ➜ Jdk9Platform#1 at Platform.<unknown method>(Platform.kt:80)  |
+|  Jdk9Platform#1.getStackTraceForCloseable("response.body().close()"): null at RealCall.<unknown method>(RealCall.kt:205)  |
+|  logger.isLoggable(Level#1): false at Platform.<unknown method>(Platform.kt:194)  |
+|  config ➜ ConfigurationData#1 at Logger.isLoggable(Logger.java:2033)  |
+|  config.levelValue ➜ 800 at Logger.isLoggable(Logger.java:2033)  |
+|  level.intValue(): 500 at Logger.isLoggable(Logger.java:2034)  |
+|  eventListener.callStart(RealCall#2) at RealCall.<unknown method>(RealCall.kt:206)  |
+|  client.dispatcher(): Dispatcher#1 at RealCall.<unknown method>(RealCall.kt:199)  |
+|  RealCall.AsyncCall.<init>(RealCall#2, callback$1): AsyncCall#2 at RealCall.<unknown method>(RealCall.kt:199)  |
+|  Object.<init>(): AsyncCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:531)  |
+|  AtomicInteger.<init>(0): AtomicInteger#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)  |
+|  Dispatcher#1.enqueue$okhttp(AsyncCall#2) at RealCall.<unknown method>(RealCall.kt:199)  |
+|  promoteAndExecute(AsyncCall#2, null, null) at Dispatcher.<unknown method>(Dispatcher.kt:131)  |
+|  _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at Dispatcher.<unknown method>(Dispatcher.kt:175)  |
+|  executorService(): RecordingExecutor#1 at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.executorService(Dispatcher.kt:0)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:114)  |
+|  executorServiceOrNull.isShutdown(): false at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  readyAsyncCalls.add(AsyncCall#2): true at Dispatcher.<unknown method>(Dispatcher.kt:196)  |
+|  addLast(AsyncCall#2) at ArrayDeque.add(ArrayDeque.java:494)  |
+|  inc(0, 17): 1 at ArrayDeque.addLast(ArrayDeque.java:306)  |
+|  enqueuedCall.getCall(): RealCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:200)  |
+|  RealCall#2.getForWebSocket(): false at Dispatcher.<unknown method>(Dispatcher.kt:200)  |
+|  enqueuedCall.getHost(): "b.test" at Dispatcher.<unknown method>(Dispatcher.kt:201)  |
+|  getOriginalRequest(): Request#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  Request#2.url(): HttpUrl#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  HttpUrl#2.host(): "b.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  findExistingCallWithHost("b.test"): AsyncCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:201)  |
+|  runningAsyncCalls.iterator(): DeqIterator#5 at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  ArrayDeque.DeqIterator.<init>(ArrayDeque#2): DeqIterator#5 at ArrayDeque.iterator(ArrayDeque.java:670)  |
+|  Object.<init>(): DeqIterator#5 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:690)  |
+|  size(): 1 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:682)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  loop(2 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  DeqIterator#5.hasNext(): true at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  DeqIterator#5.next(): AsyncCall#1 at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  ArrayDeque.nonNullElementAt(Array<Object>#2, 0): AsyncCall#1 at ArrayDeque.DeqIterator.next(ArrayDeque.java:700)  |
+|  ArrayDeque.inc(0, 17): 1 at ArrayDeque.DeqIterator.next(ArrayDeque.java:701)  |
+|  existingCall.getHost(): "a.test" at Dispatcher.<unknown method>(Dispatcher.kt:136)  |
+|  getOriginalRequest(): Request#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  Request#1.url(): HttpUrl#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  HttpUrl#1.host(): "a.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  <iteration 2> at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  DeqIterator#5.hasNext(): false at Dispatcher.<unknown method>(Dispatcher.kt:135)  |
+|  readyAsyncCalls.iterator(): DeqIterator#6 at Dispatcher.<unknown method>(Dispatcher.kt:138)  |
+|  ArrayDeque.DeqIterator.<init>(ArrayDeque#1): DeqIterator#6 at ArrayDeque.iterator(ArrayDeque.java:670)  |
+|  Object.<init>(): DeqIterator#6 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:690)  |
+|  size(): 1 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:682)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  loop(1 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:138)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:138)  |
+|  DeqIterator#6.hasNext(): true at Dispatcher.<unknown method>(Dispatcher.kt:138)  |
+|  DeqIterator#6.next(): AsyncCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:138)  |
+|  ArrayDeque.nonNullElementAt(Array<Object>#1, 0): AsyncCall#2 at ArrayDeque.DeqIterator.next(ArrayDeque.java:700)  |
+|  ArrayDeque.inc(0, 17): 1 at ArrayDeque.DeqIterator.next(ArrayDeque.java:701)  |
+|  existingCall.getHost(): "b.test" at Dispatcher.<unknown method>(Dispatcher.kt:139)  |
+|  getOriginalRequest(): Request#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  Request#2.url(): HttpUrl#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  HttpUrl#2.host(): "b.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)  |
+|  enqueuedCall.reuseCallsPerHostFrom(AsyncCall#2) at Dispatcher.<unknown method>(Dispatcher.kt:202)  |
+|  ArrayList.<init>(): ArrayList#14 at Dispatcher.<unknown method>(Dispatcher.kt:222)  |
+|  AbstractList.<init>(): ArrayList#14 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#14 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#14 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  readyAsyncCalls.iterator(): DeqIterator#7 at Dispatcher.<unknown method>(Dispatcher.kt:223)  |
+|  ArrayDeque.DeqIterator.<init>(ArrayDeque#1): DeqIterator#7 at ArrayDeque.iterator(ArrayDeque.java:670)  |
+|  Object.<init>(): DeqIterator#7 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:690)  |
+|  size(): 1 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:682)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  loop(1 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.hasNext(): true at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.next(): AsyncCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:225)  |
+|  ArrayDeque.nonNullElementAt(Array<Object>#1, 0): AsyncCall#2 at ArrayDeque.DeqIterator.next(ArrayDeque.java:700)  |
+|  ArrayDeque.inc(0, 17): 1 at ArrayDeque.DeqIterator.next(ArrayDeque.java:701)  |
+|  runningAsyncCalls.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:227)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  Dispatcher$promoteAndExecute$Effects.<init>(ArrayList#14, null): Effects#3 at Dispatcher.<unknown method>(Dispatcher.kt:237)  |
+|  Object.<init>(): Effects#3 at Dispatcher$promoteAndExecute$Effects.<init>(Dispatcher.kt:179)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  effects.getCallsToExecute(): ArrayList#14 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  ArrayList#14.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  loop(1 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  enqueuedCall.getCall(): RealCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:264)  |
+|  RealCall#2.getEventListener$okhttp(): NONE$1 at Dispatcher.<unknown method>(Dispatcher.kt:264)  |
+|  enqueuedCall.getCall(): RealCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:264)  |
+|  NONE$1.dispatcherQueueStart(RealCall#2, Dispatcher#1) at Dispatcher.<unknown method>(Dispatcher.kt:264)  |
+|  effects.getIdleCallbackToRun(): null at Dispatcher.<unknown method>(Dispatcher.kt:267)  |
+|  dispatcher.runningCallsCount(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:57)  |
+|  MONITORENTER at Dispatcher.runningCallsCount(Dispatcher.kt:0)  |
+|  runningAsyncCalls.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  runningSyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  dispatcher.queuedCallsCount(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:57)  |
+|  MONITORENTER at Dispatcher.queuedCallsCount(Dispatcher.kt:0)  |
+|  readyAsyncCalls.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:293)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:293)  |
+|  executor.getCalls(): ConcurrentLinkedQueue#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:58)  |
+|  ConcurrentLinkedQueue#1.size(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:58)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:468)  |
+|  <iteration 1> at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:468)  |
+|  first(): Node#3 at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)  |
+|  <iteration 1> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)  |
+|  loop(2 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)  |
+|  <iterations 1-2> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)  |
+|  updateHead(Node#1, Node#3) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:432)  |
+|  head.compareAndSet(Node#1, Node#3): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)  |
+|  h.next.setRelease(Node#1) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)  |
+|  loop(2 iterations) at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  <iterations 1-2> at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  executor.getCalls(): ConcurrentLinkedQueue#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:59)  |
+|  ConcurrentLinkedQueue#1.poll(): AsyncCall#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:59)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)  |
+|  <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  p.casItem(AsyncCall#1, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  item.compareAndSet(AsyncCall#1, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)  |
+|  AsyncCall#1.run() at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:59)  |
+|  StringBuilder.<init>(): StringBuilder#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  StringBuilder#3.append("OkHttp "): StringBuilder#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  redactedUrl$okhttp(): "http://a.test/..." at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  originalRequest.url(): HttpUrl#1 at RealCall.<unknown method>(RealCall.kt:529)  |
+|  HttpUrl#1.redact(): "http://a.test/..." at RealCall.<unknown method>(RealCall.kt:529)  |
+|  newBuilder("/..."): Builder#3 at HttpUrl.<unknown method>(HttpUrl.kt:712)  |
+|  HttpUrl.Builder.<init>(): Builder#3 at HttpUrl.<unknown method>(HttpUrl.kt:748)  |
+|  Object.<init>(): Builder#3 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:935)  |
+|  CollectionsKt.mutableListOf(Array<String>#5): ArrayList#15 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:941)  |
+|  CollectionsKt.asCollection(Array<String>#5, true): ArrayAsCollection#3 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:121)  |
+|  ArrayAsCollection.<init>(Array<String>#5, true): ArrayAsCollection#3 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:59)  |
+|  Object.<init>(): ArrayAsCollection#3 at ArrayAsCollection.<unknown method>(Collections.kt:61)  |
+|  ArrayList.<init>(ArrayAsCollection#3): ArrayList#15 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:121)  |
+|  AbstractList.<init>(): ArrayList#15 at ArrayList.<init>(ArrayList.java:180)  |
+|  AbstractCollection.<init>(): ArrayList#15 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#15 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  c.toArray(): Array<Object>#20 at ArrayList.<init>(ArrayList.java:181)  |
+|  CollectionsKt.copyToArrayOfAny(Array<String>#5, true): Array<Object>#20 at ArrayAsCollection.<unknown method>(Collections.kt:68)  |
+|  $this$copyToArrayOfAny.getClass(): String[].class at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:105)  |
+|  Arrays.copyOf(Array<String>#5, 1, Object[].class): Array<Object>#20 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:109)  |
+|  c.getClass(): ArrayAsCollection.class at ArrayList.<init>(ArrayList.java:183)  |
+|  Arrays.copyOf(Array<Object>#20, 1, Object[].class): Array<Object>#21 at ArrayList.<init>(ArrayList.java:186)  |
+|  Builder#3.parse$okhttp(HttpUrl#1, "/..."): Builder#3 at HttpUrl.<unknown method>(HttpUrl.kt:748)  |
+|  _UtilCommonKt.indexOfFirstNonAsciiWhitespace$default("/...", 0, 0, 3, null): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1336)  |
+|  _UtilCommonKt.indexOfLastNonAsciiWhitespace$default("/...", 0, 0, 2, null): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1337)  |
+|  schemeDelimiterOffset("/...", 0, 4): -1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1340)  |
+|  base.scheme(): "http" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1361)  |
+|  slashCount("/...", 0, 4): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1372)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1660)  |
+|  <iterations 1-2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1660)  |
+|  base.scheme(): "http" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1373)  |
+|  base.encodedUsername(): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1459)  |
+|  username.length(): 0 at HttpUrl.<unknown method>(HttpUrl.kt:437)  |
+|  base.encodedPassword(): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1460)  |
+|  password.length(): 0 at HttpUrl.<unknown method>(HttpUrl.kt:456)  |
+|  base.host(): "a.test" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1461)  |
+|  base.port(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1462)  |
+|  encodedPathSegments.clear() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1463)  |
+|  loop(2 iterations) at ArrayList.clear(ArrayList.java:652)  |
+|  <iterations 1-2> at ArrayList.clear(ArrayList.java:652)  |
+|  base.encodedPathSegments(): ArrayList#16 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1464)  |
+|  StringsKt.indexOf("http://a.test/1", '/', 7, false, 4, null): 13 at HttpUrl.<unknown method>(HttpUrl.kt:507)  |
+|  _UtilCommonKt.delimiterOffset("http://a.test/1", "?#", 13, 15): 15 at HttpUrl.<unknown method>(HttpUrl.kt:508)  |
+|  ArrayList.<init>(): ArrayList#16 at HttpUrl.<unknown method>(HttpUrl.kt:509)  |
+|  AbstractList.<init>(): ArrayList#16 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#16 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#16 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  loop(2 iterations) at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  <iteration 1> at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  _UtilCommonKt.delimiterOffset("http://a.test/1", '/', 14, 15): 15 at HttpUrl.<unknown method>(HttpUrl.kt:513)  |
+|  result.add("1"): true at HttpUrl.<unknown method>(HttpUrl.kt:514)  |
+|  add("1", Array<Object>#4, 0) at ArrayList.add(ArrayList.java:467)  |
+|  grow(): Array<Object>#22 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  <iteration 2> at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  encodedPathSegments.addAll(ArrayList#16): true at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1464)  |
+|  c.toArray(): Array<Object>#23 at ArrayList.addAll(ArrayList.java:670)  |
+|  Arrays.copyOf(Array<Object>#22, 1): Array<Object>#23 at ArrayList.toArray(ArrayList.java:369)  |
+|  System.arraycopy(Array<Object>#23, 0, Array<Object>#21, 0, 1) at ArrayList.addAll(ArrayList.java:679)  |
+|  _UtilCommonKt.delimiterOffset("/...", "?#", 0, 4): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1471)  |
+|  resolvePath("/...", 0, 4) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1472)  |
+|  encodedPathSegments.clear() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1519)  |
+|  loop(2 iterations) at ArrayList.clear(ArrayList.java:652)  |
+|  <iterations 1-2> at ArrayList.clear(ArrayList.java:652)  |
+|  encodedPathSegments.add(""): true at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1520)  |
+|  add("", Array<Object>#21, 0) at ArrayList.add(ArrayList.java:467)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  <iteration 1> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  _UtilCommonKt.delimiterOffset("/...", "/\", 1, 4): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1530)  |
+|  push("/...", 1, 4, false, true) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1532)  |
+|  _UrlKt.canonicalize("/...", 1, 4, " "<>^`{}|/\?#", true, false, false, false): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1547)  |
+|  _UrlKt.canonicalizeWithCharset("/...", 1, 4, " "<>^`{}|/\?#", true, false, false, false, null): "..." at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(4 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iterations 1-3> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  StringsKt.contains(" "<>^`{}|/\?#", '.', false, 2, null): false at _UrlKt.canonicalizeWithCharset(-Url.kt:140)  |
+|  <iteration 4> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  isDot("..."): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1553)  |
+|  StringsKt.equals("...", "%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1591)  |
+|  isDotDot("..."): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1556)  |
+|  StringsKt.equals("...", "%2e.", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1595)  |
+|  StringsKt.equals("...", ".%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1596)  |
+|  StringsKt.equals("...", "%2e%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1597)  |
+|  encodedPathSegments.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  encodedPathSegments.get(0): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  elementData(0): "" at ArrayList.get(ArrayList.java:428)  |
+|  encodedUsername.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  encodedPathSegments.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1561)  |
+|  encodedPathSegments.set(0, "..."): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1561)  |
+|  elementData(0): "" at ArrayList.set(ArrayList.java:442)  |
+|  <iteration 2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  Builder#3.username(""): Builder#3 at HttpUrl.<unknown method>(HttpUrl.kt:713)  |
+|  _UrlKt.canonicalize("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:959)  |
+|  _UrlKt.canonicalizeWithCharset("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false, null): "" at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(1 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iteration 1> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  Builder#3.password(""): Builder#3 at HttpUrl.<unknown method>(HttpUrl.kt:714)  |
+|  _UrlKt.canonicalize("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:973)  |
+|  _UrlKt.canonicalizeWithCharset("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false, null): "" at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(1 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iteration 1> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  Builder#3.build(): HttpUrl#3 at HttpUrl.<unknown method>(HttpUrl.kt:715)  |
+|  _UrlKt.percentDecode("", 0, 0, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1261)  |
+|  loop(1 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iteration 1> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  _UrlKt.percentDecode("", 0, 0, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1262)  |
+|  loop(1 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iteration 1> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  effectivePort(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1264)  |
+|  encodedPathSegments.map() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1265)  |
+|  CollectionsKt.collectionSizeOrDefault(ArrayList#15, 10): 1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  $this$collectionSizeOrDefault.size(): 1 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)  |
+|  ArrayList.<init>(1): ArrayList#17 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  AbstractList.<init>(): ArrayList#17 at ArrayList.<init>(ArrayList.java:154)  |
+|  AbstractCollection.<init>(): ArrayList#17 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#17 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  mapTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  iterator(): Itr#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  ArrayList.Itr.<init>(ArrayList#15): Itr#3 at ArrayList.iterator(ArrayList.java:947)  |
+|  Object.<init>(): Itr#3 at ArrayList.Itr.<init>(ArrayList.java:959)  |
+|  loop(2 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#3.next(): "..." at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)  |
+|  map$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)  |
+|  _UrlKt.percentDecode("...", 0, 3, false): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1265)  |
+|  loop(4 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iterations 1-4> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  destination$iv.add("..."): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)  |
+|  add("...", Array<Object>#24, 0) at ArrayList.add(ArrayList.java:467)  |
+|  <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#3.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  toString(): "http://a.test/..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1268)  |
+|  StringBuilder.<init>(): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1275)  |
+|  $this$toString$lambda$0.append("http"): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1277)  |
+|  $this$toString$lambda$0.append("://"): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1278)  |
+|  encodedUsername.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1283)  |
+|  encodedPassword.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1283)  |
+|  StringsKt.contains("a.test", ':', false, 2, null): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1293)  |
+|  $this$toString$lambda$0.append("a.test"): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1299)  |
+|  effectivePort(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1304)  |
+|  Companion.defaultPort("http"): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1305)  |
+|  toPathString(ArrayList#15, StringBuilder#4) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1311)  |
+|  $this$toPathString.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  <iteration 1> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  out.append('/'): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1327)  |
+|  $this$toPathString.get(0): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1328)  |
+|  elementData(0): "..." at ArrayList.get(ArrayList.java:428)  |
+|  out.append("..."): StringBuilder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1328)  |
+|  <iteration 2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  StringBuilder#4.toString(): "http://a.test/..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1275)  |
+|  HttpUrl.<init>("http", "", "", "a.test", 80, ArrayList#17, null, null, "http://a.test/...", null): HttpUrl#3 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1259) [recursive call x 2 times]  |
+|  Object.<init>(): HttpUrl#3 at HttpUrl.<unknown method>(HttpUrl.kt:294)  |
+|  HttpUrl#3.toString(): "http://a.test/..." at HttpUrl.<unknown method>(HttpUrl.kt:716)  |
+|  StringBuilder#3.append("http://a.test/..."): StringBuilder#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  StringBuilder#3.toString(): "OkHttp http://a.test/..." at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  threadName() at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  Thread.currentThread(): Thread#0 at _UtilJvmKt.<unknown method>(-UtilJvm.kt:234)  |
+|  Thread#0.getName(): "Lincheck-RunnableLambdaBlock-0" at _UtilJvmKt.<unknown method>(-UtilJvm.kt:235)  |
+|  Thread#0.setName("OkHttp http://a.test/...") at _UtilJvmKt.<unknown method>(-UtilJvm.kt:236)  |
+|  threadName$Lambda() at _UtilJvmKt.<unknown method>(-UtilJvm.kt:238)  |
+|  RealCall.getTimeout(RealCall#1): timeout$1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:580)  |
+|  timeout$1.enter() at RealCall.AsyncCall.<unknown method>(RealCall.kt:580)  |
+|  timeoutNanos(): 0 at AsyncTimeout.<unknown method>(AsyncTimeout.kt:56)  |
+|  hasDeadline(): false at AsyncTimeout.<unknown method>(AsyncTimeout.kt:57)  |
+|  getResponseWithInterceptorChain$okhttp(): Response#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:582)  |
+|  ArrayList.<init>(): ArrayList#18 at RealCall.<unknown method>(RealCall.kt:212)  |
+|  AbstractList.<init>(): ArrayList#18 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#18 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#18 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  client.interceptors(): SingletonList#1 at RealCall.<unknown method>(RealCall.kt:213)  |
+|  CollectionsKt.addAll(ArrayList#18, SingletonList#1): true at RealCall.<unknown method>(RealCall.kt:213)  |
+|  $this$addAll.addAll(SingletonList#1): true at CollectionsKt__MutableCollectionsKt.addAll(MutableCollections.kt:114)  |
+|  c.toArray(): Array<Object>#25 at ArrayList.addAll(ArrayList.java:670)  |
+|  size(): 1 at AbstractCollection.toArray(AbstractCollection.java:141)  |
+|  iterator(): Collections$1 at AbstractCollection.toArray(AbstractCollection.java:142)  |
+|  Collections.singletonIterator(Lambda#3): Collections$1 at Collections.SingletonList.iterator(Collections.java:4951)  |
+|  Collections$1.<init>(Lambda#3): Collections$1 at Collections.singletonIterator(Collections.java:4808)  |
+|  Object.<init>(): Collections$1 at Collections$1.<init>(Collections.java:4808)  |
+|  loop(2 iterations) at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  <iteration 1> at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  it.hasNext(): true at AbstractCollection.toArray(AbstractCollection.java:144)  |
+|  it.next(): Lambda#3 at AbstractCollection.toArray(AbstractCollection.java:146)  |
+|  <iteration 2> at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  it.hasNext(): false at AbstractCollection.toArray(AbstractCollection.java:148)  |
+|  grow(1): Array<Object>#26 at ArrayList.addAll(ArrayList.java:678)  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  System.arraycopy(Array<Object>#25, 0, Array<Object>#26, 0, 1) at ArrayList.addAll(ArrayList.java:679)  |
+|  RetryAndFollowUpInterceptor.<init>(): RetryAndFollowUpInterceptor#1 at RealCall.<unknown method>(RealCall.kt:214)  |
+|  Object.<init>(): RetryAndFollowUpInterceptor#1 at RetryAndFollowUpInterceptor.<init>(RetryAndFollowUpInterceptor.kt:51)  |
+|  interceptors.add(RetryAndFollowUpInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:214)  |
+|  add(RetryAndFollowUpInterceptor#1, Array<Object>#26, 1) at ArrayList.add(ArrayList.java:467)  |
+|  BridgeInterceptor.<init>(): BridgeInterceptor#1 at RealCall.<unknown method>(RealCall.kt:215)  |
+|  Object.<init>(): BridgeInterceptor#1 at BridgeInterceptor.<unknown method>(BridgeInterceptor.kt:34)  |
+|  interceptors.add(BridgeInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:215)  |
+|  add(BridgeInterceptor#1, Array<Object>#26, 2) at ArrayList.add(ArrayList.java:467)  |
+|  CacheInterceptor.<init>(): CacheInterceptor#1 at RealCall.<unknown method>(RealCall.kt:216)  |
+|  Object.<init>(): CacheInterceptor#1 at CacheInterceptor.<init>(CacheInterceptor.kt:43)  |
+|  interceptors.add(CacheInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:216)  |
+|  add(CacheInterceptor#1, Array<Object>#26, 3) at ArrayList.add(ArrayList.java:467)  |
+|  interceptors.add(ConnectInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:217)  |
+|  add(ConnectInterceptor#1, Array<Object>#26, 4) at ArrayList.add(ArrayList.java:467)  |
+|  client.networkInterceptors(): EmptyList#1 at RealCall.<unknown method>(RealCall.kt:219)  |
+|  CollectionsKt.addAll(ArrayList#18, EmptyList#1): false at RealCall.<unknown method>(RealCall.kt:219)  |
+|  $this$addAll.addAll(EmptyList#1): false at CollectionsKt__MutableCollectionsKt.addAll(MutableCollections.kt:114)  |
+|  c.toArray(): Array<Object>#27 at ArrayList.addAll(ArrayList.java:670)  |
+|  CollectionToArray.toArray(EmptyList#1): Array<Object>#27 at EmptyList.toArray(Collections.kt:0)  |
+|  getSize(): 0 at EmptyList.size(Collections.kt:25)  |
+|  interceptors.add(CallServerInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:221)  |
+|  add(CallServerInterceptor#1, Array<Object>#26, 5) at ArrayList.add(ArrayList.java:467)  |
+|  RealInterceptorChain.<init>(RealCall#1, ArrayList#18, 0, null, Request#1, null, 32, null): RealInterceptorChain#1 at RealCall.<unknown method>(RealCall.kt:224) [recursive call x 3 times]  |
+|  RealCall#1.getClient(): OkHttpClient#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:84)  |
+|  Object.<init>(): RealInterceptorChain#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:53)  |
+|  chain.proceed(Request#1): Response#1 at RealCall.<unknown method>(RealCall.kt:234)  |
+|  interceptors.size(): 6 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:313)  |
+|  copy$okhttp$default(RealInterceptorChain#1, 1, null, Request#1, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, 2097146, null): RealInterceptorChain#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:327)  |
+|  RealInterceptorChain#1.getAuthenticator(): AuthenticatorNone#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:120)  |
+|  RealInterceptorChain#1.getCache(): null at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:121)  |
+|  RealInterceptorChain#1.getCertificatePinner(): CertificatePinner#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:122)  |
+|  RealInterceptorChain#1.getConnectionPool(): ConnectionPool#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:123)  |
+|  RealInterceptorChain#1.getCookieJar(): NoCookies#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:124)  |
+|  RealInterceptorChain#1.getDns(): SYSTEM$1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:125)  |
+|  RealInterceptorChain#1.getHostnameVerifier(): OkHostnameVerifier#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:126)  |
+|  RealInterceptorChain#1.getProxy(): null at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:127)  |
+|  RealInterceptorChain#1.getProxyAuthenticator(): AuthenticatorNone#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:128)  |
+|  RealInterceptorChain#1.getProxySelector(): DefaultProxySelector#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:129)  |
+|  RealInterceptorChain#1.getRetryOnConnectionFailure(): true at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:130)  |
+|  RealInterceptorChain#1.getSocketFactory(): DefaultSocketFactory#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:131)  |
+|  RealInterceptorChain#1.getSslSocketFactoryOrNull(): SSLSocketFactoryImpl#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:132)  |
+|  RealInterceptorChain#1.getX509TrustManagerOrNull(): X509TrustManagerImpl#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:133)  |
+|  RealInterceptorChain#1.copy$okhttp(1, null, Request#1, 10000, 10000, 10000, AuthenticatorNone#1, null, CertificatePinner#2, ConnectionPool#1, NoCookies#1, SYSTEM$1, OkHostnameVerifier#1, null, AuthenticatorNone#1, DefaultProxySelector#1, true, DefaultSocketFactory#1, SSLSocketFactoryImpl#1, X509TrustManagerImpl#1, BasicCertificateChainCleaner#1): RealInterceptorChain#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:113)  |
+|  RealInterceptorChain.<init>(RealCall#1, ArrayList#18, 1, null, Request#1, 10000, 10000, 10000, AuthenticatorNone#1, null, CertificatePinner#2, ConnectionPool#1, NoCookies#1, SYSTEM$1, OkHostnameVerifier#1, null, AuthenticatorNone#1, DefaultProxySelector#1, true, DefaultSocketFactory#1, SSLSocketFactoryImpl#1, X509TrustManagerImpl#1, BasicCertificateChainCleaner#1): RealInterceptorChain#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:135)  |
+|  Object.<init>(): RealInterceptorChain#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:53)  |
+|  interceptors.get(0): Lambda#3 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:328)  |
+|  elementData(0): Lambda#3 at ArrayList.get(ArrayList.java:428)  |
+|  interceptor.intercept(RealInterceptorChain#2): Response#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:332)  |
+|  Response.Builder.<init>(): Builder#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Object.<init>(): Builder#1 at Response.Builder.<unknown method>(Response.kt:370)  |
+|  Headers.Builder.<init>(): Builder#3 at Response.Builder.<unknown method>(Response.kt:371)  |
+|  Object.<init>(): Builder#3 at Headers.Builder.<unknown method>(Headers.kt:205)  |
+|  ArrayList.<init>(20): ArrayList#19 at Headers.Builder.<unknown method>(Headers.kt:206)  |
+|  AbstractList.<init>(): ArrayList#19 at ArrayList.<init>(ArrayList.java:154)  |
+|  AbstractCollection.<init>(): ArrayList#19 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#19 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  chain.request(): Request#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#1.request(Request#1): Builder#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#1.protocol(HTTP_1_1): Builder#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#1.code(200): Builder#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#1.message("OK"): Builder#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#1.build(): Response#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  headers.build(): Headers#3 at Response.Builder.<unknown method>(Response.kt:516)  |
+|  _HeadersCommonKt.commonBuild(Builder#3): Headers#3 at Headers.Builder.<unknown method>(Headers.kt:326)  |
+|  $this$commonBuild.getNamesAndValues$okhttp(): ArrayList#19 at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  ArrayList#19.toTypedArray() at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  toArray(Array<String>#6): Array<String>#6 at ArraysKt__ArraysJVMKt.<unknown method>(ArraysJVM.kt:38)  |
+|  System.arraycopy(Array<Object>#28, 0, Array<String>#6, 0, 0) at ArrayList.toArray(ArrayList.java:401)  |
+|  Headers.<init>(Array<String>#6): Headers#3 at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  Object.<init>(): Headers#3 at Headers.<unknown method>(Headers.kt:65)  |
+|  Response.<init>(Request#1, HTTP_1_1, "OK", 200, null, Headers#3, asResponseBody$1, null, null, null, null, 0, 0, null, EMPTY$1): Response#1 at Response.Builder.<unknown method>(Response.kt:510)  |
+|  Object.<init>(): Response#1 at Response.<init>(Response.kt:41)  |
+|  isCanceled(): false at RealCall.<unknown method>(RealCall.kt:235)  |
+|  noMoreExchanges$okhttp(null): null at RealCall.<unknown method>(RealCall.kt:245)  |
+|  withLock() at RealCall.<unknown method>(RealCall.kt:381)  |
+|  MONITORENTER at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  withLock$Lambda() at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  MONITOREXIT at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  callDone(null): null at RealCall.<unknown method>(RealCall.kt:389)  |
+|  assertLockNotHeld() at RealCall.<unknown method>(RealCall.kt:409)  |
+|  timeoutExit(null): null at RealCall.<unknown method>(RealCall.kt:431)  |
+|  timeout.exit(): false at RealCall.<unknown method>(RealCall.kt:467)  |
+|  lock.lock() at AsyncTimeout.<unknown method>(AsyncTimeout.kt:71)  |
+|  sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)  |
+|  initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)  |
+|  Thread.currentThread(): Thread#0 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)  |
+|  compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)  |
+|  state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)  |
+|  setExclusiveOwnerThread(Thread#0) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)  |
+|  exclusiveOwnerThread = Thread#0 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)  |
+|  lock.unlock() at AsyncTimeout.<unknown method>(AsyncTimeout.kt:71)  |
+|  sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)  |
+|  tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)  |
+|  getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)  |
+|  state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)  |
+|  getExclusiveOwnerThread(): Thread#0 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)  |
+|  exclusiveOwnerThread ➜ Thread#0 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)  |
+|  Thread.currentThread(): Thread#0 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)  |
+|  setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)  |
+|  exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)  |
+|  setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)  |
+|  state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)  |
+|  head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)  |
+|  AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)  |
+|  eventListener.callEnd(RealCall#1) at RealCall.<unknown method>(RealCall.kt:435)  |
+|  responseCallback.onResponse(RealCall#1, Response#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:584)  |
+|  response.close() at FindingDispatcherIdleSingleThreadTestKt$idleCallbackRun$callback$1.onResponse(FindingDispatcherIdleSingleThreadTest.kt:48)  |
+|  body.close() at Response.close(Response.kt:348)  |
+|  source(): Buffer#9 at ResponseBody.<unknown method>(ResponseBody.kt:195)  |
+|  _UtilCommonKt.closeQuietly(Buffer#9) at ResponseBody.<unknown method>(ResponseBody.kt:195)  |
+|  getClient(): OkHttpClient#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  OkHttpClient#1.dispatcher(): Dispatcher#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  Dispatcher#1.finished$okhttp(AsyncCall#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  promoteAndExecute(null, null, AsyncCall#1) at Dispatcher.<unknown method>(Dispatcher.kt:276)  |
+|  _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at Dispatcher.<unknown method>(Dispatcher.kt:175)  |
+|  executorService(): RecordingExecutor#1 at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.executorService(Dispatcher.kt:0)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:114)  |
+|  executorServiceOrNull.isShutdown(): false at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  finishedAsyncCall.getCallsPerHost(): AtomicInteger#1 at Dispatcher.<unknown method>(Dispatcher.kt:191)  |
+|  AtomicInteger#1.decrementAndGet(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:191)  |
+|  runningAsyncCalls.remove(AsyncCall#1): true at Dispatcher.<unknown method>(Dispatcher.kt:192)  |
+|  removeFirstOccurrence(AsyncCall#1): true at ArrayDeque.remove(ArrayDeque.java:1030)  |
+|  loop(1 iterations) at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:443)  |
+|  <iteration 1> at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:443)  |
+|  o.equals(AsyncCall#1): true at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:444)  |
+|  delete(0): true at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:445)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.delete(ArrayDeque.java:611)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.delete(ArrayDeque.java:613)  |
+|  dec(1, 17): 0 at ArrayDeque.delete(ArrayDeque.java:628)  |
+|  System.arraycopy(Array<Object>#2, 1, Array<Object>#2, 0, 0) at ArrayDeque.delete(ArrayDeque.java:630)  |
+|  runningAsyncCalls.isEmpty(): true at Dispatcher.<unknown method>(Dispatcher.kt:208)  |
+|  runningSyncCalls.isEmpty(): true at Dispatcher.<unknown method>(Dispatcher.kt:209)  |
+|  ArrayList.<init>(): ArrayList#20 at Dispatcher.<unknown method>(Dispatcher.kt:222)  |
+|  AbstractList.<init>(): ArrayList#20 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#20 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#20 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  readyAsyncCalls.iterator(): DeqIterator#8 at Dispatcher.<unknown method>(Dispatcher.kt:223)  |
+|  ArrayDeque.DeqIterator.<init>(ArrayDeque#1): DeqIterator#8 at ArrayDeque.iterator(ArrayDeque.java:670)  |
+|  Object.<init>(): DeqIterator#8 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:690)  |
+|  size(): 1 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:682)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  loop(2 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.hasNext(): true at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.next(): AsyncCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:225)  |
+|  ArrayDeque.nonNullElementAt(Array<Object>#1, 0): AsyncCall#2 at ArrayDeque.DeqIterator.next(ArrayDeque.java:700)  |
+|  ArrayDeque.inc(0, 17): 1 at ArrayDeque.DeqIterator.next(ArrayDeque.java:701)  |
+|  runningAsyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:227)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  asyncCall.getCallsPerHost(): AtomicInteger#2 at Dispatcher.<unknown method>(Dispatcher.kt:228)  |
+|  AtomicInteger#2.get(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:228)  |
+|  i.remove() at Dispatcher.<unknown method>(Dispatcher.kt:230)  |
+|  delete(0): true at ArrayDeque.DeqIterator.remove(ArrayDeque.java:714)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.delete(ArrayDeque.java:611)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.delete(ArrayDeque.java:613)  |
+|  dec(1, 17): 0 at ArrayDeque.delete(ArrayDeque.java:628)  |
+|  System.arraycopy(Array<Object>#1, 1, Array<Object>#1, 0, 0) at ArrayDeque.delete(ArrayDeque.java:630)  |
+|  postDelete(true) at ArrayDeque.DeqIterator.remove(ArrayDeque.java:714)  |
+|  ArrayDeque.dec(1, 17): 0 at ArrayDeque.DeqIterator.postDelete(ArrayDeque.java:708)  |
+|  asyncCall.getCallsPerHost(): AtomicInteger#2 at Dispatcher.<unknown method>(Dispatcher.kt:232)  |
+|  AtomicInteger#2.incrementAndGet(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:232)  |
+|  callsToExecute.add(AsyncCall#2): true at Dispatcher.<unknown method>(Dispatcher.kt:233)  |
+|  add(AsyncCall#2, Array<Object>#4, 0) at ArrayList.add(ArrayList.java:467)  |
+|  grow(): Array<Object>#29 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  runningAsyncCalls.add(AsyncCall#2): true at Dispatcher.<unknown method>(Dispatcher.kt:234)  |
+|  addLast(AsyncCall#2) at ArrayDeque.add(ArrayDeque.java:494)  |
+|  inc(0, 17): 1 at ArrayDeque.addLast(ArrayDeque.java:306)  |
+|  <iteration 2> at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.hasNext(): false at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  Dispatcher$promoteAndExecute$Effects.<init>(ArrayList#20, Lambda#1): Effects#4 at Dispatcher.<unknown method>(Dispatcher.kt:237)  |
+|  Object.<init>(): Effects#4 at Dispatcher$promoteAndExecute$Effects.<init>(Dispatcher.kt:179)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  effects.getCallsToExecute(): ArrayList#20 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  ArrayList#20.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  loop(2 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  effects.getCallsToExecute(): ArrayList#20 at Dispatcher.<unknown method>(Dispatcher.kt:246)  |
+|  ArrayList#20.get(0): AsyncCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:246)  |
+|  elementData(0): AsyncCall#2 at ArrayList.get(ArrayList.java:428)  |
+|  call.getCall(): RealCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:253)  |
+|  RealCall#2.getEventListener$okhttp(): NONE$1 at Dispatcher.<unknown method>(Dispatcher.kt:253)  |
+|  call.getCall(): RealCall#2 at Dispatcher.<unknown method>(Dispatcher.kt:253)  |
+|  NONE$1.dispatcherQueueEnd(RealCall#2, Dispatcher#1) at Dispatcher.<unknown method>(Dispatcher.kt:253)  |
+|  executorService(): RecordingExecutor#1 at Dispatcher.<unknown method>(Dispatcher.kt:259)  |
+|  MONITORENTER at Dispatcher.executorService(Dispatcher.kt:0)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:114)  |
+|  call.executeOn(RecordingExecutor#1) at Dispatcher.<unknown method>(Dispatcher.kt:259)  |
+|  getClient(): OkHttpClient#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)  |
+|  OkHttpClient#1.dispatcher(): Dispatcher#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)  |
+|  _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)  |
+|  executorService.execute(AsyncCall#2) at RealCall.AsyncCall.<unknown method>(RealCall.kt:559)  |
+|  calls.add(AsyncCall#2): true at RecordingExecutor.execute(OkHttpSupport.kt:140)  |
+|  offer(AsyncCall#2): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)  |
+|  ConcurrentLinkedQueue.Node.<init>(AsyncCall#2): Node#4 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)  |
+|  Object.<init>(): Node#4 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)  |
+|  item.set(AsyncCall#2) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)  |
+|  loop(2 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)  |
+|  <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)  |
+|  <iteration 2> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)  |
+|  p.next.compareAndSet(null, Node#4): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)  |
+|  tail.weakCompareAndSet(Node#1, Node#4): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)  |
+|  <iteration 2> at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  effects.getIdleCallbackToRun(): Lambda#1 at Dispatcher.<unknown method>(Dispatcher.kt:267)  |
+|  idleCallback.run() at Dispatcher.<unknown method>(Dispatcher.kt:267)  |
+|  $dispatcher.runningCallsCount(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$0(FindingDispatcherIdleSingleThreadTest.kt:32)  |
+|  MONITORENTER at Dispatcher.runningCallsCount(Dispatcher.kt:0)  |
+|  runningAsyncCalls.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  runningSyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  $seen.add(1): true at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$0(FindingDispatcherIdleSingleThreadTest.kt:32) [recursive call x 2 times]  |
+|  grow(): Array<Object>#30 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  Thread#0.setName("Lincheck-RunnableLambdaBlock-0") at _UtilJvmKt.<unknown method>(-UtilJvm.kt:240)  |
+|  dispatcher.runningCallsCount(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:60)  |
+|  MONITORENTER at Dispatcher.runningCallsCount(Dispatcher.kt:0)  |
+|  runningAsyncCalls.size(): 1 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  runningSyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  dispatcher.queuedCallsCount(): 0 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:61)  |
+|  MONITORENTER at Dispatcher.queuedCallsCount(Dispatcher.kt:0)  |
+|  readyAsyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:293)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:293)  |
+|  executor.getCalls(): ConcurrentLinkedQueue#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:61)  |
+|  ConcurrentLinkedQueue#1.size(): 1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:61)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:468)  |
+|  <iteration 1> at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:468)  |
+|  first(): Node#4 at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)  |
+|  <iteration 1> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)  |
+|  loop(2 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)  |
+|  <iterations 1-2> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)  |
+|  updateHead(Node#3, Node#4) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:432)  |
+|  head.compareAndSet(Node#3, Node#4): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)  |
+|  h.next.setRelease(Node#3) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)  |
+|  loop(2 iterations) at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  <iterations 1-2> at ConcurrentLinkedQueue.size(ConcurrentLinkedQueue.java:469)  |
+|  executor.getCalls(): ConcurrentLinkedQueue#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:62)  |
+|  ConcurrentLinkedQueue#1.poll(): AsyncCall#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:62)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)  |
+|  <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)  |
+|  loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  p.casItem(AsyncCall#2, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)  |
+|  item.compareAndSet(AsyncCall#2, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)  |
+|  AsyncCall#2.run() at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:62)  |
+|  StringBuilder.<init>(): StringBuilder#5 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  StringBuilder#5.append("OkHttp "): StringBuilder#5 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  redactedUrl$okhttp(): "http://b.test/..." at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  originalRequest.url(): HttpUrl#2 at RealCall.<unknown method>(RealCall.kt:529)  |
+|  HttpUrl#2.redact(): "http://b.test/..." at RealCall.<unknown method>(RealCall.kt:529)  |
+|  newBuilder("/..."): Builder#4 at HttpUrl.<unknown method>(HttpUrl.kt:712)  |
+|  HttpUrl.Builder.<init>(): Builder#4 at HttpUrl.<unknown method>(HttpUrl.kt:748)  |
+|  Object.<init>(): Builder#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:935)  |
+|  CollectionsKt.mutableListOf(Array<String>#7): ArrayList#21 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:941)  |
+|  CollectionsKt.asCollection(Array<String>#7, true): ArrayAsCollection#4 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:121)  |
+|  ArrayAsCollection.<init>(Array<String>#7, true): ArrayAsCollection#4 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:59)  |
+|  Object.<init>(): ArrayAsCollection#4 at ArrayAsCollection.<unknown method>(Collections.kt:61)  |
+|  ArrayList.<init>(ArrayAsCollection#4): ArrayList#21 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:121)  |
+|  AbstractList.<init>(): ArrayList#21 at ArrayList.<init>(ArrayList.java:180)  |
+|  AbstractCollection.<init>(): ArrayList#21 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#21 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  c.toArray(): Array<Object>#31 at ArrayList.<init>(ArrayList.java:181)  |
+|  CollectionsKt.copyToArrayOfAny(Array<String>#7, true): Array<Object>#31 at ArrayAsCollection.<unknown method>(Collections.kt:68)  |
+|  $this$copyToArrayOfAny.getClass(): String[].class at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:105)  |
+|  Arrays.copyOf(Array<String>#7, 1, Object[].class): Array<Object>#31 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:109)  |
+|  c.getClass(): ArrayAsCollection.class at ArrayList.<init>(ArrayList.java:183)  |
+|  Arrays.copyOf(Array<Object>#31, 1, Object[].class): Array<Object>#32 at ArrayList.<init>(ArrayList.java:186)  |
+|  Builder#4.parse$okhttp(HttpUrl#2, "/..."): Builder#4 at HttpUrl.<unknown method>(HttpUrl.kt:748)  |
+|  _UtilCommonKt.indexOfFirstNonAsciiWhitespace$default("/...", 0, 0, 3, null): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1336)  |
+|  _UtilCommonKt.indexOfLastNonAsciiWhitespace$default("/...", 0, 0, 2, null): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1337)  |
+|  schemeDelimiterOffset("/...", 0, 4): -1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1340)  |
+|  base.scheme(): "http" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1361)  |
+|  slashCount("/...", 0, 4): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1372)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1660)  |
+|  <iterations 1-2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1660)  |
+|  base.scheme(): "http" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1373)  |
+|  base.encodedUsername(): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1459)  |
+|  username.length(): 0 at HttpUrl.<unknown method>(HttpUrl.kt:437)  |
+|  base.encodedPassword(): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1460)  |
+|  password.length(): 0 at HttpUrl.<unknown method>(HttpUrl.kt:456)  |
+|  base.host(): "b.test" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1461)  |
+|  base.port(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1462)  |
+|  encodedPathSegments.clear() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1463)  |
+|  loop(2 iterations) at ArrayList.clear(ArrayList.java:652)  |
+|  <iterations 1-2> at ArrayList.clear(ArrayList.java:652)  |
+|  base.encodedPathSegments(): ArrayList#22 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1464)  |
+|  StringsKt.indexOf("http://b.test/2", '/', 7, false, 4, null): 13 at HttpUrl.<unknown method>(HttpUrl.kt:507)  |
+|  _UtilCommonKt.delimiterOffset("http://b.test/2", "?#", 13, 15): 15 at HttpUrl.<unknown method>(HttpUrl.kt:508)  |
+|  ArrayList.<init>(): ArrayList#22 at HttpUrl.<unknown method>(HttpUrl.kt:509)  |
+|  AbstractList.<init>(): ArrayList#22 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#22 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#22 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  loop(2 iterations) at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  <iteration 1> at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  _UtilCommonKt.delimiterOffset("http://b.test/2", '/', 14, 15): 15 at HttpUrl.<unknown method>(HttpUrl.kt:513)  |
+|  result.add("2"): true at HttpUrl.<unknown method>(HttpUrl.kt:514)  |
+|  add("2", Array<Object>#4, 0) at ArrayList.add(ArrayList.java:467)  |
+|  grow(): Array<Object>#33 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  <iteration 2> at HttpUrl.<unknown method>(HttpUrl.kt:511)  |
+|  encodedPathSegments.addAll(ArrayList#22): true at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1464)  |
+|  c.toArray(): Array<Object>#34 at ArrayList.addAll(ArrayList.java:670)  |
+|  Arrays.copyOf(Array<Object>#33, 1): Array<Object>#34 at ArrayList.toArray(ArrayList.java:369)  |
+|  System.arraycopy(Array<Object>#34, 0, Array<Object>#32, 0, 1) at ArrayList.addAll(ArrayList.java:679)  |
+|  _UtilCommonKt.delimiterOffset("/...", "?#", 0, 4): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1471)  |
+|  resolvePath("/...", 0, 4) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1472)  |
+|  encodedPathSegments.clear() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1519)  |
+|  loop(2 iterations) at ArrayList.clear(ArrayList.java:652)  |
+|  <iterations 1-2> at ArrayList.clear(ArrayList.java:652)  |
+|  encodedPathSegments.add(""): true at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1520)  |
+|  add("", Array<Object>#32, 0) at ArrayList.add(ArrayList.java:467)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  <iteration 1> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  _UtilCommonKt.delimiterOffset("/...", "/\", 1, 4): 4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1530)  |
+|  push("/...", 1, 4, false, true) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1532)  |
+|  _UrlKt.canonicalize("/...", 1, 4, " "<>^`{}|/\?#", true, false, false, false): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1547)  |
+|  _UrlKt.canonicalizeWithCharset("/...", 1, 4, " "<>^`{}|/\?#", true, false, false, false, null): "..." at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(4 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iterations 1-3> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  StringsKt.contains(" "<>^`{}|/\?#", '.', false, 2, null): false at _UrlKt.canonicalizeWithCharset(-Url.kt:140)  |
+|  <iteration 4> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  isDot("..."): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1553)  |
+|  StringsKt.equals("...", "%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1591)  |
+|  isDotDot("..."): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1556)  |
+|  StringsKt.equals("...", "%2e.", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1595)  |
+|  StringsKt.equals("...", ".%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1596)  |
+|  StringsKt.equals("...", "%2e%2e", true): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1597)  |
+|  encodedPathSegments.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  encodedPathSegments.get(0): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  elementData(0): "" at ArrayList.get(ArrayList.java:428)  |
+|  encodedUsername.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1560)  |
+|  encodedPathSegments.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1561)  |
+|  encodedPathSegments.set(0, "..."): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1561)  |
+|  elementData(0): "" at ArrayList.set(ArrayList.java:442)  |
+|  <iteration 2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1529)  |
+|  Builder#4.username(""): Builder#4 at HttpUrl.<unknown method>(HttpUrl.kt:713)  |
+|  _UrlKt.canonicalize("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:959)  |
+|  _UrlKt.canonicalizeWithCharset("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false, null): "" at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(1 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iteration 1> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  Builder#4.password(""): Builder#4 at HttpUrl.<unknown method>(HttpUrl.kt:714)  |
+|  _UrlKt.canonicalize("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:973)  |
+|  _UrlKt.canonicalizeWithCharset("", 0, 0, " "':;<=>@[]^`{}|/\?#", false, false, false, false, null): "" at _UrlKt.canonicalize(-Url.kt:207)  |
+|  loop(1 iterations) at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  <iteration 1> at _UrlKt.canonicalizeWithCharset(-Url.kt:134)  |
+|  Builder#4.build(): HttpUrl#4 at HttpUrl.<unknown method>(HttpUrl.kt:715)  |
+|  _UrlKt.percentDecode("", 0, 0, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1261)  |
+|  loop(1 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iteration 1> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  _UrlKt.percentDecode("", 0, 0, false): "" at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1262)  |
+|  loop(1 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iteration 1> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  effectivePort(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1264)  |
+|  encodedPathSegments.map() at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1265)  |
+|  CollectionsKt.collectionSizeOrDefault(ArrayList#21, 10): 1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  $this$collectionSizeOrDefault.size(): 1 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)  |
+|  ArrayList.<init>(1): ArrayList#23 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  AbstractList.<init>(): ArrayList#23 at ArrayList.<init>(ArrayList.java:154)  |
+|  AbstractCollection.<init>(): ArrayList#23 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#23 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  mapTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1563)  |
+|  iterator(): Itr#4 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  ArrayList.Itr.<init>(ArrayList#21): Itr#4 at ArrayList.iterator(ArrayList.java:947)  |
+|  Object.<init>(): Itr#4 at ArrayList.Itr.<init>(ArrayList.java:959)  |
+|  loop(2 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#4.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#4.next(): "..." at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)  |
+|  map$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)  |
+|  _UrlKt.percentDecode("...", 0, 3, false): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1265)  |
+|  loop(4 iterations) at _UrlKt.percentDecode(-Url.kt:222)  |
+|  <iterations 1-4> at _UrlKt.percentDecode(-Url.kt:222)  |
+|  destination$iv.add("..."): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1635)  |
+|  add("...", Array<Object>#35, 0) at ArrayList.add(ArrayList.java:467)  |
+|  <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  Itr#4.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1634)  |
+|  toString(): "http://b.test/..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1268)  |
+|  StringBuilder.<init>(): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1275)  |
+|  $this$toString$lambda$0.append("http"): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1277)  |
+|  $this$toString$lambda$0.append("://"): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1278)  |
+|  encodedUsername.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1283)  |
+|  encodedPassword.length(): 0 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1283)  |
+|  StringsKt.contains("b.test", ':', false, 2, null): false at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1293)  |
+|  $this$toString$lambda$0.append("b.test"): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1299)  |
+|  effectivePort(): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1304)  |
+|  Companion.defaultPort("http"): 80 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1305)  |
+|  toPathString(ArrayList#21, StringBuilder#6) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1311)  |
+|  $this$toPathString.size(): 1 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  loop(2 iterations) at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  <iteration 1> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  out.append('/'): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1327)  |
+|  $this$toPathString.get(0): "..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1328)  |
+|  elementData(0): "..." at ArrayList.get(ArrayList.java:428)  |
+|  out.append("..."): StringBuilder#6 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1328)  |
+|  <iteration 2> at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1326)  |
+|  StringBuilder#6.toString(): "http://b.test/..." at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1275)  |
+|  HttpUrl.<init>("http", "", "", "b.test", 80, ArrayList#23, null, null, "http://b.test/...", null): HttpUrl#4 at HttpUrl.Builder.<unknown method>(HttpUrl.kt:1259) [recursive call x 2 times]  |
+|  Object.<init>(): HttpUrl#4 at HttpUrl.<unknown method>(HttpUrl.kt:294)  |
+|  HttpUrl#4.toString(): "http://b.test/..." at HttpUrl.<unknown method>(HttpUrl.kt:716)  |
+|  StringBuilder#5.append("http://b.test/..."): StringBuilder#5 at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  StringBuilder#5.toString(): "OkHttp http://b.test/..." at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  threadName() at RealCall.AsyncCall.<unknown method>(RealCall.kt:578)  |
+|  Thread.currentThread(): Thread#0 at _UtilJvmKt.<unknown method>(-UtilJvm.kt:234)  |
+|  Thread#0.getName(): "Lincheck-RunnableLambdaBlock-0" at _UtilJvmKt.<unknown method>(-UtilJvm.kt:235)  |
+|  Thread#0.setName("OkHttp http://b.test/...") at _UtilJvmKt.<unknown method>(-UtilJvm.kt:236)  |
+|  threadName$Lambda() at _UtilJvmKt.<unknown method>(-UtilJvm.kt:238)  |
+|  RealCall.getTimeout(RealCall#2): timeout$1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:580)  |
+|  timeout$1.enter() at RealCall.AsyncCall.<unknown method>(RealCall.kt:580)  |
+|  timeoutNanos(): 0 at AsyncTimeout.<unknown method>(AsyncTimeout.kt:56)  |
+|  hasDeadline(): false at AsyncTimeout.<unknown method>(AsyncTimeout.kt:57)  |
+|  getResponseWithInterceptorChain$okhttp(): Response#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:582)  |
+|  ArrayList.<init>(): ArrayList#24 at RealCall.<unknown method>(RealCall.kt:212)  |
+|  AbstractList.<init>(): ArrayList#24 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#24 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#24 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  client.interceptors(): SingletonList#1 at RealCall.<unknown method>(RealCall.kt:213)  |
+|  CollectionsKt.addAll(ArrayList#24, SingletonList#1): true at RealCall.<unknown method>(RealCall.kt:213)  |
+|  $this$addAll.addAll(SingletonList#1): true at CollectionsKt__MutableCollectionsKt.addAll(MutableCollections.kt:114)  |
+|  c.toArray(): Array<Object>#36 at ArrayList.addAll(ArrayList.java:670)  |
+|  size(): 1 at AbstractCollection.toArray(AbstractCollection.java:141)  |
+|  iterator(): Collections$1 at AbstractCollection.toArray(AbstractCollection.java:142)  |
+|  Collections.singletonIterator(Lambda#3): Collections$1 at Collections.SingletonList.iterator(Collections.java:4951)  |
+|  Collections$1.<init>(Lambda#3): Collections$1 at Collections.singletonIterator(Collections.java:4808)  |
+|  Object.<init>(): Collections$1 at Collections$1.<init>(Collections.java:4808)  |
+|  loop(2 iterations) at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  <iteration 1> at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  it.hasNext(): true at AbstractCollection.toArray(AbstractCollection.java:144)  |
+|  it.next(): Lambda#3 at AbstractCollection.toArray(AbstractCollection.java:146)  |
+|  <iteration 2> at AbstractCollection.toArray(AbstractCollection.java:143)  |
+|  it.hasNext(): false at AbstractCollection.toArray(AbstractCollection.java:148)  |
+|  grow(1): Array<Object>#37 at ArrayList.addAll(ArrayList.java:678)  |
+|  Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)  |
+|  System.arraycopy(Array<Object>#36, 0, Array<Object>#37, 0, 1) at ArrayList.addAll(ArrayList.java:679)  |
+|  RetryAndFollowUpInterceptor.<init>(): RetryAndFollowUpInterceptor#2 at RealCall.<unknown method>(RealCall.kt:214)  |
+|  Object.<init>(): RetryAndFollowUpInterceptor#2 at RetryAndFollowUpInterceptor.<init>(RetryAndFollowUpInterceptor.kt:51)  |
+|  interceptors.add(RetryAndFollowUpInterceptor#2): true at RealCall.<unknown method>(RealCall.kt:214)  |
+|  add(RetryAndFollowUpInterceptor#2, Array<Object>#37, 1) at ArrayList.add(ArrayList.java:467)  |
+|  BridgeInterceptor.<init>(): BridgeInterceptor#2 at RealCall.<unknown method>(RealCall.kt:215)  |
+|  Object.<init>(): BridgeInterceptor#2 at BridgeInterceptor.<unknown method>(BridgeInterceptor.kt:34)  |
+|  interceptors.add(BridgeInterceptor#2): true at RealCall.<unknown method>(RealCall.kt:215)  |
+|  add(BridgeInterceptor#2, Array<Object>#37, 2) at ArrayList.add(ArrayList.java:467)  |
+|  CacheInterceptor.<init>(): CacheInterceptor#2 at RealCall.<unknown method>(RealCall.kt:216)  |
+|  Object.<init>(): CacheInterceptor#2 at CacheInterceptor.<init>(CacheInterceptor.kt:43)  |
+|  interceptors.add(CacheInterceptor#2): true at RealCall.<unknown method>(RealCall.kt:216)  |
+|  add(CacheInterceptor#2, Array<Object>#37, 3) at ArrayList.add(ArrayList.java:467)  |
+|  interceptors.add(ConnectInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:217)  |
+|  add(ConnectInterceptor#1, Array<Object>#37, 4) at ArrayList.add(ArrayList.java:467)  |
+|  client.networkInterceptors(): EmptyList#1 at RealCall.<unknown method>(RealCall.kt:219)  |
+|  CollectionsKt.addAll(ArrayList#24, EmptyList#1): false at RealCall.<unknown method>(RealCall.kt:219)  |
+|  $this$addAll.addAll(EmptyList#1): false at CollectionsKt__MutableCollectionsKt.addAll(MutableCollections.kt:114)  |
+|  c.toArray(): Array<Object>#27 at ArrayList.addAll(ArrayList.java:670)  |
+|  CollectionToArray.toArray(EmptyList#1): Array<Object>#27 at EmptyList.toArray(Collections.kt:0)  |
+|  getSize(): 0 at EmptyList.size(Collections.kt:25)  |
+|  interceptors.add(CallServerInterceptor#1): true at RealCall.<unknown method>(RealCall.kt:221)  |
+|  add(CallServerInterceptor#1, Array<Object>#37, 5) at ArrayList.add(ArrayList.java:467)  |
+|  RealInterceptorChain.<init>(RealCall#2, ArrayList#24, 0, null, Request#2, null, 32, null): RealInterceptorChain#3 at RealCall.<unknown method>(RealCall.kt:224) [recursive call x 3 times]  |
+|  RealCall#2.getClient(): OkHttpClient#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:84)  |
+|  Object.<init>(): RealInterceptorChain#3 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:53)  |
+|  chain.proceed(Request#2): Response#2 at RealCall.<unknown method>(RealCall.kt:234)  |
+|  interceptors.size(): 6 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:313)  |
+|  copy$okhttp$default(RealInterceptorChain#3, 1, null, Request#2, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, 2097146, null): RealInterceptorChain#4 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:327)  |
+|  RealInterceptorChain#3.getAuthenticator(): AuthenticatorNone#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:120)  |
+|  RealInterceptorChain#3.getCache(): null at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:121)  |
+|  RealInterceptorChain#3.getCertificatePinner(): CertificatePinner#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:122)  |
+|  RealInterceptorChain#3.getConnectionPool(): ConnectionPool#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:123)  |
+|  RealInterceptorChain#3.getCookieJar(): NoCookies#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:124)  |
+|  RealInterceptorChain#3.getDns(): SYSTEM$1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:125)  |
+|  RealInterceptorChain#3.getHostnameVerifier(): OkHostnameVerifier#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:126)  |
+|  RealInterceptorChain#3.getProxy(): null at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:127)  |
+|  RealInterceptorChain#3.getProxyAuthenticator(): AuthenticatorNone#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:128)  |
+|  RealInterceptorChain#3.getProxySelector(): DefaultProxySelector#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:129)  |
+|  RealInterceptorChain#3.getRetryOnConnectionFailure(): true at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:130)  |
+|  RealInterceptorChain#3.getSocketFactory(): DefaultSocketFactory#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:131)  |
+|  RealInterceptorChain#3.getSslSocketFactoryOrNull(): SSLSocketFactoryImpl#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:132)  |
+|  RealInterceptorChain#3.getX509TrustManagerOrNull(): X509TrustManagerImpl#1 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:133)  |
+|  RealInterceptorChain#3.copy$okhttp(1, null, Request#2, 10000, 10000, 10000, AuthenticatorNone#1, null, CertificatePinner#2, ConnectionPool#1, NoCookies#1, SYSTEM$1, OkHostnameVerifier#1, null, AuthenticatorNone#1, DefaultProxySelector#1, true, DefaultSocketFactory#1, SSLSocketFactoryImpl#1, X509TrustManagerImpl#1, BasicCertificateChainCleaner#1): RealInterceptorChain#4 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:113)  |
+|  RealInterceptorChain.<init>(RealCall#2, ArrayList#24, 1, null, Request#2, 10000, 10000, 10000, AuthenticatorNone#1, null, CertificatePinner#2, ConnectionPool#1, NoCookies#1, SYSTEM$1, OkHostnameVerifier#1, null, AuthenticatorNone#1, DefaultProxySelector#1, true, DefaultSocketFactory#1, SSLSocketFactoryImpl#1, X509TrustManagerImpl#1, BasicCertificateChainCleaner#1): RealInterceptorChain#4 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:135)  |
+|  Object.<init>(): RealInterceptorChain#4 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:53)  |
+|  interceptors.get(0): Lambda#3 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:328)  |
+|  elementData(0): Lambda#3 at ArrayList.get(ArrayList.java:428)  |
+|  interceptor.intercept(RealInterceptorChain#4): Response#2 at RealInterceptorChain.<unknown method>(RealInterceptorChain.kt:332)  |
+|  Response.Builder.<init>(): Builder#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Object.<init>(): Builder#2 at Response.Builder.<unknown method>(Response.kt:370)  |
+|  Headers.Builder.<init>(): Builder#4 at Response.Builder.<unknown method>(Response.kt:371)  |
+|  Object.<init>(): Builder#4 at Headers.Builder.<unknown method>(Headers.kt:205)  |
+|  ArrayList.<init>(20): ArrayList#25 at Headers.Builder.<unknown method>(Headers.kt:206)  |
+|  AbstractList.<init>(): ArrayList#25 at ArrayList.<init>(ArrayList.java:154)  |
+|  AbstractCollection.<init>(): ArrayList#25 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#25 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  chain.request(): Request#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#2.request(Request#2): Builder#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#2.protocol(HTTP_1_1): Builder#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#2.code(200): Builder#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#2.message("OK"): Builder#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  Builder#2.build(): Response#2 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$1(FindingDispatcherIdleSingleThreadTest.kt:38)  |
+|  headers.build(): Headers#4 at Response.Builder.<unknown method>(Response.kt:516)  |
+|  _HeadersCommonKt.commonBuild(Builder#4): Headers#4 at Headers.Builder.<unknown method>(Headers.kt:326)  |
+|  $this$commonBuild.getNamesAndValues$okhttp(): ArrayList#25 at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  ArrayList#25.toTypedArray() at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  toArray(Array<String>#8): Array<String>#8 at ArraysKt__ArraysJVMKt.<unknown method>(ArraysJVM.kt:38)  |
+|  System.arraycopy(Array<Object>#38, 0, Array<String>#8, 0, 0) at ArrayList.toArray(ArrayList.java:401)  |
+|  Headers.<init>(Array<String>#8): Headers#4 at _HeadersCommonKt.<unknown method>(-HeadersCommon.kt:139)  |
+|  Object.<init>(): Headers#4 at Headers.<unknown method>(Headers.kt:65)  |
+|  Response.<init>(Request#2, HTTP_1_1, "OK", 200, null, Headers#4, asResponseBody$1, null, null, null, null, 0, 0, null, EMPTY$1): Response#2 at Response.Builder.<unknown method>(Response.kt:510)  |
+|  Object.<init>(): Response#2 at Response.<init>(Response.kt:41)  |
+|  isCanceled(): false at RealCall.<unknown method>(RealCall.kt:235)  |
+|  noMoreExchanges$okhttp(null): null at RealCall.<unknown method>(RealCall.kt:245)  |
+|  withLock() at RealCall.<unknown method>(RealCall.kt:381)  |
+|  MONITORENTER at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  withLock$Lambda() at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  MONITOREXIT at LockableKt.<unknown method>(Lockable.kt:68)  |
+|  callDone(null): null at RealCall.<unknown method>(RealCall.kt:389)  |
+|  assertLockNotHeld() at RealCall.<unknown method>(RealCall.kt:409)  |
+|  timeoutExit(null): null at RealCall.<unknown method>(RealCall.kt:431)  |
+|  timeout.exit(): false at RealCall.<unknown method>(RealCall.kt:467)  |
+|  lock.lock() at AsyncTimeout.<unknown method>(AsyncTimeout.kt:71)  |
+|  sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)  |
+|  initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)  |
+|  Thread.currentThread(): Thread#0 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)  |
+|  compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)  |
+|  state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)  |
+|  setExclusiveOwnerThread(Thread#0) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)  |
+|  exclusiveOwnerThread = Thread#0 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)  |
+|  lock.unlock() at AsyncTimeout.<unknown method>(AsyncTimeout.kt:71)  |
+|  sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)  |
+|  tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)  |
+|  getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)  |
+|  state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)  |
+|  getExclusiveOwnerThread(): Thread#0 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)  |
+|  exclusiveOwnerThread ➜ Thread#0 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)  |
+|  Thread.currentThread(): Thread#0 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)  |
+|  setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)  |
+|  exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)  |
+|  setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)  |
+|  state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)  |
+|  head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)  |
+|  AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)  |
+|  eventListener.callEnd(RealCall#2) at RealCall.<unknown method>(RealCall.kt:435)  |
+|  responseCallback.onResponse(RealCall#2, Response#2) at RealCall.AsyncCall.<unknown method>(RealCall.kt:584)  |
+|  response.close() at FindingDispatcherIdleSingleThreadTestKt$idleCallbackRun$callback$1.onResponse(FindingDispatcherIdleSingleThreadTest.kt:48)  |
+|  body.close() at Response.close(Response.kt:348)  |
+|  source(): Buffer#9 at ResponseBody.<unknown method>(ResponseBody.kt:195)  |
+|  _UtilCommonKt.closeQuietly(Buffer#9) at ResponseBody.<unknown method>(ResponseBody.kt:195)  |
+|  getClient(): OkHttpClient#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  OkHttpClient#1.dispatcher(): Dispatcher#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  Dispatcher#1.finished$okhttp(AsyncCall#2) at RealCall.AsyncCall.<unknown method>(RealCall.kt:605)  |
+|  promoteAndExecute(null, null, AsyncCall#2) at Dispatcher.<unknown method>(Dispatcher.kt:276)  |
+|  _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at Dispatcher.<unknown method>(Dispatcher.kt:175)  |
+|  executorService(): RecordingExecutor#1 at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.executorService(Dispatcher.kt:0)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:114)  |
+|  executorServiceOrNull.isShutdown(): false at Dispatcher.<unknown method>(Dispatcher.kt:176)  |
+|  MONITORENTER at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  finishedAsyncCall.getCallsPerHost(): AtomicInteger#2 at Dispatcher.<unknown method>(Dispatcher.kt:191)  |
+|  AtomicInteger#2.decrementAndGet(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:191)  |
+|  runningAsyncCalls.remove(AsyncCall#2): true at Dispatcher.<unknown method>(Dispatcher.kt:192)  |
+|  removeFirstOccurrence(AsyncCall#2): true at ArrayDeque.remove(ArrayDeque.java:1030)  |
+|  loop(1 iterations) at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:443)  |
+|  <iteration 1> at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:443)  |
+|  o.equals(AsyncCall#2): true at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:444)  |
+|  delete(0): true at ArrayDeque.removeFirstOccurrence(ArrayDeque.java:445)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.delete(ArrayDeque.java:611)  |
+|  sub(1, 0, 17): 1 at ArrayDeque.delete(ArrayDeque.java:613)  |
+|  dec(1, 17): 0 at ArrayDeque.delete(ArrayDeque.java:628)  |
+|  System.arraycopy(Array<Object>#2, 1, Array<Object>#2, 0, 0) at ArrayDeque.delete(ArrayDeque.java:630)  |
+|  runningAsyncCalls.isEmpty(): true at Dispatcher.<unknown method>(Dispatcher.kt:208)  |
+|  runningSyncCalls.isEmpty(): true at Dispatcher.<unknown method>(Dispatcher.kt:209)  |
+|  ArrayList.<init>(): ArrayList#26 at Dispatcher.<unknown method>(Dispatcher.kt:222)  |
+|  AbstractList.<init>(): ArrayList#26 at ArrayList.<init>(ArrayList.java:168)  |
+|  AbstractCollection.<init>(): ArrayList#26 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#26 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  readyAsyncCalls.iterator(): DeqIterator#9 at Dispatcher.<unknown method>(Dispatcher.kt:223)  |
+|  ArrayDeque.DeqIterator.<init>(ArrayDeque#1): DeqIterator#9 at ArrayDeque.iterator(ArrayDeque.java:670)  |
+|  Object.<init>(): DeqIterator#9 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:690)  |
+|  size(): 0 at ArrayDeque.DeqIterator.<init>(ArrayDeque.java:682)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  loop(1 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  i.hasNext(): false at Dispatcher.<unknown method>(Dispatcher.kt:224)  |
+|  Dispatcher$promoteAndExecute$Effects.<init>(ArrayList#26, Lambda#1): Effects#5 at Dispatcher.<unknown method>(Dispatcher.kt:237)  |
+|  Object.<init>(): Effects#5 at Dispatcher$promoteAndExecute$Effects.<init>(Dispatcher.kt:179)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:185)  |
+|  effects.getCallsToExecute(): ArrayList#26 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  ArrayList#26.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  loop(1 iterations) at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  <iteration 1> at Dispatcher.<unknown method>(Dispatcher.kt:245)  |
+|  effects.getIdleCallbackToRun(): Lambda#1 at Dispatcher.<unknown method>(Dispatcher.kt:267)  |
+|  idleCallback.run() at Dispatcher.<unknown method>(Dispatcher.kt:267)  |
+|  $dispatcher.runningCallsCount(): 0 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$0(FindingDispatcherIdleSingleThreadTest.kt:32)  |
+|  MONITORENTER at Dispatcher.runningCallsCount(Dispatcher.kt:0)  |
+|  runningAsyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  runningSyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  $seen.add(0): true at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun$lambda$0(FindingDispatcherIdleSingleThreadTest.kt:32) [recursive call x 2 times]  |
+|  Thread#0.setName("Lincheck-RunnableLambdaBlock-0") at _UtilJvmKt.<unknown method>(-UtilJvm.kt:240)  |
+|  dispatcher.runningCallsCount(): 0 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:63)  |
+|  MONITORENTER at Dispatcher.runningCallsCount(Dispatcher.kt:0)  |
+|  runningAsyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  runningSyncCalls.size(): 0 at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  sub(0, 0, 17): 0 at ArrayDeque.size(ArrayDeque.java:649)  |
+|  MONITOREXIT at Dispatcher.<unknown method>(Dispatcher.kt:296)  |
+|  CollectionsKt.toList(ArrayList#2): ArrayList#27 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:64)  |
+|  $this$toList.size(): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1327)  |
+|  CollectionsKt.toMutableList(ArrayList#2): ArrayList#27 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1330)  |
+|  ArrayList.<init>(ArrayList#2): ArrayList#27 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1349)  |
+|  AbstractList.<init>(): ArrayList#27 at ArrayList.<init>(ArrayList.java:180)  |
+|  AbstractCollection.<init>(): ArrayList#27 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): ArrayList#27 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+|  c.toArray(): Array<Object>#39 at ArrayList.<init>(ArrayList.java:181)  |
+|  Arrays.copyOf(Array<Object>#30, 2): Array<Object>#39 at ArrayList.toArray(ArrayList.java:369)  |
+|  c.getClass(): ArrayList.class at ArrayList.<init>(ArrayList.java:183)  |
+|  IdleRun.<init>(ArrayList#27, "[maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]"): IdleRun#1 at FindingDispatcherIdleSingleThreadTestKt.idleCallbackRun(FindingDispatcherIdleSingleThreadTest.kt:64)  |
+|  Object.<init>(): IdleRun#1 at IdleRun.<init>(FindingDispatcherIdleSingleThreadTest.kt:25)  |
+| r.getSeen(): ArrayList#27 at FindingDispatcherIdleSingleThreadTest.<unknown method>(FindingDispatcherIdleSingleThreadTest.kt:79)  |
+| CollectionsKt.listOf(0): SingletonList#2 at FindingDispatcherIdleSingleThreadTest.<unknown method>(FindingDispatcherIdleSingleThreadTest.kt:79)  |
+|  Collections.singletonList(0): SingletonList#2 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:21)  |
+|  Collections.SingletonList.<init>(0): SingletonList#2 at Collections.singletonList(Collections.java:4932)  |
+|  AbstractList.<init>(): SingletonList#2 at Collections.SingletonList.<init>(Collections.java:4948)  |
+|  AbstractCollection.<init>(): SingletonList#2 at AbstractList.<init>(AbstractList.java:78)  |
+|  Object.<init>(): SingletonList#2 at AbstractCollection.<init>(AbstractCollection.java:68)  |
+| o.getClass(): SingletonList.class at ArrayList.equals(ArrayList.java:528)  |
+| equalsRange(SingletonList#2, 0, 2): false at ArrayList.equals(ArrayList.java:530)  |
+|  other.iterator(): Collections$1 at ArrayList.equalsRange(ArrayList.java:541)  |
+|  Collections.singletonIterator(0): Collections$1 at Collections.SingletonList.iterator(Collections.java:4951)  |
+|  Collections$1.<init>(0): Collections$1 at Collections.singletonIterator(Collections.java:4808)  |
+|  Object.<init>(): Collections$1 at Collections$1.<init>(Collections.java:4808)  |
+|  loop(1 iterations) at ArrayList.equalsRange(ArrayList.java:542)  |
+|  <iteration 1> at ArrayList.equalsRange(ArrayList.java:542)  |
+|  oit.hasNext(): true at ArrayList.equalsRange(ArrayList.java:543)  |
+|  oit.next(): 0 at ArrayList.equalsRange(ArrayList.java:543)  |
+| checkForComodification(0) at ArrayList.equals(ArrayList.java:532)  |
+| r.getText(): "[maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]" at FindingDispatcherIdleSingleThreadTest.<unknown method>(FindingDispatcherIdleSingleThreadTest.kt:79)  |
+| IllegalStateException.<init>("idle callback ran while a call was running: [maxRequests=1, GET a.test + GET b.test] after 2 enqueues: running=1 queued=1 submitted=1 | after call 1 ran: idleCallbacks(running seen)=[1] running=1 queued=0 submitted=1 | after call 2 ran: idleCallbacks(running seen)=[1, 0] running=0 failures=[]"): IllegalStateException#1 at FindingDispatcherIdleSingleThreadTest.<unknown method>(FindingDispatcherIdleSingleThreadTest.kt:79)  |
+| -------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:109)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:40)
+	at FindingDispatcherIdleSingleThreadTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDispatcherIdleSingleThreadTest method=classic status=FAIL millis=74400

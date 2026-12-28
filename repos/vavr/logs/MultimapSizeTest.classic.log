@@ -1,0 +1,99 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   | size()   |
+|          | size()   |
+| ------------------- |
+
+
+= Scenario 2 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| size()         | size()         |
+| size()         | containsKey(3) |
+| ------------------------------- |
+| containsKey(3) |                |
+| ------------------------------- |
+
+
+= Scenario 3 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(3) | containsKey(4) |
+| size()         | size()         |
+| ------------------------------- |
+| containsKey(3) |                |
+| ------------------------------- |
+
+
+= Scenario 4 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(4) | size()         |
+| size()         | containsKey(3) |
+| ------------------------------- |
+| containsKey(4) |                |
+| ------------------------------- |
+
+
+= Scenario 5 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| size()         | containsKey(3) |
+| containsKey(4) | containsKey(3) |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+
+= Scenario 6 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(4) | size()         |
+| size()         | containsKey(4) |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+
+= Scenario 7 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(3) | containsKey(3) |
+| containsKey(3) | size()         |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(3) | containsKey(3) |
+| containsKey(3) | size()         |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+
+= Scenario 9 / 9 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| containsKey(3) | containsKey(3) |
+| size()         | containsKey(4) |
+| ------------------------------- |
+| size()         |                |
+| ------------------------------- |
+
+HUNT_RESULT class=MultimapSizeTest method=classic status=PASS millis=37092

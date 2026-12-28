@@ -1,0 +1,14 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=1
+HUNT_WARMUP tryReceive=null close=true tryReceive=closed
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 failures=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_RESULT class=ChannelRendezvousTest method=jmm status=TIMEOUT millis=180000

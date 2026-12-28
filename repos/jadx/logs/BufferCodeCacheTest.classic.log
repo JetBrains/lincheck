@@ -1,0 +1,572 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| get(2)      |          |
+| ---------------------- |
+| add(2, 2)   | get(2)   |
+| contains(3) | get(3)   |
+| ---------------------- |
+| add(2, 2)   |          |
+| ---------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(2) |             |
+| ------------------------- |
+| contains(2) | contains(2) |
+| get(2)      | remove(3)   |
+| ------------------------- |
+| add(3, 2)   |             |
+| ------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| remove(2) |             |
+| ----------------------- |
+| get(3)    | contains(2) |
+| get(3)    | add(2, 2)   |
+| ----------------------- |
+| remove(2) |             |
+| ----------------------- |
+
+
+= Scenario 4 / 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| get(3)      |           |
+| ----------------------- |
+| contains(2) | add(3, 1) |
+| get(2)      | remove(2) |
+| ----------------------- |
+| get(3)      |           |
+| ----------------------- |
+
+
+= Scenario 5 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| contains(2) |          |
+| ---------------------- |
+| remove(2)   | get(2)   |
+| get(2)      | get(2)   |
+| ---------------------- |
+| remove(3)   |          |
+| ---------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| contains(2) |          |
+| ---------------------- |
+| remove(2)   | get(2)   |
+| get(2)      |          |
+| ---------------------- |
+| remove(3)   |          |
+| ---------------------- |
+
+
+= Scenario 2 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| contains(2) |
+| remove(2)   |
+| get(2)      |
+| remove(3)   |
+| ----------- |
+
+
+= Scenario 3 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| contains(2) |          |
+| ---------------------- |
+| remove(2)   | get(2)   |
+| get(2)      |          |
+| ---------------------- |
+
+
+= Scenario 4 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| contains(2) |
+| remove(2)   |
+| get(2)      |
+| ----------- |
+
+
+= Scenario 5 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| contains(2) |          |
+| ---------------------- |
+| remove(2)   | get(2)   |
+| ---------------------- |
+
+
+= Scenario 6 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| contains(2) |          |
+| ---------------------- |
+| get(2)      | get(2)   |
+| ---------------------- |
+
+
+= Scenario 7 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) | get(2)   |
+| get(2)    |          |
+| -------------------- |
+
+
+= Scenario 8 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| get(2)    |
+| --------- |
+
+
+= Scenario 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) | get(2)   |
+| -------------------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(2)   |
+| ------------------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 16 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 17 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) |          |
+| -------------------- |
+| get(2)    | get(2)   |
+| -------------------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| get(2)    |
+| --------- |
+| remove(2) |
+| get(2)    |
+| --------- |
+
+
+= Scenario 19 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) | get(2)   |
+| -------------------- |
+| get(2)    |          |
+| -------------------- |
+
+
+= Scenario 20 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| get(2)    |
+| --------- |
+
+
+= Scenario 21 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) | get(2)   |
+| -------------------- |
+
+
+= Scenario 22 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| get(2)   |
+| -------- |
+
+
+= Scenario 23 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 24 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 25 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 26 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 27 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 28 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 29 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+| get(2)    |
+| --------- |
+| get(2)    |
+| --------- |
+
+
+= Scenario 30 =
+| --------- |
+| Thread 1  |
+| --------- |
+| get(2)    |
+| --------- |
+| remove(2) |
+| --------- |
+| get(2)    |
+| --------- |
+
+
+= Scenario 31 =
+| --------- |
+| Thread 1  |
+| --------- |
+| get(2)    |
+| --------- |
+| remove(2) |
+| get(2)    |
+| --------- |
+
+
+= Scenario 32 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+| get(2)    |
+| get(2)    |
+| --------- |
+
+---- FAILURE: classic(BufferCodeCacheTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------- |
+|    Thread 1     |  Thread 2  |
+| ---------------------------- |
+| remove(2): void | get(2): v0 |
+| ---------------------------- |
+| get(2): v0      |            |
+| ---------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                            |  Thread 2  |
+| ----------------------------------------------------------------------------------------------------------- |
+| remove(2)                                                                                      |            |
+|   SupportKt.clsKey(2): "p.C2"                                                                  |            |
+|   cache.remove("p.C2")                                                                         |            |
+|     cache.remove("p.C2"): null                                                                 |            |
+|     backCache.remove("p.C2")                                                                   |            |
+|       storage.remove("p.C2"): SimpleCodeInfo#1                                                 |            |
+|         replaceNode("p.C2", null, null): SimpleCodeInfo#1                                      |            |
+|           spread(3382925): 3382974                                                             |            |
+|           table ➜ Array<Node>#1                                                                |            |
+|           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)     |            |
+|             <iteration 1>                                                                      |            |
+|               tabAt(Array<Node>#1, 14): Node#1                                                 |            |
+|               MONITORENTER                                                                     |            |
+|               tabAt(Array<Node>#1, 14): Node#1                                                 |            |
+|                 switch                                                                         |            |
+|                                                                                                | get(2): v0 |
+|                 tab[14].getReferenceAcquire(): Node#1                                          |            |
+|               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128) |            |
+|               e.val ➜ SimpleCodeInfo#1                                                         |            |
+|               e.next ➜ null                                                                    |            |
+|               setTabAt(Array<Node>#1, 14, null)                                                |            |
+|               MONITOREXIT                                                                      |            |
+|           addCount(-1, -1)                                                                     |            |
+|   result: void                                                                                 |            |
+| ----------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                                     |            |
+| ----------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                      |                                                                    Thread 2                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| remove(2)                                                                                                          |                                                                                                                                                 |
+|   SupportKt.clsKey(2): "p.C2" at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:28)                   |                                                                                                                                                 |
+|   cache.remove("p.C2") at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:28)                          |                                                                                                                                                 |
+|     cache.remove("p.C2"): null at BufferCodeCache.remove(BufferCodeCache.java:74)                                  |                                                                                                                                                 |
+|       replaceNode("p.C2", null, null): null at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)               |                                                                                                                                                 |
+|         spread(3382925): 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                     |                                                                                                                                                 |
+|         table ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                 |                                                                                                                                                 |
+|         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                           |                                                                                                                                                 |
+|           <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                              |                                                                                                                                                 |
+|     backCache.remove("p.C2") at BufferCodeCache.remove(BufferCodeCache.java:75)                                    |                                                                                                                                                 |
+|       storage.remove("p.C2"): SimpleCodeInfo#1 at InMemoryCodeCache.remove(InMemoryCodeCache.java:24)              |                                                                                                                                                 |
+|         replaceNode("p.C2", null, null): SimpleCodeInfo#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102) |                                                                                                                                                 |
+|           spread(3382925): 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                   |                                                                                                                                                 |
+|           table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                      |                                                                                                                                                 |
+|           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                         |                                                                                                                                                 |
+|             <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                            |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)       |                                                                                                                                                 |
+|                 tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)       |                                                                                                                                                 |
+|               MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                           |                                                                                                                                                 |
+|               tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)       |                                                                                                                                                 |
+|                 switch                                                                                             |                                                                                                                                                 |
+|                                                                                                                    | get(2): v0                                                                                                                                      |
+|                                                                                                                    |   SupportKt.clsKey(2): "p.C2" at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)                                                |
+|                                                                                                                    |   cache.get("p.C2"): SimpleCodeInfo#1 at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)                                        |
+|                                                                                                                    |     cache.get("p.C2"): null at BufferCodeCache.get(BufferCodeCache.java:52)                                                                     |
+|                                                                                                                    |       spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                             |
+|                                                                                                                    |       table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                         |
+|                                                                                                                    |     backCache.get("p.C2"): SimpleCodeInfo#1 at BufferCodeCache.get(BufferCodeCache.java:56)                                                     |
+|                                                                                                                    |       storage.get("p.C2"): SimpleCodeInfo#1 at InMemoryCodeCache.get(InMemoryCodeCache.java:30)                                                 |
+|                                                                                                                    |         spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                           |
+|                                                                                                                    |         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                              |
+|                                                                                                                    |         tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                   |
+|                                                                                                                    |           tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                          |
+|                                                                                                                    |         e.val ➜ SimpleCodeInfo#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                           |
+|                                                                                                                    |     addInternal("p.C2", SimpleCodeInfo#1) at BufferCodeCache.get(BufferCodeCache.java:58)                                                       |
+|                                                                                                                    |       cache.put("p.C2", SimpleCodeInfo#1): null at BufferCodeCache.addInternal(BufferCodeCache.java:28)                                         |
+|                                                                                                                    |         putVal("p.C2", SimpleCodeInfo#1, false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                     |
+|                                                                                                                    |           spread(3382925): 3382974 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                     |
+|                                                                                                                    |           table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                 |
+|                                                                                                                    |           loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                           |
+|                                                                                                                    |             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                              |
+|                                                                                                                    |               initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                               |
+|                                                                                                                    |                 loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                  |
+|                                                                                                                    |                   <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                     |
+|                                                                                                                    |                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                    |
+|                                                                                                                    |                     sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                     |
+|                                                                                                                    |                     sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                           |
+|                                                                                                                    |                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                        |
+|                                                                                                                    |                 table = Array<Node>#2 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                               |
+|                                                                                                                    |                 sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                        |
+|                                                                                                                    |             <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                              |
+|                                                                                                                    |               tabAt(Array<Node>#2, 14): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                           |
+|                                                                                                                    |                 tab[14].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                      |
+|                                                                                                                    |               ConcurrentHashMap.Node.<init>(3382974, "p.C2", SimpleCodeInfo#1): Node#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019) |
+|                                                                                                                    |                 Object.<init>(): Node#2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                            |
+|                                                                                                                    |               casTabAt(Array<Node>#2, 14, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                          |
+|                                                                                                                    |                 tab[14].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                    |
+|                                                                                                                    |           addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                               |
+|                                                                                                                    |             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                      |
+|                                                                                                                    |             baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                            |
+|                                                                                                                    |             baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                  |
+|                                                                                                                    |             loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                       |
+|                                                                                                                    |               <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                          |
+|                                                                                                                    |                 sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                         |
+|                                                                                                                    |       buffer.addLast("p.C2") at BufferCodeCache.addInternal(BufferCodeCache.java:29)                                                            |
+|                                                                                                                    |         linkLast("p.C2") at ConcurrentLinkedDeque.addLast(ConcurrentLinkedDeque.java:840)                                                       |
+|                                                                                                                    |           newNode("p.C2"): Node#1 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:347)                                             |
+|                                                                                                                    |             ConcurrentLinkedDeque.Node.<init>(): Node#1 at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:306)                        |
+|                                                                                                                    |               Object.<init>(): Node#1 at ConcurrentLinkedDeque.Node.<init>(ConcurrentLinkedDeque.java:295)                                      |
+|                                                                                                                    |             node.item.set("p.C2") at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)                                              |
+|                                                                                                                    |           loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                  |
+|                                                                                                                    |             <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                     |
+|                                                                                                                    |               tail ➜ Node#2 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                   |
+|                                                                                                                    |               loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                              |
+|                                                                                                                    |                 <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                                 |
+|                                                                                                                    |                   p.next ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                               |
+|                                                                                                                    |                   p.prev ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)                                               |
+|                                                                                                                    |                   newNode.prev.set(Node#2) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)                                    |
+|                                                                                                                    |                   p.next.compareAndSet(null, Node#1): true at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)                    |
+|                                                                                                                    |       buffer.size(): 1 at BufferCodeCache.addInternal(BufferCodeCache.java:30)                                                                  |
+|                                                                                                                    |         loop(1 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                       |
+|                                                                                                                    |           <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                          |
+|                                                                                                                    |             first(): Node#2 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                      |
+|                                                                                                                    |               loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                 |
+|                                                                                                                    |                 <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                    |
+|                                                                                                                    |                   head ➜ Node#2 at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                  |
+|                                                                                                                    |                   loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                             |
+|                                                                                                                    |                     <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                |
+|                                                                                                                    |                       p.prev ➜ null at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                              |
+|                                                                                                                    |             loop(3 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                   |
+|                                                                                                                    |               <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                      |
+|                                                                                                                    |                 p.item ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                                    |
+|                                                                                                                    |                 p.next ➜ Node#1 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                                  |
+|                                                                                                                    |               <iteration 2> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                      |
+|                                                                                                                    |                 p.item ➜ "p.C2" at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                                  |
+|                                                                                                                    |                 p.next ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                                    |
+|                                                                                                                    |               <iteration 3> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                      |
+|                                                                                                                    |   SimpleCodeInfo#1.getCodeStr(): "v0" at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)                                        |
+|                                                                                                                    |   result: v0                                                                                                                                    |
+|                 tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)       |                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                     |                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                        |                                                                                                                                                 |
+|               e.val ➜ SimpleCodeInfo#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)               |                                                                                                                                                 |
+|               e.next ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                          |                                                                                                                                                 |
+|               setTabAt(Array<Node>#1, 14, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)      |                                                                                                                                                 |
+|                 tab[14].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)        |                                                                                                                                                 |
+|               MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                            |                                                                                                                                                 |
+|           addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                           |                                                                                                                                                 |
+|             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                         |                                                                                                                                                 |
+|             baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                               |                                                                                                                                                 |
+|             baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)     |                                                                                                                                                 |
+|   result: void                                                                                                     |                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                                                         |                                                                                                                                                 |
+|   SupportKt.clsKey(2): "p.C2" at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)                   |                                                                                                                                                 |
+|   cache.get("p.C2"): SimpleCodeInfo#1 at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)           |                                                                                                                                                 |
+|     cache.get("p.C2"): SimpleCodeInfo#1 at BufferCodeCache.get(BufferCodeCache.java:52)                            |                                                                                                                                                 |
+|       spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                |                                                                                                                                                 |
+|       table ➜ Array<Node>#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                   |                                                                                                                                                 |
+|       tabAt(Array<Node>#2, 14): Node#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                        |                                                                                                                                                 |
+|         tab[14].getReferenceAcquire(): Node#2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)               |                                                                                                                                                 |
+|       e.val ➜ SimpleCodeInfo#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                |                                                                                                                                                 |
+|   SimpleCodeInfo#1.getCodeStr(): "v0" at BufferCodeCacheTest.<unknown method>(BufferCodeCacheTest.kt:26)           |                                                                                                                                                 |
+|   result: v0                                                                                                       |                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at BufferCodeCacheTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BufferCodeCacheTest method=classic status=FAIL millis=21443

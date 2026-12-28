@@ -1,0 +1,15 @@
+AArch64 LirsEvictPeek-verify
+"Verifier: the strongest writer HotSpot can emit for evictBlock() (CacheLongKeyLIRS.java:909-910): the store-store barrier of the WeakReference allocation (DMB ISHST, before both stores), the plain store of the reference, the StoreLoad fence of G1's post-write barrier (DMB ISH), the plain store of null into value. Reader Entry.getValue() (line 1182): LDR value; branch; LDR reference."
+{
+val=1; ref=0;
+0:X1=val; 0:X2=ref;
+1:X1=val; 1:X2=ref;
+0:X5=1; 0:X6=0;
+1:X4=1;
+}
+ P0             | P1              ;
+ DMB ISHST      | LDR W3,[X1]     ;
+ STR W5,[X2]    | CBNZ W3,LC00    ;
+ DMB ISH        | LDR W4,[X2]     ;
+ STR W6,[X1]    | LC00:           ;
+exists (1:X3=0 /\ 1:X4=0)

@@ -1,0 +1,19 @@
+AArch64 VerifyReaderMapRehash-control-dmbst
+"Control, not HotSpot's code: the agent's ReaderMapRehash.litmus with a DMB ISHST between the slot store and the table store (what an allocation between them would add). Expected Never: the outcome needs exactly the missing store-store order."
+{
+s=0; t=0; l=0;
+0:X0=1; 0:X1=s; 0:X2=t; 0:X3=l; 0:X5=0; 0:X6=1;
+1:X1=s; 1:X2=t; 1:X3=l; 1:X6=0; 1:X7=1;
+}
+ P0                  | P1                  ;
+ DMB ISHST           | LDR W4,[X2]         ;
+ STR W0,[X1]         | EOR X9,X4,X4        ;
+ DMB ISHST           | ADD X10,X1,X9       ;
+ STR W0,[X2]         | LDR W5,[X10]        ;
+ CASAL W5,W6,[X3]    | CASAL W6,W7,[X3]    ;
+ STLR WZR,[X3]       | LDR W8,[X2]         ;
+                     | STLR WZR,[X3]       ;
+                     | EOR X11,X8,X8       ;
+                     | ADD X12,X1,X11      ;
+                     | LDR W13,[X12]       ;
+exists (0:X5=0 /\ 1:X6=0 /\ 1:X4=1 /\ 1:X5=0 /\ 1:X8=1 /\ 1:X13=0)

@@ -1,0 +1,28 @@
+{
+  "finding": "F2",
+  "caption": "Ignite's ConcurrentLinkedDeque8, empty (one empty start node); T1 adds 0 at the front and then 42 at the back, T2 polls the front.",
+  "threads": [
+    {"id": "T1", "name": "adder"},
+    {"id": "T2", "name": "poller"}
+  ],
+  "state": [
+    {"key": "list", "label": "node list", "kind": "text"},
+    {"key": "prev", "label": "start.prev", "kind": "value"},
+    {"key": "next", "label": "start.next", "kind": "value"},
+    {"key": "held", "label": "T2 stands on", "kind": "text"}
+  ],
+  "initial": {"list": "start(∅)", "prev": "null", "next": "null", "held": "—"},
+  "steps": [
+    {"thread": "T2", "op": "pollFirst()", "action": "first() returns the empty start node; its item is null, so the loop will follow start.next",
+     "reads": "start.item → null", "src": "ConcurrentLinkedDeque8.java:1157-1158", "set": {"held": "start"}},
+    {"thread": "T1", "op": "addFirst(0)", "action": "links node 0 in front of the start node with a CAS of start.prev",
+     "src": "ConcurrentLinkedDeque8.java:370-371", "set": {"list": "0 → start(∅)", "prev": "node 0"}, "result": "void"},
+    {"thread": "T1", "op": "addLast(42)", "action": "links node 42 behind the start node with a CAS of start.next",
+     "src": "ConcurrentLinkedDeque8.java:447-448", "set": {"list": "0 → start(∅) → 42", "next": "node 42"}, "result": "void"},
+    {"thread": "T2", "op": "pollFirst()", "action": "succ() reads start.next and moves forward to node 42; it never looks back at start.prev",
+     "reads": "start.next → node 42", "src": "ConcurrentLinkedDeque8.java:874", "set": {"held": "node 42"}},
+    {"thread": "T2", "op": "pollFirst()", "action": "reads item 42 and CASes it to null: removes the last element while 0 is first",
+     "src": "ConcurrentLinkedDeque8.java:1158-1161", "set": {"list": "0 → start(∅)", "held": "—"}, "result": "42", "mark": "bad"}
+  ],
+  "outcome": "pollFirst() returned 42 while 0, added earlier by the same thread, was still the first element. In every sequential order pollFirst() returns null or 0."
+}

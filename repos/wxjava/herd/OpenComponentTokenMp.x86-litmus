@@ -1,0 +1,7 @@
+X86_64 OpenComponentTokenMp
+"As OpenComponentTokenMp on x86-64: plain stores and loads are MOVs. Run with: herd7 -model x86tso-mixed.cat"
+{ [t]=0; [e]=0; }
+ P0               | P1               ;
+ movl $1,(t)      | mov (e),%eax     ;
+ movl $1,(e)      | mov (t),%ebx     ;
+exists (1:rax=1 /\ 1:rbx=0)

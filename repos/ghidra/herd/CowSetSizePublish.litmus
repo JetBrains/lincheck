@@ -1,0 +1,16 @@
+AArch64 CowSetSizePublish
+"CopyOnWriteWeakSet.add as HotSpot compiles it, after the last allocation (the WeakHashMap.Entry; every tier ends an escaping allocation and the constructor of a class with a final field with DMB ISHST): WeakHashMap.put stores the entry into the table slot (WeakHashMap.java:470, JDK 17.0.21) and the incremented size (line 471), then CopyOnWriteWeakSet.add publishes the map with a plain store into weakHashStorage (CopyOnWriteWeakSet.java:61). The reader: contains() loads weakHashStorage and, through address dependencies, the map's table slot (WeakHashMap.java:356, 435); size() loads weakHashStorage again and, through an address dependency, the map's size (line 366), and returns 0 when it reads 0. storage = 1 stands for the reference to the new map."
+{
+slot=0; size=0; storage=0;
+0:X1=slot; 0:X2=size; 0:X3=storage;
+1:X1=slot; 1:X2=size; 1:X3=storage;
+0:X5=1;
+}
+ P0             | P1                    ;
+ DMB ISHST      | LDR W4,[X3]           ;
+ STR W5,[X1]    | EOR W8,W4,W4          ;
+ STR W5,[X2]    | LDR W5,[X1,W8,SXTW]   ;
+ STR W5,[X3]    | LDR W6,[X3]           ;
+                | EOR W9,W6,W6          ;
+                | LDR W7,[X2,W9,SXTW]   ;
+exists (1:X4=1 /\ 1:X5=1 /\ 1:X6=1 /\ 1:X7=0)

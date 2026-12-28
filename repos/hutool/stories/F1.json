@@ -1,0 +1,34 @@
+{
+  "finding": "F1",
+  "caption": "A TaskTable with tasks 2, 3 and 4; thread 1 looks up task 3 while thread 2 removes task 2.",
+  "threads": [
+    {"id": "T1", "name": "getTask(\"3\")"},
+    {"id": "T2", "name": "remove(\"2\")"}
+  ],
+  "state": [
+    {"key": "ids", "label": "ids", "kind": "array"},
+    {"key": "tasks", "label": "tasks", "kind": "array"},
+    {"key": "lock", "label": "read-write lock", "kind": "value"},
+    {"key": "idx", "label": "T1's index", "kind": "value"}
+  ],
+  "initial": {"ids": [], "tasks": [], "lock": "free", "idx": "-"},
+  "steps": [
+    {"thread": "init", "op": "add(2), add(3), add(4)", "action": "adds each id and its task at the end of the lists under the write lock",
+     "src": "TaskTable.java:63-77", "set": {"ids": ["2", "3", "4"], "tasks": ["task2", "task3", "task4"]}, "result": "true, true, true"},
+    {"thread": "T2", "op": "remove(\"2\")", "action": "takes the write lock and finds id 2 at index 0",
+     "src": "TaskTable.java:136-138", "reads": "ids.indexOf(\"2\") → 0", "set": {"lock": "write: T2"}},
+    {"thread": "T2", "op": "remove(\"2\")", "action": "removes index 0 from tasks and patterns; ids is not changed yet",
+     "src": "TaskTable.java:142-143", "set": {"tasks": ["task3", "task4"]}},
+    {"thread": "T1", "op": "getTask(\"3\")", "action": "looks up the index of id 3 without taking any lock",
+     "src": "TaskTable.java:200", "reads": "ids.indexOf(\"3\") → 1", "mark": "stale", "set": {"idx": 1}},
+    {"thread": "T1", "op": "getTask(\"3\")", "action": "asks for the read lock and waits: T2 holds the write lock",
+     "src": "TaskTable.java:184"},
+    {"thread": "T2", "op": "remove(\"2\")", "action": "removes index 0 from ids, decrements size and releases the lock",
+     "src": "TaskTable.java:144-147", "set": {"ids": ["3", "4"], "lock": "free"}, "result": "true"},
+    {"thread": "T1", "op": "getTask(\"3\")", "action": "gets the read lock and reads the task at the index it found before the remove",
+     "src": "TaskTable.java:186", "reads": "tasks.get(1) → task4", "mark": "bad", "set": {"lock": "read: T1"}, "result": "task4"},
+    {"thread": "T1", "op": "getTask(\"3\")", "action": "releases the read lock",
+     "src": "TaskTable.java:188", "set": {"lock": "free"}}
+  ],
+  "outcome": "getTask(\"3\") returned task 4. Task 3 was in the table the whole time, before and after the remove, so every order of the two operations gives task 3."
+}

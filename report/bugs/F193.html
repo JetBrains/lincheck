@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F193 Blankj/AndroidUtilCode · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=androidutilcode">Blankj/AndroidUtilCode</a>
+  <span class="pager">
+    <a href="F192.html" id="prev" title="Previous (F192) — key ←">←&nbsp;F192</a>
+    <a href="F194.html" id="next" title="Next (F194) — key →">F194&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F193</span>ThreadUtils.SyncValue: the blocking getValue() returns null while setValue(v) is running</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/Blankj/AndroidUtilCode">Blankj/AndroidUtilCode</a> <span class="muted">★ 33,585 · Java · top 100 #54</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:Blankj/AndroidUtilCode@7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809 (ThreadUtils.java, BusUtils.java; byte-identical in com.blankj:utilcodex:1.31.1)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.blankj.utilcode.util.ThreadUtils.SyncValue</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSyncValueNullTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSyncValueNullTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingSyncValueNullTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingSyncValueNullTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSyncValueNullTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/androidutilcode/verify-logs/FindingSyncValueNullTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: getValue() returned null while setValue(&quot;v&quot;) ran; expected v</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingSyncValueNullTestKt.syncValueSetGet(): &quot;null&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  ThreadUtils.SyncValue.&lt;init&gt;(): SyncValue#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.ObjectRef.&lt;init&gt;(): ObjectRef#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $sv.setValue(&quot;v&quot;)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag ➜ AtomicBoolean#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag.compareAndSet(false, true): true</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $sv.getValue(): null</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  got = null</td></tr><tr><td class='t0 e'></td><td class='t1'>    mValue = &quot;v&quot;</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch ➜ CountDownLatch#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch.countDown()</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  got.element ➜ null</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>IllegalStateException.&lt;init&gt;(&quot;getValue() returned null while setValue(&quot;v&quot;) ran; expected v&quot;): IllegalStateException#1</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingSyncValueNullTestKt.syncValueSetGet(): &quot;null&quot; at FindingSyncValueNullTest.&lt;unknown method&gt;(FindingSyncValueNullTest.kt:30)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  ThreadUtils.SyncValue.&lt;init&gt;(): SyncValue#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:12)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Object.&lt;init&gt;(): SyncValue#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1343)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    CountDownLatch.&lt;init&gt;(1): CountDownLatch#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1345)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CountDownLatch#1 at CountDownLatch.&lt;init&gt;(CountDownLatch.java:197)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      CountDownLatch.Sync.&lt;init&gt;(1): Sync#1 at CountDownLatch.&lt;init&gt;(CountDownLatch.java:199)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>        AbstractQueuedSynchronizer.&lt;init&gt;(): Sync#1 at CountDownLatch.Sync.&lt;init&gt;(CountDownLatch.java:163)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>          AbstractOwnableSynchronizer.&lt;init&gt;(): Sync#1 at AbstractQueuedSynchronizer.&lt;init&gt;(AbstractQueuedSynchronizer.java:314)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Sync#1 at AbstractOwnableSynchronizer.&lt;init&gt;(AbstractOwnableSynchronizer.java:59)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>        setState(1) at CountDownLatch.Sync.&lt;init&gt;(CountDownLatch.java:164)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    AtomicBoolean.&lt;init&gt;(): AtomicBoolean#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1346)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.ObjectRef.&lt;init&gt;(): ObjectRef#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:13)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:14)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#1): Thread#1 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#1 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:15)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#2): Thread#2 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#2 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:16)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $sv.setValue(&quot;v&quot;) at FindingSyncValueNullTestKt.syncValueSetGet$lambda$0(FindingSyncValueNullTest.kt:14)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag ➜ AtomicBoolean#1 at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1350)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag.compareAndSet(false, true): true at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1350)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $sv.getValue(): null at FindingSyncValueNullTestKt.syncValueSetGet$lambda$1(FindingSyncValueNullTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mFlag ➜ AtomicBoolean#1 at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1357)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mFlag.get(): true at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1357)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mValue ➜ null at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1364)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  got = null at FindingSyncValueNullTestKt.syncValueSetGet$lambda$1(FindingSyncValueNullTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    mValue = &quot;v&quot; at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1351)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch ➜ CountDownLatch#1 at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1352)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch.countDown() at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1352)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join() at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:17)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  got.element ➜ null at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:18)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>IllegalStateException.&lt;init&gt;(&quot;getValue() returned null while setValue(&quot;v&quot;) ran; expected v&quot;): IllegalStateException#1 at FindingSyncValueNullTest.&lt;unknown method&gt;(FindingSyncValueNullTest.kt:31)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/androidutilcode/logs/FindingSyncValueNullTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: getValue() returned null while setValue(&quot;v&quot;) ran; expected v</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingSyncValueNullTestKt.syncValueSetGet(): &quot;null&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  ThreadUtils.SyncValue.&lt;init&gt;(): SyncValue#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.ObjectRef.&lt;init&gt;(): ObjectRef#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $sv.setValue(&quot;v&quot;)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag ➜ AtomicBoolean#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag.compareAndSet(false, true): true</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $sv.getValue(): null</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  got = null</td></tr><tr><td class='t0 e'></td><td class='t1'>    mValue = &quot;v&quot;</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch ➜ CountDownLatch#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch.countDown()</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  got.element ➜ null</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>IllegalStateException.&lt;init&gt;(&quot;getValue() returned null while setValue(&quot;v&quot;) ran; expected v&quot;): IllegalStateException#1</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingSyncValueNullTestKt.syncValueSetGet(): &quot;null&quot; at FindingSyncValueNullTest.&lt;unknown method&gt;(FindingSyncValueNullTest.kt:30)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  ThreadUtils.SyncValue.&lt;init&gt;(): SyncValue#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:12)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Object.&lt;init&gt;(): SyncValue#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1343)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    CountDownLatch.&lt;init&gt;(1): CountDownLatch#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1345)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CountDownLatch#1 at CountDownLatch.&lt;init&gt;(CountDownLatch.java:197)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      CountDownLatch.Sync.&lt;init&gt;(1): Sync#1 at CountDownLatch.&lt;init&gt;(CountDownLatch.java:199)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>        AbstractQueuedSynchronizer.&lt;init&gt;(): Sync#1 at CountDownLatch.Sync.&lt;init&gt;(CountDownLatch.java:163)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>          AbstractOwnableSynchronizer.&lt;init&gt;(): Sync#1 at AbstractQueuedSynchronizer.&lt;init&gt;(AbstractQueuedSynchronizer.java:314)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>            Object.&lt;init&gt;(): Sync#1 at AbstractOwnableSynchronizer.&lt;init&gt;(AbstractOwnableSynchronizer.java:59)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>        setState(1) at CountDownLatch.Sync.&lt;init&gt;(CountDownLatch.java:164)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    AtomicBoolean.&lt;init&gt;(): AtomicBoolean#1 at ThreadUtils.SyncValue.&lt;init&gt;(ThreadUtils.java:1346)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.ObjectRef.&lt;init&gt;(): ObjectRef#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:13)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:14)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#1): Thread#1 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#1 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:15)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#2): Thread#2 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#2 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:16)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $sv.setValue(&quot;v&quot;) at FindingSyncValueNullTestKt.syncValueSetGet$lambda$0(FindingSyncValueNullTest.kt:14)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag ➜ AtomicBoolean#1 at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1350)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mFlag.compareAndSet(false, true): true at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1350)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $sv.getValue(): null at FindingSyncValueNullTestKt.syncValueSetGet$lambda$1(FindingSyncValueNullTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mFlag ➜ AtomicBoolean#1 at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1357)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mFlag.get(): true at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1357)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    mValue ➜ null at ThreadUtils.SyncValue.getValue(ThreadUtils.java:1364)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  got = null at FindingSyncValueNullTestKt.syncValueSetGet$lambda$1(FindingSyncValueNullTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    mValue = &quot;v&quot; at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1351)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch ➜ CountDownLatch#1 at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1352)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    mLatch.countDown() at ThreadUtils.SyncValue.setValue(ThreadUtils.java:1352)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join() at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:17)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  got.element ➜ null at FindingSyncValueNullTestKt.syncValueSetGet(FindingSyncValueNullTest.kt:18)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>IllegalStateException.&lt;init&gt;(&quot;getValue() returned null while setValue(&quot;v&quot;) ran; expected v&quot;): IllegalStateException#1 at FindingSyncValueNullTest.&lt;unknown method&gt;(FindingSyncValueNullTest.kt:31)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/androidutilcode/logs/FindingSyncValueNullTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>setValue || getValue: exhausted=true completed=47
+values={v=42, null=5}
+exceptions={}
+java.lang.IllegalStateException: getValue() returned [v, null]; expected only v</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/androidutilcode/logs/FindingSyncValueNullTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>setValue || getValue: exhausted=true completed=49
+values={v=44, null=5}
+exceptions={}
+java.lang.IllegalStateException: getValue() returned [v, null]; expected only v</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/androidutilcode/tests/FindingSyncValueNullTest.kt</span><a class="raw" href="../../repos/androidutilcode/tests/FindingSyncValueNullTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// AndroidUtilCode @7b4caf9e — ThreadUtils.SyncValue: getValue() returns null while setValue(v) runs.</span>
+<span class="c1">// setValue claims the flag with a CAS first and stores the value afterwards (ThreadUtils.java:1350-1352);</span>
+<span class="c1">// getValue skips the latch as soon as it sees the flag and reads the value at once (lines 1357, 1364).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.blankj.utilcode.util.ThreadUtils</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="cm">/** One thread sets "v", another gets the value; returns what getValue() returned ("null" for null). */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">syncValueSetGet</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">sv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThreadUtils</span><span class="p">.</span><span class="na">SyncValue</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">got</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"unset"</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">setter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sv</span><span class="p">.</span><span class="na">setValue</span><span class="p">(</span><span class="s">"v"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">getter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">got</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sv</span><span class="p">.</span><span class="na">getValue</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">setter</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">getter</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">got</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSyncValueNullTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">checkAll</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">syncValueSetGet</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"setValue || getValue: </span><span class="si">$</span><span class="n">e</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failure or exception, see above"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="s">"v"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"getValue() returned </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="si">}</span><span class="s">; expected only v"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="m">5</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">got</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">syncValueSetGet</span><span class="p">()</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">got</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"v"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"getValue() returned </span><span class="si">$</span><span class="n">got</span><span class="s"> while setValue(\"v\") ran; expected v"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">checkAll</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">checkAll</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F193</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

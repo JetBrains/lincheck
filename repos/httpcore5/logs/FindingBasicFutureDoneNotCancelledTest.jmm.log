@@ -1,0 +1,325 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| cancel()      | isDone()      |
+|               | isCancelled() |
+| ----------------------------- |
+| isCancelled() |               |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ------------------------------------------ |
+|      Thread 1       |       Thread 2       |
+| ------------------------------------------ |
+| cancel(): true      | isDone(): true       |
+|                     | isCancelled(): false |
+| ------------------------------------------ |
+| isCancelled(): true |                      |
+| ------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------ |
+|      Thread 1       |       Thread 2       |
+| ------------------------------------------ |
+| cancel(): true      |                      |
+|                     | isDone(): true       |
+|                     | isCancelled(): false |
+| ------------------------------------------ |
+| isCancelled(): true |                      |
+| ------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                   |                                                           Thread 2                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cancel(): true                                                                                                                               |                                                                                                                              |
+|   f ➜ BasicFuture#1 at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14)                           |                                                                                                                              |
+|   f.cancel(): true at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14) [recursive call x 2 times] |                                                                                                                              |
+|     lock ➜ ReentrantLock#1 at BasicFuture.cancel(BasicFuture.java:179)                                                                       |                                                                                                                              |
+|     lock.lock() at BasicFuture.cancel(BasicFuture.java:179)                                                                                  |                                                                                                                              |
+|       sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                     |                                                                                                                              |
+|       sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                              |                                                                                                                              |
+|         initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                            |                                                                                                                              |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                               |                                                                                                                              |
+|           compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                 |                                                                                                                              |
+|             AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |                                                                                                                              |
+|             AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)      |                                                                                                                              |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)         |                                                                                                                              |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                              |                                                                                                                              |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)      |                                                                                                                              |
+|     completed ➜ false at BasicFuture.cancel(BasicFuture.java:181)                                                                            |                                                                                                                              |
+|     completed = true at BasicFuture.cancel(BasicFuture.java:184)                                                                             |                                                                                                                              |
+|     cancelled = true at BasicFuture.cancel(BasicFuture.java:185)                                                                             |                                                                                                                              |
+|     condition ➜ ConditionObject#1 at BasicFuture.cancel(BasicFuture.java:186)                                                                |                                                                                                                              |
+|     condition.signalAll() at BasicFuture.cancel(BasicFuture.java:186)                                                                        |                                                                                                                              |
+|       firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)                       |                                                                                                                              |
+|       this$0 ➜ NonfairSync#1 at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                   |                                                                                                                              |
+|       isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                |                                                                                                                              |
+|         getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                  |                                                                                                                              |
+|           exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)        |                                                                                                                              |
+|         Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                     |                                                                                                                              |
+|     lock ➜ ReentrantLock#1 at BasicFuture.cancel(BasicFuture.java:188)                                                                       |                                                                                                                              |
+|     lock.unlock() at BasicFuture.cancel(BasicFuture.java:188)                                                                                |                                                                                                                              |
+|       sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                   |                                                                                                                              |
+|       sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                  |                                                                                                                              |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                      |                                                                                                                              |
+|           getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                             |                                                                                                                              |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                            |                                                                                                                              |
+|           getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                       |                                                                                                                              |
+|             exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)      |                                                                                                                              |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                          |                                                                                                                              |
+|           setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                             |                                                                                                                              |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)          |                                                                                                                              |
+|           setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                               |                                                                                                                              |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                            |                                                                                                                              |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                              |                                                                                                                              |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)              |                                                                                                                              |
+|     callback ➜ null at BasicFuture.cancel(BasicFuture.java:190)                                                                              |                                                                                                                              |
+|   result: true                                                                                                                               |                                                                                                                              |
+|                                                                                                                                              | isDone(): true                                                                                                               |
+|                                                                                                                                              |   f ➜ BasicFuture#1 at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)           |
+|                                                                                                                                              |   f.isDone(): true at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)            |
+|                                                                                                                                              |     completed ➜ true at BasicFuture.isDone(BasicFuture.java:79)                                                              |
+|                                                                                                                                              |   result: true                                                                                                               |
+|                                                                                                                                              | isCancelled(): false                                                                                                         |
+|                                                                                                                                              |   f ➜ BasicFuture#1 at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)      |
+|                                                                                                                                              |   f.isCancelled(): false at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16) |
+|                                                                                                                                              |     cancelled ➜ false at BasicFuture.isCancelled(BasicFuture.java:74)                                                        |
+|                                                                                                                                              |   result: false                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isCancelled(): true                                                                                                                          |                                                                                                                              |
+|   f ➜ BasicFuture#1 at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)                      |                                                                                                                              |
+|   f.isCancelled(): true at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)                  |                                                                                                                              |
+|     cancelled ➜ true at BasicFuture.isCancelled(BasicFuture.java:74)                                                                         |                                                                                                                              |
+|   result: true                                                                                                                               |                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBasicFutureDoneNotCancelledTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start cancel()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBasicFutureDoneNotCancelledTest#1.f final at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBasicFutureDoneNotCancelledTest#1.f final read=BasicFuture#2 at FindingBasicFutureDoneNotCancelledTest.cancel(FindingBasicFutureDoneNotCancelledTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain BasicFuture#2.lock final at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:179)
+    hb: T-1:0
+  T0:8: Read^rsp Plain BasicFuture#2.lock final read=ReentrantLock#3 at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:179)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:10: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:12: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:14: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:18: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:19: Read^req Volatile BasicFuture#2.completed at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:181)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile BasicFuture#2.completed read=false at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile BasicFuture#2.completed write=true at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:184)
+    hb: T-1:0
+  T0:22: Write Volatile BasicFuture#2.cancelled write=true at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:185)
+    hb: T-1:0
+  T0:23: Read^req Plain BasicFuture#2.condition final at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:186)
+    hb: T-1:0
+  T0:24: Read^rsp Plain BasicFuture#2.condition final read=ConditionObject#7 at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:186)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    hb: T-1:0
+  T0:26: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    hb: T-1:0
+  T0:28: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final read=NonfairSync#4 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:30: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:18
+    hb: T-1:0
+  T0:31: Read^req Plain BasicFuture#2.lock final at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:188)
+    hb: T-1:0
+  T0:32: Read^rsp Plain BasicFuture#2.lock final read=ReentrantLock#3 at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:34: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:17
+    hb: T-1:0
+  T0:37: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:38: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:18
+    hb: T-1:0
+  T0:39: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:40: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:41: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain BasicFuture#2.callback final at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:190)
+    hb: T-1:0
+  T0:44: Read^rsp Plain BasicFuture#2.callback final read=null at org/apache/hc/core5/concurrent/BasicFuture.cancel(BasicFuture.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Actor End cancel()
+    hb: T-1:0
+  T0:46: ThreadFinish [0]
+    hb: T-1:0
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:48: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:49: Actor Start isCancelled()
+    hb: T-1:0, T1:14
+  T0:50: Read^req Plain FindingBasicFutureDoneNotCancelledTest#1.f final at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)
+    hb: T-1:0, T1:14
+  T0:51: Read^rsp Plain FindingBasicFutureDoneNotCancelledTest#1.f final read=BasicFuture#2 at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T1:14
+  T0:52: Read^req Volatile BasicFuture#2.cancelled at org/apache/hc/core5/concurrent/BasicFuture.isCancelled(BasicFuture.java:74)
+    hb: T-1:0, T1:14
+  T0:53: Read^rsp Volatile BasicFuture#2.cancelled read=true at org/apache/hc/core5/concurrent/BasicFuture.isCancelled(BasicFuture.java:74)
+    rf: T0:22
+    hb: T-1:0, T1:14
+  T0:54: Actor End isCancelled()
+    hb: T-1:0, T1:14
+  T0:55: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start isDone()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBasicFutureDoneNotCancelledTest#1.f final at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBasicFutureDoneNotCancelledTest#1.f final read=BasicFuture#2 at FindingBasicFutureDoneNotCancelledTest.isDone(FindingBasicFutureDoneNotCancelledTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile BasicFuture#2.completed at org/apache/hc/core5/concurrent/BasicFuture.isDone(BasicFuture.java:79)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile BasicFuture#2.completed read=true at org/apache/hc/core5/concurrent/BasicFuture.isDone(BasicFuture.java:79)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:7: Actor End isDone()
+    hb: T-1:0, T0:21
+  T1:8: Actor Start isCancelled()
+    hb: T-1:0, T0:21
+  T1:9: Read^req Plain FindingBasicFutureDoneNotCancelledTest#1.f final at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)
+    hb: T-1:0, T0:21
+  T1:10: Read^rsp Plain FindingBasicFutureDoneNotCancelledTest#1.f final read=BasicFuture#2 at FindingBasicFutureDoneNotCancelledTest.isCancelled(FindingBasicFutureDoneNotCancelledTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:21
+  T1:11: Read^req Volatile BasicFuture#2.cancelled at org/apache/hc/core5/concurrent/BasicFuture.isCancelled(BasicFuture.java:74)
+    hb: T-1:0, T0:21
+  T1:12: Read^rsp Volatile BasicFuture#2.cancelled read=false at org/apache/hc/core5/concurrent/BasicFuture.isCancelled(BasicFuture.java:74)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:13: Actor End isCancelled()
+    hb: T-1:0, T0:21
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  BasicFuture#2.callback: T-1:0
+  BasicFuture#2.cancelled: T-1:0 -> T0:22
+  BasicFuture#2.completed: T-1:0 -> T0:21
+  BasicFuture#2.condition: T-1:0
+  BasicFuture#2.lock: T-1:0
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter: T-1:0
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0: T-1:0
+  FindingBasicFutureDoneNotCancelledTest#1.f: T0:2
+  NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  NonfairSync#4.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#4.AbstractQueuedSynchronizer.state: T-1:0 -> T0:17 -> T0:40
+  ReentrantLock#3.sync: T-1:0
+Additional coherence edges involving plain writes:
+  NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:18, T-1:0 -> T0:39, T0:18 -> T0:39
+
+---- FAILURE: jmm(FindingBasicFutureDoneNotCancelledTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBasicFutureDoneNotCancelledTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBasicFutureDoneNotCancelledTest method=jmm status=FAIL millis=10518

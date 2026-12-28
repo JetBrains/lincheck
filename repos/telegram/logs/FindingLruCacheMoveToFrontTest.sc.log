@@ -1,0 +1,947 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| put(0)         |          |
+| ------------------------- |
+| moveToFront(0) | get(0)   |
+| ------------------------- |
+| get(0)         |          |
+| ------------------------- |
+
+= Invalid execution results =
+| ----------------------------------- |
+|       Thread 1       |   Thread 2   |
+| ----------------------------------- |
+| put(0): null         |              |
+| ----------------------------------- |
+| moveToFront(0): void | get(0): null |
+| ----------------------------------- |
+| get(0): v            |              |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------ |
+|                       Thread 1                        |                    Thread 2                    |
+| ------------------------------------------------------------------------------------------------------ |
+| put(0): null                                          |                                                |
+| ------------------------------------------------------------------------------------------------------ |
+| moveToFront(0)                                        |                                                |
+|   switch                                              |                                                |
+|                                                       | get(0): null                                   |
+|                                                       |   switch                                       |
+|   f ➜ LruCacheFixture#1                               |                                                |
+|   f.getCache(): LruCache#1                            |                                                |
+|     switch                                            |                                                |
+|                                                       |   switch                                       |
+|     cache ➜ LruCache#1                                |                                                |
+|   switch                                              |                                                |
+|                                                       |   f ➜ LruCacheFixture#1                        |
+|                                                       |   f.getCache(): LruCache#1                     |
+|                                                       |     switch                                     |
+|   LruCacheFixture.Companion ➜ Companion#1             |                                                |
+|   Companion.getKEYS(): Array<String>#1                |                                                |
+|     LruCacheFixture.getKEYS(): Array<String>#1        |                                                |
+|       switch                                          |                                                |
+|                                                       |     cache ➜ LruCache#1                         |
+|                                                       |   switch                                       |
+|       LruCacheFixture.KEYS ➜ Array<String>#1          |                                                |
+|   switch                                              |                                                |
+|                                                       |   LruCacheFixture.Companion ➜ Companion#1      |
+|                                                       |   Companion.getKEYS(): Array<String>#1         |
+|                                                       |     LruCacheFixture.getKEYS(): Array<String>#1 |
+|                                                       |       switch                                   |
+|   Array<String>#1[0] ➜ "a"                            |                                                |
+|   LruCache#1.moveToFront("a")                         |                                                |
+|     switch                                            |                                                |
+|                                                       |       LruCacheFixture.KEYS ➜ Array<String>#1   |
+|                                                       |   switch                                       |
+|     map ➜ LinkedHashMap#1                             |                                                |
+|     map.remove("a"): "v"                              |                                                |
+|       HashMap.hash("a"): 97                           |                                                |
+|       removeNode(97, "a", null, false, true): Entry#1 |                                                |
+|         switch                                        |                                                |
+|                                                       |   Array<String>#1[0] ➜ "a"                     |
+|                                                       |   LruCache#1.get("a"): null                    |
+|                                                       |     switch                                     |
+|         table ➜ Array<Node>#2                         |                                                |
+|         switch                                        |                                                |
+|                                                       |     MONITORENTER                               |
+|                                                       |     switch                                     |
+|         Array<Node>#2[1] ➜ Entry#1                    |                                                |
+|         switch                                        |                                                |
+|                                                       |     map ➜ LinkedHashMap#1                      |
+|                                                       |     map.get("a"): null                         |
+|                                                       |       getNode("a"): null                       |
+|                                                       |         switch                                 |
+|         p.hash ➜ 97                                   |                                                |
+|         switch                                        |                                                |
+|                                                       |         table ➜ Array<Node>#2                  |
+|                                                       |         HashMap.hash("a"): 97                  |
+|                                                       |         switch                                 |
+|         p.key ➜ "a"                                   |                                                |
+|         node.next ➜ null                              |                                                |
+|         Array<Node>#2[1] = null                       |                                                |
+|         modCount ➜ 1                                  |                                                |
+|         switch                                        |                                                |
+|                                                       |         Array<Node>#2[1] ➜ null                |
+|                                                       |     switch                                     |
+|         modCount = 2                                  |                                                |
+|         size ➜ 1                                      |                                                |
+|         size = 0                                      |                                                |
+|         afterNodeRemoval(Entry#1)                     |                                                |
+|       e.value ➜ "v"                                   |                                                |
+|     map ➜ LinkedHashMap#1                             |                                                |
+|     map.put("a", "v"): null                           |                                                |
+|   result: void                                        |                                                |
+|                                                       |     MONITOREXIT                                |
+|                                                       |   result: null                                 |
+| ------------------------------------------------------------------------------------------------------ |
+| get(0): v                                             |                                                |
+| ------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                           Thread 1                                                            |                                                       Thread 2                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(0): null                                                                                                                  |                                                                                                                       |
+|   f ➜ LruCacheFixture#1 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)                           |                                                                                                                       |
+|   f.getCache(): LruCache#1 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)                        |                                                                                                                       |
+|     cache ➜ LruCache#1 at LruCacheFixture.getCache(LruCacheSupport.kt:6)                                                      |                                                                                                                       |
+|   LruCacheFixture.Companion ➜ Companion#1 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)         |                                                                                                                       |
+|   Companion.getKEYS(): Array<String>#1 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)            |                                                                                                                       |
+|     LruCacheFixture.getKEYS(): Array<String>#1 at LruCacheFixture.Companion.getKEYS(LruCacheSupport.kt:17)                    |                                                                                                                       |
+|       LruCacheFixture.KEYS ➜ Array<String>#1 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)                       |                                                                                                                       |
+|   Array<String>#1[0] ➜ "a" at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)                        |                                                                                                                       |
+|   LruCache#1.put("a", "v"): null at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)                  |                                                                                                                       |
+|     MONITORENTER at LruCache.put(LruCache.java:95)                                                                            |                                                                                                                       |
+|     size ➜ 0 at LruCache.put(LruCache.java:96)                                                                                |                                                                                                                       |
+|     safeSizeOf("a", "v"): 1 at LruCache.put(LruCache.java:96)                                                                 |                                                                                                                       |
+|       sizeOf("a", "v"): 1 at LruCache.safeSizeOf(LruCache.java:218)                                                           |                                                                                                                       |
+|     size = 1 at LruCache.put(LruCache.java:96)                                                                                |                                                                                                                       |
+|     map ➜ LinkedHashMap#1 at LruCache.put(LruCache.java:97)                                                                   |                                                                                                                       |
+|     map.put("a", "v"): null at LruCache.put(LruCache.java:97)                                                                 |                                                                                                                       |
+|       HashMap.hash("a"): 97 at HashMap.put(HashMap.java:610)                                                                  |                                                                                                                       |
+|       putVal(97, "a", "v", false, true): null at HashMap.put(HashMap.java:610)                                                |                                                                                                                       |
+|         table ➜ null at HashMap.putVal(HashMap.java:626)                                                                      |                                                                                                                       |
+|         resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                                           |                                                                                                                       |
+|           table ➜ null at HashMap.resize(HashMap.java:676)                                                                    |                                                                                                                       |
+|           threshold ➜ 1 at HashMap.resize(HashMap.java:678)                                                                   |                                                                                                                       |
+|           loadFactor ➜ 0.75 at HashMap.resize(HashMap.java:696)                                                               |                                                                                                                       |
+|           threshold = 0 at HashMap.resize(HashMap.java:700)                                                                   |                                                                                                                       |
+|           table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                                           |                                                                                                                       |
+|         Array<Node>#1[0] ➜ null at HashMap.putVal(HashMap.java:628)                                                           |                                                                                                                       |
+|         newNode(97, "a", "v", null): Entry#1 at HashMap.putVal(HashMap.java:629)                                              |                                                                                                                       |
+|           hash = 97 at HashMap.Node.<init>(HashMap.java:288)                                                                  |                                                                                                                       |
+|           key = "a" at HashMap.Node.<init>(HashMap.java:289)                                                                  |                                                                                                                       |
+|           value = "v" at HashMap.Node.<init>(HashMap.java:290)                                                                |                                                                                                                       |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                                |                                                                                                                       |
+|           linkNodeLast(Entry#1) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                              |                                                                                                                       |
+|             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                 |                                                                                                                       |
+|             tail = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                              |                                                                                                                       |
+|             head = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                              |                                                                                                                       |
+|         Array<Node>#1[0] = Entry#1 at HashMap.putVal(HashMap.java:629)                                                        |                                                                                                                       |
+|         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                      |                                                                                                                       |
+|         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                      |                                                                                                                       |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                          |                                                                                                                       |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                                          |                                                                                                                       |
+|         threshold ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                     |                                                                                                                       |
+|         resize(): Array<Node>#2 at HashMap.putVal(HashMap.java:661)                                                           |                                                                                                                       |
+|           table ➜ Array<Node>#1 at HashMap.resize(HashMap.java:676)                                                           |                                                                                                                       |
+|           threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                   |                                                                                                                       |
+|           loadFactor ➜ 0.75 at HashMap.resize(HashMap.java:696)                                                               |                                                                                                                       |
+|           threshold = 1 at HashMap.resize(HashMap.java:700)                                                                   |                                                                                                                       |
+|           table = Array<Node>#2 at HashMap.resize(HashMap.java:703)                                                           |                                                                                                                       |
+|           loop(2 iterations) at HashMap.resize(HashMap.java:705)                                                              |                                                                                                                       |
+|             <iteration 1> at HashMap.resize(HashMap.java:705)                                                                 |                                                                                                                       |
+|               Array<Node>#1[0] ➜ Entry#1 at HashMap.resize(HashMap.java:707)                                                  |                                                                                                                       |
+|               Array<Node>#1[0] = null at HashMap.resize(HashMap.java:708)                                                     |                                                                                                                       |
+|               e.next ➜ null at HashMap.resize(HashMap.java:709)                                                               |                                                                                                                       |
+|               e.hash ➜ 97 at HashMap.resize(HashMap.java:710)                                                                 |                                                                                                                       |
+|               Array<Node>#2[1] = Entry#1 at HashMap.resize(HashMap.java:710)                                                  |                                                                                                                       |
+|             <iteration 2> at HashMap.resize(HashMap.java:705)                                                                 |                                                                                                                       |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                          |                                                                                                                       |
+|           head ➜ Entry#1 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                          |                                                                                                                       |
+|           removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                       |                                                                                                                       |
+|     MONITOREXIT at LruCache.put(LruCache.java:101)                                                                            |                                                                                                                       |
+|     maxSize ➜ 2 at LruCache.put(LruCache.java:119)                                                                            |                                                                                                                       |
+|     trimToSize(2, "a") at LruCache.put(LruCache.java:119)                                                                     |                                                                                                                       |
+|       MONITORENTER at LruCache.trimToSize(LruCache.java:128)                                                                  |                                                                                                                       |
+|       map ➜ LinkedHashMap#1 at LruCache.trimToSize(LruCache.java:129)                                                         |                                                                                                                       |
+|       map.entrySet(): LinkedEntrySet#1 at LruCache.trimToSize(LruCache.java:129)                                              |                                                                                                                       |
+|         entrySet ➜ null at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                                     |                                                                                                                       |
+|         entrySet = LinkedEntrySet#1 at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                         |                                                                                                                       |
+|       LinkedEntrySet#1.iterator(): LinkedEntryIterator#1 at LruCache.trimToSize(LruCache.java:129)                            |                                                                                                                       |
+|         this$0 ➜ LinkedHashMap#1 at LinkedHashMap.LinkedEntrySet.iterator(LinkedHashMap.java:681)                             |                                                                                                                       |
+|         head ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                     |                                                                                                                       |
+|         next = Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                     |                                                                                                                       |
+|         modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                                       |                                                                                                                       |
+|         expectedModCount = 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                               |                                                                                                                       |
+|         current = null at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:746)                                     |                                                                                                                       |
+|       loop(1 iterations) at LruCache.trimToSize(LruCache.java:130)                                                            |                                                                                                                       |
+|         <iteration 1> at LruCache.trimToSize(LruCache.java:130)                                                               |                                                                                                                       |
+|           iterator.hasNext(): true at LruCache.trimToSize(LruCache.java:130)                                                  |                                                                                                                       |
+|             next ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.hasNext(LinkedHashMap.java:750)                                |                                                                                                                       |
+|           size ➜ 1 at LruCache.trimToSize(LruCache.java:131)                                                                  |                                                                                                                       |
+|       MONITOREXIT at LruCache.trimToSize(LruCache.java:157)                                                                   |                                                                                                                       |
+|   result: null                                                                                                                |                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| moveToFront(0)                                                                                                                |                                                                                                                       |
+|   switch                                                                                                                      |                                                                                                                       |
+|                                                                                                                               | get(0): null                                                                                                          |
+|                                                                                                                               |   switch                                                                                                              |
+|   f ➜ LruCacheFixture#1 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)                   |                                                                                                                       |
+|   f.getCache(): LruCache#1 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)                |                                                                                                                       |
+|     switch                                                                                                                    |                                                                                                                       |
+|                                                                                                                               |   switch                                                                                                              |
+|     cache ➜ LruCache#1 at LruCacheFixture.getCache(LruCacheSupport.kt:6)                                                      |                                                                                                                       |
+|   switch                                                                                                                      |                                                                                                                       |
+|                                                                                                                               |   f ➜ LruCacheFixture#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                   |
+|                                                                                                                               |   f.getCache(): LruCache#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                |
+|                                                                                                                               |     switch                                                                                                            |
+|   LruCacheFixture.Companion ➜ Companion#1 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17) |                                                                                                                       |
+|   Companion.getKEYS(): Array<String>#1 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)    |                                                                                                                       |
+|     LruCacheFixture.getKEYS(): Array<String>#1 at LruCacheFixture.Companion.getKEYS(LruCacheSupport.kt:17)                    |                                                                                                                       |
+|       switch                                                                                                                  |                                                                                                                       |
+|                                                                                                                               |     cache ➜ LruCache#1 at LruCacheFixture.getCache(LruCacheSupport.kt:6)                                              |
+|                                                                                                                               |   switch                                                                                                              |
+|       LruCacheFixture.KEYS ➜ Array<String>#1 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)                       |                                                                                                                       |
+|   switch                                                                                                                      |                                                                                                                       |
+|                                                                                                                               |   LruCacheFixture.Companion ➜ Companion#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16) |
+|                                                                                                                               |   Companion.getKEYS(): Array<String>#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)    |
+|                                                                                                                               |     LruCacheFixture.getKEYS(): Array<String>#1 at LruCacheFixture.Companion.getKEYS(LruCacheSupport.kt:17)            |
+|                                                                                                                               |       switch                                                                                                          |
+|   Array<String>#1[0] ➜ "a" at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)                |                                                                                                                       |
+|   LruCache#1.moveToFront("a") at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)             |                                                                                                                       |
+|     switch                                                                                                                    |                                                                                                                       |
+|                                                                                                                               |       LruCacheFixture.KEYS ➜ Array<String>#1 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)               |
+|                                                                                                                               |   switch                                                                                                              |
+|     map ➜ LinkedHashMap#1 at LruCache.moveToFront(LruCache.java:77)                                                           |                                                                                                                       |
+|     map.remove("a"): "v" at LruCache.moveToFront(LruCache.java:77)                                                            |                                                                                                                       |
+|       HashMap.hash("a"): 97 at HashMap.remove(HashMap.java:797)                                                               |                                                                                                                       |
+|       removeNode(97, "a", null, false, true): Entry#1 at HashMap.remove(HashMap.java:797)                                     |                                                                                                                       |
+|         switch                                                                                                                |                                                                                                                       |
+|                                                                                                                               |   Array<String>#1[0] ➜ "a" at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                |
+|                                                                                                                               |   LruCache#1.get("a"): null at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)               |
+|                                                                                                                               |     switch                                                                                                            |
+|         table ➜ Array<Node>#2 at HashMap.removeNode(HashMap.java:814)                                                         |                                                                                                                       |
+|         switch                                                                                                                |                                                                                                                       |
+|                                                                                                                               |     MONITORENTER at LruCache.get(LruCache.java:59)                                                                    |
+|                                                                                                                               |     switch                                                                                                            |
+|         Array<Node>#2[1] ➜ Entry#1 at HashMap.removeNode(HashMap.java:814)                                                    |                                                                                                                       |
+|         switch                                                                                                                |                                                                                                                       |
+|                                                                                                                               |     map ➜ LinkedHashMap#1 at LruCache.get(LruCache.java:60)                                                           |
+|                                                                                                                               |     map.get("a"): null at LruCache.get(LruCache.java:60)                                                              |
+|                                                                                                                               |       getNode("a"): null at LinkedHashMap.get(LinkedHashMap.java:441)                                                 |
+|                                                                                                                               |         switch                                                                                                        |
+|         p.hash ➜ 97 at HashMap.removeNode(HashMap.java:817)                                                                   |                                                                                                                       |
+|         switch                                                                                                                |                                                                                                                       |
+|                                                                                                                               |         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                    |
+|                                                                                                                               |         HashMap.hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                    |
+|                                                                                                                               |         switch                                                                                                        |
+|         p.key ➜ "a" at HashMap.removeNode(HashMap.java:817)                                                                   |                                                                                                                       |
+|         node.next ➜ null at HashMap.removeNode(HashMap.java:840)                                                              |                                                                                                                       |
+|         Array<Node>#2[1] = null at HashMap.removeNode(HashMap.java:840)                                                       |                                                                                                                       |
+|         modCount ➜ 1 at HashMap.removeNode(HashMap.java:843)                                                                  |                                                                                                                       |
+|         switch                                                                                                                |                                                                                                                       |
+|                                                                                                                               |         Array<Node>#2[1] ➜ null at HashMap.getNode(HashMap.java:568)                                                  |
+|                                                                                                                               |     switch                                                                                                            |
+|         modCount = 2 at HashMap.removeNode(HashMap.java:843)                                                                  |                                                                                                                       |
+|         size ➜ 1 at HashMap.removeNode(HashMap.java:844)                                                                      |                                                                                                                       |
+|         size = 0 at HashMap.removeNode(HashMap.java:844)                                                                      |                                                                                                                       |
+|         afterNodeRemoval(Entry#1) at HashMap.removeNode(HashMap.java:845)                                                     |                                                                                                                       |
+|           p.before ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                           |                                                                                                                       |
+|           p.after ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                            |                                                                                                                       |
+|           p.after = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                            |                                                                                                                       |
+|           p.before = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                           |                                                                                                                       |
+|           head = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:289)                                               |                                                                                                                       |
+|           tail = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:293)                                               |                                                                                                                       |
+|       e.value ➜ "v" at HashMap.remove(HashMap.java:798)                                                                       |                                                                                                                       |
+|     map ➜ LinkedHashMap#1 at LruCache.moveToFront(LruCache.java:79)                                                           |                                                                                                                       |
+|     map.put("a", "v"): null at LruCache.moveToFront(LruCache.java:79)                                                         |                                                                                                                       |
+|       HashMap.hash("a"): 97 at HashMap.put(HashMap.java:610)                                                                  |                                                                                                                       |
+|       putVal(97, "a", "v", false, true): null at HashMap.put(HashMap.java:610)                                                |                                                                                                                       |
+|         table ➜ Array<Node>#2 at HashMap.putVal(HashMap.java:626)                                                             |                                                                                                                       |
+|         Array<Node>#2[1] ➜ null at HashMap.putVal(HashMap.java:628)                                                           |                                                                                                                       |
+|         newNode(97, "a", "v", null): Entry#2 at HashMap.putVal(HashMap.java:629)                                              |                                                                                                                       |
+|           hash = 97 at HashMap.Node.<init>(HashMap.java:288)                                                                  |                                                                                                                       |
+|           key = "a" at HashMap.Node.<init>(HashMap.java:289)                                                                  |                                                                                                                       |
+|           value = "v" at HashMap.Node.<init>(HashMap.java:290)                                                                |                                                                                                                       |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                                |                                                                                                                       |
+|           linkNodeLast(Entry#2) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                              |                                                                                                                       |
+|             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                 |                                                                                                                       |
+|             tail = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                              |                                                                                                                       |
+|             head = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                              |                                                                                                                       |
+|         Array<Node>#2[1] = Entry#2 at HashMap.putVal(HashMap.java:629)                                                        |                                                                                                                       |
+|         modCount ➜ 2 at HashMap.putVal(HashMap.java:659)                                                                      |                                                                                                                       |
+|         modCount = 3 at HashMap.putVal(HashMap.java:659)                                                                      |                                                                                                                       |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                          |                                                                                                                       |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                                          |                                                                                                                       |
+|         threshold ➜ 1 at HashMap.putVal(HashMap.java:660)                                                                     |                                                                                                                       |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                          |                                                                                                                       |
+|           head ➜ Entry#2 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                          |                                                                                                                       |
+|           removeEldestEntry(Entry#2): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                       |                                                                                                                       |
+|   result: void                                                                                                                |                                                                                                                       |
+|                                                                                                                               |     MONITOREXIT at LruCache.get(LruCache.java:64)                                                                     |
+|                                                                                                                               |   result: null                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(0): v                                                                                                                     |                                                                                                                       |
+|   f ➜ LruCacheFixture#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                           |                                                                                                                       |
+|   f.getCache(): LruCache#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                        |                                                                                                                       |
+|     cache ➜ LruCache#1 at LruCacheFixture.getCache(LruCacheSupport.kt:6)                                                      |                                                                                                                       |
+|   LruCacheFixture.Companion ➜ Companion#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)         |                                                                                                                       |
+|   Companion.getKEYS(): Array<String>#1 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)            |                                                                                                                       |
+|     LruCacheFixture.getKEYS(): Array<String>#1 at LruCacheFixture.Companion.getKEYS(LruCacheSupport.kt:17)                    |                                                                                                                       |
+|       LruCacheFixture.KEYS ➜ Array<String>#1 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)                       |                                                                                                                       |
+|   Array<String>#1[0] ➜ "a" at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                        |                                                                                                                       |
+|   LruCache#1.get("a"): "v" at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)                        |                                                                                                                       |
+|     MONITORENTER at LruCache.get(LruCache.java:59)                                                                            |                                                                                                                       |
+|     map ➜ LinkedHashMap#1 at LruCache.get(LruCache.java:60)                                                                   |                                                                                                                       |
+|     map.get("a"): "v" at LruCache.get(LruCache.java:60)                                                                       |                                                                                                                       |
+|       getNode("a"): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                      |                                                                                                                       |
+|         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                            |                                                                                                                       |
+|         HashMap.hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         Array<Node>#2[1] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                       |                                                                                                                       |
+|         first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)                                                                  |                                                                                                                       |
+|         first.key ➜ "a" at HashMap.getNode(HashMap.java:569)                                                                  |                                                                                                                       |
+|       accessOrder ➜ true at LinkedHashMap.get(LinkedHashMap.java:443)                                                         |                                                                                                                       |
+|       afterNodeAccess(Entry#2) at LinkedHashMap.get(LinkedHashMap.java:444)                                                   |                                                                                                                       |
+|         accessOrder ➜ true at LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)                                           |                                                                                                                       |
+|         tail ➜ Entry#2 at LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)                                               |                                                                                                                       |
+|       e.value ➜ "v" at LinkedHashMap.get(LinkedHashMap.java:445)                                                              |                                                                                                                       |
+|     MONITOREXIT at LruCache.get(LruCache.java:62)                                                                             |                                                                                                                       |
+|   result: v                                                                                                                   |                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLruCacheMoveToFrontTest#1
+    hb: T-1:0
+  T0:3: Alloc LruCacheFixture#2
+    hb: T-1:0
+  T0:4: Alloc LruCache#3
+    hb: T-1:0
+  T0:5: Alloc LinkedHashMap#4
+    hb: T-1:0
+  T0:6: Alloc LinkedHashMap#5
+    hb: T-1:0
+  T0:7: Actor Start put(0)
+    hb: T-1:0
+  T0:8: Read^req Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    hb: T-1:0
+  T0:9: Read^rsp Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final read=LruCacheFixture#2 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) LruCacheFixture#2.cache final at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) LruCacheFixture#2.cache final read=LruCache#3 at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    rf: T0:3
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) LruCacheFixture.Companion final at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) LruCacheFixture.Companion final read=Companion#6 at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain (as Volatile) LruCacheFixture.KEYS final at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    hb: T-1:0
+  T0:15: Read^rsp Plain (as Volatile) LruCacheFixture.KEYS final read=String[]#7 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) String[]#7[0] at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) String[]#7[0] read=String#8("a") at FindingLruCacheMoveToFrontTest.put(FindingLruCacheMoveToFrontTest.kt:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Lock^req LruCache#3
+    hb: T-1:0
+  T0:19: Lock^rsp LruCache#3
+    senders: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) LruCache#3.size at org/telegram/messenger/LruCache.put(LruCache.java:96)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) LruCache#3.size read=0 at org/telegram/messenger/LruCache.put(LruCache.java:96)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Write Plain (as Volatile) LruCache#3.size write=1 at org/telegram/messenger/LruCache.put(LruCache.java:96)
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.put(LruCache.java:97)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.put(LruCache.java:97)
+    rf: T0:4
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:5
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:5
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.threshold read=1 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:5
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.loadFactor final at java/util/HashMap.resize(HashMap.java:696)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.loadFactor final read=Float#9(0.75) at java/util/HashMap.resize(HashMap.java:696)
+    rf: T0:5
+    hb: T-1:0
+  T0:33: Write Plain (as Volatile) LinkedHashMap#4.HashMap.threshold write=0 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:34: Alloc Node[]#10
+    hb: T-1:0
+  T0:35: Write Plain (as Volatile) LinkedHashMap#4.HashMap.table write=Node[]#10 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:36: Read^req Plain (as Volatile) Node[]#10[0] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:37: Read^rsp Plain (as Volatile) Node[]#10[0] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:34
+    hb: T-1:0
+  T0:38: Alloc Entry#11
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) Entry#11.HashMap$Node.hash final write=97 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:40: Write Plain (as Volatile) Entry#11.HashMap$Node.key final write=String#8("a") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:41: Write Plain (as Volatile) Entry#11.HashMap$Node.value write=String#12("v") at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:42: Write Plain (as Volatile) Entry#11.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:43: Read^req Plain (as Volatile) LinkedHashMap#4.tail at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    hb: T-1:0
+  T0:44: Read^rsp Plain (as Volatile) LinkedHashMap#4.tail read=null at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    rf: T0:5
+    hb: T-1:0
+  T0:45: Write Plain (as Volatile) LinkedHashMap#4.tail write=Entry#11 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)
+    hb: T-1:0
+  T0:46: Write Plain (as Volatile) LinkedHashMap#4.head write=Entry#11 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)
+    hb: T-1:0
+  T0:47: Write Plain (as Volatile) Node[]#10[0] write=Entry#11 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:5
+    hb: T-1:0
+  T0:50: Write Plain (as Volatile) LinkedHashMap#4.HashMap.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:5
+    hb: T-1:0
+  T0:53: Write Plain (as Volatile) LinkedHashMap#4.HashMap.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:54: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:55: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.threshold read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:33
+    hb: T-1:0
+  T0:56: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:57: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=Node[]#10 at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:35
+    hb: T-1:0
+  T0:58: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:59: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:33
+    hb: T-1:0
+  T0:60: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.loadFactor final at java/util/HashMap.resize(HashMap.java:696)
+    hb: T-1:0
+  T0:61: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.loadFactor final read=Float#9(0.75) at java/util/HashMap.resize(HashMap.java:696)
+    rf: T0:5
+    hb: T-1:0
+  T0:62: Write Plain (as Volatile) LinkedHashMap#4.HashMap.threshold write=1 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:63: Alloc Node[]#13
+    hb: T-1:0
+  T0:64: Write Plain (as Volatile) LinkedHashMap#4.HashMap.table write=Node[]#13 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) Node[]#10[0] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) Node[]#10[0] read=Entry#11 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:47
+    hb: T-1:0
+  T0:67: Write Plain (as Volatile) Node[]#10[0] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:68: Read^req Plain (as Volatile) Entry#11.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:69: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:42
+    hb: T-1:0
+  T0:70: Read^req Plain (as Volatile) Entry#11.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:71: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.hash final read=97 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:39
+    hb: T-1:0
+  T0:72: Write Plain (as Volatile) Node[]#13[1] write=Entry#11 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) LinkedHashMap#4.head at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) LinkedHashMap#4.head read=Entry#11 at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    rf: T0:46
+    hb: T-1:0
+  T0:75: Unlock LruCache#3
+    hb: T-1:0
+  T0:76: Alloc ArrayList#14
+    hb: T-1:0
+  T0:77: Read^req Plain (as Volatile) LruCache#3.maxSize at org/telegram/messenger/LruCache.put(LruCache.java:119)
+    hb: T-1:0
+  T0:78: Read^rsp Plain (as Volatile) LruCache#3.maxSize read=2 at org/telegram/messenger/LruCache.put(LruCache.java:119)
+    rf: T0:4
+    hb: T-1:0
+  T0:79: Lock^req LruCache#3
+    hb: T-1:0
+  T0:80: Lock^rsp LruCache#3
+    senders: T0:75
+    hb: T-1:0
+  T0:81: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.trimToSize(LruCache.java:129)
+    hb: T-1:0
+  T0:82: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.trimToSize(LruCache.java:129)
+    rf: T0:4
+    hb: T-1:0
+  T0:83: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.entrySet at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    hb: T-1:0
+  T0:84: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.entrySet read=null at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    rf: T0:5
+    hb: T-1:0
+  T0:85: Alloc LinkedEntrySet#15
+    hb: T-1:0
+  T0:86: Write Plain (as Volatile) LinkedEntrySet#15.LinkedHashMap$LinkedEntrySet.this$0 final write=LinkedHashMap#4 at java/util/LinkedHashMap$LinkedEntrySet.<init>(LinkedHashMap.java:677)
+    hb: T-1:0
+  T0:87: Write Plain (as Volatile) LinkedHashMap#4.HashMap.entrySet write=LinkedEntrySet#15 at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    hb: T-1:0
+  T0:88: Read^req Plain (as Volatile) LinkedEntrySet#15.LinkedHashMap$LinkedEntrySet.this$0 final at java/util/LinkedHashMap$LinkedEntrySet.iterator(LinkedHashMap.java:681)
+    hb: T-1:0
+  T0:89: Read^rsp Plain (as Volatile) LinkedEntrySet#15.LinkedHashMap$LinkedEntrySet.this$0 final read=LinkedHashMap#4 at java/util/LinkedHashMap$LinkedEntrySet.iterator(LinkedHashMap.java:681)
+    rf: T0:86
+    hb: T-1:0
+  T0:90: Alloc LinkedEntryIterator#16
+    hb: T-1:0
+  T0:91: Write Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedEntryIterator.this$0 final write=LinkedHashMap#4 at java/util/LinkedHashMap$LinkedEntryIterator.<init>(LinkedHashMap.java:786)
+    hb: T-1:0
+  T0:92: Write Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.this$0 final write=LinkedHashMap#4 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:743)
+    hb: T-1:0
+  T0:93: Read^req Plain (as Volatile) LinkedHashMap#4.head at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    hb: T-1:0
+  T0:94: Read^rsp Plain (as Volatile) LinkedHashMap#4.head read=Entry#11 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    rf: T0:46
+    hb: T-1:0
+  T0:95: Write Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.next write=Entry#11 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    hb: T-1:0
+  T0:96: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.modCount at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    hb: T-1:0
+  T0:97: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.modCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    rf: T0:50
+    hb: T-1:0
+  T0:98: Write Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.expectedModCount write=1 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    hb: T-1:0
+  T0:99: Write Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.current write=null at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:746)
+    hb: T-1:0
+  T0:100: Read^req Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.next at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    hb: T-1:0
+  T0:101: Read^rsp Plain (as Volatile) LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.next read=Entry#11 at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    rf: T0:95
+    hb: T-1:0
+  T0:102: Read^req Plain (as Volatile) LruCache#3.size at org/telegram/messenger/LruCache.trimToSize(LruCache.java:131)
+    hb: T-1:0
+  T0:103: Read^rsp Plain (as Volatile) LruCache#3.size read=1 at org/telegram/messenger/LruCache.trimToSize(LruCache.java:131)
+    rf: T0:22
+    hb: T-1:0
+  T0:104: Unlock LruCache#3
+    hb: T-1:0
+  T0:105: Actor End put(0)
+    hb: T-1:0
+  T0:106: ThreadFinish [0]
+    hb: T-1:0
+  T0:107: ThreadFork [1]
+    hb: T-1:0
+  T0:108: Actor Start moveToFront(0)
+    hb: T-1:0
+  T0:109: Read^req Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    hb: T-1:0
+  T0:110: Read^rsp Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final read=LruCacheFixture#2 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) LruCacheFixture#2.cache final at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) LruCacheFixture#2.cache final read=LruCache#3 at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    rf: T0:3
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) LruCacheFixture.Companion final at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) LruCacheFixture.Companion final read=Companion#6 at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Plain (as Volatile) LruCacheFixture.KEYS final at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    hb: T-1:0
+  T0:116: Read^rsp Plain (as Volatile) LruCacheFixture.KEYS final read=String[]#7 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Read^req Plain (as Volatile) String[]#7[0] at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    hb: T-1:0
+  T0:118: Read^rsp Plain (as Volatile) String[]#7[0] read=String#8("a") at FindingLruCacheMoveToFrontTest.moveToFront(FindingLruCacheMoveToFrontTest.kt:17)
+    rf: T-1:0
+    hb: T-1:0
+  T0:119: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.moveToFront(LruCache.java:77)
+    hb: T-1:0
+  T0:120: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.moveToFront(LruCache.java:77)
+    rf: T0:4
+    hb: T-1:0
+  T0:121: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.removeNode(HashMap.java:814)
+    hb: T-1:0
+  T0:122: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=Node[]#13 at java/util/HashMap.removeNode(HashMap.java:814)
+    rf: T0:64
+    hb: T-1:0
+  T0:123: Read^req Plain (as Volatile) Node[]#13[1] at java/util/HashMap.removeNode(HashMap.java:814)
+    hb: T-1:0
+  T0:124: Read^rsp Plain (as Volatile) Node[]#13[1] read=Entry#11 at java/util/HashMap.removeNode(HashMap.java:814)
+    rf: T0:72
+    hb: T-1:0
+  T0:125: Read^req Plain (as Volatile) Entry#11.HashMap$Node.hash final at java/util/HashMap.removeNode(HashMap.java:817)
+    hb: T-1:0
+  T0:126: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.hash final read=97 at java/util/HashMap.removeNode(HashMap.java:817)
+    rf: T0:39
+    hb: T-1:0
+  T0:127: Read^req Plain (as Volatile) Entry#11.HashMap$Node.key final at java/util/HashMap.removeNode(HashMap.java:817)
+    hb: T-1:0
+  T0:128: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.key final read=String#8("a") at java/util/HashMap.removeNode(HashMap.java:817)
+    rf: T0:40
+    hb: T-1:0
+  T0:129: Read^req Plain (as Volatile) Entry#11.HashMap$Node.next at java/util/HashMap.removeNode(HashMap.java:840)
+    hb: T-1:0
+  T0:130: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.next read=null at java/util/HashMap.removeNode(HashMap.java:840)
+    rf: T0:42
+    hb: T-1:0
+  T0:131: Write Plain (as Volatile) Node[]#13[1] write=null at java/util/HashMap.removeNode(HashMap.java:840)
+    hb: T-1:0
+  T0:132: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.modCount at java/util/HashMap.removeNode(HashMap.java:843)
+    hb: T-1:0
+  T0:133: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.modCount read=1 at java/util/HashMap.removeNode(HashMap.java:843)
+    rf: T0:50
+    hb: T-1:0
+  T0:134: Write Plain (as Volatile) LinkedHashMap#4.HashMap.modCount write=2 at java/util/HashMap.removeNode(HashMap.java:843)
+    hb: T-1:0
+  T0:135: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.size at java/util/HashMap.removeNode(HashMap.java:844)
+    hb: T-1:0
+  T0:136: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.size read=1 at java/util/HashMap.removeNode(HashMap.java:844)
+    rf: T0:53
+    hb: T-1:0
+  T0:137: Write Plain (as Volatile) LinkedHashMap#4.HashMap.size write=0 at java/util/HashMap.removeNode(HashMap.java:844)
+    hb: T-1:0
+  T0:138: Read^req Plain (as Volatile) Entry#11.LinkedHashMap$Entry.before at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    hb: T-1:0
+  T0:139: Read^rsp Plain (as Volatile) Entry#11.LinkedHashMap$Entry.before read=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    rf: T0:38
+    hb: T-1:0
+  T0:140: Read^req Plain (as Volatile) Entry#11.LinkedHashMap$Entry.after at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    hb: T-1:0
+  T0:141: Read^rsp Plain (as Volatile) Entry#11.LinkedHashMap$Entry.after read=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    rf: T0:38
+    hb: T-1:0
+  T0:142: Write Plain (as Volatile) Entry#11.LinkedHashMap$Entry.after write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)
+    hb: T-1:0
+  T0:143: Write Plain (as Volatile) Entry#11.LinkedHashMap$Entry.before write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)
+    hb: T-1:0
+  T0:144: Write Plain (as Volatile) LinkedHashMap#4.head write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:289)
+    hb: T-1:0
+  T0:145: Write Plain (as Volatile) LinkedHashMap#4.tail write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:293)
+    hb: T-1:0
+  T0:146: Read^req Plain (as Volatile) Entry#11.HashMap$Node.value at java/util/HashMap.remove(HashMap.java:798)
+    hb: T-1:0
+  T0:147: Read^rsp Plain (as Volatile) Entry#11.HashMap$Node.value read=String#12("v") at java/util/HashMap.remove(HashMap.java:798)
+    rf: T0:41
+    hb: T-1:0
+  T0:148: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.moveToFront(LruCache.java:79)
+    hb: T-1:0
+  T0:149: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.moveToFront(LruCache.java:79)
+    rf: T0:4
+    hb: T-1:0
+  T0:150: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:151: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=Node[]#13 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:64
+    hb: T-1:0
+  T0:152: Read^req Plain (as Volatile) Node[]#13[1] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:153: Read^rsp Plain (as Volatile) Node[]#13[1] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:131
+    hb: T-1:0
+  T0:154: Alloc Entry#17
+    hb: T-1:0
+  T0:155: Write Plain (as Volatile) Entry#17.HashMap$Node.hash final write=97 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:156: Write Plain (as Volatile) Entry#17.HashMap$Node.key final write=String#8("a") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:157: Write Plain (as Volatile) Entry#17.HashMap$Node.value write=String#12("v") at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:158: Write Plain (as Volatile) Entry#17.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:159: Read^req Plain (as Volatile) LinkedHashMap#4.tail at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    hb: T-1:0
+  T0:160: Read^rsp Plain (as Volatile) LinkedHashMap#4.tail read=null at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    rf: T0:145
+    hb: T-1:0
+  T0:161: Write Plain (as Volatile) LinkedHashMap#4.tail write=Entry#17 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)
+    hb: T-1:0
+  T0:162: Write Plain (as Volatile) LinkedHashMap#4.head write=Entry#17 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)
+    hb: T-1:0
+  T0:163: Write Plain (as Volatile) Node[]#13[1] write=Entry#17 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:164: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:165: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.modCount read=2 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:134
+    hb: T-1:0
+  T0:166: Write Plain (as Volatile) LinkedHashMap#4.HashMap.modCount write=3 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:167: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:168: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:137
+    hb: T-1:0
+  T0:169: Write Plain (as Volatile) LinkedHashMap#4.HashMap.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:170: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:171: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.threshold read=1 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:62
+    hb: T-1:0
+  T0:172: Read^req Plain (as Volatile) LinkedHashMap#4.head at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    hb: T-1:0
+  T0:173: Read^rsp Plain (as Volatile) LinkedHashMap#4.head read=Entry#17 at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    rf: T0:162
+    hb: T-1:0
+  T0:174: Actor End moveToFront(0)
+    hb: T-1:0
+  T0:175: ThreadFinish [0]
+    hb: T-1:0
+  T0:176: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:177: ThreadJoin^rsp []
+    senders: T1:23
+    hb: T-1:0, T1:23
+  T0:178: Actor Start get(0)
+    hb: T-1:0, T1:23
+  T0:179: Read^req Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T1:23
+  T0:180: Read^rsp Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final read=LruCacheFixture#2 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T1:23
+  T0:181: Read^req Plain (as Volatile) LruCacheFixture#2.cache final at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    hb: T-1:0, T1:23
+  T0:182: Read^rsp Plain (as Volatile) LruCacheFixture#2.cache final read=LruCache#3 at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    rf: T0:3
+    hb: T-1:0, T1:23
+  T0:183: Read^req Plain (as Volatile) LruCacheFixture.Companion final at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T1:23
+  T0:184: Read^rsp Plain (as Volatile) LruCacheFixture.Companion final read=Companion#6 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:185: Read^req Plain (as Volatile) LruCacheFixture.KEYS final at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    hb: T-1:0, T1:23
+  T0:186: Read^rsp Plain (as Volatile) LruCacheFixture.KEYS final read=String[]#7 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:187: Read^req Plain (as Volatile) String[]#7[0] at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T1:23
+  T0:188: Read^rsp Plain (as Volatile) String[]#7[0] read=String#8("a") at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:189: Lock^req LruCache#3
+    hb: T-1:0, T1:23
+  T0:190: Lock^rsp LruCache#3
+    senders: T1:21
+    hb: T-1:0, T1:23
+  T0:191: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.get(LruCache.java:60)
+    hb: T-1:0, T1:23
+  T0:192: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.get(LruCache.java:60)
+    rf: T0:4
+    hb: T-1:0, T1:23
+  T0:193: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:23
+  T0:194: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:64
+    hb: T-1:0, T1:23
+  T0:195: Read^req Plain (as Volatile) Node[]#13[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:23
+  T0:196: Read^rsp Plain (as Volatile) Node[]#13[1] read=Entry#17 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:163
+    hb: T-1:0, T1:23
+  T0:197: Read^req Plain (as Volatile) Entry#17.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:23
+  T0:198: Read^rsp Plain (as Volatile) Entry#17.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:155
+    hb: T-1:0, T1:23
+  T0:199: Read^req Plain (as Volatile) Entry#17.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T1:23
+  T0:200: Read^rsp Plain (as Volatile) Entry#17.HashMap$Node.key final read=String#8("a") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:156
+    hb: T-1:0, T1:23
+  T0:201: Read^req Plain (as Volatile) LinkedHashMap#4.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0, T1:23
+  T0:202: Read^rsp Plain (as Volatile) LinkedHashMap#4.accessOrder final read=true at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:5
+    hb: T-1:0, T1:23
+  T0:203: Read^req Plain (as Volatile) LinkedHashMap#4.accessOrder final at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    hb: T-1:0, T1:23
+  T0:204: Read^rsp Plain (as Volatile) LinkedHashMap#4.accessOrder final read=true at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    rf: T0:5
+    hb: T-1:0, T1:23
+  T0:205: Read^req Plain (as Volatile) LinkedHashMap#4.tail at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    hb: T-1:0, T1:23
+  T0:206: Read^rsp Plain (as Volatile) LinkedHashMap#4.tail read=Entry#17 at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    rf: T0:161
+    hb: T-1:0, T1:23
+  T0:207: Read^req Plain (as Volatile) Entry#17.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0, T1:23
+  T0:208: Read^rsp Plain (as Volatile) Entry#17.HashMap$Node.value read=String#12("v") at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:157
+    hb: T-1:0, T1:23
+  T0:209: Unlock LruCache#3
+    hb: T-1:0, T1:23
+  T0:210: Actor End get(0)
+    hb: T-1:0, T1:23
+  T0:211: ThreadFinish [0]
+    hb: T-1:0, T1:23
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:107
+    hb: T-1:0, T0:107
+  T1:2: Actor Start get(0)
+    hb: T-1:0, T0:107
+  T1:3: Read^req Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T0:107
+  T1:4: Read^rsp Plain (as Volatile) FindingLruCacheMoveToFrontTest#1.f final read=LruCacheFixture#2 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:107
+  T1:5: Read^req Plain (as Volatile) LruCacheFixture#2.cache final at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    hb: T-1:0, T0:107
+  T1:6: Read^rsp Plain (as Volatile) LruCacheFixture#2.cache final read=LruCache#3 at LruCacheFixture.getCache(LruCacheSupport.kt:6)
+    rf: T0:3
+    hb: T-1:0, T0:107
+  T1:7: Read^req Plain (as Volatile) LruCacheFixture.Companion final at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T0:107
+  T1:8: Read^rsp Plain (as Volatile) LruCacheFixture.Companion final read=Companion#6 at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0, T0:107
+  T1:9: Read^req Plain (as Volatile) LruCacheFixture.KEYS final at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    hb: T-1:0, T0:107
+  T1:10: Read^rsp Plain (as Volatile) LruCacheFixture.KEYS final read=String[]#7 at LruCacheFixture.access$getKEYS$cp(LruCacheSupport.kt:5)
+    rf: T-1:0
+    hb: T-1:0, T0:107
+  T1:11: Read^req Plain (as Volatile) String[]#7[0] at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    hb: T-1:0, T0:107
+  T1:12: Read^rsp Plain (as Volatile) String[]#7[0] read=String#8("a") at FindingLruCacheMoveToFrontTest.get(FindingLruCacheMoveToFrontTest.kt:16)
+    rf: T-1:0
+    hb: T-1:0, T0:107
+  T1:13: Lock^req LruCache#3
+    hb: T-1:0, T0:107
+  T1:14: Lock^rsp LruCache#3
+    senders: T0:104
+    hb: T-1:0, T0:107
+  T1:15: Read^req Plain (as Volatile) LruCache#3.map final at org/telegram/messenger/LruCache.get(LruCache.java:60)
+    hb: T-1:0, T0:107
+  T1:16: Read^rsp Plain (as Volatile) LruCache#3.map final read=LinkedHashMap#4 at org/telegram/messenger/LruCache.get(LruCache.java:60)
+    rf: T0:4
+    hb: T-1:0, T0:107
+  T1:17: Read^req Plain (as Volatile) LinkedHashMap#4.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:107
+  T1:18: Read^rsp Plain (as Volatile) LinkedHashMap#4.HashMap.table read=Node[]#13 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:64
+    hb: T-1:0, T0:107
+  T1:19: Read^req Plain (as Volatile) Node[]#13[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:107
+  T1:20: Read^rsp Plain (as Volatile) Node[]#13[1] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:131
+    hb: T-1:0, T0:131
+  T1:21: Unlock LruCache#3
+    hb: T-1:0, T0:131
+  T1:22: Actor End get(0)
+    hb: T-1:0, T0:131
+  T1:23: ThreadFinish [1]
+    hb: T-1:0, T0:131
+Coherence (adjacent atomic writes, including initialization):
+  Entry#11.HashMap$Node.hash: T0:38 -> T0:39
+  Entry#11.HashMap$Node.key: T0:38 -> T0:40
+  Entry#11.HashMap$Node.next: T0:38 -> T0:42
+  Entry#11.HashMap$Node.value: T0:38 -> T0:41
+  Entry#11.LinkedHashMap$Entry.after: T0:38 -> T0:142
+  Entry#11.LinkedHashMap$Entry.before: T0:38 -> T0:143
+  Entry#17.HashMap$Node.hash: T0:154 -> T0:155
+  Entry#17.HashMap$Node.key: T0:154 -> T0:156
+  Entry#17.HashMap$Node.next: T0:154 -> T0:158
+  Entry#17.HashMap$Node.value: T0:154 -> T0:157
+  FindingLruCacheMoveToFrontTest#1.f: T0:2
+  LinkedEntryIterator#16.LinkedHashMap$LinkedEntryIterator.this$0: T0:90 -> T0:91
+  LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.current: T0:90 -> T0:99
+  LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.expectedModCount: T0:90 -> T0:98
+  LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.next: T0:90 -> T0:95
+  LinkedEntryIterator#16.LinkedHashMap$LinkedHashIterator.this$0: T0:90 -> T0:92
+  LinkedEntrySet#15.LinkedHashMap$LinkedEntrySet.this$0: T0:85 -> T0:86
+  LinkedHashMap#4.HashMap.entrySet: T0:5 -> T0:87
+  LinkedHashMap#4.HashMap.loadFactor: T0:5
+  LinkedHashMap#4.HashMap.modCount: T0:5 -> T0:50 -> T0:134 -> T0:166
+  LinkedHashMap#4.HashMap.size: T0:5 -> T0:53 -> T0:137 -> T0:169
+  LinkedHashMap#4.HashMap.table: T0:5 -> T0:35 -> T0:64
+  LinkedHashMap#4.HashMap.threshold: T0:5 -> T0:33 -> T0:62
+  LinkedHashMap#4.head: T0:5 -> T0:46 -> T0:144 -> T0:162
+  LinkedHashMap#4.tail: T0:5 -> T0:45 -> T0:145 -> T0:161
+  LruCache#3.map: T0:4
+  LruCache#3.maxSize: T0:4
+  LruCache#3.size: T0:4 -> T0:22
+  LruCacheFixture#2.cache: T0:3
+  LruCacheFixture.Companion: T-1:0
+  LruCacheFixture.KEYS: T-1:0
+  Node[]#10[0]: T0:34 -> T0:47 -> T0:67
+  Node[]#13[1]: T0:63 -> T0:72 -> T0:131 -> T0:163
+  String[]#7[0]: T-1:0
+
+---- FAILURE: sc(FindingLruCacheMoveToFrontTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingLruCacheMoveToFrontTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLruCacheMoveToFrontTest method=sc status=FAIL millis=8317

@@ -1,0 +1,283 @@
+{
+ "slug": "nekobox",
+ "repo": "MatsuriDayo/NekoBoxForAndroid",
+ "artifacts": [
+  "github:MatsuriDayo/NekoBoxForAndroid@5768494d8ae3c74a057bb6d46c0f8dc071b0d821",
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 (from the kit's Lincheck classpath; the app pins kotlinx-coroutines-android 1.6.4)"
+ ],
+ "jdk": 17,
+ "source": "upstream",
+ "commit": "5768494d8ae3c74a057bb6d46c0f8dc071b0d821",
+ "hunt_jvm_args": "-XX:CompileCommand=quiet -XX:CompileCommand=exclude,io/nekohasekai/sagernet/utils/PackageCache*.* -XX:CompileCommand=dontinline,io/nekohasekai/sagernet/utils/PackageCache*.* (PackageCache tests only)",
+ "inventory": [
+  {
+   "fqn": "io.nekohasekai.sagernet.utils.PackageCache",
+   "kind": "cache",
+   "mechanism": "AtomicBoolean once-flag + kotlinx Mutex(true) latch + plain lateinit static maps swapped by reference + plain HashMap cleared and refilled in place",
+   "tested": "tests/FindingPackageCacheEarlyReturnTest.kt, tests/FindingPackageCacheReloadTest.kt, tests/FindingPackageCacheMapPublicationTest.kt"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.proto.TrafficLooper",
+   "kind": "state machine",
+   "mechanism": "plain fields (selectorNowId, selectorNowFakeTag, items' tag/ignore) and plain LinkedHashMaps written from Dispatchers.Default coroutines",
+   "tested": "tests/FindingTrafficLooperLostSelectTest.kt"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.proto.TrafficUpdater",
+   "kind": "counter",
+   "mechanism": "plain fields used by the looper coroutine; tag/ignore also written by selectMain",
+   "tested": "no: tested through TrafficLooper (F3)"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.BaseService.Binder",
+   "kind": "registry",
+   "mechanism": "plain LinkedHashMap callbackIdMap written by binder threads, read by the looper on Dispatchers.Default; RemoteCallbackList; kotlinx Mutex around broadcast",
+   "tested": "no: needs AIDL, RemoteCallbackList and Dispatchers.Main.immediate (about 30 Android stubs)"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.BaseService.Data",
+   "kind": "state machine",
+   "mechanism": "plain fields, main thread",
+   "tested": "no: confined to the main thread"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.proto.ProxyInstance",
+   "kind": "lazy init",
+   "mechanism": "plain looper field set in a Dispatchers.Default coroutine, read in close() under runBlocking",
+   "tested": "no: needs the native box core; the launch/close race is fixed in fork hawkff/NekoBox PR #114"
+  },
+  {
+   "fqn": "moe.matsuri.nb4a.NativeInterface",
+   "kind": "other",
+   "mechanism": "callbacks from Go threads; data.proxy!! in a Dispatchers.Default coroutine",
+   "tested": "no: needs libcore; the NPE race after stop is fixed in fork hawkff/NekoBox PR #114"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.utils.DefaultNetworkListener",
+   "kind": "event bus",
+   "mechanism": "kotlinx actor on Dispatchers.Unconfined serialises all state",
+   "tested": "no: the actor serialises everything; needs ConnectivityManager"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.GuardedProcessPool",
+   "kind": "pool",
+   "mechanism": "coroutines + Channel + real Processes + withTimeoutOrNull",
+   "tested": "no: starts processes; a finite withTimeoutOrNull hangs the checkers"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.database.GroupManager",
+   "kind": "listeners",
+   "mechanism": "list copied under synchronized",
+   "tested": "no: trivially correct"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.database.ProfileManager",
+   "kind": "listeners",
+   "mechanism": "two lists copied under synchronized",
+   "tested": "no: trivially correct"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.database.preference.RoomPreferenceDataStore",
+   "kind": "listeners",
+   "mechanism": "set copied under synchronized",
+   "tested": "no: trivially correct"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.group.GroupUpdater",
+   "kind": "registry",
+   "mechanism": "Collections.synchronizedSet/synchronizedMap, AtomicInteger progress, fixed thread pool for DNS lookups",
+   "tested": "no: needs Room and the network"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.ServiceNotification",
+   "kind": "other",
+   "mechanism": "kotlinx Mutex around a notification builder",
+   "tested": "no: Android notification API"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.database.DataStore",
+   "kind": "registry",
+   "mechanism": "@Volatile serviceState; plain static vpnService/baseService",
+   "tested": "no: single-reference publication of framework objects"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.SagerNet",
+   "kind": "other",
+   "mechanism": "plain static underlyingNetwork read from core threads",
+   "tested": "no: single-reference write of a framework object"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.ui.ConfigurationFragment",
+   "kind": "counter",
+   "mechanism": "AtomicInteger, ConcurrentHashMap.newKeySet(), kotlinx Mutex (URL-test dialog)",
+   "tested": "no: UI"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.ui.ScannerActivity",
+   "kind": "counter",
+   "mechanism": "AtomicBoolean, AtomicInteger",
+   "tested": "no: UI"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.ui.AssetsActivity",
+   "kind": "counter",
+   "mechanism": "AtomicInteger",
+   "tested": "no: UI"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.database.SagerDatabase",
+   "kind": "scheduler",
+   "mechanism": "Room query executor GlobalScope.launch { it.run() } (also PublicDatabase, moe.matsuri.nb4a.TempDatabase)",
+   "tested": "no: Room"
+  },
+  {
+   "fqn": "moe.matsuri.nb4a.utils.JavaUtil",
+   "kind": "lock",
+   "mechanism": "FileChannel.tryLock",
+   "tested": "no: file lock between processes"
+  },
+  {
+   "fqn": "moe.matsuri.nb4a.net.LocalResolverImpl",
+   "kind": "future",
+   "mechanism": "runBlocking + CancellationSignal over Android DnsResolver callbacks",
+   "tested": "no: Android DnsResolver"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "io.nekohasekai.sagernet.utils.PackageCache",
+   "test": "tests/FindingPackageCacheEarlyReturnTest.kt",
+   "operations": "uidByPackageName(pkg.a) || register(); post uidByPackageName",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "F1"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.utils.PackageCache",
+   "test": "tests/FindingPackageCacheReloadTest.kt",
+   "operations": "init register(); reload() via the package receiver || packageNameByUid(10002); post packageNameByUid",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "F2; classic re-run with the final support code: FAIL (out/logs/rerun-final-support/)"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.utils.PackageCache",
+   "test": "tests/FindingPackageCacheMapPublicationTest.kt",
+   "operations": "init register(); reload() via the package receiver || uidByPackageName(pkg.b); post uidByPackageName",
+   "classic": "TIMEOUT",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "F4; sc: 4 executions, exhausted; classicAtomicCollections: TIMEOUT"
+  },
+  {
+   "fqn": "io.nekohasekai.sagernet.bg.proto.TrafficLooper",
+   "test": "tests/FindingTrafficLooperLostSelectTest.kt",
+   "operations": "selectMain(3) || selectMain(4); post selectMain(3)+selectorNowFakeTag, selectMain(4)+selectorNowFakeTag",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "F3"
+  },
+  {
+   "fqn": "kotlinx.coroutines.sync.Mutex (static field, no NekoBox code)",
+   "test": "tests/ToolGapStaticMutexRestoreTest.kt",
+   "operations": "unlock() || runBlocking { withLock {} }, three variants",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "TOOL-GAP",
+   "note": "G2: static variants FAIL (hang + IllegalStateException), per-instance control PASS"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "PackageCache.awaitLoadSync() returns before the cache is loaded when another thread is in register(); the lookup throws UninitializedPropertyAccessException",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingPackageCacheEarlyReturnTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "awaitLoadSync() reads registerd (AtomicBoolean.get, PackageCache.kt:74) and, when false, calls register() and returns (:75-76). register() starts with if (registerd.getAndSet(true)) return (:28): when the start-up coroutine's getAndSet comes in between, this register() returns at once and awaitLoadSync() returns with the lateinit packageMap unset, so PackageCache[name] (:68) throws (:21). The latch wait (:78-82) is only taken when the flag was already true.",
+   "contract": "none documented; the name awaitLoadSync and the comment '// just await' (PackageCache.kt:80) make 'returns only when the cache is loaded' the evident contract",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (MatsuriDayo issues; fork hawkff/NekoBox PR #114 reworks the latch release but does not mention this branch)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "A package change empties PackageCache.uidMap in place while the core resolves a uid: packageNameByUid fails with 'unknown uid' for an installed app",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingPackageCacheReloadTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "reload() (main thread, via the package receiver PackageCache.kt:30-33) sets packageMap (:59), then calls uidMap.clear() (:60) and refills the plain HashMap (:61-64). The core thread's awaitLoadSync() returns because packageMap is set (:71), and packageNameByUid reads PackageCache.uidMap[uid] with no lock (NativeInterface.kt:57): between clear and refill it gets null and throws error(\"unknown uid $uid\") (NativeInterface.kt:62).",
+   "contract": "none documented; evident from use: the core asks for the package of an installed app's uid",
+   "herd": "not run (interleaving bug)",
+   "upstream": "fixed in fork hawkff/NekoBox PR #114 (merged 2026-07-03: 'build the uid map in a local and swap it by reference (no more half-cleared reads from the background reader)'); not fixed in MatsuriDayo/NekoBoxForAndroid at the tested commit; no issue found",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "Two overlapping TrafficLooper.selectMain calls leave two profiles tagged 'proxy' and lose a profile's own outbound tag",
+   "structure": "io.nekohasekai.sagernet.bg.proto.TrafficLooper",
+   "class": "BUG-SC",
+   "test": "tests/FindingTrafficLooperLostSelectTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "selectMain reads the plain selectorNowId (TrafficLooper.kt:59), restores the old item's tag and ignore (:62-63), saves the new item's tag in the plain selectorNowFakeTag (:75), writes selectorNowId (:76) and tags the new item TAG_PROXY (:78-79), with no lock. Each selector callback runs selectMain in its own Dispatchers.Default coroutine (NativeInterface.kt:91-97, Asyncs.kt:13-14); when two overlap, both take profile 2 as the old one, the second overwrites the saved tag3 with tag4, and item 3 keeps 'proxy' and stays counted (double counting in TrafficUpdater.kt:53-65 and TrafficLooper.kt:142-146).",
+   "contract": "none documented; evident from the code: one selected profile carries TAG_PROXY, the others keep their own tags (restored at TrafficLooper.kt:62)",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (fork hawkff/NekoBox PR #114 fixes a different looper race, start vs close)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F4",
+   "title": "PackageCache.packageMap is published with a plain static write: a lookup during a package change can see the new map without its last entry and answer uid 0",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "class": "BUG-JMM-WEAK",
+   "test": "tests/FindingPackageCacheMapPublicationTest.kt",
+   "checkers": {
+    "classic": "TIMEOUT",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "reload() fills a new LinkedHashMap and stores it in the plain static lateinit field packageMap (PackageCache.kt:59, 21); uidByPackageName reads it with plain reads (:71, :68) and answers 0 for a missing entry (NativeInterface.kt:67). The jmm execution reads the entry of pkg.b with value null (LinkedHashMap.java:445), which HotSpot forbids (HashMap.Node has final fields, so its constructor ends with a barrier); the hardware variant is the slot of the last-inserted entry read empty, because the slot store in HashMap.putVal and the putstatic of packageMap have no barrier in between in compiled code.",
+   "contract": "none documented; evident from use, as for F2",
+   "herd": "herd/PackageMapPublish.java.litmus: JAM21 Sometimes; herd/PackageMapPublish-compiled.litmus: Arm Sometimes (JIT-compiled code); herd/PackageMapPublish-interp.litmus: Arm Never (template interpreter, DMB ISHST at the void return of afterNodeInsertion)",
+   "upstream": "not found",
+   "confidence": "low",
+   "note": "the exact jmm graph is HotSpot-impossible; the uid-0 outcome via a stale slot is Arm-allowed for compiled code; not reproducible on x86; NekoBox runs on ART, whose code was not examined; classic timed out twice and the sc pass covered 4 executions"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: runBlocking inside an operation (PackageCache.awaitLoadSync's latch wait) makes sc diverge on replay: 'Expected to replay event with label [1, 165] Read^req(CombinedContext@155::element) but got Read^req(CombinedContext@238::element)', 'Wow! You've caught a bug in Lincheck'",
+   "effect": "false failure",
+   "test": "n/a (known family: magisk tests/ToolGapRunBlockingMinTest.kt, v2rayng coroutine replay gap)",
+   "defect": "same family as GUIDE-RUN3 §6 coroutine pitfall"
+  },
+  {
+   "title": "G2: the restore of static state between invocations leaves a static kotlinx.coroutines Mutex inconsistent (queue indices reset, a PERMIT left in cell 0): the unlocking thread hangs and the waiter throws IllegalStateException 'unexpected: <TAKEN>' from SemaphoreImpl.tryResumeAcquire under classic; a per-instance Mutex passes",
+   "effect": "hang and false failure",
+   "test": "tests/ToolGapStaticMutexRestoreTest.kt",
+   "defect": "L20 (static state between executions), the part left open"
+  }
+ ]
+}

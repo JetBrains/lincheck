@@ -1,0 +1,20 @@
+Java SubscriberErrorLost
+
+{
+e = 0; d = 0;
+0:E=e; 0:D=d;
+1:E=e; 1:D=d;
+}
+
+Thread0 {
+  E.set(1);
+  D.set(1);
+}
+
+Thread1 {
+  int d = D.get();
+  int e = E.get();
+}
+
+exists
+(1:d=1 /\ 1:e=0)

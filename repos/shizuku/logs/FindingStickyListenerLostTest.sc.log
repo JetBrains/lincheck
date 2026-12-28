@@ -1,0 +1,667 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| addSticky()  | bind()   |
+| ----------------------- |
+| deliveries() |          |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| -------------------------------- |
+|     Thread 1      |   Thread 2   |
+| -------------------------------- |
+| addSticky(): void | bind(): void |
+| -------------------------------- |
+| deliveries(): 0   |              |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------- |
+|                             Thread 1                             |                   Thread 2                   |
+| --------------------------------------------------------------------------------------------------------------- |
+| addSticky()                                                      |                                              |
+|   switch                                                         |                                              |
+|                                                                  | bind()                                       |
+|                                                                  |   switch                                     |
+|   listener ➜ Lambda#1                                            |                                              |
+|   switch                                                         |                                              |
+|                                                                  |   switch                                     |
+|   handler ➜ Handler#1                                            |                                              |
+|   Shizuku.addBinderReceivedListenerSticky(Lambda#1, Handler#1)   |                                              |
+|     Shizuku.addBinderReceivedListener(Lambda#1, true, Handler#1) |                                              |
+|       switch                                                     |                                              |
+|                                                                  |   ShizukuStatics.INSTANCE ➜ ShizukuStatics#1 |
+|                                                                  |   INSTANCE.bindApplication()                 |
+|                                                                  |     switch                                   |
+|       Shizuku.binderReady ➜ false                                |                                              |
+|       switch                                                     |                                              |
+|                                                                  |     application ➜ Shizuku$1                  |
+|                                                                  |     switch                                   |
+|       Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2                   |                                              |
+|       switch                                                     |                                              |
+|                                                                  |     switch                                   |
+|       MONITORENTER                                               |                                              |
+|       switch                                                     |                                              |
+|                                                                  |     loadFactor = 0.75                        |
+|                                                                  |     map = HashMap#1                          |
+|                                                                  |     application.bindApplication(Bundle#1)    |
+|                                                                  |   result: void                               |
+|       Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2                   |                                              |
+|       listener = Lambda#1                                        |                                              |
+|       handler = Handler#1                                        |                                              |
+|       RECEIVED_LISTENERS.add(ListenerHolder#1): true             |                                              |
+|       MONITOREXIT                                                |                                              |
+|   result: void                                                   |                                              |
+| --------------------------------------------------------------------------------------------------------------- |
+| deliveries(): 0                                                  |                                              |
+| --------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                    |                                                                      Thread 2                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addSticky()                                                                                                                                    |                                                                                                                                                    |
+|   switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                | bind()                                                                                                                                             |
+|                                                                                                                                                |   switch                                                                                                                                           |
+|   listener ➜ Lambda#1 at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)                                          |                                                                                                                                                    |
+|   switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                |   switch                                                                                                                                           |
+|   handler ➜ Handler#1 at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)                                          |                                                                                                                                                    |
+|   Shizuku.addBinderReceivedListenerSticky(Lambda#1, Handler#1) at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24) |                                                                                                                                                    |
+|     Shizuku.addBinderReceivedListener(Lambda#1, true, Handler#1) at Shizuku.addBinderReceivedListenerSticky(Shizuku.java:270)                  |                                                                                                                                                    |
+|       switch                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                |   ShizukuStatics.INSTANCE ➜ ShizukuStatics#1 at FindingStickyListenerLostTest.bind(FindingStickyListenerLostTest.kt:27)                            |
+|                                                                                                                                                |   INSTANCE.bindApplication() at FindingStickyListenerLostTest.bind(FindingStickyListenerLostTest.kt:27)                                            |
+|                                                                                                                                                |     switch                                                                                                                                         |
+|       Shizuku.binderReady ➜ false at Shizuku.addBinderReceivedListener(Shizuku.java:274)                                                       |                                                                                                                                                    |
+|       switch                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                |     application ➜ Shizuku$1 at ShizukuStatics.<unknown method>(ShizukuSupport.kt:96)                                                               |
+|                                                                                                                                                |     switch                                                                                                                                         |
+|       Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2 at Shizuku.addBinderReceivedListener(Shizuku.java:283)                                          |                                                                                                                                                    |
+|       switch                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                |     switch                                                                                                                                         |
+|       MONITORENTER at Shizuku.addBinderReceivedListener(Shizuku.java:283)                                                                      |                                                                                                                                                    |
+|       switch                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                |     loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                                          |
+|                                                                                                                                                |     map = HashMap#1 at Bundle.<init>(Bundle.java:19)                                                                                               |
+|                                                                                                                                                |     application.bindApplication(Bundle#1) at ShizukuStatics.<unknown method>(ShizukuSupport.kt:96)                                                 |
+|                                                                                                                                                |       data.getInt("shizuku:attach-reply-uid", -1): -1 at Shizuku$1.bindApplication(Shizuku.java:54)                                                |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getInt(Bundle.java:37)                                                                                           |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-uid"): null at Bundle.getInt(Bundle.java:37)                                                                 |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-uid"): null at HashMap.get(HashMap.java:556)                                                               |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$002(-1): -1 at Shizuku$1.bindApplication(Shizuku.java:54)                                                                     |
+|                                                                                                                                                |         Shizuku.serverUid = -1 at Shizuku.access$002(Shizuku.java:36)                                                                              |
+|                                                                                                                                                |       data.getInt("shizuku:attach-reply-version", -1): -1 at Shizuku$1.bindApplication(Shizuku.java:55)                                            |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getInt(Bundle.java:37)                                                                                           |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-version"): null at Bundle.getInt(Bundle.java:37)                                                             |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-version"): null at HashMap.get(HashMap.java:556)                                                           |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$102(-1): -1 at Shizuku$1.bindApplication(Shizuku.java:55)                                                                     |
+|                                                                                                                                                |         Shizuku.serverApiVersion = -1 at Shizuku.access$102(Shizuku.java:36)                                                                       |
+|                                                                                                                                                |       data.getInt("shizuku:attach-reply-patch-version", -1): -1 at Shizuku$1.bindApplication(Shizuku.java:56)                                      |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getInt(Bundle.java:37)                                                                                           |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-patch-version"): null at Bundle.getInt(Bundle.java:37)                                                       |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-patch-version"): null at HashMap.get(HashMap.java:556)                                                     |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$202(-1): -1 at Shizuku$1.bindApplication(Shizuku.java:56)                                                                     |
+|                                                                                                                                                |         Shizuku.serverPatchVersion = -1 at Shizuku.access$202(Shizuku.java:36)                                                                     |
+|                                                                                                                                                |       data.getString("shizuku:attach-reply-secontext"): null at Shizuku$1.bindApplication(Shizuku.java:57)                                         |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getString(Bundle.java:59)                                                                                        |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-secontext"): null at Bundle.getString(Bundle.java:59)                                                        |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-secontext"): null at HashMap.get(HashMap.java:556)                                                         |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$302(null): null at Shizuku$1.bindApplication(Shizuku.java:57)                                                                 |
+|                                                                                                                                                |         Shizuku.serverContext = null at Shizuku.access$302(Shizuku.java:36)                                                                        |
+|                                                                                                                                                |       data.getBoolean("shizuku:attach-reply-permission-granted", false): false at Shizuku$1.bindApplication(Shizuku.java:58)                       |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getBoolean(Bundle.java:50)                                                                                       |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-permission-granted"): null at Bundle.getBoolean(Bundle.java:50)                                              |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-permission-granted"): null at HashMap.get(HashMap.java:556)                                                |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$402(false): false at Shizuku$1.bindApplication(Shizuku.java:58)                                                               |
+|                                                                                                                                                |         Shizuku.permissionGranted = false at Shizuku.access$402(Shizuku.java:36)                                                                   |
+|                                                                                                                                                |       data.getBoolean("shizuku:attach-reply-should-show-request-permission-rationale", false): false at Shizuku$1.bindApplication(Shizuku.java:59) |
+|                                                                                                                                                |         map ➜ HashMap#1 at Bundle.getBoolean(Bundle.java:50)                                                                                       |
+|                                                                                                                                                |         map.get("shizuku:attach-reply-should-show-request-permission-rationale"): null at Bundle.getBoolean(Bundle.java:50)                        |
+|                                                                                                                                                |           getNode("shizuku:attach-reply-should-show-request-permission-rationale"): null at HashMap.get(HashMap.java:556)                          |
+|                                                                                                                                                |             table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                      |
+|                                                                                                                                                |       Shizuku.access$502(false): false at Shizuku$1.bindApplication(Shizuku.java:59)                                                               |
+|                                                                                                                                                |         Shizuku.shouldShowRequestPermissionRationale = false at Shizuku.access$502(Shizuku.java:36)                                                |
+|                                                                                                                                                |       Shizuku.access$600() at Shizuku$1.bindApplication(Shizuku.java:61)                                                                           |
+|                                                                                                                                                |         Shizuku.scheduleBinderReceivedListeners() at Shizuku.access$600(Shizuku.java:36)                                                           |
+|                                                                                                                                                |           Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2 at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:302)                                    |
+|                                                                                                                                                |           MONITORENTER at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:302)                                                                |
+|                                                                                                                                                |           Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2 at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)                                    |
+|                                                                                                                                                |           RECEIVED_LISTENERS.iterator(): Itr#1 at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)                                        |
+|                                                                                                                                                |             lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                               |
+|                                                                                                                                                |             this$0 ➜ ArrayList#2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                       |
+|                                                                                                                                                |             modCount ➜ 4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                               |
+|                                                                                                                                                |             expectedModCount = 4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                       |
+|                                                                                                                                                |           loop(1 iterations) at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)                                                          |
+|                                                                                                                                                |             <iteration 1> at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)                                                             |
+|                                                                                                                                                |               Itr#1.hasNext(): false at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)                                                  |
+|                                                                                                                                                |                 cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                            |
+|                                                                                                                                                |                 this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                  |
+|                                                                                                                                                |                 size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                              |
+|                                                                                                                                                |           MONITOREXIT at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:314)                                                                 |
+|                                                                                                                                                |           Shizuku.binderReady = true at Shizuku.scheduleBinderReceivedListeners(Shizuku.java:315)                                                  |
+|                                                                                                                                                |   result: void                                                                                                                                     |
+|       Shizuku.RECEIVED_LISTENERS ➜ ArrayList#2 at Shizuku.addBinderReceivedListener(Shizuku.java:284)                                          |                                                                                                                                                    |
+|       listener = Lambda#1 at Shizuku.ListenerHolder.<init>(Shizuku.java:191)                                                                   |                                                                                                                                                    |
+|       handler = Handler#1 at Shizuku.ListenerHolder.<init>(Shizuku.java:192)                                                                   |                                                                                                                                                    |
+|       RECEIVED_LISTENERS.add(ListenerHolder#1): true at Shizuku.addBinderReceivedListener(Shizuku.java:284)                                    |                                                                                                                                                    |
+|         modCount ➜ 4 at ArrayList.add(ArrayList.java:466)                                                                                      |                                                                                                                                                    |
+|         modCount = 5 at ArrayList.add(ArrayList.java:466)                                                                                      |                                                                                                                                                    |
+|         elementData ➜ Array<Object>#5 at ArrayList.add(ArrayList.java:467)                                                                     |                                                                                                                                                    |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                          |                                                                                                                                                    |
+|         add(ListenerHolder#1, Array<Object>#5, 0) at ArrayList.add(ArrayList.java:467)                                                         |                                                                                                                                                    |
+|           grow(): Array<Object>#6 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                              |                                                                                                                                                    |
+|             size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                     |                                                                                                                                                    |
+|             elementData ➜ Array<Object>#5 at ArrayList.grow(ArrayList.java:232)                                                                |                                                                                                                                                    |
+|             elementData ➜ Array<Object>#5 at ArrayList.grow(ArrayList.java:233)                                                                |                                                                                                                                                    |
+|             DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#5 at ArrayList.grow(ArrayList.java:233)                                          |                                                                                                                                                    |
+|             Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                          |                                                                                                                                                    |
+|             elementData = Array<Object>#6 at ArrayList.grow(ArrayList.java:239)                                                                |                                                                                                                                                    |
+|           Array<Object>#6[0] = ListenerHolder#1 at ArrayList.add(ArrayList.java:455)                                                           |                                                                                                                                                    |
+|           size = 1 at ArrayList.add(ArrayList.java:456)                                                                                        |                                                                                                                                                    |
+|       MONITOREXIT at Shizuku.addBinderReceivedListener(Shizuku.java:285)                                                                       |                                                                                                                                                    |
+|   result: void                                                                                                                                 |                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| deliveries(): 0                                                                                                                                |                                                                                                                                                    |
+|   handler ➜ Handler#1 at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:31)                                         |                                                                                                                                                    |
+|   handler.runPendingStub(): 0 at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:31)                                 |                                                                                                                                                    |
+|     MONITORENTER at Handler.runPendingStub(Handler.java:49)                                                                                    |                                                                                                                                                    |
+|     queue ➜ ArrayList#3 at Handler.runPendingStub(Handler.java:50)                                                                             |                                                                                                                                                    |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                 |                                                                                                                                                    |
+|     c.toArray(): Array<Object>#7 at ArrayList.<init>(ArrayList.java:181)                                                                       |                                                                                                                                                    |
+|       elementData ➜ Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                                                                   |                                                                                                                                                    |
+|       size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                                        |                                                                                                                                                    |
+|       Arrays.copyOf(Array<Object>#5, 0): Array<Object>#7 at ArrayList.toArray(ArrayList.java:369)                                              |                                                                                                                                                    |
+|     size = 0 at ArrayList.<init>(ArrayList.java:182)                                                                                           |                                                                                                                                                    |
+|     ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:190)                                                      |                                                                                                                                                    |
+|     elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:190)                                                                      |                                                                                                                                                    |
+|     queue ➜ ArrayList#3 at Handler.runPendingStub(Handler.java:51)                                                                             |                                                                                                                                                    |
+|     queue.clear() at Handler.runPendingStub(Handler.java:51)                                                                                   |                                                                                                                                                    |
+|       modCount ➜ 0 at ArrayList.clear(ArrayList.java:650)                                                                                      |                                                                                                                                                    |
+|       modCount = 1 at ArrayList.clear(ArrayList.java:650)                                                                                      |                                                                                                                                                    |
+|       elementData ➜ Array<Object>#5 at ArrayList.clear(ArrayList.java:651)                                                                     |                                                                                                                                                    |
+|       size ➜ 0 at ArrayList.clear(ArrayList.java:652)                                                                                          |                                                                                                                                                    |
+|       size = 0 at ArrayList.clear(ArrayList.java:652)                                                                                          |                                                                                                                                                    |
+|       loop(1 iterations) at ArrayList.clear(ArrayList.java:652)                                                                                |                                                                                                                                                    |
+|         <iteration 1> at ArrayList.clear(ArrayList.java:652)                                                                                   |                                                                                                                                                    |
+|     MONITOREXIT at Handler.runPendingStub(Handler.java:52)                                                                                     |                                                                                                                                                    |
+|     batch.iterator(): Itr#2 at Handler.runPendingStub(Handler.java:53)                                                                         |                                                                                                                                                    |
+|       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                                 |                                                                                                                                                    |
+|       this$0 ➜ ArrayList#4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                         |                                                                                                                                                    |
+|       modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                 |                                                                                                                                                    |
+|       expectedModCount = 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                         |                                                                                                                                                    |
+|     loop(1 iterations) at Handler.runPendingStub(Handler.java:53)                                                                              |                                                                                                                                                    |
+|       <iteration 1> at Handler.runPendingStub(Handler.java:53)                                                                                 |                                                                                                                                                    |
+|         Itr#2.hasNext(): false at Handler.runPendingStub(Handler.java:53)                                                                      |                                                                                                                                                    |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                              |                                                                                                                                                    |
+|           this$0 ➜ ArrayList#4 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                    |                                                                                                                                                    |
+|           size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                |                                                                                                                                                    |
+|     batch.size(): 0 at Handler.runPendingStub(Handler.java:56)                                                                                 |                                                                                                                                                    |
+|       size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                                           |                                                                                                                                                    |
+|   calls ➜ 0 at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:32)                                                   |                                                                                                                                                    |
+|   result: 0                                                                                                                                    |                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStickyListenerLostTest#1
+    hb: T-1:0
+  T0:3: Alloc Handler#2
+    hb: T-1:0
+  T0:4: Alloc FindingStickyListenerLostTest$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc Object[]#5
+    hb: T-1:0
+  T0:7: ThreadFork [1]
+    hb: T-1:0
+  T0:8: Actor Start addSticky()
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) FindingStickyListenerLostTest#1.listener final at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) FindingStickyListenerLostTest#1.listener final read=FindingStickyListenerLostTest$$Lambda#3 at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) FindingStickyListenerLostTest#1.handler final at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) FindingStickyListenerLostTest#1.handler final read=Handler#2 at FindingStickyListenerLostTest.addSticky(FindingStickyListenerLostTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) Shizuku.binderReady at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:274)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) Shizuku.binderReady read=false at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:274)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:283)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final read=ArrayList#6 at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:283)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Lock^req ArrayList#6
+    hb: T-1:0
+  T0:18: Lock^rsp ArrayList#6
+    senders: T1:61
+    hb: T-1:0, T1:61
+  T0:19: Read^req Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:284)
+    hb: T-1:0, T1:61
+  T0:20: Read^rsp Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final read=ArrayList#6 at rikka/shizuku/Shizuku.addBinderReceivedListener(Shizuku.java:284)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:21: Alloc ListenerHolder#7
+    hb: T-1:0, T1:61
+  T0:22: Write Plain (as Volatile) ListenerHolder#7.Shizuku$ListenerHolder.listener final write=FindingStickyListenerLostTest$$Lambda#3 at rikka/shizuku/Shizuku$ListenerHolder.<init>(Shizuku.java:191)
+    hb: T-1:0, T1:61
+  T0:23: Write Plain (as Volatile) ListenerHolder#7.Shizuku$ListenerHolder.handler final write=Handler#2 at rikka/shizuku/Shizuku$ListenerHolder.<init>(Shizuku.java:192)
+    hb: T-1:0, T1:61
+  T0:24: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:61
+  T0:25: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=4 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:26: Write Plain (as Volatile) ArrayList#6.AbstractList.modCount write=5 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:61
+  T0:27: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:61
+  T0:28: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#5 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:29: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:61
+  T0:30: Read^rsp Plain (as Volatile) ArrayList#6.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:31: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:61
+  T0:32: Read^rsp Plain (as Volatile) ArrayList#6.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:33: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:61
+  T0:34: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#5 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:35: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:61
+  T0:36: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#5 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:37: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:61
+  T0:38: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#5 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:61
+  T0:39: Alloc Object[]#8
+    hb: T-1:0, T1:61
+  T0:40: Write Plain (as Volatile) ArrayList#6.elementData write=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:61
+  T0:41: Write Plain (as Volatile) Object[]#8[0] write=ListenerHolder#7 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:61
+  T0:42: Write Plain (as Volatile) ArrayList#6.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:61
+  T0:43: Unlock ArrayList#6
+    hb: T-1:0, T1:61
+  T0:44: Actor End addSticky()
+    hb: T-1:0, T1:61
+  T0:45: ThreadFinish [0]
+    hb: T-1:0, T1:61
+  T0:46: ThreadJoin^req [1]
+    hb: T-1:0, T1:61
+  T0:47: ThreadJoin^rsp []
+    senders: T1:64
+    hb: T-1:0, T1:64
+  T0:48: Actor Start deliveries()
+    hb: T-1:0, T1:64
+  T0:49: Read^req Plain (as Volatile) FindingStickyListenerLostTest#1.handler final at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:31)
+    hb: T-1:0, T1:64
+  T0:50: Read^rsp Plain (as Volatile) FindingStickyListenerLostTest#1.handler final read=Handler#2 at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T1:64
+  T0:51: Lock^req Handler#2
+    hb: T-1:0, T1:64
+  T0:52: Lock^rsp Handler#2
+    senders: T0:3
+    hb: T-1:0, T1:64
+  T0:53: Read^req Plain (as Volatile) Handler#2.queue final at android/os/Handler.runPendingStub(Handler.java:50)
+    hb: T-1:0, T1:64
+  T0:54: Read^rsp Plain (as Volatile) Handler#2.queue final read=ArrayList#4 at android/os/Handler.runPendingStub(Handler.java:50)
+    rf: T0:3
+    hb: T-1:0, T1:64
+  T0:55: Alloc ArrayList#9
+    hb: T-1:0, T1:64
+  T0:56: Write Plain (as Volatile) ArrayList#9.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:64
+  T0:57: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T1:64
+  T0:58: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#5 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T1:64
+  T0:59: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T1:64
+  T0:60: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T1:64
+  T0:61: Alloc Object[]#10
+    hb: T-1:0, T1:64
+  T0:62: Write Plain (as Volatile) ArrayList#9.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T1:64
+  T0:63: Read^req Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T1:64
+  T0:64: Read^rsp Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final read=Object[]#11 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:65: Write Plain (as Volatile) ArrayList#9.elementData write=Object[]#11 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T1:64
+  T0:66: Read^req Plain (as Volatile) Handler#2.queue final at android/os/Handler.runPendingStub(Handler.java:51)
+    hb: T-1:0, T1:64
+  T0:67: Read^rsp Plain (as Volatile) Handler#2.queue final read=ArrayList#4 at android/os/Handler.runPendingStub(Handler.java:51)
+    rf: T0:3
+    hb: T-1:0, T1:64
+  T0:68: Read^req Plain (as Volatile) ArrayList#4.AbstractList.modCount at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:64
+  T0:69: Read^rsp Plain (as Volatile) ArrayList#4.AbstractList.modCount read=0 at java/util/ArrayList.clear(ArrayList.java:650)
+    rf: T0:5
+    hb: T-1:0, T1:64
+  T0:70: Write Plain (as Volatile) ArrayList#4.AbstractList.modCount write=1 at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:64
+  T0:71: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.clear(ArrayList.java:651)
+    hb: T-1:0, T1:64
+  T0:72: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#5 at java/util/ArrayList.clear(ArrayList.java:651)
+    rf: T0:5
+    hb: T-1:0, T1:64
+  T0:73: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:64
+  T0:74: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    rf: T0:5
+    hb: T-1:0, T1:64
+  T0:75: Write Plain (as Volatile) ArrayList#4.size write=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:64
+  T0:76: Unlock Handler#2
+    hb: T-1:0, T1:64
+  T0:77: Alloc Itr#12
+    hb: T-1:0, T1:64
+  T0:78: Write Plain (as Volatile) Itr#12.ArrayList$Itr.this$0 final write=ArrayList#9 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:64
+  T0:79: Write Plain (as Volatile) Itr#12.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:64
+  T0:80: Read^req Plain (as Volatile) Itr#12.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:64
+  T0:81: Read^rsp Plain (as Volatile) Itr#12.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:78
+    hb: T-1:0, T1:64
+  T0:82: Read^req Plain (as Volatile) ArrayList#9.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:64
+  T0:83: Read^rsp Plain (as Volatile) ArrayList#9.AbstractList.modCount read=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:56
+    hb: T-1:0, T1:64
+  T0:84: Write Plain (as Volatile) Itr#12.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:64
+  T0:85: Read^req Plain (as Volatile) Itr#12.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:64
+  T0:86: Read^rsp Plain (as Volatile) Itr#12.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:77
+    hb: T-1:0, T1:64
+  T0:87: Read^req Plain (as Volatile) Itr#12.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:64
+  T0:88: Read^rsp Plain (as Volatile) Itr#12.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:78
+    hb: T-1:0, T1:64
+  T0:89: Read^req Plain (as Volatile) ArrayList#9.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:64
+  T0:90: Read^rsp Plain (as Volatile) ArrayList#9.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:62
+    hb: T-1:0, T1:64
+  T0:91: Read^req Plain (as Volatile) ArrayList#9.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:64
+  T0:92: Read^rsp Plain (as Volatile) ArrayList#9.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:62
+    hb: T-1:0, T1:64
+  T0:93: Read^req Plain (as Volatile) FindingStickyListenerLostTest#1.calls at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:32)
+    hb: T-1:0, T1:64
+  T0:94: Read^rsp Plain (as Volatile) FindingStickyListenerLostTest#1.calls read=0 at FindingStickyListenerLostTest.deliveries(FindingStickyListenerLostTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T1:64
+  T0:95: Actor End deliveries()
+    hb: T-1:0, T1:64
+  T0:96: ThreadFinish [0]
+    hb: T-1:0, T1:64
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:7
+    hb: T-1:0, T0:7
+  T1:2: Actor Start bind()
+    hb: T-1:0, T0:7
+  T1:3: Read^req Plain (as Volatile) ShizukuStatics.INSTANCE final at FindingStickyListenerLostTest.bind(FindingStickyListenerLostTest.kt:27)
+    hb: T-1:0, T0:7
+  T1:4: Read^rsp Plain (as Volatile) ShizukuStatics.INSTANCE final read=ShizukuStatics#13 at FindingStickyListenerLostTest.bind(FindingStickyListenerLostTest.kt:27)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:5: Read^req Plain (as Volatile) ShizukuStatics.application final at ShizukuStatics.<unknown method>(ShizukuSupport.kt:96)
+    hb: T-1:0, T0:7
+  T1:6: Read^rsp Plain (as Volatile) ShizukuStatics.application final read=#14 at ShizukuStatics.<unknown method>(ShizukuSupport.kt:96)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:7: Alloc Bundle#15
+    hb: T-1:0, T0:7
+  T1:8: Alloc HashMap#16
+    hb: T-1:0, T0:7
+  T1:9: Write Plain (as Volatile) HashMap#16.loadFactor final write=Float#17(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:7
+  T1:10: Write Plain (as Volatile) Bundle#15.map final write=HashMap#16 at android/os/Bundle.<init>(Bundle.java:19)
+    hb: T-1:0, T0:7
+  T1:11: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getInt(Bundle.java:37)
+    hb: T-1:0, T0:7
+  T1:12: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getInt(Bundle.java:37)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:13: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:14: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:15: Write Plain (as Volatile) Shizuku.serverUid write=-1 at rikka/shizuku/Shizuku.access$002(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:16: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getInt(Bundle.java:37)
+    hb: T-1:0, T0:7
+  T1:17: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getInt(Bundle.java:37)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:18: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:19: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:20: Write Plain (as Volatile) Shizuku.serverApiVersion write=-1 at rikka/shizuku/Shizuku.access$102(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:21: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getInt(Bundle.java:37)
+    hb: T-1:0, T0:7
+  T1:22: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getInt(Bundle.java:37)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:23: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:24: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:25: Write Plain (as Volatile) Shizuku.serverPatchVersion write=-1 at rikka/shizuku/Shizuku.access$202(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:26: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getString(Bundle.java:59)
+    hb: T-1:0, T0:7
+  T1:27: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getString(Bundle.java:59)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:28: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:29: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:30: Write Plain (as Volatile) Shizuku.serverContext write=null at rikka/shizuku/Shizuku.access$302(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:31: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getBoolean(Bundle.java:50)
+    hb: T-1:0, T0:7
+  T1:32: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getBoolean(Bundle.java:50)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:33: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:34: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:35: Write Plain (as Volatile) Shizuku.permissionGranted write=false at rikka/shizuku/Shizuku.access$402(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:36: Read^req Plain (as Volatile) Bundle#15.map final at android/os/Bundle.getBoolean(Bundle.java:50)
+    hb: T-1:0, T0:7
+  T1:37: Read^rsp Plain (as Volatile) Bundle#15.map final read=HashMap#16 at android/os/Bundle.getBoolean(Bundle.java:50)
+    rf: T1:10
+    hb: T-1:0, T0:7
+  T1:38: Read^req Plain (as Volatile) HashMap#16.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:7
+  T1:39: Read^rsp Plain (as Volatile) HashMap#16.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T1:8
+    hb: T-1:0, T0:7
+  T1:40: Write Plain (as Volatile) Shizuku.shouldShowRequestPermissionRationale write=false at rikka/shizuku/Shizuku.access$502(Shizuku.java:36)
+    hb: T-1:0, T0:7
+  T1:41: Read^req Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final at rikka/shizuku/Shizuku.scheduleBinderReceivedListeners(Shizuku.java:302)
+    hb: T-1:0, T0:7
+  T1:42: Read^rsp Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final read=ArrayList#6 at rikka/shizuku/Shizuku.scheduleBinderReceivedListeners(Shizuku.java:302)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:43: Lock^req ArrayList#6
+    hb: T-1:0, T0:7
+  T1:44: Lock^rsp ArrayList#6
+    senders: T-1:0
+    hb: T-1:0, T0:7
+  T1:45: Read^req Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final at rikka/shizuku/Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)
+    hb: T-1:0, T0:7
+  T1:46: Read^rsp Plain (as Volatile) Shizuku.RECEIVED_LISTENERS final read=ArrayList#6 at rikka/shizuku/Shizuku.scheduleBinderReceivedListeners(Shizuku.java:303)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:47: Alloc Itr#18
+    hb: T-1:0, T0:7
+  T1:48: Write Plain (as Volatile) Itr#18.ArrayList$Itr.this$0 final write=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T0:7
+  T1:49: Write Plain (as Volatile) Itr#18.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T0:7
+  T1:50: Read^req Plain (as Volatile) Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:7
+  T1:51: Read^rsp Plain (as Volatile) Itr#18.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:48
+    hb: T-1:0, T0:7
+  T1:52: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:7
+  T1:53: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:54: Write Plain (as Volatile) Itr#18.ArrayList$Itr.expectedModCount write=4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:7
+  T1:55: Read^req Plain (as Volatile) Itr#18.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:7
+  T1:56: Read^rsp Plain (as Volatile) Itr#18.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:47
+    hb: T-1:0, T0:7
+  T1:57: Read^req Plain (as Volatile) Itr#18.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:7
+  T1:58: Read^rsp Plain (as Volatile) Itr#18.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:48
+    hb: T-1:0, T0:7
+  T1:59: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:7
+  T1:60: Read^rsp Plain (as Volatile) ArrayList#6.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:61: Unlock ArrayList#6
+    hb: T-1:0, T0:7
+  T1:62: Write Plain (as Volatile) Shizuku.binderReady write=true at rikka/shizuku/Shizuku.scheduleBinderReceivedListeners(Shizuku.java:315)
+    hb: T-1:0, T0:7
+  T1:63: Actor End bind()
+    hb: T-1:0, T0:7
+  T1:64: ThreadFinish [1]
+    hb: T-1:0, T0:7
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#4.AbstractList.modCount: T0:5 -> T0:70
+  ArrayList#4.size: T0:5 -> T0:75
+  ArrayList#6.AbstractList.modCount: T-1:0 -> T0:26
+  ArrayList#6.elementData: T-1:0 -> T0:40
+  ArrayList#6.size: T-1:0 -> T0:42
+  ArrayList#9.AbstractList.modCount: T0:55 -> T0:56
+  ArrayList#9.elementData: T0:55 -> T0:65
+  ArrayList#9.size: T0:55 -> T0:62
+  Bundle#15.map: T1:7 -> T1:10
+  FindingStickyListenerLostTest#1.handler: T0:2
+  FindingStickyListenerLostTest#1.listener: T0:2
+  HashMap#16.loadFactor: T1:8 -> T1:9
+  HashMap#16.table: T1:8
+  Itr#12.ArrayList$Itr.expectedModCount: T0:77 -> T0:84
+  Itr#12.ArrayList$Itr.lastRet: T0:77 -> T0:79
+  Itr#12.ArrayList$Itr.this$0: T0:77 -> T0:78
+  Itr#18.ArrayList$Itr.expectedModCount: T1:47 -> T1:54
+  Itr#18.ArrayList$Itr.lastRet: T1:47 -> T1:49
+  Itr#18.ArrayList$Itr.this$0: T1:47 -> T1:48
+  ListenerHolder#7.Shizuku$ListenerHolder.handler: T0:21 -> T0:23
+  ListenerHolder#7.Shizuku$ListenerHolder.listener: T0:21 -> T0:22
+  Object[]#8[0]: T0:39 -> T0:41
+  Shizuku.RECEIVED_LISTENERS: T-1:0
+  Shizuku.binderReady: T-1:0 -> T1:62
+  Shizuku.permissionGranted: T-1:0 -> T1:35
+  Shizuku.serverApiVersion: T-1:0 -> T1:20
+  Shizuku.serverContext: T-1:0 -> T1:30
+  Shizuku.serverPatchVersion: T-1:0 -> T1:25
+  Shizuku.serverUid: T-1:0 -> T1:15
+  Shizuku.shouldShowRequestPermissionRationale: T-1:0 -> T1:40
+  ShizukuStatics.INSTANCE: T-1:0
+  ShizukuStatics.application: T-1:0
+
+---- FAILURE: sc(FindingStickyListenerLostTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingStickyListenerLostTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStickyListenerLostTest method=sc status=FAIL millis=24423

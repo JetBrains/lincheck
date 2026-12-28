@@ -1,0 +1,171 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| record(5) |          |
+| tick()    |          |
+| -------------------- |
+| poll()    | poll()   |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingTimeWindowMaxDoubleRotateTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------- |
+|    Thread 1     | Thread 2  |
+| --------------------------- |
+| record(5): void |           |
+| tick(): void    |           |
+| --------------------------- |
+| poll(): 5       | poll(): 0 |
+| --------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------ |
+| Thread 1  |                                 Thread 2                                 |
+| ------------------------------------------------------------------------------------ |
+| record(5) |                                                                          |
+| tick()    |                                                                          |
+| ------------------------------------------------------------------------------------ |
+|           | poll(): 0                                                                |
+|           |   max.poll(): 0.0 [recursive call x 2 times]                             |
+|           |     rotate()                                                             |
+|           |       clock.wallTime(): 1                                                |
+|           |       lastRotateTimestampMillis ➜ 0                                      |
+|           |       switch                                                             |
+| poll(): 5 |                                                                          |
+|           |       rotating.compareAndSet(0, 1): true                                 |
+|           |       MONITORENTER                                                       |
+|           |       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157) |
+|           |       MONITOREXIT                                                        |
+|           |       rotating = 0                                                       |
+|           |     MONITORENTER                                                         |
+|           |     maxSupplier.getAsDouble(): 0.0                                       |
+|           |     MONITOREXIT                                                          |
+|           |   result: 0                                                              |
+| ------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                      |                                                                     Thread 2                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| record(5)                                                                                                                                         |                                                                                                                                                   |
+|   max.record(5.0) at FindingTimeWindowMaxDoubleRotateTest.<unknown method>(FindingTimeWindowMaxDoubleRotateTest.kt:17) [recursive call x 2 times] |                                                                                                                                                   |
+|     rotate() at TimeWindowMax.record(TimeWindowMax.java:86)                                                                                       |                                                                                                                                                   |
+|       clock.wallTime(): 0 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                                         |                                                                                                                                                   |
+|         now.get(): 0 at ManualClock.wallTime(Support.kt:19)                                                                                       |                                                                                                                                                   |
+|       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                                               |                                                                                                                                                   |
+|     loop(3 iterations) at TimeWindowMax.record(TimeWindowMax.java:87)                                                                             |                                                                                                                                                   |
+|       <iteration 1> at TimeWindowMax.record(TimeWindowMax.java:87)                                                                                |                                                                                                                                                   |
+|         Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.record(TimeWindowMax.java:87)                                                      |                                                                                                                                                   |
+|         updateMax(AtomicLong#2, 4617315517961601024) at TimeWindowMax.record(TimeWindowMax.java:88)                                               |                                                                                                                                                   |
+|           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                                   |                                                                                                                                                   |
+|             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                                      |                                                                                                                                                   |
+|               AtomicLong#2.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                            |                                                                                                                                                   |
+|               AtomicLong#2.compareAndSet(0, 4617315517961601024): true at TimeWindowMax.updateMax(TimeWindowMax.java:127)                         |                                                                                                                                                   |
+|       <iteration 2> at TimeWindowMax.record(TimeWindowMax.java:87)                                                                                |                                                                                                                                                   |
+|         Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.record(TimeWindowMax.java:87)                                                      |                                                                                                                                                   |
+|         updateMax(AtomicLong#3, 4617315517961601024) at TimeWindowMax.record(TimeWindowMax.java:88)                                               |                                                                                                                                                   |
+|           loop(1 iterations) at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                                   |                                                                                                                                                   |
+|             <iteration 1> at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                                      |                                                                                                                                                   |
+|               AtomicLong#3.get(): 0 at TimeWindowMax.updateMax(TimeWindowMax.java:125)                                                            |                                                                                                                                                   |
+|               AtomicLong#3.compareAndSet(0, 4617315517961601024): true at TimeWindowMax.updateMax(TimeWindowMax.java:127)                         |                                                                                                                                                   |
+|       <iteration 3> at TimeWindowMax.record(TimeWindowMax.java:87)                                                                                |                                                                                                                                                   |
+|   result: void                                                                                                                                    |                                                                                                                                                   |
+| tick()                                                                                                                                            |                                                                                                                                                   |
+|   clock.advance(1) at FindingTimeWindowMaxDoubleRotateTest.<unknown method>(FindingTimeWindowMaxDoubleRotateTest.kt:19)                           |                                                                                                                                                   |
+|     now.addAndGet(1): 1 at ManualClock.advance(Support.kt:21)                                                                                     |                                                                                                                                                   |
+|   result: void                                                                                                                                    |                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                   | poll(): 0                                                                                                                                         |
+|                                                                                                                                                   |   max.poll(): 0.0 at FindingTimeWindowMaxDoubleRotateTest.<unknown method>(FindingTimeWindowMaxDoubleRotateTest.kt:18) [recursive call x 2 times] |
+|                                                                                                                                                   |     rotate() at TimeWindowMax.poll(TimeWindowMax.java:101)                                                                                        |
+|                                                                                                                                                   |       clock.wallTime(): 1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                                         |
+|                                                                                                                                                   |         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                                                       |
+|                                                                                                                                                   |       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                                               |
+|                                                                                                                                                   |       switch                                                                                                                                      |
+| poll(): 5                                                                                                                                         |                                                                                                                                                   |
+|   max.poll(): 5.0 at FindingTimeWindowMaxDoubleRotateTest.<unknown method>(FindingTimeWindowMaxDoubleRotateTest.kt:18) [recursive call x 2 times] |                                                                                                                                                   |
+|     rotate() at TimeWindowMax.poll(TimeWindowMax.java:101)                                                                                        |                                                                                                                                                   |
+|       clock.wallTime(): 1 at TimeWindowMax.rotate(TimeWindowMax.java:131)                                                                         |                                                                                                                                                   |
+|         now.get(): 1 at ManualClock.wallTime(Support.kt:19)                                                                                       |                                                                                                                                                   |
+|       lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:132)                                                               |                                                                                                                                                   |
+|       rotating.compareAndSet(0, 1): true at TimeWindowMax.rotate(TimeWindowMax.java:138)                                                          |                                                                                                                                                   |
+|       MONITORENTER at TimeWindowMax.rotate(TimeWindowMax.java:144)                                                                                |                                                                                                                                                   |
+|       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                          |                                                                                                                                                   |
+|         <iteration 1> at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                             |                                                                                                                                                   |
+|           currentBucket ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                       |                                                                                                                                                   |
+|           Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                   |                                                                                                                                                   |
+|           AtomicLong#2.set(0) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                     |                                                                                                                                                   |
+|           currentBucket ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                                                       |                                                                                                                                                   |
+|           currentBucket = 1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                                                       |                                                                                                                                                   |
+|           lastRotateTimestampMillis ➜ 0 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                                           |                                                                                                                                                   |
+|           lastRotateTimestampMillis = 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                                           |                                                                                                                                                   |
+|       MONITOREXIT at TimeWindowMax.rotate(TimeWindowMax.java:165)                                                                                 |                                                                                                                                                   |
+|       rotating = 0 at TimeWindowMax.rotate(TimeWindowMax.java:168)                                                                                |                                                                                                                                                   |
+|     MONITORENTER at TimeWindowMax.poll(TimeWindowMax.java:102)                                                                                    |                                                                                                                                                   |
+|     maxSupplier.getAsDouble(): 5.0 at TimeWindowMax.poll(TimeWindowMax.java:103)                                                                  |                                                                                                                                                   |
+|       currentBucket ➜ 1 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                                                    |                                                                                                                                                   |
+|       Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                                |                                                                                                                                                   |
+|       AtomicLong#3.get(): 4617315517961601024 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                              |                                                                                                                                                   |
+|     MONITOREXIT at TimeWindowMax.poll(TimeWindowMax.java:103)                                                                                     |                                                                                                                                                   |
+|   result: 5                                                                                                                                       |                                                                                                                                                   |
+|                                                                                                                                                   |       rotating.compareAndSet(0, 1): true at TimeWindowMax.rotate(TimeWindowMax.java:138)                                                          |
+|                                                                                                                                                   |       MONITORENTER at TimeWindowMax.rotate(TimeWindowMax.java:144)                                                                                |
+|                                                                                                                                                   |       loop(1 iterations) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                          |
+|                                                                                                                                                   |         <iteration 1> at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                             |
+|                                                                                                                                                   |           currentBucket ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                       |
+|                                                                                                                                                   |           Array<AtomicLong>#1[1] ➜ AtomicLong#3 at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                   |
+|                                                                                                                                                   |           AtomicLong#3.set(0) at TimeWindowMax.rotate(TimeWindowMax.java:157)                                                                     |
+|                                                                                                                                                   |           currentBucket ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                                                       |
+|                                                                                                                                                   |           currentBucket = 2 at TimeWindowMax.rotate(TimeWindowMax.java:158)                                                                       |
+|                                                                                                                                                   |           currentBucket = 0 at TimeWindowMax.rotate(TimeWindowMax.java:159)                                                                       |
+|                                                                                                                                                   |           lastRotateTimestampMillis ➜ 1 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                                           |
+|                                                                                                                                                   |           lastRotateTimestampMillis = 2 at TimeWindowMax.rotate(TimeWindowMax.java:162)                                                           |
+|                                                                                                                                                   |       MONITOREXIT at TimeWindowMax.rotate(TimeWindowMax.java:165)                                                                                 |
+|                                                                                                                                                   |       rotating = 0 at TimeWindowMax.rotate(TimeWindowMax.java:168)                                                                                |
+|                                                                                                                                                   |     MONITORENTER at TimeWindowMax.poll(TimeWindowMax.java:102)                                                                                    |
+|                                                                                                                                                   |     maxSupplier.getAsDouble(): 0.0 at TimeWindowMax.poll(TimeWindowMax.java:103)                                                                  |
+|                                                                                                                                                   |       currentBucket ➜ 0 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                                                    |
+|                                                                                                                                                   |       Array<AtomicLong>#1[0] ➜ AtomicLong#2 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                                |
+|                                                                                                                                                   |       AtomicLong#2.get(): 0 at TimeWindowMax.lambda$poll$1(TimeWindowMax.java:111)                                                                |
+|                                                                                                                                                   |     MONITOREXIT at TimeWindowMax.poll(TimeWindowMax.java:103)                                                                                     |
+|                                                                                                                                                   |   result: 0                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingTimeWindowMaxDoubleRotateTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTimeWindowMaxDoubleRotateTest method=classic status=FAIL millis=14431

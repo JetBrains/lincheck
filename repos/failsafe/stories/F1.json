@@ -1,0 +1,39 @@
+{
+  "finding": "F1",
+  "caption": "A count-based failsafe CircuitBreaker (opens after 2 failures, zero delay, 2 trials when half-open) that has recorded one failure; T1 records a failure while T2 records a failure and then asks for a permit.",
+  "threads": [
+    {"id": "T1", "name": "late failure"},
+    {"id": "T2", "name": "failure, then permit"}
+  ],
+  "state": [
+    {"key": "state", "label": "breaker.state", "kind": "value"},
+    {"key": "closedWindow", "label": "closed window failures", "kind": "value"},
+    {"key": "monitor", "label": "closed state's monitor", "kind": "value"},
+    {"key": "permits", "label": "half-open permits", "kind": "value"},
+    {"key": "t1", "label": "T1's state object", "kind": "text"}
+  ],
+  "initial": {"state": "CLOSED (C1)", "closedWindow": 0, "monitor": "free", "permits": "—", "t1": "—"},
+  "steps": [
+    {"thread": "init", "op": "recordFailure()", "action": "records one failure in C1's window; 1 is below the threshold of 2",
+     "src": "CountingCircuitStats.java:113-128", "set": {"closedWindow": 1}},
+    {"thread": "T2", "op": "recordFailure()", "action": "reads the state, takes C1's monitor and records the second failure",
+     "src": "CircuitBreakerImpl.java:193, CircuitState.java:52-53", "reads": "state → C1",
+     "set": {"monitor": "T2", "closedWindow": 2}},
+    {"thread": "T1", "op": "recordFailure()", "action": "reads the state and waits for C1's monitor, which T2 holds",
+     "src": "CircuitBreakerImpl.java:193", "reads": "state → C1", "set": {"t1": "C1"}},
+    {"thread": "T2", "op": "recordFailure()", "action": "C1's window holds 2 failures: opens the breaker; the OpenState shares C1's window; leaves the monitor",
+     "src": "ClosedState.java:48-53, CircuitBreakerImpl.java:171", "set": {"state": "OPEN (O1)", "monitor": "free"}},
+    {"thread": "T2", "op": "tryAcquirePermit()", "action": "the zero delay is over: half-opens the breaker with an empty window and 2 permits, then takes one",
+     "src": "OpenState.java:33-35, HalfOpenState.java:27-34", "set": {"state": "HALF_OPEN (H1)", "permits": 1},
+     "result": "true"},
+    {"thread": "T1", "op": "recordFailure()", "action": "gets C1's monitor and records its failure in C1's full window: the oldest failure is replaced, still 2 failures",
+     "src": "CircuitState.java:52-53, CountingCircuitStats.java:116-128", "set": {"monitor": "T1", "closedWindow": 2},
+     "mark": "stale"},
+    {"thread": "T1", "op": "recordFailure()", "action": "the old closed state sees 2 failures and calls breaker.open(); transitionTo only checks that HALF_OPEN is not OPEN",
+     "src": "ClosedState.java:53, CircuitBreakerImpl.java:164-171", "set": {"state": "OPEN (O2)", "monitor": "free"},
+     "mark": "bad"},
+    {"thread": "after", "op": "getState()", "action": "reads the current state",
+     "src": "CircuitBreakerImpl.java:64", "result": "OPEN"}
+  ],
+  "outcome": "getState() returned OPEN. In every order of the three calls the breaker ends HALF_OPEN: T1's failure is either the second or third failure of the closed breaker, before tryAcquirePermit() half-opens it, or the first failure of the half-open breaker, which is below its threshold of 2. The failure reached the old closed state, which T1 had read before the breaker changed state."
+}

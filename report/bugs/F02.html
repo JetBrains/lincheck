@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F02 netty/netty · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=netty">netty/netty</a>
+  <span class="pager">
+    <a href="F259.html" id="prev" title="Previous (F259) — key ←">←&nbsp;F259</a>
+    <a href="F36.html" id="next" title="Next (F36) — key →">F36&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F02</span><code>MpscIntQueue.offer</code> reports “full” although a completed <code>poll</code> made room</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=store-buffering">Missing StoreLoad fence</a>
+    <a class="tag" href="../index.html#model=relaxed-x86">Relaxed memory, x86</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 5 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/netty/netty">netty/netty</a> <span class="muted">★ 35,067 · Java · top 100 #48</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.netty:netty-common:4.2.21.Final</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.netty.util.concurrent.MpscIntQueue</dd>
+      
+      
+      <dt>jcstress</dt>
+      <dd class="files"><a class="mono small" href="../../repos/netty/jcstress/NettyMpscIntQueueOfferFull.java">NettyMpscIntQueueOfferFull.java</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingMpscIntQueueOfferFullTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingMpscIntQueueOfferFullTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingMpscIntQueueOfferFullTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/netty/FindingMpscIntQueueOfferFullTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>offer(2)</td></tr><tr><td class='t0'>poll()</td><td class='t1'>offer(3)</td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/netty/logs/FindingMpscIntQueueOfferFullTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 1</td><td class='t1'>offer(2): true</td></tr><tr><td class='t0'>poll(): -1</td><td class='t1'>offer(3): false</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingMpscIntQueueOfferFullTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingMpscIntQueueOfferFullTest#1.q final at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingMpscIntQueueOfferFullTest#1.q final read=MpscAtomicIntegerArrayQueue#2 at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    hb: T-1:0
+  T0:7: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    hb: T-1:0
+  T0:9: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit read=0 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=0 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:152)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex read=0 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:152)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_LIMIT final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:160)
+    hb: T-1:0
+  T0:17: Read^rsp Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_LIMIT final read=CASUpdater#3 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Release MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit write=2 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:160)
+    hb: T-1:0
+  T0:19: Read^req Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_INDEX final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0
+  T0:20: Read^rsp Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex compareAndSet(0, 1) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=0 compareAndSet(0, 1) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex write=1 compareAndSet(0, 1) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0
+  T0:24: Write Release MpscAtomicIntegerArrayQueue#2[0] write=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:170)
+    hb: T-1:0
+  T0:25: Actor End offer(1)
+    hb: T-1:0
+  T0:26: ThreadFinish [0]
+    hb: T-1:0
+  T0:27: ThreadFork [1]
+    hb: T-1:0
+  T0:28: Actor Start poll()
+    hb: T-1:0
+  T0:29: Read^req Plain FindingMpscIntQueueOfferFullTest#1.q final at FindingMpscIntQueueOfferFullTest.poll(FindingMpscIntQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:30: Read^rsp Plain FindingMpscIntQueueOfferFullTest#1.q final read=MpscAtomicIntegerArrayQueue#2 at FindingMpscIntQueueOfferFullTest.poll(FindingMpscIntQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:31: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:177)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex read=0 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:177)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:178)
+    hb: T-1:0
+  T0:34: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile MpscAtomicIntegerArrayQueue#2[0] at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:180)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2[0] read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:180)
+    rf: T0:24
+    hb: T-1:0
+  T0:37: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:181)
+    hb: T-1:0
+  T0:38: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:195)
+    hb: T-1:0
+  T0:40: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:195)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Write Release MpscAtomicIntegerArrayQueue#2[0] write=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:195)
+    hb: T-1:0
+  T0:42: Read^req Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.CONSUMER_INDEX final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:196)
+    hb: T-1:0
+  T0:43: Read^rsp Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.CONSUMER_INDEX final read=CASUpdater#5 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:196)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Write Release MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex write=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:196)
+    hb: T-1:0
+  T0:45: Actor End poll()
+    hb: T-1:0
+  T0:46: Actor Start poll()
+    hb: T-1:0
+  T0:47: Read^req Plain FindingMpscIntQueueOfferFullTest#1.q final at FindingMpscIntQueueOfferFullTest.poll(FindingMpscIntQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:48: Read^rsp Plain FindingMpscIntQueueOfferFullTest#1.q final read=MpscAtomicIntegerArrayQueue#2 at FindingMpscIntQueueOfferFullTest.poll(FindingMpscIntQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:49: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:177)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:177)
+    rf: T0:44
+    hb: T-1:0
+  T0:51: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:178)
+    hb: T-1:0
+  T0:52: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile MpscAtomicIntegerArrayQueue#2[1] at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:180)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2[1] read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:180)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:181)
+    hb: T-1:0
+  T0:56: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:187)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:187)
+    rf: T0:23
+    hb: T-1:0
+  T0:59: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:192)
+    hb: T-1:0
+  T0:60: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.poll(MpscIntQueue.java:192)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Actor End poll()
+    hb: T-1:0
+  T0:62: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:27
+    hb: T-1:0, T0:27
+  T1:2: Actor Start offer(2)
+    hb: T-1:0, T0:27
+  T1:3: Read^req Plain FindingMpscIntQueueOfferFullTest#1.q final at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    hb: T-1:0, T0:27
+  T1:4: Read^rsp Plain FindingMpscIntQueueOfferFullTest#1.q final read=MpscAtomicIntegerArrayQueue#2 at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:27
+  T1:5: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    hb: T-1:0, T0:27
+  T1:6: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:7: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    hb: T-1:0, T0:27
+  T1:8: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:9: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    hb: T-1:0, T0:27
+  T1:10: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit read=2 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    rf: T0:18
+    hb: T-1:0, T0:27
+  T1:11: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    hb: T-1:0, T0:27
+  T1:12: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    rf: T0:23
+    hb: T-1:0, T0:27
+  T1:13: Read^req Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_INDEX final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0, T0:27
+  T1:14: Read^rsp Plain MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:15: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex compareAndSet(1, 2) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0, T0:27
+  T1:16: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=1 compareAndSet(1, 2) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    rf: T0:23
+    hb: T-1:0, T0:27
+  T1:17: Write Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex write=2 compareAndSet(1, 2) at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:163)
+    hb: T-1:0, T0:27
+  T1:18: Write Release MpscAtomicIntegerArrayQueue#2[1] write=2 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:170)
+    hb: T-1:0, T0:27
+  T1:19: Actor End offer(2)
+    hb: T-1:0, T0:27
+  T1:20: Actor Start offer(3)
+    hb: T-1:0, T0:27
+  T1:21: Read^req Plain FindingMpscIntQueueOfferFullTest#1.q final at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    hb: T-1:0, T0:27
+  T1:22: Read^rsp Plain FindingMpscIntQueueOfferFullTest#1.q final read=MpscAtomicIntegerArrayQueue#2 at FindingMpscIntQueueOfferFullTest.offer(FindingMpscIntQueueOfferFullTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:27
+  T1:23: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    hb: T-1:0, T0:27
+  T1:24: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue final read=-1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:25: Read^req Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    hb: T-1:0, T0:27
+  T1:26: Read^rsp Plain MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask final read=1 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:146)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:27: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    hb: T-1:0, T0:27
+  T1:28: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit read=2 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:147)
+    rf: T0:18
+    hb: T-1:0, T0:27
+  T1:29: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    hb: T-1:0, T0:27
+  T1:30: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex read=2 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:150)
+    rf: T1:17
+    hb: T-1:0, T0:27
+  T1:31: Read^req Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:152)
+    hb: T-1:0, T0:27
+  T1:32: Read^rsp Volatile MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex read=0 at io/netty/util/concurrent/MpscIntQueue$MpscAtomicIntegerArrayQueue.offer(MpscIntQueue.java:152)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:33: Actor End offer(3)
+    hb: T-1:0, T0:27
+  T1:34: ThreadFinish [1]
+    hb: T-1:0, T0:27
+Coherence (adjacent atomic writes, including initialization):
+  FindingMpscIntQueueOfferFullTest#1.q: T0:2
+  MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.consumerIndex: T-1:0 -&gt; T0:44
+  MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.emptyValue: T-1:0
+  MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.mask: T-1:0
+  MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerIndex: T-1:0 -&gt; T0:23 -&gt; T1:17
+  MpscAtomicIntegerArrayQueue#2.MpscIntQueue$MpscAtomicIntegerArrayQueue.producerLimit: T-1:0 -&gt; T0:18
+  MpscAtomicIntegerArrayQueue#2[0]: T-1:0 -&gt; T0:24 -&gt; T0:41
+  MpscAtomicIntegerArrayQueue#2[1]: T-1:0 -&gt; T1:18
+  MpscIntQueue$MpscAtomicIntegerArrayQueue.CONSUMER_INDEX: T-1:0
+  MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_INDEX: T-1:0
+  MpscIntQueue$MpscAtomicIntegerArrayQueue.PRODUCER_LIMIT: T-1:0
+Additional coherence edges involving plain writes:
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/netty/tests/FindingMpscIntQueueOfferFullTest.kt</span><a class="raw" href="../../repos/netty/tests/FindingMpscIntQueueOfferFullTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Netty 4.2.21.Final — MpscIntQueue: offer() reports "full" for a queue that a completed poll() has made room in.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.netty.util.concurrent.MpscIntQueue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingMpscIntQueueOfferFullTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">NettyWarmUp</span><span class="p">.</span><span class="na">touch</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Capacity 2, "empty" value -1.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MpscIntQueue</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">offer</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"consumer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">poll</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// One element in a queue of capacity 2; the consumer polls twice while a producer offers twice.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingMpscIntQueueOfferFullTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingMpscIntQueueOfferFullTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingMpscIntQueueOfferFullTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingMpscIntQueueOfferFullTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingMpscIntQueueOfferFullTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F02</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

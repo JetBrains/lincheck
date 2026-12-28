@@ -1,0 +1,22 @@
+Java McCacheRelay2VolReadVolWrite
+
+{
+d = 0; c = 0; v = 0;
+0:D=d; 0:C=c;
+1:C=c; 1:V=v; 1:D=d;
+}
+
+Thread0 {
+  D.set(1);
+  C.setRelease(1);
+}
+
+Thread1 {
+  int c = C.get();
+  int v0 = V.getVolatile();
+  V.setVolatile(1);
+  int d = D.get();
+}
+
+exists
+(1:c=1 /\ 1:d=0)

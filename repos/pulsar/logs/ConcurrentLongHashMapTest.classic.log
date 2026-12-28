@@ -1,0 +1,32 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field keys
+[WARN] Failed to get object field offset for field values
+[WARN] Failed to get object field offset for field capacity
+
+= Iteration 1 / 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(1, a) |           |
+| --------------------- |
+| get(1)    | put(2, b) |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+
+
+= Iteration 2 / 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(1, a) |           |
+| put(2, b) |           |
+| put(3, c) |           |
+| remove(1) |           |
+| --------------------- |
+| get(3)    | remove(2) |
+| --------------------- |
+| get(3)    |           |
+| --------------------- |
+
+HUNT_RESULT class=ConcurrentLongHashMapTest method=classic status=PASS millis=13578

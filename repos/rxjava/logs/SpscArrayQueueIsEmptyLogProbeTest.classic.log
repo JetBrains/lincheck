@@ -1,0 +1,255 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 30 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| isEmpty() |          |
+| -------------------- |
+| isEmpty() | offer(1) |
+| poll()    | offer(1) |
+| -------------------- |
+| isEmpty() |          |
+| -------------------- |
+
+
+= Iteration 2 / 30 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| isEmpty() |          |
+| -------------------- |
+| poll()    | offer(0) |
+| poll()    | offer(1) |
+| -------------------- |
+| poll()    |          |
+| -------------------- |
+
+
+= Iteration 3 / 30 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| isEmpty() |          |
+| -------------------- |
+| isEmpty() | offer(1) |
+| isEmpty() | offer(1) |
+| -------------------- |
+| poll()    |          |
+| -------------------- |
+
+
+= Iteration 4 / 30 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(1)  |          |
+| -------------------- |
+| isEmpty() | offer(0) |
+| isEmpty() | offer(1) |
+| -------------------- |
+| offer(1)  |          |
+| -------------------- |
+
+
+= Iteration 5 / 30 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| offer(1) |           |
+| -------------------- |
+| poll()   | offer(-1) |
+| poll()   | offer(-1) |
+| -------------------- |
+| poll()   |           |
+| -------------------- |
+
+
+= Iteration 6 / 30 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| isEmpty() |           |
+| --------------------- |
+| offer(0)  | poll()    |
+| offer(0)  | isEmpty() |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario below:
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| isEmpty() |           |
+| --------------------- |
+| offer(0)  | poll()    |
+| offer(0)  | isEmpty() |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1    |     Thread 2     |
+| --------------------------------- |
+| offer(0): true | poll(): 0        |
+|                | isEmpty(): false |
+| --------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------- |
+|            Thread 1            |     Thread 2     |
+| ------------------------------------------------- |
+| offer(0): true                 |                  |
+|   q.offer(0): true             |                  |
+|     producerIndex.get(): 0     |                  |
+|     calcElementOffset(0, 7): 0 |                  |
+|     producerLookAhead ➜ 0      |                  |
+|     calcElementOffset(2, 7): 2 |                  |
+|     lvElement(2): null         |                  |
+|     producerLookAhead = 2      |                  |
+|     soElement(0, 0)            |                  |
+|     switch                     |                  |
+|                                | poll(): 0        |
+|                                | isEmpty(): false |
+|     soProducerIndex(1)         |                  |
+|   result: true                 |                  |
+| ------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                Thread 1                                                |                                                  Thread 2                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(0): true                                                                                         |                                                                                                            |
+|   q.offer(0): true at SpscArrayQueueIsEmptyLogProbeTest.offer(SpscArrayQueueIsEmptyLogProbeTest.kt:13) |                                                                                                            |
+|     producerIndex.get(): 0 at SpscArrayQueue.offer(SpscArrayQueue.java:71)                             |                                                                                                            |
+|     calcElementOffset(0, 7): 0 at SpscArrayQueue.offer(SpscArrayQueue.java:72)                         |                                                                                                            |
+|     producerLookAhead ➜ 0 at SpscArrayQueue.offer(SpscArrayQueue.java:73)                              |                                                                                                            |
+|     calcElementOffset(2, 7): 2 at SpscArrayQueue.offer(SpscArrayQueue.java:75)                         |                                                                                                            |
+|     lvElement(2): null at SpscArrayQueue.offer(SpscArrayQueue.java:75)                                 |                                                                                                            |
+|       SpscArrayQueue#1[2].get(): null at SpscArrayQueue.lvElement(SpscArrayQueue.java:139)             |                                                                                                            |
+|     producerLookAhead = 2 at SpscArrayQueue.offer(SpscArrayQueue.java:76)                              |                                                                                                            |
+|     soElement(0, 0) at SpscArrayQueue.offer(SpscArrayQueue.java:81)                                    |                                                                                                            |
+|       SpscArrayQueue#1[0].lazySet(0) at SpscArrayQueue.soElement(SpscArrayQueue.java:135)              |                                                                                                            |
+|     switch                                                                                             |                                                                                                            |
+|                                                                                                        | poll(): 0                                                                                                  |
+|                                                                                                        |   q.poll(): 0 at SpscArrayQueueIsEmptyLogProbeTest.poll(SpscArrayQueueIsEmptyLogProbeTest.kt:14)           |
+|                                                                                                        |     consumerIndex.get(): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:95)                                  |
+|                                                                                                        |     calcElementOffset(0): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:96)                                 |
+|                                                                                                        |     lvElement(0): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:98)                                         |
+|                                                                                                        |       SpscArrayQueue#1[0].get(): 0 at SpscArrayQueue.lvElement(SpscArrayQueue.java:139)                    |
+|                                                                                                        |     soConsumerIndex(1) at SpscArrayQueue.poll(SpscArrayQueue.java:102)                                     |
+|                                                                                                        |       consumerIndex.lazySet(1) at SpscArrayQueue.soConsumerIndex(SpscArrayQueue.java:117)                  |
+|                                                                                                        |     soElement(0, null) at SpscArrayQueue.poll(SpscArrayQueue.java:103)                                     |
+|                                                                                                        |       SpscArrayQueue#1[0].lazySet(null) at SpscArrayQueue.soElement(SpscArrayQueue.java:135)               |
+|                                                                                                        |   result: 0                                                                                                |
+|                                                                                                        | isEmpty(): false                                                                                           |
+|                                                                                                        |   q.isEmpty(): false at SpscArrayQueueIsEmptyLogProbeTest.isEmpty(SpscArrayQueueIsEmptyLogProbeTest.kt:15) |
+|                                                                                                        |     producerIndex.get(): 0 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:109)                              |
+|                                                                                                        |     consumerIndex.get(): 1 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:109)                              |
+|                                                                                                        |   result: false                                                                                            |
+|     soProducerIndex(1) at SpscArrayQueue.offer(SpscArrayQueue.java:82)                                 |                                                                                                            |
+|       producerIndex.lazySet(1) at SpscArrayQueue.soProducerIndex(SpscArrayQueue.java:113)              |                                                                                                            |
+|   result: true                                                                                         |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+---- FAILURE: classic(SpscArrayQueueIsEmptyLogProbeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1    |     Thread 2     |
+| --------------------------------- |
+| offer(0): true | poll(): 0        |
+|                | isEmpty(): false |
+| --------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------- |
+|            Thread 1            |     Thread 2     |
+| ------------------------------------------------- |
+| offer(0): true                 |                  |
+|   q.offer(0): true             |                  |
+|     producerIndex.get(): 0     |                  |
+|     calcElementOffset(0, 7): 0 |                  |
+|     producerLookAhead ➜ 0      |                  |
+|     calcElementOffset(2, 7): 2 |                  |
+|     lvElement(2): null         |                  |
+|     producerLookAhead = 2      |                  |
+|     soElement(0, 0)            |                  |
+|     switch                     |                  |
+|                                | poll(): 0        |
+|                                | isEmpty(): false |
+|     soProducerIndex(1)         |                  |
+|   result: true                 |                  |
+| ------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                Thread 1                                                |                                                  Thread 2                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(0): true                                                                                         |                                                                                                            |
+|   q.offer(0): true at SpscArrayQueueIsEmptyLogProbeTest.offer(SpscArrayQueueIsEmptyLogProbeTest.kt:13) |                                                                                                            |
+|     producerIndex.get(): 0 at SpscArrayQueue.offer(SpscArrayQueue.java:71)                             |                                                                                                            |
+|     calcElementOffset(0, 7): 0 at SpscArrayQueue.offer(SpscArrayQueue.java:72)                         |                                                                                                            |
+|     producerLookAhead ➜ 0 at SpscArrayQueue.offer(SpscArrayQueue.java:73)                              |                                                                                                            |
+|     calcElementOffset(2, 7): 2 at SpscArrayQueue.offer(SpscArrayQueue.java:75)                         |                                                                                                            |
+|     lvElement(2): null at SpscArrayQueue.offer(SpscArrayQueue.java:75)                                 |                                                                                                            |
+|       SpscArrayQueue#1[2].get(): null at SpscArrayQueue.lvElement(SpscArrayQueue.java:139)             |                                                                                                            |
+|     producerLookAhead = 2 at SpscArrayQueue.offer(SpscArrayQueue.java:76)                              |                                                                                                            |
+|     soElement(0, 0) at SpscArrayQueue.offer(SpscArrayQueue.java:81)                                    |                                                                                                            |
+|       SpscArrayQueue#1[0].lazySet(0) at SpscArrayQueue.soElement(SpscArrayQueue.java:135)              |                                                                                                            |
+|     switch                                                                                             |                                                                                                            |
+|                                                                                                        | poll(): 0                                                                                                  |
+|                                                                                                        |   q.poll(): 0 at SpscArrayQueueIsEmptyLogProbeTest.poll(SpscArrayQueueIsEmptyLogProbeTest.kt:14)           |
+|                                                                                                        |     consumerIndex.get(): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:95)                                  |
+|                                                                                                        |     calcElementOffset(0): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:96)                                 |
+|                                                                                                        |     lvElement(0): 0 at SpscArrayQueue.poll(SpscArrayQueue.java:98)                                         |
+|                                                                                                        |       SpscArrayQueue#1[0].get(): 0 at SpscArrayQueue.lvElement(SpscArrayQueue.java:139)                    |
+|                                                                                                        |     soConsumerIndex(1) at SpscArrayQueue.poll(SpscArrayQueue.java:102)                                     |
+|                                                                                                        |       consumerIndex.lazySet(1) at SpscArrayQueue.soConsumerIndex(SpscArrayQueue.java:117)                  |
+|                                                                                                        |     soElement(0, null) at SpscArrayQueue.poll(SpscArrayQueue.java:103)                                     |
+|                                                                                                        |       SpscArrayQueue#1[0].lazySet(null) at SpscArrayQueue.soElement(SpscArrayQueue.java:135)               |
+|                                                                                                        |   result: 0                                                                                                |
+|                                                                                                        | isEmpty(): false                                                                                           |
+|                                                                                                        |   q.isEmpty(): false at SpscArrayQueueIsEmptyLogProbeTest.isEmpty(SpscArrayQueueIsEmptyLogProbeTest.kt:15) |
+|                                                                                                        |     producerIndex.get(): 0 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:109)                              |
+|                                                                                                        |     consumerIndex.get(): 1 at SpscArrayQueue.isEmpty(SpscArrayQueue.java:109)                              |
+|                                                                                                        |   result: false                                                                                            |
+|     soProducerIndex(1) at SpscArrayQueue.offer(SpscArrayQueue.java:82)                                 |                                                                                                            |
+|       producerIndex.lazySet(1) at SpscArrayQueue.soProducerIndex(SpscArrayQueue.java:113)              |                                                                                                            |
+|   result: true                                                                                         |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at SpscArrayQueueIsEmptyLogProbeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=SpscArrayQueueIsEmptyLogProbeTest method=classic status=FAIL millis=11375

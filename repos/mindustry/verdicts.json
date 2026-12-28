@@ -1,0 +1,95 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the main thread's core pathfinding query getTargetTile throws a NullPointerException for a flow field it has just seen as ready",
+      "title": "Pathfinder.getTargetTile can see a new flow field as initialized but read its weight array as null, and throws a NullPointerException on the main thread",
+      "structure": "mindustry.ai.Pathfinder",
+      "summary": "The pathfinding thread's Flowfield.setup() stores weights = new int[length] (Pathfinder.java:657) and then the plain flag initialized = true (:661); getTargetTile on the main thread reads initialized (plain, :387), hasComplete (volatile, :407, still false because it is set only when a field is complete, :546) and weights (plain, :407), then indexes it (:411). Nothing gives the main thread a happens-before edge in that window (the Core.app.post at :484 reaches the main thread at the next frame, the TaskQueue lock is only taken by the main thread when it posts, and the volatile hasComplete is read after initialized), so it can see initialized == true with weights == null and throw.",
+      "evidence": "classic PASS (5000 invocations) and sc PASS (4 executions, exhausted), jmm FAIL with initialized rf setup's write (T0:2582) and weights rf the field's allocation (T0:2347), re-run by the verifier. herd7: JAM21 Sometimes; AArch64 for C2 (LDR initialized; LDAR hasComplete; LDR weights; writer ordered by the allocation DMB ISHST) Sometimes; AArch64 for ART on arm64 (LDRB; CBZ; LDARB; LDR; writer DMB ISHST from HConstructorFence) Sometimes; HotSpot interpreter/C1 (DMB ISH before the volatile load) Never; x86-TSO Never.",
+      "contract": "'/** whether this flow field is ready to be used */ boolean initialized;' (core/src/mindustry/ai/Pathfinder.java:641-642), relied on by getTargetTile: '//uninitialized flowfields are not applicable' (:385); thread roles 'Gets next tile to travel to. Main thread only.' (:381) and 'Pathfinding thread only.' (:475)",
+      "upstream": "not found (issue/PR search for getTargetTile, Pathfinder.java:411, 'Pathfinder NullPointerException' (only #1100, 2019, old code), 'Pathfinder crash' (none with this trace)); master head is still 19a0f40d (2026-11-18)",
+      "repro": [
+        {"class": "mindustry.ai.FindingPathfinderUninitializedWeightsTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "mindustry.ai.FindingPathfinderUninitializedWeightsTest", "method": "sc", "expect": "PASS"},
+        {"class": "mindustry.ai.FindingPathfinderUninitializedWeightsTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["FindingPathfinderUninitializedWeightsTest.kt", "PathfinderSupport.kt", "PathfinderFlowfieldTest.kt"],
+      "logs": [
+        "mindustry.ai.FindingPathfinderUninitializedWeightsTest.jmm.log",
+        "mindustry.ai.FindingPathfinderUninitializedWeightsTest.sc.log",
+        "mindustry.ai.FindingPathfinderUninitializedWeightsTest.classic.log",
+        "verify-logs/mindustry.ai.FindingPathfinderUninitializedWeightsTest.jmm.log",
+        "verify-logs/mindustry.ai.FindingPathfinderUninitializedWeightsTest.sc.log",
+        "verify-logs/mindustry.ai.FindingPathfinderUninitializedWeightsTest.classic.log"
+      ],
+      "litmus": [
+        "herd/PathfinderFlowfieldPublish.java.litmus",
+        "herd/PathfinderFlowfieldPublish.litmus",
+        "herd/PathfinderFlowfieldPublish-art.litmus",
+        "herd/PathfinderFlowfieldPublish-c1interp.litmus",
+        "herd/PathfinderFlowfieldPublish.x86-litmus"
+      ],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Needs reader-side load-load reordering: possible for C2-compiled getTargetTile on AArch64 HotSpot (e.g. Apple Silicon, Linux Arm) and on Android arm64 under ART in compiled code and nterp (both emit LDARB with no leading barrier; verified in AOSP art code_generator_arm64.cc HandleFieldGet/LoadAcquire and mterp/arm64ng/object.S). Not on x86, not in HotSpot's interpreter/C1, not on 32-bit Arm ART (ldr + DMB ISH after a volatile load). The wave team's core field is preloaded on the main thread (preloadPath, :134), so only fields first requested during play race. Test fakes: Core.app.post drops the task (it runs a frame later in the game), empty World, 3x1 map, a TargetZeroField subclass; the '[WARN] Failed to get object field offset for field arg$1/arg$2' lines are the captured fields of the posted lambda (set once in the init part) and do not touch the racing fields. Correction to the agent: the caller is AIController.java:154, not 153. Fix: make initialized volatile (or write it last with a release store)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the id generator hands two concurrent streams the same id; on one client the second StreamBegin replaces the first stream's builder, the chunks of both streams mix, and the leftover chunk throws 'Received stream chunk without a StreamBegin beforehand!', which disconnects the client",
+      "title": "Two streams started at the same time on two threads can get the same stream id (static non-atomic StreamBegin.lastid++); reachable on Steam-hosted games",
+      "structure": "mindustry.net.Packets$StreamBegin",
+      "summary": "'private static int lastid; public int id = lastid++;' (Packets.java:92-94) is a plain read-modify-write of a static field, run by NetConnection.sendStream on the calling thread (NetConnection.java:111). A Steam host's SteamConnection keeps that default and the server calls it from mainExecutor threads (asset streams, NetServer.java:540-544, 982-990) and from the main thread (world and texture streams, :547-550, :560-573), so two concurrent streams can both read the same value and get the same id; ArcConnection overrides sendStream and creates its StreamBegin on ArcNet's single server thread, so dedicated, LAN and Android hosts are not affected.",
+      "evidence": "classic FAIL re-run by the verifier: both threads read StreamBegin.lastid == 2 at Packets.java:94 and both write 3, so both ids are 2; sc FAIL re-run (3 executions, exhausted, outcomes distinct ids x2, same id x1); jmm FAIL in the agent's run.",
+      "contract": "No Javadoc on the id; evident contract: the client keys stream builders by it ('streams.put(b.id, currentStream = new StreamBuilder(...))', core/src/mindustry/net/Net.java:292; 'StreamBuilder builder = streams.get(c.id); if(builder == null){ throw new RuntimeException(\"Received stream chunk without a StreamBegin beforehand!\"); }', :299-301), and concurrent sends are expected: 'default implementation assumes async stream sending is allowed' (NetConnection.java:99), SteamConnection.send 'Can be called on any thread.' (desktop/src/mindustry/desktop/steam/SNet.java:614), 'concurrent streams are sent in FIFO order' (ArcNetProvider.java:429).",
+      "upstream": "not found (issue/PR search for StreamBegin, lastid, 'Received stream chunk', 'stream chunk without': no issue; only PR #2329 matches by unrelated text); master head is still 19a0f40d",
+      "repro": [
+        {"class": "mindustry.net.FindingStreamBeginDuplicateIdTest", "method": "classic", "expect": "FAIL"},
+        {"class": "mindustry.net.FindingStreamBeginDuplicateIdTest", "method": "sc", "expect": "FAIL"},
+        {"class": "mindustry.net.FindingStreamBeginDuplicateIdTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingStreamBeginDuplicateIdTest.kt"],
+      "logs": [
+        "mindustry.net.FindingStreamBeginDuplicateIdTest.classic.log",
+        "mindustry.net.FindingStreamBeginDuplicateIdTest.sc.log",
+        "mindustry.net.FindingStreamBeginDuplicateIdTest.jmm.log",
+        "verify-logs/mindustry.net.FindingStreamBeginDuplicateIdTest.classic.log",
+        "verify-logs/mindustry.net.FindingStreamBeginDuplicateIdTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "The test creates the two StreamBegin objects directly (the first statement of sendStream); sendStream itself cannot run under the checkers (tool gap G1). Reach is narrow: a duplicate id harms only when both streams go to the same client, which in the base game's flow (asset requirements -> assets -> world, one after another) needs a third party: a mod or script calling NetServer.sendTexture on the main thread while that Steam client's assets are sent from the executor. Two streams to different clients, or one after the other, are harmless. A Steam host also runs the ArcNet server (SNet.hostServer -> provider.hostServer), whose StreamBegins come from the 'Net Server' thread and race on the same counter, but go to other clients. Fix: an AtomicInteger, or create the id under the connection's lock."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: a hash map filled before the run cannot find a Class key inside the run: in analysed code an identity-based hashCode() is replaced by identityHashCodeDeterministic = 0, also for objects hashed before the run; Mindustry's Net.getPacketId throws 'Unknown packet type' under every checker",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapClassKeyHashTest.kt",
+      "log": "ToolGapClassKeyHashTest.classic.log",
+      "notes": "The same gap as easyexcel G1 and penpot G3 (already verified there; not re-run here, as instructed). The agent's logs show 'missing/missing' for a HashMap and an Arc ObjectIntMap filled with Thread.class before the run, under classic, sc and jmm (ToolGapClassKeyHashTest.{classic,sc,jmm}.log)."
+    },
+    {
+      "title": "G2: jmm does not finish the IncrementalStream litmus programs (LinkedBlockingQueue: ReentrantLock + Conditions) within 120 s, while sc explores them exhaustively",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/IncrementalStreamTest.kt",
+      "log": "mindustry.net.IncrementalStreamTest.jmm.log",
+      "notes": "Lock-heavy code is slow under the experimental checker (L26, partly fixed). sc: 24 and 29 executions, exhausted, no outcome outside the specification; jmm TIMEOUT at 120 s. Every cross-thread access of IncrementalStream is volatile or locked, so jmm could add only executions inside the JDK queue. Not re-run."
+    }
+  ]
+}

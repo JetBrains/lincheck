@@ -1,0 +1,1191 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| get(0)     |          |
+| --------------------- |
+| release(0) | close()  |
+| --------------------- |
+| idle()     |          |
+| open()     |          |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| -------------------------------- |
+|     Thread 1     |   Thread 2    |
+| -------------------------------- |
+| get(0): true     |               |
+| -------------------------------- |
+| release(0): void | close(): void |
+| -------------------------------- |
+| idle(): 1        |               |
+| open(): 1        |               |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                             Thread 1                                             |                                                 Thread 2                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(0): true                                                                                     |                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| release(0)                                                                                       |                                                                                                          |
+|   switch                                                                                         |                                                                                                          |
+|                                                                                                  | close()                                                                                                  |
+|                                                                                                  |   switch                                                                                                 |
+|   held ➜ Array<PoolItem>#1                                                                       |                                                                                                          |
+|   switch                                                                                         |                                                                                                          |
+|                                                                                                  |   switch                                                                                                 |
+|   Array<PoolItem>#1[0] ➜ PoolItem#106                                                            |                                                                                                          |
+|   switch                                                                                         |                                                                                                          |
+|                                                                                                  |   pool ➜ ConcurrentPool#1                                                                                |
+|                                                                                                  |   pool.close()                                                                                           |
+|                                                                                                  |     switch                                                                                               |
+|   held ➜ Array<PoolItem>#1                                                                       |                                                                                                          |
+|   switch                                                                                         |                                                                                                          |
+|                                                                                                  |     stateAndPermits ➜ StateAndPermits#1                                                                  |
+|                                                                                                  |     stateAndPermits.close(): true                                                                        |
+|                                                                                                  |       switch                                                                                             |
+|   Array<PoolItem>#1[0] = null                                                                    |                                                                                                          |
+|   switch                                                                                         |                                                                                                          |
+|                                                                                                  |       closed ➜ false                                                                                     |
+|                                                                                                  |       switch                                                                                             |
+|   pool ➜ ConcurrentPool#1                                                                        |                                                                                                          |
+|   pool.release(PoolItem#106) [recursive call x 2 times]                                          |                                                                                                          |
+|     switch                                                                                       |                                                                                                          |
+|                                                                                                  |       lock ➜ ReentrantLock#1                                                                             |
+|                                                                                                  |       switch                                                                                             |
+|     stateAndPermits ➜ StateAndPermits#1                                                          |                                                                                                          |
+|     stateAndPermits.closed(): false                                                              |                                                                                                          |
+|       switch                                                                                     |                                                                                                          |
+|                                                                                                  |       Locks.withLock(ReentrantLock#1, Lambda#526): true                                                  |
+|                                                                                                  |         switch                                                                                           |
+|       closed ➜ false                                                                             |                                                                                                          |
+|     switch                                                                                       |                                                                                                          |
+|                                                                                                  |         Locks.checkedWithLock(ReentrantLock#1, Lambda#527): true                                         |
+|                                                                                                  |           lock.lock()                                                                                    |
+|                                                                                                  |             switch                                                                                       |
+|     available ➜ ConcurrentLinkedDeque#1                                                          |                                                                                                          |
+|     available.addLast(PoolItem#106)                                                              |                                                                                                          |
+|       linkLast(PoolItem#106)                                                                     |                                                                                                          |
+|         newNode(PoolItem#106): Node#107                                                          |                                                                                                          |
+|           switch                                                                                 |                                                                                                          |
+|                                                                                                  |             sync ➜ NonfairSync#1                                                                         |
+|                                                                                                  |             sync.lock()                                                                                  |
+|                                                                                                  |               initialTryLock(): true                                                                     |
+|                                                                                                  |                 Thread.currentThread(): Thread#2                                                         |
+|                                                                                                  |                 compareAndSetState(0, 1): true                                                           |
+|                                                                                                  |                   switch                                                                                 |
+|           switch                                                                                 |                                                                                                          |
+|                                                                                                  |                   AbstractQueuedSynchronizer.U ➜ Unsafe#1                                                |
+|                                                                                                  |                   switch                                                                                 |
+|           ConcurrentLinkedDeque.ITEM ➜ FieldInstanceReadWrite#1                                  |                                                                                                          |
+|           switch                                                                                 |                                                                                                          |
+|                                                                                                  |                   AbstractQueuedSynchronizer.STATE ➜ 16                                                  |
+|                                                                                                  |                   switch                                                                                 |
+|           switch                                                                                 |                                                                                                          |
+|                                                                                                  |                   switch                                                                                 |
+|           node.item.set(PoolItem#106)                                                            |                                                                                                          |
+|         loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)     |                                                                                                          |
+|           <iteration 1>                                                                          |                                                                                                          |
+|             tail ➜ Node#1                                                                        |                                                                                                          |
+|             loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352) |                                                                                                          |
+|               <iteration 1>                                                                      |                                                                                                          |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |                   state.compareAndSetInt(0, 1): true                                                     |
+|                                                                                                  |                 setExclusiveOwnerThread(Thread#2)                                                        |
+|                                                                                                  |           supplier.get(): true                                                                           |
+|                                                                                                  |             switch                                                                                       |
+|                 p.next ➜ null                                                                    |                                                                                                          |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |             closed ➜ false                                                                               |
+|                                                                                                  |             switch                                                                                       |
+|                 p.prev ➜ null                                                                    |                                                                                                          |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |             closed = true                                                                                |
+|                                                                                                  |             switch                                                                                       |
+|                 PREV ➜ FieldInstanceReadWrite#2                                                  |                                                                                                          |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |             permitAvailableOrClosedOrPausedCondition ➜ ConditionObject#1                                 |
+|                                                                                                  |             permitAvailableOrClosedOrPausedCondition.signalAll()                                         |
+|                                                                                                  |               switch                                                                                     |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |               firstWaiter ➜ null                                                                         |
+|                                                                                                  |               switch                                                                                     |
+|                 newNode.prev.set(Node#1)                                                         |                                                                                                          |
+|                 NEXT ➜ FieldInstanceReadWrite#3                                                  |                                                                                                          |
+|                 switch                                                                           |                                                                                                          |
+|                                                                                                  |               this$0 ➜ NonfairSync#1                                                                     |
+|                                                                                                  |               isHeldExclusively(): true                                                                  |
+|                                                                                                  |           lock.unlock()                                                                                  |
+|                                                                                                  |     available ➜ ConcurrentLinkedDeque#1                                                                  |
+|                                                                                                  |     available.iterator(): Itr#106                                                                        |
+|                                                                                                  |       advance()                                                                                          |
+|                                                                                                  |         nextNode ➜ null                                                                                  |
+|                                                                                                  |         lastRet = null                                                                                   |
+|                                                                                                  |         nextNode ➜ null                                                                                  |
+|                                                                                                  |         startNode(): Node#1                                                                              |
+|                                                                                                  |         loop(2 iterations) at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1395) |
+|                                                                                                  |         switch                                                                                           |
+|                 p.next.compareAndSet(null, Node#107): true                                       |                                                                                                          |
+|     stateAndPermits ➜ StateAndPermits#1                                                          |                                                                                                          |
+|     stateAndPermits.releasePermit()                                                              |                                                                                                          |
+|   result: void                                                                                   |                                                                                                          |
+|                                                                                                  |         nextNode = null                                                                                  |
+|                                                                                                  |         nextItem = null                                                                                  |
+|                                                                                                  |     loop(1 iterations) at ConcurrentPool.close(ConcurrentPool.java:245)                                  |
+|                                                                                                  |   result: void                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| idle(): 1                                                                                        |                                                                                                          |
+| open(): 1                                                                                        |                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                           Thread 1                                                                           |                                                                      Thread 2                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(0): true                                                                                                                                                 |                                                                                                                                                    |
+|   held ➜ Array<PoolItem>#1 at FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)                                                             |                                                                                                                                                    |
+|   pool ➜ ConcurrentPool#1 at FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)                                                              |                                                                                                                                                    |
+|   TimeUnit.MILLISECONDS ➜ MILLISECONDS at FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)                                                 |                                                                                                                                                    |
+|   pool.get(0, MILLISECONDS): PoolItem#106 at FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)                                              |                                                                                                                                                    |
+|     stateAndPermits ➜ StateAndPermits#1 at ConcurrentPool.get(ConcurrentPool.java:153)                                                                       |                                                                                                                                                    |
+|     stateAndPermits.acquirePermit(0, MILLISECONDS): true at ConcurrentPool.get(ConcurrentPool.java:153)                                                      |                                                                                                                                                    |
+|       unit.toNanos(0): 0 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:359)                                                            |                                                                                                                                                    |
+|         scale ➜ 1000000 at TimeUnit.toNanos(TimeUnit.java:253)                                                                                               |                                                                                                                                                    |
+|         maxNanos ➜ 9223372036854 at TimeUnit.toNanos(TimeUnit.java:255)                                                                                      |                                                                                                                                                    |
+|       lock ➜ ReentrantLock#1 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:360)                                                        |                                                                                                                                                    |
+|       Locks.lockInterruptibly(ReentrantLock#1) at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:360)                                      |                                                                                                                                                    |
+|         lock.lockInterruptibly() at Locks.lockInterruptibly(Locks.java:89)                                                                                   |                                                                                                                                                    |
+|           sync ➜ NonfairSync#1 at ReentrantLock.lockInterruptibly(ReentrantLock.java:372)                                                                    |                                                                                                                                                    |
+|           sync.lockInterruptibly() at ReentrantLock.lockInterruptibly(ReentrantLock.java:372)                                                                |                                                                                                                                                    |
+|             Thread.interrupted(): false at ReentrantLock.Sync.lockInterruptibly(ReentrantLock.java:158)                                                      |                                                                                                                                                    |
+|             initialTryLock(): true at ReentrantLock.Sync.lockInterruptibly(ReentrantLock.java:160)                                                           |                                                                                                                                                    |
+|               Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                           |                                                                                                                                                    |
+|               compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                             |                                                                                                                                                    |
+|                 AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                |                                                                                                                                                    |
+|                 AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                  |                                                                                                                                                    |
+|                 state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |                                                                                                                                                    |
+|               setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                          |                                                                                                                                                    |
+|                 exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |                                                                                                                                                    |
+|       loop(1 iterations) at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:362)                                                            |                                                                                                                                                    |
+|         <iteration 1> at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:362)                                                               |                                                                                                                                                    |
+|           permits ➜ 2 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:362)                                                               |                                                                                                                                                    |
+|           throwIfClosedOrPaused(): false at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:364)                                            |                                                                                                                                                    |
+|             closed ➜ false at ConcurrentPool.StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:443)                                                  |                                                                                                                                                    |
+|             paused ➜ false at ConcurrentPool.StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:446)                                                  |                                                                                                                                                    |
+|       permits ➜ 2 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:377)                                                                   |                                                                                                                                                    |
+|       Assertions.assertTrue(true): true at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:377)                                             |                                                                                                                                                    |
+|       permits ➜ 2 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:379)                                                                   |                                                                                                                                                    |
+|       permits = 1 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:379)                                                                   |                                                                                                                                                    |
+|       lock ➜ ReentrantLock#1 at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:382)                                                        |                                                                                                                                                    |
+|       lock.unlock() at ConcurrentPool.StateAndPermits.acquirePermit(ConcurrentPool.java:382)                                                                 |                                                                                                                                                    |
+|         sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                 |                                                                                                                                                    |
+|         sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                |                                                                                                                                                    |
+|           tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                    |                                                                                                                                                    |
+|             getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                           |                                                                                                                                                    |
+|               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                          |                                                                                                                                                    |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                     |                                                                                                                                                    |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                    |                                                                                                                                                    |
+|             Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                        |                                                                                                                                                    |
+|             setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                           |                                                                                                                                                    |
+|               exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                        |                                                                                                                                                    |
+|             setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                             |                                                                                                                                                    |
+|               state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                          |                                                                                                                                                    |
+|           head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                            |                                                                                                                                                    |
+|           AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                            |                                                                                                                                                    |
+|     available ➜ ConcurrentLinkedDeque#1 at ConcurrentPool.get(ConcurrentPool.java:157)                                                                       |                                                                                                                                                    |
+|     available.pollLast(): null at ConcurrentPool.get(ConcurrentPool.java:157)                                                                                |                                                                                                                                                    |
+|       loop(1 iterations) at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:936)                                                                   |                                                                                                                                                    |
+|         <iteration 1> at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:936)                                                                      |                                                                                                                                                    |
+|           last(): Node#1 at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:936)                                                                   |                                                                                                                                                    |
+|             loop(1 iterations) at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:737)                                                                 |                                                                                                                                                    |
+|               <iteration 1> at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:737)                                                                    |                                                                                                                                                    |
+|                 tail ➜ Node#1 at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:737)                                                                  |                                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:738)                                                             |                                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:738)                                                                |                                                                                                                                                    |
+|                     p.next ➜ null at ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:738)                                                              |                                                                                                                                                    |
+|           loop(1 iterations) at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:938)                                                               |                                                                                                                                                    |
+|             <iteration 1> at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:938)                                                                  |                                                                                                                                                    |
+|               p.item ➜ null at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:938)                                                                |                                                                                                                                                    |
+|               p.prev ➜ null at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:946)                                                                |                                                                                                                                                    |
+|           last.next ➜ null at ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:948)                                                                 |                                                                                                                                                    |
+|     createNewAndReleasePermitIfFailure(): PoolItem#106 at ConcurrentPool.get(ConcurrentPool.java:159)                                                        |                                                                                                                                                    |
+|       itemFactory ➜ PoolItems#1 at ConcurrentPool.createNewAndReleasePermitIfFailure(ConcurrentPool.java:218)                                                |                                                                                                                                                    |
+|       itemFactory.create(): PoolItem#106 at ConcurrentPool.createNewAndReleasePermitIfFailure(ConcurrentPool.java:218)                                       |                                                                                                                                                    |
+|         create(): PoolItem#106 at PoolItems.<unknown method>(PoolItems.kt:18)                                                                                |                                                                                                                                                    |
+|           nextId ➜ AtomicInteger#1 at PoolItems.<unknown method>(PoolItems.kt:23)                                                                            |                                                                                                                                                    |
+|           nextId.getAndIncrement(): 0 at PoolItems.<unknown method>(PoolItems.kt:23)                                                                         |                                                                                                                                                    |
+|           capacity ➜ 8 at PoolItems.<unknown method>(PoolItems.kt:24)                                                                                        |                                                                                                                                                    |
+|           id = 0 at PoolItem.<init>(PoolItems.kt:9)                                                                                                          |                                                                                                                                                    |
+|           closes = AtomicInteger#212 at PoolItem.<init>(PoolItems.kt:10)                                                                                     |                                                                                                                                                    |
+|           handOuts = AtomicInteger#213 at PoolItem.<init>(PoolItems.kt:11)                                                                                   |                                                                                                                                                    |
+|           items ➜ AtomicReferenceArray#1 at PoolItems.<unknown method>(PoolItems.kt:26)                                                                      |                                                                                                                                                    |
+|           items[0].set(PoolItem#106) at PoolItems.<unknown method>(PoolItems.kt:26)                                                                          |                                                                                                                                                    |
+|   Array<PoolItem>#1[0] = PoolItem#106 at FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)                                                  |                                                                                                                                                    |
+|   result: true                                                                                                                                               |                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| release(0)                                                                                                                                                   |                                                                                                                                                    |
+|   switch                                                                                                                                                     |                                                                                                                                                    |
+|                                                                                                                                                              | close()                                                                                                                                            |
+|                                                                                                                                                              |   switch                                                                                                                                           |
+|   held ➜ Array<PoolItem>#1 at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)                                                         |                                                                                                                                                    |
+|   switch                                                                                                                                                     |                                                                                                                                                    |
+|                                                                                                                                                              |   switch                                                                                                                                           |
+|   Array<PoolItem>#1[0] ➜ PoolItem#106 at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)                                              |                                                                                                                                                    |
+|   switch                                                                                                                                                     |                                                                                                                                                    |
+|                                                                                                                                                              |   pool ➜ ConcurrentPool#1 at FindingPoolReleaseCloseTest.close(FindingPoolReleaseCloseTest.kt:36)                                                  |
+|                                                                                                                                                              |   pool.close() at FindingPoolReleaseCloseTest.close(FindingPoolReleaseCloseTest.kt:36)                                                             |
+|                                                                                                                                                              |     switch                                                                                                                                         |
+|   held ➜ Array<PoolItem>#1 at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:32)                                                         |                                                                                                                                                    |
+|   switch                                                                                                                                                     |                                                                                                                                                    |
+|                                                                                                                                                              |     stateAndPermits ➜ StateAndPermits#1 at ConcurrentPool.close(ConcurrentPool.java:243)                                                           |
+|                                                                                                                                                              |     stateAndPermits.close(): true at ConcurrentPool.close(ConcurrentPool.java:243)                                                                 |
+|                                                                                                                                                              |       switch                                                                                                                                       |
+|   Array<PoolItem>#1[0] = null at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:32)                                                      |                                                                                                                                                    |
+|   switch                                                                                                                                                     |                                                                                                                                                    |
+|                                                                                                                                                              |       closed ➜ false at ConcurrentPool.StateAndPermits.close(ConcurrentPool.java:418)                                                              |
+|                                                                                                                                                              |       switch                                                                                                                                       |
+|   pool ➜ ConcurrentPool#1 at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:33)                                                          |                                                                                                                                                    |
+|   pool.release(PoolItem#106) at FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:33) [recursive call x 2 times]                            |                                                                                                                                                    |
+|     switch                                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                              |       lock ➜ ReentrantLock#1 at ConcurrentPool.StateAndPermits.close(ConcurrentPool.java:419)                                                      |
+|                                                                                                                                                              |       switch                                                                                                                                       |
+|     stateAndPermits ➜ StateAndPermits#1 at ConcurrentPool.release(ConcurrentPool.java:118)                                                                   |                                                                                                                                                    |
+|     stateAndPermits.closed(): false at ConcurrentPool.release(ConcurrentPool.java:118)                                                                       |                                                                                                                                                    |
+|       switch                                                                                                                                                 |                                                                                                                                                    |
+|                                                                                                                                                              |       Locks.withLock(ReentrantLock#1, Lambda#526): true at ConcurrentPool.StateAndPermits.close(ConcurrentPool.java:419)                           |
+|                                                                                                                                                              |         switch                                                                                                                                     |
+|       closed ➜ false at ConcurrentPool.StateAndPermits.closed(ConcurrentPool.java:453)                                                                       |                                                                                                                                                    |
+|     switch                                                                                                                                                   |                                                                                                                                                    |
+|                                                                                                                                                              |         Locks.checkedWithLock(ReentrantLock#1, Lambda#527): true at Locks.withLock(Locks.java:54)                                                  |
+|                                                                                                                                                              |           lock.lock() at Locks.checkedWithLock(Locks.java:58)                                                                                      |
+|                                                                                                                                                              |             switch                                                                                                                                 |
+|     available ➜ ConcurrentLinkedDeque#1 at ConcurrentPool.release(ConcurrentPool.java:126)                                                                   |                                                                                                                                                    |
+|     available.addLast(PoolItem#106) at ConcurrentPool.release(ConcurrentPool.java:126)                                                                       |                                                                                                                                                    |
+|       linkLast(PoolItem#106) at ConcurrentLinkedDeque.addLast(ConcurrentLinkedDeque.java:840)                                                                |                                                                                                                                                    |
+|         newNode(PoolItem#106): Node#107 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:347)                                                    |                                                                                                                                                    |
+|           switch                                                                                                                                             |                                                                                                                                                    |
+|                                                                                                                                                              |             sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                     |
+|                                                                                                                                                              |             sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                              |
+|                                                                                                                                                              |               initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                            |
+|                                                                                                                                                              |                 Thread.currentThread(): Thread#2 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                               |
+|                                                                                                                                                              |                 compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                 |
+|                                                                                                                                                              |                   switch                                                                                                                           |
+|           switch                                                                                                                                             |                                                                                                                                                    |
+|                                                                                                                                                              |                   AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |
+|                                                                                                                                                              |                   switch                                                                                                                           |
+|           ConcurrentLinkedDeque.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)                             |                                                                                                                                                    |
+|           switch                                                                                                                                             |                                                                                                                                                    |
+|                                                                                                                                                              |                   AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)      |
+|                                                                                                                                                              |                   switch                                                                                                                           |
+|           switch                                                                                                                                             |                                                                                                                                                    |
+|                                                                                                                                                              |                   switch                                                                                                                           |
+|           node.item.set(PoolItem#106) at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)                                                       |                                                                                                                                                    |
+|         loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                                 |                                                                                                                                                    |
+|           <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                                    |                                                                                                                                                    |
+|             tail ➜ Node#1 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                                                  |                                                                                                                                                    |
+|             loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                                             |                                                                                                                                                    |
+|               <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                                                |                                                                                                                                                    |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |                   state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)         |
+|                                                                                                                                                              |                 setExclusiveOwnerThread(Thread#2) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                              |
+|                                                                                                                                                              |                   exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)      |
+|                                                                                                                                                              |           supplier.get(): true at Locks.checkedWithLock(Locks.java:60)                                                                             |
+|                                                                                                                                                              |             switch                                                                                                                                 |
+|                 p.next ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                                              |                                                                                                                                                    |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |             closed ➜ false at ConcurrentPool.StateAndPermits.lambda$close$4(ConcurrentPool.java:420)                                               |
+|                                                                                                                                                              |             switch                                                                                                                                 |
+|                 p.prev ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)                                                              |                                                                                                                                                    |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |             closed = true at ConcurrentPool.StateAndPermits.lambda$close$4(ConcurrentPool.java:421)                                                |
+|                                                                                                                                                              |             switch                                                                                                                                 |
+|                 PREV ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)                                            |                                                                                                                                                    |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |             permitAvailableOrClosedOrPausedCondition ➜ ConditionObject#1 at ConcurrentPool.StateAndPermits.lambda$close$4(ConcurrentPool.java:422) |
+|                                                                                                                                                              |             permitAvailableOrClosedOrPausedCondition.signalAll() at ConcurrentPool.StateAndPermits.lambda$close$4(ConcurrentPool.java:422)         |
+|                                                                                                                                                              |               switch                                                                                                                               |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |               firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)                     |
+|                                                                                                                                                              |               switch                                                                                                                               |
+|                 newNode.prev.set(Node#1) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)                                                   |                                                                                                                                                    |
+|                 NEXT ➜ FieldInstanceReadWrite#3 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)                                            |                                                                                                                                                    |
+|                 switch                                                                                                                                       |                                                                                                                                                    |
+|                                                                                                                                                              |               this$0 ➜ NonfairSync#1 at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                 |
+|                                                                                                                                                              |               isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)              |
+|                                                                                                                                                              |                 getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                |
+|                                                                                                                                                              |                   exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)      |
+|                                                                                                                                                              |                 Thread.currentThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                   |
+|                                                                                                                                                              |           lock.unlock() at Locks.checkedWithLock(Locks.java:62)                                                                                    |
+|                                                                                                                                                              |             sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                   |
+|                                                                                                                                                              |             sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                  |
+|                                                                                                                                                              |               tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                      |
+|                                                                                                                                                              |                 getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                             |
+|                                                                                                                                                              |                   state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                            |
+|                                                                                                                                                              |                 getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                       |
+|                                                                                                                                                              |                   exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)      |
+|                                                                                                                                                              |                 Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                          |
+|                                                                                                                                                              |                 setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                             |
+|                                                                                                                                                              |                   exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)          |
+|                                                                                                                                                              |                 setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                               |
+|                                                                                                                                                              |                   state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                            |
+|                                                                                                                                                              |               head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                              |
+|                                                                                                                                                              |               AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)              |
+|                                                                                                                                                              |     available ➜ ConcurrentLinkedDeque#1 at ConcurrentPool.close(ConcurrentPool.java:244)                                                           |
+|                                                                                                                                                              |     available.iterator(): Itr#106 at ConcurrentPool.close(ConcurrentPool.java:244)                                                                 |
+|                                                                                                                                                              |       advance() at ConcurrentLinkedDeque.AbstractItr.<init>(ConcurrentLinkedDeque.java:1383)                                                       |
+|                                                                                                                                                              |         nextNode ➜ null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1391)                                              |
+|                                                                                                                                                              |         lastRet = null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1391)                                               |
+|                                                                                                                                                              |         nextNode ➜ null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1393)                                              |
+|                                                                                                                                                              |         startNode(): Node#1 at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1393)                                          |
+|                                                                                                                                                              |           this$0 ➜ ConcurrentLinkedDeque#1 at ConcurrentLinkedDeque.Itr.startNode(ConcurrentLinkedDeque.java:1433)                                 |
+|                                                                                                                                                              |           first(): Node#1 at ConcurrentLinkedDeque.Itr.startNode(ConcurrentLinkedDeque.java:1433)                                                  |
+|                                                                                                                                                              |             loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                      |
+|                                                                                                                                                              |               <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                         |
+|                                                                                                                                                              |                 head ➜ Node#1 at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                       |
+|                                                                                                                                                              |                 loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                  |
+|                                                                                                                                                              |                   <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                     |
+|                                                                                                                                                              |                     p.prev ➜ null at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                   |
+|                                                                                                                                                              |         loop(2 iterations) at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1395)                                           |
+|                                                                                                                                                              |           <iteration 1> at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1395)                                              |
+|                                                                                                                                                              |             p.item ➜ null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1402)                                            |
+|                                                                                                                                                              |             nextNode(Node#1): null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1394)                                   |
+|                                                                                                                                                              |               this$0 ➜ ConcurrentLinkedDeque#1 at ConcurrentLinkedDeque.Itr.nextNode(ConcurrentLinkedDeque.java:1434)                              |
+|                                                                                                                                                              |               succ(Node#1): null at ConcurrentLinkedDeque.Itr.nextNode(ConcurrentLinkedDeque.java:1434)                                            |
+|                                                                                                                                                              |                 p.next ➜ null at ConcurrentLinkedDeque.succ(ConcurrentLinkedDeque.java:687)                                                        |
+|                                                                                                                                                              |           <iteration 2> at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1395)                                              |
+|                                                                                                                                                              |         switch                                                                                                                                     |
+|                 p.next.compareAndSet(null, Node#107): true at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)                                 |                                                                                                                                                    |
+|     stateAndPermits ➜ StateAndPermits#1 at ConcurrentPool.release(ConcurrentPool.java:129)                                                                   |                                                                                                                                                    |
+|     stateAndPermits.releasePermit() at ConcurrentPool.release(ConcurrentPool.java:129)                                                                       |                                                                                                                                                    |
+|       lock ➜ ReentrantLock#1 at ConcurrentPool.StateAndPermits.releasePermit(ConcurrentPool.java:387)                                                        |                                                                                                                                                    |
+|       Locks.withLock(ReentrantLock#1, Lambda#528) at ConcurrentPool.StateAndPermits.releasePermit(ConcurrentPool.java:387) [recursive call x 2 times]        |                                                                                                                                                    |
+|         Locks.checkedWithLock(ReentrantLock#1, Lambda#530): null at Locks.withLock(Locks.java:54)                                                            |                                                                                                                                                    |
+|           lock.lock() at Locks.checkedWithLock(Locks.java:58)                                                                                                |                                                                                                                                                    |
+|             sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                               |                                                                                                                                                    |
+|             sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                        |                                                                                                                                                    |
+|               initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                      |                                                                                                                                                    |
+|                 Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                         |                                                                                                                                                    |
+|                 compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                           |                                                                                                                                                    |
+|                   AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)              |                                                                                                                                                    |
+|                   AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                |                                                                                                                                                    |
+|                   state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                   |                                                                                                                                                    |
+|                 setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                        |                                                                                                                                                    |
+|                   exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                |                                                                                                                                                    |
+|           supplier.get(): null at Locks.checkedWithLock(Locks.java:60)                                                                                       |                                                                                                                                                    |
+|             action.run() at Locks.lambda$withLock$0(Locks.java:34)                                                                                           |                                                                                                                                                    |
+|               permits ➜ 1 at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)                                                  |                                                                                                                                                    |
+|               maxPermits ➜ 2 at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)                                               |                                                                                                                                                    |
+|               Assertions.assertTrue(true): true at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)                            |                                                                                                                                                    |
+|               permits ➜ 1 at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:390)                                                  |                                                                                                                                                    |
+|               permits = 2 at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:390)                                                  |                                                                                                                                                    |
+|               permitAvailableOrClosedOrPausedCondition ➜ ConditionObject#1 at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:391) |                                                                                                                                                    |
+|               permitAvailableOrClosedOrPausedCondition.signal() at ConcurrentPool.StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:391)            |                                                                                                                                                    |
+|                 firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signal(AbstractQueuedSynchronizer.java:1476)                                |                                                                                                                                                    |
+|                 this$0 ➜ NonfairSync#1 at AbstractQueuedSynchronizer.ConditionObject.signal(AbstractQueuedSynchronizer.java:1477)                            |                                                                                                                                                    |
+|                 isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signal(AbstractQueuedSynchronizer.java:1477)                         |                                                                                                                                                    |
+|                   getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                        |                                                                                                                                                    |
+|                     exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)              |                                                                                                                                                    |
+|                   Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                           |                                                                                                                                                    |
+|           lock.unlock() at Locks.checkedWithLock(Locks.java:62)                                                                                              |                                                                                                                                                    |
+|             sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                             |                                                                                                                                                    |
+|             sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                            |                                                                                                                                                    |
+|               tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                |                                                                                                                                                    |
+|                 getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                       |                                                                                                                                                    |
+|                   state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                      |                                                                                                                                                    |
+|                 getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                 |                                                                                                                                                    |
+|                   exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |                                                                                                                                                    |
+|                 Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                    |                                                                                                                                                    |
+|                 setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                       |                                                                                                                                                    |
+|                   exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                    |                                                                                                                                                    |
+|                 setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                         |                                                                                                                                                    |
+|                   state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                      |                                                                                                                                                    |
+|               head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                        |                                                                                                                                                    |
+|               AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                        |                                                                                                                                                    |
+|   result: void                                                                                                                                               |                                                                                                                                                    |
+|                                                                                                                                                              |         nextNode = null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1397)                                              |
+|                                                                                                                                                              |         nextItem = null at ConcurrentLinkedDeque.AbstractItr.advance(ConcurrentLinkedDeque.java:1398)                                              |
+|                                                                                                                                                              |     loop(1 iterations) at ConcurrentPool.close(ConcurrentPool.java:245)                                                                            |
+|                                                                                                                                                              |       <iteration 1> at ConcurrentPool.close(ConcurrentPool.java:245)                                                                               |
+|                                                                                                                                                              |         iter.hasNext(): false at ConcurrentPool.close(ConcurrentPool.java:245)                                                                     |
+|                                                                                                                                                              |           nextItem ➜ null at ConcurrentLinkedDeque.AbstractItr.hasNext(ConcurrentLinkedDeque.java:1411)                                            |
+|                                                                                                                                                              |   result: void                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| idle(): 1                                                                                                                                                    |                                                                                                                                                    |
+|   pool ➜ ConcurrentPool#1 at FindingPoolReleaseCloseTest.idle(FindingPoolReleaseCloseTest.kt:39)                                                             |                                                                                                                                                    |
+|   pool.getAvailableCount(): 1 at FindingPoolReleaseCloseTest.idle(FindingPoolReleaseCloseTest.kt:39)                                                         |                                                                                                                                                    |
+|     available ➜ ConcurrentLinkedDeque#1 at ConcurrentPool.getAvailableCount(ConcurrentPool.java:262)                                                         |                                                                                                                                                    |
+|     available.size(): 1 at ConcurrentPool.getAvailableCount(ConcurrentPool.java:262)                                                                         |                                                                                                                                                    |
+|       loop(1 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                                      |                                                                                                                                                    |
+|         <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                                         |                                                                                                                                                    |
+|           first(): Node#1 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                                     |                                                                                                                                                    |
+|             loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                                |                                                                                                                                                    |
+|               <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                                   |                                                                                                                                                    |
+|                 head ➜ Node#1 at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                                                 |                                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                            |                                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                               |                                                                                                                                                    |
+|                     p.prev ➜ null at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                                             |                                                                                                                                                    |
+|           loop(3 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                                  |                                                                                                                                                    |
+|             <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                                     |                                                                                                                                                    |
+|               p.item ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                                                   |                                                                                                                                                    |
+|               p.next ➜ Node#107 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                                               |                                                                                                                                                    |
+|             <iteration 2> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                                     |                                                                                                                                                    |
+|               p.item ➜ PoolItem#106 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                                           |                                                                                                                                                    |
+|               p.next ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                                                   |                                                                                                                                                    |
+|             <iteration 3> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                                                     |                                                                                                                                                    |
+|   result: 1                                                                                                                                                  |                                                                                                                                                    |
+| open(): 1                                                                                                                                                    |                                                                                                                                                    |
+|   items ➜ PoolItems#1 at FindingPoolReleaseCloseTest.open(FindingPoolReleaseCloseTest.kt:42)                                                                 |                                                                                                                                                    |
+|   items.openCount(): 1 at FindingPoolReleaseCloseTest.open(FindingPoolReleaseCloseTest.kt:42)                                                                |                                                                                                                                                    |
+|     nextId ➜ AtomicInteger#1 at PoolItems.<unknown method>(PoolItems.kt:39)                                                                                  |                                                                                                                                                    |
+|     nextId.get(): 1 at PoolItems.<unknown method>(PoolItems.kt:39)                                                                                           |                                                                                                                                                    |
+|     loop(2 iterations) at PoolItems.<unknown method>(PoolItems.kt:39)                                                                                        |                                                                                                                                                    |
+|       <iteration 1> at PoolItems.<unknown method>(PoolItems.kt:39)                                                                                           |                                                                                                                                                    |
+|         items ➜ AtomicReferenceArray#1 at PoolItems.<unknown method>(PoolItems.kt:39)                                                                        |                                                                                                                                                    |
+|         items[0].get(): PoolItem#106 at PoolItems.<unknown method>(PoolItems.kt:39)                                                                          |                                                                                                                                                    |
+|         PoolItem#106.getCloses(): AtomicInteger#212 at PoolItems.<unknown method>(PoolItems.kt:39)                                                           |                                                                                                                                                    |
+|           closes ➜ AtomicInteger#212 at PoolItem.getCloses(PoolItems.kt:10)                                                                                  |                                                                                                                                                    |
+|         AtomicInteger#212.get(): 0 at PoolItems.<unknown method>(PoolItems.kt:39)                                                                            |                                                                                                                                                    |
+|       <iteration 2> at PoolItems.<unknown method>(PoolItems.kt:39)                                                                                           |                                                                                                                                                    |
+|   result: 1                                                                                                                                                  |                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPoolReleaseCloseTest#1
+    hb: T-1:0
+  T0:3: Actor Start get(0)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingPoolReleaseCloseTest#1.held final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingPoolReleaseCloseTest#1.held final read=PoolItem[]#2 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile FindingPoolReleaseCloseTest#1.pool final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile FindingPoolReleaseCloseTest#1.pool final read=ConcurrentPool#3 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile TimeUnit.MILLISECONDS final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#4 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile ConcurrentPool#3.stateAndPermits final at com/mongodb/internal/connection/ConcurrentPool.get(ConcurrentPool.java:153)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile ConcurrentPool#3.stateAndPermits final read=StateAndPermits#5 at com/mongodb/internal/connection/ConcurrentPool.get(ConcurrentPool.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile TimeUnit#4.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile TimeUnit#4.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile TimeUnit#4.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile TimeUnit#4.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:360)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final read=ReentrantLock#6 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:360)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lockInterruptibly(ReentrantLock.java:372)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lockInterruptibly(ReentrantLock.java:372)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:27: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:28: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:362)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits read=2 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:443)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed read=false at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.paused at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:446)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.paused read=false at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.throwIfClosedOrPaused(ConcurrentPool.java:446)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:377)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits read=2 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:377)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:379)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits read=2 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:379)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Write Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits write=1 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:379)
+    hb: T-1:0
+  T0:39: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:382)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final read=ReentrantLock#6 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.acquirePermit(ConcurrentPool.java:382)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:26
+    hb: T-1:0
+  T0:45: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:27
+    hb: T-1:0
+  T0:47: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:48: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:49: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Volatile ConcurrentPool#3.available final at com/mongodb/internal/connection/ConcurrentPool.get(ConcurrentPool.java:157)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile ConcurrentPool#3.available final read=ConcurrentLinkedDeque#10 at com/mongodb/internal/connection/ConcurrentPool.get(ConcurrentPool.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile ConcurrentLinkedDeque#10.tail at java/util/concurrent/ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:737)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile ConcurrentLinkedDeque#10.tail read=Node#11 at java/util/concurrent/ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:737)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:738)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.last(ConcurrentLinkedDeque.java:738)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:938)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.item read=null at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:938)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:946)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:946)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:948)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.pollLast(ConcurrentLinkedDeque.java:948)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Volatile ConcurrentPool#3.itemFactory final at com/mongodb/internal/connection/ConcurrentPool.createNewAndReleasePermitIfFailure(ConcurrentPool.java:218)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile ConcurrentPool#3.itemFactory final read=PoolItems#12 at com/mongodb/internal/connection/ConcurrentPool.createNewAndReleasePermitIfFailure(ConcurrentPool.java:218)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile PoolItems#12.nextId final at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:23)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile PoolItems#12.nextId final read=AtomicInteger#13 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile AtomicInteger#13.value fetchAndAdd(1, Pre) at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:23)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile AtomicInteger#13.value read=0 fetchAndAdd(1, Pre) at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Write Volatile AtomicInteger#13.value write=1 fetchAndAdd(1, Pre) at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:23)
+    hb: T-1:0
+  T0:70: Read^req Volatile PoolItems#12.capacity final at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:24)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile PoolItems#12.capacity final read=8 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Alloc PoolItem#14
+    hb: T-1:0
+  T0:73: Write Volatile PoolItem#14.id final write=0 at com/mongodb/internal/connection/PoolItem.<init>(PoolItems.kt:9)
+    hb: T-1:0
+  T0:74: Alloc AtomicInteger#15
+    hb: T-1:0
+  T0:75: Write Volatile PoolItem#14.closes final write=AtomicInteger#15 at com/mongodb/internal/connection/PoolItem.<init>(PoolItems.kt:10)
+    hb: T-1:0
+  T0:76: Alloc AtomicInteger#16
+    hb: T-1:0
+  T0:77: Write Volatile PoolItem#14.handOuts final write=AtomicInteger#16 at com/mongodb/internal/connection/PoolItem.<init>(PoolItems.kt:11)
+    hb: T-1:0
+  T0:78: Read^req Volatile PoolItems#12.items final at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:26)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile PoolItems#12.items final read=AtomicReferenceArray#17 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:26)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Write Volatile AtomicReferenceArray#17[0] write=PoolItem#14 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:26)
+    hb: T-1:0
+  T0:81: Write Volatile PoolItem[]#2[0] write=PoolItem#14 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.get(FindingPoolReleaseCloseTest.kt:26)
+    hb: T-1:0
+  T0:82: Actor End get(0)
+    hb: T-1:0
+  T0:83: ThreadFinish [0]
+    hb: T-1:0
+  T0:84: ThreadFork [1]
+    hb: T-1:0
+  T0:85: Actor Start release(0)
+    hb: T-1:0
+  T0:86: Read^req Volatile FindingPoolReleaseCloseTest#1.held final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile FindingPoolReleaseCloseTest#1.held final read=PoolItem[]#2 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:88: Read^req Volatile PoolItem[]#2[0] at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile PoolItem[]#2[0] read=PoolItem#14 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:31)
+    rf: T0:81
+    hb: T-1:0
+  T0:90: Read^req Volatile FindingPoolReleaseCloseTest#1.held final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:32)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile FindingPoolReleaseCloseTest#1.held final read=PoolItem[]#2 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:32)
+    rf: T0:2
+    hb: T-1:0
+  T0:92: Write Volatile PoolItem[]#2[0] write=null at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:32)
+    hb: T-1:0
+  T0:93: Read^req Volatile FindingPoolReleaseCloseTest#1.pool final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:33)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile FindingPoolReleaseCloseTest#1.pool final read=ConcurrentPool#3 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.release(FindingPoolReleaseCloseTest.kt:33)
+    rf: T0:2
+    hb: T-1:0
+  T0:95: Read^req Volatile ConcurrentPool#3.stateAndPermits final at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:118)
+    hb: T-1:0
+  T0:96: Read^rsp Volatile ConcurrentPool#3.stateAndPermits final read=StateAndPermits#5 at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.closed(ConcurrentPool.java:453)
+    hb: T-1:0
+  T0:98: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed read=false at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.closed(ConcurrentPool.java:453)
+    rf: T-1:0
+    hb: T-1:0
+  T0:99: Read^req Volatile ConcurrentPool#3.available final at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:126)
+    hb: T-1:0
+  T0:100: Read^rsp Volatile ConcurrentPool#3.available final read=ConcurrentLinkedDeque#10 at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:126)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Alloc Node#18
+    hb: T-1:0
+  T0:102: Read^req Volatile ConcurrentLinkedDeque.ITEM final at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    hb: T-1:0
+  T0:103: Read^rsp Volatile ConcurrentLinkedDeque.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    rf: T-1:0
+    hb: T-1:0
+  T0:104: Write Volatile Node#18.ConcurrentLinkedDeque$Node.item write=PoolItem#14 at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    hb: T-1:0
+  T0:105: Read^req Volatile ConcurrentLinkedDeque#10.tail at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile ConcurrentLinkedDeque#10.tail read=Node#11 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)
+    hb: T-1:0
+  T0:108: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)
+    hb: T-1:0
+  T0:110: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Read^req Volatile ConcurrentLinkedDeque.PREV final at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    hb: T-1:0
+  T0:112: Read^rsp Volatile ConcurrentLinkedDeque.PREV final read=FieldInstanceReadWrite#20 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Write Volatile Node#18.ConcurrentLinkedDeque$Node.prev write=Node#11 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    hb: T-1:0
+  T0:114: Read^req Volatile ConcurrentLinkedDeque.NEXT final at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:115: Read^rsp Volatile ConcurrentLinkedDeque.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:116: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:117: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=null compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Write Volatile Node#11.ConcurrentLinkedDeque$Node.next write=Node#18 compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:119: Read^req Volatile ConcurrentPool#3.stateAndPermits final at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:129)
+    hb: T-1:0
+  T0:120: Read^rsp Volatile ConcurrentPool#3.stateAndPermits final read=StateAndPermits#5 at com/mongodb/internal/connection/ConcurrentPool.release(ConcurrentPool.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.releasePermit(ConcurrentPool.java:387)
+    hb: T-1:0
+  T0:122: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final read=ReentrantLock#6 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.releasePermit(ConcurrentPool.java:387)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Alloc ConcurrentPool$StateAndPermits$$Lambda$185#22
+    hb: T-1:0
+  T0:124: Alloc Locks$$Lambda$186#23
+    hb: T-1:0
+  T0:125: Alloc Locks$$Lambda$187#24
+    hb: T-1:0
+  T0:126: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:127: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:128: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:130: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:41
+    hb: T-1:0, T1:41
+  T0:134: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:41
+  T0:135: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:41
+  T0:136: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)
+    hb: T-1:0, T1:41
+  T0:137: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits read=1 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)
+    rf: T0:38
+    hb: T-1:0, T1:41
+  T0:138: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.maxPermits final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)
+    hb: T-1:0, T1:41
+  T0:139: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.maxPermits final read=2 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:388)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:140: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:390)
+    hb: T-1:0, T1:41
+  T0:141: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits read=1 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:390)
+    rf: T0:38
+    hb: T-1:0, T1:41
+  T0:142: Write Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permits write=2 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:390)
+    hb: T-1:0, T1:41
+  T0:143: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permitAvailableOrClosedOrPausedCondition final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:391)
+    hb: T-1:0, T1:41
+  T0:144: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permitAvailableOrClosedOrPausedCondition final read=ConditionObject#25 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$releasePermit$1(ConcurrentPool.java:391)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:145: Read^req Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.firstWaiter at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signal(AbstractQueuedSynchronizer.java:1476)
+    hb: T-1:0, T1:41
+  T0:146: Read^rsp Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.firstWaiter read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signal(AbstractQueuedSynchronizer.java:1476)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:147: Read^req Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0 final at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signal(AbstractQueuedSynchronizer.java:1477)
+    hb: T-1:0, T1:41
+  T0:148: Read^rsp Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0 final read=NonfairSync#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signal(AbstractQueuedSynchronizer.java:1477)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:149: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:41
+  T0:150: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:135
+    hb: T-1:0, T1:41
+  T0:151: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:41
+  T0:152: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:153: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:41
+  T0:154: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:134
+    hb: T-1:0, T1:41
+  T0:155: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:41
+  T0:156: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:135
+    hb: T-1:0, T1:41
+  T0:157: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:41
+  T0:158: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:41
+  T0:159: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:41
+  T0:160: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:161: Actor End release(0)
+    hb: T-1:0, T1:41
+  T0:162: ThreadFinish [0]
+    hb: T-1:0, T1:41
+  T0:163: ThreadJoin^req [1]
+    hb: T-1:0, T1:41
+  T0:164: ThreadJoin^rsp []
+    senders: T1:69
+    hb: T-1:0, T1:69
+  T0:165: Actor Start idle()
+    hb: T-1:0, T1:69
+  T0:166: Read^req Volatile FindingPoolReleaseCloseTest#1.pool final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.idle(FindingPoolReleaseCloseTest.kt:39)
+    hb: T-1:0, T1:69
+  T0:167: Read^rsp Volatile FindingPoolReleaseCloseTest#1.pool final read=ConcurrentPool#3 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.idle(FindingPoolReleaseCloseTest.kt:39)
+    rf: T0:2
+    hb: T-1:0, T1:69
+  T0:168: Read^req Volatile ConcurrentPool#3.available final at com/mongodb/internal/connection/ConcurrentPool.getAvailableCount(ConcurrentPool.java:262)
+    hb: T-1:0, T1:69
+  T0:169: Read^rsp Volatile ConcurrentPool#3.available final read=ConcurrentLinkedDeque#10 at com/mongodb/internal/connection/ConcurrentPool.getAvailableCount(ConcurrentPool.java:262)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:170: Read^req Volatile ConcurrentLinkedDeque#10.head at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    hb: T-1:0, T1:69
+  T0:171: Read^rsp Volatile ConcurrentLinkedDeque#10.head read=Node#11 at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:172: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    hb: T-1:0, T1:69
+  T0:173: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:174: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    hb: T-1:0, T1:69
+  T0:175: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.item read=null at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:176: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    hb: T-1:0, T1:69
+  T0:177: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=Node#18 at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    rf: T0:118
+    hb: T-1:0, T1:69
+  T0:178: Read^req Volatile Node#18.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    hb: T-1:0, T1:69
+  T0:179: Read^rsp Volatile Node#18.ConcurrentLinkedDeque$Node.item read=PoolItem#14 at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    rf: T0:104
+    hb: T-1:0, T1:69
+  T0:180: Read^req Volatile Node#18.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    hb: T-1:0, T1:69
+  T0:181: Read^rsp Volatile Node#18.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    rf: T0:101
+    hb: T-1:0, T1:69
+  T0:182: Actor End idle()
+    hb: T-1:0, T1:69
+  T0:183: Actor Start open()
+    hb: T-1:0, T1:69
+  T0:184: Read^req Volatile FindingPoolReleaseCloseTest#1.items final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.open(FindingPoolReleaseCloseTest.kt:42)
+    hb: T-1:0, T1:69
+  T0:185: Read^rsp Volatile FindingPoolReleaseCloseTest#1.items final read=PoolItems#12 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.open(FindingPoolReleaseCloseTest.kt:42)
+    rf: T0:2
+    hb: T-1:0, T1:69
+  T0:186: Read^req Volatile PoolItems#12.nextId final at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    hb: T-1:0, T1:69
+  T0:187: Read^rsp Volatile PoolItems#12.nextId final read=AtomicInteger#13 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:188: Read^req Volatile AtomicInteger#13.value at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    hb: T-1:0, T1:69
+  T0:189: Read^rsp Volatile AtomicInteger#13.value read=1 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    rf: T0:69
+    hb: T-1:0, T1:69
+  T0:190: Read^req Volatile PoolItems#12.items final at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    hb: T-1:0, T1:69
+  T0:191: Read^rsp Volatile PoolItems#12.items final read=AtomicReferenceArray#17 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    rf: T-1:0
+    hb: T-1:0, T1:69
+  T0:192: Read^req Volatile AtomicReferenceArray#17[0] at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    hb: T-1:0, T1:69
+  T0:193: Read^rsp Volatile AtomicReferenceArray#17[0] read=PoolItem#14 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    rf: T0:80
+    hb: T-1:0, T1:69
+  T0:194: Read^req Volatile PoolItem#14.closes final at com/mongodb/internal/connection/PoolItem.getCloses(PoolItems.kt:10)
+    hb: T-1:0, T1:69
+  T0:195: Read^rsp Volatile PoolItem#14.closes final read=AtomicInteger#15 at com/mongodb/internal/connection/PoolItem.getCloses(PoolItems.kt:10)
+    rf: T0:75
+    hb: T-1:0, T1:69
+  T0:196: Read^req Volatile AtomicInteger#15.value at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    hb: T-1:0, T1:69
+  T0:197: Read^rsp Volatile AtomicInteger#15.value read=0 at com/mongodb/internal/connection/PoolItems.<unknown method>(PoolItems.kt:39)
+    rf: T0:74
+    hb: T-1:0, T1:69
+  T0:198: Actor End open()
+    hb: T-1:0, T1:69
+  T0:199: ThreadFinish [0]
+    hb: T-1:0, T1:69
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:84
+    hb: T-1:0, T0:84
+  T1:2: Actor Start close()
+    hb: T-1:0, T0:84
+  T1:3: Read^req Volatile FindingPoolReleaseCloseTest#1.pool final at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.close(FindingPoolReleaseCloseTest.kt:36)
+    hb: T-1:0, T0:84
+  T1:4: Read^rsp Volatile FindingPoolReleaseCloseTest#1.pool final read=ConcurrentPool#3 at com/mongodb/internal/connection/FindingPoolReleaseCloseTest.close(FindingPoolReleaseCloseTest.kt:36)
+    rf: T0:2
+    hb: T-1:0, T0:84
+  T1:5: Read^req Volatile ConcurrentPool#3.stateAndPermits final at com/mongodb/internal/connection/ConcurrentPool.close(ConcurrentPool.java:243)
+    hb: T-1:0, T0:84
+  T1:6: Read^rsp Volatile ConcurrentPool#3.stateAndPermits final read=StateAndPermits#5 at com/mongodb/internal/connection/ConcurrentPool.close(ConcurrentPool.java:243)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:7: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.close(ConcurrentPool.java:418)
+    hb: T-1:0, T0:84
+  T1:8: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed read=false at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.close(ConcurrentPool.java:418)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:9: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.close(ConcurrentPool.java:419)
+    hb: T-1:0, T0:84
+  T1:10: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.lock final read=ReentrantLock#6 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.close(ConcurrentPool.java:419)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:11: Alloc ConcurrentPool$StateAndPermits$$Lambda$188#26
+    hb: T-1:0, T0:84
+  T1:12: Alloc Locks$$Lambda$187#27
+    hb: T-1:0, T0:84
+  T1:13: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:84
+  T1:14: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:15: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:84
+  T1:16: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:17: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:84
+  T1:18: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:19: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:84
+  T1:20: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:48
+    hb: T-1:0, T0:84
+  T1:21: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:84
+  T1:22: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:84
+  T1:23: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$close$4(ConcurrentPool.java:420)
+    hb: T-1:0, T0:84
+  T1:24: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed read=false at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$close$4(ConcurrentPool.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:25: Write Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.closed write=true at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$close$4(ConcurrentPool.java:421)
+    hb: T-1:0, T0:84
+  T1:26: Read^req Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permitAvailableOrClosedOrPausedCondition final at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$close$4(ConcurrentPool.java:422)
+    hb: T-1:0, T0:84
+  T1:27: Read^rsp Volatile StateAndPermits#5.ConcurrentPool$StateAndPermits.permitAvailableOrClosedOrPausedCondition final read=ConditionObject#25 at com/mongodb/internal/connection/ConcurrentPool$StateAndPermits.lambda$close$4(ConcurrentPool.java:422)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:28: Read^req Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.firstWaiter at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    hb: T-1:0, T0:84
+  T1:29: Read^rsp Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.firstWaiter read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:30: Read^req Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0 final at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    hb: T-1:0, T0:84
+  T1:31: Read^rsp Volatile ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0 final read=NonfairSync#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:32: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:84
+  T1:33: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:22
+    hb: T-1:0, T0:84
+  T1:34: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:84
+  T1:35: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:36: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:84
+  T1:37: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:21
+    hb: T-1:0, T0:84
+  T1:38: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:84
+  T1:39: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:22
+    hb: T-1:0, T0:84
+  T1:40: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:84
+  T1:41: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:84
+  T1:42: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:84
+  T1:43: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:44: Read^req Volatile ConcurrentPool#3.available final at com/mongodb/internal/connection/ConcurrentPool.close(ConcurrentPool.java:244)
+    hb: T-1:0, T0:84
+  T1:45: Read^rsp Volatile ConcurrentPool#3.available final read=ConcurrentLinkedDeque#10 at com/mongodb/internal/connection/ConcurrentPool.close(ConcurrentPool.java:244)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:46: Alloc Itr#29
+    hb: T-1:0, T0:84
+  T1:47: Read^req Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1391)
+    hb: T-1:0, T0:84
+  T1:48: Read^rsp Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode read=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1391)
+    rf: T1:46
+    hb: T-1:0, T0:84
+  T1:49: Write Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.lastRet write=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1391)
+    hb: T-1:0, T0:84
+  T1:50: Read^req Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1393)
+    hb: T-1:0, T0:84
+  T1:51: Read^rsp Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode read=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1393)
+    rf: T1:46
+    hb: T-1:0, T0:84
+  T1:52: Read^req Volatile Itr#29.ConcurrentLinkedDeque$Itr.this$0 final at java/util/concurrent/ConcurrentLinkedDeque$Itr.startNode(ConcurrentLinkedDeque.java:1433)
+    hb: T-1:0, T0:84
+  T1:53: Read^rsp Volatile Itr#29.ConcurrentLinkedDeque$Itr.this$0 final read=ConcurrentLinkedDeque#10 at java/util/concurrent/ConcurrentLinkedDeque$Itr.startNode(ConcurrentLinkedDeque.java:1433)
+    rf: T1:46
+    hb: T-1:0, T0:84
+  T1:54: Read^req Volatile ConcurrentLinkedDeque#10.head at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    hb: T-1:0, T0:84
+  T1:55: Read^rsp Volatile ConcurrentLinkedDeque#10.head read=Node#11 at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:56: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    hb: T-1:0, T0:84
+  T1:57: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:58: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1402)
+    hb: T-1:0, T0:84
+  T1:59: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.item read=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1402)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:60: Read^req Volatile Itr#29.ConcurrentLinkedDeque$Itr.this$0 final at java/util/concurrent/ConcurrentLinkedDeque$Itr.nextNode(ConcurrentLinkedDeque.java:1434)
+    hb: T-1:0, T0:84
+  T1:61: Read^rsp Volatile Itr#29.ConcurrentLinkedDeque$Itr.this$0 final read=ConcurrentLinkedDeque#10 at java/util/concurrent/ConcurrentLinkedDeque$Itr.nextNode(ConcurrentLinkedDeque.java:1434)
+    rf: T1:46
+    hb: T-1:0, T0:84
+  T1:62: Read^req Volatile Node#11.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.succ(ConcurrentLinkedDeque.java:687)
+    hb: T-1:0, T0:84
+  T1:63: Read^rsp Volatile Node#11.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.succ(ConcurrentLinkedDeque.java:687)
+    rf: T-1:0
+    hb: T-1:0, T0:84
+  T1:64: Write Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode write=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1397)
+    hb: T-1:0, T0:84
+  T1:65: Write Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextItem write=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.advance(ConcurrentLinkedDeque.java:1398)
+    hb: T-1:0, T0:84
+  T1:66: Read^req Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextItem at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.hasNext(ConcurrentLinkedDeque.java:1411)
+    hb: T-1:0, T0:84
+  T1:67: Read^rsp Volatile Itr#29.ConcurrentLinkedDeque$AbstractItr.nextItem read=null at java/util/concurrent/ConcurrentLinkedDeque$AbstractItr.hasNext(ConcurrentLinkedDeque.java:1411)
+    rf: T1:65
+    hb: T-1:0, T0:84
+  T1:68: Actor End close()
+    hb: T-1:0, T0:84
+  T1:69: ThreadFinish [1]
+    hb: T-1:0, T0:84
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AtomicInteger#13.value: T-1:0 -> T0:69
+  AtomicReferenceArray#17[0]: T-1:0 -> T0:80
+  ConcurrentLinkedDeque#10.head: T-1:0
+  ConcurrentLinkedDeque#10.tail: T-1:0
+  ConcurrentLinkedDeque.ITEM: T-1:0
+  ConcurrentLinkedDeque.NEXT: T-1:0
+  ConcurrentLinkedDeque.PREV: T-1:0
+  ConcurrentPool#3.available: T-1:0
+  ConcurrentPool#3.itemFactory: T-1:0
+  ConcurrentPool#3.stateAndPermits: T-1:0
+  ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.firstWaiter: T-1:0
+  ConditionObject#25.AbstractQueuedSynchronizer$ConditionObject.this$0: T-1:0
+  FindingPoolReleaseCloseTest#1.held: T0:2
+  FindingPoolReleaseCloseTest#1.pool: T0:2
+  Itr#29.ConcurrentLinkedDeque$AbstractItr.lastRet: T1:46 -> T1:49
+  Itr#29.ConcurrentLinkedDeque$AbstractItr.nextItem: T1:46 -> T1:65
+  Itr#29.ConcurrentLinkedDeque$AbstractItr.nextNode: T1:46 -> T1:64
+  Itr#29.ConcurrentLinkedDeque$Itr.this$0: T1:46
+  Node#11.ConcurrentLinkedDeque$Node.item: T-1:0
+  Node#11.ConcurrentLinkedDeque$Node.next: T-1:0 -> T0:118
+  Node#11.ConcurrentLinkedDeque$Node.prev: T-1:0
+  Node#18.ConcurrentLinkedDeque$Node.item: T0:101 -> T0:104
+  Node#18.ConcurrentLinkedDeque$Node.prev: T0:101 -> T0:113
+  NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:27 -> T0:47 -> T1:22 -> T1:40 -> T0:135 -> T0:157
+  NonfairSync#7.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#7.AbstractQueuedSynchronizer.state: T-1:0 -> T0:26 -> T0:48 -> T1:21 -> T1:41 -> T0:134 -> T0:158
+  PoolItem#14.closes: T0:72 -> T0:75
+  PoolItem#14.handOuts: T0:72 -> T0:77
+  PoolItem#14.id: T0:72 -> T0:73
+  PoolItem[]#2[0]: T-1:0 -> T0:81 -> T0:92
+  PoolItems#12.capacity: T-1:0
+  PoolItems#12.items: T-1:0
+  PoolItems#12.nextId: T-1:0
+  ReentrantLock#6.sync: T-1:0
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.closed: T-1:0 -> T1:25
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.lock: T-1:0
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.maxPermits: T-1:0
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.paused: T-1:0
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.permitAvailableOrClosedOrPausedCondition: T-1:0
+  StateAndPermits#5.ConcurrentPool$StateAndPermits.permits: T-1:0 -> T0:38 -> T0:142
+  TimeUnit#4.maxNanos: T-1:0
+  TimeUnit#4.scale: T-1:0
+  TimeUnit.MILLISECONDS: T-1:0
+
+---- FAILURE: sc(com.mongodb.internal.connection.FindingPoolReleaseCloseTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.mongodb.internal.connection.FindingPoolReleaseCloseTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.mongodb.internal.connection.FindingPoolReleaseCloseTest method=sc status=FAIL millis=43641

@@ -1,0 +1,653 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| acquire() | acquire() |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| acquire(): true | acquire(): true |
+| --------------------------------- |
+
+The following interleaving leads to the error:
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| acquire(): true |                 |
+|                 | acquire(): true |
+| --------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                               |                                                               Thread 2                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquire(): true                                                                                                                      |                                                                                                                                      |
+|   limiter ➜ Builder$1 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                              |                                                                                                                                      |
+|   limiter.acquire("a"): Optional#5 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                 |                                                                                                                                      |
+|     shouldBypass("a"): false at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:228)                              |                                                                                                                                      |
+|       bypassResolver ➜ Lambda#1 at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                            |                                                                                                                                      |
+|       bypassResolver.test("a"): false at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                      |                                                                                                                                      |
+|     resolvePartition("a"): Partition#1 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:232)                    |                                                                                                                                      |
+|       partitionResolvers ➜ ArrayList#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)           |                                                                                                                                      |
+|       partitionResolvers.iterator(): Itr#5 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)       |                                                                                                                                      |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                     |                                                                                                                                      |
+|         this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                             |                                                                                                                                      |
+|         modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                     |                                                                                                                                      |
+|         expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                             |                                                                                                                                      |
+|       loop(1 iterations) at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                         |                                                                                                                                      |
+|         <iteration 1> at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                            |                                                                                                                                      |
+|           Itr#5.hasNext(): true at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                  |                                                                                                                                      |
+|             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                  |                                                                                                                                      |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                        |                                                                                                                                      |
+|             size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                    |                                                                                                                                      |
+|           Itr#5.next(): IdentityResolver#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)       |                                                                                                                                      |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                       |                                                                                                                                      |
+|               this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                      |                                                                                                                                      |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                              |                                                                                                                                      |
+|               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                      |                                                                                                                                      |
+|             cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                     |                                                                                                                                      |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                                           |                                                                                                                                      |
+|             size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                       |                                                                                                                                      |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                                                           |                                                                                                                                      |
+|             elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                  |                                                                                                                                      |
+|             cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                     |                                                                                                                                      |
+|             lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                    |                                                                                                                                      |
+|             Array<Object>#1[0] ➜ IdentityResolver#1 at ArrayList.Itr.next(ArrayList.java:975)                                        |                                                                                                                                      |
+|           resolver.apply("a"): "a" at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:215)               |                                                                                                                                      |
+|             apply("a"): "a" at IdentityResolver.apply(Support.kt:47)                                                                 |                                                                                                                                      |
+|           partitions ➜ HashMap#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)                 |                                                                                                                                      |
+|           partitions.get("a"): Partition#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)       |                                                                                                                                      |
+|             getNode("a"): Node#1 at HashMap.get(HashMap.java:556)                                                                    |                                                                                                                                      |
+|               table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                             |                                                                                                                                      |
+|               hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                                     |                                                                                                                                      |
+|               Array<Node>#1[1] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                         |                                                                                                                                      |
+|               first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)                                                                   |                                                                                                                                      |
+|               first.key ➜ "a" at HashMap.getNode(HashMap.java:569)                                                                   |                                                                                                                                      |
+|             e.value ➜ Partition#1 at HashMap.get(HashMap.java:556)                                                                   |                                                                                                                                      |
+|     getInflight(): 0 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:240)                                      |                                                                                                                                      |
+|       inFlight ➜ AtomicInteger#1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                            |                                                                                                                                      |
+|       inFlight.get(): 0 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                     |                                                                                                                                      |
+|     getLimit(): 1 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:240)                                         |                                                                                                                                      |
+|       limit ➜ 1 at AbstractLimiter.getLimit(AbstractLimiter.java:188)                                                                |                                                                                                                                      |
+|     partition.acquire() at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:246)                                   |                                                                                                                                      |
+|       busy ➜ AtomicInteger#2 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:140)                    |                                                                                                                                      |
+|       busy.incrementAndGet(): 1 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:140)                 |                                                                                                                                      |
+|       inflightDistribution ➜ distribution$1 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:141)     |                                                                                                                                      |
+|       inflightDistribution.addLongSample(1) at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:141)     |                                                                                                                                      |
+|         addSample(1) at MetricRegistry.SampleListener.addLongSample(MetricRegistry.java:32)                                          |                                                                                                                                      |
+|     createListener(): AbstractLimiter$2 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:265)                   |                                                                                                                                      |
+|       clock ➜ ConstClock#1 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                               |                                                                                                                                      |
+|       clock.getAsLong(): 0 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                               |                                                                                                                                      |
+|       inFlight ➜ AtomicInteger#1 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                         |                                                                                                                                      |
+|       inFlight.incrementAndGet(): 1 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                      |                                                                                                                                      |
+|     Optional.of(AbstractPartitionedLimiter$1): Optional#5 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:266) |                                                                                                                                      |
+|       value = AbstractPartitionedLimiter$1 at Optional.<init>(Optional.java:100)                                                     |                                                                                                                                      |
+|   Optional#5.isPresent(): true at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                     |                                                                                                                                      |
+|     value ➜ AbstractPartitionedLimiter$1 at Optional.isPresent(Optional.java:154)                                                    |                                                                                                                                      |
+|   result: true                                                                                                                       |                                                                                                                                      |
+|                                                                                                                                      | acquire(): true                                                                                                                      |
+|                                                                                                                                      |   limiter ➜ Builder$1 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                              |
+|                                                                                                                                      |   limiter.acquire("a"): Optional#6 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                 |
+|                                                                                                                                      |     shouldBypass("a"): false at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:228)                              |
+|                                                                                                                                      |       bypassResolver ➜ Lambda#1 at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                            |
+|                                                                                                                                      |       bypassResolver.test("a"): false at AbstractLimiter.shouldBypass(AbstractLimiter.java:146)                                      |
+|                                                                                                                                      |     resolvePartition("a"): Partition#1 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:232)                    |
+|                                                                                                                                      |       partitionResolvers ➜ ArrayList#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)           |
+|                                                                                                                                      |       partitionResolvers.iterator(): Itr#6 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)       |
+|                                                                                                                                      |         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                     |
+|                                                                                                                                      |         this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                             |
+|                                                                                                                                      |         modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                     |
+|                                                                                                                                      |         expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                             |
+|                                                                                                                                      |       loop(1 iterations) at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                         |
+|                                                                                                                                      |         <iteration 1> at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                            |
+|                                                                                                                                      |           Itr#6.hasNext(): true at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)                  |
+|                                                                                                                                      |             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                  |
+|                                                                                                                                      |             this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                        |
+|                                                                                                                                      |             size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                    |
+|                                                                                                                                      |           Itr#6.next(): IdentityResolver#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)       |
+|                                                                                                                                      |             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                       |
+|                                                                                                                                      |               this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                      |
+|                                                                                                                                      |               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                              |
+|                                                                                                                                      |               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                      |
+|                                                                                                                                      |             cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                     |
+|                                                                                                                                      |             this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                                           |
+|                                                                                                                                      |             size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                       |
+|                                                                                                                                      |             this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                                                           |
+|                                                                                                                                      |             elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                  |
+|                                                                                                                                      |             cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                     |
+|                                                                                                                                      |             lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                    |
+|                                                                                                                                      |             Array<Object>#1[0] ➜ IdentityResolver#1 at ArrayList.Itr.next(ArrayList.java:975)                                        |
+|                                                                                                                                      |           resolver.apply("a"): "a" at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:215)               |
+|                                                                                                                                      |             apply("a"): "a" at IdentityResolver.apply(Support.kt:47)                                                                 |
+|                                                                                                                                      |           partitions ➜ HashMap#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)                 |
+|                                                                                                                                      |           partitions.get("a"): Partition#1 at AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)       |
+|                                                                                                                                      |             getNode("a"): Node#1 at HashMap.get(HashMap.java:556)                                                                    |
+|                                                                                                                                      |               table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                             |
+|                                                                                                                                      |               hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                                     |
+|                                                                                                                                      |               Array<Node>#1[1] ➜ Node#1 at HashMap.getNode(HashMap.java:568)                                                         |
+|                                                                                                                                      |               first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)                                                                   |
+|                                                                                                                                      |               first.key ➜ "a" at HashMap.getNode(HashMap.java:569)                                                                   |
+|                                                                                                                                      |             e.value ➜ Partition#1 at HashMap.get(HashMap.java:556)                                                                   |
+|                                                                                                                                      |     getInflight(): 0 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:240)                                      |
+|                                                                                                                                      |       inFlight ➜ AtomicInteger#1 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                            |
+|                                                                                                                                      |       inFlight.get(): 0 at AbstractLimiter.getInflight(AbstractLimiter.java:191)                                                     |
+|                                                                                                                                      |     getLimit(): 1 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:240)                                         |
+|                                                                                                                                      |       limit ➜ 1 at AbstractLimiter.getLimit(AbstractLimiter.java:188)                                                                |
+|                                                                                                                                      |     partition.acquire() at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:246)                                   |
+|                                                                                                                                      |       busy ➜ AtomicInteger#2 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:140)                    |
+|                                                                                                                                      |       busy.incrementAndGet(): 2 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:140)                 |
+|                                                                                                                                      |       inflightDistribution ➜ distribution$1 at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:141)     |
+|                                                                                                                                      |       inflightDistribution.addLongSample(2) at AbstractPartitionedLimiter.Partition.acquire(AbstractPartitionedLimiter.java:141)     |
+|                                                                                                                                      |         addSample(2) at MetricRegistry.SampleListener.addLongSample(MetricRegistry.java:32)                                          |
+|                                                                                                                                      |     createListener(): AbstractLimiter$2 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:265)                   |
+|                                                                                                                                      |       clock ➜ ConstClock#1 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                               |
+|                                                                                                                                      |       clock.getAsLong(): 0 at AbstractLimiter.createListener(AbstractLimiter.java:160)                                               |
+|                                                                                                                                      |       inFlight ➜ AtomicInteger#1 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                         |
+|                                                                                                                                      |       inFlight.incrementAndGet(): 2 at AbstractLimiter.createListener(AbstractLimiter.java:161)                                      |
+|                                                                                                                                      |     Optional.of(AbstractPartitionedLimiter$1): Optional#6 at AbstractPartitionedLimiter.acquire(AbstractPartitionedLimiter.java:266) |
+|                                                                                                                                      |       value = AbstractPartitionedLimiter$1 at Optional.<init>(Optional.java:100)                                                     |
+|                                                                                                                                      |   Optional#6.isPresent(): true at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)                     |
+|                                                                                                                                      |     value ➜ AbstractPartitionedLimiter$1 at Optional.isPresent(Optional.java:154)                                                    |
+|                                                                                                                                      |   result: true                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPartitionedOverLimitTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start acquire()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingPartitionedOverLimitTest#1.limiter final at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingPartitionedOverLimitTest#1.limiter final read=#2 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain #2.AbstractLimiter.bypassResolver final at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    hb: T-1:0
+  T0:8: Read^rsp Plain #2.AbstractLimiter.bypassResolver final read=AbstractLimiter$Builder$$Lambda$179#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain #2.AbstractPartitionedLimiter.partitionResolvers final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)
+    hb: T-1:0
+  T0:10: Read^rsp Plain #2.AbstractPartitionedLimiter.partitionResolvers final read=ArrayList#4 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc Itr#5
+    hb: T-1:0
+  T0:12: Write Plain Itr#5.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:13: Read^req Plain Itr#5.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:14: Read^rsp Plain Itr#5.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:11
+    hb: T-1:0
+  T0:15: Read^req Plain ArrayList#4.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ArrayList#4.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Plain Itr#5.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:18: Freeze Itr#5.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:19: Read^req Plain Itr#5.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:20: Read^rsp Plain Itr#5.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:11
+    hb: T-1:0
+  T0:21: Read^req Plain Itr#5.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Itr#5.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:11
+    hb: T-1:0
+  T0:23: Read^req Plain ArrayList#4.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain Itr#5.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Itr#5.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:11
+    hb: T-1:0
+  T0:27: Read^req Plain ArrayList#4.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:28: Read^rsp Plain ArrayList#4.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain Itr#5.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:30: Read^rsp Plain Itr#5.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:17
+    hb: T-1:0
+  T0:31: Read^req Plain Itr#5.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Itr#5.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:11
+    hb: T-1:0
+  T0:33: Read^req Plain Itr#5.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Itr#5.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:11
+    hb: T-1:0
+  T0:35: Read^req Plain ArrayList#4.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:36: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain Itr#5.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:38: Read^rsp Plain Itr#5.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:11
+    hb: T-1:0
+  T0:39: Read^req Plain ArrayList#4.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:40: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Write Plain Itr#5.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:42: Write Plain Itr#5.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:43: Read^req Plain Object[]#6[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:44: Read^rsp Plain Object[]#6[0] read=IdentityResolver#7 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain #2.AbstractPartitionedLimiter.partitions final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)
+    hb: T-1:0
+  T0:46: Read^rsp Plain #2.AbstractPartitionedLimiter.partitions final read=HashMap#8 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain HashMap#8.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:48: Read^rsp Plain HashMap#8.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain Node[]#9[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:50: Read^rsp Plain Node[]#9[1] read=Node#10 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:52: Read^rsp Plain Node#10.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain Node#10.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:54: Read^rsp Plain Node#10.HashMap$Node.key final read=String#11("a") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain Node#10.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0
+  T0:56: Read^rsp Plain Node#10.HashMap$Node.value read=Partition#12 at java/util/HashMap.get(HashMap.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain #2.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:58: Read^rsp Plain #2.AbstractLimiter.inFlight final read=AtomicInteger#13 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile AtomicInteger#13.value at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile AtomicInteger#13.value read=0 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile #2.AbstractLimiter.limit at com/netflix/concurrency/limits/limiter/AbstractLimiter.getLimit(AbstractLimiter.java:188)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile #2.AbstractLimiter.limit read=1 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getLimit(AbstractLimiter.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain Partition#12.AbstractPartitionedLimiter$Partition.busy final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0
+  T0:64: Read^rsp Plain Partition#12.AbstractPartitionedLimiter$Partition.busy final read=AtomicInteger#14 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile AtomicInteger#14.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile AtomicInteger#14.value read=0 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Write Volatile AtomicInteger#14.value write=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0
+  T0:68: Read^req Plain Partition#12.AbstractPartitionedLimiter$Partition.inflightDistribution at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:141)
+    hb: T-1:0
+  T0:69: Read^rsp Plain Partition#12.AbstractPartitionedLimiter$Partition.inflightDistribution read=#15 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Plain #2.AbstractLimiter.clock final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    hb: T-1:0
+  T0:71: Read^rsp Plain #2.AbstractLimiter.clock final read=ConstClock#16 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain #2.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:73: Read^rsp Plain #2.AbstractLimiter.inFlight final read=AtomicInteger#13 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Volatile AtomicInteger#13.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile AtomicInteger#13.value read=0 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Write Volatile AtomicInteger#13.value write=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0
+  T0:77: Alloc #17
+    hb: T-1:0
+  T0:78: Freeze #17.AbstractLimiter$2.this$0, #17.AbstractLimiter$2.val$currentInflight, #17.AbstractLimiter$2.val$startTime
+    hb: T-1:0
+  T0:79: Alloc #18
+    hb: T-1:0
+  T0:80: Freeze #18.AbstractPartitionedLimiter$1.this$0, #18.AbstractPartitionedLimiter$1.val$listener, #18.AbstractPartitionedLimiter$1.val$partition
+    hb: T-1:0
+  T0:81: Alloc Optional#19
+    hb: T-1:0
+  T0:82: Write Plain Optional#19.value final write=#18 at java/util/Optional.<init>(Optional.java:100)
+    hb: T-1:0
+  T0:83: Freeze Optional#19.value
+    hb: T-1:0
+  T0:84: Read^req Plain Optional#19.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0
+  T0:85: Read^rsp Plain Optional#19.value final read=#18 at java/util/Optional.isPresent(Optional.java:154)
+    rf: T0:82
+    hb: T-1:0
+  T0:86: Actor End acquire()
+    hb: T-1:0
+  T0:87: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start acquire()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingPartitionedOverLimitTest#1.limiter final at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingPartitionedOverLimitTest#1.limiter final read=#2 at FindingPartitionedOverLimitTest.acquire(FindingPartitionedOverLimitTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain #2.AbstractLimiter.bypassResolver final at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain #2.AbstractLimiter.bypassResolver final read=AbstractLimiter$Builder$$Lambda$179#3 at com/netflix/concurrency/limits/limiter/AbstractLimiter.shouldBypass(AbstractLimiter.java:146)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain #2.AbstractPartitionedLimiter.partitionResolvers final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain #2.AbstractPartitionedLimiter.partitionResolvers final read=ArrayList#4 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:214)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Alloc Itr#20
+    hb: T-1:0, T0:3
+  T1:10: Write Plain Itr#20.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain Itr#20.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain Itr#20.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain ArrayList#4.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain ArrayList#4.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Write Plain Itr#20.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:3
+  T1:16: Freeze Itr#20.ArrayList$Itr.this$0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain Itr#20.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain Itr#20.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain Itr#20.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain Itr#20.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain ArrayList#4.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain Itr#20.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain Itr#20.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:25: Read^req Plain ArrayList#4.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Plain ArrayList#4.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Read^req Plain Itr#20.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Plain Itr#20.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:15
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain Itr#20.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain Itr#20.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:31: Read^req Plain Itr#20.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Plain Itr#20.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:33: Read^req Plain ArrayList#4.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Read^req Plain Itr#20.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Plain Itr#20.ArrayList$Itr.this$0 final read=ArrayList#4 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T1:9
+    hb: T-1:0, T0:3
+  T1:37: Read^req Plain ArrayList#4.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:39: Write Plain Itr#20.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T0:3
+  T1:40: Write Plain Itr#20.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:3
+  T1:41: Read^req Plain Object[]#6[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:3
+  T1:42: Read^rsp Plain Object[]#6[0] read=IdentityResolver#7 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:43: Read^req Plain #2.AbstractPartitionedLimiter.partitions final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)
+    hb: T-1:0, T0:3
+  T1:44: Read^rsp Plain #2.AbstractPartitionedLimiter.partitions final read=HashMap#8 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter.resolvePartition(AbstractPartitionedLimiter.java:217)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:45: Read^req Plain HashMap#8.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Plain HashMap#8.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:47: Read^req Plain Node[]#9[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Plain Node[]#9[1] read=Node#10 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:49: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Plain Node#10.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:51: Read^req Plain Node#10.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Plain Node#10.HashMap$Node.key final read=String#11("a") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:53: Read^req Plain Node#10.HashMap$Node.value at java/util/HashMap.get(HashMap.java:556)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Plain Node#10.HashMap$Node.value read=Partition#12 at java/util/HashMap.get(HashMap.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:55: Read^req Plain #2.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Plain #2.AbstractLimiter.inFlight final read=AtomicInteger#13 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:57: Read^req Volatile AtomicInteger#13.value at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    hb: T-1:0, T0:3
+  T1:58: Read^rsp Volatile AtomicInteger#13.value read=0 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getInflight(AbstractLimiter.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:59: Read^req Volatile #2.AbstractLimiter.limit at com/netflix/concurrency/limits/limiter/AbstractLimiter.getLimit(AbstractLimiter.java:188)
+    hb: T-1:0, T0:3
+  T1:60: Read^rsp Volatile #2.AbstractLimiter.limit read=1 at com/netflix/concurrency/limits/limiter/AbstractLimiter.getLimit(AbstractLimiter.java:188)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:61: Read^req Plain Partition#12.AbstractPartitionedLimiter$Partition.busy final at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0, T0:3
+  T1:62: Read^rsp Plain Partition#12.AbstractPartitionedLimiter$Partition.busy final read=AtomicInteger#14 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:63: Read^req Volatile AtomicInteger#14.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0, T0:3
+  T1:64: Read^rsp Volatile AtomicInteger#14.value read=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    rf: T0:67
+    hb: T-1:0, T0:67
+  T1:65: Write Volatile AtomicInteger#14.value write=2 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:140)
+    hb: T-1:0, T0:67
+  T1:66: Read^req Plain Partition#12.AbstractPartitionedLimiter$Partition.inflightDistribution at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:141)
+    hb: T-1:0, T0:67
+  T1:67: Read^rsp Plain Partition#12.AbstractPartitionedLimiter$Partition.inflightDistribution read=#15 at com/netflix/concurrency/limits/limiter/AbstractPartitionedLimiter$Partition.acquire(AbstractPartitionedLimiter.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:68: Read^req Plain #2.AbstractLimiter.clock final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    hb: T-1:0, T0:67
+  T1:69: Read^rsp Plain #2.AbstractLimiter.clock final read=ConstClock#16 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:160)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:70: Read^req Plain #2.AbstractLimiter.inFlight final at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0, T0:67
+  T1:71: Read^rsp Plain #2.AbstractLimiter.inFlight final read=AtomicInteger#13 at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:72: Read^req Volatile AtomicInteger#13.value fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0, T0:67
+  T1:73: Read^rsp Volatile AtomicInteger#13.value read=1 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    rf: T0:76
+    hb: T-1:0, T0:76
+  T1:74: Write Volatile AtomicInteger#13.value write=2 fetchAndAdd(1, Post) at com/netflix/concurrency/limits/limiter/AbstractLimiter.createListener(AbstractLimiter.java:161)
+    hb: T-1:0, T0:76
+  T1:75: Alloc #21
+    hb: T-1:0, T0:76
+  T1:76: Freeze #21.AbstractLimiter$2.this$0, #21.AbstractLimiter$2.val$currentInflight, #21.AbstractLimiter$2.val$startTime
+    hb: T-1:0, T0:76
+  T1:77: Alloc #22
+    hb: T-1:0, T0:76
+  T1:78: Freeze #22.AbstractPartitionedLimiter$1.this$0, #22.AbstractPartitionedLimiter$1.val$listener, #22.AbstractPartitionedLimiter$1.val$partition
+    hb: T-1:0, T0:76
+  T1:79: Alloc Optional#23
+    hb: T-1:0, T0:76
+  T1:80: Write Plain Optional#23.value final write=#22 at java/util/Optional.<init>(Optional.java:100)
+    hb: T-1:0, T0:76
+  T1:81: Freeze Optional#23.value
+    hb: T-1:0, T0:76
+  T1:82: Read^req Plain Optional#23.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0, T0:76
+  T1:83: Read^rsp Plain Optional#23.value final read=#22 at java/util/Optional.isPresent(Optional.java:154)
+    rf: T1:80
+    hb: T-1:0, T0:76
+  T1:84: Actor End acquire()
+    hb: T-1:0, T0:76
+  T1:85: ThreadFinish [1]
+    hb: T-1:0, T0:76
+Coherence (adjacent atomic writes, including initialization):
+  #2.AbstractLimiter.bypassResolver: T-1:0
+  #2.AbstractLimiter.clock: T-1:0
+  #2.AbstractLimiter.inFlight: T-1:0
+  #2.AbstractLimiter.limit: T-1:0
+  #2.AbstractPartitionedLimiter.partitionResolvers: T-1:0
+  #2.AbstractPartitionedLimiter.partitions: T-1:0
+  ArrayList#4.AbstractList.modCount: T-1:0
+  ArrayList#4.elementData: T-1:0
+  ArrayList#4.size: T-1:0
+  AtomicInteger#13.value: T-1:0 -> T0:76 -> T1:74
+  AtomicInteger#14.value: T-1:0 -> T0:67 -> T1:65
+  FindingPartitionedOverLimitTest#1.limiter: T0:2
+  HashMap#8.table: T-1:0
+  Itr#20.ArrayList$Itr.cursor: T1:9
+  Itr#20.ArrayList$Itr.expectedModCount: T1:9
+  Itr#20.ArrayList$Itr.lastRet: T1:9
+  Itr#20.ArrayList$Itr.this$0: T1:9
+  Itr#5.ArrayList$Itr.cursor: T0:11
+  Itr#5.ArrayList$Itr.expectedModCount: T0:11
+  Itr#5.ArrayList$Itr.lastRet: T0:11
+  Itr#5.ArrayList$Itr.this$0: T0:11
+  Node#10.HashMap$Node.hash: T-1:0
+  Node#10.HashMap$Node.key: T-1:0
+  Node#10.HashMap$Node.value: T-1:0
+  Node[]#9[1]: T-1:0
+  Object[]#6[0]: T-1:0
+  Optional#19.value: T0:81
+  Partition#12.AbstractPartitionedLimiter$Partition.busy: T-1:0
+  Partition#12.AbstractPartitionedLimiter$Partition.inflightDistribution: T-1:0
+Additional coherence edges involving plain writes:
+  Itr#20.ArrayList$Itr.cursor: T1:9 -> T1:39
+  Itr#20.ArrayList$Itr.expectedModCount: T1:9 -> T1:15
+  Itr#20.ArrayList$Itr.lastRet: T1:9 -> T1:10, T1:9 -> T1:40, T1:10 -> T1:40
+  Itr#5.ArrayList$Itr.cursor: T0:11 -> T0:41
+  Itr#5.ArrayList$Itr.expectedModCount: T0:11 -> T0:17
+  Itr#5.ArrayList$Itr.lastRet: T0:11 -> T0:12, T0:11 -> T0:42, T0:12 -> T0:42
+  Optional#19.value: T0:81 -> T0:82
+  Optional#23.value: T1:79 -> T1:80
+
+---- FAILURE: jmm(FindingPartitionedOverLimitTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingPartitionedOverLimitTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPartitionedOverLimitTest method=jmm status=FAIL millis=16454

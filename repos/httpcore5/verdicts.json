@@ -1,0 +1,144 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the release's hand-off to a waiting lease is lost: the lease waits while a connection is idle until its request timeout fails it, or (no timeout) until a later lease/release on the route or a closeIdle/closeExpired pass rescues it",
+      "title": "RouteSegmentedConnPool: a lease racing with the release of the last connection waits while that connection sits idle",
+      "structure": "org.apache.hc.core5.pool.RouteSegmentedConnPool",
+      "summary": "release() looks for a waiter (RouteSegmentedConnPool.java:429, pollFirst at 710) before it publishes the entry on the idle deque (430, addFirst at 680), while lease() queues its waiter (311) and then re-checks the idle deque (315); when the lease's 311-315 falls between 710 and 680 both miss each other. release() then sees the waiter (432) but only re-registers the already registered route (433, 883); the round-robin helper needs 8 pending routes (86, 979) and only allocates new entries (1077), and the lease's retry only allocates (352, route at its limit, 845). The pool ends with leased=0 available=1 pending=1; the waiter is served only when a later lease takes the idle entry and releases it, by a closeIdle/closeExpired eviction, or failed by its request timeout ('Lease timed out', 650-656).",
+      "evidence": "classic checker (interleavings, no relaxed memory): agent's FindingRouteSegmentedLostWakeupTest.classic FAIL (9.9 s), verifier's re-run FAIL (21.6 s) with the same trace (switch inside ConcurrentLinkedDeque.linkFirst before the linking CAS); verifier's VerifyRouteSegmentedRecoveryTest.classic FAIL shows stats leased=0 available=1 pending=1, futures done,waiting, and the waiter completed only after a later lease+release (leased=1 available=0 pending=0, done,done,done). sc/jmm TIMEOUT (L26).",
+      "contract": "PoolStats.java:74-75 (getPending): 'Gets the number of connection requests being blocked awaiting a free connection. This can happen only if there are more worker threads contending for fewer connections.' PoolConcurrencyPolicy.java:46 documents OFFLOCK without any relaxation (LAX, line 37, documents its 'lax connection max limit guarantees'); the class's own intent, RouteSegmentedConnPool.java:348-351 'Retry synchronously for this exact waiter so single-route progress does not depend on the asynchronous round-robin helper' and 387-388 (the helper is 'not a liveness mechanism for a single waiter'). No document calls the hand-off approximate ('best-effort' at 112 and 122-123 concerns disposal and the cross-route reclaim hint queue).",
+      "upstream": "not found (JIRA HTTPCORE/HTTPCLIENT: no RouteSegmentedConnPool issue; HTTPCLIENT-2437 is about request timeouts on an idle pool and states that OFFLOCK enforces them; GitHub PRs #559 #575 #584 #586 #645 #649 #668 #722 #753 unrelated); unchanged on master (only e2ad469644/PR #753 touches pollAvailable/compatible); 5.5 is the newest release",
+      "repro": [
+        {
+          "class": "org.apache.hc.core5.pool.FindingRouteSegmentedLostWakeupTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "org.apache.hc.core5.pool.VerifyRouteSegmentedRecoveryTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingRouteSegmentedLostWakeupTest.kt",
+        "VerifyRouteSegmentedRecoveryTest.kt",
+        "PoolTestSupport.kt"
+      ],
+      "logs": [
+        "org.apache.hc.core5.pool.FindingRouteSegmentedLostWakeupTest.classic.log",
+        "verify-logs/org.apache.hc.core5.pool.FindingRouteSegmentedLostWakeupTest.classic.log",
+        "verify-logs/org.apache.hc.core5.pool.VerifyRouteSegmentedRecoveryTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [
+        "L26"
+      ],
+      "notes": "Opt-in pool: @Experimental, created only for PoolConcurrencyPolicy.OFFLOCK (AsyncRequesterBootstrap.java:285-286, RequesterBootstrap.java:217-218; default STRICT). Rated high, not critical, because any later release on the route, a closeIdle/closeExpired pass or the request timeout ends the wait; a lease with no request timeout (null -> Timeout.DISABLED, 237, nothing scheduled 647-648) on a route with no further lease waits forever - raise to critical if that counts as a permanent hang. The tests use package-private constructors with a Clock (same package)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a cancellation is lost: cancel() returns true but the dependent process is not cancelled; in HttpAsyncRequester.doConnect this would leave the connect request running and leak the leased pool entry (code reading)",
+      "title": "ComplexFuture: a cancel() racing with setDependency() (or with completed()/failed()) leaves the dependency uncancelled",
+      "structure": "org.apache.hc.core5.concurrent.ComplexFuture",
+      "summary": "setDependency checks isDone() (ComplexFuture.java:54) and then stores the dependency (57); a whole cancel() can run in between, complete the future under BasicFuture's lock (86) and find no dependency (87), so the dependency stored afterwards is never cancelled. Second shape: with the dependency set, cancel() wins the lock, completed()/failed() lose (72) but clear the reference unconditionally (73, 80), and cancel() then takes null (87).",
+      "evidence": "classic checker: FindingComplexFutureLostCancelTest.classic FAIL (agent 4.4 s, verifier 8.1 s; switch between isDone(): false and dependencyRef.set); second shape: verifier's VerifyComplexFutureCancelVsCompletedTest.classic FAIL (9.9 s; switch inside BasicFuture.cancel's lock.unlock, then the whole completed(2), then getAndSet(null): null), also ComplexFutureTest sc/jmm FAIL (agent).",
+      "contract": "ComplexFuture.java:35-37: 'Dependent process will get cancelled if the future itself is cancelled.'",
+      "upstream": "not found for ComplexFuture (code identical on master); the same check-then-set race was fixed in the sibling ComplexCancellable as HTTPCORE-588 (2019, 5.0-beta9; ComplexCancellable.java:54-62)",
+      "repro": [
+        {
+          "class": "FindingComplexFutureLostCancelTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingComplexFutureLostCancelTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingComplexFutureLostCancelTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyComplexFutureCancelVsCompletedTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingComplexFutureLostCancelTest.kt",
+        "VerifyComplexFutureCancelVsCompletedTest.kt"
+      ],
+      "logs": [
+        "FindingComplexFutureLostCancelTest.classic.log",
+        "verify-logs/FindingComplexFutureLostCancelTest.classic.log",
+        "verify-logs/VerifyComplexFutureCancelVsCompletedTest.classic.log",
+        "ComplexFutureTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Caller: HttpAsyncRequester.doConnect stores the session request with resultFuture.setDependency(future) (HttpAsyncRequester.java:242) inside the lease callback while the caller may cancel; if the cancel is lost, the request's callback calls resultFuture.completed(endpoint) (219-220), which returns false, and nobody releases the pool entry. Read from code, not run. A third non-linearizable outcome (completed wins, the losing cancel still cancels the dependency) is not claimed."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "a status method is wrong for a while: during cancel() a done future reads as not cancelled and then becomes cancelled; get() is not affected",
+      "title": "BasicFuture: isDone() can return true while isCancelled() still returns false for a future being cancelled",
+      "structure": "org.apache.hc.core5.concurrent.BasicFuture",
+      "summary": "cancel(boolean) writes completed = true (BasicFuture.java:184) and then cancelled = true (185), both volatile, under the lock, while isDone() (79) and isCancelled() (74) read without the lock. A reader between the two writes sees a done future that is not cancelled, and later sees it cancelled: no linearization of cancel(), isDone(), isCancelled() gives that.",
+      "evidence": "classic checker: FindingBasicFutureDoneNotCancelledTest.classic FAIL (agent 7.3 s, verifier 8.7 s), switch between completed = true and cancelled = true; sc/jmm FAIL too (agent).",
+      "contract": "BasicFuture.java:41 'Basic implementation of the Future interface.'; JDK 17 java/util/concurrent/Future.java:46-47 'Once a computation has completed, the computation cannot be cancelled.' and 117-118 (isCancelled) 'Returns true if this task was cancelled before it completed normally.'",
+      "upstream": "not found (HTTPCORE-456 concerns get() and is fixed since 2017); code identical on master",
+      "repro": [
+        {
+          "class": "FindingBasicFutureDoneNotCancelledTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingBasicFutureDoneNotCancelledTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingBasicFutureDoneNotCancelledTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingBasicFutureDoneNotCancelledTest.kt"
+      ],
+      "logs": [
+        "FindingBasicFutureDoneNotCancelledTest.classic.log",
+        "verify-logs/FindingBasicFutureDoneNotCancelledTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "The agent offered BY-DESIGN; rejected because nothing in httpcore5 relaxes the Future contract and the observed history has no linearization. Minor: the window lies between two volatile writes of one cancel(); no caller in httpcore5 combines isDone() with !isCancelled() (a caller that does and then calls get() gets a CancellationException)."
+    }
+  ]
+}

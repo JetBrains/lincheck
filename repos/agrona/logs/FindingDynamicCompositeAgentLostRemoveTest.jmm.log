@@ -1,0 +1,355 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| tryAdd(): true    | doWork(): 0 |
+| tryRemove(): true |             |
+| ------------------------------- |
+| doWork(): 1       |             |
+| doWork(): 1       |             |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDynamicCompositeAgentLostRemoveTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start tryAdd()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:13)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final read=DynamicCompositeAgent#2 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.agent final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:13)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.agent final read=OneWorkAgent#3 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain DynamicCompositeAgent$Status.ACTIVE final at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:237)
+    hb: T-1:0
+  T0:10: Read^rsp Plain DynamicCompositeAgent$Status.ACTIVE final read=Status#4 at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:237)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile DynamicCompositeAgent#2.status at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:237)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile DynamicCompositeAgent#2.status read=Status#4 at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:237)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain DynamicCompositeAgent#2.addAgent final at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)
+    hb: T-1:0
+  T0:14: Read^rsp Plain DynamicCompositeAgent#2.addAgent final read=AtomicReference#5 at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile AtomicReference#5.value compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile AtomicReference#5.value read=null compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile AtomicReference#5.value write=OneWorkAgent#3 compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)
+    hb: T-1:0
+  T0:18: Actor End tryAdd()
+    hb: T-1:0
+  T0:19: Actor Start tryRemove()
+    hb: T-1:0
+  T0:20: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:14)
+    hb: T-1:0
+  T0:21: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final read=DynamicCompositeAgent#2 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:22: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.agent final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:14)
+    hb: T-1:0
+  T0:23: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.agent final read=OneWorkAgent#3 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:24: Read^req Plain DynamicCompositeAgent$Status.ACTIVE final at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:277)
+    hb: T-1:0
+  T0:25: Read^rsp Plain DynamicCompositeAgent$Status.ACTIVE final read=Status#4 at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:277)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile DynamicCompositeAgent#2.status at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:277)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile DynamicCompositeAgent#2.status read=Status#4 at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:277)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain DynamicCompositeAgent#2.removeAgent final at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)
+    hb: T-1:0
+  T0:29: Read^rsp Plain DynamicCompositeAgent#2.removeAgent final read=AtomicReference#6 at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile AtomicReference#6.value compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile AtomicReference#6.value read=null compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Volatile AtomicReference#6.value write=OneWorkAgent#3 compareAndSet(null, OneWorkAgent#3) at org/agrona/concurrent/DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)
+    hb: T-1:0
+  T0:33: Actor End tryRemove()
+    hb: T-1:0
+  T0:34: ThreadFinish [0]
+    hb: T-1:0
+  T0:35: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:36: ThreadJoin^rsp []
+    senders: T1:27
+    hb: T-1:0, T1:27
+  T0:37: Actor Start doWork()
+    hb: T-1:0, T1:27
+  T0:38: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    hb: T-1:0, T1:27
+  T0:39: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final read=DynamicCompositeAgent#2 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T1:27
+  T0:40: Read^req Plain DynamicCompositeAgent#2.addAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T1:27
+  T0:41: Read^rsp Plain DynamicCompositeAgent#2.addAgent final read=AtomicReference#5 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:27
+  T0:42: Read^req Volatile AtomicReference#5.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T1:27
+  T0:43: Read^rsp Volatile AtomicReference#5.value read=OneWorkAgent#3 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T0:17
+    hb: T-1:0, T1:27
+  T0:44: Read^req Plain DynamicCompositeAgent#2.addAgent final at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:303)
+    hb: T-1:0, T1:27
+  T0:45: Read^rsp Plain DynamicCompositeAgent#2.addAgent final read=AtomicReference#5 at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:303)
+    rf: T-1:0
+    hb: T-1:0, T1:27
+  T0:46: Write Release AtomicReference#5.value write=null at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:303)
+    hb: T-1:0, T1:27
+  T0:47: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)
+    hb: T-1:0, T1:27
+  T0:48: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#7 at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)
+    rf: T1:20
+    hb: T-1:0, T1:27
+  T0:49: Alloc Agent[]#8
+    hb: T-1:0, T1:27
+  T0:50: Write Plain Agent[]#8[0] write=OneWorkAgent#3 at org/agrona/collections/ArrayUtil.add(ArrayUtil.java:108)
+    hb: T-1:0, T1:27
+  T0:51: Write Plain DynamicCompositeAgent#2.agents write=Agent[]#8 at org/agrona/concurrent/DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)
+    hb: T-1:0, T1:27
+  T0:52: Read^req Plain DynamicCompositeAgent#2.removeAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T1:27
+  T0:53: Read^rsp Plain DynamicCompositeAgent#2.removeAgent final read=AtomicReference#6 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T-1:0
+    hb: T-1:0, T1:27
+  T0:54: Read^req Volatile AtomicReference#6.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T1:27
+  T0:55: Read^rsp Volatile AtomicReference#6.value read=null at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T1:15
+    hb: T-1:0, T1:27
+  T0:56: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    hb: T-1:0, T1:27
+  T0:57: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#8 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    rf: T0:51
+    hb: T-1:0, T1:27
+  T0:58: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    hb: T-1:0, T1:27
+  T0:59: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    rf: T1:25
+    hb: T-1:0, T1:27
+  T0:60: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:61: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    rf: T1:25
+    hb: T-1:0, T1:27
+  T0:62: Write Plain DynamicCompositeAgent#2.agentIndex write=1 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:63: Read^req Plain Agent[]#8[0] at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:64: Read^rsp Plain Agent[]#8[0] read=OneWorkAgent#3 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    rf: T0:50
+    hb: T-1:0, T1:27
+  T0:65: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    hb: T-1:0, T1:27
+  T0:66: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=1 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    rf: T0:62
+    hb: T-1:0, T1:27
+  T0:67: Write Plain DynamicCompositeAgent#2.agentIndex write=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)
+    hb: T-1:0, T1:27
+  T0:68: Actor End doWork()
+    hb: T-1:0, T1:27
+  T0:69: Actor Start doWork()
+    hb: T-1:0, T1:27
+  T0:70: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    hb: T-1:0, T1:27
+  T0:71: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final read=DynamicCompositeAgent#2 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T1:27
+  T0:72: Read^req Plain DynamicCompositeAgent#2.addAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T1:27
+  T0:73: Read^rsp Plain DynamicCompositeAgent#2.addAgent final read=AtomicReference#5 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:27
+  T0:74: Read^req Volatile AtomicReference#5.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T1:27
+  T0:75: Read^rsp Volatile AtomicReference#5.value read=null at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T0:46
+    hb: T-1:0, T1:27
+  T0:76: Read^req Plain DynamicCompositeAgent#2.removeAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T1:27
+  T0:77: Read^rsp Plain DynamicCompositeAgent#2.removeAgent final read=AtomicReference#6 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T-1:0
+    hb: T-1:0, T1:27
+  T0:78: Read^req Volatile AtomicReference#6.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T1:27
+  T0:79: Read^rsp Volatile AtomicReference#6.value read=null at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T1:15
+    hb: T-1:0, T1:27
+  T0:80: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    hb: T-1:0, T1:27
+  T0:81: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#8 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    rf: T0:51
+    hb: T-1:0, T1:27
+  T0:82: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    hb: T-1:0, T1:27
+  T0:83: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    rf: T0:67
+    hb: T-1:0, T1:27
+  T0:84: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:85: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    rf: T0:67
+    hb: T-1:0, T1:27
+  T0:86: Write Plain DynamicCompositeAgent#2.agentIndex write=1 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:87: Read^req Plain Agent[]#8[0] at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    hb: T-1:0, T1:27
+  T0:88: Read^rsp Plain Agent[]#8[0] read=OneWorkAgent#3 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)
+    rf: T0:50
+    hb: T-1:0, T1:27
+  T0:89: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    hb: T-1:0, T1:27
+  T0:90: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=1 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    rf: T0:86
+    hb: T-1:0, T1:27
+  T0:91: Write Plain DynamicCompositeAgent#2.agentIndex write=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)
+    hb: T-1:0, T1:27
+  T0:92: Actor End doWork()
+    hb: T-1:0, T1:27
+  T0:93: ThreadFinish [0]
+    hb: T-1:0, T1:27
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start doWork()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingDynamicCompositeAgentLostRemoveTest#1.composite final read=DynamicCompositeAgent#2 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain DynamicCompositeAgent#2.addAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain DynamicCompositeAgent#2.addAgent final read=AtomicReference#5 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicReference#5.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicReference#5.value read=null at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain DynamicCompositeAgent#2.removeAgent final at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain DynamicCompositeAgent#2.removeAgent final read=AtomicReference#6 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile AtomicReference#6.value at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile AtomicReference#6.value read=OneWorkAgent#3 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)
+    rf: T0:32
+    hb: T-1:0, T0:32
+  T1:13: Read^req Plain DynamicCompositeAgent#2.removeAgent final at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:328)
+    hb: T-1:0, T0:32
+  T1:14: Read^rsp Plain DynamicCompositeAgent#2.removeAgent final read=AtomicReference#6 at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:328)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:15: Write Release AtomicReference#6.value write=null at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:328)
+    hb: T-1:0, T0:32
+  T1:16: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:329)
+    hb: T-1:0, T0:32
+  T1:17: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#7 at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:329)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:18: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:333)
+    hb: T-1:0, T0:32
+  T1:19: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#7 at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:333)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:20: Write Plain DynamicCompositeAgent#2.agents write=Agent[]#7 at org/agrona/concurrent/DynamicCompositeAgent.remove(DynamicCompositeAgent.java:340)
+    hb: T-1:0, T0:32
+  T1:21: Read^req Plain DynamicCompositeAgent#2.agents at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    hb: T-1:0, T0:32
+  T1:22: Read^rsp Plain DynamicCompositeAgent#2.agents read=Agent[]#7 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)
+    rf: T1:20
+    hb: T-1:0, T0:32
+  T1:23: Read^req Plain DynamicCompositeAgent#2.agentIndex at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    hb: T-1:0, T0:32
+  T1:24: Read^rsp Plain DynamicCompositeAgent#2.agentIndex read=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:25: Write Plain DynamicCompositeAgent#2.agentIndex write=0 at org/agrona/concurrent/DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)
+    hb: T-1:0, T0:32
+  T1:26: Actor End doWork()
+    hb: T-1:0, T0:32
+  T1:27: ThreadFinish [1]
+    hb: T-1:0, T0:32
+Coherence (adjacent atomic writes, including initialization):
+  AtomicReference#5.value: T-1:0 -> T0:17 -> T0:46
+  AtomicReference#6.value: T-1:0 -> T0:32 -> T1:15
+  DynamicCompositeAgent#2.addAgent: T-1:0
+  DynamicCompositeAgent#2.removeAgent: T-1:0
+  DynamicCompositeAgent#2.status: T-1:0
+  DynamicCompositeAgent$Status.ACTIVE: T-1:0
+  FindingDynamicCompositeAgentLostRemoveTest#1.agent: T0:2
+  FindingDynamicCompositeAgentLostRemoveTest#1.composite: T0:2
+Additional coherence edges involving plain writes:
+  Agent[]#8[0]: T0:49 -> T0:50
+  DynamicCompositeAgent#2.agentIndex: T-1:0 -> T0:62, T-1:0 -> T0:67, T-1:0 -> T0:86, T-1:0 -> T0:91, T-1:0 -> T1:25, T0:62 -> T0:67, T0:62 -> T0:86, T0:62 -> T0:91, T0:67 -> T0:86, T0:67 -> T0:91, T0:86 -> T0:91, T1:25 -> T0:62, T1:25 -> T0:67, T1:25 -> T0:86, T1:25 -> T0:91
+  DynamicCompositeAgent#2.agents: T-1:0 -> T0:51, T-1:0 -> T1:20, T1:20 -> T0:51
+
+---- FAILURE: jmm(FindingDynamicCompositeAgentLostRemoveTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingDynamicCompositeAgentLostRemoveTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDynamicCompositeAgentLostRemoveTest method=jmm status=FAIL millis=2525

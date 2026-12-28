@@ -1,0 +1,111 @@
+Dec 08, 2026 6:56:37 PM org.cache2k.core.Cache2kCoreProviderImpl
+INFO: cache2k starting. version=2.6.1.Final
+cache2k warm-up: StampedHash segmentMaxFill=2 entryCapacity=40
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| insert(0) |             |
+| insert(1) |             |
+| ----------------------- |
+| insert(2) | contains(0) |
+|           | contains(1) |
+| ----------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| insert(0) |             |
+| ----------------------- |
+| insert(1) | contains(0) |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| insert(1) |           |
+| remove(1) |           |
+| --------------------- |
+| insert(1) | insert(2) |
+| remove(1) | insert(0) |
+| --------------------- |
+| remove(1) |           |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(1) |             |
+| contains(2) |             |
+| ------------------------- |
+| contains(2) | contains(0) |
+| insert(2)   | contains(2) |
+| ------------------------- |
+| remove(2)   |             |
+| ------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(2) |             |
+| insert(2)   |             |
+| ------------------------- |
+| insert(2)   | contains(2) |
+| insert(2)   | contains(1) |
+| ------------------------- |
+| remove(1)   |             |
+| ------------------------- |
+
+
+= Scenario 6 / 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| contains(1) |           |
+| insert(1)   |           |
+| ----------------------- |
+| contains(1) | remove(2) |
+| remove(1)   | remove(0) |
+| ----------------------- |
+| remove(0)   |           |
+| ----------------------- |
+
+
+= Scenario 7 / 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| insert(1)   |           |
+| insert(1)   |           |
+| ----------------------- |
+| contains(1) | insert(1) |
+| remove(1)   | remove(1) |
+| ----------------------- |
+| insert(1)   |           |
+| ----------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(2) |             |
+| insert(0)   |             |
+| ------------------------- |
+| remove(2)   | remove(2)   |
+| insert(0)   | contains(0) |
+| ------------------------- |
+| contains(1) |             |
+| ------------------------- |
+
+HUNT_RESULT class=org.cache2k.core.StampedHashTest method=classic status=PASS millis=26494

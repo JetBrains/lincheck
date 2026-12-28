@@ -1,0 +1,20 @@
+Java VolatileWriteThenVolatileRead
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  X.setVolatile(1);
+  int r01 = Y.getVolatile();
+}
+
+Thread1 {
+  Y.setVolatile(1);
+  int r11 = X.getVolatile();
+}
+
+locations [0:r01; 1:r11;]
+exists (0:r01=0 /\ 1:r11=0)

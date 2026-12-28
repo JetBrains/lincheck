@@ -1,0 +1,8 @@
+X86_64 SbRfiReleaseVolatile
+"lazySet(x), volatile load of x, volatile load of y against the mirror image, as HotSpot compiles them on x86-64 (plain MOVs; store-to-load forwarding). Run with: herd7 -model x86tso-mixed.cat"
+{ [x]=0; [y]=0; }
+ P0               | P1               ;
+ movl $1,(x)      | movl $1,(y)      ;
+ mov (x),%eax     | mov (y),%eax     ;
+ mov (y),%ebx     | mov (x),%ebx     ;
+exists (0:rbx=0 /\ 1:rbx=0)

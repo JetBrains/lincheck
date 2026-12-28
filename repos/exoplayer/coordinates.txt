@@ -1,0 +1,27 @@
+# ExoPlayer 2.19.1, the last release of com.google.android.exoplayer (Google Maven), fetched with curl (GET).
+# lib/exoplayer-<artifact>-2.19.1.jar is classes.jar of the AAR; sources/ holds the unpacked -sources.jar files.
+com.google.android.exoplayer:exoplayer-common:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-common/2.19.1/exoplayer-common-2.19.1.aar  sha256=5cc09569ce52810722c979ab73b1820167db88e1bb1cbaaab8b8650c70f35f41  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-common/2.19.1/exoplayer-common-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-core:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-core/2.19.1/exoplayer-core-2.19.1.aar  sha256=e89b76f0d496d10cef1b5ee0d7606052875fd23a56ae64a8083b3a614f2a530d  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-core/2.19.1/exoplayer-core-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-datasource:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-datasource/2.19.1/exoplayer-datasource-2.19.1.aar  sha256=d26a3cbf2a6fca428ef95d944c0a03e3f8c447096c27d5cf53f21d3bb5eef005  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-datasource/2.19.1/exoplayer-datasource-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-decoder:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-decoder/2.19.1/exoplayer-decoder-2.19.1.aar  sha256=be361785dcfb5f96edda6cdfe64d415d3d44d76f255e8f7c269507894a7744cf  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-decoder/2.19.1/exoplayer-decoder-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-database:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-database/2.19.1/exoplayer-database-2.19.1.aar  sha256=9f3feb1e7f17c8727fcf55a3cc89354a02eae2d62e9ba437dd1c34d60e953337  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-database/2.19.1/exoplayer-database-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-extractor:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-extractor/2.19.1/exoplayer-extractor-2.19.1.aar  sha256=a2d344aad193cb4ecdaf2f94e23797d2cca794ead559290729891b0512b0a659  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-extractor/2.19.1/exoplayer-extractor-2.19.1-sources.jar)
+com.google.android.exoplayer:exoplayer-container:2.19.1  https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-container/2.19.1/exoplayer-container-2.19.1.aar  sha256=0a1264dfd494ddc3db0c40b5187bcce7b7c2f959de97162a99a65123a6e679ea  (+ https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-container/2.19.1/exoplayer-container-2.19.1-sources.jar)
+
+# Dependencies fetched with bin/hunt-fetch (fetch-commands.txt), intransitively:
+androidx.annotation:annotation:1.3.0
+com.google.android:android:4.1.1.4
+com.google.guava:failureaccess:1.0.1
+com.google.guava:guava:31.1-android
+org.checkerframework:checker-qual:3.12.0
+# lib/android-4.1.1.4.jar was renamed lib/zz-android-4.1.1.4.jar so that lib/local-src.jar (java-src/) sorts before it.
+
+# Copied verbatim into java-src/ (the 4.1.1.4 jar only has "Stub!" bodies):
+https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-4.1.1_r1/core/java/android/util/SparseArray.java
+https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-4.1.1_r1/core/java/com/android/internal/util/ArrayUtils.java
+
+# Upstream checks (GET, kept in upstream/):
+# upstream/release-v2-dd430f7/: five tested files at google/ExoPlayer@dd430f7053a1a3958deea3ead6a0565150c06bfc,
+#   byte-identical to the 2.19.1 sources jars.
+# upstream/media3-main/: RunnableFutureTask.java and ProgressiveDownloader.java from androidx/media main
+#   (head 576ef19ea2129d54ff50f2ba30d23a9aa05e74dd per the commits Atom feed, 2026-12-12): same logic.

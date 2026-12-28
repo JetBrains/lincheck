@@ -1,0 +1,124 @@
+{
+  "finding": "F1",
+  "caption": "TaskMailboxImpl whose batch (a 17-slot ArrayDeque) holds 16 normal mails; T1 is the mailbox thread, T2 another thread; each puts one urgent mail.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "mailbox thread"
+    },
+    {
+      "id": "T2",
+      "name": "other thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "elements",
+      "label": "batch.elements",
+      "kind": "text"
+    },
+    {
+      "key": "head",
+      "label": "batch.head",
+      "kind": "value"
+    },
+    {
+      "key": "tail",
+      "label": "batch.tail",
+      "kind": "value"
+    },
+    {
+      "key": "t2array",
+      "label": "array T2 loaded",
+      "kind": "text"
+    },
+    {
+      "key": "size",
+      "label": "mails in the mailbox",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "elements": "17 slots, empty",
+    "head": 0,
+    "tail": 0,
+    "t2array": "-",
+    "size": 0
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "put(normal) x16; createBatch()",
+      "action": "putLast adds 16 normal mails to the locked queue; createBatch moves them into the batch with addLast",
+      "src": "TaskMailboxImpl.java:303-314, 193-196, 272",
+      "set": {
+        "elements": "17 slots: 16 normal mails",
+        "tail": 16,
+        "size": 16
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(urgent 101)",
+      "action": "putFirst peeks a normal mail at the batch head; on the mailbox thread with no urgent mail pending, it adds the mail to the batch directly",
+      "reads": "batch.peek() → normal mail 0",
+      "src": "TaskMailboxImpl.java:318-326"
+    },
+    {
+      "thread": "T1",
+      "op": "put(urgent 101)",
+      "action": "addFirst moves head back to 16 and stores the mail there; head now equals tail, so grow(1) starts",
+      "src": "ArrayDeque.java:287-290",
+      "set": {
+        "elements": "17 slots: 16 normal + urgent 101",
+        "head": 16,
+        "size": 17
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "put(urgent 100)",
+      "action": "putFirst calls batch.peek() before it checks isMailboxThread(); peekFirst loads the array field",
+      "reads": "elements → the 17-slot array",
+      "src": "TaskMailboxImpl.java:318; ArrayDeque.java:418",
+      "set": {
+        "t2array": "17 slots"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(urgent 101)",
+      "action": "grow publishes a 36-slot copy, slides the mail in slot 16 to slot 35 and sets head to 35; the put returns",
+      "src": "ArrayDeque.java:149-158",
+      "set": {
+        "elements": "36 slots: 16 normal + urgent 101 in slot 35",
+        "head": 35
+      },
+      "result": "returns"
+    },
+    {
+      "thread": "T2",
+      "op": "put(urgent 100)",
+      "action": "peekFirst loads head (the new value) and indexes the old 17-slot array it loaded before at 35",
+      "reads": "head → 35",
+      "mark": "stale",
+      "src": "ArrayDeque.java:418"
+    },
+    {
+      "thread": "T2",
+      "op": "put(urgent 100)",
+      "action": "elementAt(17-slot array, 35) throws out of put; the urgent mail never reaches the mailbox",
+      "src": "ArrayDeque.java:259; TaskMailboxImpl.java:318",
+      "mark": "bad",
+      "result": "ArrayIndexOutOfBoundsException"
+    },
+    {
+      "thread": "after",
+      "op": "size()",
+      "action": "counts the batch and the queue under the lock",
+      "src": "TaskMailboxImpl.java:105-114",
+      "result": "17"
+    }
+  ],
+  "outcome": "The other thread's put threw ArrayIndexOutOfBoundsException and its mail was lost; the mailbox holds 17 mails instead of 18. TaskMailbox.put is documented as callable from any thread (TaskMailbox.java:36, 176), so no order of the two puts allows the exception."
+}

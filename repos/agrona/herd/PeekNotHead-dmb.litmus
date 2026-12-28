@@ -1,0 +1,21 @@
+AArch64 PeekNotHead-dmb
+"As PeekNotHead-casal, with every release store written as a full barrier followed by a plain store (DMB ISH; STR) instead of STLR"
+{
+head=0; elem=1; seq=1; tail=2;
+0:X1=head; 0:X2=elem; 0:X3=seq; 0:X4=tail;
+1:X1=head; 1:X2=elem; 1:X3=seq;
+0:X5=0; 0:X6=1; 0:X9=2; 0:X10=3;
+}
+ P0                  | P1              ;
+ CASAL W5,W6,[X1]    | LDAR W5,[X1]    ;
+ MOV W7,#0           | LDAR W6,[X3]    ;
+ STR W7,[X2]         | LDR W7,[X2]     ;
+ MOV W8,#2           | LDAR W8,[X1]    ;
+ DMB ISH             |                 ;
+ STR W8,[X3]         |                 ;
+ CASAL W9,W10,[X4]   |                 ;
+ MOV W11,#3          |                 ;
+ STR W11,[X2]        |                 ;
+ DMB ISH             |                 ;
+ STR W11,[X3]        |                 ;
+exists (1:X5=0 /\ 1:X6=1 /\ 1:X7=3 /\ 1:X8=0)

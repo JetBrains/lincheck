@@ -1,0 +1,108 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "Latent: no designed floci path runs two waits under one cancellable stack id at once; if reached, a DeleteStack cancellation is lost and the stack's execution waits until the WaitCondition timeout (up to 12 h), which would be high.",
+      "title": "WaitConditionSignals loses a cancellation: a wait that registers while another wait under the same stack id ends puts its handle into a set the map has just dropped, so cancel cannot wake it",
+      "structure": "io.floci.aws.services.cloudformation.WaitConditionSignals",
+      "summary": "await registers its handle with waitingByStack.computeIfAbsent(id, ...).add(handle) (WaitConditionSignals.java:250), taking the stack's set first and adding afterwards, while a wait that ends drops the set once it is empty in computeIfPresent (266-269). When the add lands after the drop, the handle sits in a set no map entry holds: cancel reads waitingByStack.get(stackId) (349), finds nothing and notifies nobody, and the wait, already past its cancelledStacks checks (254-255, 282), sleeps in timedWait (286) until its deadline.",
+      "evidence": "classic FAIL (agent 33 s, verifier re-run 34 s): parentWait() = TIMEOUT, nestedWaitReachableFromParent() = false, impossible sequentially; the trace shows T2's computeIfAbsent returning T1's set, T1's computeIfPresent emptying and unlinking it, then T2's add. jmm FAIL with the same results; sc TIMEOUT (L26).",
+      "contract": "\"{@link #cancel} ends the wait early, for the stack whose id is {@code stackId} or a stack it is nested in\" (await Javadoc, WaitConditionSignals.java:239-240); \"Registered before the first check of cancelledStacks, so a cancel either finds this wait to wake or is seen by that check\" (247-248); cancel Javadoc: \"Ends the waits of the stack ... and of the stacks nested in it, the running ones and any they start later\" (343-345).",
+      "upstream": "not found (issue/PR search; file unchanged on main 22f47e16d; added by #10313, 2026-12-06)",
+      "repro": [
+        {
+          "class": "FindingWaitCancelLostTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingWaitCancelLostTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingWaitCancelLostTest.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingWaitCancelLostTest.classic.log",
+        "FindingWaitCancelLostTest.classic.log",
+        "FindingWaitCancelLostTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": "-Dorg.jboss.logging.provider=jdk -Djava.util.logging.config.file=./repos/floci/logging.properties",
+      "lincheck_issues": [],
+      "notes": "Reachability at 03a5a482: await's only production caller is WaitConditionCfnProvisioner (124-125) and cancel's only caller is DeleteStack for a stack with a running execution (CloudFormationService.java:2428). An execution provisions resources one after the other on one thread (3266, 3340), nested stacks run on the parent's thread (5864-5870), UpdateStack/CreateChangeSet refuse *_IN_PROGRESS stacks (540-543, 830-831), stack ids are ARNs with a UUID: so two waits of one lineage never overlap on floci's normal paths. Cloud Control CreateResource does overlap waits under the constant stack id \"cloudcontrol\" (CfnResourceDispatcher.java:343), but nothing cancels that id. One untested route (read only): two concurrent UpdateStack calls whose change sets are both created before either claim may both start executions, because the claim accepts an OBSOLETE change set when requireAvailable is false (2176-2178, 2192-2195) and does not check runningExecutions (2212; endExecution's Javadoc mentions 'An execution that a newer one has replaced', 2270-2271); if confirmed, F1 is reachable and would be high. Under the checker every Handle has identity hash 0, which makes T2's add wait for T1's bin lock inside the set; on a real JVM the outcome only needs the add after T1's isEmpty() check. explanations/F1.md and stories/F1.json corrected (reachability, step 6, steps 10-11, a wrong 'stale' mark)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "Latent: PerKeyContainerPool.stopAll() has no production caller at the pinned commit (or on main); a leaked, unstoppable Docker container would be high, and it was reachable through state reset and shutdown in releases 2.2.0-2.4.0.",
+      "title": "PerKeyContainerPool.stopAll() leaks a container that a concurrent first use registers after the sweep: clear() forgets it and the generation check does not notice",
+      "structure": "io.floci.aws.core.common.docker.PerKeyContainerPool",
+      "summary": "stopAll() bumps the generation first (PerKeyContainerPool.java:262), stops what its weakly consistent containers.forEach meets (277-283) and then calls containers.clear() (284). A first ensureReady that reads the generation after the bump (170) and registers its container after the walk passed its slot (184) sees no change at 185 and returns; clear() then removes the entry, so the container runs, was never stopped, and isTracked is false (208-209).",
+      "evidence": "classic FAIL (agent 23 s, verifier re-run 19 s): leaked() = 1, impossible sequentially; the trace shows the walk passing slots 0-10, T2 reading generation 1, putting b into slot 2 and reading 1 again, then clear(). sc and jmm FAIL with the same result (agent).",
+      "contract": "\"Registering first means stopAll() either sees it in the map and stops it, or runs entirely before this put and gets caught by the generation check below; there is no window where neither happens\" (PerKeyContainerPool.java:181-183); the generation exists so a start \"can stop what it just started instead of leaving it running with nothing left able to ever stop it again\" (46-48); \"Stops and removes every container this pool has started, then forgets them all\" (stopAll Javadoc, 260).",
+      "upstream": "not reported; residual of the register-vs-reset gap that #4411 and #4447 (2026-09) set out to close; file unchanged on main 22f47e16d; stopAll() lost its production callers in #7274, #7438, #7454 (2026-11, release 2.5.0)",
+      "repro": [
+        {
+          "class": "FindingStopAllLeakTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingStopAllLeakTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingStopAllLeakTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingStopAllLeakTest.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingStopAllLeakTest.classic.log",
+        "FindingStopAllLeakTest.classic.log",
+        "FindingStopAllLeakTest.sc.log",
+        "FindingStopAllLeakTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": "-Dorg.jboss.logging.provider=jdk -Djava.util.logging.config.file=./repos/floci/logging.properties",
+      "lincheck_issues": [],
+      "notes": "Repository-wide search of every src/main .java/.kt file at 03a5a482: no call of PerKeyContainerPool.stopAll(); the pool's users (CodeArtifact sidecar managers, SidecarRepositoryLease) call ensureReady, isTracked, beginUse/endUse, refuseNewStarts, stopContainerStrict (SidecarRepositoryLease.java:124) and stopAllStrictExcept (167), which remove only what they stop under each key's start lock and never clear the map (control PerKeyContainerPoolResetTest passes, also with the loop switch raised). History: #4411 (2026-09-25) made the Verdaccio manager's stopManagedContainers() (run on /_floci/state/reset, /state/nuke and shutdown) call pool.stopAll() and added the generation; #4447 (2026-09-27) moved the put before the check and claimed no window remains; releases 2.2.0 and 2.3.0 (npm, pypi) and 2.4.0 (npm, pypi, NuGet) called stopAll() in production with the same race; 2.5.0+ do not. explanations/F2.md and stories/F2.json corrected (upstream history, reachability sentence, a wrong 'stale' mark)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "sc/jmm TIMEOUT (120 s) on scenarios through ConcurrentHashMap bins, monitors and AbstractQueuedSynchronizer (KeyedWriteLocksTest, LambdaConcurrencyLimiterTest, PerKeyContainerPoolResetTest, FindingWaitCancelLostTest.sc)",
+      "defect": "L26",
+      "genuine": true,
+      "test": "n/a",
+      "log": "KeyedWriteLocksTest.sc.log",
+      "notes": "Catalogued L26 (partly fixed per GUIDE-RUN3 §1), presented by the agent as such; the logs show plain timeouts with no report or replay error. Not new, not a regression, not reduced; no verdict rests on sc/jmm."
+    },
+    {
+      "title": "93 'Cannot reproduce the interleaving' warnings in LambdaConcurrencyLimiterTest.classic: the classic checker's forced thread switch every 10 loop iterations inside regionOf's ARN scan",
+      "defect": "L24",
+      "genuine": true,
+      "test": "tests/VerifyLambdaConcurrencyLimiterLoopTest.kt",
+      "log": "verify-logs/io.floci.aws.services.lambda.VerifyLambdaConcurrencyLimiterLoopTest.classic.log",
+      "notes": "Open part of L24 (b), as shizuku's TG1. With loopDetection { loopBound = 300; loopIterationsBeforeThreadSwitch = 100 } the same class passes (9 scenarios, 4500 invocations) with 0 warnings, so the agent's pass stands. The agent listed it as a limitation, not in tool_gaps."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+JMM waiter+setter: exhausted=true completed=19
+values={1=19}
+exceptions={}
+
+#Total invocations   = 27         
+    #consistent      = 19    
+    #inconsistent    = 8
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 1
+#Final  violations   = 0
+#SeqCst violations   = 7
+    #coher.  phase   = 7
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 155.81
+#Events per event struct (avg) = 178.89
+#Events in exec graph    (max) = 205
+#Events in event struct  (max) = 217
+#Events ratio (struct / graph) = 1.148
+JMM waiter+flipper: exhausted=false completed=2582
+values={11=2582}
+exceptions={}
+
+#Total invocations   = 2999         
+    #consistent      = 2632    
+    #inconsistent    = 367
+    #blocked         = 0
+#Discarded early     = 1490
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 156
+#Final  violations   = 0
+#SeqCst violations   = 211
+    #coher.  phase   = 211
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 349.57
+#Events per event struct (avg) = 420.47
+#Events in exec graph    (max) = 447
+#Events in event struct  (max) = 536
+#Events ratio (struct / graph) = 1.203
+HUNT_RESULT class=BooleanMutexLitmusTest method=jmm status=TIMEOUT millis=120000

@@ -1,0 +1,1958 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------------------------- |
+|         Thread 1         |        Thread 2        |
+| ------------------------------------------------- |
+| createIfAbsent(0): true  |                        |
+| createIfAbsent(1): true  |                        |
+| createIfAbsent(2): true  |                        |
+| createIfAbsent(3): true  |                        |
+| createIfAbsent(4): true  |                        |
+| createIfAbsent(5): true  |                        |
+| createIfAbsent(6): true  |                        |
+| createIfAbsent(7): true  |                        |
+| createIfAbsent(8): true  |                        |
+| createIfAbsent(9): true  |                        |
+| createIfAbsent(10): true |                        |
+| createIfAbsent(11): true |                        |
+| ------------------------------------------------- |
+| createIfAbsent(12): true | isRegistered(0): false |
+| ------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPoolFactoryGetTest#1
+    hb: T-1:0
+  T0:3: Actor Start createIfAbsent(0)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:9: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:11: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain Object[]#4[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:13: Read^rsp Plain Object[]#4[0] read=String#5("pool-0") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Alloc FindingPoolFactoryGetTest$$Lambda$178#6
+    hb: T-1:0
+  T0:15: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:16: Lock^rsp ConsumerPoolFactory#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:18: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:20: Read^rsp Plain HashMap#7.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Alloc ManualPool#8
+    hb: T-1:0
+  T0:24: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:25: Read^rsp Plain HashMap#7.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain HashMap#7.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:27: Read^rsp Plain HashMap#7.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain HashMap#7.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:29: Read^rsp Plain HashMap#7.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Write Plain HashMap#7.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:31: Alloc Node[]#9
+    hb: T-1:0
+  T0:32: Write Plain HashMap#7.table write=Node[]#9 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:33: Read^req Plain Node[]#9[0] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Node[]#9[0] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:35: Alloc Node#10
+    hb: T-1:0
+  T0:36: Write Plain Node#10.HashMap$Node.hash final write=-982531120 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:37: Write Plain Node#10.HashMap$Node.key final write=String#5("pool-0") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:38: Write Plain Node#10.HashMap$Node.value write=ManualPool#8 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:39: Write Plain Node#10.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:40: Freeze Node#10.HashMap$Node.hash, Node#10.HashMap$Node.key
+    hb: T-1:0
+  T0:41: Write Plain Node[]#9[0] write=Node#10 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:42: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:43: Read^rsp Plain HashMap#7.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Write Plain HashMap#7.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:45: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:46: Read^rsp Plain HashMap#7.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Write Plain HashMap#7.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:48: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:49: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:50: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:51: Actor End createIfAbsent(0)
+    hb: T-1:0
+  T0:52: Actor Start createIfAbsent(1)
+    hb: T-1:0
+  T0:53: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:54: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:55: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:56: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:58: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:60: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Plain Object[]#4[1] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:62: Read^rsp Plain Object[]#4[1] read=String#11("pool-1") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Alloc FindingPoolFactoryGetTest$$Lambda$178#12
+    hb: T-1:0
+  T0:64: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:65: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:50
+    hb: T-1:0
+  T0:66: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:69: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:70: Read^req Plain Node[]#9[15] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:71: Read^rsp Plain Node[]#9[15] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:72: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:73: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Alloc ManualPool#13
+    hb: T-1:0
+  T0:75: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:76: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:77: Read^req Plain Node[]#9[15] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:78: Read^rsp Plain Node[]#9[15] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:79: Alloc Node#14
+    hb: T-1:0
+  T0:80: Write Plain Node#14.HashMap$Node.hash final write=-982531153 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:81: Write Plain Node#14.HashMap$Node.key final write=String#11("pool-1") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:82: Write Plain Node#14.HashMap$Node.value write=ManualPool#13 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:83: Write Plain Node#14.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:84: Freeze Node#14.HashMap$Node.hash, Node#14.HashMap$Node.key
+    hb: T-1:0
+  T0:85: Write Plain Node[]#9[15] write=Node#14 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:86: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:87: Read^rsp Plain HashMap#7.modCount read=1 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:44
+    hb: T-1:0
+  T0:88: Write Plain HashMap#7.modCount write=2 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:89: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:90: Read^rsp Plain HashMap#7.size read=1 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:47
+    hb: T-1:0
+  T0:91: Write Plain HashMap#7.size write=2 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:92: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:93: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:94: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:95: Actor End createIfAbsent(1)
+    hb: T-1:0
+  T0:96: Actor Start createIfAbsent(2)
+    hb: T-1:0
+  T0:97: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:98: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:99: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:100: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:105: Read^req Plain Object[]#4[2] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:106: Read^rsp Plain Object[]#4[2] read=String#15("pool-2") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Alloc FindingPoolFactoryGetTest$$Lambda$178#16
+    hb: T-1:0
+  T0:108: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:109: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:94
+    hb: T-1:0
+  T0:110: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:111: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:113: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:114: Read^req Plain Node[]#9[14] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:115: Read^rsp Plain Node[]#9[14] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:116: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:117: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Alloc ManualPool#17
+    hb: T-1:0
+  T0:119: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:120: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:121: Read^req Plain Node[]#9[14] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:122: Read^rsp Plain Node[]#9[14] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:123: Alloc Node#18
+    hb: T-1:0
+  T0:124: Write Plain Node#18.HashMap$Node.hash final write=-982531154 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:125: Write Plain Node#18.HashMap$Node.key final write=String#15("pool-2") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:126: Write Plain Node#18.HashMap$Node.value write=ManualPool#17 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:127: Write Plain Node#18.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:128: Freeze Node#18.HashMap$Node.hash, Node#18.HashMap$Node.key
+    hb: T-1:0
+  T0:129: Write Plain Node[]#9[14] write=Node#18 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:130: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:131: Read^rsp Plain HashMap#7.modCount read=2 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:88
+    hb: T-1:0
+  T0:132: Write Plain HashMap#7.modCount write=3 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:133: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:134: Read^rsp Plain HashMap#7.size read=2 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:91
+    hb: T-1:0
+  T0:135: Write Plain HashMap#7.size write=3 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:136: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:137: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:138: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:139: Actor End createIfAbsent(2)
+    hb: T-1:0
+  T0:140: Actor Start createIfAbsent(3)
+    hb: T-1:0
+  T0:141: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:142: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:143: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:144: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:145: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:146: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:148: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:149: Read^req Plain Object[]#4[3] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:150: Read^rsp Plain Object[]#4[3] read=String#19("pool-3") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:151: Alloc FindingPoolFactoryGetTest$$Lambda$178#20
+    hb: T-1:0
+  T0:152: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:153: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:138
+    hb: T-1:0
+  T0:154: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:155: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:156: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:157: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:158: Read^req Plain Node[]#9[13] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:159: Read^rsp Plain Node[]#9[13] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:160: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:161: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:162: Alloc ManualPool#21
+    hb: T-1:0
+  T0:163: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:164: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:165: Read^req Plain Node[]#9[13] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:166: Read^rsp Plain Node[]#9[13] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:167: Alloc Node#22
+    hb: T-1:0
+  T0:168: Write Plain Node#22.HashMap$Node.hash final write=-982531155 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:169: Write Plain Node#22.HashMap$Node.key final write=String#19("pool-3") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:170: Write Plain Node#22.HashMap$Node.value write=ManualPool#21 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:171: Write Plain Node#22.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:172: Freeze Node#22.HashMap$Node.hash, Node#22.HashMap$Node.key
+    hb: T-1:0
+  T0:173: Write Plain Node[]#9[13] write=Node#22 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:174: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:175: Read^rsp Plain HashMap#7.modCount read=3 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:132
+    hb: T-1:0
+  T0:176: Write Plain HashMap#7.modCount write=4 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:177: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:178: Read^rsp Plain HashMap#7.size read=3 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:135
+    hb: T-1:0
+  T0:179: Write Plain HashMap#7.size write=4 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:180: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:181: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:182: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:183: Actor End createIfAbsent(3)
+    hb: T-1:0
+  T0:184: Actor Start createIfAbsent(4)
+    hb: T-1:0
+  T0:185: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:186: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:187: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:188: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:189: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:190: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:191: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:192: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:193: Read^req Plain Object[]#4[4] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:194: Read^rsp Plain Object[]#4[4] read=String#23("pool-4") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:195: Alloc FindingPoolFactoryGetTest$$Lambda$178#24
+    hb: T-1:0
+  T0:196: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:197: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:182
+    hb: T-1:0
+  T0:198: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:199: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:200: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:201: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:202: Read^req Plain Node[]#9[12] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:203: Read^rsp Plain Node[]#9[12] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:204: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:205: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:206: Alloc ManualPool#25
+    hb: T-1:0
+  T0:207: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:208: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:209: Read^req Plain Node[]#9[12] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:210: Read^rsp Plain Node[]#9[12] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:211: Alloc Node#26
+    hb: T-1:0
+  T0:212: Write Plain Node#26.HashMap$Node.hash final write=-982531156 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:213: Write Plain Node#26.HashMap$Node.key final write=String#23("pool-4") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:214: Write Plain Node#26.HashMap$Node.value write=ManualPool#25 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:215: Write Plain Node#26.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:216: Freeze Node#26.HashMap$Node.hash, Node#26.HashMap$Node.key
+    hb: T-1:0
+  T0:217: Write Plain Node[]#9[12] write=Node#26 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:218: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:219: Read^rsp Plain HashMap#7.modCount read=4 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:176
+    hb: T-1:0
+  T0:220: Write Plain HashMap#7.modCount write=5 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:221: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:222: Read^rsp Plain HashMap#7.size read=4 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:179
+    hb: T-1:0
+  T0:223: Write Plain HashMap#7.size write=5 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:224: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:225: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:226: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:227: Actor End createIfAbsent(4)
+    hb: T-1:0
+  T0:228: Actor Start createIfAbsent(5)
+    hb: T-1:0
+  T0:229: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:230: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:231: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:232: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:234: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:235: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:236: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:237: Read^req Plain Object[]#4[5] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:238: Read^rsp Plain Object[]#4[5] read=String#27("pool-5") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:239: Alloc FindingPoolFactoryGetTest$$Lambda$178#28
+    hb: T-1:0
+  T0:240: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:241: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:226
+    hb: T-1:0
+  T0:242: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:243: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:244: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:245: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:246: Read^req Plain Node[]#9[11] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:247: Read^rsp Plain Node[]#9[11] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:248: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:249: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:250: Alloc ManualPool#29
+    hb: T-1:0
+  T0:251: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:252: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:253: Read^req Plain Node[]#9[11] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:254: Read^rsp Plain Node[]#9[11] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:255: Alloc Node#30
+    hb: T-1:0
+  T0:256: Write Plain Node#30.HashMap$Node.hash final write=-982531157 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:257: Write Plain Node#30.HashMap$Node.key final write=String#27("pool-5") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:258: Write Plain Node#30.HashMap$Node.value write=ManualPool#29 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:259: Write Plain Node#30.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:260: Freeze Node#30.HashMap$Node.hash, Node#30.HashMap$Node.key
+    hb: T-1:0
+  T0:261: Write Plain Node[]#9[11] write=Node#30 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:262: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:263: Read^rsp Plain HashMap#7.modCount read=5 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:220
+    hb: T-1:0
+  T0:264: Write Plain HashMap#7.modCount write=6 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:265: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:266: Read^rsp Plain HashMap#7.size read=5 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:223
+    hb: T-1:0
+  T0:267: Write Plain HashMap#7.size write=6 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:268: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:269: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:270: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:271: Actor End createIfAbsent(5)
+    hb: T-1:0
+  T0:272: Actor Start createIfAbsent(6)
+    hb: T-1:0
+  T0:273: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:274: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:275: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:276: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:277: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:278: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:279: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:280: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:281: Read^req Plain Object[]#4[6] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:282: Read^rsp Plain Object[]#4[6] read=String#31("pool-6") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:283: Alloc FindingPoolFactoryGetTest$$Lambda$178#32
+    hb: T-1:0
+  T0:284: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:285: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:270
+    hb: T-1:0
+  T0:286: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:287: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:288: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:289: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:290: Read^req Plain Node[]#9[10] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:291: Read^rsp Plain Node[]#9[10] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:292: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:293: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:294: Alloc ManualPool#33
+    hb: T-1:0
+  T0:295: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:296: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:297: Read^req Plain Node[]#9[10] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:298: Read^rsp Plain Node[]#9[10] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:299: Alloc Node#34
+    hb: T-1:0
+  T0:300: Write Plain Node#34.HashMap$Node.hash final write=-982531158 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:301: Write Plain Node#34.HashMap$Node.key final write=String#31("pool-6") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:302: Write Plain Node#34.HashMap$Node.value write=ManualPool#33 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:303: Write Plain Node#34.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:304: Freeze Node#34.HashMap$Node.hash, Node#34.HashMap$Node.key
+    hb: T-1:0
+  T0:305: Write Plain Node[]#9[10] write=Node#34 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:306: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:307: Read^rsp Plain HashMap#7.modCount read=6 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:264
+    hb: T-1:0
+  T0:308: Write Plain HashMap#7.modCount write=7 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:309: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:310: Read^rsp Plain HashMap#7.size read=6 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:267
+    hb: T-1:0
+  T0:311: Write Plain HashMap#7.size write=7 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:312: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:313: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:314: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:315: Actor End createIfAbsent(6)
+    hb: T-1:0
+  T0:316: Actor Start createIfAbsent(7)
+    hb: T-1:0
+  T0:317: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:318: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:319: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:320: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:321: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:322: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:323: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:324: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:325: Read^req Plain Object[]#4[7] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:326: Read^rsp Plain Object[]#4[7] read=String#35("pool-7") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:327: Alloc FindingPoolFactoryGetTest$$Lambda$178#36
+    hb: T-1:0
+  T0:328: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:329: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:314
+    hb: T-1:0
+  T0:330: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:331: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:332: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:333: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:334: Read^req Plain Node[]#9[9] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:335: Read^rsp Plain Node[]#9[9] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:336: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:337: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:338: Alloc ManualPool#37
+    hb: T-1:0
+  T0:339: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:340: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:341: Read^req Plain Node[]#9[9] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:342: Read^rsp Plain Node[]#9[9] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:343: Alloc Node#38
+    hb: T-1:0
+  T0:344: Write Plain Node#38.HashMap$Node.hash final write=-982531159 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:345: Write Plain Node#38.HashMap$Node.key final write=String#35("pool-7") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:346: Write Plain Node#38.HashMap$Node.value write=ManualPool#37 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:347: Write Plain Node#38.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:348: Freeze Node#38.HashMap$Node.hash, Node#38.HashMap$Node.key
+    hb: T-1:0
+  T0:349: Write Plain Node[]#9[9] write=Node#38 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:350: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:351: Read^rsp Plain HashMap#7.modCount read=7 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:308
+    hb: T-1:0
+  T0:352: Write Plain HashMap#7.modCount write=8 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:353: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:354: Read^rsp Plain HashMap#7.size read=7 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:311
+    hb: T-1:0
+  T0:355: Write Plain HashMap#7.size write=8 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:356: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:357: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:358: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:359: Actor End createIfAbsent(7)
+    hb: T-1:0
+  T0:360: Actor Start createIfAbsent(8)
+    hb: T-1:0
+  T0:361: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:362: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:363: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:364: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:365: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:366: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:367: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:368: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:369: Read^req Plain Object[]#4[8] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:370: Read^rsp Plain Object[]#4[8] read=String#39("pool-8") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:371: Alloc FindingPoolFactoryGetTest$$Lambda$178#40
+    hb: T-1:0
+  T0:372: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:373: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:358
+    hb: T-1:0
+  T0:374: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:375: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:376: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:377: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:378: Read^req Plain Node[]#9[8] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:379: Read^rsp Plain Node[]#9[8] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:380: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:381: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:382: Alloc ManualPool#41
+    hb: T-1:0
+  T0:383: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:384: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:385: Read^req Plain Node[]#9[8] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:386: Read^rsp Plain Node[]#9[8] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:387: Alloc Node#42
+    hb: T-1:0
+  T0:388: Write Plain Node#42.HashMap$Node.hash final write=-982531160 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:389: Write Plain Node#42.HashMap$Node.key final write=String#39("pool-8") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:390: Write Plain Node#42.HashMap$Node.value write=ManualPool#41 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:391: Write Plain Node#42.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:392: Freeze Node#42.HashMap$Node.hash, Node#42.HashMap$Node.key
+    hb: T-1:0
+  T0:393: Write Plain Node[]#9[8] write=Node#42 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:394: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:395: Read^rsp Plain HashMap#7.modCount read=8 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:352
+    hb: T-1:0
+  T0:396: Write Plain HashMap#7.modCount write=9 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:397: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:398: Read^rsp Plain HashMap#7.size read=8 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:355
+    hb: T-1:0
+  T0:399: Write Plain HashMap#7.size write=9 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:400: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:401: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:402: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:403: Actor End createIfAbsent(8)
+    hb: T-1:0
+  T0:404: Actor Start createIfAbsent(9)
+    hb: T-1:0
+  T0:405: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:406: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:407: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:408: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:409: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:410: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:411: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:412: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:413: Read^req Plain Object[]#4[9] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:414: Read^rsp Plain Object[]#4[9] read=String#43("pool-9") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:415: Alloc FindingPoolFactoryGetTest$$Lambda$178#44
+    hb: T-1:0
+  T0:416: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:417: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:402
+    hb: T-1:0
+  T0:418: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:419: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:420: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:421: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:422: Read^req Plain Node[]#9[7] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:423: Read^rsp Plain Node[]#9[7] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:424: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:425: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:426: Alloc ManualPool#45
+    hb: T-1:0
+  T0:427: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:428: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:429: Read^req Plain Node[]#9[7] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:430: Read^rsp Plain Node[]#9[7] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:431: Alloc Node#46
+    hb: T-1:0
+  T0:432: Write Plain Node#46.HashMap$Node.hash final write=-982531161 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:433: Write Plain Node#46.HashMap$Node.key final write=String#43("pool-9") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:434: Write Plain Node#46.HashMap$Node.value write=ManualPool#45 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:435: Write Plain Node#46.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:436: Freeze Node#46.HashMap$Node.hash, Node#46.HashMap$Node.key
+    hb: T-1:0
+  T0:437: Write Plain Node[]#9[7] write=Node#46 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:438: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:439: Read^rsp Plain HashMap#7.modCount read=9 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:396
+    hb: T-1:0
+  T0:440: Write Plain HashMap#7.modCount write=10 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:441: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:442: Read^rsp Plain HashMap#7.size read=9 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:399
+    hb: T-1:0
+  T0:443: Write Plain HashMap#7.size write=10 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:444: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:445: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:446: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:447: Actor End createIfAbsent(9)
+    hb: T-1:0
+  T0:448: Actor Start createIfAbsent(10)
+    hb: T-1:0
+  T0:449: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:450: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:451: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:452: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:453: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:454: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:455: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:456: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:457: Read^req Plain Object[]#4[10] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:458: Read^rsp Plain Object[]#4[10] read=String#47("pool-10") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:459: Alloc FindingPoolFactoryGetTest$$Lambda$178#48
+    hb: T-1:0
+  T0:460: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:461: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:446
+    hb: T-1:0
+  T0:462: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:463: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:464: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:465: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:466: Read^req Plain Node[]#9[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:467: Read^rsp Plain Node[]#9[1] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:468: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:469: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:470: Alloc ManualPool#49
+    hb: T-1:0
+  T0:471: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:472: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:473: Read^req Plain Node[]#9[1] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:474: Read^rsp Plain Node[]#9[1] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:475: Alloc Node#50
+    hb: T-1:0
+  T0:476: Write Plain Node#50.HashMap$Node.hash final write=-395233023 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:477: Write Plain Node#50.HashMap$Node.key final write=String#47("pool-10") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:478: Write Plain Node#50.HashMap$Node.value write=ManualPool#49 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:479: Write Plain Node#50.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:480: Freeze Node#50.HashMap$Node.hash, Node#50.HashMap$Node.key
+    hb: T-1:0
+  T0:481: Write Plain Node[]#9[1] write=Node#50 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:482: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:483: Read^rsp Plain HashMap#7.modCount read=10 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:440
+    hb: T-1:0
+  T0:484: Write Plain HashMap#7.modCount write=11 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:485: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:486: Read^rsp Plain HashMap#7.size read=10 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:443
+    hb: T-1:0
+  T0:487: Write Plain HashMap#7.size write=11 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:488: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:489: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:490: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:491: Actor End createIfAbsent(10)
+    hb: T-1:0
+  T0:492: Actor Start createIfAbsent(11)
+    hb: T-1:0
+  T0:493: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:494: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:495: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:496: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:497: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:498: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:499: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:500: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:501: Read^req Plain Object[]#4[11] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:502: Read^rsp Plain Object[]#4[11] read=String#51("pool-11") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:503: Alloc FindingPoolFactoryGetTest$$Lambda$178#52
+    hb: T-1:0
+  T0:504: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:505: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:490
+    hb: T-1:0
+  T0:506: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:507: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:508: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:509: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:510: Read^req Plain Node[]#9[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:511: Read^rsp Plain Node[]#9[0] read=Node#10 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:41
+    hb: T-1:0
+  T0:512: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:513: Read^rsp Plain Node#10.HashMap$Node.hash final read=-982531120 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:36
+    hb: T-1:0
+  T0:514: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap.getNode(HashMap.java:572)
+    hb: T-1:0
+  T0:515: Read^rsp Plain Node#10.HashMap$Node.next read=null at java/util/HashMap.getNode(HashMap.java:572)
+    rf: T0:39
+    hb: T-1:0
+  T0:516: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:517: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:518: Alloc ManualPool#53
+    hb: T-1:0
+  T0:519: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:520: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:521: Read^req Plain Node[]#9[0] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:522: Read^rsp Plain Node[]#9[0] read=Node#10 at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:41
+    hb: T-1:0
+  T0:523: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.putVal(HashMap.java:632)
+    hb: T-1:0
+  T0:524: Read^rsp Plain Node#10.HashMap$Node.hash final read=-982531120 at java/util/HashMap.putVal(HashMap.java:632)
+    rf: T0:36
+    hb: T-1:0
+  T0:525: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap.putVal(HashMap.java:639)
+    hb: T-1:0
+  T0:526: Read^rsp Plain Node#10.HashMap$Node.next read=null at java/util/HashMap.putVal(HashMap.java:639)
+    rf: T0:39
+    hb: T-1:0
+  T0:527: Alloc Node#54
+    hb: T-1:0
+  T0:528: Write Plain Node#54.HashMap$Node.hash final write=-395233024 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:529: Write Plain Node#54.HashMap$Node.key final write=String#51("pool-11") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:530: Write Plain Node#54.HashMap$Node.value write=ManualPool#53 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:531: Write Plain Node#54.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:532: Freeze Node#54.HashMap$Node.hash, Node#54.HashMap$Node.key
+    hb: T-1:0
+  T0:533: Write Plain Node#10.HashMap$Node.next write=Node#54 at java/util/HashMap.putVal(HashMap.java:640)
+    hb: T-1:0
+  T0:534: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:535: Read^rsp Plain HashMap#7.modCount read=11 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:484
+    hb: T-1:0
+  T0:536: Write Plain HashMap#7.modCount write=12 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:537: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:538: Read^rsp Plain HashMap#7.size read=11 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:487
+    hb: T-1:0
+  T0:539: Write Plain HashMap#7.size write=12 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:540: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:541: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:542: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:543: Actor End createIfAbsent(11)
+    hb: T-1:0
+  T0:544: ThreadFinish [0]
+    hb: T-1:0
+  T0:545: ThreadFork [1]
+    hb: T-1:0
+  T0:546: Actor Start createIfAbsent(12)
+    hb: T-1:0
+  T0:547: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    hb: T-1:0
+  T0:548: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.createIfAbsent(FindingPoolFactoryGetTest.kt:34)
+    rf: T0:2
+    hb: T-1:0
+  T0:549: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0
+  T0:550: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0
+  T0:551: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:552: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:553: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:554: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:555: Read^req Plain Object[]#4[12] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:556: Read^rsp Plain Object[]#4[12] read=String#55("pool-12") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:557: Alloc FindingPoolFactoryGetTest$$Lambda$178#56
+    hb: T-1:0
+  T0:558: Lock^req ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:559: Lock^rsp ConsumerPoolFactory#2
+    senders: T0:542
+    hb: T-1:0
+  T0:560: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    hb: T-1:0
+  T0:561: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:562: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:563: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:564: Read^req Plain Node[]#9[3] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:565: Read^rsp Plain Node[]#9[3] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:31
+    hb: T-1:0
+  T0:566: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    hb: T-1:0
+  T0:567: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.createIfAbsent(ConsumerPoolFactory.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:568: Alloc ManualPool#57
+    hb: T-1:0
+  T0:569: Read^req Plain HashMap#7.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:570: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0
+  T0:571: Read^req Plain Node[]#9[3] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:572: Read^rsp Plain Node[]#9[3] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:573: Alloc Node#58
+    hb: T-1:0
+  T0:574: Write Plain Node#58.HashMap$Node.hash final write=-395233021 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:575: Write Plain Node#58.HashMap$Node.key final write=String#55("pool-12") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:576: Write Plain Node#58.HashMap$Node.value write=ManualPool#57 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:577: Write Plain Node#58.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:578: Freeze Node#58.HashMap$Node.hash, Node#58.HashMap$Node.key
+    hb: T-1:0
+  T0:579: Write Plain Node[]#9[3] write=Node#58 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:580: Read^req Plain HashMap#7.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:581: Read^rsp Plain HashMap#7.modCount read=12 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:536
+    hb: T-1:0
+  T0:582: Write Plain HashMap#7.modCount write=13 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:583: Read^req Plain HashMap#7.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:584: Read^rsp Plain HashMap#7.size read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:539
+    hb: T-1:0
+  T0:585: Write Plain HashMap#7.size write=13 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:586: Read^req Plain HashMap#7.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:587: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:588: Read^req Plain HashMap#7.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:589: Read^rsp Plain HashMap#7.table read=Node[]#9 at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:32
+    hb: T-1:0
+  T0:590: Read^req Plain HashMap#7.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:591: Read^rsp Plain HashMap#7.threshold read=12 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:30
+    hb: T-1:0
+  T0:592: Write Plain HashMap#7.threshold write=24 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:593: Alloc Node[]#59
+    hb: T-1:0
+  T0:594: Write Plain HashMap#7.table write=Node[]#59 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:595: Read^req Plain Node[]#9[0] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:596: Read^rsp Plain Node[]#9[0] read=Node#10 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:41
+    hb: T-1:0
+  T0:597: Write Plain Node[]#9[0] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:598: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:599: Read^rsp Plain Node#10.HashMap$Node.next read=Node#54 at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:533
+    hb: T-1:0
+  T0:600: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:718)
+    hb: T-1:0
+  T0:601: Read^rsp Plain Node#10.HashMap$Node.next read=Node#54 at java/util/HashMap.resize(HashMap.java:718)
+    rf: T0:533
+    hb: T-1:0
+  T0:602: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:719)
+    hb: T-1:0
+  T0:603: Read^rsp Plain Node#10.HashMap$Node.hash final read=-982531120 at java/util/HashMap.resize(HashMap.java:719)
+    rf: T0:36
+    hb: T-1:0
+  T0:604: Read^req Plain Node#54.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:718)
+    hb: T-1:0
+  T0:605: Read^rsp Plain Node#54.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:718)
+    rf: T0:531
+    hb: T-1:0
+  T0:606: Read^req Plain Node#54.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:719)
+    hb: T-1:0
+  T0:607: Read^rsp Plain Node#54.HashMap$Node.hash final read=-395233024 at java/util/HashMap.resize(HashMap.java:719)
+    rf: T0:528
+    hb: T-1:0
+  T0:608: Write Plain Node#54.HashMap$Node.next write=null at java/util/HashMap.resize(HashMap.java:735)
+    hb: T-1:0
+  T0:609: Write Plain Node[]#59[0] write=Node#54 at java/util/HashMap.resize(HashMap.java:736)
+    hb: T-1:0
+  T0:610: Write Plain Node#10.HashMap$Node.next write=null at java/util/HashMap.resize(HashMap.java:739)
+    hb: T-1:0
+  T0:611: Write Plain Node[]#59[16] write=Node#10 at java/util/HashMap.resize(HashMap.java:740)
+    hb: T-1:0
+  T0:612: Read^req Plain Node[]#9[1] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:613: Read^rsp Plain Node[]#9[1] read=Node#50 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:481
+    hb: T-1:0
+  T0:614: Write Plain Node[]#9[1] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:615: Read^req Plain Node#50.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:616: Read^rsp Plain Node#50.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:479
+    hb: T-1:0
+  T0:617: Read^req Plain Node#50.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:618: Read^rsp Plain Node#50.HashMap$Node.hash final read=-395233023 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:476
+    hb: T-1:0
+  T0:619: Write Plain Node[]#59[1] write=Node#50 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:620: Read^req Plain Node[]#9[2] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:621: Read^rsp Plain Node[]#9[2] read=null at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:31
+    hb: T-1:0
+  T0:622: Read^req Plain Node[]#9[3] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:623: Read^rsp Plain Node[]#9[3] read=Node#58 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:579
+    hb: T-1:0
+  T0:624: Write Plain Node[]#9[3] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:625: Read^req Plain Node#58.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:626: Read^rsp Plain Node#58.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:577
+    hb: T-1:0
+  T0:627: Read^req Plain Node#58.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:628: Read^rsp Plain Node#58.HashMap$Node.hash final read=-395233021 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:574
+    hb: T-1:0
+  T0:629: Write Plain Node[]#59[3] write=Node#58 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:630: Read^req Plain Node[]#9[4] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:631: Read^rsp Plain Node[]#9[4] read=null at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:31
+    hb: T-1:0
+  T0:632: Read^req Plain Node[]#9[5] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:633: Read^rsp Plain Node[]#9[5] read=null at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:31
+    hb: T-1:0
+  T0:634: Read^req Plain Node[]#9[6] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:635: Read^rsp Plain Node[]#9[6] read=null at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:31
+    hb: T-1:0
+  T0:636: Read^req Plain Node[]#9[7] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:637: Read^rsp Plain Node[]#9[7] read=Node#46 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:437
+    hb: T-1:0
+  T0:638: Write Plain Node[]#9[7] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:639: Read^req Plain Node#46.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:640: Read^rsp Plain Node#46.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:435
+    hb: T-1:0
+  T0:641: Read^req Plain Node#46.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:642: Read^rsp Plain Node#46.HashMap$Node.hash final read=-982531161 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:432
+    hb: T-1:0
+  T0:643: Write Plain Node[]#59[7] write=Node#46 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:644: Read^req Plain Node[]#9[8] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:645: Read^rsp Plain Node[]#9[8] read=Node#42 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:393
+    hb: T-1:0
+  T0:646: Write Plain Node[]#9[8] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:647: Read^req Plain Node#42.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:648: Read^rsp Plain Node#42.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:391
+    hb: T-1:0
+  T0:649: Read^req Plain Node#42.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:650: Read^rsp Plain Node#42.HashMap$Node.hash final read=-982531160 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:388
+    hb: T-1:0
+  T0:651: Write Plain Node[]#59[8] write=Node#42 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:652: Read^req Plain Node[]#9[9] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:653: Read^rsp Plain Node[]#9[9] read=Node#38 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:349
+    hb: T-1:0
+  T0:654: Write Plain Node[]#9[9] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:655: Read^req Plain Node#38.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:656: Read^rsp Plain Node#38.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:347
+    hb: T-1:0
+  T0:657: Read^req Plain Node#38.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:658: Read^rsp Plain Node#38.HashMap$Node.hash final read=-982531159 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:344
+    hb: T-1:0
+  T0:659: Write Plain Node[]#59[9] write=Node#38 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:660: Read^req Plain Node[]#9[10] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:661: Read^rsp Plain Node[]#9[10] read=Node#34 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:305
+    hb: T-1:0
+  T0:662: Write Plain Node[]#9[10] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:663: Read^req Plain Node#34.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:664: Read^rsp Plain Node#34.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:303
+    hb: T-1:0
+  T0:665: Read^req Plain Node#34.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:666: Read^rsp Plain Node#34.HashMap$Node.hash final read=-982531158 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:300
+    hb: T-1:0
+  T0:667: Write Plain Node[]#59[10] write=Node#34 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:668: Read^req Plain Node[]#9[11] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:669: Read^rsp Plain Node[]#9[11] read=Node#30 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:261
+    hb: T-1:0
+  T0:670: Write Plain Node[]#9[11] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:671: Read^req Plain Node#30.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:672: Read^rsp Plain Node#30.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:259
+    hb: T-1:0
+  T0:673: Read^req Plain Node#30.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:674: Read^rsp Plain Node#30.HashMap$Node.hash final read=-982531157 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:256
+    hb: T-1:0
+  T0:675: Write Plain Node[]#59[11] write=Node#30 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:676: Read^req Plain Node[]#9[12] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:677: Read^rsp Plain Node[]#9[12] read=Node#26 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:217
+    hb: T-1:0
+  T0:678: Write Plain Node[]#9[12] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:679: Read^req Plain Node#26.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:680: Read^rsp Plain Node#26.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:215
+    hb: T-1:0
+  T0:681: Read^req Plain Node#26.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:682: Read^rsp Plain Node#26.HashMap$Node.hash final read=-982531156 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:212
+    hb: T-1:0
+  T0:683: Write Plain Node[]#59[12] write=Node#26 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:684: Read^req Plain Node[]#9[13] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:685: Read^rsp Plain Node[]#9[13] read=Node#22 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:173
+    hb: T-1:0
+  T0:686: Write Plain Node[]#9[13] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:687: Read^req Plain Node#22.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:688: Read^rsp Plain Node#22.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:171
+    hb: T-1:0
+  T0:689: Read^req Plain Node#22.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:690: Read^rsp Plain Node#22.HashMap$Node.hash final read=-982531155 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:168
+    hb: T-1:0
+  T0:691: Write Plain Node[]#59[13] write=Node#22 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:692: Read^req Plain Node[]#9[14] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:693: Read^rsp Plain Node[]#9[14] read=Node#18 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:129
+    hb: T-1:0
+  T0:694: Write Plain Node[]#9[14] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:695: Read^req Plain Node#18.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:696: Read^rsp Plain Node#18.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:127
+    hb: T-1:0
+  T0:697: Read^req Plain Node#18.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:698: Read^rsp Plain Node#18.HashMap$Node.hash final read=-982531154 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:124
+    hb: T-1:0
+  T0:699: Write Plain Node[]#59[14] write=Node#18 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:700: Read^req Plain Node[]#9[15] at java/util/HashMap.resize(HashMap.java:707)
+    hb: T-1:0
+  T0:701: Read^rsp Plain Node[]#9[15] read=Node#14 at java/util/HashMap.resize(HashMap.java:707)
+    rf: T0:85
+    hb: T-1:0
+  T0:702: Write Plain Node[]#9[15] write=null at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0
+  T0:703: Read^req Plain Node#14.HashMap$Node.next at java/util/HashMap.resize(HashMap.java:709)
+    hb: T-1:0
+  T0:704: Read^rsp Plain Node#14.HashMap$Node.next read=null at java/util/HashMap.resize(HashMap.java:709)
+    rf: T0:83
+    hb: T-1:0
+  T0:705: Read^req Plain Node#14.HashMap$Node.hash final at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:706: Read^rsp Plain Node#14.HashMap$Node.hash final read=-982531153 at java/util/HashMap.resize(HashMap.java:710)
+    rf: T0:80
+    hb: T-1:0
+  T0:707: Write Plain Node[]#59[15] write=Node#14 at java/util/HashMap.resize(HashMap.java:710)
+    hb: T-1:0
+  T0:708: Unlock ConsumerPoolFactory#2
+    hb: T-1:0
+  T0:709: Actor End createIfAbsent(12)
+    hb: T-1:0
+  T0:710: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:545
+    hb: T-1:0, T0:545
+  T1:2: Actor Start isRegistered(0)
+    hb: T-1:0, T0:545
+  T1:3: Read^req Plain FindingPoolFactoryGetTest#1.factory final at FindingPoolFactoryGetTest.isRegistered(FindingPoolFactoryGetTest.kt:35)
+    hb: T-1:0, T0:545
+  T1:4: Read^rsp Plain FindingPoolFactoryGetTest#1.factory final read=ConsumerPoolFactory#2 at FindingPoolFactoryGetTest.isRegistered(FindingPoolFactoryGetTest.kt:35)
+    rf: T0:2
+    hb: T-1:0, T0:545
+  T1:5: Read^req Plain FindingPoolFactoryGetTestKt.NAMES final at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    hb: T-1:0, T0:545
+  T1:6: Read^rsp Plain FindingPoolFactoryGetTestKt.NAMES final read=ArrayList#3 at FindingPoolFactoryGetTestKt.<unknown method>(FindingPoolFactoryGetTest.kt:1)
+    rf: T-1:0
+    hb: T-1:0, T0:545
+  T1:7: Read^req Plain ArrayList#3.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T0:545
+  T1:8: Read^rsp Plain ArrayList#3.size read=13 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T-1:0
+    hb: T-1:0, T0:545
+  T1:9: Read^req Plain ArrayList#3.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:545
+  T1:10: Read^rsp Plain ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0, T0:545
+  T1:11: Read^req Plain Object[]#4[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:545
+  T1:12: Read^rsp Plain Object[]#4[0] read=String#5("pool-0") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T-1:0
+    hb: T-1:0, T0:545
+  T1:13: Read^req Plain ConsumerPoolFactory#2.pools final at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.get(ConsumerPoolFactory.java:47)
+    hb: T-1:0, T0:545
+  T1:14: Read^rsp Plain ConsumerPoolFactory#2.pools final read=HashMap#7 at org/apache/skywalking/oap/server/library/datacarrier/consumer/ConsumerPoolFactory.get(ConsumerPoolFactory.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:545
+  T1:15: Read^req Plain HashMap#7.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:545
+  T1:16: Read^rsp Plain HashMap#7.table read=Node[]#59 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:594
+    hb: T-1:0, T0:545
+  T1:17: Read^req Plain Node[]#59[16] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:545
+  T1:18: Read^rsp Plain Node[]#59[16] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:593
+    hb: T-1:0, T0:545
+  T1:19: Actor End isRegistered(0)
+    hb: T-1:0, T0:545
+  T1:20: ThreadFinish [1]
+    hb: T-1:0, T0:545
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#3.elementData: T-1:0
+  ArrayList#3.size: T-1:0
+  ConsumerPoolFactory#2.pools: T-1:0
+  FindingPoolFactoryGetTest#1.factory: T0:2
+  FindingPoolFactoryGetTestKt.NAMES: T-1:0
+  HashMap#7.modCount: T-1:0
+  HashMap#7.size: T-1:0
+  HashMap#7.table: T-1:0
+  HashMap#7.threshold: T-1:0
+  Node#10.HashMap$Node.hash: T0:35
+  Node#10.HashMap$Node.key: T0:35
+  Node#10.HashMap$Node.next: T0:35
+  Node#10.HashMap$Node.value: T0:35
+  Node#14.HashMap$Node.hash: T0:79
+  Node#14.HashMap$Node.key: T0:79
+  Node#14.HashMap$Node.next: T0:79
+  Node#14.HashMap$Node.value: T0:79
+  Node#18.HashMap$Node.hash: T0:123
+  Node#18.HashMap$Node.key: T0:123
+  Node#18.HashMap$Node.next: T0:123
+  Node#18.HashMap$Node.value: T0:123
+  Node#22.HashMap$Node.hash: T0:167
+  Node#22.HashMap$Node.key: T0:167
+  Node#22.HashMap$Node.next: T0:167
+  Node#22.HashMap$Node.value: T0:167
+  Node#26.HashMap$Node.hash: T0:211
+  Node#26.HashMap$Node.key: T0:211
+  Node#26.HashMap$Node.next: T0:211
+  Node#26.HashMap$Node.value: T0:211
+  Node#30.HashMap$Node.hash: T0:255
+  Node#30.HashMap$Node.key: T0:255
+  Node#30.HashMap$Node.next: T0:255
+  Node#30.HashMap$Node.value: T0:255
+  Node#34.HashMap$Node.hash: T0:299
+  Node#34.HashMap$Node.key: T0:299
+  Node#34.HashMap$Node.next: T0:299
+  Node#34.HashMap$Node.value: T0:299
+  Node#38.HashMap$Node.hash: T0:343
+  Node#38.HashMap$Node.key: T0:343
+  Node#38.HashMap$Node.next: T0:343
+  Node#38.HashMap$Node.value: T0:343
+  Node#42.HashMap$Node.hash: T0:387
+  Node#42.HashMap$Node.key: T0:387
+  Node#42.HashMap$Node.next: T0:387
+  Node#42.HashMap$Node.value: T0:387
+  Node#46.HashMap$Node.hash: T0:431
+  Node#46.HashMap$Node.key: T0:431
+  Node#46.HashMap$Node.next: T0:431
+  Node#46.HashMap$Node.value: T0:431
+  Node#50.HashMap$Node.hash: T0:475
+  Node#50.HashMap$Node.key: T0:475
+  Node#50.HashMap$Node.next: T0:475
+  Node#50.HashMap$Node.value: T0:475
+  Node#54.HashMap$Node.hash: T0:527
+  Node#54.HashMap$Node.key: T0:527
+  Node#54.HashMap$Node.next: T0:527
+  Node#54.HashMap$Node.value: T0:527
+  Node#58.HashMap$Node.hash: T0:573
+  Node#58.HashMap$Node.key: T0:573
+  Node#58.HashMap$Node.next: T0:573
+  Node#58.HashMap$Node.value: T0:573
+  Node[]#59[0]: T0:593
+  Node[]#59[16]: T0:593
+  Node[]#59[1]: T0:593
+  Node[]#59[3]: T0:593
+  Node[]#59[7]: T0:593
+  Node[]#59[8]: T0:593
+  Node[]#9[0]: T0:31
+  Node[]#9[10]: T0:31
+  Node[]#9[11]: T0:31
+  Node[]#9[12]: T0:31
+  Node[]#9[13]: T0:31
+  Node[]#9[14]: T0:31
+  Node[]#9[15]: T0:31
+  Node[]#9[1]: T0:31
+  Node[]#9[2]: T0:31
+  Node[]#9[3]: T0:31
+  Node[]#9[4]: T0:31
+  Node[]#9[5]: T0:31
+  Node[]#9[6]: T0:31
+  Node[]#9[7]: T0:31
+  Node[]#9[8]: T0:31
+  Node[]#9[9]: T0:31
+  Object[]#4[0]: T-1:0
+  Object[]#4[10]: T-1:0
+  Object[]#4[11]: T-1:0
+  Object[]#4[12]: T-1:0
+  Object[]#4[1]: T-1:0
+  Object[]#4[2]: T-1:0
+  Object[]#4[3]: T-1:0
+  Object[]#4[4]: T-1:0
+  Object[]#4[5]: T-1:0
+  Object[]#4[6]: T-1:0
+  Object[]#4[7]: T-1:0
+  Object[]#4[8]: T-1:0
+  Object[]#4[9]: T-1:0
+Additional coherence edges involving plain writes:
+  HashMap#7.modCount: T-1:0 -> T0:44, T-1:0 -> T0:88, T-1:0 -> T0:132, T-1:0 -> T0:176, T-1:0 -> T0:220, T-1:0 -> T0:264, T-1:0 -> T0:308, T-1:0 -> T0:352, T-1:0 -> T0:396, T-1:0 -> T0:440, T-1:0 -> T0:484, T-1:0 -> T0:536, T-1:0 -> T0:582, T0:44 -> T0:88, T0:44 -> T0:132, T0:44 -> T0:176, T0:44 -> T0:220, T0:44 -> T0:264, T0:44 -> T0:308, T0:44 -> T0:352, T0:44 -> T0:396, T0:44 -> T0:440, T0:44 -> T0:484, T0:44 -> T0:536, T0:44 -> T0:582, T0:88 -> T0:132, T0:88 -> T0:176, T0:88 -> T0:220, T0:88 -> T0:264, T0:88 -> T0:308, T0:88 -> T0:352, T0:88 -> T0:396, T0:88 -> T0:440, T0:88 -> T0:484, T0:88 -> T0:536, T0:88 -> T0:582, T0:132 -> T0:176, T0:132 -> T0:220, T0:132 -> T0:264, T0:132 -> T0:308, T0:132 -> T0:352, T0:132 -> T0:396, T0:132 -> T0:440, T0:132 -> T0:484, T0:132 -> T0:536, T0:132 -> T0:582, T0:176 -> T0:220, T0:176 -> T0:264, T0:176 -> T0:308, T0:176 -> T0:352, T0:176 -> T0:396, T0:176 -> T0:440, T0:176 -> T0:484, T0:176 -> T0:536, T0:176 -> T0:582, T0:220 -> T0:264, T0:220 -> T0:308, T0:220 -> T0:352, T0:220 -> T0:396, T0:220 -> T0:440, T0:220 -> T0:484, T0:220 -> T0:536, T0:220 -> T0:582, T0:264 -> T0:308, T0:264 -> T0:352, T0:264 -> T0:396, T0:264 -> T0:440, T0:264 -> T0:484, T0:264 -> T0:536, T0:264 -> T0:582, T0:308 -> T0:352, T0:308 -> T0:396, T0:308 -> T0:440, T0:308 -> T0:484, T0:308 -> T0:536, T0:308 -> T0:582, T0:352 -> T0:396, T0:352 -> T0:440, T0:352 -> T0:484, T0:352 -> T0:536, T0:352 -> T0:582, T0:396 -> T0:440, T0:396 -> T0:484, T0:396 -> T0:536, T0:396 -> T0:582, T0:440 -> T0:484, T0:440 -> T0:536, T0:440 -> T0:582, T0:484 -> T0:536, T0:484 -> T0:582, T0:536 -> T0:582
+  HashMap#7.size: T-1:0 -> T0:47, T-1:0 -> T0:91, T-1:0 -> T0:135, T-1:0 -> T0:179, T-1:0 -> T0:223, T-1:0 -> T0:267, T-1:0 -> T0:311, T-1:0 -> T0:355, T-1:0 -> T0:399, T-1:0 -> T0:443, T-1:0 -> T0:487, T-1:0 -> T0:539, T-1:0 -> T0:585, T0:47 -> T0:91, T0:47 -> T0:135, T0:47 -> T0:179, T0:47 -> T0:223, T0:47 -> T0:267, T0:47 -> T0:311, T0:47 -> T0:355, T0:47 -> T0:399, T0:47 -> T0:443, T0:47 -> T0:487, T0:47 -> T0:539, T0:47 -> T0:585, T0:91 -> T0:135, T0:91 -> T0:179, T0:91 -> T0:223, T0:91 -> T0:267, T0:91 -> T0:311, T0:91 -> T0:355, T0:91 -> T0:399, T0:91 -> T0:443, T0:91 -> T0:487, T0:91 -> T0:539, T0:91 -> T0:585, T0:135 -> T0:179, T0:135 -> T0:223, T0:135 -> T0:267, T0:135 -> T0:311, T0:135 -> T0:355, T0:135 -> T0:399, T0:135 -> T0:443, T0:135 -> T0:487, T0:135 -> T0:539, T0:135 -> T0:585, T0:179 -> T0:223, T0:179 -> T0:267, T0:179 -> T0:311, T0:179 -> T0:355, T0:179 -> T0:399, T0:179 -> T0:443, T0:179 -> T0:487, T0:179 -> T0:539, T0:179 -> T0:585, T0:223 -> T0:267, T0:223 -> T0:311, T0:223 -> T0:355, T0:223 -> T0:399, T0:223 -> T0:443, T0:223 -> T0:487, T0:223 -> T0:539, T0:223 -> T0:585, T0:267 -> T0:311, T0:267 -> T0:355, T0:267 -> T0:399, T0:267 -> T0:443, T0:267 -> T0:487, T0:267 -> T0:539, T0:267 -> T0:585, T0:311 -> T0:355, T0:311 -> T0:399, T0:311 -> T0:443, T0:311 -> T0:487, T0:311 -> T0:539, T0:311 -> T0:585, T0:355 -> T0:399, T0:355 -> T0:443, T0:355 -> T0:487, T0:355 -> T0:539, T0:355 -> T0:585, T0:399 -> T0:443, T0:399 -> T0:487, T0:399 -> T0:539, T0:399 -> T0:585, T0:443 -> T0:487, T0:443 -> T0:539, T0:443 -> T0:585, T0:487 -> T0:539, T0:487 -> T0:585, T0:539 -> T0:585
+  HashMap#7.table: T-1:0 -> T0:32, T-1:0 -> T0:594, T0:32 -> T0:594
+  HashMap#7.threshold: T-1:0 -> T0:30, T-1:0 -> T0:592, T0:30 -> T0:592
+  Node#10.HashMap$Node.hash: T0:35 -> T0:36
+  Node#10.HashMap$Node.key: T0:35 -> T0:37
+  Node#10.HashMap$Node.next: T0:35 -> T0:39, T0:35 -> T0:533, T0:35 -> T0:610, T0:39 -> T0:533, T0:39 -> T0:610, T0:533 -> T0:610
+  Node#10.HashMap$Node.value: T0:35 -> T0:38
+  Node#14.HashMap$Node.hash: T0:79 -> T0:80
+  Node#14.HashMap$Node.key: T0:79 -> T0:81
+  Node#14.HashMap$Node.next: T0:79 -> T0:83
+  Node#14.HashMap$Node.value: T0:79 -> T0:82
+  Node#18.HashMap$Node.hash: T0:123 -> T0:124
+  Node#18.HashMap$Node.key: T0:123 -> T0:125
+  Node#18.HashMap$Node.next: T0:123 -> T0:127
+  Node#18.HashMap$Node.value: T0:123 -> T0:126
+  Node#22.HashMap$Node.hash: T0:167 -> T0:168
+  Node#22.HashMap$Node.key: T0:167 -> T0:169
+  Node#22.HashMap$Node.next: T0:167 -> T0:171
+  Node#22.HashMap$Node.value: T0:167 -> T0:170
+  Node#26.HashMap$Node.hash: T0:211 -> T0:212
+  Node#26.HashMap$Node.key: T0:211 -> T0:213
+  Node#26.HashMap$Node.next: T0:211 -> T0:215
+  Node#26.HashMap$Node.value: T0:211 -> T0:214
+  Node#30.HashMap$Node.hash: T0:255 -> T0:256
+  Node#30.HashMap$Node.key: T0:255 -> T0:257
+  Node#30.HashMap$Node.next: T0:255 -> T0:259
+  Node#30.HashMap$Node.value: T0:255 -> T0:258
+  Node#34.HashMap$Node.hash: T0:299 -> T0:300
+  Node#34.HashMap$Node.key: T0:299 -> T0:301
+  Node#34.HashMap$Node.next: T0:299 -> T0:303
+  Node#34.HashMap$Node.value: T0:299 -> T0:302
+  Node#38.HashMap$Node.hash: T0:343 -> T0:344
+  Node#38.HashMap$Node.key: T0:343 -> T0:345
+  Node#38.HashMap$Node.next: T0:343 -> T0:347
+  Node#38.HashMap$Node.value: T0:343 -> T0:346
+  Node#42.HashMap$Node.hash: T0:387 -> T0:388
+  Node#42.HashMap$Node.key: T0:387 -> T0:389
+  Node#42.HashMap$Node.next: T0:387 -> T0:391
+  Node#42.HashMap$Node.value: T0:387 -> T0:390
+  Node#46.HashMap$Node.hash: T0:431 -> T0:432
+  Node#46.HashMap$Node.key: T0:431 -> T0:433
+  Node#46.HashMap$Node.next: T0:431 -> T0:435
+  Node#46.HashMap$Node.value: T0:431 -> T0:434
+  Node#50.HashMap$Node.hash: T0:475 -> T0:476
+  Node#50.HashMap$Node.key: T0:475 -> T0:477
+  Node#50.HashMap$Node.next: T0:475 -> T0:479
+  Node#50.HashMap$Node.value: T0:475 -> T0:478
+  Node#54.HashMap$Node.hash: T0:527 -> T0:528
+  Node#54.HashMap$Node.key: T0:527 -> T0:529
+  Node#54.HashMap$Node.next: T0:527 -> T0:531, T0:527 -> T0:608, T0:531 -> T0:608
+  Node#54.HashMap$Node.value: T0:527 -> T0:530
+  Node#58.HashMap$Node.hash: T0:573 -> T0:574
+  Node#58.HashMap$Node.key: T0:573 -> T0:575
+  Node#58.HashMap$Node.next: T0:573 -> T0:577
+  Node#58.HashMap$Node.value: T0:573 -> T0:576
+  Node[]#59[0]: T0:593 -> T0:609
+  Node[]#59[10]: T0:593 -> T0:667
+  Node[]#59[11]: T0:593 -> T0:675
+  Node[]#59[12]: T0:593 -> T0:683
+  Node[]#59[13]: T0:593 -> T0:691
+  Node[]#59[14]: T0:593 -> T0:699
+  Node[]#59[15]: T0:593 -> T0:707
+  Node[]#59[16]: T0:593 -> T0:611
+  Node[]#59[1]: T0:593 -> T0:619
+  Node[]#59[3]: T0:593 -> T0:629
+  Node[]#59[7]: T0:593 -> T0:643
+  Node[]#59[8]: T0:593 -> T0:651
+  Node[]#59[9]: T0:593 -> T0:659
+  Node[]#9[0]: T0:31 -> T0:41, T0:31 -> T0:597, T0:41 -> T0:597
+  Node[]#9[10]: T0:31 -> T0:305, T0:31 -> T0:662, T0:305 -> T0:662
+  Node[]#9[11]: T0:31 -> T0:261, T0:31 -> T0:670, T0:261 -> T0:670
+  Node[]#9[12]: T0:31 -> T0:217, T0:31 -> T0:678, T0:217 -> T0:678
+  Node[]#9[13]: T0:31 -> T0:173, T0:31 -> T0:686, T0:173 -> T0:686
+  Node[]#9[14]: T0:31 -> T0:129, T0:31 -> T0:694, T0:129 -> T0:694
+  Node[]#9[15]: T0:31 -> T0:85, T0:31 -> T0:702, T0:85 -> T0:702
+  Node[]#9[1]: T0:31 -> T0:481, T0:31 -> T0:614, T0:481 -> T0:614
+  Node[]#9[3]: T0:31 -> T0:579, T0:31 -> T0:624, T0:579 -> T0:624
+  Node[]#9[7]: T0:31 -> T0:437, T0:31 -> T0:638, T0:437 -> T0:638
+  Node[]#9[8]: T0:31 -> T0:393, T0:31 -> T0:646, T0:393 -> T0:646
+  Node[]#9[9]: T0:31 -> T0:349, T0:31 -> T0:654, T0:349 -> T0:654
+
+---- FAILURE: jmm(FindingPoolFactoryGetTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingPoolFactoryGetTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPoolFactoryGetTest method=jmm status=FAIL millis=5203

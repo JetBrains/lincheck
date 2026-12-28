@@ -1,0 +1,84 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Requested to use 3 CPUs, but system has only 2 CPUs.
+
+Usage: java -jar jcstress.jar [options]
+ [opt] means optional argument.
+ <opt> means required argument.
+ "+" means comma-separated list of values.
+ "time" arguments accept time suffixes, like "100ms".
+
+  [arguments]                 
+
+  -af [mode]                  Use the specific affinity mode, if available. 
+
+  -c <N>                      Number of CPUs to use. Defaults to all CPUs in the system. 
+                              Reducing the number of CPUs limits the amount of resources 
+                              (including memory) the run is using. 
+
+  -f [count]                  Should fork each test N times. "0" to run in the embedded mode 
+                              with occasional forking. 
+
+  -fsm [multiplier]           Fork multiplier for randomized/stress tests. This allows 
+                              more efficient randomized testing, as each fork would use a 
+                              different seed. 
+
+  -h                          Print this help. 
+
+  -hs <MB>                    Java heap size per fork, in megabytes. This affects the 
+                              stride size: maximum footprint will never be exceeded, 
+                              regardless of min/max stride sizes. 
+
+  -iters <N>                  Iterations per test. 
+
+  -jvmArgs <string>           Use given JVM arguments. This disables JVM flags 
+                              auto-detection, and runs only the single JVM mode. Either a 
+                              single space-separated option line, or multiple options 
+                              are accepted. This option only affects forked runs. 
+
+  -jvmArgsPrepend <string>    Prepend given JVM arguments to auto-detected 
+                              configurations. Either a single space-separated option 
+                              line, or multiple options are accepted. This option only 
+                              affects forked runs. 
+
+  -l [bool]                   List the available tests matching the requested settings. 
+
+  -m <mode>                   Test mode preset: sanity, quick, default, tough, stress. 
+
+  -p <result file>            Re-run parser on the result file. This will not run any 
+                              tests. 
+
+  -pth [bool]                 Pre-touch Java heap, if possible. 
+
+  -r <dir>                    Target destination to put the report into. 
+
+  -sc [bool]                  Use split per-actor compilation mode, if available. 
+
+  -spinStyle <style>          Busy loop wait style. HARD = hard busy loop; THREAD_YIELD = 
+                              use Thread.yield(); THREAD_SPIN_WAIT = use 
+                              Thread.onSpinWait(); LOCKSUPPORT_PARK_NANOS = use 
+                              LockSupport.parkNanos(). 
+
+  -strideCount <N>            Internal stride count per epoch. Larger value increases 
+                              cache footprint. 
+
+  -strideSize <N>             Internal stride size. Larger value decreases the 
+                              synchronization overhead, but also reduces the number of 
+                              collisions. 
+
+  -t <regexp>                 Regexp selector for tests. 
+
+  -time <ms>                  Time to spend in single test iteration. Larger value 
+                              improves test reliability, since schedulers do better job 
+                              in the long run. 
+
+  -v                          Be verbose. 
+
+  -vv                         Be extra verbose. 
+
+  -vvv                        Be extra extra verbose. 
+

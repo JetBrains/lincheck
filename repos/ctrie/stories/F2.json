@@ -1,0 +1,36 @@
+{
+  "finding": "F2",
+  "caption": "A TrieMap holding 2 → 1; T1 calls clear() while T2 calls put(2, 3).",
+  "threads": [
+    {"id": "T1", "name": "clear()"},
+    {"id": "T2", "name": "put(2, 3)"}
+  ],
+  "state": [
+    {"key": "root", "label": "map root", "kind": "value"},
+    {"key": "content", "label": "content reached from the root", "kind": "text"},
+    {"key": "d1", "label": "D1.committed", "kind": "value"},
+    {"key": "attempt", "label": "T1: clear attempt", "kind": "value"}
+  ],
+  "initial": {"root": "R1", "content": "{}", "d1": "—", "attempt": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 1)", "action": "inserts 2 → 1 into the root node R1",
+     "src": "TrieMap.java:338-341", "set": {"content": "{2 → 1}"}, "result": "null"},
+    {"thread": "T1", "op": "clear()", "action": "reads R1 and its content, makes descriptor D1 = (R1, {2 → 1}, new empty root N1) and swaps the root from R1 to D1",
+     "src": "TrieMap.java:1316-1317, 1163-1164", "set": {"root": "D1 (R1 → N1)", "d1": "false", "attempt": 1}},
+    {"thread": "T1", "op": "clear()", "action": "RDCSS_Complete: R1 still holds the expected content; next step is the swap from D1 to N1",
+     "src": "TrieMap.java:1135-1137", "reads": "R1's content → {2 → 1} (as expected)"},
+    {"thread": "T2", "op": "put(2, 3)", "action": "finds D1 in the root and helps: swaps the root from D1 to N1, but does not yet set D1.committed",
+     "src": "TrieMap.java:1185, 1109-1110, 1137", "set": {"root": "N1", "content": "{}"}},
+    {"thread": "T1", "op": "clear()", "action": "its own swap fails, it finds N1 in the root and returns; reads D1.committed, which is still false, so it starts again",
+     "src": "TrieMap.java:1137, 1117-1119, 1166, 1318", "reads": "D1.committed → false (T2 has not reached line 1138)", "mark": "stale", "set": {"attempt": 2}},
+    {"thread": "T1", "op": "clear()", "action": "second attempt: reads N1 and its empty content, swaps the root from N1 to a descriptor D2",
+     "src": "TrieMap.java:1316-1317, 1164", "set": {"root": "D2 (N1 → N2)"}},
+    {"thread": "T2", "op": "put(2, 3)", "action": "sets D1.committed (too late), inserts 2 → 3 into N1, finds D2 in the root and puts N1 back, commits: it saw an empty map",
+     "src": "TrieMap.java:1138, 1187, 114, 1126-1127, 143-145", "set": {"d1": "true", "root": "N1", "content": "{2 → 3}"}, "result": "null"},
+    {"thread": "T1", "op": "clear()", "action": "the swap from D2 fails and D2.committed is false; third attempt: swaps the root from N1 to a new empty node N3 and sets the flag itself",
+     "src": "TrieMap.java:1137, 1166, 1316-1317, 1164, 1137-1138", "set": {"root": "N3", "content": "{}", "attempt": 3}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "get(2)", "action": "the second clear erased T2's insert",
+     "src": "TrieMap.java:1356-1357", "mark": "bad", "result": "null"}
+  ],
+  "outcome": "put(2, 3) returned null, so it ran after the clear had emptied the map, yet the map ended empty. No single point for clear() explains both: the clear took effect when T2 helped it, and again in T1's third attempt."
+}

@@ -1,0 +1,159 @@
+{
+  "finding": "F1",
+  "caption": "A new JavaBeanSerializer for a bean with one property `id` (its table holds the hashes of \"id\" and its PascalCase spelling \"Id\"); two threads look up \"id\" and \"Id\" for the first time, then both are looked up again.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "lookup of \"id\""
+    },
+    {
+      "id": "T2",
+      "name": "lookup of \"Id\""
+    }
+  ],
+  "state": [
+    {
+      "key": "hashArray",
+      "label": "hashArray (volatile field)",
+      "kind": "text"
+    },
+    {
+      "key": "t1",
+      "label": "T1 local sorted table",
+      "kind": "text"
+    },
+    {
+      "key": "t2",
+      "label": "T2 local sorted table",
+      "kind": "text"
+    },
+    {
+      "key": "t2map",
+      "label": "T2 mapping under construction",
+      "kind": "array"
+    },
+    {
+      "key": "mapping",
+      "label": "hashArrayMapping (volatile field)",
+      "kind": "array"
+    }
+  ],
+  "initial": {
+    "hashArray": "null",
+    "t1": "-",
+    "t2": "-",
+    "t2map": [],
+    "mapping": []
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "getFieldSerializer(h(\"id\"))",
+      "action": "reads hashArray as null and starts to compute the hashes of its local table",
+      "src": "JavaBeanSerializer.java:653-669",
+      "reads": "hashArray → null",
+      "set": {
+        "t1": "(being built)"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "also reads hashArray as null and builds its own sorted local table",
+      "src": "JavaBeanSerializer.java:653-670",
+      "reads": "hashArray → null",
+      "set": {
+        "t2": "[h(id), h(Id)]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "publishes a new array #3 and then copies its table into it",
+      "src": "JavaBeanSerializer.java:672-673",
+      "set": {
+        "hashArray": "#3 = [h(id), h(Id)]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "finds \"Id\" at position 1; no mapping yet, so it creates one filled with -1, finds \"id\" at position 0 and stores property 0 there",
+      "src": "JavaBeanSerializer.java:676-694",
+      "reads": "binarySearch(#3, h(Id)) → 1; binarySearch(#3, h(id)) → 0",
+      "set": {
+        "t2map": [
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getFieldSerializer(h(\"id\"))",
+      "action": "finishes and sorts its local table, then publishes its own new array #4, whose slots are still all 0",
+      "src": "JavaBeanSerializer.java:670-672",
+      "set": {
+        "t1": "[h(id), h(Id)]",
+        "hashArray": "#4 = [0, 0]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "searches \"Id\" in the field, which is now the empty #4; the search fails, so slot 1 of its mapping stays -1",
+      "src": "JavaBeanSerializer.java:703-706",
+      "reads": "binarySearch(#4, h(Id)) → -3",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "publishes the mapping, reads slot 1 (its position from #3) and gets -1",
+      "src": "JavaBeanSerializer.java:710-718",
+      "reads": "hashArrayMapping[1] → -1",
+      "set": {
+        "mapping": [
+          0,
+          -1
+        ]
+      },
+      "result": "null",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "getFieldSerializer(h(\"id\"))",
+      "action": "copies its table into #4",
+      "src": "JavaBeanSerializer.java:673",
+      "set": {
+        "hashArray": "#4 = [h(id), h(Id)]"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getFieldSerializer(h(\"id\"))",
+      "action": "finds \"id\" at position 0; a mapping exists, so it uses T2's mapping and reads slot 0",
+      "src": "JavaBeanSerializer.java:676-715",
+      "reads": "hashArrayMapping[0] → 0",
+      "result": "id"
+    },
+    {
+      "thread": "after",
+      "op": "getFieldSerializer(h(\"id\"))",
+      "action": "finds position 0 and reads property 0",
+      "src": "JavaBeanSerializer.java:676-715",
+      "result": "id"
+    },
+    {
+      "thread": "after",
+      "op": "getFieldSerializer(h(\"Id\"))",
+      "action": "finds position 1 and reads -1; nothing ever rebuilds the mapping",
+      "src": "JavaBeanSerializer.java:676-718",
+      "reads": "hashArrayMapping[1] → -1",
+      "result": "null",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "Both threads finished, yet the shared mapping says that \"Id\" belongs to no property, and every later lookup of \"Id\" returns null. In any order of the two first lookups the mapping is built against a filled table and both spellings find `id`."
+}

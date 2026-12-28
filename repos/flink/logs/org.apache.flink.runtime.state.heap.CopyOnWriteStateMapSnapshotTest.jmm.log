@@ -1,0 +1,99 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| put(2, 1)    |          |
+| put(3, 1)    |          |
+| put(4, 1)    |          |
+| ----------------------- |
+| snapshot()   | read()   |
+| append(3, 2) |          |
+| remove(3)    |          |
+| ----------------------- |
+| read()       |          |
+| ----------------------- |
+
+
+= Scenario 2 / 6 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| put(2, 1)    |          |
+| append(3, 1) |          |
+| snapshot()   |          |
+| ----------------------- |
+| append(2, 2) | read()   |
+| remove(3)    |          |
+| put(2, 3)    |          |
+| ----------------------- |
+| read()       |          |
+| ----------------------- |
+
+
+= Scenario 3 / 6 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| snapshot() |          |
+| snapshot() |          |
+| --------------------- |
+| snapshot() | read()   |
+| put(3, 3)  | read()   |
+| remove(3)  | read()   |
+| --------------------- |
+| read()     |          |
+| --------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| append(3, 1) |          |
+| snapshot()   |          |
+| ----------------------- |
+| append(4, 1) | read()   |
+| remove(3)    | read()   |
+| snapshot()   | read()   |
+| ----------------------- |
+| append(2, 1) |          |
+| ----------------------- |
+
+
+= Scenario 5 / 6 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| remove(3)    |          |
+| snapshot()   |          |
+| ----------------------- |
+| remove(3)    | read()   |
+| snapshot()   | read()   |
+| append(3, 1) | read()   |
+| ----------------------- |
+| put(4, 3)    |          |
+| ----------------------- |
+
+
+= Scenario 6 / 6 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| read()       |          |
+| remove(3)    |          |
+| ----------------------- |
+| read()       | read()   |
+| read()       | read()   |
+| read()       | read()   |
+| ----------------------- |
+| append(4, 2) |          |
+| ----------------------- |
+
+
+= No failure found: 6 scenarios, 115 invocations (fewest in one scenario: 8); exploration exhausted in 6 of 6 scenarios =
+HUNT_RESULT class=org.apache.flink.runtime.state.heap.CopyOnWriteStateMapSnapshotTest method=jmm status=PASS millis=95236

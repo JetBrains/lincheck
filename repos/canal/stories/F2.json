@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "CanalServerWithEmbedded with one client over a MemoryMetaManager and a MemoryEventStoreWithBuffer that holds events e0..e3; batches 1 = [e0,e1] and 2 = [e2,e3] are out. Thread 1 acks batch 1 while thread 2 rolls back batch 2.",
+  "threads": [
+    {"id": "T1", "name": "ack(1)"},
+    {"id": "T2", "name": "rollback(2)"}
+  ],
+  "state": [
+    {"key": "batches", "label": "open batches (meta)", "kind": "text"},
+    {"key": "cursor", "label": "client cursor (meta)", "kind": "value"},
+    {"key": "get", "label": "store read cursor (getSequence)", "kind": "value"},
+    {"key": "ack", "label": "store ack cursor (ackSequence)", "kind": "value"}
+  ],
+  "initial": {"batches": "1 = [e0,e1], 2 = [e2,e3]", "cursor": "none", "get": "e3", "ack": "before e0"},
+  "steps": [
+    {"thread": "T1", "op": "ack(1)", "action": "removes batch 1 from the meta manager, without the instance's monitor",
+     "src": "CanalServerWithEmbedded.java:401", "set": {"batches": "2 = [e2,e3]"}},
+    {"thread": "T1", "op": "ack(1)", "action": "moves the client's cursor to the end of batch 1; the store ack comes later",
+     "src": "CanalServerWithEmbedded.java:427", "set": {"cursor": "e1"}},
+    {"thread": "T2", "op": "rollback(2)", "action": "takes the instance's monitor and removes batch 2, which is now the oldest",
+     "src": "CanalServerWithEmbedded.java:475-477", "set": {"batches": "none"}},
+    {"thread": "T2", "op": "rollback(2)", "action": "the store's rollback sets the read cursor back to the ack cursor",
+     "src": "MemoryEventStoreWithBuffer.java:488", "reads": "ackSequence → before e0", "set": {"get": "before e0"}, "result": "ok"},
+    {"thread": "T1", "op": "ack(1)", "action": "the store's ack scans up to batch 1's end sequence, finds e1 and moves the ack cursor past the read cursor",
+     "src": "CanalServerWithEmbedded.java:437; MemoryEventStoreWithBuffer.java:438-440, 466", "mark": "bad",
+     "set": {"ack": "e1"}, "result": "ok"},
+    {"thread": "after", "op": "getWithoutAck(2)", "action": "no open batch; the store reads from its read cursor and hands out e0 and e1 again as batch 3",
+     "src": "CanalServerWithEmbedded.java:333-350; MemoryEventStoreWithBuffer.java:273", "mark": "bad",
+     "set": {"batches": "3 = [e0,e1]", "get": "e1"}, "result": "3:[e0,e1]"}
+  ],
+  "outcome": "Both calls succeeded and the next getWithoutAck returned [e0,e1], the batch that was acknowledged. Acking batch 1 first would return [e2,e3]; rolling back batch 2 first fails and leaves nothing to fetch."
+}

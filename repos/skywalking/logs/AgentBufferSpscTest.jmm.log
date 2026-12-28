@@ -1,0 +1,246 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| save(3): true | obtain(): [null] |
+| -------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc AgentBufferSpscTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start save(3)
+    hb: T-1:0
+  T0:5: Read^req Plain AgentBufferSpscTest#1.buffer final at AgentBufferSpscTest.<unknown method>(AgentBufferTest.kt:38)
+    hb: T-1:0
+  T0:6: Read^rsp Plain AgentBufferSpscTest#1.buffer final read=Buffer#2 at AgentBufferSpscTest.<unknown method>(AgentBufferTest.kt:38)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain Buffer#2.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0
+  T0:8: Read^rsp Plain Buffer#2.index read=AtomicRangeInteger#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:10: Read^rsp Plain AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicIntegerArray#4[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicIntegerArray#4[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Volatile AtomicIntegerArray#4[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:14: Read^req Plain AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:15: Read^rsp Plain AtomicRangeInteger#3.endValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:17: Read^rsp Plain AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain AtomicRangeInteger#3.startValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:19: Read^rsp Plain AtomicRangeInteger#3.startValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicIntegerArray#4[15] compareAndSet(1, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicIntegerArray#4[15] read=1 compareAndSet(1, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T0:13
+    hb: T-1:0
+  T0:22: Write Volatile AtomicIntegerArray#4[15] write=0 compareAndSet(1, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:23: Read^req Plain AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    hb: T-1:0
+  T0:24: Read^rsp Plain AtomicRangeInteger#3.endValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:28: Read^rsp Plain Object[]#5[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:30: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Write Plain Object[]#5[0] write=Integer#6(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:32: Actor End save(3)
+    hb: T-1:0
+  T0:33: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start obtain()
+    hb: T-1:0, T0:3
+  T1:3: Alloc ArrayList#7
+    hb: T-1:0, T0:3
+  T1:4: Write Plain ArrayList#7.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#8 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Write Plain ArrayList#7.elementData write=Object[]#8 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:8: Read^req Plain AgentBufferSpscTest#1.buffer final at AgentBufferSpscTest.<unknown method>(AgentBufferTest.kt:39)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Plain AgentBufferSpscTest#1.buffer final read=Buffer#2 at AgentBufferSpscTest.<unknown method>(AgentBufferTest.kt:39)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:10: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain Object[]#5[0] read=Integer#6(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T0:31
+    hb: T-1:0, T0:3
+  T1:16: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Read^req Plain Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T0:3
+  T1:19: Read^rsp Plain Object[]#5[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:20: Read^req Plain ArrayList#7.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Plain ArrayList#7.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:4
+    hb: T-1:0, T0:3
+  T1:22: Write Plain ArrayList#7.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:7
+    hb: T-1:0, T0:3
+  T1:25: Read^req Plain ArrayList#7.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:3
+    hb: T-1:0, T0:3
+  T1:27: Read^req Plain ArrayList#7.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T1:3
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T1:7
+    hb: T-1:0, T0:3
+  T1:31: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Plain ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T1:7
+    hb: T-1:0, T0:3
+  T1:33: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Alloc Object[]#9
+    hb: T-1:0, T0:3
+  T1:36: Write Plain ArrayList#7.elementData write=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T0:3
+  T1:37: Write Plain Object[]#9[0] write=null at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:3
+  T1:38: Write Plain ArrayList#7.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:3
+  T1:39: Read^req Plain Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T0:3
+  T1:40: Read^rsp Plain Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:41: Write Plain Object[]#5[0] write=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T0:3
+  T1:42: Actor End obtain()
+    hb: T-1:0, T0:3
+  T1:43: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AgentBufferSpscTest#1.buffer: T0:2
+  ArrayList#7.AbstractList.modCount: T1:3
+  ArrayList#7.elementData: T1:3
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicIntegerArray#4[15]: T-1:0 -> T0:13 -> T0:22
+  AtomicRangeInteger#3.endValue: T-1:0
+  AtomicRangeInteger#3.startValue: T-1:0
+  AtomicRangeInteger#3.values: T-1:0
+  Buffer#2.buffer: T-1:0
+  Buffer#2.index: T-1:0
+  Object[]#5[0]: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayList#7.AbstractList.modCount: T1:3 -> T1:4, T1:3 -> T1:22, T1:4 -> T1:22
+  ArrayList#7.elementData: T1:3 -> T1:7, T1:3 -> T1:36, T1:7 -> T1:36
+  ArrayList#7.size: T1:3 -> T1:38
+  Object[]#5[0]: T-1:0 -> T0:31, T-1:0 -> T1:41
+  Object[]#9[0]: T1:35 -> T1:37
+
+---- FAILURE: jmm(AgentBufferSpscTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at AgentBufferSpscTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AgentBufferSpscTest method=jmm status=FAIL millis=3196

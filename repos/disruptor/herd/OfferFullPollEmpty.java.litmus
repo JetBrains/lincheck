@@ -1,0 +1,28 @@
+Java OfferFullPollEmpty
+
+{
+c = 0; s = 0; g = 1;
+0:C=c; 0:S=s;
+1:C=c; 1:S=s; 1:G=g;
+}
+
+Thread0 {
+  releaseFence();
+  S.set(1);
+  int r0 = C.get();
+  acquireFence();
+}
+
+Thread1 {
+  releaseFence();
+  C.set(1);
+  releaseFence();
+  C.set(1);
+  fullFence();
+  int g = G.getVolatile();
+  int r1 = S.get();
+  acquireFence();
+}
+
+exists
+(0:r0=0 /\ 1:r1=0)

@@ -1,0 +1,11 @@
+X86_64 VolatileWriteThenVolatileRead
+"store buffering of volatile accesses"
+{
+[x]=0; [y]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl $1,(y)    ;
+ mfence         | mfence         ;
+ movl (y),%ebx  | movl (x),%ebx  ;
+locations [0:rbx; 1:rbx;]
+exists (0:rbx=0 /\ 1:rbx=0)

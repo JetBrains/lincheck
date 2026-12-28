@@ -1,0 +1,190 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "pollFirst(), a core operation, removes and returns an element that is no longer the first (same effect as the first run's F65, rated high); reach: Ignite's own code never inserts at the front of a ConcurrentLinkedDeque8 (only offerLastx/add/addx with poll/peekx/unlinkx in FifoEvictionPolicy, LruEvictionPolicy, QueryHistoryTracker, MemoryEventStorageSpi, ConcurrentLinkedHashMap), so only direct users of the public org.jsr166 class can hit it",
+   "title": "ConcurrentLinkedDeque8.pollFirst() removes an element that is no longer the first (JDK-8256833 in Ignite's copy)",
+   "structure": "org.jsr166.ConcurrentLinkedDeque8",
+   "summary": "pollFirst reads the item of the first live node (ConcurrentLinkedDeque8.java:1158) and takes it with a CAS one step later (line 1159); nothing rechecks that the node is still first. An addFirst in between links a new first node with its CAS of prev (lines 370-371), so pollFirst removes and returns the element that is now second. Ignite's copy (JSR-166 rev 1.33) lacks even the JDK's 2017 first.prev recheck, which the first run showed is not enough either.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingDeque8PollFirstTest.classic.log): addLast(1); pollFirst()=1 || addFirst(2), peekLast()=1; one switch between 'p.item -> 1' and the item CAS, during which addFirst(2) and peekLast() run. All accesses are volatile or CAS; no relaxed-memory reasoning.",
+   "contract": "ConcurrentLinkedDeque8.java:35-36 'Concurrent insertion, removal, and access operations execute safely across multiple threads.'; implementation comment, lines 221-222: 'We believe (without full proof) that all single-element deque operations (e.g., addFirst, peekLast, pollLast) are linearizable'; pollFirst has no Javadoc of its own and implements java.util.Deque.pollFirst: 'Retrieves and removes the first element of this deque, or returns null if this deque is empty.' (JDK 17 Deque.java:302)",
+   "upstream": "known: JDK-8256833 (the JDK twin, open; first run F65); not fixed in Ignite's copy (ConcurrentLinkedDeque8.java on apache/ignite master 9fffbb55 is byte-identical to 2.18.0). IGNITE-8486 / PR #3995 (2018, Won't Fix, closed unmerged) would have imported newer JSR-166 code, which still has this bug",
+   "repro": [
+    {
+     "class": "FindingDeque8PollFirstTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDeque8PollFirstTest.kt"
+   ],
+   "logs": [
+    "FindingDeque8PollFirstTest.classic.log",
+    "verify-logs/FindingDeque8PollFirstTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Present-in-copy confirmation of the first run's F65, not a new bug class. Reach in Ignite: no addFirst/offerFirst/offerFirstx/push call on a ConcurrentLinkedDeque8 in ignite-core/commons 2.18.0 sources, and GitHub code search on master lists no other production user."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "pollFirst(), a core operation, returns and removes the last element (42) while the first one (0) is present; reach as F1: Ignite itself never calls addFirst/offerFirst on the class",
+   "title": "ConcurrentLinkedDeque8.pollFirst() returns the last element while an earlier first element is still in the deque (JDK-8188900 in Ignite's copy)",
+   "structure": "org.jsr166.ConcurrentLinkedDeque8",
+   "summary": "pollFirst takes first() once (ConcurrentLinkedDeque8.java:1157) and then only follows next links (succ, line 874). Standing on the empty start node, it misses node 0 linked in front by addFirst (CAS of start.prev, line 371) and finds node 42 linked behind by addLast (CAS of start.next, line 448), which it removes (lines 1158-1161) while 0 is first. The JDK fixed exactly this case in 2017; Ignite's copy predates the fix.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingDeque8AddFirstAddLastTest.classic.log): addFirst(0), addLast(42) || pollFirst()=42; one switch inside succ(start) before it reads start.next. Volatile/CAS accesses only. The scenario is the JDK's own testBug8188900.",
+   "contract": "ConcurrentLinkedDeque8.java:35-36 'Concurrent insertion, removal, and access operations execute safely across multiple threads.'; implementation comment, lines 221-222: 'We believe (without full proof) that all single-element deque operations (e.g., addFirst, peekLast, pollLast) are linearizable'; pollFirst has no Javadoc of its own and implements java.util.Deque.pollFirst: 'Retrieves and removes the first element of this deque, or returns null if this deque is empty.' (JDK 17 Deque.java:302); the JDK's test for this bug: 'Non-traversing Deque operations are linearizable.' (openjdk/jdk test/jdk/java/util/concurrent/tck/ConcurrentLinkedDequeTest.java:942-944)",
+   "upstream": "known: JDK-8188900 (fixed in the JDK by openjdk/jdk@10dded5f7f '8188900: ConcurrentLinkedDeque linearizability', 2017-10-13); not fixed in Ignite's copy: IGNITE-8486 named JDK-8188900 and JDK-8189387 and was resolved Won't Fix (2018-11-05), PR #3995 closed unmerged; master byte-identical to 2.18.0",
+   "repro": [
+    {
+     "class": "FindingDeque8AddFirstAddLastTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDeque8AddFirstAddLastTest.kt"
+   ],
+   "logs": [
+    "FindingDeque8AddFirstAddLastTest.classic.log",
+    "verify-logs/FindingDeque8AddFirstAddLastTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Known upstream and known to Ignite (IGNITE-8486, Won't Fix: 'we're not solving any particular known issues'). peekFirst has the same loop (lines 1111-1118) and was not run. Same reach caveat as F1."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a key overwritten during its eviction is never evicted again: the map goes over its bound and a later insert evicts the newly inserted key while the stale eldest key stays (put(4,1) then get(4)=null); reach: every SINGLE_Q bounded map in Ignite whose keys are overwritten concurrently with inserts, e.g. GridLogThrottle (replace of timestamps) and SqlPlanHistoryTracker.addPlan (put of an existing plan) - by reading the code",
+   "title": "Bounded ConcurrentLinkedHashMap: a put() that overwrites the eldest key while another put() evicts it leaves the key out of the eviction queue for good",
+   "structure": "org.jsr166.ConcurrentLinkedHashMap",
+   "summary": "With maxCap > 0 and SINGLE_Q, put() calls checkRemoveEldestEntry after leaving the segment lock (ConcurrentLinkedHashMap.java:777-781); it polls the eldest entry (line 1743), reads its value and removes the key only if it still maps to that value (line 1746; removeLocked 935-937). An overwrite under the segment lock in between (line 717) makes the removal fail; the polled entry is not re-queued and the loop ends (lines 1742, 1750), so the key stays mapped but is no longer in the queue and no later insert can evict it.",
+   "evidence": "classic FAIL, re-run (verify-logs/FindingBoundedMapPinnedEntryTest.classic.log): bound 1, {2=1}; put(3,1)=null || put(2,2)=1; then get(2)=2, get(3)=1 (sequentially {3=1} or {2=2}). Verifier's follow-up (VerifyBoundedMapPinnedForeverTest.classic, FAIL): the same race and then put(4,1)=null, get(2)=2, get(3)=null, get(4)=null - the new key is evicted by its own insert, the eldest stays. Locks and volatile accesses only.",
+   "contract": "GridBoundedConcurrentLinkedHashMap.java:26-27 'Concurrent map with an upper bound. Once map reaches its maximum capacity, the eldest elements will be removed based on insertion order.'; ConcurrentLinkedHashMap.java:95-97 'An optional maxCap may be passed to the map constructor to create bounded map that will remove stale mappings automatically when new mappings are added to the map.'; constructor Javadoc, ConcurrentLinkedHashMap.java:1002 and 1066 '@param maxCap Max capacity ({@code 0} for unbounded).' Nothing calls the bound approximate or best-effort (grep of both files); insertion order is not affected by re-inserting a key (ConcurrentLinkedHashMap.java:89-93), so the overwritten key stays the eldest",
+   "upstream": "not found (Ignite JIRA text search for ConcurrentLinkedHashMap, GridBoundedConcurrentLinkedHashMap and GridLogThrottle; GitHub PRs); checkRemoveEldestEntry and Segment.put unchanged on master 9fffbb55 (only a Javadoc line differs from 2.18.0)",
+   "repro": [
+    {
+     "class": "FindingBoundedMapPinnedEntryTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyBoundedMapPinnedForeverTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBoundedMapPinnedEntryTest.kt",
+    "VerifyBoundedMapPinnedForeverTest.kt"
+   ],
+   "logs": [
+    "FindingBoundedMapPinnedEntryTest.classic.log",
+    "verify-logs/FindingBoundedMapPinnedEntryTest.classic.log",
+    "verify-logs/VerifyBoundedMapPinnedForeverTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "L26"
+   ],
+   "notes": "sc and jmm TIMEOUT at 120 s (agent's run): L26, lock-based code (ReentrantReadWriteLock segments, LongAdder, the shared ConcurrentLinkedDeque8 queue) is slow under the event-structure strategy; classic finds it in 11-14 s (agent's run and the verifier's re-run). A temporarily exceeded bound under concurrent inserts is inherent in the design (eviction runs after the insert, outside the lock); the finding is the stronger effect: a key that can never be evicted. Same root cause as F4 (value-conditional eviction of a polled entry with no re-queue on failure); different trigger (a race, not a copied entry)."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "single-threaded: after replace() of a key whose bin entry was copied, the eviction that should remove the eldest key removes nothing and the key is never evicted (get(8)=9, size 3 with bound 2); reach: GridLogThrottle's bounded map, where a simulation of its log()/replace pattern ended with 126 of 128 slots held by unevictable keys (the map stays at 128-130 entries: no unbounded growth, but the throttle's memory degenerates to two rotating slots)",
+   "title": "Bounded ConcurrentLinkedHashMap: replace() on a key whose internal entry was copied makes the key unevictable",
+   "structure": "org.jsr166.ConcurrentLinkedHashMap",
+   "summary": "removeLocked and rehash replace bin entries by copies that share the queue node (ConcurrentLinkedHashMap.java:947-952, 875) while the eviction queue keeps the original entry (recordInsert, line 1730). put() on an existing key updates both (lines 717-725), but replace(k, v) (lines 674-677) and replace(k, old, new) (lines 612-615) update only the copy. Eviction then polls the original with the old value, its value-conditional removal fails (lines 1743-1746, 935-937), and the key is out of the queue for good.",
+   "evidence": "single-threaded, classic FAIL re-run (verify-logs/FindingBoundedMapReplaceTest.classic.log): bound 2, put(3,1), put(8,1), remove(3), replace(8,9), put(2,1), put(6,1); get(8)=9, size()=3 against a LinkedHashMap specification whose control scenario (put(8,9)) passes. Without Lincheck: VerifyLogThrottleReplaceTest.simulate (plain JUnit, FAIL) runs GridLogThrottle's log logic on `new ConcurrentLinkedHashMap<>(128, 0.75f, 16, 128)`: with replace(t, old, new) 95 of 128 mapped keys were missing from the eviction queue after 200,000 messages (max size 129); with put, 0. VerifyLogThrottleReplaceTest.clog (PASS, informational): 119 pinned after 100,000 and 126 after 1,000,000 messages, max size 130.",
+   "contract": "GridBoundedConcurrentLinkedHashMap.java:26-27 'Concurrent map with an upper bound. Once map reaches its maximum capacity, the eldest elements will be removed based on insertion order.'; ConcurrentLinkedHashMap.java:95-97 'An optional maxCap may be passed to the map constructor to create bounded map that will remove stale mappings automatically when new mappings are added to the map.'; constructor Javadoc, ConcurrentLinkedHashMap.java:1002 and 1066 '@param maxCap Max capacity ({@code 0} for unbounded).' Nothing calls the bound approximate or best-effort (grep of both files); for GridLogThrottle: IgniteCommonsSystemProperties.java:110-111 'Max amount of remembered errors for GridLogThrottle'",
+   "upstream": "not found (same JIRA/GitHub search as F3); unchanged on master 9fffbb55. Context: IGNITE-5136 'GridLogThrottle memory leak' (fixed in 2.7) replaced GridLogThrottle's unbounded ConcurrentHashMap with this bounded map",
+   "repro": [
+    {
+     "class": "FindingBoundedMapReplaceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyLogThrottleReplaceTest",
+     "method": "simulate",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBoundedMapReplaceTest.kt",
+    "VerifyLogThrottleReplaceTest.kt"
+   ],
+   "logs": [
+    "FindingBoundedMapReplaceTest.classic.log",
+    "verify-logs/FindingBoundedMapReplaceTest.classic.log",
+    "verify-logs/VerifyLogThrottleReplaceTest.simulate.log",
+    "verify-logs/VerifyLogThrottleReplaceTest.clog.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Class corrected from BUG-SC to BUG-SINGLE-THREAD: every step runs in one thread. GridLogThrottle answer: it cannot grow without limit through this bug (pinned keys only take slots; once the queue holds no doomed entries, new keys are evicted by their own insert), observed max 130 for capacity 128; the effect is that almost all of its 128 slots become permanent, so throttling of every other message works through only the last few slots. The GridLogThrottle numbers come from a copy of its logic with a manual clock (GridLogThrottle itself is static and reads the wall clock)."
+  },
+  {
+   "key": "F5",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a bug: the documented upper bound and eldest-first order both hold",
+   "title": "Bounded ConcurrentLinkedHashMap: two concurrent inserts into a full map can evict one entry too many",
+   "structure": "org.jsr166.ConcurrentLinkedHashMap",
+   "summary": "checkRemoveEldestEntry reads the size once and polls one entry per excess outside any lock (ConcurrentLinkedHashMap.java:1740-1751); an entry polled but not yet removed by one thread still counts in the other's size. With bound 2, {2,3} + put(5) || put(4) removed 2, 3 and 5 - the three eldest - and kept {4}.",
+   "evidence": "agent's classic FAIL (out/logs/FindingBoundedMapOverEvictTest.classic.log): put(4,1)=null || put(5,1)=null, then get(4)=1, get(5)=null; trace read by the verifier (T2 inserts 5 first, polls key 2, pauses; T1's put(4,1) evicts 3 and 5); not re-run.",
+   "contract": "GridBoundedConcurrentLinkedHashMap.java:26-27 'Concurrent map with an upper bound. Once map reaches its maximum capacity, the eldest elements will be removed based on insertion order.' - the bound holds and the removed keys are the eldest in insertion order; no exact occupancy is promised",
+   "upstream": "not checked separately",
+   "repro": [
+    {
+     "class": "FindingBoundedMapOverEvictTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBoundedMapOverEvictTest.kt"
+   ],
+   "logs": [
+    "FindingBoundedMapOverEvictTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Agree with the agent. A cache that drops an entry early under concurrency is within the documented promise; contrast F3, where the eldest key is kept forever and the newest evicted."
+  }
+ ]
+}

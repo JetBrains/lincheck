@@ -1,0 +1,5 @@
+<!-- logback-classic comes in with the Spring jars; switch all logging off so that DySmsLimit's log.info and the
+     route repository's log.warn do not print (and do not run appenders) inside the analysed executions. -->
+<configuration>
+    <root level="OFF"/>
+</configuration>

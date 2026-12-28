@@ -1,0 +1,7 @@
+github:thingsboard/thingsboard@03fddb466b015e4b2e8899e6154260e0633a7e7e
+com.github.ben-manes.caffeine:caffeine:3.2.4
+com.google.protobuf:protobuf-java:3.25.5
+io.netty:netty-codec-mqtt:4.2.20.Final
+org.projectlombok:lombok:1.18.48
+org.slf4j:slf4j-api:2.0.20
+org.springframework:spring-context-support:7.0.11

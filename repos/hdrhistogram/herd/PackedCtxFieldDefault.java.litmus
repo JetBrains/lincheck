@@ -1,0 +1,24 @@
+Java PackedCtxFieldDefault
+
+{
+len = 0; entry = 0; ctx = 0;
+0:LEN=len; 0:ENTRY=entry; 0:CTX=ctx;
+1:LEN=len; 1:CTX=ctx;
+}
+
+Thread0 {
+  LEN.set(256);
+  int e = ENTRY.compareAndExchange(0, 1);
+  CTX.set(1);
+}
+
+Thread1 {
+  int c = CTX.get();
+  int l = 9;
+  if (c == 1) {
+    l = LEN.get();
+  }
+}
+
+exists
+(1:c=1 /\ 1:l=0)

@@ -1,0 +1,22 @@
+Java HashDoubleReadVolatile
+
+{
+h = 0;
+0:H=h;
+1:H=h;
+}
+
+Thread0 {
+  int a = H.getVolatile();
+  if (a == 0) {
+    H.setVolatile(7);
+  }
+}
+
+Thread1 {
+  int r1 = H.getVolatile();
+  int r2 = H.getVolatile();
+}
+
+exists
+(1:r1=7 /\ 1:r2=0)

@@ -1,0 +1,8 @@
+HUNT_OBS name=putIfAbsent-on-lnode verdict=DEFECT expected=[null,3] observed=[null,null]
+HUNT_OBS name=replace-absent-on-lnode verdict=DEFECT expected=[null,null] observed=[null,3]
+HUNT_OBS name=replace3-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.ClassCastException: class com.romix.scala.None cannot be cast to class com.romix.scala.Some (com.romix.scala.None and com.romix.scala.Some are in unnamed module of loader 'app')]
+HUNT_OBS name=remove2-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.RuntimeException: Should not happen]
+HUNT_OBS name=replace3-equal-value verdict=DEFECT expected=[true,w] observed=[false,v]
+HUNT_OBS name=snapshot-get-after-lnode-remove verdict=DEFECT expected=[1,1] observed=[null,1]
+HUNT_OBS name=empty-is-shared verdict=DEFECT expected=[0] observed=[1]
+HUNT_RESULT class=PortSequentialDefectsTest method=sequential status=PASS millis=699

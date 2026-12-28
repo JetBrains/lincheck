@@ -1,0 +1,13 @@
+AArch64 CachedPipelineAfterVolatileArm
+"As CachedPipelinePlainArm, with a volatile store (STLR) to Pipeline.interceptors before the two plain stores and a volatile load (LDAR) of it in the reader before the load of interceptorsQuantity"
+{
+0:X0=1; 0:X1=q; 0:X3=c; 0:X5=v;
+1:X1=q; 1:X3=c; 1:X5=v;
+}
+ P0            | P1                  ;
+ STLR W0,[X5]  | LDR W0,[X3]         ;
+ STR W0,[X1]   | EOR W2,W0,W0        ;
+ STR W0,[X3]   | ADD X6,X5,W2,SXTW   ;
+               | LDAR W7,[X6]        ;
+               | LDR W4,[X1,W2,SXTW] ;
+exists (1:X0=1 /\ 1:X7=1 /\ 1:X4=0)

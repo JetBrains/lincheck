@@ -1,0 +1,946 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| get(2)   | remove(2) |
+| -------------------- |
+| get(2)   |           |
+| -------------------- |
+
+= Invalid execution results =
+| ---------------------------- |
+|  Thread 1  |    Thread 2     |
+| ---------------------------- |
+| get(2): v0 | remove(2): void |
+| ---------------------------- |
+| get(2): v0 |                 |
+| ---------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                       Thread 1                                        |                                         Thread 2                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                            |                                                                                          |
+|   switch                                                                              |                                                                                          |
+|                                                                                       | remove(2)                                                                                |
+|                                                                                       |   switch                                                                                 |
+|   cache ➜ BufferCodeCache#1                                                           |                                                                                          |
+|   SupportKt.clsKey(2): "p.C2"                                                         |                                                                                          |
+|   cache.get("p.C2"): SimpleCodeInfo#3                                                 |                                                                                          |
+|     switch                                                                            |                                                                                          |
+|                                                                                       |   switch                                                                                 |
+|     cache ➜ ConcurrentHashMap#2                                                       |                                                                                          |
+|     cache.get("p.C2"): null                                                           |                                                                                          |
+|       spread(3382925): 3382974                                                        |                                                                                          |
+|       switch                                                                          |                                                                                          |
+|                                                                                       |   cache ➜ BufferCodeCache#1                                                              |
+|                                                                                       |   SupportKt.clsKey(2): "p.C2"                                                            |
+|                                                                                       |   cache.remove("p.C2")                                                                   |
+|                                                                                       |     switch                                                                               |
+|       table ➜ null                                                                    |                                                                                          |
+|     switch                                                                            |                                                                                          |
+|                                                                                       |     cache ➜ ConcurrentHashMap#2                                                          |
+|                                                                                       |     cache.remove("p.C2"): null                                                           |
+|                                                                                       |       replaceNode("p.C2", null, null): null                                              |
+|                                                                                       |         spread(3382925): 3382974                                                         |
+|                                                                                       |         switch                                                                           |
+|     backCache ➜ InMemoryCodeCache#1                                                   |                                                                                          |
+|     backCache.get("p.C2"): SimpleCodeInfo#3                                           |                                                                                          |
+|     ICodeInfo.EMPTY ➜ SimpleCodeInfo#2                                                |                                                                                          |
+|     addInternal("p.C2", SimpleCodeInfo#3)                                             |                                                                                          |
+|       cache ➜ ConcurrentHashMap#2                                                     |                                                                                          |
+|       cache.put("p.C2", SimpleCodeInfo#3): null                                       |                                                                                          |
+|         putVal("p.C2", SimpleCodeInfo#3, false): null                                 |                                                                                          |
+|           spread(3382925): 3382974                                                    |                                                                                          |
+|           table ➜ null                                                                |                                                                                          |
+|           loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016) |                                                                                          |
+|             <iteration 1>                                                             |                                                                                          |
+|             <iteration 2>                                                             |                                                                                          |
+|               tabAt(Array<Node>#2, 14): null                                          |                                                                                          |
+|                 switch                                                                |                                                                                          |
+|                                                                                       |         table ➜ Array<Node>#2                                                            |
+|                                                                                       |         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114) |
+|                                                                                       |           <iteration 1>                                                                  |
+|                                                                                       |             tabAt(Array<Node>#2, 14): null                                               |
+|                                                                                       |               switch                                                                     |
+|                 ConcurrentHashMap.U ➜ Unsafe#1                                        |                                                                                          |
+|                 switch                                                                |                                                                                          |
+|                                                                                       |               ConcurrentHashMap.U ➜ Unsafe#1                                             |
+|                                                                                       |               switch                                                                     |
+|                 ConcurrentHashMap.ASHIFT ➜ 2                                          |                                                                                          |
+|                 switch                                                                |                                                                                          |
+|                                                                                       |               ConcurrentHashMap.ASHIFT ➜ 2                                               |
+|                                                                                       |               switch                                                                     |
+|                 ConcurrentHashMap.ABASE ➜ 16                                          |                                                                                          |
+|                 switch                                                                |                                                                                          |
+|                                                                                       |               ConcurrentHashMap.ABASE ➜ 16                                               |
+|                                                                                       |               switch                                                                     |
+|                 switch                                                                |                                                                                          |
+|                                                                                       |               switch                                                                     |
+|                 tab[14].getReferenceAcquire(): null                                   |                                                                                          |
+|               hash = 3382974                                                          |                                                                                          |
+|               key = "p.C2"                                                            |                                                                                          |
+|               val = SimpleCodeInfo#3                                                  |                                                                                          |
+|               casTabAt(Array<Node>#2, 14, null, Node#2): true                         |                                                                                          |
+|           addCount(1, 0)                                                              |                                                                                          |
+|       buffer ➜ ConcurrentLinkedDeque#1                                                |                                                                                          |
+|       buffer.addLast("p.C2")                                                          |                                                                                          |
+|       buffer ➜ ConcurrentLinkedDeque#1                                                |                                                                                          |
+|       buffer.size(): 1                                                                |                                                                                          |
+|   SimpleCodeInfo#3.getCodeStr(): "v0"                                                 |                                                                                          |
+|   result: v0                                                                          |                                                                                          |
+|                                                                                       |               tab[14].getReferenceAcquire(): null                                        |
+|                                                                                       |     backCache ➜ InMemoryCodeCache#1                                                      |
+|                                                                                       |     backCache.remove("p.C2")                                                             |
+|                                                                                       |   result: void                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                            |                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                             Thread 2                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                                                                               |                                                                                                                                  |
+|   switch                                                                                                                                 |                                                                                                                                  |
+|                                                                                                                                          | remove(2)                                                                                                                        |
+|                                                                                                                                          |   switch                                                                                                                         |
+|   cache ➜ BufferCodeCache#1 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)           |                                                                                                                                  |
+|   SupportKt.clsKey(2): "p.C2" at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)         |                                                                                                                                  |
+|   cache.get("p.C2"): SimpleCodeInfo#3 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19) |                                                                                                                                  |
+|     switch                                                                                                                               |                                                                                                                                  |
+|                                                                                                                                          |   switch                                                                                                                         |
+|     cache ➜ ConcurrentHashMap#2 at BufferCodeCache.get(BufferCodeCache.java:52)                                                          |                                                                                                                                  |
+|     cache.get("p.C2"): null at BufferCodeCache.get(BufferCodeCache.java:52)                                                              |                                                                                                                                  |
+|       spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                      |                                                                                                                                  |
+|       switch                                                                                                                             |                                                                                                                                  |
+|                                                                                                                                          |   cache ➜ BufferCodeCache#1 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:18)   |
+|                                                                                                                                          |   SupportKt.clsKey(2): "p.C2" at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:18) |
+|                                                                                                                                          |   cache.remove("p.C2") at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:18)        |
+|                                                                                                                                          |     switch                                                                                                                       |
+|       table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                  |                                                                                                                                  |
+|     switch                                                                                                                               |                                                                                                                                  |
+|                                                                                                                                          |     cache ➜ ConcurrentHashMap#2 at BufferCodeCache.remove(BufferCodeCache.java:74)                                               |
+|                                                                                                                                          |     cache.remove("p.C2"): null at BufferCodeCache.remove(BufferCodeCache.java:74)                                                |
+|                                                                                                                                          |       replaceNode("p.C2", null, null): null at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                             |
+|                                                                                                                                          |         spread(3382925): 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                   |
+|                                                                                                                                          |         switch                                                                                                                   |
+|     backCache ➜ InMemoryCodeCache#1 at BufferCodeCache.get(BufferCodeCache.java:56)                                                      |                                                                                                                                  |
+|     backCache.get("p.C2"): SimpleCodeInfo#3 at BufferCodeCache.get(BufferCodeCache.java:56)                                              |                                                                                                                                  |
+|       storage ➜ ConcurrentHashMap#1 at InMemoryCodeCache.get(InMemoryCodeCache.java:30)                                                  |                                                                                                                                  |
+|       storage.get("p.C2"): SimpleCodeInfo#3 at InMemoryCodeCache.get(InMemoryCodeCache.java:30)                                          |                                                                                                                                  |
+|         spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                    |                                                                                                                                  |
+|         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                       |                                                                                                                                  |
+|         tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                            |                                                                                                                                  |
+|           ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                          |                                                                                                                                  |
+|           ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                            |                                                                                                                                  |
+|           ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                            |                                                                                                                                  |
+|           tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                   |                                                                                                                                  |
+|         e.hash ➜ 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                            |                                                                                                                                  |
+|         e.key ➜ "p.C2" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                              |                                                                                                                                  |
+|         e.val ➜ SimpleCodeInfo#3 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                    |                                                                                                                                  |
+|     ICodeInfo.EMPTY ➜ SimpleCodeInfo#2 at BufferCodeCache.get(BufferCodeCache.java:57)                                                   |                                                                                                                                  |
+|     addInternal("p.C2", SimpleCodeInfo#3) at BufferCodeCache.get(BufferCodeCache.java:58)                                                |                                                                                                                                  |
+|       cache ➜ ConcurrentHashMap#2 at BufferCodeCache.addInternal(BufferCodeCache.java:28)                                                |                                                                                                                                  |
+|       cache.put("p.C2", SimpleCodeInfo#3): null at BufferCodeCache.addInternal(BufferCodeCache.java:28)                                  |                                                                                                                                  |
+|         putVal("p.C2", SimpleCodeInfo#3, false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                              |                                                                                                                                  |
+|           spread(3382925): 3382974 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                              |                                                                                                                                  |
+|           table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                          |                                                                                                                                  |
+|           loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                    |                                                                                                                                  |
+|             <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                       |                                                                                                                                  |
+|               initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                        |                                                                                                                                  |
+|                 loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                           |                                                                                                                                  |
+|                   <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                              |                                                                                                                                  |
+|                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                             |                                                                                                                                  |
+|                     sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                              |                                                                                                                                  |
+|                     U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                             |                                                                                                                                  |
+|                     SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                             |                                                                                                                                  |
+|                     sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                    |                                                                                                                                  |
+|                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                 |                                                                                                                                  |
+|                 table = Array<Node>#2 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                        |                                                                                                                                  |
+|                 sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                 |                                                                                                                                  |
+|             <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                       |                                                                                                                                  |
+|               tabAt(Array<Node>#2, 14): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                    |                                                                                                                                  |
+|                 switch                                                                                                                   |                                                                                                                                  |
+|                                                                                                                                          |         table ➜ Array<Node>#2 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                      |
+|                                                                                                                                          |         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                         |
+|                                                                                                                                          |           <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                            |
+|                                                                                                                                          |             tabAt(Array<Node>#2, 14): null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                         |
+|                                                                                                                                          |               switch                                                                                                             |
+|                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                    |                                                                                                                                  |
+|                 switch                                                                                                                   |                                                                                                                                  |
+|                                                                                                                                          |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                              |
+|                                                                                                                                          |               switch                                                                                                             |
+|                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                      |                                                                                                                                  |
+|                 switch                                                                                                                   |                                                                                                                                  |
+|                                                                                                                                          |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                |
+|                                                                                                                                          |               switch                                                                                                             |
+|                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                      |                                                                                                                                  |
+|                 switch                                                                                                                   |                                                                                                                                  |
+|                                                                                                                                          |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                |
+|                                                                                                                                          |               switch                                                                                                             |
+|                 switch                                                                                                                   |                                                                                                                                  |
+|                                                                                                                                          |               switch                                                                                                             |
+|                 tab[14].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |                                                                                                                                  |
+|               hash = 3382974 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                |                                                                                                                                  |
+|               key = "p.C2" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                  |                                                                                                                                  |
+|               val = SimpleCodeInfo#3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                        |                                                                                                                                  |
+|               casTabAt(Array<Node>#2, 14, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                   |                                                                                                                                  |
+|                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                 |                                                                                                                                  |
+|                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                   |                                                                                                                                  |
+|                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                   |                                                                                                                                  |
+|                 tab[14].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)             |                                                                                                                                  |
+|           addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                        |                                                                                                                                  |
+|             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                               |                                                                                                                                  |
+|             U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                      |                                                                                                                                  |
+|             BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                    |                                                                                                                                  |
+|             baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                     |                                                                                                                                  |
+|             baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                           |                                                                                                                                  |
+|             loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                |                                                                                                                                  |
+|               <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                   |                                                                                                                                  |
+|                 sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                  |                                                                                                                                  |
+|       buffer ➜ ConcurrentLinkedDeque#1 at BufferCodeCache.addInternal(BufferCodeCache.java:29)                                           |                                                                                                                                  |
+|       buffer.addLast("p.C2") at BufferCodeCache.addInternal(BufferCodeCache.java:29)                                                     |                                                                                                                                  |
+|         linkLast("p.C2") at ConcurrentLinkedDeque.addLast(ConcurrentLinkedDeque.java:840)                                                |                                                                                                                                  |
+|           newNode("p.C2"): Node#2 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:347)                                      |                                                                                                                                  |
+|             ConcurrentLinkedDeque.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)       |                                                                                                                                  |
+|             node.item.set("p.C2") at ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)                                       |                                                                                                                                  |
+|           loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                           |                                                                                                                                  |
+|             <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                              |                                                                                                                                  |
+|               tail ➜ Node#1 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)                                            |                                                                                                                                  |
+|               loop(1 iterations) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                       |                                                                                                                                  |
+|                 <iteration 1> at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                          |                                                                                                                                  |
+|                   p.next ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)                                        |                                                                                                                                  |
+|                   p.prev ➜ null at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)                                        |                                                                                                                                  |
+|                   PREV ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)                      |                                                                                                                                  |
+|                   newNode.prev.set(Node#1) at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)                             |                                                                                                                                  |
+|                   NEXT ➜ FieldInstanceReadWrite#3 at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)                      |                                                                                                                                  |
+|                   p.next.compareAndSet(null, Node#2): true at ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)             |                                                                                                                                  |
+|       buffer ➜ ConcurrentLinkedDeque#1 at BufferCodeCache.addInternal(BufferCodeCache.java:30)                                           |                                                                                                                                  |
+|       buffer.size(): 1 at BufferCodeCache.addInternal(BufferCodeCache.java:30)                                                           |                                                                                                                                  |
+|         loop(1 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                |                                                                                                                                  |
+|           <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1115)                                                   |                                                                                                                                  |
+|             first(): Node#1 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                               |                                                                                                                                  |
+|               loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                          |                                                                                                                                  |
+|                 <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                             |                                                                                                                                  |
+|                   head ➜ Node#1 at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)                                           |                                                                                                                                  |
+|                   loop(1 iterations) at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                      |                                                                                                                                  |
+|                     <iteration 1> at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                         |                                                                                                                                  |
+|                       p.prev ➜ null at ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)                                       |                                                                                                                                  |
+|             loop(3 iterations) at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                            |                                                                                                                                  |
+|               <iteration 1> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                               |                                                                                                                                  |
+|                 p.item ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                             |                                                                                                                                  |
+|                 p.next ➜ Node#2 at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                           |                                                                                                                                  |
+|               <iteration 2> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                               |                                                                                                                                  |
+|                 p.item ➜ "p.C2" at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)                                           |                                                                                                                                  |
+|                 p.next ➜ null at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)                                             |                                                                                                                                  |
+|               <iteration 3> at ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1116)                                               |                                                                                                                                  |
+|   SimpleCodeInfo#3.getCodeStr(): "v0" at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19) |                                                                                                                                  |
+|     code ➜ "v0" at SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)                                                                     |                                                                                                                                  |
+|   result: v0                                                                                                                             |                                                                                                                                  |
+|                                                                                                                                          |               tab[14].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                         |
+|                                                                                                                                          |     backCache ➜ InMemoryCodeCache#1 at BufferCodeCache.remove(BufferCodeCache.java:75)                                           |
+|                                                                                                                                          |     backCache.remove("p.C2") at BufferCodeCache.remove(BufferCodeCache.java:75)                                                  |
+|                                                                                                                                          |       storage ➜ ConcurrentHashMap#1 at InMemoryCodeCache.remove(InMemoryCodeCache.java:24)                                       |
+|                                                                                                                                          |       storage.remove("p.C2"): SimpleCodeInfo#3 at InMemoryCodeCache.remove(InMemoryCodeCache.java:24)                            |
+|                                                                                                                                          |         replaceNode("p.C2", null, null): SimpleCodeInfo#3 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)               |
+|                                                                                                                                          |           spread(3382925): 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                 |
+|                                                                                                                                          |           table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                    |
+|                                                                                                                                          |           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                       |
+|                                                                                                                                          |             <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                          |
+|                                                                                                                                          |               tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                     |
+|                                                                                                                                          |                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                            |
+|                                                                                                                                          |                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                              |
+|                                                                                                                                          |                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                              |
+|                                                                                                                                          |                 tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                     |
+|                                                                                                                                          |               f.hash ➜ 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)                                     |
+|                                                                                                                                          |               MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                         |
+|                                                                                                                                          |               tabAt(Array<Node>#1, 14): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                     |
+|                                                                                                                                          |                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                            |
+|                                                                                                                                          |                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                              |
+|                                                                                                                                          |                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                              |
+|                                                                                                                                          |                 tab[14].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                     |
+|                                                                                                                                          |               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                   |
+|                                                                                                                                          |                 <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                      |
+|                                                                                                                                          |                   e.hash ➜ 3382974 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                 |
+|                                                                                                                                          |                   e.key ➜ "p.C2" at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                   |
+|                                                                                                                                          |               e.val ➜ SimpleCodeInfo#3 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)                             |
+|                                                                                                                                          |               e.next ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                        |
+|                                                                                                                                          |               setTabAt(Array<Node>#1, 14, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                    |
+|                                                                                                                                          |                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                         |
+|                                                                                                                                          |                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                           |
+|                                                                                                                                          |                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                           |
+|                                                                                                                                          |                 tab[14].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                      |
+|                                                                                                                                          |               MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                          |
+|                                                                                                                                          |           addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                         |
+|                                                                                                                                          |             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                       |
+|                                                                                                                                          |             U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                              |
+|                                                                                                                                          |             BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                            |
+|                                                                                                                                          |             baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                             |
+|                                                                                                                                          |             baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                   |
+|                                                                                                                                          |   result: void                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): v0                                                                                                                               |                                                                                                                                  |
+|   cache ➜ BufferCodeCache#1 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)           |                                                                                                                                  |
+|   SupportKt.clsKey(2): "p.C2" at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)         |                                                                                                                                  |
+|   cache.get("p.C2"): SimpleCodeInfo#3 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19) |                                                                                                                                  |
+|     cache ➜ ConcurrentHashMap#2 at BufferCodeCache.get(BufferCodeCache.java:52)                                                          |                                                                                                                                  |
+|     cache.get("p.C2"): SimpleCodeInfo#3 at BufferCodeCache.get(BufferCodeCache.java:52)                                                  |                                                                                                                                  |
+|       spread(3382925): 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                      |                                                                                                                                  |
+|       table ➜ Array<Node>#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                         |                                                                                                                                  |
+|       tabAt(Array<Node>#2, 14): Node#2 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                              |                                                                                                                                  |
+|         ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                            |                                                                                                                                  |
+|         ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                              |                                                                                                                                  |
+|         ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                              |                                                                                                                                  |
+|         tab[14].getReferenceAcquire(): Node#2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                     |                                                                                                                                  |
+|       e.hash ➜ 3382974 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                              |                                                                                                                                  |
+|       e.key ➜ "p.C2" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                |                                                                                                                                  |
+|       e.val ➜ SimpleCodeInfo#3 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                      |                                                                                                                                  |
+|   SimpleCodeInfo#3.getCodeStr(): "v0" at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19) |                                                                                                                                  |
+|     code ➜ "v0" at SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)                                                                     |                                                                                                                                  |
+|   result: v0                                                                                                                             |                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBufferCodeCacheResurrectTest#1
+    hb: T-1:0
+  T0:3: Alloc InMemoryCodeCache#2
+    hb: T-1:0
+  T0:4: Alloc BufferCodeCache#3
+    hb: T-1:0
+  T0:5: Alloc ConcurrentHashMap#4
+    hb: T-1:0
+  T0:6: Alloc ConcurrentHashMap#5
+    hb: T-1:0
+  T0:7: Alloc ConcurrentLinkedDeque#6
+    hb: T-1:0
+  T0:8: Alloc Node[]#7
+    hb: T-1:0
+  T0:9: Alloc Node#8
+    hb: T-1:0
+  T0:10: Alloc Node#9
+    hb: T-1:0
+  T0:11: Alloc SimpleCodeInfo#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start get(2)
+    hb: T-1:0
+  T0:14: Read^req Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)
+    hb: T-1:0
+  T0:15: Read^rsp Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final read=BufferCodeCache#3 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) BufferCodeCache#3.cache final at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:52)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) BufferCodeCache#3.cache final read=ConcurrentHashMap#5 at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:52)
+    rf: T0:4
+    hb: T-1:0
+  T0:18: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:6
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) BufferCodeCache#3.backCache final at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:56)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) BufferCodeCache#3.backCache final read=InMemoryCodeCache#2 at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:56)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) InMemoryCodeCache#2.storage final at jadx/api/impl/InMemoryCodeCache.get(InMemoryCodeCache.java:30)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) InMemoryCodeCache#2.storage final read=ConcurrentHashMap#4 at jadx/api/impl/InMemoryCodeCache.get(InMemoryCodeCache.java:30)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#7 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:5
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Acquire (as Volatile) Node[]#7[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:33: Read^rsp Acquire (as Volatile) Node[]#7[14] read=Node#9 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:8
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final read=3382974 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:10
+    hb: T-1:0
+  T0:36: Read^req Plain (as Volatile) Node#9.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:37: Read^rsp Plain (as Volatile) Node#9.ConcurrentHashMap$Node.key final read=String#12("p.C2") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:10
+    hb: T-1:0
+  T0:38: Read^req Volatile Node#9.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile Node#9.ConcurrentHashMap$Node.val read=SimpleCodeInfo#10 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:10
+    hb: T-1:0
+  T0:40: Read^req Plain (as Volatile) ICodeInfo.EMPTY final at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:57)
+    hb: T-1:0
+  T0:41: Read^rsp Plain (as Volatile) ICodeInfo.EMPTY final read=SimpleCodeInfo#13 at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) BufferCodeCache#3.cache final at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:28)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) BufferCodeCache#3.cache final read=ConcurrentHashMap#5 at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:28)
+    rf: T0:4
+    hb: T-1:0
+  T0:44: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:6
+    hb: T-1:0
+  T0:46: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:6
+    hb: T-1:0
+  T0:48: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:6
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile ConcurrentHashMap#5.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:6
+    hb: T-1:0
+  T0:56: Write Volatile ConcurrentHashMap#5.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:57: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:6
+    hb: T-1:0
+  T0:59: Alloc Node[]#14
+    hb: T-1:0
+  T0:60: Write Volatile ConcurrentHashMap#5.table write=Node[]#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:61: Write Volatile ConcurrentHashMap#5.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:62: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:63: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:65: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:67: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Acquire (as Volatile) Node[]#14[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:69: Read^rsp Acquire (as Volatile) Node[]#14[14] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:59
+    hb: T-1:0
+  T0:70: Alloc Node#15
+    hb: T-1:0
+  T0:71: Write Plain (as Volatile) Node#15.ConcurrentHashMap$Node.hash final write=3382974 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:72: Write Plain (as Volatile) Node#15.ConcurrentHashMap$Node.key final write=String#12("p.C2") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:73: Write Volatile Node#15.ConcurrentHashMap$Node.val write=SimpleCodeInfo#10 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:77: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile Node[]#14[14] compareAndSet(null, Node#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile Node[]#14[14] read=null compareAndSet(null, Node#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:59
+    hb: T-1:0
+  T0:82: Write Volatile Node[]#14[14] write=Node#15 compareAndSet(null, Node#15) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:83: Read^req Volatile ConcurrentHashMap#5.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile ConcurrentHashMap#5.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Volatile ConcurrentHashMap#5.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0
+  T0:91: Read^req Volatile ConcurrentHashMap#5.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:92: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:6
+    hb: T-1:0
+  T0:93: Write Volatile ConcurrentHashMap#5.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:94: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:61
+    hb: T-1:0
+  T0:96: Read^req Plain (as Volatile) BufferCodeCache#3.buffer final at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:29)
+    hb: T-1:0
+  T0:97: Read^rsp Plain (as Volatile) BufferCodeCache#3.buffer final read=ConcurrentLinkedDeque#6 at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:29)
+    rf: T0:4
+    hb: T-1:0
+  T0:98: Alloc Node#16
+    hb: T-1:0
+  T0:99: Read^req Plain (as Volatile) ConcurrentLinkedDeque.ITEM final at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    hb: T-1:0
+  T0:100: Read^rsp Plain (as Volatile) ConcurrentLinkedDeque.ITEM final read=FieldInstanceReadWrite#17 at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Write Plain (as Volatile) Node#16.ConcurrentLinkedDeque$Node.item write=String#12("p.C2") at java/util/concurrent/ConcurrentLinkedDeque.newNode(ConcurrentLinkedDeque.java:307)
+    hb: T-1:0
+  T0:102: Read^req Volatile ConcurrentLinkedDeque#6.tail at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)
+    hb: T-1:0
+  T0:103: Read^rsp Volatile ConcurrentLinkedDeque#6.tail read=Node#8 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:351)
+    rf: T0:7
+    hb: T-1:0
+  T0:104: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)
+    hb: T-1:0
+  T0:105: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:352)
+    rf: T0:9
+    hb: T-1:0
+  T0:106: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)
+    hb: T-1:0
+  T0:107: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:357)
+    rf: T0:9
+    hb: T-1:0
+  T0:108: Read^req Plain (as Volatile) ConcurrentLinkedDeque.PREV final at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    hb: T-1:0
+  T0:109: Read^rsp Plain (as Volatile) ConcurrentLinkedDeque.PREV final read=FieldInstanceReadWrite#18 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:110: Write Plain (as Volatile) Node#16.ConcurrentLinkedDeque$Node.prev write=Node#8 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:361)
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) ConcurrentLinkedDeque.NEXT final at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) ConcurrentLinkedDeque.NEXT final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.next compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.next read=null compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    rf: T0:9
+    hb: T-1:0
+  T0:115: Write Volatile Node#8.ConcurrentLinkedDeque$Node.next write=Node#16 compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentLinkedDeque.linkLast(ConcurrentLinkedDeque.java:362)
+    hb: T-1:0
+  T0:116: Read^req Plain (as Volatile) BufferCodeCache#3.buffer final at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:30)
+    hb: T-1:0
+  T0:117: Read^rsp Plain (as Volatile) BufferCodeCache#3.buffer final read=ConcurrentLinkedDeque#6 at jadx/gui/cache/code/disk/BufferCodeCache.addInternal(BufferCodeCache.java:30)
+    rf: T0:4
+    hb: T-1:0
+  T0:118: Read^req Volatile ConcurrentLinkedDeque#6.head at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile ConcurrentLinkedDeque#6.head read=Node#8 at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:712)
+    rf: T0:7
+    hb: T-1:0
+  T0:120: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.prev at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.prev read=null at java/util/concurrent/ConcurrentLinkedDeque.first(ConcurrentLinkedDeque.java:713)
+    rf: T0:9
+    hb: T-1:0
+  T0:122: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    hb: T-1:0
+  T0:123: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.item read=null at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    rf: T0:9
+    hb: T-1:0
+  T0:124: Read^req Volatile Node#8.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile Node#8.ConcurrentLinkedDeque$Node.next read=Node#16 at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    rf: T0:115
+    hb: T-1:0
+  T0:126: Read^req Volatile Node#16.ConcurrentLinkedDeque$Node.item at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    hb: T-1:0
+  T0:127: Read^rsp Volatile Node#16.ConcurrentLinkedDeque$Node.item read=String#12("p.C2") at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1117)
+    rf: T0:101
+    hb: T-1:0
+  T0:128: Read^req Volatile Node#16.ConcurrentLinkedDeque$Node.next at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile Node#16.ConcurrentLinkedDeque$Node.next read=null at java/util/concurrent/ConcurrentLinkedDeque.size(ConcurrentLinkedDeque.java:1120)
+    rf: T0:98
+    hb: T-1:0
+  T0:130: Read^req Plain (as Volatile) SimpleCodeInfo#10.code final at jadx/api/impl/SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)
+    hb: T-1:0
+  T0:131: Read^rsp Plain (as Volatile) SimpleCodeInfo#10.code final read=String#20("v0") at jadx/api/impl/SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)
+    rf: T0:11
+    hb: T-1:0
+  T0:132: Actor End get(2)
+    hb: T-1:0
+  T0:133: ThreadFinish [0]
+    hb: T-1:0
+  T0:134: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:135: ThreadJoin^rsp []
+    senders: T1:71
+    hb: T-1:0, T1:71
+  T0:136: Actor Start get(2)
+    hb: T-1:0, T1:71
+  T0:137: Read^req Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)
+    hb: T-1:0, T1:71
+  T0:138: Read^rsp Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final read=BufferCodeCache#3 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:71
+  T0:139: Read^req Plain (as Volatile) BufferCodeCache#3.cache final at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:52)
+    hb: T-1:0, T1:71
+  T0:140: Read^rsp Plain (as Volatile) BufferCodeCache#3.cache final read=ConcurrentHashMap#5 at jadx/gui/cache/code/disk/BufferCodeCache.get(BufferCodeCache.java:52)
+    rf: T0:4
+    hb: T-1:0, T1:71
+  T0:141: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T1:71
+  T0:142: Read^rsp Volatile ConcurrentHashMap#5.table read=Node[]#14 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:60
+    hb: T-1:0, T1:71
+  T0:143: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:71
+  T0:144: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:145: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:71
+  T0:146: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:147: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:71
+  T0:148: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:71
+  T0:149: Read^req Acquire (as Volatile) Node[]#14[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:71
+  T0:150: Read^rsp Acquire (as Volatile) Node[]#14[14] read=Node#15 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:82
+    hb: T-1:0, T1:71
+  T0:151: Read^req Plain (as Volatile) Node#15.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T1:71
+  T0:152: Read^rsp Plain (as Volatile) Node#15.ConcurrentHashMap$Node.hash final read=3382974 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:71
+    hb: T-1:0, T1:71
+  T0:153: Read^req Plain (as Volatile) Node#15.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T1:71
+  T0:154: Read^rsp Plain (as Volatile) Node#15.ConcurrentHashMap$Node.key final read=String#12("p.C2") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:72
+    hb: T-1:0, T1:71
+  T0:155: Read^req Volatile Node#15.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T1:71
+  T0:156: Read^rsp Volatile Node#15.ConcurrentHashMap$Node.val read=SimpleCodeInfo#10 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:73
+    hb: T-1:0, T1:71
+  T0:157: Read^req Plain (as Volatile) SimpleCodeInfo#10.code final at jadx/api/impl/SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)
+    hb: T-1:0, T1:71
+  T0:158: Read^rsp Plain (as Volatile) SimpleCodeInfo#10.code final read=String#20("v0") at jadx/api/impl/SimpleCodeInfo.getCodeStr(SimpleCodeInfo.java:16)
+    rf: T0:11
+    hb: T-1:0, T1:71
+  T0:159: Actor End get(2)
+    hb: T-1:0, T1:71
+  T0:160: ThreadFinish [0]
+    hb: T-1:0, T1:71
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start remove(2)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:18)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain (as Volatile) FindingBufferCodeCacheResurrectTest#1.cache final read=BufferCodeCache#3 at FindingBufferCodeCacheResurrectTest.<unknown method>(FindingBufferCodeCacheResurrectTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain (as Volatile) BufferCodeCache#3.cache final at jadx/gui/cache/code/disk/BufferCodeCache.remove(BufferCodeCache.java:74)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain (as Volatile) BufferCodeCache#3.cache final read=ConcurrentHashMap#5 at jadx/gui/cache/code/disk/BufferCodeCache.remove(BufferCodeCache.java:74)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:7: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Volatile ConcurrentHashMap#5.table read=Node[]#14 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:60
+    hb: T-1:0, T0:60
+  T1:9: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:11: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:13: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:14: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:15: Read^req Acquire (as Volatile) Node[]#14[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:16: Read^rsp Acquire (as Volatile) Node[]#14[14] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:59
+    hb: T-1:0, T0:60
+  T1:17: Read^req Plain (as Volatile) BufferCodeCache#3.backCache final at jadx/gui/cache/code/disk/BufferCodeCache.remove(BufferCodeCache.java:75)
+    hb: T-1:0, T0:60
+  T1:18: Read^rsp Plain (as Volatile) BufferCodeCache#3.backCache final read=InMemoryCodeCache#2 at jadx/gui/cache/code/disk/BufferCodeCache.remove(BufferCodeCache.java:75)
+    rf: T0:4
+    hb: T-1:0, T0:60
+  T1:19: Read^req Plain (as Volatile) InMemoryCodeCache#2.storage final at jadx/api/impl/InMemoryCodeCache.remove(InMemoryCodeCache.java:24)
+    hb: T-1:0, T0:60
+  T1:20: Read^rsp Plain (as Volatile) InMemoryCodeCache#2.storage final read=ConcurrentHashMap#4 at jadx/api/impl/InMemoryCodeCache.remove(InMemoryCodeCache.java:24)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:21: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T0:60
+  T1:22: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#7 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:23: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:24: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:25: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:26: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:27: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:28: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:29: Read^req Acquire (as Volatile) Node[]#7[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:30: Read^rsp Acquire (as Volatile) Node[]#7[14] read=Node#9 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:8
+    hb: T-1:0, T0:60
+  T1:31: Read^req Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0, T0:60
+  T1:32: Read^rsp Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final read=3382974 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:10
+    hb: T-1:0, T0:60
+  T1:33: Lock^req Node#9
+    hb: T-1:0, T0:60
+  T1:34: Lock^rsp Node#9
+    senders: T0:10
+    hb: T-1:0, T0:60
+  T1:35: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:36: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:37: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:38: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:39: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:40: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:41: Read^req Acquire (as Volatile) Node[]#7[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:60
+  T1:42: Read^rsp Acquire (as Volatile) Node[]#7[14] read=Node#9 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:8
+    hb: T-1:0, T0:60
+  T1:43: Read^req Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T0:60
+  T1:44: Read^rsp Plain (as Volatile) Node#9.ConcurrentHashMap$Node.hash final read=3382974 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:10
+    hb: T-1:0, T0:60
+  T1:45: Read^req Plain (as Volatile) Node#9.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T0:60
+  T1:46: Read^rsp Plain (as Volatile) Node#9.ConcurrentHashMap$Node.key final read=String#12("p.C2") at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:10
+    hb: T-1:0, T0:60
+  T1:47: Read^req Volatile Node#9.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0, T0:60
+  T1:48: Read^rsp Volatile Node#9.ConcurrentHashMap$Node.val read=SimpleCodeInfo#10 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:10
+    hb: T-1:0, T0:60
+  T1:49: Read^req Volatile Node#9.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0, T0:60
+  T1:50: Read^rsp Volatile Node#9.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T0:10
+    hb: T-1:0, T0:60
+  T1:51: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:60
+  T1:52: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:53: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:60
+  T1:54: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:55: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:60
+  T1:56: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:57: Write Release (as Volatile) Node[]#7[14] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:60
+  T1:58: Unlock Node#9
+    hb: T-1:0, T0:60
+  T1:59: Read^req Volatile ConcurrentHashMap#4.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:60
+  T1:60: Read^rsp Volatile ConcurrentHashMap#4.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:61: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:60
+  T1:62: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#11 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:63: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:60
+  T1:64: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:65: Read^req Volatile ConcurrentHashMap#4.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:60
+  T1:66: Read^rsp Volatile ConcurrentHashMap#4.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:67: Read^req Volatile ConcurrentHashMap#4.baseCount compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:60
+  T1:68: Read^rsp Volatile ConcurrentHashMap#4.baseCount read=1 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:69: Write Volatile ConcurrentHashMap#4.baseCount write=0 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:60
+  T1:70: Actor End remove(2)
+    hb: T-1:0, T0:60
+  T1:71: ThreadFinish [1]
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  BufferCodeCache#3.backCache: T0:4
+  BufferCodeCache#3.buffer: T0:4
+  BufferCodeCache#3.cache: T0:4
+  ConcurrentHashMap#4.baseCount: T0:5 -> T1:69
+  ConcurrentHashMap#4.table: T0:5
+  ConcurrentHashMap#5.baseCount: T0:6 -> T0:93
+  ConcurrentHashMap#5.counterCells: T0:6
+  ConcurrentHashMap#5.sizeCtl: T0:6 -> T0:56 -> T0:61
+  ConcurrentHashMap#5.table: T0:6 -> T0:60
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  ConcurrentLinkedDeque#6.head: T0:7
+  ConcurrentLinkedDeque#6.tail: T0:7
+  ConcurrentLinkedDeque.ITEM: T-1:0
+  ConcurrentLinkedDeque.NEXT: T-1:0
+  ConcurrentLinkedDeque.PREV: T-1:0
+  FindingBufferCodeCacheResurrectTest#1.cache: T0:2
+  ICodeInfo.EMPTY: T-1:0
+  InMemoryCodeCache#2.storage: T0:3
+  Node#15.ConcurrentHashMap$Node.hash: T0:70 -> T0:71
+  Node#15.ConcurrentHashMap$Node.key: T0:70 -> T0:72
+  Node#15.ConcurrentHashMap$Node.val: T0:70 -> T0:73
+  Node#16.ConcurrentLinkedDeque$Node.item: T0:98 -> T0:101
+  Node#16.ConcurrentLinkedDeque$Node.next: T0:98
+  Node#16.ConcurrentLinkedDeque$Node.prev: T0:98 -> T0:110
+  Node#8.ConcurrentLinkedDeque$Node.item: T0:9
+  Node#8.ConcurrentLinkedDeque$Node.next: T0:9 -> T0:115
+  Node#8.ConcurrentLinkedDeque$Node.prev: T0:9
+  Node#9.ConcurrentHashMap$Node.hash: T0:10
+  Node#9.ConcurrentHashMap$Node.key: T0:10
+  Node#9.ConcurrentHashMap$Node.val: T0:10
+  Node[]#14[14]: T0:59 -> T0:82
+  Node[]#7[14]: T0:8 -> T1:57
+  SimpleCodeInfo#10.code: T0:11
+
+---- FAILURE: sc(FindingBufferCodeCacheResurrectTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBufferCodeCacheResurrectTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBufferCodeCacheResurrectTest method=sc status=FAIL millis=15896

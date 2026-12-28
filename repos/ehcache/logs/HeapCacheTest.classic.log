@@ -1,0 +1,44 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| replace(3, 3)  |                |
+| ------------------------------- |
+| get(3)         | put(3, 1)      |
+| containsKey(4) | containsKey(3) |
+| ------------------------------- |
+| remove(2)      |                |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| containsKey(3) |               |
+| ------------------------------ |
+| get(3)         | remove(3)     |
+| get(4)         | replace(3, 1) |
+| ------------------------------ |
+| containsKey(2) |               |
+| ------------------------------ |
+
+
+= Scenario 3 / 8 =
+| ------------------------------------ |
+|   Thread 1    |       Thread 2       |
+| ------------------------------------ |
+| get(3)        |                      |
+| ------------------------------------ |
+| replace(3, 1) | replace(3, 1)        |
+| put(3, 3)     | removeIfEquals(3, 2) |
+| ------------------------------------ |
+| put(3, 1)     |                      |
+| ------------------------------------ |
+
+HUNT_RESULT class=HeapCacheTest method=classic status=TIMEOUT millis=120000

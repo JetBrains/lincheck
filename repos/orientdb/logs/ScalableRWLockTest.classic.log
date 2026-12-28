@@ -1,0 +1,48 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| write()  |          |
+| ------------------- |
+| write()  | read()   |
+| ------------------- |
+| read()   |          |
+| ------------------- |
+
+
+= Scenario 2 / 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| read()   |          |
+| write()  |          |
+| ------------------- |
+| read()   | write()  |
+| write()  | read()   |
+| ------------------- |
+
+
+= Scenario 3 / 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| write()  | read()   |
+| read()   | write()  |
+| ------------------- |
+| write()  |          |
+| ------------------- |
+
+
+= Scenario 4 / 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| read()   | write()  |
+| read()   | read()   |
+| ------------------- |
+| read()   |          |
+| ------------------- |
+
+HUNT_RESULT class=ScalableRWLockTest method=classic status=PASS millis=51040

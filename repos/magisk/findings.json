@@ -1,0 +1,178 @@
+{
+ "slug": "magisk",
+ "repo": "topjohnwu/Magisk",
+ "source": "upstream",
+ "commit": "5ac1a11142c4211d371b08edf2a60d67650d0adc",
+ "artifacts": [
+  "github:topjohnwu/Magisk@5ac1a11142c4211d371b08edf2a60d67650d0adc"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.topjohnwu.magisk.core.repository.IntDBProperty",
+   "kind": "cache",
+   "mechanism": "@Synchronized lazy load via runBlocking; synchronized store, then write-behind GlobalScope.launch { settingsDB.put } outside the monitor (BoolDBProperty delegates to it)",
+   "tested": "tests/IntDBPropertyTest.kt, tests/FindingDBPropertyOrderTest.kt"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.utils.RootUtils.Connection",
+   "kind": "lock",
+   "mechanism": "AbstractQueuedSynchronizer shared mode, count 1 (CountDownLatch.Sync copy) with reset by setState(1); publishes plain static fields obj/fs before releaseShared",
+   "tested": "tests/RootConnectionLitmusTest.kt"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.download.DownloadEngine",
+   "kind": "registry",
+   "mechanism": "@Synchronized methods over a SparseArrayCompat of notifications and a plain attachedId",
+   "tested": "no: all state under one monitor; the removal path is private and runs only inside download(), which needs the network, DownloadProcessor and Android notifications"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.utils.ShellInit",
+   "kind": "lazy init",
+   "mechanism": "synchronized(bbLock) check-then-resolve, result in a @Volatile companion field",
+   "tested": "no: result comes from libsu root-shell commands; static field cannot be reset; textbook pattern"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.tasks.MagiskInstallImpl",
+   "kind": "other",
+   "mechanism": "static AtomicBoolean getAndSet(true)/set(false) session guard",
+   "tested": "no: one atomic flag; guarded operations need a root shell on Dispatchers.IO"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.utils.APKInstall.InstallReceiver",
+   "kind": "future",
+   "mechanism": "CountDownLatch(1) + plain userAction written before countDown, read after a 5 s timed await",
+   "tested": "no: Android BroadcastReceiver/Intent/PackageInstaller; ordered by the latch, timeout result by design"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.ui.superuser.SuperuserViewModel",
+   "kind": "other",
+   "mechanism": "kotlinx Mutex + ConcurrentHashMap of pending writes + MutableStateFlow, edits confined to the main thread",
+   "tested": "no: AndroidX ViewModel on Dispatchers.Main, PolicyDao over a root shell, PackageManager"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.ui.superuser.SuperuserGrantViewModel",
+   "kind": "other",
+   "mechanism": "kotlinx Mutex around database writes",
+   "tested": "no: AndroidX ViewModel, root-shell database, PackageManager"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.arch.AsyncLoadViewModel",
+   "kind": "other",
+   "mechanism": "plain loadingJob replaced in @MainThread methods",
+   "tested": "no: main-thread confined by contract"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.ui.flash.FlashViewModel",
+   "kind": "buffer",
+   "mechanism": "Collections.synchronizedList iterated inside synchronized(list)",
+   "tested": "no: JDK synchronized list used as documented"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.Info",
+   "kind": "cache",
+   "mechanism": "check-then-act on the plain static field update; reset from network callbacks",
+   "tested": "no: Android object (Build, system properties); worst case a redundant fetch"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.AppContext",
+   "kind": "other",
+   "mechanism": "plain field holding a WeakReference to the resumed activity, read on Dispatchers.IO",
+   "tested": "no: Android Application singleton; reader falls back to a notification"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.terminal.TerminalEmulator",
+   "kind": "buffer",
+   "mechanism": "not thread-safe; every mutation posted to Dispatchers.Main.immediate (appendOnMain)",
+   "tested": "no: main-thread confined by design"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.su.SuEvents",
+   "kind": "event bus",
+   "mechanism": "MutableSharedFlow(extraBufferCapacity = 64).tryEmit",
+   "tested": "no: delegates to kotlinx.coroutines"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.view.Notifications",
+   "kind": "id generator",
+   "mechanism": "AtomicInteger.incrementAndGet",
+   "tested": "no: one JDK atomic"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.base.SplashController",
+   "kind": "other",
+   "mechanism": "static plain flag set in runOnUiThread, read on the main thread",
+   "tested": "no: main thread only"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.utils.DataChannel",
+   "kind": "cache",
+   "mechanism": "plain position/cache/cacheStart, no synchronization",
+   "tested": "no: not thread-safe and not used concurrently"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.utils.NetworkObserver",
+   "kind": "registry",
+   "mechanism": "ArraySet of networks mutated from ConnectivityManager callbacks",
+   "tested": "no: Android callbacks"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.di.ServiceLocator",
+   "kind": "lazy init",
+   "mechanism": "Kotlin by lazy (synchronized mode)",
+   "tested": "no: delegates to kotlin.Lazy"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.topjohnwu.magisk.core.repository.IntDBProperty",
+   "test": "tests/IntDBPropertyTest.kt",
+   "operations": "set(2|3) / get() (lazy load via runBlocking); @Validate stored row == cached value; fake SettingsDao, direct dispatcher",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.topjohnwu.magisk.core.utils.RootUtils.Connection",
+   "test": "tests/RootConnectionLitmusTest.kt",
+   "operations": "litmus: onServiceConnected || await + getAppProcess + fs, after a connect/disconnect cycle",
+   "classic": "PASS",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP",
+   "note": "sc/jmm fail because RootUtils stays uninstrumented (VerifyError, G1); with -XX:-BytecodeVerificationRemote jmm PASS, exhaustive (out/logs/noverify/): NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "IntDBProperty (Magisk's database-backed settings): two overlapping set() calls leave the in-memory value and the database with different values",
+   "structure": "com.topjohnwu.magisk.core.repository.IntDBProperty",
+   "class": "BUG-SC",
+   "test": "tests/FindingDBPropertyOrderTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "setValue stores the value under the delegate's monitor (DBConfig.kt:40-42) and launches the database write after leaving it (lines 43-45, coroutineScope = GlobalScope, Config.kt:16). The monitor orders the cache stores, not the writes: in the classic trace thread 1 stores 2 and starts put(2), thread 2 runs its whole set(3) (cache 3, row 3), then thread 1's put(2) lands last. getValue reads the database only while the cache is null (lines 34-36), so the app uses 3 and the next start loads 2. set(2) || set(3) then get() = 3, stored() = 2. The test runs the launched write at once in the caller (direct dispatcher, one schedule GlobalScope allows); in the app the write goes through Dispatchers.Default and a root shell on Dispatchers.IO (SettingsDao.kt:10-14, MagiskDB.kt:26-30), so two quick changes from the main thread can be reordered as well (not tested: needs a real pool).",
+   "contract": "none documented (no KDoc on DBConfig, IntDBProperty, Config); evident contract of a persisted setting: once its writes are done, the database holds the value the app uses; the delegate locks its in-memory copy (DBConfig.kt:32, 40), so concurrent use is intended",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub issue search for IntDBProperty, DBConfig, dbSettings: 0 results); same setValue in 3e38b8fed1 (2024-07), file identical at master = pinned commit",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (new, family of L17): VerifyError when Lincheck retransforms RootUtils: instrumented getAppProcessImpl (RootUtils.kt:50-70; loop with Iterable.find and File.useLines whose lambda returns from the method via '?: return null') fails verification ('Bad local variable type ... @3394: aload; Type top (current frame, locals[34]) is not assignable to reference type', out/logs/diag/RootConnectionLitmusTest.sc.log); the class stays uninstrumented, incl. the accessors of its companion's static fields, and sc/jmm report outcomes no execution produces (values stored before the run); PASS with -XX:-BytecodeVerificationRemote. The reduced test reproduces the VerifyError warning but not the wrong outcome.",
+   "effect": "false failure",
+   "test": "tests/ToolGapVerifyErrorTest.kt (VerifyError reproduced, outcome correct); tests/RootConnectionLitmusTest.kt (wrong outcomes)"
+  },
+  {
+   "title": "G2 (related to L19/L15/L20): kotlinx.coroutines.runBlocking inside an operation under sc/jmm: 'Expected to replay event ... Read^req(CombinedContext@21::element) but got Read^req(CombinedContext@53::element)' in EventLoopImplBase.processNextEvent <- BlockingCoroutine.joinBlocking, then 'You've caught a bug in Lincheck' on a single-threaded scenario; classic passes",
+   "effect": "crash",
+   "test": "tests/ToolGapRunBlockingTest.kt"
+  }
+ ]
+}

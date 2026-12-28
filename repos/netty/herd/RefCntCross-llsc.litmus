@@ -1,0 +1,13 @@
+AArch64 RefCntCross-llsc
+"As RefCntCross-ldaddal, with getAndAddInt compiled without LSE atomics (ARMv8.0 cores, -XX:-UseLSE): LDAXR / ADD / STLXR, no trailing DMB (atomic_addalw). The exists clause requires both store-exclusives to succeed."
+{
+a=2; b=2;
+0:X1=a; 0:X2=b;
+1:X1=b; 1:X2=a;
+}
+ P0                  | P1                  ;
+ LDAXR W6,[X1]       | LDAXR W6,[X1]       ;
+ ADD W7,W6,#2        | ADD W7,W6,#2        ;
+ STLXR W8,W7,[X1]    | STLXR W8,W7,[X1]    ;
+ LDR W3,[X2]         | LDR W3,[X2]         ;
+exists (0:X3=2 /\ 1:X3=2 /\ 0:X8=0 /\ 1:X8=0)

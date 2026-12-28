@@ -1,0 +1,12 @@
+X86_64 MpQuasiFence
+"JmtMemoryModelTests.Test_mp_quasi_fence, outcome (1, 0): the values of the volatile reads are unused, so HotSpot emits nothing for them"
+{
+[x]=0; [y]=0; [v]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl (y),%ebx  ;
+ movl $5,(v)    | movl $6,(v)    ;
+ mfence         | mfence         ;
+ movl $1,(y)    | movl (x),%edx  ;
+locations [1:rbx; 1:rdx;]
+exists (1:rbx=1 /\ 1:rdx=0)

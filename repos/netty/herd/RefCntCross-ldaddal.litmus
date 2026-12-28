@@ -1,0 +1,11 @@
+AArch64 RefCntCross-ldaddal
+"Netty RefCnt, two counters a and b (raw value 2 = one reference). Each thread: retain = Unsafe.getAndAddInt, C2 with LSE: LDADDAL (atomic_addalw); then release(2) of the other counter starts with a plain Unsafe.getInt: LDR. exists: both plain loads miss the other thread's increment."
+{
+a=2; b=2;
+0:X1=a; 0:X2=b; 0:X5=2;
+1:X1=b; 1:X2=a; 1:X5=2;
+}
+ P0                  | P1                  ;
+ LDADDAL W5,W6,[X1]  | LDADDAL W5,W6,[X1]  ;
+ LDR W3,[X2]         | LDR W3,[X2]         ;
+exists (0:X3=2 /\ 1:X3=2)

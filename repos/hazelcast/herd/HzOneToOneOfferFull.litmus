@@ -1,0 +1,18 @@
+AArch64 HzOneToOneOfferFull
+"Hazelcast OneToOneConcurrentArrayQueue, as C2 compiles it on AArch64: poll = lazySet(slot0, null), lazySet(head, 1) (DMB ISH; STR each), then the next poll reads head (LDAR) and slot1 (LDAR); offer = LDAR tail, lazySet(slot1), lazySet(tail, 2) (DMB ISH; STR each), then the next offer reads tail and head (LDAR)"
+{
+h=0; s0=1; s1=0; t=1;
+0:X0=s0; 0:X1=h; 0:X2=s1;
+1:X1=h; 1:X2=s1; 1:X4=t;
+}
+ P0              | P1              ;
+ MOV W9,#0       | LDAR W6,[X4]    ;
+ DMB ISH         | MOV W12,#1      ;
+ STR W9,[X0]     | DMB ISH         ;
+ MOV W8,#1       | STR W12,[X2]    ;
+ DMB ISH         | MOV W13,#2      ;
+ STR W8,[X1]     | DMB ISH         ;
+ LDAR W3,[X1]    | STR W13,[X4]    ;
+ LDAR W4,[X2]    | LDAR W14,[X4]   ;
+                 | LDAR W15,[X1]   ;
+exists (0:X3=1 /\ 0:X4=0 /\ 1:X14=2 /\ 1:X15=0)

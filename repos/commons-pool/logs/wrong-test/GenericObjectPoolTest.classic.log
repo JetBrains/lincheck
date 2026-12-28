@@ -1,0 +1,756 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| numIdle() |           |
+| clear()   |           |
+| --------------------- |
+| borrow(0) | borrow(0) |
+| clear()   | numIdle() |
+| --------------------- |
+| clear()   |           |
+| --------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 2 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addObject() |             |
+| addObject() |             |
+| ------------------------- |
+| addObject() | addObject() |
+| numIdle()   | addObject() |
+| ------------------------- |
+| clear()     |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addObject() |             |
+| borrow(0)   |             |
+| ------------------------- |
+| numIdle()   | addObject() |
+| numIdle()   | addObject() |
+| ------------------------- |
+| ret(1)      |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 4 / 8 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| addObject()   |          |
+| borrow(0)     |          |
+| ------------------------ |
+| invalidate(1) | ret(0)   |
+| ret(1)        | clear()  |
+| ------------------------ |
+| ret(0)        |          |
+| ------------------------ |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 5 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| numIdle()     |           |
+| borrow(0)     |           |
+| ------------------------- |
+| invalidate(0) | borrow(1) |
+| ret(1)        | clear()   |
+| ------------------------- |
+| borrow(1)     |           |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 6 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| ret(0)        | clear()       |
+| borrow(0)     | invalidate(0) |
+| ----------------------------- |
+| addObject()   |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| invalidate(0) |          |
+| borrow(0)     |          |
+| ------------------------ |
+| ret(0)        | clear()  |
+| borrow(0)     |          |
+| ------------------------ |
+| addObject()   |          |
+| ------------------------ |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 2 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| ret(0)        | invalidate(0) |
+| borrow(0)     |               |
+| ----------------------------- |
+| addObject()   |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+= Scenario 3 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| borrow(0)     |
+| ret(0)        |
+| borrow(0)     |
+| addObject()   |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 4 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| ret(0)        | invalidate(0) |
+| borrow(0)     |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+= Scenario 5 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| borrow(0)     |
+| ret(0)        |
+| borrow(0)     |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| ret(0)        | invalidate(0) |
+| ----------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 7 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| borrow(0)     | invalidate(0) |
+| ----------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| ----------------------------- |
+| ret(0)        | invalidate(0) |
+| borrow(0)     |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+= Scenario 9 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| ret(0)        |
+| borrow(0)     |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 10 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| ----------------------------- |
+| ret(0)        | invalidate(0) |
+| ----------------------------- |
+
+[INFO] Iteration finished: 42 invocations run
+
+= Scenario 11 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| ----------------------------- |
+| borrow(0)     | invalidate(0) |
+| ----------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+= Scenario 12 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| borrow(0)     |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 13 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| invalidate(0) |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 14 =
+| ------------------------- |
+| Thread 1  |   Thread 2    |
+| ------------------------- |
+| borrow(0) | invalidate(0) |
+| ------------------------- |
+
+[INFO] Iteration finished: 23 invocations run
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| borrow(0) |
+| --------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 16 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 17 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| borrow(0)     |
+| ------------- |
+| invalidate(0) |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 18 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| ------------- |
+| borrow(0)     |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 19 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| invalidate(0) |
+| ------------- |
+| borrow(0)     |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+
+= Scenario 20 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| borrow(0)     |
+| ------------- |
+| invalidate(0) |
+| ------------- |
+
+[INFO] Iteration finished: 3 invocations run
+---- FAILURE: classic(GenericObjectPoolTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------- |
+|       Thread 1       |     Thread 2      |
+| ---------------------------------------- |
+| borrow(0): DESTROYED | invalidate(0): ok |
+| ---------------------------------------- |
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------- |
+|                        Thread 1                         |     Thread 2      |
+| --------------------------------------------------------------------------- |
+| borrow(0): DESTROYED                                    |                   |
+|   pool.borrowObject(): Res#1 [recursive call x 2 times] |                   |
+|   Array<AtomicReference>#1[0] ➜ AtomicReference#1       |                   |
+|   AtomicReference#1.set(Res#1)                          |                   |
+|   counter.check(Res#1): "DESTROYED"                     |                   |
+|     overflow.get(): false                               |                   |
+|     r.getDestroyed(): AtomicBoolean#1                   |                   |
+|     switch                                              |                   |
+|                                                         | invalidate(0): ok |
+|     AtomicBoolean#1.get(): true                         |                   |
+|   result: DESTROYED                                     |                   |
+| --------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                              Thread 1                                                                              |                                                                             Thread 2                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| borrow(0): DESTROYED                                                                                                                                               |                                                                                                                                                                  |
+|   pool.borrowObject(): Res#1 at GenericObjectPoolTest.borrow(GenericObjectPoolTest.kt:28) [recursive call x 2 times]                                               |                                                                                                                                                                  |
+|     getMaxWaitDuration(): Duration#1 at GenericObjectPool.borrowObject(GenericObjectPool.java:231)                                                                 |                                                                                                                                                                  |
+|       maxWaitDuration ➜ Duration#1 at BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)                                                     |                                                                                                                                                                  |
+|     assertOpen() at GenericObjectPool.borrowObject(GenericObjectPool.java:282)                                                                                     |                                                                                                                                                                  |
+|       isClosed(): false at BaseGenericObjectPool.assertOpen(BaseGenericObjectPool.java:465)                                                                        |                                                                                                                                                                  |
+|         closed ➜ false at BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)                                                                          |                                                                                                                                                                  |
+|     Instant.now(): Instant#1 at GenericObjectPool.borrowObject(GenericObjectPool.java:283)                                                                         |                                                                                                                                                                  |
+|     maxWaitDuration.isNegative(): true at GenericObjectPool.borrowObject(GenericObjectPool.java:284)                                                               |                                                                                                                                                                  |
+|     abandonedConfig ➜ null at GenericObjectPool.borrowObject(GenericObjectPool.java:286)                                                                           |                                                                                                                                                                  |
+|     getBlockWhenExhausted(): false at GenericObjectPool.borrowObject(GenericObjectPool.java:293)                                                                   |                                                                                                                                                                  |
+|       blockWhenExhausted ➜ false at BaseGenericObjectPool.getBlockWhenExhausted(BaseGenericObjectPool.java:538)                                                    |                                                                                                                                                                  |
+|     loop(2 iterations) at GenericObjectPool.borrowObject(GenericObjectPool.java:295)                                                                               |                                                                                                                                                                  |
+|       <iteration 1> at GenericObjectPool.borrowObject(GenericObjectPool.java:295)                                                                                  |                                                                                                                                                                  |
+|         durationSince(Instant#1): Duration#2 at GenericObjectPool.borrowObject(GenericObjectPool.java:296)                                                         |                                                                                                                                                                  |
+|           Instant.now(): Instant#2 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                                          |                                                                                                                                                                  |
+|           Duration.between(Instant#1, Instant#2): Duration#2 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                |                                                                                                                                                                  |
+|         maxWaitDuration.minus(Duration#2): Duration#3 at GenericObjectPool.borrowObject(GenericObjectPool.java:296)                                                |                                                                                                                                                                  |
+|         idleObjects.pollFirst(): null at GenericObjectPool.borrowObject(GenericObjectPool.java:298)                                                                |                                                                                                                                                                  |
+|           lock.lock() at LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:908)                                                                               |                                                                                                                                                                  |
+|             sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                              |                                                                                                                                                                  |
+|               initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                            |                                                                                                                                                                  |
+|                 Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                               |                                                                                                                                                                  |
+|                 compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                                 |                                                                                                                                                                  |
+|                   state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                         |                                                                                                                                                                  |
+|                 setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                              |                                                                                                                                                                  |
+|                   exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |                                                                                                                                                                  |
+|           unlinkFirst(): null at LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:910)                                                                       |                                                                                                                                                                  |
+|             first ➜ null at LinkedBlockingDeque.unlinkFirst(LinkedBlockingDeque.java:1445)                                                                         |                                                                                                                                                                  |
+|           lock.unlock() at LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:912)                                                                             |                                                                                                                                                                  |
+|             sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                  |                                                                                                                                                                  |
+|               tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                      |                                                                                                                                                                  |
+|                 getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                             |                                                                                                                                                                  |
+|                   state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                            |                                                                                                                                                                  |
+|                 getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                       |                                                                                                                                                                  |
+|                   exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                      |                                                                                                                                                                  |
+|                 Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                          |                                                                                                                                                                  |
+|                 setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                             |                                                                                                                                                                  |
+|                   exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                          |                                                                                                                                                                  |
+|                 setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                               |                                                                                                                                                                  |
+|                   state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                            |                                                                                                                                                                  |
+|               head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                              |                                                                                                                                                                  |
+|               AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                              |                                                                                                                                                                  |
+|         create(Duration#3): DefaultPooledObject#1 at GenericObjectPool.borrowObject(GenericObjectPool.java:300)                                                    |                                                                                                                                                                  |
+|           Instant.now(): Instant#3 at GenericObjectPool.create(GenericObjectPool.java:501)                                                                         |                                                                                                                                                                  |
+|           maxWaitDurationRequest.isNegative(): true at GenericObjectPool.create(GenericObjectPool.java:502)                                                        |                                                                                                                                                                  |
+|           getMaxTotal(): 2 at GenericObjectPool.create(GenericObjectPool.java:503)                                                                                 |                                                                                                                                                                  |
+|             maxTotal ➜ 2 at BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)                                                                      |                                                                                                                                                                  |
+|           Instant.now(): Instant#4 at GenericObjectPool.create(GenericObjectPool.java:508)                                                                         |                                                                                                                                                                  |
+|           loop(2 iterations) at GenericObjectPool.create(GenericObjectPool.java:515)                                                                               |                                                                                                                                                                  |
+|             <iteration 1> at GenericObjectPool.create(GenericObjectPool.java:515)                                                                                  |                                                                                                                                                                  |
+|               durationSince(Instant#3): Duration#5 at GenericObjectPool.create(GenericObjectPool.java:517)                                                         |                                                                                                                                                                  |
+|                 Instant.now(): Instant#5 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                                    |                                                                                                                                                                  |
+|                 Duration.between(Instant#3, Instant#5): Duration#5 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                          |                                                                                                                                                                  |
+|               maxWaitDuration.minus(Duration#5): Duration#6 at GenericObjectPool.create(GenericObjectPool.java:517)                                                |                                                                                                                                                                  |
+|               MONITORENTER at GenericObjectPool.create(GenericObjectPool.java:518)                                                                                 |                                                                                                                                                                  |
+|               createCount.incrementAndGet(): 1 at GenericObjectPool.create(GenericObjectPool.java:519)                                                             |                                                                                                                                                                  |
+|               makeObjectCount ➜ 0 at GenericObjectPool.create(GenericObjectPool.java:538)                                                                          |                                                                                                                                                                  |
+|               makeObjectCount = 1 at GenericObjectPool.create(GenericObjectPool.java:538)                                                                          |                                                                                                                                                                  |
+|               MONITOREXIT at GenericObjectPool.create(GenericObjectPool.java:541)                                                                                  |                                                                                                                                                                  |
+|             <iteration 2> at GenericObjectPool.create(GenericObjectPool.java:515)                                                                                  |                                                                                                                                                                  |
+|           factory.makeObject(): DefaultPooledObject#1 at GenericObjectPool.create(GenericObjectPool.java:555)                                                      |                                                                                                                                                                  |
+|             create(): Res#1 at BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)                                                                 |                                                                                                                                                                  |
+|               create(): Res#1 at ResFactory.create(PoolFixtures.kt:47)                                                                                             |                                                                                                                                                                  |
+|                 counter.made(): Res#1 at ResFactory.create(PoolFixtures.kt:48)                                                                                     |                                                                                                                                                                  |
+|                   live.incrementAndGet(): 1 at LiveCounter.made(PoolFixtures.kt:30)                                                                                |                                                                                                                                                                  |
+|                   Res.<init>(): Res#1 at LiveCounter.made(PoolFixtures.kt:31)                                                                                      |                                                                                                                                                                  |
+|                     Object.<init>(): Res#1 at Res.<init>(PoolFixtures.kt:17)                                                                                       |                                                                                                                                                                  |
+|                     AtomicBoolean.<init>(): AtomicBoolean#1 at Res.<init>(PoolFixtures.kt:18)                                                                      |                                                                                                                                                                  |
+|             wrap(Res#1): DefaultPooledObject#1 at BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)                                              |                                                                                                                                                                  |
+|               wrap(Res#1): DefaultPooledObject#1 at ResFactory.wrap(PoolFixtures.kt:47)                                                                            |                                                                                                                                                                  |
+|                 DefaultPooledObject.<init>(Res#1): DefaultPooledObject#1 at ResFactory.wrap(PoolFixtures.kt:49)                                                    |                                                                                                                                                                  |
+|                   Object.<init>(): DefaultPooledObject#1 at DefaultPooledObject.<init>(DefaultPooledObject.java:60)                                                |                                                                                                                                                                  |
+|                   Clock.systemUTC(): SystemClock#1 at DefaultPooledObject.<init>(DefaultPooledObject.java:43)                                                      |                                                                                                                                                                  |
+|                   now(): Instant#6 at DefaultPooledObject.<init>(DefaultPooledObject.java:44)                                                                      |                                                                                                                                                                  |
+|                     systemClock.instant(): Instant#6 at DefaultPooledObject.now(DefaultPooledObject.java:277)                                                      |                                                                                                                                                                  |
+|           PooledObject.isNull(DefaultPooledObject#1): false at GenericObjectPool.create(GenericObjectPool.java:556)                                                |                                                                                                                                                                  |
+|             PooledObject.getObject(DefaultPooledObject#1): Res#1 at PooledObject.isNull(PooledObject.java:56) [recursive call x 2 times]                           |                                                                                                                                                                  |
+|           getTestOnCreate(): false at GenericObjectPool.create(GenericObjectPool.java:560)                                                                         |                                                                                                                                                                  |
+|             testOnCreate ➜ false at BaseGenericObjectPool.getTestOnCreate(BaseGenericObjectPool.java:1189)                                                         |                                                                                                                                                                  |
+|           MONITORENTER at GenericObjectPool.create(GenericObjectPool.java:568)                                                                                     |                                                                                                                                                                  |
+|           makeObjectCount ➜ 1 at GenericObjectPool.create(GenericObjectPool.java:569)                                                                              |                                                                                                                                                                  |
+|           makeObjectCount = 0 at GenericObjectPool.create(GenericObjectPool.java:569)                                                                              |                                                                                                                                                                  |
+|           NOTIFY at GenericObjectPool.create(GenericObjectPool.java:570)                                                                                           |                                                                                                                                                                  |
+|           MONITOREXIT at GenericObjectPool.create(GenericObjectPool.java:571)                                                                                      |                                                                                                                                                                  |
+|           abandonedConfig ➜ null at GenericObjectPool.create(GenericObjectPool.java:574)                                                                           |                                                                                                                                                                  |
+|           createdCount.incrementAndGet(): 1 at GenericObjectPool.create(GenericObjectPool.java:580)                                                                |                                                                                                                                                                  |
+|           BaseGenericObjectPool.IdentityWrapper.unwrap(DefaultPooledObject#1): IdentityWrapper#1 at GenericObjectPool.create(GenericObjectPool.java:581)           |                                                                                                                                                                  |
+|             p.getObject(): Res#1 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217)                                                   |                                                                                                                                                                  |
+|             BaseGenericObjectPool.IdentityWrapper.<init>(Res#1): IdentityWrapper#1 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217) |                                                                                                                                                                  |
+|               Object.<init>(): IdentityWrapper#1 at BaseGenericObjectPool.IdentityWrapper.<init>(BaseGenericObjectPool.java:228)                                   |                                                                                                                                                                  |
+|           allObjects.put(IdentityWrapper#1, DefaultPooledObject#1): null at GenericObjectPool.create(GenericObjectPool.java:581)                                   |                                                                                                                                                                  |
+|             putVal(IdentityWrapper#1, DefaultPooledObject#1, false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                    |                                                                                                                                                                  |
+|               spread(0): 0 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                |                                                                                                                                                                  |
+|               table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                                |                                                                                                                                                                  |
+|               loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                          |                                                                                                                                                                  |
+|                 <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                             |                                                                                                                                                                  |
+|                   initTable(): Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                              |                                                                                                                                                                  |
+|                     loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                 |                                                                                                                                                                  |
+|                       <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                    |                                                                                                                                                                  |
+|                         table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                   |                                                                                                                                                                  |
+|                         sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                    |                                                                                                                                                                  |
+|                         sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                          |                                                                                                                                                                  |
+|                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                       |                                                                                                                                                                  |
+|                     table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                              |                                                                                                                                                                  |
+|                     sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                       |                                                                                                                                                                  |
+|                 <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                             |                                                                                                                                                                  |
+|                   tabAt(Array<Node>#1, 0): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                           |                                                                                                                                                                  |
+|                     tab[0].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                      |                                                                                                                                                                  |
+|                   ConcurrentHashMap.Node.<init>(0, IdentityWrapper#1, DefaultPooledObject#1): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)      |                                                                                                                                                                  |
+|                     Object.<init>(): Node#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                           |                                                                                                                                                                  |
+|                   casTabAt(Array<Node>#1, 0, null, Node#1): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                          |                                                                                                                                                                  |
+|                     tab[0].compareAndSetReference(null, Node#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                    |                                                                                                                                                                  |
+|               addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                              |                                                                                                                                                                  |
+|                 counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                     |                                                                                                                                                                  |
+|                 baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                           |                                                                                                                                                                  |
+|                 baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                 |                                                                                                                                                                  |
+|                 loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                      |                                                                                                                                                                  |
+|                   <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                         |                                                                                                                                                                  |
+|                     sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                        |                                                                                                                                                                  |
+|         PooledObject.nonNull(DefaultPooledObject#1): true at GenericObjectPool.borrowObject(GenericObjectPool.java:301)                                            |                                                                                                                                                                  |
+|           PooledObject.getObject(DefaultPooledObject#1): Res#1 at PooledObject.nonNull(PooledObject.java:67) [recursive call x 2 times]                            |                                                                                                                                                                  |
+|         PooledObject.isNull(DefaultPooledObject#1): false at GenericObjectPool.borrowObject(GenericObjectPool.java:313)                                            |                                                                                                                                                                  |
+|           PooledObject.getObject(DefaultPooledObject#1): Res#1 at PooledObject.isNull(PooledObject.java:56) [recursive call x 2 times]                             |                                                                                                                                                                  |
+|         p.allocate(): true at GenericObjectPool.borrowObject(GenericObjectPool.java:316)                                                                           |                                                                                                                                                                  |
+|           MONITORENTER at DefaultPooledObject.allocate(DefaultPooledObject.java:0)                                                                                 |                                                                                                                                                                  |
+|           state ➜ IDLE at DefaultPooledObject.allocate(DefaultPooledObject.java:71)                                                                                |                                                                                                                                                                  |
+|           state = ALLOCATED at DefaultPooledObject.allocate(DefaultPooledObject.java:72)                                                                           |                                                                                                                                                                  |
+|           now(): Instant#7 at DefaultPooledObject.allocate(DefaultPooledObject.java:73)                                                                            |                                                                                                                                                                  |
+|             systemClock.instant(): Instant#7 at DefaultPooledObject.now(DefaultPooledObject.java:277)                                                              |                                                                                                                                                                  |
+|           lastBorrowInstant = Instant#7 at DefaultPooledObject.allocate(DefaultPooledObject.java:73)                                                               |                                                                                                                                                                  |
+|           lastBorrowInstant ➜ Instant#7 at DefaultPooledObject.allocate(DefaultPooledObject.java:74)                                                               |                                                                                                                                                                  |
+|           lastUseInstant = Instant#7 at DefaultPooledObject.allocate(DefaultPooledObject.java:74)                                                                  |                                                                                                                                                                  |
+|           borrowedCount ➜ 0 at DefaultPooledObject.allocate(DefaultPooledObject.java:75)                                                                           |                                                                                                                                                                  |
+|           borrowedCount = 1 at DefaultPooledObject.allocate(DefaultPooledObject.java:75)                                                                           |                                                                                                                                                                  |
+|           logAbandoned ➜ false at DefaultPooledObject.allocate(DefaultPooledObject.java:76)                                                                        |                                                                                                                                                                  |
+|           MONITOREXIT at DefaultPooledObject.allocate(DefaultPooledObject.java:79)                                                                                 |                                                                                                                                                                  |
+|         PooledObject.isNull(DefaultPooledObject#1): false at GenericObjectPool.borrowObject(GenericObjectPool.java:319)                                            |                                                                                                                                                                  |
+|           PooledObject.getObject(DefaultPooledObject#1): Res#1 at PooledObject.isNull(PooledObject.java:56) [recursive call x 2 times]                             |                                                                                                                                                                  |
+|         factory.activateObject(DefaultPooledObject#1) at GenericObjectPool.borrowObject(GenericObjectPool.java:321)                                                |                                                                                                                                                                  |
+|         PooledObject.isNull(DefaultPooledObject#1): false at GenericObjectPool.borrowObject(GenericObjectPool.java:335)                                            |                                                                                                                                                                  |
+|           PooledObject.getObject(DefaultPooledObject#1): Res#1 at PooledObject.isNull(PooledObject.java:56) [recursive call x 2 times]                             |                                                                                                                                                                  |
+|         getTestOnBorrow(): false at GenericObjectPool.borrowObject(GenericObjectPool.java:335)                                                                     |                                                                                                                                                                  |
+|           testOnBorrow ➜ false at BaseGenericObjectPool.getTestOnBorrow(BaseGenericObjectPool.java:1172)                                                           |                                                                                                                                                                  |
+|       <iteration 2> at GenericObjectPool.borrowObject(GenericObjectPool.java:295)                                                                                  |                                                                                                                                                                  |
+|     durationSince(Instant#1): Duration#7 at GenericObjectPool.borrowObject(GenericObjectPool.java:361)                                                             |                                                                                                                                                                  |
+|       Instant.now(): Instant#8 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                                              |                                                                                                                                                                  |
+|       Duration.between(Instant#1, Instant#8): Duration#7 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                    |                                                                                                                                                                  |
+|     updateStatsBorrow(DefaultPooledObject#1, Duration#7) at GenericObjectPool.borrowObject(GenericObjectPool.java:361)                                             |                                                                                                                                                                  |
+|       borrowedCount.incrementAndGet(): 1 at BaseGenericObjectPool.updateStatsBorrow(BaseGenericObjectPool.java:2101)                                               |                                                                                                                                                                  |
+|       collectDetailedStatistics ➜ false at BaseGenericObjectPool.updateStatsBorrow(BaseGenericObjectPool.java:2103)                                                |                                                                                                                                                                  |
+|     p.getObject(): Res#1 at GenericObjectPool.borrowObject(GenericObjectPool.java:362)                                                                             |                                                                                                                                                                  |
+|   Array<AtomicReference>#1[0] ➜ AtomicReference#1 at GenericObjectPoolTest.borrow(GenericObjectPoolTest.kt:29)                                                     |                                                                                                                                                                  |
+|   AtomicReference#1.set(Res#1) at GenericObjectPoolTest.borrow(GenericObjectPoolTest.kt:29)                                                                        |                                                                                                                                                                  |
+|   counter.check(Res#1): "DESTROYED" at GenericObjectPoolTest.borrow(GenericObjectPoolTest.kt:30)                                                                   |                                                                                                                                                                  |
+|     overflow.get(): false at LiveCounter.check(PoolFixtures.kt:41)                                                                                                 |                                                                                                                                                                  |
+|     r.getDestroyed(): AtomicBoolean#1 at LiveCounter.check(PoolFixtures.kt:42)                                                                                     |                                                                                                                                                                  |
+|     switch                                                                                                                                                         |                                                                                                                                                                  |
+|                                                                                                                                                                    | invalidate(0): ok                                                                                                                                                |
+|                                                                                                                                                                    |   Array<AtomicReference>#1[0] ➜ AtomicReference#1 at GenericObjectPoolTest.invalidate(GenericObjectPoolTest.kt:43)                                               |
+|                                                                                                                                                                    |   AtomicReference#1.getAndSet(null): Res#1 at GenericObjectPoolTest.invalidate(GenericObjectPoolTest.kt:43)                                                      |
+|                                                                                                                                                                    |   pool.invalidateObject(Res#1) at GenericObjectPoolTest.invalidate(GenericObjectPoolTest.kt:44) [recursive call x 2 times]                                       |
+|                                                                                                                                                                    |     getPooledObject(Res#1): DefaultPooledObject#1 at GenericObjectPool.invalidateObject(GenericObjectPool.java:926)                                              |
+|                                                                                                                                                                    |       BaseGenericObjectPool.IdentityWrapper.<init>(Res#1): IdentityWrapper#2 at GenericObjectPool.getPooledObject(GenericObjectPool.java:886)                    |
+|                                                                                                                                                                    |         Object.<init>(): IdentityWrapper#2 at BaseGenericObjectPool.IdentityWrapper.<init>(BaseGenericObjectPool.java:228)                                       |
+|                                                                                                                                                                    |       allObjects.get(IdentityWrapper#2): DefaultPooledObject#1 at GenericObjectPool.getPooledObject(GenericObjectPool.java:886)                                  |
+|                                                                                                                                                                    |         spread(0): 0 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                                        |
+|                                                                                                                                                                    |         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                               |
+|                                                                                                                                                                    |         tabAt(Array<Node>#1, 0): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                                     |
+|                                                                                                                                                                    |           tab[0].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                            |
+|                                                                                                                                                                    |         key.equals(IdentityWrapper#1): true at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                 |
+|                                                                                                                                                                    |         e.val ➜ DefaultPooledObject#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                       |
+|                                                                                                                                                                    |     MONITORENTER at GenericObjectPool.invalidateObject(GenericObjectPool.java:933)                                                                               |
+|                                                                                                                                                                    |     p.getState(): ALLOCATED at GenericObjectPool.invalidateObject(GenericObjectPool.java:934)                                                                    |
+|                                                                                                                                                                    |       MONITORENTER at DefaultPooledObject.getState(DefaultPooledObject.java:0)                                                                                   |
+|                                                                                                                                                                    |       state ➜ ALLOCATED at DefaultPooledObject.getState(DefaultPooledObject.java:244)                                                                            |
+|                                                                                                                                                                    |       MONITOREXIT at DefaultPooledObject.getState(DefaultPooledObject.java:244)                                                                                  |
+|                                                                                                                                                                    |     destroy(DefaultPooledObject#1, NORMAL) at GenericObjectPool.invalidateObject(GenericObjectPool.java:935)                                                     |
+|                                                                                                                                                                    |       toDestroy.invalidate() at GenericObjectPool.destroy(GenericObjectPool.java:594)                                                                            |
+|                                                                                                                                                                    |         MONITORENTER at DefaultPooledObject.invalidate(DefaultPooledObject.java:0)                                                                               |
+|                                                                                                                                                                    |         state = INVALID at DefaultPooledObject.invalidate(DefaultPooledObject.java:252)                                                                          |
+|                                                                                                                                                                    |         MONITOREXIT at DefaultPooledObject.invalidate(DefaultPooledObject.java:253)                                                                              |
+|                                                                                                                                                                    |       idleObjects.remove(DefaultPooledObject#1): false at GenericObjectPool.destroy(GenericObjectPool.java:595)                                                  |
+|                                                                                                                                                                    |         removeFirstOccurrence(DefaultPooledObject#1): false at LinkedBlockingDeque.remove(LinkedBlockingDeque.java:1169)                                         |
+|                                                                                                                                                                    |           lock.lock() at LinkedBlockingDeque.removeFirstOccurrence(LinkedBlockingDeque.java:1230)                                                                |
+|                                                                                                                                                                    |             sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                            |
+|                                                                                                                                                                    |               initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                          |
+|                                                                                                                                                                    |                 Thread.currentThread(): Thread#2 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                             |
+|                                                                                                                                                                    |                 compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                               |
+|                                                                                                                                                                    |                   state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                       |
+|                                                                                                                                                                    |                 setExclusiveOwnerThread(Thread#2) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                            |
+|                                                                                                                                                                    |                   exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                    |
+|                                                                                                                                                                    |           first ➜ null at LinkedBlockingDeque.removeFirstOccurrence(LinkedBlockingDeque.java:1232)                                                               |
+|                                                                                                                                                                    |           loop(1 iterations) at LinkedBlockingDeque.removeFirstOccurrence(LinkedBlockingDeque.java:1232)                                                         |
+|                                                                                                                                                                    |             <iteration 1> at LinkedBlockingDeque.removeFirstOccurrence(LinkedBlockingDeque.java:1232)                                                            |
+|                                                                                                                                                                    |           lock.unlock() at LinkedBlockingDeque.removeFirstOccurrence(LinkedBlockingDeque.java:1240)                                                              |
+|                                                                                                                                                                    |             sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                |
+|                                                                                                                                                                    |               tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                    |
+|                                                                                                                                                                    |                 getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                           |
+|                                                                                                                                                                    |                   state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                          |
+|                                                                                                                                                                    |                 getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                     |
+|                                                                                                                                                                    |                   exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                    |
+|                                                                                                                                                                    |                 Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                        |
+|                                                                                                                                                                    |                 setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                           |
+|                                                                                                                                                                    |                   exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                        |
+|                                                                                                                                                                    |                 setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                             |
+|                                                                                                                                                                    |                   state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                          |
+|                                                                                                                                                                    |               head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                            |
+|                                                                                                                                                                    |               AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                            |
+|                                                                                                                                                                    |       BaseGenericObjectPool.IdentityWrapper.unwrap(DefaultPooledObject#1): IdentityWrapper#3 at GenericObjectPool.destroy(GenericObjectPool.java:596)            |
+|                                                                                                                                                                    |         p.getObject(): Res#1 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217)                                                     |
+|                                                                                                                                                                    |         BaseGenericObjectPool.IdentityWrapper.<init>(Res#1): IdentityWrapper#3 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217)   |
+|                                                                                                                                                                    |           Object.<init>(): IdentityWrapper#3 at BaseGenericObjectPool.IdentityWrapper.<init>(BaseGenericObjectPool.java:228)                                     |
+|                                                                                                                                                                    |       allObjects.remove(IdentityWrapper#3): DefaultPooledObject#1 at GenericObjectPool.destroy(GenericObjectPool.java:596)                                       |
+|                                                                                                                                                                    |         replaceNode(IdentityWrapper#3, null, null): DefaultPooledObject#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                               |
+|                                                                                                                                                                    |           spread(0): 0 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                                                             |
+|                                                                                                                                                                    |           table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                                                    |
+|                                                                                                                                                                    |           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                       |
+|                                                                                                                                                                    |             <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                                          |
+|                                                                                                                                                                    |               tabAt(Array<Node>#1, 0): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                                      |
+|                                                                                                                                                                    |                 tab[0].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                      |
+|                                                                                                                                                                    |               MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                                         |
+|                                                                                                                                                                    |               tabAt(Array<Node>#1, 0): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                                      |
+|                                                                                                                                                                    |                 tab[0].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                      |
+|                                                                                                                                                                    |               loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                   |
+|                                                                                                                                                                    |                 <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                                      |
+|                                                                                                                                                                    |                   key.equals(IdentityWrapper#1): true at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1130)                                              |
+|                                                                                                                                                                    |               e.val ➜ DefaultPooledObject#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)                                                        |
+|                                                                                                                                                                    |               e.next ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                                        |
+|                                                                                                                                                                    |               setTabAt(Array<Node>#1, 0, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                     |
+|                                                                                                                                                                    |                 tab[0].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                       |
+|                                                                                                                                                                    |               MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                                          |
+|                                                                                                                                                                    |           addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                                                         |
+|                                                                                                                                                                    |             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                       |
+|                                                                                                                                                                    |             baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                             |
+|                                                                                                                                                                    |             baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                   |
+|                                                                                                                                                                    |       factory.destroyObject(DefaultPooledObject#1, NORMAL) at GenericObjectPool.destroy(GenericObjectPool.java:598) [recursive call x 2 times]                   |
+|                                                                                                                                                                    |         p.getObject(): Res#1 at ResFactory.destroyObject(PoolFixtures.kt:50)                                                                                     |
+|                                                                                                                                                                    |         counter.destroyed(Res#1) at ResFactory.destroyObject(PoolFixtures.kt:50)                                                                                 |
+|                                                                                                                                                                    |           r.getDestroyed(): AtomicBoolean#1 at LiveCounter.destroyed(PoolFixtures.kt:36)                                                                         |
+|                                                                                                                                                                    |           AtomicBoolean#1.compareAndSet(false, true): true at LiveCounter.destroyed(PoolFixtures.kt:36)                                                          |
+|                                                                                                                                                                    |           live.decrementAndGet(): 0 at LiveCounter.destroyed(PoolFixtures.kt:36)                                                                                 |
+|                                                                                                                                                                    |       destroyedCount.incrementAndGet(): 1 at GenericObjectPool.destroy(GenericObjectPool.java:600)                                                               |
+|                                                                                                                                                                    |       createCount.decrementAndGet(): 0 at GenericObjectPool.destroy(GenericObjectPool.java:601)                                                                  |
+|                                                                                                                                                                    |     MONITOREXIT at GenericObjectPool.invalidateObject(GenericObjectPool.java:937)                                                                                |
+|                                                                                                                                                                    |     isClosed(): false at GenericObjectPool.invalidateObject(GenericObjectPool.java:938)                                                                          |
+|                                                                                                                                                                    |       closed ➜ false at BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)                                                                          |
+|                                                                                                                                                                    |     addObject() at GenericObjectPool.invalidateObject(GenericObjectPool.java:939)                                                                                |
+|                                                                                                                                                                    |       assertOpen() at GenericObjectPool.addObject(GenericObjectPool.java:211)                                                                                    |
+|                                                                                                                                                                    |         isClosed(): false at BaseGenericObjectPool.assertOpen(BaseGenericObjectPool.java:465)                                                                    |
+|                                                                                                                                                                    |           closed ➜ false at BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)                                                                      |
+|                                                                                                                                                                    |       getMaxIdle(): -1 at GenericObjectPool.addObject(GenericObjectPool.java:215)                                                                                |
+|                                                                                                                                                                    |         maxIdle ➜ -1 at GenericObjectPool.getMaxIdle(GenericObjectPool.java:819)                                                                                 |
+|                                                                                                                                                                    |       getMaxTotal(): 2 at GenericObjectPool.addObject(GenericObjectPool.java:216)                                                                                |
+|                                                                                                                                                                    |         maxTotal ➜ 2 at BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)                                                                        |
+|                                                                                                                                                                    |       createCount.get(): 0 at GenericObjectPool.addObject(GenericObjectPool.java:218)                                                                            |
+|                                                                                                                                                                    |       getMaxWaitDuration(): Duration#1 at GenericObjectPool.addObject(GenericObjectPool.java:219)                                                                |
+|                                                                                                                                                                    |         maxWaitDuration ➜ Duration#1 at BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)                                                 |
+|                                                                                                                                                                    |       create(Duration#1): DefaultPooledObject#2 at GenericObjectPool.addObject(GenericObjectPool.java:219)                                                       |
+|                                                                                                                                                                    |         Instant.now(): Instant#9 at GenericObjectPool.create(GenericObjectPool.java:501)                                                                         |
+|                                                                                                                                                                    |         maxWaitDurationRequest.isNegative(): true at GenericObjectPool.create(GenericObjectPool.java:502)                                                        |
+|                                                                                                                                                                    |         getMaxTotal(): 2 at GenericObjectPool.create(GenericObjectPool.java:503)                                                                                 |
+|                                                                                                                                                                    |           maxTotal ➜ 2 at BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)                                                                      |
+|                                                                                                                                                                    |         Instant.now(): Instant#10 at GenericObjectPool.create(GenericObjectPool.java:508)                                                                        |
+|                                                                                                                                                                    |         loop(2 iterations) at GenericObjectPool.create(GenericObjectPool.java:515)                                                                               |
+|                                                                                                                                                                    |           <iteration 1> at GenericObjectPool.create(GenericObjectPool.java:515)                                                                                  |
+|                                                                                                                                                                    |             durationSince(Instant#9): Duration#8 at GenericObjectPool.create(GenericObjectPool.java:517)                                                         |
+|                                                                                                                                                                    |               Instant.now(): Instant#11 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                                                   |
+|                                                                                                                                                                    |               Duration.between(Instant#9, Instant#11): Duration#8 at BaseGenericObjectPool.durationSince(BaseGenericObjectPool.java:505)                         |
+|                                                                                                                                                                    |             maxWaitDuration.minus(Duration#8): Duration#9 at GenericObjectPool.create(GenericObjectPool.java:517)                                                |
+|                                                                                                                                                                    |             MONITORENTER at GenericObjectPool.create(GenericObjectPool.java:518)                                                                                 |
+|                                                                                                                                                                    |             createCount.incrementAndGet(): 1 at GenericObjectPool.create(GenericObjectPool.java:519)                                                             |
+|                                                                                                                                                                    |             makeObjectCount ➜ 0 at GenericObjectPool.create(GenericObjectPool.java:538)                                                                          |
+|                                                                                                                                                                    |             makeObjectCount = 1 at GenericObjectPool.create(GenericObjectPool.java:538)                                                                          |
+|                                                                                                                                                                    |             MONITOREXIT at GenericObjectPool.create(GenericObjectPool.java:541)                                                                                  |
+|                                                                                                                                                                    |           <iteration 2> at GenericObjectPool.create(GenericObjectPool.java:515)                                                                                  |
+|                                                                                                                                                                    |         factory.makeObject(): DefaultPooledObject#2 at GenericObjectPool.create(GenericObjectPool.java:555)                                                      |
+|                                                                                                                                                                    |           create(): Res#2 at BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)                                                                 |
+|                                                                                                                                                                    |             create(): Res#2 at ResFactory.create(PoolFixtures.kt:47)                                                                                             |
+|                                                                                                                                                                    |               counter.made(): Res#2 at ResFactory.create(PoolFixtures.kt:48)                                                                                     |
+|                                                                                                                                                                    |                 live.incrementAndGet(): 1 at LiveCounter.made(PoolFixtures.kt:30)                                                                                |
+|                                                                                                                                                                    |                 Res.<init>(): Res#2 at LiveCounter.made(PoolFixtures.kt:31)                                                                                      |
+|                                                                                                                                                                    |                   Object.<init>(): Res#2 at Res.<init>(PoolFixtures.kt:17)                                                                                       |
+|                                                                                                                                                                    |                   AtomicBoolean.<init>(): AtomicBoolean#3 at Res.<init>(PoolFixtures.kt:18)                                                                      |
+|                                                                                                                                                                    |           wrap(Res#2): DefaultPooledObject#2 at BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)                                              |
+|                                                                                                                                                                    |             wrap(Res#2): DefaultPooledObject#2 at ResFactory.wrap(PoolFixtures.kt:47)                                                                            |
+|                                                                                                                                                                    |               DefaultPooledObject.<init>(Res#2): DefaultPooledObject#2 at ResFactory.wrap(PoolFixtures.kt:49)                                                    |
+|                                                                                                                                                                    |                 Object.<init>(): DefaultPooledObject#2 at DefaultPooledObject.<init>(DefaultPooledObject.java:60)                                                |
+|                                                                                                                                                                    |                 Clock.systemUTC(): SystemClock#1 at DefaultPooledObject.<init>(DefaultPooledObject.java:43)                                                      |
+|                                                                                                                                                                    |                 now(): Instant#12 at DefaultPooledObject.<init>(DefaultPooledObject.java:44)                                                                     |
+|                                                                                                                                                                    |                   systemClock.instant(): Instant#12 at DefaultPooledObject.now(DefaultPooledObject.java:277)                                                     |
+|                                                                                                                                                                    |         PooledObject.isNull(DefaultPooledObject#2): false at GenericObjectPool.create(GenericObjectPool.java:556)                                                |
+|                                                                                                                                                                    |           PooledObject.getObject(DefaultPooledObject#2): Res#2 at PooledObject.isNull(PooledObject.java:56) [recursive call x 2 times]                           |
+|                                                                                                                                                                    |         getTestOnCreate(): false at GenericObjectPool.create(GenericObjectPool.java:560)                                                                         |
+|                                                                                                                                                                    |           testOnCreate ➜ false at BaseGenericObjectPool.getTestOnCreate(BaseGenericObjectPool.java:1189)                                                         |
+|                                                                                                                                                                    |         MONITORENTER at GenericObjectPool.create(GenericObjectPool.java:568)                                                                                     |
+|                                                                                                                                                                    |         makeObjectCount ➜ 1 at GenericObjectPool.create(GenericObjectPool.java:569)                                                                              |
+|                                                                                                                                                                    |         makeObjectCount = 0 at GenericObjectPool.create(GenericObjectPool.java:569)                                                                              |
+|                                                                                                                                                                    |         NOTIFY at GenericObjectPool.create(GenericObjectPool.java:570)                                                                                           |
+|                                                                                                                                                                    |         MONITOREXIT at GenericObjectPool.create(GenericObjectPool.java:571)                                                                                      |
+|                                                                                                                                                                    |         abandonedConfig ➜ null at GenericObjectPool.create(GenericObjectPool.java:574)                                                                           |
+|                                                                                                                                                                    |         createdCount.incrementAndGet(): 2 at GenericObjectPool.create(GenericObjectPool.java:580)                                                                |
+|                                                                                                                                                                    |         BaseGenericObjectPool.IdentityWrapper.unwrap(DefaultPooledObject#2): IdentityWrapper#4 at GenericObjectPool.create(GenericObjectPool.java:581)           |
+|                                                                                                                                                                    |           p.getObject(): Res#2 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217)                                                   |
+|                                                                                                                                                                    |           BaseGenericObjectPool.IdentityWrapper.<init>(Res#2): IdentityWrapper#4 at BaseGenericObjectPool.IdentityWrapper.unwrap(BaseGenericObjectPool.java:217) |
+|                                                                                                                                                                    |             Object.<init>(): IdentityWrapper#4 at BaseGenericObjectPool.IdentityWrapper.<init>(BaseGenericObjectPool.java:228)                                   |
+|                                                                                                                                                                    |         allObjects.put(IdentityWrapper#4, DefaultPooledObject#2): null at GenericObjectPool.create(GenericObjectPool.java:581)                                   |
+|                                                                                                                                                                    |           putVal(IdentityWrapper#4, DefaultPooledObject#2, false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                    |
+|                                                                                                                                                                    |             spread(0): 0 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                |
+|                                                                                                                                                                    |             table ➜ Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                       |
+|                                                                                                                                                                    |             loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                          |
+|                                                                                                                                                                    |               <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                             |
+|                                                                                                                                                                    |                 tabAt(Array<Node>#1, 0): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                           |
+|                                                                                                                                                                    |                   tab[0].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                      |
+|                                                                                                                                                                    |                 ConcurrentHashMap.Node.<init>(0, IdentityWrapper#4, DefaultPooledObject#2): Node#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)      |
+|                                                                                                                                                                    |                   Object.<init>(): Node#2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                           |
+|                                                                                                                                                                    |                 casTabAt(Array<Node>#1, 0, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                          |
+|                                                                                                                                                                    |                   tab[0].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                    |
+|                                                                                                                                                                    |             addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                              |
+|                                                                                                                                                                    |               counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                     |
+|                                                                                                                                                                    |               baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                           |
+|                                                                                                                                                                    |               baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                 |
+|                                                                                                                                                                    |               loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                      |
+|                                                                                                                                                                    |                 <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                         |
+|                                                                                                                                                                    |                   sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                        |
+|                                                                                                                                                                    |       addIdleObject(DefaultPooledObject#2) at GenericObjectPool.addObject(GenericObjectPool.java:219)                                                            |
+|                                                                                                                                                                    |         PooledObject.nonNull(DefaultPooledObject#2): true at GenericObjectPool.addIdleObject(GenericObjectPool.java:185)                                         |
+|                                                                                                                                                                    |           PooledObject.getObject(DefaultPooledObject#2): Res#2 at PooledObject.nonNull(PooledObject.java:67) [recursive call x 2 times]                          |
+|                                                                                                                                                                    |         factory.passivateObject(DefaultPooledObject#2) at GenericObjectPool.addIdleObject(GenericObjectPool.java:186)                                            |
+|                                                                                                                                                                    |         getLifo(): true at GenericObjectPool.addIdleObject(GenericObjectPool.java:187)                                                                           |
+|                                                                                                                                                                    |           lifo ➜ true at BaseGenericObjectPool.getLifo(BaseGenericObjectPool.java:724)                                                                           |
+|                                                                                                                                                                    |         idleObjects.addFirst(DefaultPooledObject#2) at GenericObjectPool.addIdleObject(GenericObjectPool.java:188)                                               |
+|                                                                                                                                                                    |           offerFirst(DefaultPooledObject#2): true at LinkedBlockingDeque.addFirst(LinkedBlockingDeque.java:409)                                                  |
+|                                                                                                                                                                    |             lock.lock() at LinkedBlockingDeque.offerFirst(LinkedBlockingDeque.java:732)                                                                          |
+|                                                                                                                                                                    |               sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                          |
+|                                                                                                                                                                    |                 initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                        |
+|                                                                                                                                                                    |                   Thread.currentThread(): Thread#2 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                           |
+|                                                                                                                                                                    |                   compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                             |
+|                                                                                                                                                                    |                     state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |
+|                                                                                                                                                                    |                   setExclusiveOwnerThread(Thread#2) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                          |
+|                                                                                                                                                                    |                     exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |
+|                                                                                                                                                                    |             linkFirst(DefaultPooledObject#2): true at LinkedBlockingDeque.offerFirst(LinkedBlockingDeque.java:734)                                               |
+|                                                                                                                                                                    |               count ➜ 0 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:642)                                                                           |
+|                                                                                                                                                                    |               first ➜ null at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:645)                                                                        |
+|                                                                                                                                                                    |               LinkedBlockingDeque.Node.<init>(DefaultPooledObject#2, null, null): Node#1 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:646)          |
+|                                                                                                                                                                    |                 Object.<init>(): Node#1 at LinkedBlockingDeque.Node.<init>(LinkedBlockingDeque.java:283)                                                         |
+|                                                                                                                                                                    |               first = Node#1 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:647)                                                                      |
+|                                                                                                                                                                    |               last ➜ null at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:648)                                                                         |
+|                                                                                                                                                                    |               last = Node#1 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:649)                                                                       |
+|                                                                                                                                                                    |               count ➜ 0 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:653)                                                                           |
+|                                                                                                                                                                    |               count = 1 at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:653)                                                                           |
+|                                                                                                                                                                    |               notEmpty.signal() at LinkedBlockingDeque.linkFirst(LinkedBlockingDeque.java:654)                                                                   |
+|                                                                                                                                                                    |                 firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signal(AbstractQueuedSynchronizer.java:1476)                                    |
+|                                                                                                                                                                    |                 isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signal(AbstractQueuedSynchronizer.java:1477)                             |
+|                                                                                                                                                                    |                   getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                            |
+|                                                                                                                                                                    |                     exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                  |
+|                                                                                                                                                                    |                   Thread.currentThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                               |
+|                                                                                                                                                                    |             lock.unlock() at LinkedBlockingDeque.offerFirst(LinkedBlockingDeque.java:736)                                                                        |
+|                                                                                                                                                                    |               sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                              |
+|                                                                                                                                                                    |                 tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                  |
+|                                                                                                                                                                    |                   getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                         |
+|                                                                                                                                                                    |                     state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|                                                                                                                                                                    |                   getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                   |
+|                                                                                                                                                                    |                     exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                  |
+|                                                                                                                                                                    |                   Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                      |
+|                                                                                                                                                                    |                   setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                         |
+|                                                                                                                                                                    |                     exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|                                                                                                                                                                    |                   setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                           |
+|                                                                                                                                                                    |                     state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                        |
+|                                                                                                                                                                    |                 head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |
+|                                                                                                                                                                    |                 AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                          |
+|                                                                                                                                                                    |   result: ok                                                                                                                                                     |
+|     AtomicBoolean#1.get(): true at LiveCounter.check(PoolFixtures.kt:42)                                                                                           |                                                                                                                                                                  |
+|   result: DESTROYED                                                                                                                                                |                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at GenericObjectPoolTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=GenericObjectPoolTest method=classic status=FAIL millis=84138

@@ -1,0 +1,12 @@
+X86_64 PlainReadsOfFencedWrites
+"plain reads of a sequence counter, each followed by an acquire fence, go backwards"
+{
+[x]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl (x),%ebx  ;
+ mfence         | movl (x),%edx  ;
+ movl $2,(x)    |                ;
+ mfence         |                ;
+locations [1:rbx; 1:rdx;]
+exists (1:rbx=2 /\ 1:rdx=1)

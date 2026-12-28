@@ -1,0 +1,36 @@
+{
+  "finding": "F2",
+  "caption": "shadowsocks TrafficMonitor with all totals 0; the listener thread handles one report of ss-local that changes tx only (tx 5, rx 0) while the service's main thread polls, and the main thread polls again after the report.",
+  "threads": [
+    {"id": "T1", "name": "main thread (requestUpdate)"},
+    {"id": "T2", "name": "listener thread (acceptInternal)"}
+  ],
+  "state": [
+    {"key": "tx", "label": "current.txTotal in memory", "kind": "value"},
+    {"key": "dirty", "label": "dirty in memory", "kind": "value"},
+    {"key": "pend", "label": "T2 stores not yet visible to T1", "kind": "pending"},
+    {"key": "out", "label": "out.txTotal (shown on screen)", "kind": "value"}
+  ],
+  "initial": {"tx": 0, "dirty": "false", "pend": [], "out": 0},
+  "steps": [
+    {"thread": "init", "op": "TrafficMonitor(statFile)", "action": "the constructor of current writes txTotal = 0; the listener thread starts and waits in accept()",
+     "src": "TrafficStats.kt:33, TrafficMonitor.kt:58, LocalSocketListener.kt:58"},
+    {"thread": "T2", "op": "report tx 5, rx 0", "action": "tx changed: stores txTotal = 5 (plain); on a weakly ordered CPU the store is not yet visible to T1",
+     "src": "TrafficMonitor.kt:47-48", "set": {"pend": ["txTotal = 5"]}},
+    {"thread": "T2", "op": "report tx 5, rx 0", "action": "sets dirty = true (plain); this later store becomes visible first",
+     "src": "TrafficMonitor.kt:49", "set": {"dirty": "true"}},
+    {"thread": "T1", "op": "requestUpdate() at 500", "action": "the clock moved; reads dirty from T2's store",
+     "src": "TrafficMonitor.kt:65-70", "reads": "dirty → true"},
+    {"thread": "T1", "op": "requestUpdate() at 500", "action": "copies current: reads txTotal from the constructor's write",
+     "src": "TrafficMonitor.kt:71", "reads": "txTotal → 0", "mark": "stale"},
+    {"thread": "T1", "op": "requestUpdate() at 500", "action": "publishes the stale copy and clears dirty",
+     "src": "TrafficMonitor.kt:71-76", "set": {"out": 0, "dirty": "false"}, "result": "tx 0, rx 0, updated", "mark": "bad"},
+    {"thread": "T2", "op": "", "action": "the store of txTotal = 5 becomes visible; the listener closes the connection",
+     "set": {"tx": 5, "pend": []}},
+    {"thread": "T1", "op": "requestUpdate() at 1000", "action": "dirty is false and the rates are 0: nothing to report",
+     "src": "TrafficMonitor.kt:70, 77-85", "reads": "dirty → false", "result": "tx 0, rx 0, not updated"},
+    {"thread": "T2", "op": "next report tx 5, rx 0", "action": "ss-local repeats the same totals: nothing changed, dirty stays false (from the code, not from the test)",
+     "src": "TrafficMonitor.kt:47"}
+  ],
+  "outcome": "The first poll reported a change but showed tx 0, and the second poll showed tx 0 with no change. Under any interleaving a poll that sees dirty set also sees tx 5; only the reordering of the two plain stores (or loads) explains it."
+}

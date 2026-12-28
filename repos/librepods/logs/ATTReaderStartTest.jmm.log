@@ -1,0 +1,889 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+jmm: exhausted=false completed=7
+values={reader served the socket=6}
+exceptions={java.lang.IllegalStateException: outcome reader stopped before the socket was published=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: outcome reader stopped before the socket was published
+	at ATTReaderStartTest.litmus(ATTReaderStartTest.kt:41)
+	at ATTReaderStartTest.jmm$lambda$4(ATTReaderStartTest.kt:46)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                       Main Thread                                       |                                Thread 1                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| litmus(): threw IllegalStateException                                                   |                                                                         |
+|   ATTReaderStartTestKt.connectOrder(): "reader stopped before the socket was published" |                                                                         |
+|     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1                  |                                                                         |
+|     INSTANCE.setAttSocket(null)                                                         |                                                                         |
+|       attSocket = null [W5]                                                             |                                                                         |
+|     count = AtomicInteger#1                                                             |                                                                         |
+|     sync = NonfairSync#1                                                                |                                                                         |
+|     takeLock = ReentrantLock#1                                                          |                                                                         |
+|     takeLock ➜ ReentrantLock#1                                                          |                                                                         |
+|     takeLock.newCondition(): ConditionObject#1                                          |                                                                         |
+|     notEmpty = ConditionObject#1                                                        |                                                                         |
+|     sync = NonfairSync#2                                                                |                                                                         |
+|     putLock = ReentrantLock#2                                                           |                                                                         |
+|     putLock ➜ ReentrantLock#2                                                           |                                                                         |
+|     putLock.newCondition(): ConditionObject#2                                           |                                                                         |
+|     notFull = ConditionObject#2                                                         |                                                                         |
+|     capacity = 2147483647                                                               |                                                                         |
+|     item = null                                                                         |                                                                         |
+|     head = Node#1                                                                       |                                                                         |
+|     last = Node#1                                                                       |                                                                         |
+|     toPhone = LinkedBlockingQueue#1                                                     |                                                                         |
+|     loadFactor = 0.75                                                                   |                                                                         |
+|     values = HashMap#1                                                                  |                                                                         |
+|     values ➜ HashMap#1                                                                  |                                                                         |
+|     ByteArray#1[0] = 17                                                                 |                                                                         |
+|     values.put(24, ByteArray#1): null                                                   |                                                                         |
+|     values ➜ HashMap#1                                                                  |                                                                         |
+|     ByteArray#2[0] = 34                                                                 |                                                                         |
+|     values.put(42, ByteArray#2): null                                                   |                                                                         |
+|     input = input$1                                                                     |                                                                         |
+|     output = output$1                                                                   |                                                                         |
+|     device.socket(): BluetoothSocket#2                                                  |                                                                         |
+|     loadFactor = 0.75                                                                   |                                                                         |
+|     accessOrder = false                                                                 |                                                                         |
+|     characteristicList = LinkedHashMap#1                                                |                                                                         |
+|     responseQueues = ConcurrentHashMap#1                                                |                                                                         |
+|     readerRunning = AtomicBoolean#1                                                     |                                                                         |
+|     att.startReader()                                                                   |                                                                         |
+|     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1                  |                                                                         |
+|     INSTANCE.setAttSocket(BluetoothSocket#2)                                            |                                                                         |
+|     LibrePodsSupportKt.readerOf(ATTManagerv2#1): Thread#1                               |                                                                         |
+|     device.hangUp()                                                                     |                                                                         |
+|     Thread#1.join()                                                                     |                                                                         |
+|       switch (reason: waiting for Thread 1 to finish)                                   |                                                                         |
+|                                                                                         | run()                                                                   |
+|                                                                                         |   runReaderLoop()                                                       |
+|                                                                                         |     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1  |
+|                                                                                         |     INSTANCE.getAttSocket(): null                                       |
+|                                                                                         |       attSocket ➜ null [reads-from W5]                                  |
+|                                                                                         |     Log.w("ATTManager", "ATT socket not available. stopping reader"): 0 |
+|                                                                                         |     readerRunning ➜ AtomicBoolean#1                                     |
+|                                                                                         |     readerRunning.set(false)                                            |
+|                                                                                         |   readerRunning ➜ AtomicBoolean#1                                       |
+|                                                                                         |   AtomicBoolean#1.set(false)                                            |
+|                                                                                         |   Log.d("ATTManager", "reader thread stopped"): 0                       |
+|     device.getReads(): 0                                                                |                                                                         |
+|   result: IllegalStateException #1                                                      |                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       Main Thread                                                                        |                                                          Thread 1                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| litmus(): threw IllegalStateException at ATTReaderStartTest.<unknown method>(ATTReaderStartTest.kt:46)                                                   |                                                                                                                             |
+|   ATTReaderStartTestKt.connectOrder(): "reader stopped before the socket was published" at ATTReaderStartTest.<unknown method>(ATTReaderStartTest.kt:40) |                                                                                                                             |
+|     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:19)                    |                                                                                                                             |
+|     INSTANCE.setAttSocket(null) at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:19)                                                           |                                                                                                                             |
+|       attSocket = null [W5] at BluetoothConnectionManager.setAttSocket(BluetoothConnectionManager.kt:29)                                                 |                                                                                                                             |
+|     count = AtomicInteger#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:141)                                                                  |                                                                                                                             |
+|     sync = NonfairSync#1 at ReentrantLock.<init>(ReentrantLock.java:294)                                                                                 |                                                                                                                             |
+|     takeLock = ReentrantLock#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:156)                                                               |                                                                                                                             |
+|     takeLock ➜ ReentrantLock#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)                                                               |                                                                                                                             |
+|     takeLock.newCondition(): ConditionObject#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)                                               |                                                                                                                             |
+|       sync ➜ NonfairSync#1 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                                         |                                                                                                                             |
+|       sync.newCondition(): ConditionObject#1 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                       |                                                                                                                             |
+|     notEmpty = ConditionObject#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)                                                             |                                                                                                                             |
+|     sync = NonfairSync#2 at ReentrantLock.<init>(ReentrantLock.java:294)                                                                                 |                                                                                                                             |
+|     putLock = ReentrantLock#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:163)                                                                |                                                                                                                             |
+|     putLock ➜ ReentrantLock#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)                                                                |                                                                                                                             |
+|     putLock.newCondition(): ConditionObject#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)                                                |                                                                                                                             |
+|       sync ➜ NonfairSync#2 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                                         |                                                                                                                             |
+|       sync.newCondition(): ConditionObject#2 at ReentrantLock.newCondition(ReentrantLock.java:537)                                                       |                                                                                                                             |
+|     notFull = ConditionObject#2 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)                                                              |                                                                                                                             |
+|     capacity = 2147483647 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:257)                                                                    |                                                                                                                             |
+|     item = null at LinkedBlockingQueue.Node.<init>(LinkedBlockingQueue.java:134)                                                                         |                                                                                                                             |
+|     head = Node#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)                                                                            |                                                                                                                             |
+|     last = Node#1 at LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)                                                                            |                                                                                                                             |
+|     toPhone = LinkedBlockingQueue#1 at FakeAttDevice.<init>(LibrePodsSupport.kt:24)                                                                      |                                                                                                                             |
+|     loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                                                |                                                                                                                             |
+|     values = HashMap#1 at FakeAttDevice.<init>(LibrePodsSupport.kt:27)                                                                                   |                                                                                                                             |
+|     values ➜ HashMap#1 at FakeAttDevice.<init>(LibrePodsSupport.kt:33)                                                                                   |                                                                                                                             |
+|     ByteArray#1[0] = 17 at FakeAttDevice.<init>(LibrePodsSupport.kt:33)                                                                                  |                                                                                                                             |
+|     values.put(24, ByteArray#1): null at FakeAttDevice.<init>(LibrePodsSupport.kt:33)                                                                    |                                                                                                                             |
+|       hash(24): 24 at HashMap.put(HashMap.java:610)                                                                                                      |                                                                                                                             |
+|       putVal(24, 24, ByteArray#1, false, true): null at HashMap.put(HashMap.java:610)                                                                    |                                                                                                                             |
+|         table ➜ null at HashMap.putVal(HashMap.java:626)                                                                                                 |                                                                                                                             |
+|         resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                                                                      |                                                                                                                             |
+|           table ➜ null at HashMap.resize(HashMap.java:676)                                                                                               |                                                                                                                             |
+|           threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                              |                                                                                                                             |
+|           threshold = 12 at HashMap.resize(HashMap.java:700)                                                                                             |                                                                                                                             |
+|           table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                                                                      |                                                                                                                             |
+|         Array<Node>#1[8] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                      |                                                                                                                             |
+|         newNode(24, 24, ByteArray#1, null): Node#1 at HashMap.putVal(HashMap.java:629)                                                                   |                                                                                                                             |
+|           hash = 24 at HashMap.Node.<init>(HashMap.java:288)                                                                                             |                                                                                                                             |
+|           key = 24 at HashMap.Node.<init>(HashMap.java:289)                                                                                              |                                                                                                                             |
+|           value = ByteArray#1 at HashMap.Node.<init>(HashMap.java:290)                                                                                   |                                                                                                                             |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                                                           |                                                                                                                             |
+|         Array<Node>#1[8] = Node#1 at HashMap.putVal(HashMap.java:629)                                                                                    |                                                                                                                             |
+|         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                                                 |                                                                                                                             |
+|         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                                                 |                                                                                                                             |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                     |                                                                                                                             |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                                                                     |                                                                                                                             |
+|         threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                               |                                                                                                                             |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                     |                                                                                                                             |
+|     values ➜ HashMap#1 at FakeAttDevice.<init>(LibrePodsSupport.kt:34)                                                                                   |                                                                                                                             |
+|     ByteArray#2[0] = 34 at FakeAttDevice.<init>(LibrePodsSupport.kt:34)                                                                                  |                                                                                                                             |
+|     values.put(42, ByteArray#2): null at FakeAttDevice.<init>(LibrePodsSupport.kt:34)                                                                    |                                                                                                                             |
+|       hash(42): 42 at HashMap.put(HashMap.java:610)                                                                                                      |                                                                                                                             |
+|       putVal(42, 42, ByteArray#2, false, true): null at HashMap.put(HashMap.java:610)                                                                    |                                                                                                                             |
+|         table ➜ Array<Node>#1 at HashMap.putVal(HashMap.java:626)                                                                                        |                                                                                                                             |
+|         Array<Node>#1[10] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                     |                                                                                                                             |
+|         newNode(42, 42, ByteArray#2, null): Node#2 at HashMap.putVal(HashMap.java:629)                                                                   |                                                                                                                             |
+|           hash = 42 at HashMap.Node.<init>(HashMap.java:288)                                                                                             |                                                                                                                             |
+|           key = 42 at HashMap.Node.<init>(HashMap.java:289)                                                                                              |                                                                                                                             |
+|           value = ByteArray#2 at HashMap.Node.<init>(HashMap.java:290)                                                                                   |                                                                                                                             |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                                                           |                                                                                                                             |
+|         Array<Node>#1[10] = Node#2 at HashMap.putVal(HashMap.java:629)                                                                                   |                                                                                                                             |
+|         modCount ➜ 1 at HashMap.putVal(HashMap.java:659)                                                                                                 |                                                                                                                             |
+|         modCount = 2 at HashMap.putVal(HashMap.java:659)                                                                                                 |                                                                                                                             |
+|         size ➜ 1 at HashMap.putVal(HashMap.java:660)                                                                                                     |                                                                                                                             |
+|         size = 2 at HashMap.putVal(HashMap.java:660)                                                                                                     |                                                                                                                             |
+|         threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                               |                                                                                                                             |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                     |                                                                                                                             |
+|     input = input$1 at FakeAttDevice.<init>(LibrePodsSupport.kt:37)                                                                                      |                                                                                                                             |
+|     output = output$1 at FakeAttDevice.<init>(LibrePodsSupport.kt:48)                                                                                    |                                                                                                                             |
+|     device.socket(): BluetoothSocket#2 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:21)                                                    |                                                                                                                             |
+|       input ➜ input$1 at FakeAttDevice.socket(LibrePodsSupport.kt:70)                                                                                    |                                                                                                                             |
+|       output ➜ output$1 at FakeAttDevice.socket(LibrePodsSupport.kt:70)                                                                                  |                                                                                                                             |
+|       in = input$1 at BluetoothSocket.<init>(BluetoothSocket.java:18)                                                                                    |                                                                                                                             |
+|       out = output$1 at BluetoothSocket.<init>(BluetoothSocket.java:19)                                                                                  |                                                                                                                             |
+|     loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                                                |                                                                                                                             |
+|     accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:370)                                                                                  |                                                                                                                             |
+|     characteristicList = LinkedHashMap#1 at ATTManagerv2.<unknown method>(ATTManager.kt:42)                                                              |                                                                                                                             |
+|     responseQueues = ConcurrentHashMap#1 at ATTManagerv2.<unknown method>(ATTManager.kt:44)                                                              |                                                                                                                             |
+|     readerRunning = AtomicBoolean#1 at ATTManagerv2.<unknown method>(ATTManager.kt:46)                                                                   |                                                                                                                             |
+|     att.startReader() at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:23)                                                                     |                                                                                                                             |
+|       readerRunning ➜ AtomicBoolean#1 at ATTManagerv2.<unknown method>(ATTManager.kt:52)                                                                 |                                                                                                                             |
+|       readerRunning.getAndSet(true): false at ATTManagerv2.<unknown method>(ATTManager.kt:52)                                                            |                                                                                                                             |
+|       Thread#1.setName("ATT-Reader") at ATTManagerv2.<unknown method>(ATTManager.kt:63)                                                                  |                                                                                                                             |
+|       Thread#1.setDaemon(true) at ATTManagerv2.<unknown method>(ATTManager.kt:63)                                                                        |                                                                                                                             |
+|       Thread#1.start() at ATTManagerv2.<unknown method>(ATTManager.kt:63)                                                                                |                                                                                                                             |
+|       readerThread = Thread#1 at ATTManagerv2.<unknown method>(ATTManager.kt:54)                                                                         |                                                                                                                             |
+|       Log.d("ATTManager", "reader started"): 0 at ATTManagerv2.<unknown method>(ATTManager.kt:64)                                                        |                                                                                                                             |
+|     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:24)                    |                                                                                                                             |
+|     INSTANCE.setAttSocket(BluetoothSocket#2) at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:24)                                              |                                                                                                                             |
+|       attSocket = BluetoothSocket#2 at BluetoothConnectionManager.setAttSocket(BluetoothConnectionManager.kt:29)                                         |                                                                                                                             |
+|     LibrePodsSupportKt.readerOf(ATTManagerv2#1): Thread#1 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:25)                                 |                                                                                                                             |
+|       LibrePodsSupportKt.READER_THREAD ➜ Field#1 at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)                                          |                                                                                                                             |
+|       READER_THREAD.get(ATTManagerv2#1): Thread#1 at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)                                         |                                                                                                                             |
+|     device.hangUp() at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:26)                                                                       |                                                                                                                             |
+|       toPhone ➜ LinkedBlockingQueue#1 at FakeAttDevice.hangUp(LibrePodsSupport.kt:74)                                                                    |                                                                                                                             |
+|       toPhone.offer(ByteArray#3): true at FakeAttDevice.hangUp(LibrePodsSupport.kt:74)                                                                   |                                                                                                                             |
+|         count ➜ AtomicInteger#1 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:405)                                                               |                                                                                                                             |
+|         count.get(): 0 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)                                                                        |                                                                                                                             |
+|         capacity ➜ 2147483647 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)                                                                 |                                                                                                                             |
+|         item = ByteArray#3 at LinkedBlockingQueue.Node.<init>(LinkedBlockingQueue.java:134)                                                              |                                                                                                                             |
+|         putLock ➜ ReentrantLock#2 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:410)                                                             |                                                                                                                             |
+|         putLock.lock() at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:411)                                                                        |                                                                                                                             |
+|         count.get(): 0 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)                                                                        |                                                                                                                             |
+|         capacity ➜ 2147483647 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)                                                                 |                                                                                                                             |
+|         enqueue(Node#2) at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:415)                                                                       |                                                                                                                             |
+|           last ➜ Node#1 at LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)                                                                     |                                                                                                                             |
+|           last.next = Node#2 at LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)                                                                |                                                                                                                             |
+|           last = Node#2 at LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)                                                                     |                                                                                                                             |
+|         count.getAndIncrement(): 0 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:416)                                                            |                                                                                                                             |
+|         capacity ➜ 2147483647 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:417)                                                                 |                                                                                                                             |
+|         notFull ➜ ConditionObject#2 at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:418)                                                           |                                                                                                                             |
+|         notFull.signal() at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:418)                                                                      |                                                                                                                             |
+|         putLock.unlock() at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:420)                                                                      |                                                                                                                             |
+|         signalNotEmpty() at LinkedBlockingQueue.offer(LinkedBlockingQueue.java:423)                                                                      |                                                                                                                             |
+|           takeLock ➜ ReentrantLock#1 at LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:174)                                                 |                                                                                                                             |
+|           takeLock.lock() at LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:175)                                                            |                                                                                                                             |
+|           notEmpty ➜ ConditionObject#1 at LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:177)                                               |                                                                                                                             |
+|           notEmpty.signal() at LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:177)                                                          |                                                                                                                             |
+|           takeLock.unlock() at LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:179)                                                          |                                                                                                                             |
+|     Thread#1.join() at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:27)                                                                       |                                                                                                                             |
+|       switch (reason: waiting for Thread 1 to finish)                                                                                                    |                                                                                                                             |
+|                                                                                                                                                          | run()                                                                                                                       |
+|                                                                                                                                                          |   runReaderLoop() at ATTManagerv2.<unknown method>(ATTManager.kt:56)                                                        |
+|                                                                                                                                                          |     BluetoothConnectionManager.INSTANCE ➜ BluetoothConnectionManager#1 at ATTManagerv2.<unknown method>(ATTManager.kt:154)  |
+|                                                                                                                                                          |     INSTANCE.getAttSocket(): null at ATTManagerv2.<unknown method>(ATTManager.kt:154)                                       |
+|                                                                                                                                                          |       attSocket ➜ null [reads-from W5] at BluetoothConnectionManager.getAttSocket(BluetoothConnectionManager.kt:29)         |
+|                                                                                                                                                          |     Log.w("ATTManager", "ATT socket not available. stopping reader"): 0 at ATTManagerv2.<unknown method>(ATTManager.kt:155) |
+|                                                                                                                                                          |     readerRunning ➜ AtomicBoolean#1 at ATTManagerv2.<unknown method>(ATTManager.kt:156)                                     |
+|                                                                                                                                                          |     readerRunning.set(false) at ATTManagerv2.<unknown method>(ATTManager.kt:156)                                            |
+|                                                                                                                                                          |   readerRunning ➜ AtomicBoolean#1 at ATTManagerv2.<unknown method>(ATTManager.kt:60)                                        |
+|                                                                                                                                                          |   AtomicBoolean#1.set(false) at ATTManagerv2.<unknown method>(ATTManager.kt:60)                                             |
+|                                                                                                                                                          |   Log.d("ATTManager", "reader thread stopped"): 0 at ATTManagerv2.<unknown method>(ATTManager.kt:61)                        |
+|     device.getReads(): 0 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:28)                                                                  |                                                                                                                             |
+|       reads ➜ 0 at FakeAttDevice.getReads(LibrePodsSupport.kt:30)                                                                                        |                                                                                                                             |
+|   result: IllegalStateException #1                                                                                                                       |                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Read^req Plain BluetoothConnectionManager.INSTANCE final at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:19)
+    hb: T-1:0
+  T0:3: Read^rsp Plain BluetoothConnectionManager.INSTANCE final read=BluetoothConnectionManager#1 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:4: Write Plain BluetoothConnectionManager.attSocket write=null at me/kavishdevar/librepods/bluetooth/BluetoothConnectionManager.setAttSocket(BluetoothConnectionManager.kt:29)
+    hb: T-1:0
+  T0:5: Alloc FakeAttDevice#2
+    hb: T-1:0
+  T0:6: Alloc LinkedBlockingQueue#3
+    hb: T-1:0
+  T0:7: Alloc AtomicInteger#4
+    hb: T-1:0
+  T0:8: Write Plain LinkedBlockingQueue#3.count final write=AtomicInteger#4 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:141)
+    hb: T-1:0
+  T0:9: Alloc ReentrantLock#5
+    hb: T-1:0
+  T0:10: Alloc NonfairSync#6
+    hb: T-1:0
+  T0:11: Write Plain ReentrantLock#5.sync final write=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:12: Freeze ReentrantLock#5.sync
+    hb: T-1:0
+  T0:13: Write Plain LinkedBlockingQueue#3.takeLock final write=ReentrantLock#5 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:156)
+    hb: T-1:0
+  T0:14: Read^req Plain LinkedBlockingQueue#3.takeLock final at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)
+    hb: T-1:0
+  T0:15: Read^rsp Plain LinkedBlockingQueue#3.takeLock final read=ReentrantLock#5 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:159)
+    rf: T0:13
+    hb: T-1:0
+  T0:16: Read^req Plain ReentrantLock#5.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0
+  T0:17: Read^rsp Plain ReentrantLock#5.sync final read=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T0:11
+    hb: T-1:0
+  T0:18: Alloc ConditionObject#7
+    hb: T-1:0
+  T0:19: Write Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final write=NonfairSync#6 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.<init>(AbstractQueuedSynchronizer.java:1441)
+    hb: T-1:0
+  T0:20: Freeze ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0
+    hb: T-1:0
+  T0:21: Write Plain LinkedBlockingQueue#3.notEmpty final write=ConditionObject#7 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:160)
+    hb: T-1:0
+  T0:22: Alloc ReentrantLock#8
+    hb: T-1:0
+  T0:23: Alloc NonfairSync#9
+    hb: T-1:0
+  T0:24: Write Plain ReentrantLock#8.sync final write=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:25: Freeze ReentrantLock#8.sync
+    hb: T-1:0
+  T0:26: Write Plain LinkedBlockingQueue#3.putLock final write=ReentrantLock#8 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:163)
+    hb: T-1:0
+  T0:27: Read^req Plain LinkedBlockingQueue#3.putLock final at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)
+    hb: T-1:0
+  T0:28: Read^rsp Plain LinkedBlockingQueue#3.putLock final read=ReentrantLock#8 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:166)
+    rf: T0:26
+    hb: T-1:0
+  T0:29: Read^req Plain ReentrantLock#8.sync final at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    hb: T-1:0
+  T0:30: Read^rsp Plain ReentrantLock#8.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.newCondition(ReentrantLock.java:537)
+    rf: T0:24
+    hb: T-1:0
+  T0:31: Alloc ConditionObject#10
+    hb: T-1:0
+  T0:32: Write Plain ConditionObject#10.AbstractQueuedSynchronizer$ConditionObject.this$0 final write=NonfairSync#9 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.<init>(AbstractQueuedSynchronizer.java:1441)
+    hb: T-1:0
+  T0:33: Freeze ConditionObject#10.AbstractQueuedSynchronizer$ConditionObject.this$0
+    hb: T-1:0
+  T0:34: Write Plain LinkedBlockingQueue#3.notFull final write=ConditionObject#10 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:167)
+    hb: T-1:0
+  T0:35: Write Plain LinkedBlockingQueue#3.capacity final write=2147483647 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:257)
+    hb: T-1:0
+  T0:36: Alloc Node#11
+    hb: T-1:0
+  T0:37: Write Plain Node#11.LinkedBlockingQueue$Node.item write=null at java/util/concurrent/LinkedBlockingQueue$Node.<init>(LinkedBlockingQueue.java:134)
+    hb: T-1:0
+  T0:38: Write Plain LinkedBlockingQueue#3.head write=Node#11 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)
+    hb: T-1:0
+  T0:39: Write Plain LinkedBlockingQueue#3.last write=Node#11 at java/util/concurrent/LinkedBlockingQueue.<init>(LinkedBlockingQueue.java:258)
+    hb: T-1:0
+  T0:40: Freeze LinkedBlockingQueue#3.capacity, LinkedBlockingQueue#3.count, LinkedBlockingQueue#3.notEmpty, LinkedBlockingQueue#3.notFull, LinkedBlockingQueue#3.putLock, LinkedBlockingQueue#3.takeLock
+    hb: T-1:0
+  T0:41: Write Plain FakeAttDevice#2.toPhone final write=LinkedBlockingQueue#3 at FakeAttDevice.<init>(LibrePodsSupport.kt:24)
+    hb: T-1:0
+  T0:42: Alloc HashMap#12
+    hb: T-1:0
+  T0:43: Write Plain HashMap#12.loadFactor final write=Float#13(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:44: Freeze HashMap#12.loadFactor
+    hb: T-1:0
+  T0:45: Write Plain FakeAttDevice#2.values final write=HashMap#12 at FakeAttDevice.<init>(LibrePodsSupport.kt:27)
+    hb: T-1:0
+  T0:46: Read^req Plain FakeAttDevice#2.values final at FakeAttDevice.<init>(LibrePodsSupport.kt:33)
+    hb: T-1:0
+  T0:47: Read^rsp Plain FakeAttDevice#2.values final read=HashMap#12 at FakeAttDevice.<init>(LibrePodsSupport.kt:33)
+    rf: T0:45
+    hb: T-1:0
+  T0:48: Alloc byte[]#14
+    hb: T-1:0
+  T0:49: Write Plain byte[]#14[0] write=17 at FakeAttDevice.<init>(LibrePodsSupport.kt:33)
+    hb: T-1:0
+  T0:50: Read^req Plain HashMap#12.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:51: Read^rsp Plain HashMap#12.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:42
+    hb: T-1:0
+  T0:52: Read^req Plain HashMap#12.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:53: Read^rsp Plain HashMap#12.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:42
+    hb: T-1:0
+  T0:54: Read^req Plain HashMap#12.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:55: Read^rsp Plain HashMap#12.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:42
+    hb: T-1:0
+  T0:56: Write Plain HashMap#12.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:57: Alloc Node[]#15
+    hb: T-1:0
+  T0:58: Write Plain HashMap#12.table write=Node[]#15 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:59: Read^req Plain Node[]#15[8] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:60: Read^rsp Plain Node[]#15[8] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:57
+    hb: T-1:0
+  T0:61: Alloc Node#16
+    hb: T-1:0
+  T0:62: Write Plain Node#16.HashMap$Node.hash final write=24 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:63: Write Plain Node#16.HashMap$Node.key final write=Integer#17(24) at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:64: Write Plain Node#16.HashMap$Node.value write=byte[]#14 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:65: Write Plain Node#16.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:66: Freeze Node#16.HashMap$Node.hash, Node#16.HashMap$Node.key
+    hb: T-1:0
+  T0:67: Write Plain Node[]#15[8] write=Node#16 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:68: Read^req Plain HashMap#12.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:69: Read^rsp Plain HashMap#12.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:42
+    hb: T-1:0
+  T0:70: Write Plain HashMap#12.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:71: Read^req Plain HashMap#12.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:72: Read^rsp Plain HashMap#12.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:42
+    hb: T-1:0
+  T0:73: Write Plain HashMap#12.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:74: Read^req Plain HashMap#12.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:75: Read^rsp Plain HashMap#12.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:56
+    hb: T-1:0
+  T0:76: Read^req Plain FakeAttDevice#2.values final at FakeAttDevice.<init>(LibrePodsSupport.kt:34)
+    hb: T-1:0
+  T0:77: Read^rsp Plain FakeAttDevice#2.values final read=HashMap#12 at FakeAttDevice.<init>(LibrePodsSupport.kt:34)
+    rf: T0:45
+    hb: T-1:0
+  T0:78: Alloc byte[]#18
+    hb: T-1:0
+  T0:79: Write Plain byte[]#18[0] write=34 at FakeAttDevice.<init>(LibrePodsSupport.kt:34)
+    hb: T-1:0
+  T0:80: Read^req Plain HashMap#12.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:81: Read^rsp Plain HashMap#12.table read=Node[]#15 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:58
+    hb: T-1:0
+  T0:82: Read^req Plain Node[]#15[10] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Node[]#15[10] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:57
+    hb: T-1:0
+  T0:84: Alloc Node#19
+    hb: T-1:0
+  T0:85: Write Plain Node#19.HashMap$Node.hash final write=42 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:86: Write Plain Node#19.HashMap$Node.key final write=Integer#20(42) at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:87: Write Plain Node#19.HashMap$Node.value write=byte[]#18 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:88: Write Plain Node#19.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:89: Freeze Node#19.HashMap$Node.hash, Node#19.HashMap$Node.key
+    hb: T-1:0
+  T0:90: Write Plain Node[]#15[10] write=Node#19 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:91: Read^req Plain HashMap#12.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:92: Read^rsp Plain HashMap#12.modCount read=1 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:70
+    hb: T-1:0
+  T0:93: Write Plain HashMap#12.modCount write=2 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:94: Read^req Plain HashMap#12.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:95: Read^rsp Plain HashMap#12.size read=1 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:73
+    hb: T-1:0
+  T0:96: Write Plain HashMap#12.size write=2 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:97: Read^req Plain HashMap#12.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:98: Read^rsp Plain HashMap#12.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:56
+    hb: T-1:0
+  T0:99: Alloc #21
+    hb: T-1:0
+  T0:100: Write Plain #21.FakeAttDevice$input$1.this$0 final write=FakeAttDevice#2 at FakeAttDevice$input$1.<init>(LibrePodsSupport.kt:0)
+    hb: T-1:0
+  T0:101: Freeze #21.FakeAttDevice$input$1.this$0
+    hb: T-1:0
+  T0:102: Write Plain FakeAttDevice#2.input final write=#21 at FakeAttDevice.<init>(LibrePodsSupport.kt:37)
+    hb: T-1:0
+  T0:103: Alloc #22
+    hb: T-1:0
+  T0:104: Write Plain #22.FakeAttDevice$output$1.this$0 final write=FakeAttDevice#2 at FakeAttDevice$output$1.<init>(LibrePodsSupport.kt:0)
+    hb: T-1:0
+  T0:105: Freeze #22.FakeAttDevice$output$1.this$0
+    hb: T-1:0
+  T0:106: Write Plain FakeAttDevice#2.output final write=#22 at FakeAttDevice.<init>(LibrePodsSupport.kt:48)
+    hb: T-1:0
+  T0:107: Freeze FakeAttDevice#2.input, FakeAttDevice#2.output, FakeAttDevice#2.toPhone, FakeAttDevice#2.values
+    hb: T-1:0
+  T0:108: Read^req Plain FakeAttDevice#2.input final at FakeAttDevice.socket(LibrePodsSupport.kt:70)
+    hb: T-1:0
+  T0:109: Read^rsp Plain FakeAttDevice#2.input final read=#21 at FakeAttDevice.socket(LibrePodsSupport.kt:70)
+    rf: T0:102
+    hb: T-1:0
+  T0:110: Read^req Plain FakeAttDevice#2.output final at FakeAttDevice.socket(LibrePodsSupport.kt:70)
+    hb: T-1:0
+  T0:111: Read^rsp Plain FakeAttDevice#2.output final read=#22 at FakeAttDevice.socket(LibrePodsSupport.kt:70)
+    rf: T0:106
+    hb: T-1:0
+  T0:112: Alloc BluetoothSocket#23
+    hb: T-1:0
+  T0:113: Write Plain BluetoothSocket#23.in final write=#21 at android/bluetooth/BluetoothSocket.<init>(BluetoothSocket.java:18)
+    hb: T-1:0
+  T0:114: Write Plain BluetoothSocket#23.out final write=#22 at android/bluetooth/BluetoothSocket.<init>(BluetoothSocket.java:19)
+    hb: T-1:0
+  T0:115: Freeze BluetoothSocket#23.in, BluetoothSocket#23.out
+    hb: T-1:0
+  T0:116: Alloc ATTManagerv2#24
+    hb: T-1:0
+  T0:117: Alloc LinkedHashMap#25
+    hb: T-1:0
+  T0:118: Write Plain LinkedHashMap#25.HashMap.loadFactor final write=Float#13(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:119: Freeze LinkedHashMap#25.HashMap.loadFactor
+    hb: T-1:0
+  T0:120: Write Plain LinkedHashMap#25.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:370)
+    hb: T-1:0
+  T0:121: Freeze LinkedHashMap#25.accessOrder
+    hb: T-1:0
+  T0:122: Write Plain ATTManagerv2#24.characteristicList final write=LinkedHashMap#25 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:42)
+    hb: T-1:0
+  T0:123: Alloc ConcurrentHashMap#26
+    hb: T-1:0
+  T0:124: Write Plain ATTManagerv2#24.responseQueues final write=ConcurrentHashMap#26 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:44)
+    hb: T-1:0
+  T0:125: Alloc AtomicBoolean#27
+    hb: T-1:0
+  T0:126: Write Plain ATTManagerv2#24.readerRunning final write=AtomicBoolean#27 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:46)
+    hb: T-1:0
+  T0:127: Freeze ATTManagerv2#24.characteristicList, ATTManagerv2#24.readerRunning, ATTManagerv2#24.responseQueues
+    hb: T-1:0
+  T0:128: Read^req Plain ATTManagerv2#24.readerRunning final at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:52)
+    hb: T-1:0
+  T0:129: Read^rsp Plain ATTManagerv2#24.readerRunning final read=AtomicBoolean#27 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:52)
+    rf: T0:126
+    hb: T-1:0
+  T0:130: Read^req Volatile AtomicBoolean#27.value getAndSet(true) at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:52)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile AtomicBoolean#27.value read=false getAndSet(true) at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:52)
+    rf: T0:125
+    hb: T-1:0
+  T0:132: Write Volatile AtomicBoolean#27.value write=true getAndSet(true) at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:52)
+    hb: T-1:0
+  T0:133: Alloc ATTManagerv2$$Lambda#28
+    hb: T-1:0
+  T0:134: Alloc Thread#29
+    hb: T-1:0
+  T0:135: Freeze Thread#29.blockerLock, Thread#29.stackSize, Thread#29.tid
+    hb: T-1:0
+  T0:136: ThreadFork [1]
+    hb: T-1:0
+  T0:137: Write Plain ATTManagerv2#24.readerThread write=Thread#29 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:54)
+    hb: T-1:0
+  T0:138: Read^req Plain BluetoothConnectionManager.INSTANCE final at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:24)
+    hb: T-1:0
+  T0:139: Read^rsp Plain BluetoothConnectionManager.INSTANCE final read=BluetoothConnectionManager#1 at ATTReaderStartTestKt.connectOrder(ATTReaderStartTest.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Write Plain BluetoothConnectionManager.attSocket write=BluetoothSocket#23 at me/kavishdevar/librepods/bluetooth/BluetoothConnectionManager.setAttSocket(BluetoothConnectionManager.kt:29)
+    hb: T-1:0
+  T0:141: Read^req Plain LibrePodsSupportKt.READER_THREAD final at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)
+    hb: T-1:0
+  T0:142: Read^rsp Plain LibrePodsSupportKt.READER_THREAD final read=Field#30 at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Read^req Plain ATTManagerv2#24.readerThread at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)
+    hb: T-1:0
+  T0:144: Read^rsp Plain ATTManagerv2#24.readerThread read=Thread#29 at LibrePodsSupportKt.<unknown method>(LibrePodsSupport.kt:82)
+    rf: T0:137
+    hb: T-1:0
+  T0:145: Read^req Plain FakeAttDevice#2.toPhone final at FakeAttDevice.hangUp(LibrePodsSupport.kt:74)
+    hb: T-1:0
+  T0:146: Read^rsp Plain FakeAttDevice#2.toPhone final read=LinkedBlockingQueue#3 at FakeAttDevice.hangUp(LibrePodsSupport.kt:74)
+    rf: T0:41
+    hb: T-1:0
+  T0:147: Alloc byte[]#31
+    hb: T-1:0
+  T0:148: Read^req Plain LinkedBlockingQueue#3.count final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:405)
+    hb: T-1:0
+  T0:149: Read^rsp Plain LinkedBlockingQueue#3.count final read=AtomicInteger#4 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:405)
+    rf: T0:8
+    hb: T-1:0
+  T0:150: Read^req Volatile AtomicInteger#4.value at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile AtomicInteger#4.value read=0 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)
+    rf: T0:7
+    hb: T-1:0
+  T0:152: Read^req Plain LinkedBlockingQueue#3.capacity final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)
+    hb: T-1:0
+  T0:153: Read^rsp Plain LinkedBlockingQueue#3.capacity final read=2147483647 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:406)
+    rf: T0:35
+    hb: T-1:0
+  T0:154: Alloc Node#32
+    hb: T-1:0
+  T0:155: Write Plain Node#32.LinkedBlockingQueue$Node.item write=byte[]#31 at java/util/concurrent/LinkedBlockingQueue$Node.<init>(LinkedBlockingQueue.java:134)
+    hb: T-1:0
+  T0:156: Read^req Plain LinkedBlockingQueue#3.putLock final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:410)
+    hb: T-1:0
+  T0:157: Read^rsp Plain LinkedBlockingQueue#3.putLock final read=ReentrantLock#8 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:410)
+    rf: T0:26
+    hb: T-1:0
+  T0:158: Lock^req NonfairSync#9
+    hb: T-1:0
+  T0:159: Lock^rsp NonfairSync#9
+    senders: T0:23
+    hb: T-1:0
+  T0:160: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:411)
+    hb: T-1:0
+  T0:161: Read^req Volatile AtomicInteger#4.value at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)
+    hb: T-1:0
+  T0:162: Read^rsp Volatile AtomicInteger#4.value read=0 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)
+    rf: T0:7
+    hb: T-1:0
+  T0:163: Read^req Plain LinkedBlockingQueue#3.capacity final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)
+    hb: T-1:0
+  T0:164: Read^rsp Plain LinkedBlockingQueue#3.capacity final read=2147483647 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:413)
+    rf: T0:35
+    hb: T-1:0
+  T0:165: Read^req Plain LinkedBlockingQueue#3.last at java/util/concurrent/LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)
+    hb: T-1:0
+  T0:166: Read^rsp Plain LinkedBlockingQueue#3.last read=Node#11 at java/util/concurrent/LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)
+    rf: T0:39
+    hb: T-1:0
+  T0:167: Write Plain Node#11.LinkedBlockingQueue$Node.next write=Node#32 at java/util/concurrent/LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)
+    hb: T-1:0
+  T0:168: Write Plain LinkedBlockingQueue#3.last write=Node#32 at java/util/concurrent/LinkedBlockingQueue.enqueue(LinkedBlockingQueue.java:204)
+    hb: T-1:0
+  T0:169: Read^req Volatile AtomicInteger#4.value fetchAndAdd(1, Pre) at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:416)
+    hb: T-1:0
+  T0:170: Read^rsp Volatile AtomicInteger#4.value read=0 fetchAndAdd(1, Pre) at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:416)
+    rf: T0:7
+    hb: T-1:0
+  T0:171: Write Volatile AtomicInteger#4.value write=1 fetchAndAdd(1, Pre) at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:416)
+    hb: T-1:0
+  T0:172: Read^req Plain LinkedBlockingQueue#3.capacity final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:417)
+    hb: T-1:0
+  T0:173: Read^rsp Plain LinkedBlockingQueue#3.capacity final read=2147483647 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:417)
+    rf: T0:35
+    hb: T-1:0
+  T0:174: Read^req Plain LinkedBlockingQueue#3.notFull final at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:418)
+    hb: T-1:0
+  T0:175: Read^rsp Plain LinkedBlockingQueue#3.notFull final read=ConditionObject#10 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:418)
+    rf: T0:34
+    hb: T-1:0
+  T0:176: Notify NonfairSync#9
+    hb: T-1:0
+  T0:177: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/LinkedBlockingQueue.offer(LinkedBlockingQueue.java:420)
+    hb: T-1:0
+  T0:178: Unlock NonfairSync#9
+    hb: T-1:0
+  T0:179: Read^req Plain LinkedBlockingQueue#3.takeLock final at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:174)
+    hb: T-1:0
+  T0:180: Read^rsp Plain LinkedBlockingQueue#3.takeLock final read=ReentrantLock#5 at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:174)
+    rf: T0:13
+    hb: T-1:0
+  T0:181: Lock^req NonfairSync#6
+    hb: T-1:0
+  T0:182: Lock^rsp NonfairSync#6
+    senders: T0:10
+    hb: T-1:0
+  T0:183: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:175)
+    hb: T-1:0
+  T0:184: Read^req Plain LinkedBlockingQueue#3.notEmpty final at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:177)
+    hb: T-1:0
+  T0:185: Read^rsp Plain LinkedBlockingQueue#3.notEmpty final read=ConditionObject#7 at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:177)
+    rf: T0:21
+    hb: T-1:0
+  T0:186: Notify NonfairSync#6
+    hb: T-1:0
+  T0:187: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/LinkedBlockingQueue.signalNotEmpty(LinkedBlockingQueue.java:179)
+    hb: T-1:0
+  T0:188: Unlock NonfairSync#6
+    hb: T-1:0
+  T0:189: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:190: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:191: Read^req Plain FakeAttDevice#2.reads at FakeAttDevice.getReads(LibrePodsSupport.kt:30)
+    hb: T-1:0, T1:12
+  T0:192: Read^rsp Plain FakeAttDevice#2.reads read=0 at FakeAttDevice.getReads(LibrePodsSupport.kt:30)
+    rf: T0:5
+    hb: T-1:0, T1:12
+  T0:193: Alloc String#33("outcome reader stopped before the socket was published")
+    hb: T-1:0, T1:12
+  T0:194: Alloc IllegalStateException#34
+    hb: T-1:0, T1:12
+  T0:195: Write Plain IllegalStateException#34.Throwable.cause write=IllegalStateException#34 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:12
+  T0:196: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:12
+  T0:197: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#35 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:12
+  T0:198: Write Plain IllegalStateException#34.Throwable.stackTrace write=StackTraceElement[]#35 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:12
+  T0:199: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:12
+  T0:200: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#36 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:12
+  T0:201: Write Plain IllegalStateException#34.Throwable.suppressedExceptions write=EmptyList#36 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:12
+  T0:202: Lock^req IllegalStateException#34
+    hb: T-1:0, T1:12
+  T0:203: Lock^rsp IllegalStateException#34
+    senders: T0:194
+    hb: T-1:0, T1:12
+  T0:204: Read^req Plain IllegalStateException#34.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:12
+  T0:205: Read^rsp Plain IllegalStateException#34.Throwable.stackTrace read=StackTraceElement[]#35 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:198
+    hb: T-1:0, T1:12
+  T0:206: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:12
+  T0:207: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#35 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:12
+  T0:208: Write Plain IllegalStateException#34.Throwable.stackTrace write=StackTraceElement[]#35 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:12
+  T0:209: Unlock IllegalStateException#34
+    hb: T-1:0, T1:12
+  T0:210: Write Plain IllegalStateException#34.Throwable.detailMessage write=String#33("outcome reader stopped before the socket was published") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:12
+  T0:211: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:136
+    hb: T-1:0, T0:136
+  T1:2: Read^req Plain BluetoothConnectionManager.INSTANCE final at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:154)
+    hb: T-1:0, T0:136
+  T1:3: Read^rsp Plain BluetoothConnectionManager.INSTANCE final read=BluetoothConnectionManager#1 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:154)
+    rf: T-1:0
+    hb: T-1:0, T0:136
+  T1:4: Read^req Plain BluetoothConnectionManager.attSocket at me/kavishdevar/librepods/bluetooth/BluetoothConnectionManager.getAttSocket(BluetoothConnectionManager.kt:29)
+    hb: T-1:0, T0:136
+  T1:5: Read^rsp Plain BluetoothConnectionManager.attSocket read=null at me/kavishdevar/librepods/bluetooth/BluetoothConnectionManager.getAttSocket(BluetoothConnectionManager.kt:29)
+    rf: T0:4
+    hb: T-1:0, T0:136
+  T1:6: Read^req Plain ATTManagerv2#24.readerRunning final at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:156)
+    hb: T-1:0, T0:136
+  T1:7: Read^rsp Plain ATTManagerv2#24.readerRunning final read=AtomicBoolean#27 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:156)
+    rf: T0:126
+    hb: T-1:0, T0:136
+  T1:8: Write Volatile AtomicBoolean#27.value write=false at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:156)
+    hb: T-1:0, T0:136
+  T1:9: Read^req Plain ATTManagerv2#24.readerRunning final at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:60)
+    hb: T-1:0, T0:136
+  T1:10: Read^rsp Plain ATTManagerv2#24.readerRunning final read=AtomicBoolean#27 at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:60)
+    rf: T0:126
+    hb: T-1:0, T0:136
+  T1:11: Write Volatile AtomicBoolean#27.value write=false at me/kavishdevar/librepods/bluetooth/ATTManagerv2.<unknown method>(ATTManager.kt:60)
+    hb: T-1:0, T0:136
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:136
+Coherence (adjacent atomic writes, including initialization):
+  #21.FakeAttDevice$input$1.this$0: T0:99
+  #22.FakeAttDevice$output$1.this$0: T0:103
+  ATTManagerv2#24.characteristicList: T0:116
+  ATTManagerv2#24.readerRunning: T0:116
+  ATTManagerv2#24.readerThread: T0:116
+  ATTManagerv2#24.responseQueues: T0:116
+  AtomicBoolean#27.value: T0:125 -> T0:132 -> T1:8 -> T1:11
+  AtomicInteger#4.value: T0:7 -> T0:171
+  BluetoothConnectionManager.INSTANCE: T-1:0
+  BluetoothConnectionManager.attSocket: T-1:0
+  BluetoothSocket#23.in: T0:112
+  BluetoothSocket#23.out: T0:112
+  ConditionObject#10.AbstractQueuedSynchronizer$ConditionObject.this$0: T0:31
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0: T0:18
+  FakeAttDevice#2.input: T0:5
+  FakeAttDevice#2.output: T0:5
+  FakeAttDevice#2.toPhone: T0:5
+  FakeAttDevice#2.values: T0:5
+  HashMap#12.loadFactor: T0:42
+  HashMap#12.modCount: T0:42
+  HashMap#12.size: T0:42
+  HashMap#12.table: T0:42
+  HashMap#12.threshold: T0:42
+  LibrePodsSupportKt.READER_THREAD: T-1:0
+  LinkedBlockingQueue#3.capacity: T0:6
+  LinkedBlockingQueue#3.count: T0:6
+  LinkedBlockingQueue#3.head: T0:6
+  LinkedBlockingQueue#3.last: T0:6
+  LinkedBlockingQueue#3.notEmpty: T0:6
+  LinkedBlockingQueue#3.notFull: T0:6
+  LinkedBlockingQueue#3.putLock: T0:6
+  LinkedBlockingQueue#3.takeLock: T0:6
+  LinkedHashMap#25.HashMap.loadFactor: T0:117
+  LinkedHashMap#25.accessOrder: T0:117
+  Node#11.LinkedBlockingQueue$Node.item: T0:36
+  Node#11.LinkedBlockingQueue$Node.next: T0:36
+  Node#16.HashMap$Node.hash: T0:61
+  Node#16.HashMap$Node.key: T0:61
+  Node#16.HashMap$Node.next: T0:61
+  Node#16.HashMap$Node.value: T0:61
+  Node#19.HashMap$Node.hash: T0:84
+  Node#19.HashMap$Node.key: T0:84
+  Node#19.HashMap$Node.next: T0:84
+  Node#19.HashMap$Node.value: T0:84
+  Node#32.LinkedBlockingQueue$Node.item: T0:154
+  Node[]#15[10]: T0:57
+  Node[]#15[8]: T0:57
+  NonfairSync#6.AbstractQueuedSynchronizer.state: T0:10 -> T0:183 -> T0:187
+  NonfairSync#9.AbstractQueuedSynchronizer.state: T0:23 -> T0:160 -> T0:177
+  ReentrantLock#5.sync: T0:9
+  ReentrantLock#8.sync: T0:22
+  byte[]#14[0]: T0:48
+  byte[]#18[0]: T0:78
+Additional coherence edges involving plain writes:
+  #21.FakeAttDevice$input$1.this$0: T0:99 -> T0:100
+  #22.FakeAttDevice$output$1.this$0: T0:103 -> T0:104
+  ATTManagerv2#24.characteristicList: T0:116 -> T0:122
+  ATTManagerv2#24.readerRunning: T0:116 -> T0:126
+  ATTManagerv2#24.readerThread: T0:116 -> T0:137
+  ATTManagerv2#24.responseQueues: T0:116 -> T0:124
+  BluetoothConnectionManager.attSocket: T-1:0 -> T0:4, T-1:0 -> T0:140, T0:4 -> T0:140
+  BluetoothSocket#23.in: T0:112 -> T0:113
+  BluetoothSocket#23.out: T0:112 -> T0:114
+  ConditionObject#10.AbstractQueuedSynchronizer$ConditionObject.this$0: T0:31 -> T0:32
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0: T0:18 -> T0:19
+  FakeAttDevice#2.input: T0:5 -> T0:102
+  FakeAttDevice#2.output: T0:5 -> T0:106
+  FakeAttDevice#2.toPhone: T0:5 -> T0:41
+  FakeAttDevice#2.values: T0:5 -> T0:45
+  HashMap#12.loadFactor: T0:42 -> T0:43
+  HashMap#12.modCount: T0:42 -> T0:70, T0:42 -> T0:93, T0:70 -> T0:93
+  HashMap#12.size: T0:42 -> T0:73, T0:42 -> T0:96, T0:73 -> T0:96
+  HashMap#12.table: T0:42 -> T0:58
+  HashMap#12.threshold: T0:42 -> T0:56
+  IllegalStateException#34.Throwable.cause: T0:194 -> T0:195
+  IllegalStateException#34.Throwable.detailMessage: T0:194 -> T0:210
+  IllegalStateException#34.Throwable.stackTrace: T0:194 -> T0:198, T0:194 -> T0:208, T0:198 -> T0:208
+  IllegalStateException#34.Throwable.suppressedExceptions: T0:194 -> T0:201
+  LinkedBlockingQueue#3.capacity: T0:6 -> T0:35
+  LinkedBlockingQueue#3.count: T0:6 -> T0:8
+  LinkedBlockingQueue#3.head: T0:6 -> T0:38
+  LinkedBlockingQueue#3.last: T0:6 -> T0:39, T0:6 -> T0:168, T0:39 -> T0:168
+  LinkedBlockingQueue#3.notEmpty: T0:6 -> T0:21
+  LinkedBlockingQueue#3.notFull: T0:6 -> T0:34
+  LinkedBlockingQueue#3.putLock: T0:6 -> T0:26
+  LinkedBlockingQueue#3.takeLock: T0:6 -> T0:13
+  LinkedHashMap#25.HashMap.loadFactor: T0:117 -> T0:118
+  LinkedHashMap#25.accessOrder: T0:117 -> T0:120
+  Node#11.LinkedBlockingQueue$Node.item: T0:36 -> T0:37
+  Node#11.LinkedBlockingQueue$Node.next: T0:36 -> T0:167
+  Node#16.HashMap$Node.hash: T0:61 -> T0:62
+  Node#16.HashMap$Node.key: T0:61 -> T0:63
+  Node#16.HashMap$Node.next: T0:61 -> T0:65
+  Node#16.HashMap$Node.value: T0:61 -> T0:64
+  Node#19.HashMap$Node.hash: T0:84 -> T0:85
+  Node#19.HashMap$Node.key: T0:84 -> T0:86
+  Node#19.HashMap$Node.next: T0:84 -> T0:88
+  Node#19.HashMap$Node.value: T0:84 -> T0:87
+  Node#32.LinkedBlockingQueue$Node.item: T0:154 -> T0:155
+  Node[]#15[10]: T0:57 -> T0:90
+  Node[]#15[8]: T0:57 -> T0:67
+  ReentrantLock#5.sync: T0:9 -> T0:11
+  ReentrantLock#8.sync: T0:22 -> T0:24
+  byte[]#14[0]: T0:48 -> T0:49
+  byte[]#18[0]: T0:78 -> T0:79
+
+
+#Total invocations   = 7         
+    #consistent      = 7    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 250.57
+#Events per event struct (avg) = 256.00
+#Events in exec graph    (max) = 262
+#Events in event struct  (max) = 270
+#Events ratio (struct / graph) = 1.022
+---- FAILURE: jmm(ATTReaderStartTest)
+java.lang.IllegalStateException: jmm: failure or exception
+	at ATTReaderStartTest.verify(ATTReaderStartTest.kt:35)
+	at ATTReaderStartTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ATTReaderStartTest method=jmm status=FAIL millis=46680

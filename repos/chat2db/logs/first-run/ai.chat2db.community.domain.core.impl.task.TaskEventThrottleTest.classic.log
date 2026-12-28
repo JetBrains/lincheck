@@ -1,0 +1,172 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| tryAcquire(0) | tryAcquire(0) |
+| advance()     | advance()     |
+| advance()     | advance()     |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(1) | tryAcquire(0) |
+| advance()     | advance()     |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(0) | advance()     |
+| tryAcquire(1) | tryAcquire(0) |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| advance()     | tryAcquire(0) |
+| tryAcquire(1) | advance()     |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 5 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| tryAcquire(0) | tryAcquire(1) |
+| advance()     | advance()     |
+| tryAcquire(0) | advance()     |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+
+
+= Scenario 6 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| tryAcquire(0) | advance()     |
+| tryAcquire(0) | advance()     |
+| advance()     | tryAcquire(0) |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 7 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(0) | tryAcquire(0) |
+| tryAcquire(0) | advance()     |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 8 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| advance()     | advance()     |
+| tryAcquire(1) | tryAcquire(0) |
+| ----------------------------- |
+| tryAcquire(0) |               |
+| ----------------------------- |
+
+
+= Scenario 9 / 12 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| tryAcquire(0) |           |
+| ------------------------- |
+| advance()     | advance() |
+| tryAcquire(0) | advance() |
+| advance()     | advance() |
+| ------------------------- |
+| tryAcquire(0) |           |
+| ------------------------- |
+
+
+= Scenario 10 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(0) | advance()     |
+| advance()     | tryAcquire(0) |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+
+
+= Scenario 11 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+| advance()     | advance()     |
+| tryAcquire(0) | tryAcquire(1) |
+| tryAcquire(0) | advance()     |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+
+
+= Scenario 12 / 12 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| advance()     |               |
+| ----------------------------- |
+| advance()     | tryAcquire(0) |
+| tryAcquire(0) | advance()     |
+| advance()     | tryAcquire(1) |
+| ----------------------------- |
+| tryAcquire(1) |               |
+| ----------------------------- |
+
+
+= No failure found: 12 scenarios, 24000 invocations (fewest in one scenario: 2000); exploration exhausted in 0 of 12 scenarios =
+HUNT_RESULT class=ai.chat2db.community.domain.core.impl.task.TaskEventThrottleTest method=classic status=PASS millis=85215

@@ -1,0 +1,130 @@
+{
+  "finding": "F1",
+  "caption": "WebSocketSessionManagerImpl with user 3 (user type 2) connected through s0; thread T1 adds the user's new connection s1 while thread T2 removes s0.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "connection s1 established"
+    },
+    {
+      "id": "T2",
+      "name": "connection s0 closed"
+    }
+  ],
+  "state": [
+    {
+      "key": "ids",
+      "label": "idSessions (by id)",
+      "kind": "text"
+    },
+    {
+      "key": "map",
+      "label": "userSessions[2] (user → list)",
+      "kind": "text"
+    },
+    {
+      "key": "list",
+      "label": "list L",
+      "kind": "array"
+    },
+    {
+      "key": "t2",
+      "label": "T2's local view",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "ids": "-",
+    "map": "-",
+    "list": [],
+    "t2": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "addSession(s0)",
+      "action": "registers s0 by id, creates the user's list L and appends s0",
+      "src": "WebSocketSessionManagerImpl.java:43, 57-59, 63",
+      "set": {
+        "ids": "s0",
+        "map": "3 → L",
+        "list": [
+          "s0"
+        ]
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "removeSession(s0)",
+      "action": "removes s0 from idSessions and gets the user's list L",
+      "src": "WebSocketSessionManagerImpl.java:69, 79",
+      "reads": "userSessionsMap.get(3) → L",
+      "set": {
+        "ids": "-",
+        "t2": "sessions = L"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "removeSession(s0)",
+      "action": "removes s0 from L",
+      "src": "WebSocketSessionManagerImpl.java:83",
+      "set": {
+        "list": []
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "removeSession(s0)",
+      "action": "finds L empty and enters remove(3, L), which has not unlinked L yet",
+      "src": "WebSocketSessionManagerImpl.java:84-85",
+      "reads": "CollUtil.isEmpty(L) → true",
+      "set": {
+        "t2": "L is empty: removing 3 → L"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addSession(s1)",
+      "action": "registers s1 by id and reads the user's list without a lock: still L",
+      "src": "WebSocketSessionManagerImpl.java:43, 56",
+      "reads": "userSessionsMap.get(3) → L",
+      "set": {
+        "ids": "s1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addSession(s1)",
+      "action": "appends s1 to L",
+      "src": "WebSocketSessionManagerImpl.java:63",
+      "set": {
+        "list": [
+          "s1"
+        ]
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "removeSession(s0)",
+      "action": "finishes the removal: the map drops L although L now holds s1",
+      "src": "WebSocketSessionManagerImpl.java:85",
+      "set": {
+        "map": "-",
+        "t2": "-"
+      },
+      "result": "void",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "state()",
+      "action": "the user's list is empty, but s1 is still found by id",
+      "src": "WebSocketSessionManagerImpl.java:91, 120-125",
+      "result": "user=[] ids=[s1]",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "s1 is open and registered by id but in no user list, so every message to user 3 misses it. In either sequential order the user's list ends as [s1]."
+}

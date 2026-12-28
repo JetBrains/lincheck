@@ -1,0 +1,7 @@
+X86_64 CompositeChildrenPublish
+"As CompositeChildrenPublish on x86-64: the value-slot store and the children store are plain MOVs, the reader's two loads too (the CAS and the volatile guard store are locked/fenced and do not matter). Run with: herd7 -model x86tso-mixed.cat"
+{ [val]=0; [children]=0; }
+ P0                   | P1                   ;
+ movl $1,(val)        | mov (children),%eax  ;
+ movl $1,(children)   | mov (val),%ebx       ;
+exists (1:rax=1 /\ 1:rbx=0)

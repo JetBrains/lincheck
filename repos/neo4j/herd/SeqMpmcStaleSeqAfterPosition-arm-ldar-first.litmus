@@ -1,0 +1,13 @@
+AArch64 SeqMpmcStaleSeqAfterPosition-arm-ldar-first
+"Control: the reader loads the position with LDAR instead of LDR (as a volatile or acquire read of the position would)"
+{
+s=1; t=0; z=1;
+0:X1=s; 0:X2=t; 0:X3=z; 0:X0=2; 0:X5=0; 0:X6=1;
+1:X1=s; 1:X2=t;
+}
+ P0                | P1             ;
+ DMB ISH           | LDAR W3,[X2]   ;
+ STR W0,[X1]       | LDAR W4,[X1]   ;
+ LDAR W7,[X3]      |                ;
+ CASL W5,W6,[X2]   |                ;
+exists (1:X3=1 /\ 1:X4=1)

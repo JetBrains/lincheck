@@ -1,0 +1,55 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| listen1() | succeed1() |
+| listen1() | fail1()    |
+| ---------------------- |
+| calls()   |            |
+| state1()  |            |
+| ---------------------- |
+
+
+= Scenario 2 / 4 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| succeed1() | combine() |
+| fail2()    |           |
+| ---------------------- |
+| stateAll() |           |
+| state1()   |           |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+
+= Scenario 3 / 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| combine()  |            |
+| ----------------------- |
+| succeed1() | succeed2() |
+| ----------------------- |
+| stateAll() |            |
+| ----------------------- |
+
+
+= Scenario 4 / 4 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| fail1()   | succeed1() |
+| listen1() | listen1()  |
+| ---------------------- |
+| calls()   |            |
+| state1()  |            |
+| ---------------------- |
+
+HUNT_RESULT class=CompletableResultCodeTest method=jmm status=PASS millis=24593

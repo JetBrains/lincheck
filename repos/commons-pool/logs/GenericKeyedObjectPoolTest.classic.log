@@ -1,0 +1,58 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| numIdle()  |            |
+| ----------------------- |
+| clearKey() | borrow(0)  |
+| borrow(0)  | clearKey() |
+| ----------------------- |
+| numIdle()  |            |
+| ----------------------- |
+
+[INFO] Iteration finished: 300 invocations run
+
+= Scenario 2 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| clearKey()  |             |
+| ------------------------- |
+| addObject() | addObject() |
+| addObject() | addObject() |
+| ------------------------- |
+| numIdle()   |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 300 invocations run
+
+= Scenario 3 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addObject() |             |
+| ------------------------- |
+| clearKey()  | addObject() |
+| borrow(0)   | numIdle()   |
+| ------------------------- |
+| addObject() |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 300 invocations run
+
+= Scenario 4 / 4 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| numIdle()     |           |
+| ------------------------- |
+| addObject()   | ret(1)    |
+| addObject()   | borrow(1) |
+| ------------------------- |
+| invalidate(0) |           |
+| ------------------------- |
+
+[INFO] Iteration finished: 300 invocations run
+HUNT_RESULT class=GenericKeyedObjectPoolTest method=classic status=PASS millis=179154

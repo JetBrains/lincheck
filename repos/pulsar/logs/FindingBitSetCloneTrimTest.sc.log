@@ -1,0 +1,349 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1472)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+	at java.base/java.util.BitSet.clone(BitSet.java:1103)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.clone(ConcurrentBitSet.java:396)
+	at FindingBitSetCloneTrimTest.cloneBits(FindingBitSetCloneTrimTest.kt:19)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1472)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+	at java.base/java.util.BitSet.clone(BitSet.java:1103)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.clone(ConcurrentBitSet.java:396)
+	at FindingBitSetCloneTrimTest.cloneBits(FindingBitSetCloneTrimTest.kt:19)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBitSetCloneTrimTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start cloneBits()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingBitSetCloneTrimTest#1.bits final at FindingBitSetCloneTrimTest.cloneBits(FindingBitSetCloneTrimTest.kt:19)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingBitSetCloneTrimTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetCloneTrimTest.cloneBits(FindingBitSetCloneTrimTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.clone(ConcurrentBitSet.java:395)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.clone(ConcurrentBitSet.java:395)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile StampedLock#3.state read=256 at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile ConcurrentBitSet#2.BitSet.sizeIsSticky at java/util/BitSet.clone(BitSet.java:1098)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile ConcurrentBitSet#2.BitSet.sizeIsSticky read=false at java/util/BitSet.clone(BitSet.java:1098)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.trimToSize(BitSet.java:1117)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.trimToSize(BitSet.java:1117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.trimToSize(BitSet.java:1117)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#4 at java/util/BitSet.trimToSize(BitSet.java:1117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.trimToSize(BitSet.java:1118)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#4 at java/util/BitSet.trimToSize(BitSet.java:1118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.trimToSize(BitSet.java:1118)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.trimToSize(BitSet.java:1118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Alloc long[]#5
+    hb: T-1:0
+  T0:22: Write Volatile ConcurrentBitSet#2.BitSet.words write=long[]#5 at java/util/BitSet.trimToSize(BitSet.java:1118)
+    hb: T-1:0
+  T0:23: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.clone(BitSet.java:1103)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.clone(BitSet.java:1103)
+    rf: T0:22
+    hb: T-1:0
+  T0:31: Actor End cloneBits()
+    hb: T-1:0
+  T0:32: ThreadFinish [0]
+    hb: T-1:0
+  T0:33: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:34: ThreadJoin^rsp []
+    senders: T1:53
+    hb: T-1:0, T1:53
+  T0:35: Actor Start get(1)
+    hb: T-1:0, T1:53
+  T0:36: Read^req Volatile FindingBitSetCloneTrimTest#1.bits final at FindingBitSetCloneTrimTest.get(FindingBitSetCloneTrimTest.kt:18)
+    hb: T-1:0, T1:53
+  T0:37: Read^rsp Volatile FindingBitSetCloneTrimTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetCloneTrimTest.get(FindingBitSetCloneTrimTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:53
+  T0:38: Read^req Volatile ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    hb: T-1:0, T1:53
+  T0:39: Read^rsp Volatile ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:40: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    hb: T-1:0, T1:53
+  T0:41: Read^rsp Volatile StampedLock#3.state read=512 at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    rf: T1:49
+    hb: T-1:0, T1:53
+  T0:42: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T1:53
+  T0:43: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:44: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T1:53
+  T0:45: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:46: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T1:53
+  T0:47: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:48: Read^req Volatile ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T1:53
+  T0:49: Read^rsp Volatile ConcurrentBitSet#2.BitSet.wordsInUse read=1 at java/util/BitSet.get(BitSet.java:631)
+    rf: T1:33
+    hb: T-1:0, T1:53
+  T0:50: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T1:53
+  T0:51: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#6 at java/util/BitSet.get(BitSet.java:631)
+    rf: T1:31
+    hb: T-1:0, T1:53
+  T0:52: Read^req Volatile long[]#6[0] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T1:53
+  T0:53: Read^rsp Volatile long[]#6[0] read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T1:38
+    hb: T-1:0, T1:53
+  T0:54: Read^req Volatile ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:54)
+    hb: T-1:0, T1:53
+  T0:55: Read^rsp Volatile ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:54)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:56: Read^req Volatile StampedLock.U final at java/util/concurrent/locks/StampedLock.validate(StampedLock.java:639)
+    hb: T-1:0, T1:53
+  T0:57: Read^rsp Volatile StampedLock.U final read=Unsafe#7 at java/util/concurrent/locks/StampedLock.validate(StampedLock.java:639)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:58: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.validate(StampedLock.java:640)
+    hb: T-1:0, T1:53
+  T0:59: Read^rsp Volatile StampedLock#3.state read=512 at java/util/concurrent/locks/StampedLock.validate(StampedLock.java:640)
+    rf: T1:49
+    hb: T-1:0, T1:53
+  T0:60: Actor End get(1)
+    hb: T-1:0, T1:53
+  T0:61: ThreadFinish [0]
+    hb: T-1:0, T1:53
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start set(1)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingBitSetCloneTrimTest#1.bits final at FindingBitSetCloneTrimTest.set(FindingBitSetCloneTrimTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingBitSetCloneTrimTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetCloneTrimTest.set(FindingBitSetCloneTrimTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile StampedLock.U final read=Unsafe#7 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile StampedLock.STATE final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile StampedLock#3.state read=256 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile StampedLock.U final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile StampedLock.U final read=Unsafe#7 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile StampedLock.STATE final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile StampedLock#3.state compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile StampedLock#3.state read=256 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Write Volatile StampedLock#3.state write=384 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0, T0:3
+  T1:20: Read^req Volatile StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Volatile StampedLock.U final read=Unsafe#7 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:22: Read^req Volatile ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.expandTo(BitSet.java:354)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Volatile ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.expandTo(BitSet.java:354)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    rf: T0:22
+    hb: T-1:0, T0:22
+  T1:26: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    hb: T-1:0, T0:22
+  T1:27: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    rf: T0:22
+    hb: T-1:0, T0:22
+  T1:28: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0, T0:22
+  T1:29: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    rf: T0:22
+    hb: T-1:0, T0:22
+  T1:30: Alloc long[]#6
+    hb: T-1:0, T0:22
+  T1:31: Write Volatile ConcurrentBitSet#2.BitSet.words write=long[]#6 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0, T0:22
+  T1:32: Write Volatile ConcurrentBitSet#2.BitSet.sizeIsSticky write=false at java/util/BitSet.ensureCapacity(BitSet.java:341)
+    hb: T-1:0, T0:22
+  T1:33: Write Volatile ConcurrentBitSet#2.BitSet.wordsInUse write=1 at java/util/BitSet.expandTo(BitSet.java:356)
+    hb: T-1:0, T0:22
+  T1:34: Read^req Volatile ConcurrentBitSet#2.BitSet.words at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0, T0:22
+  T1:35: Read^rsp Volatile ConcurrentBitSet#2.BitSet.words read=long[]#6 at java/util/BitSet.set(BitSet.java:452)
+    rf: T1:31
+    hb: T-1:0, T0:22
+  T1:36: Read^req Volatile long[]#6[0] at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0, T0:22
+  T1:37: Read^rsp Volatile long[]#6[0] read=0 at java/util/BitSet.set(BitSet.java:452)
+    rf: T1:30
+    hb: T-1:0, T0:22
+  T1:38: Write Volatile long[]#6[0] write=2 at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0, T0:22
+  T1:39: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:22
+  T1:40: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:41: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:22
+  T1:42: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:43: Read^req Volatile BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:22
+  T1:44: Read^rsp Volatile BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:45: Read^req Volatile ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    hb: T-1:0, T0:22
+  T1:46: Read^rsp Volatile ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:47: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    hb: T-1:0, T0:22
+  T1:48: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    rf: T1:19
+    hb: T-1:0, T0:22
+  T1:49: Write Volatile StampedLock#3.state write=512 at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:461)
+    hb: T-1:0, T0:22
+  T1:50: Read^req Volatile StampedLock#3.head at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    hb: T-1:0, T0:22
+  T1:51: Read^rsp Volatile StampedLock#3.head read=null at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:52: Actor End set(1)
+    hb: T-1:0, T0:22
+  T1:53: ThreadFinish [1]
+    hb: T-1:0, T0:22
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0 -> T1:32
+  ConcurrentBitSet#2.BitSet.words: T-1:0 -> T0:22 -> T1:31
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0 -> T1:33
+  StampedLock#3.state: T-1:0 -> T1:19 -> T1:49
+  long[]#6[0]: T1:30 -> T1:38
+
+---- FAILURE: sc(FindingBitSetCloneTrimTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingBitSetCloneTrimTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBitSetCloneTrimTest method=sc status=FAIL millis=2593

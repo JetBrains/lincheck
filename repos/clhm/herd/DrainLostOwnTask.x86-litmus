@@ -1,0 +1,12 @@
+X86_64 DrainLostOwnTask
+"CLHM 1.4.2 drain status as HotSpot compiles it on x86-64. P0 holds the eviction lock: drainStatus.lazySet(PROCESSING) (MOV), poll of its own write task (casItem = lock cmpxchg), volatile load of the last node's next pointer (MOV). P1, a writer: queue append (lock cmpxchg on next), drainStatus.lazySet(REQUIRED) (MOV). Run with: herd7 -model x86tso-mixed.cat"
+{ [s]=0; [n]=0; [i]=1; }
+ P0                      | P1                      ;
+ movl $2,(s)             | movl $0,%eax            ;
+ movl $1,%eax            | movl $1,%ecx            ;
+ movl $0,%ecx            | lock cmpxchgl (n),%ecx  ;
+ lock cmpxchgl (i),%ecx  | movl $1,(s)             ;
+ movl %eax,%ebx          |                         ;
+ movl (n),%edx           |                         ;
+locations [0:rbx; 0:rdx; s;]
+exists (0:rbx=1 /\ 0:rdx=0 /\ [s]=2)

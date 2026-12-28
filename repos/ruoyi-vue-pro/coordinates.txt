@@ -1,0 +1,8 @@
+github:YunaiV/ruoyi-vue-pro@8a508568ae57887b5cd45ccc9485561343200459
+cn.hutool:hutool-core:5.8.48
+com.alibaba:transmittable-thread-local:2.14.5
+com.fasterxml.jackson.core:jackson-annotations:2.13.5
+org.projectlombok:lombok:1.18.48
+org.slf4j:slf4j-api:1.7.36
+org.springframework:spring-webmvc:5.3.31
+org.springframework:spring-websocket:5.3.31

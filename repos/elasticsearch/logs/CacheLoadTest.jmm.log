@@ -1,0 +1,76 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[INFO] Iteration finished: 600 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 600         
+    #consistent      = 438    
+    #inconsistent    = 162
+    #blocked         = 0
+#Discarded early     = 64
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 23
+#Final  violations   = 0
+#SeqCst violations   = 135
+    #coher.  phase   = 135
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 487.94
+#Events per event struct (avg) = 587.78
+#Events in exec graph    (max) = 598
+#Events in event struct  (max) = 814
+#Events ratio (struct / graph) = 1.205
+HUNT_CASE class=CacheLoadTest case=count-after-loaded-hit checker=JMM status=PASS millis=35648
+[INFO] Iteration finished: 600 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 600         
+    #consistent      = 438    
+    #inconsistent    = 162
+    #blocked         = 0
+#Discarded early     = 63
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 23
+#Final  violations   = 0
+#SeqCst violations   = 135
+    #coher.  phase   = 135
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 647.19
+#Events per event struct (avg) = 736.92
+#Events in exec graph    (max) = 759
+#Events in event struct  (max) = 937
+#Events ratio (struct / graph) = 1.139
+HUNT_CASE class=CacheLoadTest case=hit-vs-invalidate checker=JMM status=PASS millis=49924
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[INFO] Iteration finished: 600 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 600         
+    #consistent      = 438    
+    #inconsistent    = 162
+    #blocked         = 0
+#Discarded early     = 64
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 23
+#Final  violations   = 0
+#SeqCst violations   = 135
+    #coher.  phase   = 135
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 491.18
+#Events per event struct (avg) = 591.02
+#Events in exec graph    (max) = 602
+#Events in event struct  (max) = 818
+#Events ratio (struct / graph) = 1.203
+HUNT_CASE class=CacheLoadTest case=load-vs-load checker=JMM status=PASS millis=31578
+HUNT_RESULT class=CacheLoadTest method=jmm status=PASS millis=117621

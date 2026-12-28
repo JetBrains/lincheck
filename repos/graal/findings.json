@@ -1,0 +1,292 @@
+{
+  "slug": "graal",
+  "repo": "oracle/graal",
+  "source": "maven",
+  "commit": "cb5e6e35f7025d8f3bf004aaf2079bd5be7f1dae",
+  "artifacts": [
+    "org.graalvm.sdk:collections:25.6.5.1",
+    "org.graalvm.truffle:truffle-api:25.6.5.1"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "com.oracle.truffle.api.strings.TruffleString / AbstractTruffleString (lazy LazyLong, LazyConcat)",
+      "kind": "lazy init",
+      "mechanism": "plain field LazyLong.bytes / data, racy materialization \"to de-duplicate\"",
+      "tested": "tests/FindingTruffleStringLazyLongTest.kt | tests/TruffleStringLazyConcatTest.kt"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.utilities.AssumedValue",
+      "kind": "other",
+      "mechanism": "plain value + getAndSet of a volatile Assumption",
+      "tested": "tests/FindingAssumedValuePublicationTest.kt"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePrefixTree",
+      "kind": "map",
+      "mechanism": "CAS on AtomicReferenceArray slots, AtomicReferenceFieldUpdater on children, freezing growth",
+      "tested": "tests/LockFreePrefixTreeTest.kt | tests/LockFreePrefixTreeGrowTest.kt | tests/LockFreePrefixTreeFreezeTest.kt"
+    },
+    {
+      "fqn": "org.graalvm.collections.SeqLockPrefixTree",
+      "kind": "map",
+      "mechanism": "seqlock (volatile long), volatile array references with plain slots, synchronized writer",
+      "tested": "tests/SeqLockPrefixTreeTest.kt | tests/SeqLockPrefixTreeGrowTest.kt"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePool",
+      "kind": "pool",
+      "mechanism": "Treiber stack, CAS on AtomicReference, final node fields",
+      "tested": "no: CAS only, a fresh node per add (no ABA, no plain state); budget"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePrefixTree.ObjectPoolingAllocator",
+      "kind": "pool",
+      "mechanism": "LockFreePools + Atomic* miss counters + housekeeping thread with wait(timeout)",
+      "tested": "no: starts a thread with a timed wait in its constructor (pitfall of GUIDE-RUN3.md §6)"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.utilities.CyclicAssumption",
+      "kind": "other",
+      "mechanism": "getAndSet of a volatile field, then invalidation of the old assumption",
+      "tested": "no: all accesses volatile/atomic, and only the thread that swapped an assumption out invalidates it"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.impl.DefaultAssumption (AbstractAssumption)",
+      "kind": "other",
+      "mechanism": "one volatile boolean",
+      "tested": "no: a single volatile flag"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.strings.TruffleString transcoding cache ring (cacheInsert, next)",
+      "kind": "cache",
+      "mechanism": "plain next field, CAS through NEXT_UPDATER (TruffleString.java:297-333), plain reads while walking the ring",
+      "tested": "no: budget. The reader reaches every field through an address dependency on the CAS-published entry"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.strings.AbstractTruffleString.hashCode",
+      "kind": "lazy init",
+      "mechanism": "plain int cache (lines 131, 394)",
+      "tested": "no: idempotent int, the java.lang.String idiom"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.strings.AbstractTruffleString.NativePointer",
+      "kind": "lazy init",
+      "mechanism": "plain byte[] bytes + volatile boolean byteArrayIsValid (lines 1513-1514), a copy of native memory",
+      "tested": "no: native memory, not modelled"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.object.DynamicObject / Shape (shared shapes)",
+      "kind": "state machine",
+      "mechanism": "plain shape field, VarHandle.storeStoreFence() before setShape (DynamicObjectSupport.java:56-62), extension arrays via Unsafe",
+      "tested": "no: budget; needs a full object-model setup (layout, shapes, generated libraries)"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.object.TrieTransitionMap, Shape transitions/leaf assumptions",
+      "kind": "map",
+      "mechanism": "CAS on volatile references to persistent tries (TrieTransitionMap.java:58-140, Shape.java:884, 1453)",
+      "tested": "no: copy-on-write CAS only; budget"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.object.Location (final assumptions)",
+      "kind": "lazy init",
+      "mechanism": "CAS through a VarHandle (Location.java:888, 915)",
+      "tested": "no: CAS only"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.nodes.RootNode (lazy lock)",
+      "kind": "lazy init",
+      "mechanism": "ReentrantLock created on demand, CAS through LOCK_UPDATER (lines 135-139)",
+      "tested": "no: CAS-published lock, nothing plain"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.impl.ThreadLocalHandshake",
+      "kind": "scheduler",
+      "mechanism": "synchronized WeakHashMap of safepoints, AQS-style latch (lines 88, 136, 251)",
+      "tested": "no: needs the engine's threads and safepoint machinery; weak references"
+    },
+    {
+      "fqn": "com.oracle.truffle.polyglot.PolyglotContextImpl, PolyglotEngineImpl, PolyglotThreadLocalActions",
+      "kind": "state machine",
+      "mechanism": "synchronized, volatile state, condition waits",
+      "tested": "no: needs a running polyglot engine and a language"
+    },
+    {
+      "fqn": "com.oracle.truffle.polyglot.WeakAssumedValue",
+      "kind": "other",
+      "mechanism": "CAS on a volatile profile holding a TruffleWeakReference",
+      "tested": "no: GC-dependent"
+    },
+    {
+      "fqn": "com.oracle.truffle.polyglot.isolate.SymbolTable (Source, Symbol, Sink)",
+      "kind": "registry",
+      "mechanism": "plain pending flag \"intentionally not volatile\" (lines 94-102), CAS active counter, synchronized sink with volatile array",
+      "tested": "no: the source and the sink live in different isolates (separate native-image heaps); the flag protocol crosses JNI/C-entry-point transitions that Lincheck cannot model"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.debug.Breakpoint, DebuggerSession, SteppingStrategy",
+      "kind": "state machine",
+      "mechanism": "synchronized, volatile fields",
+      "tested": "no: needs the debugger instrument and an engine"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.instrumentation.InstrumentationHandler, EventBinding",
+      "kind": "listeners",
+      "mechanism": "synchronized, CopyOnWriteList, volatile flags, AtomicReference.getAndSet",
+      "tested": "no: needs an engine"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.TruffleLogger",
+      "kind": "other",
+      "mechanism": "synchronized (childrenLock), volatile level caches",
+      "tested": "no: needs an engine and log handlers"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.profiles.* (CountingConditionProfile, LoopConditionProfile, ...)",
+      "kind": "counter",
+      "mechanism": "plain @CompilationFinal counters, racy",
+      "tested": "no: profiles are approximate by design"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.bytecode.debug.HistogramInstructionTracer",
+      "kind": "counter",
+      "mechanism": "AtomicLong[] counters, volatile per-thread cache",
+      "tested": "no: statistics"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.memory.ByteArraySupport (UnsafeByteArraySupport)",
+      "kind": "other",
+      "mechanism": "byte[] accessed as wider types through Unsafe, volatile/atomic variants",
+      "tested": "no: wider-type array access is not modelled (GUIDE.md §5)"
+    },
+    {
+      "fqn": "org.graalvm.collections.EconomicMap / EconomicSet (EconomicMapImpl)",
+      "kind": "map",
+      "mechanism": "none (plain arrays)",
+      "tested": "no: \"The implementation is not synchronized\" (EconomicMap.java:63)"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.strings.MutableTruffleString",
+      "kind": "other",
+      "mechanism": "plain writes into the backing byte[]",
+      "tested": "no: \"This class is not thread-safe\" (MutableTruffleString.java:62)"
+    },
+    {
+      "fqn": "com.oracle.truffle.sandbox.SandboxCheckerScheduler and its checkers (SandboxTimeLimitChecker, ...)",
+      "kind": "scheduler",
+      "mechanism": "ReentrantLock + Condition, volatile flags, executor threads",
+      "tested": "no: needs an engine and real time"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.oracle.truffle.api.strings.TruffleString (lazy fromLong)",
+      "test": "tests/FindingTruffleStringLazyLongTest.kt",
+      "operations": "readByte(1) || readByte(1); post readByte(0)",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.strings.TruffleString (lazy concat)",
+      "test": "tests/TruffleStringLazyConcatTest.kt",
+      "operations": "readByte(39) || readByte(39); post readByte(0)",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.oracle.truffle.api.utilities.AssumedValue",
+      "test": "tests/FindingAssumedValuePublicationTest.kt",
+      "operations": "publish() || observe(); post observe()",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePrefixTree",
+      "test": "tests/LockFreePrefixTreeTest.kt",
+      "operations": "inc/get/incPath, keys 2-5, 6 random scenarios (v1: + freezing scenario, 8 x 1000: classic PASS, sc/jmm TIMEOUT)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePrefixTree",
+      "test": "tests/LockFreePrefixTreeGrowTest.kt",
+      "operations": "inc(2..9); inc(10), get(9) || inc(11), inc(10); post get(11), get(2) (linear -> hash)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.graalvm.collections.LockFreePrefixTree",
+      "test": "tests/LockFreePrefixTreeFreezeTest.kt",
+      "operations": "11 colliding inserts; inc(216), get(30) || inc(232), inc(216); post get(232), get(197) (freezing growth; jmm not exhausted, 200 invocations)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.graalvm.collections.SeqLockPrefixTree",
+      "test": "tests/SeqLockPrefixTreeTest.kt",
+      "operations": "inc/get, keys 2-5, 6 random scenarios + growth scenario",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.graalvm.collections.SeqLockPrefixTree",
+      "test": "tests/SeqLockPrefixTreeGrowTest.kt",
+      "operations": "inc(2..4); inc(5) || get(2), get(5); post get(5)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "A lazily materialized TruffleString (lazy fromLong or concat) can show zero bytes to a second thread",
+      "structure": "com.oracle.truffle.api.strings.TruffleString",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingTruffleStringLazyLongTest.kt, tests/TruffleStringLazyConcatTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "materializeLazy (AbstractTruffleString.java:1375-1390) fills a fresh byte[] with plain stores (NumberConversion.longToString, line 263, TStringOps.java:89; for LazyConcat flatten, line 1404, Unsafe.putByte TStringUnsafe.java:226) and publishes it with a plain store to LazyLong.bytes (line 1495) or data (setData, line 296). A second thread reads the plain field (lines 1385/1388, or 1380 after its own racy flatten) and then the byte with Unsafe.getByte (TStringUnsafe.java:198), with no happens-before to the filling stores: it reads the allocation's 0 (readByte(1) = 50 || readByte(1) = 0 for fromLong(42)). Unsafe publication through a plain field.",
+      "contract": "Implicit: TruffleString is the immutable 'primitive String type, which can be reused across languages' (TruffleString.java:107), as opposed to MutableTruffleString, 'This class is not thread-safe' (MutableTruffleString.java:62); the comments at AbstractTruffleString.java:1377-1378 and 1383-1384 ('the write to data is racy ... to de-duplicate simultaneously generated arrays') show concurrent materialization is expected and meant to be harmless.",
+      "herd": "herd/TruffleStringLazyPublish.java.litmus: JAM21 Sometimes; herd/TruffleStringLazyPublish.litmus: Arm Sometimes; herd/TruffleStringLazyPublish-interpreter.litmus (DMB ISHST of the interpreter's void return): Arm Never",
+      "upstream": "not found (issue search 'materializeLazy', 'LazyConcat', 'TruffleString race', 'TruffleString thread': no related issue); code unchanged on master",
+      "confidence": "medium"
+    },
+    {
+      "key": "F2",
+      "title": "AssumedValue is not 'effectively volatile': a reader can get the published object without its prepared state",
+      "structure": "com.oracle.truffle.api.utilities.AssumedValue",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingAssumedValuePublicationTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "set() writes the plain field value (AssumedValue.java:121) before the volatile getAndSet of the assumption (line 124); get() reads the volatile assumption (line 94) and then the plain value (line 111). A reader that sees the new value with the old assumption has no happens-before edge to the writer, so after box.x = 42; set(box) it reads box with x = 0 (publish() || observe(): 0). Message passing through a plain field.",
+      "contract": "'value behaves as volatile by piggybacking on Assumption semantics' (AssumedValue.java:66); 'That makes the value field effectively volatile, making this class thread-safe.' (AssumedValue.java:103); Javadoc of set: 'Set a new value, which will be picked up the next time get is called.' (line 115). The first two are code comments.",
+      "herd": "herd/AssumedValuePublish.java.litmus: JAM21 Sometimes; herd/AssumedValuePublish.litmus: Arm Sometimes",
+      "upstream": "not found (issue search 'AssumedValue': only #2722, unrelated); code unchanged on master",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": []
+}

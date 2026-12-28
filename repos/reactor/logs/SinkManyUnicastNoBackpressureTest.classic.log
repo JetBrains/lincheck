@@ -1,0 +1,106 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(SinkManyUnicastNoBackpressureTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------------------- |
+|                Thread 1                 |     Thread 2      |
+| ----------------------------------------------------------- |
+| tryEmitError(): NullPointerException #1 | subscribe(): void |
+| ----------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                Thread 1                 |                                                     Thread 2                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                         | subscribe()                                                                                                      |
+|                                         |   sink.asFlux(): SinkManyUnicastNoBackpressure#1 [recursive call x 2 times]                                      |
+|                                         |   SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1)                                                          |
+|                                         |     Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1 |
+|                                         |     state.compareAndSet(INITIAL, SUBSCRIBED): true                                                               |
+|                                         |     switch                                                                                                       |
+| tryEmitError(): NullPointerException #1 |                                                                                                                  |
+|                                         |     actual = Recorder#1                                                                                          |
+|                                         |     wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1)                                                         |
+|                                         |   result: void                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "reactor.core.CoreSubscriber.onError(java.lang.Throwable)" because "<local49>" is null
+	at reactor.core.publisher.SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:151)
+	at reactor.core.publisher.SinkManySerialized.tryEmitError(SinkManySerialized.java:82)
+	at SinkManyUnicastNoBackpressureTest.tryEmitError(SinkManyUnicastNoBackpressureTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                         Thread 1                                                                                          |                                                                                              Thread 2                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                           | subscribe()                                                                                                                                                                                        |
+|                                                                                                                                                                                           |   sink.asFlux(): SinkManyUnicastNoBackpressure#1 at SinkManyUnicastNoBackpressureTest.subscribe(SinkManyUnicastNoBackpressureTest.kt:22) [recursive call x 2 times]                                |
+|                                                                                                                                                                                           |   SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1) at SinkManyUnicastNoBackpressureTest.subscribe(SinkManyUnicastNoBackpressureTest.kt:22)                                                    |
+|                                                                                                                                                                                           |     Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:81) |
+|                                                                                                                                                                                           |       ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)                                          |
+|                                                                                                                                                                                           |     state.compareAndSet(INITIAL, SUBSCRIBED): true at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)                                                               |
+|                                                                                                                                                                                           |     switch                                                                                                                                                                                         |
+| tryEmitError(): NullPointerException #1                                                                                                                                                   |                                                                                                                                                                                                    |
+|   SinkSupportKt.getBOOM(): RuntimeException#1 at SinkManyUnicastNoBackpressureTest.tryEmitError(SinkManyUnicastNoBackpressureTest.kt:17)                                                  |                                                                                                                                                                                                    |
+|   sink.tryEmitError(RuntimeException#1): threw NullPointerException at SinkManyUnicastNoBackpressureTest.tryEmitError(SinkManyUnicastNoBackpressureTest.kt:17) [recursive call x 2 times] |                                                                                                                                                                                                    |
+|     Thread.currentThread(): Thread#1 at SinkManySerialized.tryEmitError(SinkManySerialized.java:76)                                                                                       |                                                                                                                                                                                                    |
+|     tryAcquire(Thread#1): true at SinkManySerialized.tryEmitError(SinkManySerialized.java:77)                                                                                             |                                                                                                                                                                                                    |
+|       wip.get(): 0 at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)                                                                                                    |                                                                                                                                                                                                    |
+|       wip.compareAndSet(0, 1): true at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)                                                                                   |                                                                                                                                                                                                    |
+|       lockedAt.lazySet(Thread#1) at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)                                                                                      |                                                                                                                                                                                                    |
+|     loop(1 iterations) at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:143)                                                                              |                                                                                                                                                                                                    |
+|       <iteration 1> at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:143)                                                                                 |                                                                                                                                                                                                    |
+|         state ➜ SUBSCRIBED at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:143)                                                                          |                                                                                                                                                                                                    |
+|         s.ordinal(): 1 at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:144)                                                                              |                                                                                                                                                                                                    |
+|         state.compareAndSet(SUBSCRIBED, TERMINATED): true at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:148)                                           |                                                                                                                                                                                                    |
+|     actual ➜ null at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:149)                                                                                   |                                                                                                                                                                                                    |
+|     CoreSubscriber.onError(RuntimeException#1): threw NullPointerException at SinkManyUnicastNoBackpressure.tryEmitError(SinkManyUnicastNoBackpressure.java:151)                          |                                                                                                                                                                                                    |
+|     wip.decrementAndGet(): 0 at SinkManySerialized.tryEmitError(SinkManySerialized.java:84)                                                                                               |                                                                                                                                                                                                    |
+|     lockedAt.compareAndSet(Thread#1, null): true at SinkManySerialized.tryEmitError(SinkManySerialized.java:85)                                                                           |                                                                                                                                                                                                    |
+|   result: NullPointerException #1                                                                                                                                                         |                                                                                                                                                                                                    |
+|                                                                                                                                                                                           |     actual = Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:89)                                                                                          |
+|                                                                                                                                                                                           |     wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1) at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:90)                                                         |
+|                                                                                                                                                                                           |       subscription = SinkManyUnicastNoBackpressure#1 at Recorder.<unknown method>(SinkSupport.kt:28)                                                                                               |
+|                                                                                                                                                                                           |   result: void                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at SinkManyUnicastNoBackpressureTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=SinkManyUnicastNoBackpressureTest method=classic status=FAIL millis=20529

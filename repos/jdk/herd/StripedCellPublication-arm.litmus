@@ -1,0 +1,13 @@
+AArch64 StripedCellPublication-arm
+"Striped64: P0 = new Cell(x) (STLR value), cellsBusy == 0 (LDAR), rs[j] = r (plain STR of the reference); P1 = plain LDR of the slot, then LDAR of the cell's value through the loaded reference"
+{
+int64_t slot=0; int value=0; int busy=0;
+0:X1=value; 0:X2=slot; 0:X3=busy; 0:X6=2; 0:X7=value;
+1:X2=slot; 1:X9=99;
+}
+ P0                 | P1                 ;
+ STLR W6,[X1]       | LDR X4,[X2]        ;
+ LDAR W8,[X3]       | CBZ X4,LendB       ;
+ STR X7,[X2]        | LDAR W9,[X4]       ;
+                    | LendB:             ;
+exists (1:X4=value /\ 1:X9=0)

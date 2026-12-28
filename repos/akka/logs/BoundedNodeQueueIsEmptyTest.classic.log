@@ -1,0 +1,131 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(BoundedNodeQueueIsEmptyTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------ |
+|   Thread 1   |    Thread 2     |
+| ------------------------------ |
+| add(1): true |                 |
+| ------------------------------ |
+| add(2): true | isEmpty(): true |
+| poll(): 1    |                 |
+| ------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------- |
+|   Thread 1   |       Thread 2       |
+| ----------------------------------- |
+| add(1): true |                      |
+| ----------------------------------- |
+|              | isEmpty(): true      |
+|              |   q.isEmpty(): true  |
+|              |     getEnq(): Node#2 |
+|              |     switch           |
+| add(2): true |                      |
+| poll(): 1    |                      |
+|              |     getDeq(): Node#2 |
+|              |   result: true       |
+| ----------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                      Thread 1                                                                       |                                                            Thread 2                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| add(1): true                                                                                                                                        |                                                                                                                                |
+|   q.add(1): true at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)                                                              |                                                                                                                                |
+|     loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                            |                                                                                                                                |
+|       <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                               |                                                                                                                                |
+|         getEnq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                          |                                                                                                                                |
+|           _enqDoNotCallMeDirectly.getObjectVolatile(): Node#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)                  |                                                                                                                                |
+|         _enqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)                                         |                                                                                                                                |
+|         getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)                                                          |                                                                                                                                |
+|           _deqDoNotCallMeDirectly.getObjectVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)                  |                                                                                                                                |
+|         _enqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)                                         |                                                                                                                                |
+|         AbstractBoundedNodeQueue.Node.<init>(): Node#2 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:97)                            |                                                                                                                                |
+|           Object#1.<init>(): Node#2 at AbstractBoundedNodeQueue.Node.<init>(AbstractBoundedNodeQueue.java:188)                                      |                                                                                                                                |
+|         casEnq(Node#1, Node#2): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:104)                                             |                                                                                                                                |
+|           _enqDoNotCallMeDirectly.compareAndSwapObject(Node#1, Node#2): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)   |                                                                                                                                |
+|     _deqDoNotCallMeDirectly.setNext(Node#2) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:105)                                      |                                                                                                                                |
+|       _nextDoNotCallMeDirectly.putOrderedObject(Node#2) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:200)                 |                                                                                                                                |
+|   result: true                                                                                                                                      |                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                                                                                     | isEmpty(): true                                                                                                                |
+|                                                                                                                                                     |   q.isEmpty(): true at BoundedNodeQueueIsEmptyTest.isEmpty(BoundedNodeQueueIsEmptyTest.kt:15)                                  |
+|                                                                                                                                                     |     getEnq(): Node#2 at AbstractBoundedNodeQueue.isEmpty(AbstractBoundedNodeQueue.java:129)                                    |
+|                                                                                                                                                     |       _enqDoNotCallMeDirectly.getObjectVolatile(): Node#2 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44) |
+|                                                                                                                                                     |     switch                                                                                                                     |
+| add(2): true                                                                                                                                        |                                                                                                                                |
+|   q.add(2): true at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)                                                              |                                                                                                                                |
+|     loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                            |                                                                                                                                |
+|       <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                               |                                                                                                                                |
+|         getEnq(): Node#2 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:91)                                                          |                                                                                                                                |
+|           _enqDoNotCallMeDirectly.getObjectVolatile(): Node#2 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)                  |                                                                                                                                |
+|         _enqDoNotCallMeDirectly.count ➜ 1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)                                         |                                                                                                                                |
+|         getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)                                                          |                                                                                                                                |
+|           _deqDoNotCallMeDirectly.getObjectVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)                  |                                                                                                                                |
+|         _deqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)                                         |                                                                                                                                |
+|         AbstractBoundedNodeQueue.Node.<init>(): Node#3 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:97)                            |                                                                                                                                |
+|           Object#1.<init>(): Node#3 at AbstractBoundedNodeQueue.Node.<init>(AbstractBoundedNodeQueue.java:188)                                      |                                                                                                                                |
+|         casEnq(Node#2, Node#3): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:104)                                             |                                                                                                                                |
+|           _enqDoNotCallMeDirectly.compareAndSwapObject(Node#2, Node#3): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)   |                                                                                                                                |
+|     Node#2.setNext(Node#3) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:105)                                                       |                                                                                                                                |
+|       _nextDoNotCallMeDirectly.putOrderedObject(Node#3) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:200)                 |                                                                                                                                |
+|   result: true                                                                                                                                      |                                                                                                                                |
+| poll(): 1                                                                                                                                           |                                                                                                                                |
+|   q.poll(): 1 at BoundedNodeQueueIsEmptyTest.poll(BoundedNodeQueueIsEmptyTest.kt:14)                                                                |                                                                                                                                |
+|     pollNode(): Node#1 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:154)                                                          |                                                                                                                                |
+|       loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:164)                                                    |                                                                                                                                |
+|         <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:164)                                                       |                                                                                                                                |
+|           getDeq(): Node#1 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:164)                                                  |                                                                                                                                |
+|             _deqDoNotCallMeDirectly.getObjectVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)                |                                                                                                                                |
+|           _deqDoNotCallMeDirectly.next(): Node#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:165)                            |                                                                                                                                |
+|             _nextDoNotCallMeDirectly.getObjectVolatile(): Node#2 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:196)           |                                                                                                                                |
+|           casDeq(Node#1, Node#2): true at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:167)                                      |                                                                                                                                |
+|             _deqDoNotCallMeDirectly.compareAndSwapObject(Node#1, Node#2): true at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61) |                                                                                                                                |
+|       _deqDoNotCallMeDirectly.value ➜ 1 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:168)                                     |                                                                                                                                |
+|       Node#1.value = 1 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:168)                                                      |                                                                                                                                |
+|       Node#1.setNext(null) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:169)                                                  |                                                                                                                                |
+|         _nextDoNotCallMeDirectly.putOrderedObject(null) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:200)                 |                                                                                                                                |
+|       _deqDoNotCallMeDirectly.value = null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:170)                                  |                                                                                                                                |
+|     Node#1.value ➜ 1 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:155)                                                            |                                                                                                                                |
+|   result: 1                                                                                                                                         |                                                                                                                                |
+|                                                                                                                                                     |     getDeq(): Node#2 at AbstractBoundedNodeQueue.isEmpty(AbstractBoundedNodeQueue.java:129)                                    |
+|                                                                                                                                                     |       _deqDoNotCallMeDirectly.getObjectVolatile(): Node#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57) |
+|                                                                                                                                                     |   result: true                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at BoundedNodeQueueIsEmptyTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BoundedNodeQueueIsEmptyTest method=classic status=FAIL millis=3065

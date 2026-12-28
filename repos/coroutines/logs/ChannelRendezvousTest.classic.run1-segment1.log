@@ -1,0 +1,42 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=1
+HUNT_WARMUP tryReceive=null close=true tryReceive=closed
+HUNT_STRESS rendezvous receive() vs trySend: 2000 runs on real threads, outcomes={sent=1 received=7 coroutine=1 failures=0=1937, sent=0 received=-1 coroutine=0 failures=0=63}
+HUNT_STRESS rendezvous hasNext()/next() vs trySend: 2000 runs on real threads, outcomes={sent=1 received=7 coroutine=1 failures=0=1951, sent=0 received=-1 coroutine=0 failures=0=49}
+HUNT_STRESS rendezvous send() vs tryReceive: 2000 runs on real threads, outcomes={got=7 coroutine=1 failures=0=1908, got=-1 coroutine=0 failures=0=92}
+HUNT_STRESS cancelled send() vs tryReceive: 2000 runs on real threads, outcomes={got=-1 undelivered=1 coroutine=2 failures=0=1919, got=7 undelivered=0 coroutine=1 failures=0=81}
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| send(1)  | receive() |
+| -------------------- |
+
+
+= Iteration 2 / 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| send(1)  | receive() |
+| send(2)  | receive() |
+| -------------------- |
+
+
+= Iteration 3 / 4 =
+| ----------------------- |
+| Thread 1 |   Thread 2   |
+| ----------------------- |
+| send(1)  | receive()    |
+| close()  | tryReceive() |
+| ----------------------- |
+
+
+= Iteration 4 / 4 =
+| ------------------------------- |
+| Thread 1 | Thread 2  | Thread 3 |
+| ------------------------------- |
+| send(1)  | receive() | close()  |
+| ------------------------------- |
+
+HUNT_RESULT class=ChannelRendezvousTest method=classic status=PASS millis=16234

@@ -1,0 +1,25 @@
+{
+  "finding": "F6",
+  "caption": "An empty GroupedMap used by one thread: put one pair into group g, ask for the size, remove the pair, ask again.",
+  "threads": [
+    {"id": "T1", "name": "the only thread"}
+  ],
+  "state": [
+    {"key": "pairs", "label": "group g", "kind": "text"},
+    {"key": "size", "label": "size (cached count, -1 = unknown)", "kind": "value"}
+  ],
+  "initial": {"pairs": "(no group)", "size": -1},
+  "steps": [
+    {"thread": "T1", "op": "put(\"g\", \"2\", \"1\")", "action": "creates group g, marks the count unknown and adds the pair",
+     "src": "GroupedMap.java:94-96", "set": {"pairs": "2=1", "size": -1}, "result": "null"},
+    {"thread": "T1", "op": "size()", "action": "the count is unknown, so it counts the pairs and caches the result",
+     "src": "GroupedMap.java:70-74", "set": {"size": 1}, "result": "1"},
+    {"thread": "T1", "op": "remove(\"g\", \"2\")", "action": "removes the pair but leaves the cached count as it is",
+     "src": "GroupedMap.java:127-129", "set": {"pairs": "(empty)"}, "result": "\"1\""},
+    {"thread": "T1", "op": "size()", "action": "the cached count is not negative, so it returns it without counting",
+     "src": "GroupedMap.java:70, 79", "reads": "size → 1", "mark": "bad", "result": "1"},
+    {"thread": "T1", "op": "isEmpty()", "action": "isEmpty() is size() == 0, so it also reports the empty map as not empty",
+     "src": "GroupedMap.java:162-165", "reads": "size() → 1", "mark": "bad", "result": "false"}
+  ],
+  "outcome": "size() returned 1 for a map that holds no pair. Only put() marks the cached count stale; remove(group, key), clear(group) and clear() do not."
+}

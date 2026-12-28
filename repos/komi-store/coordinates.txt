@@ -1,0 +1,6 @@
+github:komi-store/komi-store@19eb74474f5f45a63cca45fc1dc9b8f7314687f0
+androidx.room:room-common-jvm:2.8.4 (annotations of CacheDao/CacheEntryEntity; the app pins room 2.8.4)
+co.touchlab:kermit-jvm:2.0.8 (Logger; the app's version)
+io.ktor:ktor-client-core-jvm:3.2.3 (compile-time types of HostTokenRepositoryImpl.validate, not called; the app pins 3.6.0, built with Kotlin 2.3)
+org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0 (the app pins 1.11.0; 1.9.0 matches the kit's Kotlin 2.2 serialization plugin)
+eu.anifantakis:ksafe-jvm:3.3.0 (sources read only, for the KSafe stub: https://repo1.maven.org/maven2/eu/anifantakis/ksafe-jvm/3.3.0/ksafe-jvm-3.3.0-sources.jar)

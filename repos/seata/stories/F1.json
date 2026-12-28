@@ -1,0 +1,96 @@
+{
+  "finding": "F1",
+  "caption": "ConfigurationCache in front of a configuration source that holds v1 for a key that is not cached yet; a reader loads the key while the configuration center changes it to v2 and notifies the cache.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "reader"
+    },
+    {
+      "id": "T2",
+      "name": "configuration center"
+    }
+  ],
+  "state": [
+    {
+      "key": "source",
+      "label": "source value",
+      "kind": "value"
+    },
+    {
+      "key": "cache",
+      "label": "CONFIG_CACHE[key]",
+      "kind": "value"
+    },
+    {
+      "key": "read",
+      "label": "T1 value read",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "source": "v1",
+    "cache": "none",
+    "read": ""
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "get()",
+      "action": "the proxy looks the key up in the cache: a miss",
+      "src": "ConfigurationCache.java:79",
+      "reads": "CONFIG_CACHE[key] → none"
+    },
+    {
+      "thread": "T1",
+      "op": "get()",
+      "action": "reads the value from the configuration; not stored yet",
+      "src": "ConfigurationCache.java:92",
+      "reads": "source → v1",
+      "set": {
+        "read": "v1"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "change()",
+      "action": "the configuration center changes the value",
+      "src": "test: FakeConfiguration.value (stands for the configuration center)",
+      "set": {
+        "source": "v2"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "change()",
+      "action": "the change event finds no cached value and stores the new one",
+      "src": "ConfigurationCache.java:56, 60",
+      "reads": "CONFIG_CACHE[key] → none",
+      "set": {
+        "cache": "v2"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "get()",
+      "action": "stores the value it read before the change, over v2",
+      "src": "ConfigurationCache.java:96",
+      "set": {
+        "cache": "v1"
+      },
+      "result": "v1",
+      "mark": "stale"
+    },
+    {
+      "thread": "after",
+      "op": "get()",
+      "action": "the cache hit is returned; no new event comes because the source value does not change again",
+      "src": "ConfigurationCache.java:79, 99",
+      "reads": "CONFIG_CACHE[key] → v1",
+      "result": "v1",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "After the change to v2 has completed, get() returns v1, and keeps returning it until the key changes again or is read with another default value. In every sequential order the final read returns v2, because the change stores v2 in the cache after the source holds it."
+}

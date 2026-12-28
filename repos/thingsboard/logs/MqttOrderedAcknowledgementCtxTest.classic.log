@@ -1,0 +1,111 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+| ack(1)    | ack(1)   |
+| receive() | ack(1)   |
+| -------------------- |
+| ack(2)    |          |
+| -------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| ack(1)    |          |
+| -------------------- |
+| ack(2)    | ack(1)   |
+| receive() | ack(2)   |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+| receive() | ack(1)   |
+| ack(2)    | ack(1)   |
+| -------------------- |
+| ack(0)    |          |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| ack(1)   |          |
+| ------------------- |
+| ack(1)   | ack(1)   |
+| ack(1)   | ack(1)   |
+| ------------------- |
+| ack(1)   |          |
+| ------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+| receive() | ack(1)   |
+| receive() | ack(1)   |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+
+
+= Scenario 6 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| ack(1)    |          |
+| -------------------- |
+| receive() | ack(2)   |
+| ack(1)    | ack(0)   |
+| -------------------- |
+| ack(0)    |          |
+| -------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| ack(1)    |          |
+| -------------------- |
+| ack(1)    | ack(1)   |
+| ack(2)    | ack(1)   |
+| -------------------- |
+| receive() |          |
+| -------------------- |
+
+
+= Scenario 8 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| ack(2)    |          |
+| -------------------- |
+| ack(1)    | ack(0)   |
+| receive() | ack(3)   |
+| -------------------- |
+| ack(2)    |          |
+| -------------------- |
+
+
+= No failure found: 8 scenarios, 4000 invocations (fewest in one scenario: 500); exploration exhausted in 0 of 8 scenarios =
+HUNT_RESULT class=MqttOrderedAcknowledgementCtxTest method=classic status=PASS millis=13525

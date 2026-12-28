@@ -1,0 +1,258 @@
+{
+  "slug": "bazel",
+  "repo": "bazelbuild/bazel",
+  "artifacts": [
+    "github:bazelbuild/bazel@241f456ccc8c3114e1459b4e915d8a2573e27221"
+  ],
+  "jdk": 21,
+  "source": "upstream",
+  "commit": "241f456ccc8c3114e1459b4e915d8a2573e27221",
+  "inventory": [
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.EagerRequestBatcher",
+      "kind": "buffer",
+      "mechanism": "VarHandle CAS on volatile state and on a volatile packed long; plain State fields; plain Object[] slots",
+      "tested": "tests/EagerRequestBatcherTest.kt, tests/EagerRequestBatcherCoreTest.kt"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.RequestBatching (incl. RequestBatching.Operation)",
+      "kind": "future",
+      "mechanism": "Guava AbstractFuture, Futures.addCallback, whenAllComplete",
+      "tested": "through tests/EagerRequestBatcherTest.kt (MultiplexerAdapter)"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.MultisetSemaphore (MultisetSemaphore.NaiveMultisetSemaphore)",
+      "kind": "lock",
+      "mechanism": "synchronized multiset + Semaphore acquired outside the lock",
+      "tested": "tests/MultisetSemaphoreTest.kt, tests/FindingMultisetSemaphoreSpuriousBlockTest.kt"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.remote.ReaderPreferringReadWriteLock",
+      "kind": "lock",
+      "mechanism": "VarHandle CAS on volatile int + monitor wait/notifyAll",
+      "tested": "tests/ReaderPreferringReadWriteLockTest.kt (incl. ReaderPreferenceLitmusTest)"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.QuiescingFutureTask, com.google.devtools.build.lib.concurrent.AbstractQuiescingFuture",
+      "kind": "future / counter",
+      "mechanism": "VarHandle getAndAdd on volatile int, getAcquire + CAS lazy ConcurrentLinkedQueue, VarHandle CAS state, Guava AbstractFuture",
+      "tested": "tests/QuiescingFutureTaskTest.kt"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.QuiescingFuture, com.google.devtools.build.lib.concurrent.AccumulatingQuiescingFuture",
+      "kind": "future / counter",
+      "mechanism": "same base as above",
+      "tested": "no: same code as QuiescingFutureTask's base"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.TaskDeduplicator (TaskDeduplicator.RefcountedFuture, TaskDeduplicator.IndividuallyCancelableFuture)",
+      "kind": "registry / future",
+      "mechanism": "ConcurrentHashMap.compute + AtomicInteger.updateAndGet refcount + volatile flag + Guava futures",
+      "tested": "no: budget (4 structures); reviewed, no suspicion"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.CancellableTask",
+      "kind": "state machine",
+      "mechanism": "synchronized phases + CountDownLatch + Thread.interrupt",
+      "tested": "no: interrupts the executing (Lincheck) thread; budget"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.IncrementableCountDownLatch",
+      "kind": "lock",
+      "mechanism": "AQS shared mode, CAS on state",
+      "tested": "no: a CountDownLatch copy with a CAS increment; budget"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.SettableFutureKeyedValue",
+      "kind": "future",
+      "mechanism": "VarHandle CAS on a plain boolean, Guava AbstractFuture",
+      "tested": "no: one ownership CAS; the plain flag is read by the owning thread only"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.TaskGroup",
+      "kind": "scheduler",
+      "mechanism": "AtomicBoolean, IncrementableCountDownLatch, concurrent thread set, volatile results",
+      "tested": "no: starts one (virtual) thread per subtask"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.AbstractQueueVisitor, com.google.devtools.build.lib.concurrent.QuiescingTask, com.google.devtools.build.lib.concurrent.MultiExecutorQueueVisitor, com.google.devtools.build.lib.concurrent.ForkJoinQuiescingExecutor",
+      "kind": "scheduler",
+      "mechanism": "atomics, volatile flags, field updater, thread pools / ForkJoinPool",
+      "tested": "no: needs real thread pools"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.WorkStealingThreadPoolExecutor",
+      "kind": "pool",
+      "mechanism": "ThreadPoolExecutor subclass",
+      "tested": "no: real threads"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.BlockingStack",
+      "kind": "queue",
+      "mechanism": "delegates to LinkedBlockingDeque",
+      "tested": "no: only delegates"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.FastHotKeyAtomicLongMap",
+      "kind": "counter",
+      "mechanism": "ConcurrentHashMap of AtomicLong",
+      "tested": "no: only delegates; clear() documented as orphaning counters"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.StripedKeyedLocker",
+      "kind": "lock",
+      "mechanism": "Guava Striped<ReadWriteLock> + AtomicBoolean close guard",
+      "tested": "no: thin wrapper"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.PooledInterner",
+      "kind": "cache",
+      "mechanism": "Guava weak interner read reflectively, static instance set",
+      "tested": "no: reflection on Guava internals, static registry, weak references"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.safeexecutor.SafeExecutorOwner, com.google.devtools.build.lib.concurrent.safeexecutor.SafeCallbackListener",
+      "kind": "pool",
+      "mechanism": "ExecutorService + virtual-thread rejection dispatcher",
+      "tested": "no: real thread pools"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.remote.RemoteRewoundActionSynchronizer",
+      "kind": "lock / registry",
+      "mechanism": "Dekker-style registration (concurrent set + VarHandle.fullFence + volatile double-checked Caffeine cache), monitors",
+      "tested": "no: needs Skyframe graph, artifacts, Caffeine weak values, Profiler singleton; its lock is tested"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.remote.util.AsyncTaskCache",
+      "kind": "cache",
+      "mechanism": "synchronized + RxJava subjects",
+      "tested": "no: RxJava-based; budget"
+    },
+    {
+      "fqn": "com.google.devtools.build.skyframe.AbstractInMemoryNodeEntry, com.google.devtools.build.skyframe.IncrementalInMemoryNodeEntry, com.google.devtools.build.skyframe.NonIncrementalInMemoryNodeEntry",
+      "kind": "state machine",
+      "mechanism": "synchronized methods + volatile value/dirtyBuildingState/version for unsynchronized readers",
+      "tested": "no: needs the SkyKey/Version/GroupedDeps/DirtyBuildingState closure and Skyframe's phase protocol"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.skyframe.serialization.DeserializationCache",
+      "kind": "cache",
+      "mechanism": "segment monitors + lock-free reads of AtomicReferenceArray tables, rehash published by a volatile write",
+      "tested": "no: WeakReference entries (clear/refersTo are native, not modelled); budget"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.skyframe.SkyframeTransitiveTargetCounter",
+      "kind": "counter",
+      "mechanism": "compareAndExchange on chunk array, VarHandle int[] getAndAdd, CountedCompleter",
+      "tested": "no: needs a ForkJoinPool and the Skyframe graph"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.actions.cache.PersistentPathFragmentIndexer",
+      "kind": "map",
+      "mechanism": "ReentrantLock writers, lock-free readers of a volatile AtomicReferenceArray copied with setPlain",
+      "tested": "no: needs PersistentIndexMap on a file system"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.cmdline.LabelNameDeduper, com.google.devtools.build.lib.skyframe.serialization.strings.UnsafeStringCodec, net.starlark.java.eval.StarlarkInt",
+      "kind": "cache",
+      "mechanism": "static AtomicReferenceArray with getOpaque/setOpaque of Strings / final-field objects",
+      "tested": "no: static state; immutable values with final fields; lossy by design (\"deduping efficacy is non-deterministic\", LabelNameDeduper.java:23-24)"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.skyframe.serialization.analysis.NestedMatchMemoizingLookup, com.google.devtools.build.lib.skyframe.serialization.analysis.InvalidationDataInfoOrFuture, com.google.devtools.build.lib.skyframe.serialization.WriteStatuses",
+      "kind": "future / counter",
+      "mechanism": "VarHandle CAS min-updates and refcounts over Guava futures",
+      "tested": "no: deep in the serialization layer; budget"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.collect.nestedset.DigestDeduper",
+      "kind": "other",
+      "mechanism": "plain arrays",
+      "tested": "no: \"This class is not thread safe\" (DigestDeduper.java:28)"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.EagerRequestBatcher",
+      "test": "tests/EagerRequestBatcherTest.kt",
+      "operations": "submit/completeBatches (public factory + Guava multiplexer adapter), @Validate every request dispatched once and answered",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.EagerRequestBatcher",
+      "test": "tests/EagerRequestBatcherCoreTest.kt",
+      "operations": "submit/completeBatches (package-private constructor, lock-free recording BatchExecutionStrategy), @Validate every request dispatched once in a batch of 1..2",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.MultisetSemaphore",
+      "test": "tests/MultisetSemaphoreTest.kt",
+      "operations": "acquire(x) = acquireAll({x}) / release(x) = releaseAll({x}), maxNumUniqueValues(1)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.remote.ReaderPreferringReadWriteLock",
+      "test": "tests/ReaderPreferringReadWriteLockTest.kt",
+      "operations": "read (pair under the read lock) / write (pair increment under the write lock)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.remote.ReaderPreferringReadWriteLock",
+      "test": "tests/ReaderPreferringReadWriteLockTest.kt (ReaderPreferenceLitmusTest)",
+      "operations": "litmus: R1 holds the read lock until R2 got it while W waits; outcome = lock free afterwards",
+      "classic": "PASS",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "WRONG-TEST",
+      "note": "only the test's own completeness check (values.size >= 1000) failed: 777 (jmm) / 782 (sc) of 999 invocations consistent, all outcomes 'free'; check relaxed to >= 500 after the run, not re-run"
+    },
+    {
+      "fqn": "com.google.devtools.build.lib.concurrent.QuiescingFutureTask",
+      "test": "tests/QuiescingFutureTaskTest.kt",
+      "operations": "start(failMask)/runSubtask/cancel/outcome",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "WRONG-TEST",
+      "note": "all failures from scenario 3 (start(0) || runSubtask x2: runSubtask observes the half-filled subtask queue), removed after the run; scenarios 1-2 passed under all three checkers; scenario 4 not reached; not re-run"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "MultisetSemaphore.acquireAll blocks forever for a value another thread already holds (two concurrent acquireAll({2}) with one permit: one returns, the other hangs)",
+      "structure": "com.google.devtools.build.lib.concurrent.MultisetSemaphore",
+      "class": "BUG-SC",
+      "test": "tests/FindingMultisetSemaphoreSpuriousBlockTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "NaiveMultisetSemaphore.acquireAll counts the values missing from the multiset under synchronized (lock) (MultisetSemaphore.java:152-154, 177-182), leaves the lock and calls semaphore.acquire(m) (line 156); the recount that corrects a stale m (lines 157-167) and the add (line 170) run only after the acquire returns. Both threads count m=1 before either adds 2; the first takes the only permit and adds 2, the second parks in Semaphore.acquire(1) forever although it needs no permit.",
+      "contract": "\"acquireAll(valuesToAcquire) atomically does the following: Computes m, the number of values in valuesToAcquire that are not currently in the backing Multiset. Adds valuesToAcquire to the backing Multiset. Blocks until m permits are available from the backing Semaphore. Acquires these permits.\" (MultisetSemaphore.java:37-43, class @ThreadSafe line 31); upstream test MultisetSemaphoreTest.java:62-64 states it for a serial caller: \"we don't block forever\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (no GitHub issue; the acquire-then-recount algorithm dates from ce170540ba 'Fix MultisetSemaphore', 2018; file unchanged on master)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "L26 (known, partly fixed): sc/jmm do not finish the first scenario of EagerRequestBatcherTest (Guava futures + synchronized test bookkeeping) in 120 s or 150 s while classic passes 600 invocations in 62 s; the monitor-based first EagerRequestBatcherCoreTest timed out the same way (out/logs/superseded/); with atomics-only bookkeeping jmm passes in 42 s",
+      "effect": "hang",
+      "test": "tests/EagerRequestBatcherTest.kt"
+    }
+  ]
+}

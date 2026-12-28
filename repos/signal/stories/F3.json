@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "An EventBus that keeps sticky event 1; one thread posts sticky event 2 while another subscribes with subscribeSticky (ThreadMode.POSTING) and a handler that records the events it receives.",
+  "threads": [{"id": "T1", "name": "poster"}, {"id": "T2", "name": "subscriber"}],
+  "state": [
+    {"key": "sticky", "label": "stickyEvents[StickyEv]", "kind": "value"},
+    {"key": "subs", "label": "subscriptions", "kind": "text"},
+    {"key": "pending", "label": "T2's filtered list of kept events", "kind": "text"},
+    {"key": "seen", "label": "events the handler received", "kind": "text"}
+  ],
+  "initial": {"sticky": null, "subs": "[]", "pending": "", "seen": "[]"},
+  "steps": [
+    {"thread": "init", "op": "postSticky(1)", "action": "stores event 1 and posts it; there are no subscribers yet",
+     "src": "EventBus.kt:74-75", "set": {"sticky": 1}},
+    {"thread": "T2", "op": "subscribeSticky()", "action": "creates the subscription and adds it to the list",
+     "src": "EventBus.kt:54-55", "set": {"subs": "[S]"}},
+    {"thread": "T2", "op": "subscribeSticky()", "action": "reads the kept events and keeps the matching ones in a new list",
+     "src": "EventBus.kt:58", "reads": "stickyEvents.values → [1]", "set": {"pending": "[1]"}},
+    {"thread": "T1", "op": "postSticky(2)", "action": "stores event 2 as the kept event of its type",
+     "src": "EventBus.kt:74", "set": {"sticky": 2}},
+    {"thread": "T1", "op": "postSticky(2)", "action": "posts event 2 to the subscriptions, which already contain S: the handler runs at once",
+     "src": "EventBus.kt:65-67, 119", "set": {"seen": "[2]"}, "result": "void"},
+    {"thread": "T2", "op": "subscribeSticky()", "action": "delivers the events of its list: the old event 1",
+     "src": "EventBus.kt:58, 119", "set": {"seen": "[2, 1]", "pending": ""}, "mark": "stale", "result": "S"},
+    {"thread": "after", "op": "seen()", "action": "the handler's last event is 1, but the kept sticky event is 2",
+     "result": "[2, 1]", "mark": "bad"}
+  ],
+  "outcome": "The subscriber received the old sticky event after the new one. Subscribed first it would see [1, 2], subscribed second [2]; the subscription was added before the kept events were read, and the poster stored and delivered event 2 between those two steps."
+}

@@ -1,0 +1,301 @@
+{
+  "slug": "apollo",
+  "repo": "apolloconfig/apollo",
+  "artifacts": [
+    "com.ctrip.framework.apollo:apollo-client:2.5.0",
+    "com.ctrip.framework.apollo:apollo-core:2.5.0",
+    "org.springframework:spring-core:5.3.31",
+    "github:apolloconfig/apollo@8e025b1db6c1335b9cba4e46408800f309c0f7ff"
+  ],
+  "jdk": 17,
+  "source": "mixed",
+  "commit": "8e025b1db6c1335b9cba4e46408800f309c0f7ff",
+  "inventory": [
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.PropertiesConfigFile",
+      "kind": "cache",
+      "mechanism": "AtomicReference<String> content cache, check-then-set + second read; updater synchronized (AbstractConfigFile.onRepositoryChange), readers unlocked",
+      "tested": "tests/PropertiesConfigFileTest.kt, tests/FindingPropertiesConfigFileNullContentTest.kt, tests/FindingPropertiesConfigFileStaleContentTest.kt (F1)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.spring.config.CachedCompositePropertySource",
+      "kind": "cache",
+      "mechanism": "volatile String[] names, check-then-set; cleared by its ConfigChangeListener",
+      "tested": "tests/CachedCompositePropertySourceTest.kt, tests/FindingCachedCompositeStaleNamesTest.kt (F2)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.DefaultConfig (+ AbstractConfig)",
+      "kind": "cache, listeners",
+      "mechanism": "AtomicReference<Properties>; volatile Guava caches created with double-checked locking; AtomicLong version + synchronized put; CopyOnWriteArrayList listeners + Collections.synchronizedMap(IdentityHashMap); static cached thread pool for notifications",
+      "tested": "tests/DefaultConfigTest.kt, tests/FindingDefaultConfigReadSkewTest.kt, tests/DefaultConfigConcurrentChangeTest.kt (no verdict: TIMEOUT / tool gaps)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.wrapper.CaseInsensitiveMultimapWrapper (server)",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap.compute/computeIfPresent over concurrent hash sets",
+      "tested": "tests/CaseInsensitiveMultimapWrapperTest.kt"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.SimpleConfig",
+      "kind": "cache",
+      "mechanism": "volatile Properties + AbstractConfig's caches, synchronized update",
+      "tested": "no: same AbstractConfig code as DefaultConfig; DefaultConfigFactory creates DefaultConfig"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.DefaultConfigManager",
+      "kind": "lazy init, registry",
+      "mechanism": "Tables.synchronizedTable + per-key lock objects in a ConcurrentHashMap (double-checked creation)",
+      "tested": "no: the unlocked read goes through the synchronized table, so the pattern is correct; a test would need a per-invocation ConfigFactoryManager behind the static injector"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.RemoteConfigRepository",
+      "kind": "state machine",
+      "mechanism": "synchronized sync(), AtomicReference config/messages/service, AtomicBoolean, static scheduled executor, RateLimiter",
+      "tested": "no: HTTP client and its static scheduled thread pool"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.RemoteConfigLongPollService",
+      "kind": "registry, event bus",
+      "mechanism": "CHM of synchronized multimaps, synchronized Table of notification ids, CHM of ApolloNotificationMessages, one long-poll task per appId on a cached pool",
+      "tested": "no: every mutation runs inside the HTTP long-poll loop; see Notes (multi-appId observation)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.core.dto.ApolloNotificationMessages",
+      "kind": "map",
+      "mechanism": "plain TreeMap, mergeFrom check-then-put, clone() copies",
+      "tested": "no: no thread-safety contract (a DTO); its shared use is a RemoteConfigLongPollService question (Notes)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.core.dto.ApolloConfigNotification",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking on volatile messages",
+      "tested": "no: correct pattern"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.ConfigServiceLocator",
+      "kind": "cache",
+      "mechanism": "AtomicReference<List<ServiceDTO>>, AtomicBoolean discovery mark, synchronized update, scheduled executor",
+      "tested": "no: HTTP to the meta server"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.AbstractConfigFile (+ PlainTextConfigFile, Json/Xml/Txt/YmlConfigFile)",
+      "kind": "listeners",
+      "mechanism": "AtomicReference<Properties>, synchronized onRepositoryChange, CopyOnWriteArrayList with contains-then-add",
+      "tested": "no: without PropertiesConfigFile's cache a reader reads one AtomicReference"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.YamlConfigFile",
+      "kind": "cache",
+      "mechanism": "volatile cachedProperties computed in a synchronized method",
+      "tested": "no: computed and invalidated under the same monitor"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.PropertiesCompatibleFileConfigRepository",
+      "kind": "cache",
+      "mechanism": "volatile cachedProperties, synchronized sync()",
+      "tested": "no: under its monitor"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.LocalFileConfigRepository",
+      "kind": "state machine",
+      "mechanism": "volatile Properties/upstream, synchronized update",
+      "tested": "no: file system cache"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.K8sConfigMapConfigRepository",
+      "kind": "state machine",
+      "mechanism": "volatile Properties/upstream, synchronized update",
+      "tested": "no: Kubernetes API"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.AbstractConfigRepository",
+      "kind": "listeners",
+      "mechanism": "CopyOnWriteArrayList with contains-then-add",
+      "tested": "no: trivial"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.ConfigService",
+      "kind": "lazy init",
+      "mechanism": "static singleton, double-checked locking on volatile fields",
+      "tested": "no: static singleton (addendum B3)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.build.ApolloInjector / tracer.Tracer / foundation.Foundation",
+      "kind": "lazy init",
+      "mechanism": "static double-checked locking",
+      "tested": "no: static state"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.core.MetaDomainConsts",
+      "kind": "cache",
+      "mechanism": "static CHMs, static volatile provider list, AtomicBoolean periodic refresh",
+      "tested": "no: static state, network"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.spring.property.SpringValueRegistry",
+      "kind": "registry",
+      "mechanism": "CHM + double-checked put under a lock, synchronized multimaps, AtomicBoolean lazy scheduler",
+      "tested": "no: the first register starts a scheduler thread; needs a Spring BeanFactory"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.util.OrderedProperties",
+      "kind": "map",
+      "mechanism": "synchronized methods + synchronizedSet",
+      "tested": "no: all under one monitor"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.monitor.internal.* (DefaultApolloClientNamespaceApi, AbstractApolloClientMonitorEventListener)",
+      "kind": "counter, registry",
+      "mechanism": "CHM, CopyOnWriteArraySet, AtomicBoolean",
+      "tested": "no: metrics, off by default"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.controller.NotificationControllerV2 (server)",
+      "kind": "event bus",
+      "mechanism": "register-then-check against the release-message cache; single-thread executor for large batches; Spring DeferredResult",
+      "tested": "no: Spring MVC and DB services; its registry is CaseInsensitiveMultimapWrapper (tested), its cache a CHM"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.wrapper.DeferredResultWrapper (server)",
+      "kind": "future",
+      "mechanism": "Spring DeferredResult; plain HashMap filled before the wrapper is registered",
+      "tested": "no: Spring web"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.service.ReleaseMessageServiceWithCache (server)",
+      "kind": "cache",
+      "mechanism": "CHM + synchronized merge + volatile maxIdScanned + AtomicBoolean + own scan thread",
+      "tested": "no: JPA repository, private scan loop on its own executor; see Notes"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.biz.grayReleaseRule.GrayReleaseRulesHolder (server)",
+      "kind": "cache",
+      "mechanism": "Guava synchronized TreeMultimaps, merge \"use id comparison to avoid synchronization\", AtomicLong load version, scheduled scan",
+      "tested": "no: the entities need JPA, Hibernate, Spring Data and apollo-audit, and the merge parses rules with Gson; see Notes"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.service.AccessKeyServiceWithCache (server)",
+      "kind": "cache",
+      "mechanism": "synchronized ListMultimap + CHM; both scan tasks on one scheduled thread",
+      "tested": "no: readers copy under the multimap lock, one writer thread; JPA"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.service.AppNamespaceServiceWithCache (server)",
+      "kind": "cache",
+      "mechanism": "case-insensitive CHM wrappers rebuilt by one scheduled thread",
+      "tested": "no: one writer thread; JPA"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.util.InstanceConfigAuditUtil (server)",
+      "kind": "queue",
+      "mechanism": "BlockingQueue + Guava caches + own thread",
+      "tested": "no: delegates to a JDK queue; JPA"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.biz.message.DatabaseMessageSender / ReleaseMessageScanner (server)",
+      "kind": "queue, scheduler",
+      "mechanism": "LinkedBlockingQueue + single-thread executors",
+      "tested": "no: JDBC; delegates to a JDK queue"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.biz.registry.DatabaseDiscoveryClientMemoryCacheDecoratorImpl (server)",
+      "kind": "cache",
+      "mechanism": "CHM refreshed by a scheduled thread",
+      "tested": "no: whole-entry replacement from the DB, one writer"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.PropertiesConfigFile",
+      "test": "tests/PropertiesConfigFileTest.kt",
+      "operations": "getContent/hasContent/change(v)",
+      "classic": "TIMEOUT",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE",
+      "note": "F1 shown by tests/FindingPropertiesConfigFileNullContentTest.kt (FAIL x3) and tests/FindingPropertiesConfigFileStaleContentTest.kt (classic TIMEOUT, sc FAIL, jmm FAIL)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.spring.config.CachedCompositePropertySource",
+      "test": "tests/CachedCompositePropertySourceTest.kt",
+      "operations": "names/update(v)",
+      "classic": "FAIL",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE",
+      "note": "sc PASS on the scenario classic fails is tool gap G2; F2 shown by tests/FindingCachedCompositeStaleNamesTest.kt (FAIL x3)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.internals.DefaultConfig",
+      "test": "tests/DefaultConfigTest.kt",
+      "operations": "getProperty/getIntProperty/change(v)",
+      "classic": "TIMEOUT",
+      "sc": "TIMEOUT",
+      "jmm": "CRASH",
+      "verdict": "TOOL-GAP",
+      "note": "jmm checker crash G3; tests/DefaultConfigConcurrentChangeTest.kt: classic TIMEOUT, sc/jmm false hang G1; tests/FindingDefaultConfigReadSkewTest.kt: TIMEOUT x3 (unverified read skew, see RESULT.md Notes)"
+    },
+    {
+      "fqn": "com.ctrip.framework.apollo.configservice.wrapper.CaseInsensitiveMultimapWrapper",
+      "test": "tests/CaseInsensitiveMultimapWrapperTest.kt",
+      "operations": "put/remove/containsKey/get",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "PropertiesConfigFile.getContent() returns null during a release, and its first read can cache the previous release's content until the next one",
+      "structure": "com.ctrip.framework.apollo.internals.PropertiesConfigFile",
+      "class": "BUG-SC",
+      "test": "tests/FindingPropertiesConfigFileNullContentTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "getContent() checks m_contentCache (AtomicReference get, PropertiesConfigFile.java:53), fills it (set, line 54) and returns a second get (line 56) without a lock, while the background thread's synchronized AbstractConfigFile.onRepositoryChange (lines 105-130) calls update(), which stores the new properties and clears the cache with set(null) (PropertiesConfigFile.java:47-48), and only refills it at AbstractConfigFile.java:117. A reader whose check at line 53 precedes the clearing and whose read at line 56 falls before the refill returns null. In tests/FindingPropertiesConfigFileStaleContentTest.kt (sc and jmm FAIL, classic TIMEOUT) a reader that rendered the old properties stores them at line 54 after the whole update, so the old content stays cached until the next release.",
+      "contract": "ConfigFile.java:26-30: \"Get file content of the namespace / @return file content, {@code null} if there is no content\"; docs/en/client/java-sdk-user-guide.md:550 (pinned commit): configuration values read through the API \"are updated in real time (hot release)\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "CachedCompositePropertySource keeps the property names of the previous release when a change notification lands during getPropertyNames()",
+      "structure": "com.ctrip.framework.apollo.spring.config.CachedCompositePropertySource",
+      "class": "BUG-SC",
+      "test": "tests/FindingCachedCompositeStaleNamesTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "getPropertyNames() reads the volatile names field (CachedCompositePropertySource.java:38) and, when it is null, computes the names through CompositePropertySource.getPropertyNames() and stores them with a volatile write (line 40). onChange() clears the field with a volatile write (line 64). When the release and its onChange run between the read at line 38 and the store at line 40, the store writes names computed from the old release after the clearing, and they stay cached until the next change.",
+      "contract": "docs/en/client/java-sdk-user-guide.md:339 (pinned commit), option apollo.property.names.cache.enable: \"the cache will be automatically cleared when the configuration changes, default is `false`\"; Spring EnumerablePropertySource.java:77-81: \"Return the names of all properties contained by the source object\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (apollo-java #88 reported the same symptom with another cause, fixed by PR #121, present in 2.5.0)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: sc and jmm report 'The execution has hung' for change(2) || change(3) on one DefaultConfig (synchronized onRepositoryChange); the dumps sit in Lincheck's Injections.lock/unlock (open part of L26); probably also the unminimized 'invalid interleaving' in scenario 2 of DefaultConfigTest and PropertiesConfigFileTest",
+      "effect": "hang",
+      "test": "tests/DefaultConfigConcurrentChangeTest.kt"
+    },
+    {
+      "title": "G2: sc reports exploration exhausted without failure (185 invocations) on random scenario 5 of CachedCompositePropertySourceTest, which the classic checker fails with a real-time-order violation (stale names() after a completed update)",
+      "effect": "false pass",
+      "test": "tests/CachedCompositePropertySourceTest.kt"
+    },
+    {
+      "title": "G3: jmm crashes with ConcurrentModificationException in WritesBeforeOrder.compute (WritesBeforeOrder.kt:99) <- JmmConsistencyChecker.findInconsistency (JmmConsistencyChecker.kt:112); same defect as jeecgboot G2 (there under sc)",
+      "effect": "crash",
+      "test": "tests/DefaultConfigTest.kt"
+    }
+  ]
+}

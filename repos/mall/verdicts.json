@@ -1,0 +1,170 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a request's authorization check throws NullPointerException (HTTP 500) or wrongly denies the request while a resource change runs",
+   "title": "DynamicSecurityMetadataSource: a request during a resource change gets a NullPointerException, a null rule or no rules",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "summary": "getConfigAttributesWithPath checks the plain static configAttributeMap for null (line 44) and then reads the field again to iterate (line 47) and to get each matching rule (line 52); clearDataSource empties the map (line 30) and stores null (line 31). A resource change that clears between those reads makes the request throw NullPointerException (field null at 47/52), return a list holding null (get on the emptied map; DynamicAuthorizationManager.java:57 then throws) or an empty list (the request is denied, lines 63-69).",
+   "evidence": "classic checker, plain interleaving: re-run FAIL in 10.0 s with request(): NullPointerException | updateResource(): ok, post request(): 1:r3; the update reads the map at 44/47/52, renames, clears and nulls it while the request sits between line 47 and line 52, which then reads null (verify-logs/FindingRulesClearRaceTest.classic.log, same as the agent's log). The agent's sc and jmm runs show the request(): null variant.",
+   "contract": "Issue #346 (2020-05-18): asked whether the static configAttributeMap could be thread-unsafe in the singleton bean, the maintainer answered \"不会，configAttributeMap这个静态变量只是用来存储数据库中所有基于URL的权限校验规则的，只有重新加载所有和清空操作\" (\"No: the static variable only stores the URL-based permission rules from the database; it only has 'reload all' and 'clear' operations\"), https://github.com/macrozheng/mall/issues/346#issuecomment-630164570. Evident concurrent use: singleton bean (CommonSecurityConfig.java:49-53) called on every request by DynamicAuthorizationManager.check (line 55; installed for anyRequest() at SecurityConfig.java:51-53) and cleared by UmsResourceController after every create/update/delete (lines 35, 49, 70). No Javadoc beyond the class comment (DynamicSecurityMetadataSource.java:15).",
+   "upstream": "not reported; #346 (2020, closed) asked about the field's thread safety in general and was answered 'no problem'; file unchanged since 2026-05-14, identical at the head of master (dcaa93b, 2026-09-15)",
+   "repro": [
+    {
+     "class": "FindingRulesClearRaceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRulesClearRaceTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRulesClearRaceTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRulesClearRaceTest.kt",
+    "MallSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRulesClearRaceTest.classic.log",
+    "FindingRulesClearRaceTest.classic.log",
+    "FindingRulesClearRaceTest.sc.log",
+    "FindingRulesClearRaceTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The test raises loopBound and loopIterationsBeforeThreadSwitch to 300; with the defaults classic passed 2000 invocations (tool gap G1). Not run but by the same code: a second concurrent resource change whose check passed before the first clear throws NullPointerException at line 30 after its database commit. The tested file is byte-identical to upstream at dcaa93b."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an update is lost: the cache invalidation of a resource change that returned success is undone and stale authorization rules stay until the next change or a restart",
+   "title": "DynamicSecurityMetadataSource: a reload that races with a resource change stores the rules read before the change after its clearDataSource(), and they stay in force",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "summary": "A request that finds the static configAttributeMap null (line 44) reloads it, but stores the service's map (line 26) only after the service has read the database (MallSecurityConfig.java:41). A resource change that commits (UmsResourceController.java:48) and clears the field (lines 30-31) in between is undone: the request stores the map built from the old rows, and later requests keep using it because the field is no longer null.",
+   "evidence": "classic checker, plain interleaving, with only awaitLoopsAnalysisEnabled = false added to the agent's test: FAIL in 12.8 s, updateResource(): ok | touch(): void, post request(): 1:r1 instead of 1:r3 (verify-logs/FindingRulesLostReloadClassicTest.classic.log); the request reads null at 44 and r1 from the table, the update then reloads, passes its check, renames to r3, clears and nulls the field, and the request stores its old map at line 26. sc re-run FAIL in 23.6 s with the same results (verify-logs/FindingRulesLostReloadTest.sc.log). With the default settings classic passes because of a Lincheck heuristic (tool gap G3).",
+   "contract": "Issue #346 (2020-05-18): asked whether the static configAttributeMap could be thread-unsafe in the singleton bean, the maintainer answered \"不会，configAttributeMap这个静态变量只是用来存储数据库中所有基于URL的权限校验规则的，只有重新加载所有和清空操作\" (\"No: the static variable only stores the URL-based permission rules from the database; it only has 'reload all' and 'clear' operations\"), https://github.com/macrozheng/mall/issues/346#issuecomment-630164570. Evident concurrent use: singleton bean (CommonSecurityConfig.java:49-53) called on every request by DynamicAuthorizationManager.check (line 55; installed for anyRequest() at SecurityConfig.java:51-53) and cleared by UmsResourceController after every create/update/delete (lines 35, 49, 70). No Javadoc beyond the class comment (DynamicSecurityMetadataSource.java:15). The clear after every change is what makes later requests use the changed rules.",
+   "upstream": "not reported; #346 (2020, closed) asked about the field's thread safety in general and was answered 'no problem'; file unchanged since 2026-05-14, identical at the head of master (dcaa93b, 2026-09-15)",
+   "repro": [
+    {
+     "class": "FindingRulesLostReloadClassicTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRulesLostReloadTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRulesLostReloadTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRulesLostReloadTest.kt",
+    "FindingRulesLostReloadClassicTest.kt",
+    "MallSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRulesLostReloadClassicTest.classic.log",
+    "verify-logs/FindingRulesLostReloadTest.sc.log",
+    "FindingRulesLostReloadTest.sc.log",
+    "FindingRulesLostReloadTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "FindingRulesLostReloadTest.classic passes (agent, 2000 invocations in both thread orders): every pass through StringTokenizer.skipDelimiters inside AntPathMatcher is taken for a busy wait and forces a switch back to the waiting request (new tool gap G3, tests/ToolGapAwaitLoopTest.kt). FindingRulesLostReloadClassicTest differs only by awaitLoopsAnalysisEnabled = false. Story step order corrected to the classic trace."
+  },
+  {
+   "key": "F3",
+   "verdict": "SPEC-ONLY",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": null,
+   "title": "DynamicSecurityMetadataSource: the update's check reads the static rules field as a map and then as the older null (CoRR of two plain reads)",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "summary": "Under jmm the update thread reads configAttributeMap at line 44 from the other thread's store at line 26 (T0:79) and then at line 47 from the initial null (T-1:0), coherence-before T0:79, and gets denied with NullPointerException. Two plain reads of one location by one thread going backwards: allowed by JAM21, forbidden by the hardware models.",
+   "evidence": "herd re-run: herd/RulesMapCoRR.java.litmus JAM21 Sometimes; herd/RulesMapCoRR.litmus (AArch64 STR vs LDR;LDR) Never; sc and classic passed the same test.",
+   "contract": "as F1",
+   "upstream": "not applicable",
+   "repro": [
+    {
+     "class": "FindingRulesLostReloadTest (agent's earlier version with touch in thread 1)",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRulesLostReloadTest.kt"
+   ],
+   "logs": [
+    "run3-loop-bound-300/FindingRulesLostReloadTest.jmm.log",
+    "run2-default-loop-bound/FindingRulesLostReloadTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/RulesMapCoRR.java.litmus",
+    "herd/RulesMapCoRR.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Addendum B1.2: CoRR of plain reads is JAM21-only. The test version that showed it has the two thread blocks swapped relative to the current file."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Await-loop analysis takes a scanning loop for a busy wait (headerGuard only counts locals loaded in the loop's first basic block): JDK StringTokenizer.skipDelimiters forces a thread switch on every pass, and the classic checker reports 'exploration exhausted' without a one-switch interleaving",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapAwaitLoopTest.kt",
+   "log": "out/verify-logs/ToolGapAwaitLoopTest.classic.log (PASS, exhausted) vs out/verify-logs/ToolGapAwaitLoopTest.classicNoAwait.log (FAIL)",
+   "notes": "Agent's G3 (cause only suspected). LoopTransformer.kt:549 findCleanBackEdge, :561-571 collects the locals of the header block only, :612 headerGuard; LoopDetector.kt:196-199 returns SWITCH_THREAD on every await path; on by default (LincheckSettings.kt:815, 865). A v1 scan with the induction variable in the first block was not flagged and classic failed in 2.9 s (verify-logs/ToolGapAwaitLoopTest-v1.classic.log). The experimental checker (sc) still finds the reduced violation. Hides F2 from classic; also shapes the F1 traces. Workaround: loopDetection { awaitLoopsAnalysisEnabled = false }."
+  },
+  {
+   "title": "The experimental checker reports 'exploration exhausted' for FindingRulesLostReloadTest with touch in thread 1 (67 / 73 executions) without the sequentially consistent F2 execution",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/FindingRulesLostReloadTest.kt with the two thread blocks swapped",
+   "log": "out/logs/run3-loop-bound-300/FindingRulesLostReloadTest.sc.log",
+   "notes": "Agent's G2. The F2 execution does not depend on thread numbering and is found by sc with the threads the other way and by classic, so the exhaustion claim is wrong. Not reduced: the same shape on instance fields with touch in thread 1 is found by sc in 4.6 s (verify-logs/ToolGapAwaitLoopTest.sc.log). Cause undetermined; the static field (L20), the ConcurrentHashMap or the code size remain candidates. GUIDE-RUN3 §6 lists it with termux's 'exhausted=true completed=0'; here 67/73 executions completed and the F2 one was missed."
+  },
+  {
+   "title": "classic misses F1 with the default loop settings (2000 invocations, PASS)",
+   "defect": "L24",
+   "genuine": true,
+   "test": "tests/FindingRulesClearRaceTest.kt with the default loopDetection",
+   "log": "out/logs/run2-default-loop-bound/FindingRulesClearRaceTest.classic.log",
+   "notes": "Agent's G1, attributed to L24 b. The log shows 2000 invocations, not L24 b's 'one invocation'; the likelier mechanism is the forced switches of the loop detector (every 10 iterations of the 16-bin ConcurrentHashMap walks, and the await-loop switches of the new gap). Not re-run."
+  },
+  {
+   "title": "AntPathMatcher patterns that compile a regular expression make every checker time out; jmm reports a hang inside Lincheck's Injections.lock under ConcurrentHashMap.clear",
+   "defect": "L26",
+   "genuine": true,
+   "test": "n/a (agent's first version, not kept)",
+   "log": "out/logs/run1-two-patterns/FindingRulesClearRaceTest.jmm.log",
+   "notes": "Agent's G4: slowness of lock-heavy code under the experimental checker. Not re-run."
+  }
+ ]
+}

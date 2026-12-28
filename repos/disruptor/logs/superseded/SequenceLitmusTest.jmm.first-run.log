@@ -1,0 +1,241 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== messagePassing under JMM
+exhausted=true completed=2
+values={1=1, -1=1}
+exceptions={}
+
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 47.50
+#Events per event struct (avg) = 48.00
+#Events in exec graph    (max) = 49
+#Events in event struct  (max) = 50
+#Events ratio (struct / graph) = 1.011
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== monotonicReads under JMM
+exhausted=true completed=8
+values={(1, 1)=1, (1, 0)=1, (0, 1)=1, (0, 0)=1, (0, -1)=1, (-1, 1)=1, (-1, 0)=1, (-1, -1)=1}
+exceptions={}
+
+#Total invocations   = 8         
+    #consistent      = 8    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 55.00
+#Events per event struct (avg) = 56.75
+#Events in exec graph    (max) = 55
+#Events in event struct  (max) = 58
+#Events ratio (struct / graph) = 1.032
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== sbSet under JMM
+exhausted=true completed=4
+values={(-1, 0)=1, (-1, -1)=1, (0, 0)=1, (0, -1)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 58.00
+#Events per event struct (avg) = 63.00
+#Events in exec graph    (max) = 58
+#Events in event struct  (max) = 67
+#Events ratio (struct / graph) = 1.086
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== sbSetVolatile under JMM
+exhausted=true completed=3
+values={(-1, 0)=1, (0, 0)=1, (0, -1)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 3    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 57.00
+#Events per event struct (avg) = 62.00
+#Events in exec graph    (max) = 60
+#Events in event struct  (max) = 69
+#Events ratio (struct / graph) = 1.088
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== sbCompareAndSet under JMM
+exhausted=true completed=4
+values={(-1, 0)=1, (-1, -1)=1, (0, 0)=1, (0, -1)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 64.00
+#Events per event struct (avg) = 69.00
+#Events in exec graph    (max) = 64
+#Events in event struct  (max) = 73
+#Events ratio (struct / graph) = 1.078
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== dekkerFenceAgainstCas under JMM
+exhausted=true completed=4
+values={(0, 0)=1, (0, -1)=1, (1, 0)=1, (1, -1)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 57.00
+#Events per event struct (avg) = 61.50
+#Events in exec graph    (max) = 57
+#Events in event struct  (max) = 65
+#Events ratio (struct / graph) = 1.079
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== writeReadCoherence under JMM
+exhausted=true completed=4
+values={(1, 2)=1, (1, 1)=1, (2, 2)=1, (2, 1)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 57.00
+#Events per event struct (avg) = 62.00
+#Events in exec graph    (max) = 57
+#Events in event struct  (max) = 66
+#Events ratio (struct / graph) = 1.088
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+== increments under JMM
+exhausted=true completed=2
+values={1=2}
+exceptions={}
+
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 48.00
+#Events per event struct (avg) = 52.00
+#Events in exec graph    (max) = 48
+#Events in event struct  (max) = 55
+#Events ratio (struct / graph) = 1.083
+SUMMARY messagePassing sees default data: false
+SUMMARY monotonicReads goes backwards: [(1, 0), (0, -1)]
+SUMMARY sbSet both miss: true
+SUMMARY sbSetVolatile both miss: false
+SUMMARY sbCompareAndSet both miss: true
+SUMMARY dekkerFenceAgainstCas both miss: true
+SUMMARY writeReadCoherence each sees only the other: true
+SUMMARY increments: [1]
+HUNT_RESULT class=SequenceLitmusTest method=jmm status=PASS millis=4391

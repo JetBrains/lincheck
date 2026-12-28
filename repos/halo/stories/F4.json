@@ -1,0 +1,139 @@
+{
+ "finding": "F4",
+ "caption": "A DefaultQueue with a test clock at 1000 ms; request r was queued for a retry at +10 ms and again for now; the clock reaches 1010; two workers each run take, reconcile, done.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "worker 1"
+  },
+  {
+   "id": "T2",
+   "name": "worker 2"
+  }
+ ],
+ "state": [
+  {
+   "key": "queue",
+   "label": "delay queue",
+   "kind": "array"
+  },
+  {
+   "key": "dirty",
+   "label": "dirty",
+   "kind": "value"
+  },
+  {
+   "key": "processing",
+   "label": "processing",
+   "kind": "value"
+  },
+  {
+   "key": "reconciling",
+   "label": "reconciling r",
+   "kind": "value"
+  }
+ ],
+ "initial": {
+  "queue": [],
+  "dirty": "{}",
+  "processing": "{}",
+  "reconciling": "nobody"
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "add(r, 10 ms)",
+   "action": "r is not dirty: marks it dirty and queues r@1010",
+   "src": "DefaultQueue.java:67-83",
+   "set": {
+    "queue": [
+     "r@1010"
+    ],
+    "dirty": "{r}"
+   },
+   "result": "true"
+  },
+  {
+   "thread": "init",
+   "op": "add(r, 0 ms)",
+   "action": "r is dirty; the new entry (1000) is earlier than the queued one (1010), so it is queued too",
+   "src": "DefaultQueue.java:67-83",
+   "set": {
+    "queue": [
+     "r@1000",
+     "r@1010"
+    ]
+   },
+   "result": "true"
+  },
+  {
+   "thread": "init",
+   "op": "advance(10)",
+   "action": "the clock reaches 1010: both entries are ready"
+  },
+  {
+   "thread": "T2",
+   "op": "work()",
+   "action": "take: removes r@1000 from the delay queue, adds r to processing, removes it from dirty",
+   "src": "DefaultQueue.java:93, 100-101",
+   "set": {
+    "queue": [
+     "r@1010"
+    ],
+    "processing": "{r}",
+    "dirty": "{}"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "work()",
+   "action": "starts reconciling r",
+   "src": "DefaultController.java:174",
+   "set": {
+    "reconciling": "worker 2"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "take: removes r@1010; processing.add(r) returns false and nothing checks it",
+   "src": "DefaultQueue.java:93, 100",
+   "set": {
+    "queue": []
+   },
+   "mark": "bad"
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "reconciles r while worker 2 is still reconciling it",
+   "src": "DefaultController.java:174",
+   "set": {
+    "reconciling": "workers 1 and 2"
+   },
+   "mark": "bad"
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "done(r): removes r from processing although worker 2 still runs",
+   "src": "DefaultQueue.java:115-116",
+   "set": {
+    "processing": "{}",
+    "reconciling": "worker 2"
+   },
+   "result": "r (while another worker reconciles r)"
+  },
+  {
+   "thread": "T2",
+   "op": "work()",
+   "action": "done(r): nothing left to do",
+   "src": "DefaultQueue.java:115-116",
+   "set": {
+    "reconciling": "nobody"
+   },
+   "result": "r"
+  }
+ ],
+ "outcome": "Two workers reconciled r at the same time. The processing set is meant to keep a request from being handed out again before done, but take never consults it."
+}

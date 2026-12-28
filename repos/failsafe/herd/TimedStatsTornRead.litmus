@@ -1,0 +1,16 @@
+AArch64 TimedStatsTornRead
+"failsafe TimedCircuitStats: recordSuccess (STR summary.successes) and recordFailure (STR summary.failures) under the stats monitor (exit CASL, enter CASAL); getFailureCount then getSuccessCount: LDAR state.value, LDAR CircuitState.stats, LDR failures, LDAR, LDAR, LDR successes"
+{
+s=0; f=0; m=1; st=0; sx=0;
+0:X1=s; 0:X2=f; 0:X3=m;
+1:X1=s; 1:X2=f; 1:X3=st; 1:X4=sx;
+0:X5=1; 0:X6=0; 0:X8=0; 0:X9=1;
+}
+ P0                  | P1              ;
+ STR W5,[X1]         | LDAR W5,[X3]    ;
+ CASL W5,W6,[X3]     | LDAR W6,[X4]    ;
+ CASAL W8,W9,[X3]    | LDR W7,[X2]     ;
+ STR W9,[X2]         | LDAR W8,[X3]    ;
+                     | LDAR W9,[X4]    ;
+                     | LDR W10,[X1]    ;
+exists (0:X8=0 /\ 1:X7=1 /\ 1:X10=0)

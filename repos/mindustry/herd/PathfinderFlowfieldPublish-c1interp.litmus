@@ -1,0 +1,15 @@
+AArch64 PathfinderFlowfieldPublish-c1interp
+"Control: as PathfinderFlowfieldPublish, with getTargetTile run by the template interpreter or compiled by C1. Both emit a full DMB ISH before a volatile load on AArch64 when C2 is present (JDK-8179954; jdk17u templateTable_aarch64.cpp:2418-2429 for the interpreter, c1_LIRGenerator_aarch64.cpp:1379-1391 and barrierSetC1.cpp:189-191 for C1, as quoted by the verifiers in repos/high-scale-lib/herd and repos/rsocket/herd) and a DMB ISHLD after it. The full barrier orders the load of initialized before the load of weights. Expected: Never."
+{
+weights=0; initialized=0; hasComplete=0;
+0:X1=weights; 0:X2=initialized;
+1:X1=weights; 1:X2=initialized; 1:X3=hasComplete;
+0:X5=1;
+}
+ P0             | P1              ;
+ STR W5,[X1]    | LDR W4,[X2]     ;
+ DMB ISHST      | DMB ISH         ;
+ STR W5,[X2]    | LDR W6,[X3]     ;
+                | DMB ISHLD       ;
+                | LDR W7,[X1]     ;
+exists (1:X4=1 /\ 1:X7=0)

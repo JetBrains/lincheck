@@ -1,0 +1,38 @@
+{"verdicts": [
+  {
+    "key": "F1",
+    "verdict": "REAL-BUG",
+    "class": "BUG-SC",
+    "fp_kind": null,
+    "severity": "critical",
+    "severity_reason": "IdLock is internal; in its only caller, ProcedureExecutor.getLockEntryForRollback, the wrong true makes a rollback step run without the procedure's execution lock while the force update thread holds it (mutual exclusion broken; a copy of the caller code loses an update)",
+    "title": "IdLock.isHeldByCurrentThread returns true to a thread that has released the id while another thread waits for it, so ProcedureExecutor's rollback can skip the execution lock",
+    "structure": "org.apache.hadoop.hbase.util.IdLock",
+    "summary": "releaseLockEntry clears locked and, when a thread waits, notifies it and keeps the entry in the map without clearing holder (IdLock.java:186-188); isHeldByCurrentThread compares holder with the current thread and never reads locked (IdLock.java:200-205). Until the woken waiter re-enters the monitor and takes the lock (lines 103-105), the releasing thread is told it still holds the id. ProcedureExecutor's rollback asks this right after releasing the same procedure's lock between two rollback steps, and on a wrong true runs the next step without the lock while the force update thread takes it.",
+    "evidence": "classic FAIL (re-run): lockUnlock(); held() || lockUnlock() gives held(): true, plain interleaving under the entry's monitor; sc and jmm FAIL with the same result. Verifier's caller-pattern test (copy of getLockEntryForRollback, a two-step rollback and forceUpdateProcedure around the real IdLock): state() = 2 instead of 3 under classic and sc.",
+    "contract": "IdLock.java:196: \"Test whether the given id is already locked by the current thread.\" Caller: ProcedureExecutor.java:1511 (hbase-procedure rel/2.6.7) \"Returning null means we have already held the execution lock\" and lines 1518-1519 \"the lock here is necessary to prevent race between us and the force update thread\".",
+    "upstream": "not found (HBase JIRA and GitHub PR searches); master has the same IdLock and getLockEntryForRollback; the check was added by HBASE-21351 (62fe365934), whose race it reopens",
+    "repro": [
+      {"class": "FindingIdLockStaleHolderTest", "method": "classic", "expect": "FAIL"},
+      {"class": "FindingIdLockStaleHolderTest", "method": "sc", "expect": "FAIL"},
+      {"class": "FindingIdLockStaleHolderTest", "method": "jmm", "expect": "FAIL"},
+      {"class": "FindingIdLockRollbackPatternTest", "method": "classic", "expect": "FAIL"},
+      {"class": "FindingIdLockRollbackPatternTest", "method": "sc", "expect": "FAIL"}
+    ],
+    "tests": ["FindingIdLockStaleHolderTest.kt", "FindingIdLockRollbackPatternTest.kt"],
+    "logs": [
+      "FindingIdLockStaleHolderTest.classic.log",
+      "FindingIdLockStaleHolderTest.sc.log",
+      "FindingIdLockStaleHolderTest.jmm.log",
+      "verify-logs/FindingIdLockStaleHolderTest.classic.log",
+      "verify-logs/FindingIdLockRollbackPatternTest.classic.log",
+      "verify-logs/FindingIdLockRollbackPatternTest.sc.log"
+    ],
+    "litmus": [],
+    "jcstress": [],
+    "jdk": 17,
+    "jvm_args": null,
+    "lincheck_issues": [],
+    "notes": "IdLock is @InterfaceAudience.Private (IdLock.java:43); its only production caller of isHeldByCurrentThread is ProcedureExecutor (rel/2.6.7 fetched from GitHub, not in sources/). FindingIdLockRollbackPatternTest is the verifier's: it copies ProcedureExecutor's code, it does not run ProcedureExecutor. The window needs a force update (or another thread) blocked on the same procedure id when the worker releases it between rollback steps. HBASE-21351 states the consequence: an intermediate procedure state persisted, corruption when loading procedures. Fix: return entry.locked && currentThread.equals(entry.holder), or clear holder in releaseLockEntry. KeyLockerTest's sc/jmm replay error is a tool gap with no key: closest catalogued defect L20 (state changed by uninstrumented code, here the GC filling a ReferenceQueue, not restored between executions), not L15 or L29."
+  }
+]}

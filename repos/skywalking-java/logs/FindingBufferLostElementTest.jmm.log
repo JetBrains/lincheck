@@ -1,0 +1,963 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| produce(2) | produce(3) |
+|            | produce(4) |
+| ----------------------- |
+| obtain()   |            |
+| ----------------------- |
+
+= Invalid execution results =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| produce(2): true | produce(3): true |
+|                  | produce(4): true |
+| ----------------------------------- |
+| obtain(): [3, 4] |                  |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| produce(2): true |                  |
+|                  | produce(3): true |
+|                  | produce(4): true |
+| ----------------------------------- |
+| obtain(): [3, 4] |                  |
+| ----------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                                |                                                                   Thread 2                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| produce(2): true                                                                                                                      |                                                                                                                                               |
+|   channels ➜ Channels#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                          |                                                                                                                                               |
+|   channels.save(2): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                         |                                                                                                                                               |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                                   |                                                                                                                                               |
+|     bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:49)                                                          |                                                                                                                                               |
+|     dataPartitioner.partition(1, 2): 0 at Channels.save(Channels.java:49)                                                             |                                                                                                                                               |
+|       i ➜ 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                   |                                                                                                                                               |
+|       i = 1 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                   |                                                                                                                                               |
+|       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                          |                                                                                                                                               |
+|     BufferStrategy.IF_POSSIBLE ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                       |                                                                                                                                               |
+|     strategy ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                                         |                                                                                                                                               |
+|     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                                          |                                                                                                                                               |
+|     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                                   |                                                                                                                                               |
+|     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                                             |                                                                                                                                               |
+|     loop(1 iterations) at Channels.save(Channels.java:57)                                                                             |                                                                                                                                               |
+|       <iteration 1> at Channels.save(Channels.java:57)                                                                                |                                                                                                                                               |
+|         bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:58)                                                      |                                                                                                                                               |
+|         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                         |                                                                                                                                               |
+|         bufferChannels[index].save(2): true at Channels.save(Channels.java:58)                                                        |                                                                                                                                               |
+|           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                 |                                                                                                                                               |
+|           index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                                   |                                                                                                                                               |
+|             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                      |                                                                                                                                               |
+|               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                         |                                                                                                                                               |
+|                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |                                                                                                                                               |
+|                 values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                     |                                                                                                                                               |
+|                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                        |                                                                                                                                               |
+|                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)                                        |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:46)                                                                     |                                                                                                                                               |
+|           Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                                    |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:53)                                                                     |                                                                                                                                               |
+|           Array<Object>#1[0] = 2 at Buffer.save(Buffer.java:53)                                                                       |                                                                                                                                               |
+|   result: true                                                                                                                        |                                                                                                                                               |
+|                                                                                                                                       | produce(3): true                                                                                                                              |
+|                                                                                                                                       |   channels ➜ Channels#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                                  |
+|                                                                                                                                       |   channels.save(3): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                                 |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                                           |
+|                                                                                                                                       |     bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:49)                                                                  |
+|                                                                                                                                       |     dataPartitioner.partition(1, 3): 0 at Channels.save(Channels.java:49)                                                                     |
+|                                                                                                                                       |       i ➜ 1 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                           |
+|                                                                                                                                       |       i = 2 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                           |
+|                                                                                                                                       |       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                  |
+|                                                                                                                                       |     BufferStrategy.IF_POSSIBLE ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                               |
+|                                                                                                                                       |     strategy ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                                                 |
+|                                                                                                                                       |     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                                                  |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                                           |
+|                                                                                                                                       |     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                                                     |
+|                                                                                                                                       |     loop(1 iterations) at Channels.save(Channels.java:57)                                                                                     |
+|                                                                                                                                       |       <iteration 1> at Channels.save(Channels.java:57)                                                                                        |
+|                                                                                                                                       |         bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:58)                                                              |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                                 |
+|                                                                                                                                       |         bufferChannels[index].save(3): true at Channels.save(Channels.java:58)                                                                |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                         |
+|                                                                                                                                       |           index.getAndIncrement(): 1 at Buffer.save(Buffer.java:45)                                                                           |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                              |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                                 |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                               |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 2 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                             |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                                |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                               |
+|                                                                                                                                       |                 startValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                              |
+|                                                                                                                                       |                 values[15].compareAndSet(2, 0): true at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                        |
+|                                                                                                                                       |             endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)                                                    |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:46)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[1] ➜ null at Buffer.save(Buffer.java:46)                                                                            |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:53)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[1] = 3 at Buffer.save(Buffer.java:53)                                                                               |
+|                                                                                                                                       |   result: true                                                                                                                                |
+|                                                                                                                                       | produce(4): true                                                                                                                              |
+|                                                                                                                                       |   channels ➜ Channels#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                                  |
+|                                                                                                                                       |   channels.save(4): true at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)                                 |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:49)                                                           |
+|                                                                                                                                       |     bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:49)                                                                  |
+|                                                                                                                                       |     dataPartitioner.partition(1, 4): 0 at Channels.save(Channels.java:49)                                                                     |
+|                                                                                                                                       |       i ➜ 2 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                           |
+|                                                                                                                                       |       i = 3 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                           |
+|                                                                                                                                       |       Math.abs(0): 0 at SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)                                                  |
+|                                                                                                                                       |     BufferStrategy.IF_POSSIBLE ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                               |
+|                                                                                                                                       |     strategy ➜ IF_POSSIBLE at Channels.save(Channels.java:51)                                                                                 |
+|                                                                                                                                       |     IF_POSSIBLE.equals(IF_POSSIBLE): true at Channels.save(Channels.java:51)                                                                  |
+|                                                                                                                                       |     dataPartitioner ➜ SimpleRollingPartitioner#1 at Channels.save(Channels.java:52)                                                           |
+|                                                                                                                                       |     dataPartitioner.maxRetryCount(): 3 at Channels.save(Channels.java:52)                                                                     |
+|                                                                                                                                       |     loop(3 iterations) at Channels.save(Channels.java:57)                                                                                     |
+|                                                                                                                                       |       <iteration 1> at Channels.save(Channels.java:57)                                                                                        |
+|                                                                                                                                       |         bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:58)                                                              |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                                 |
+|                                                                                                                                       |         bufferChannels[index].save(4): false at Channels.save(Channels.java:58)                                                               |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                         |
+|                                                                                                                                       |           index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                                           |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                              |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                                 |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                               |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                             |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                                |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)                                                |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:46)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[0] ➜ 2 at Buffer.save(Buffer.java:46)                                                                               |
+|                                                                                                                                       |           Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy ➜ IntArray#1 at Buffer.save(Buffer.java:47) |
+|                                                                                                                                       |           strategy ➜ IF_POSSIBLE at Buffer.save(Buffer.java:47)                                                                               |
+|                                                                                                                                       |           strategy.ordinal(): 1 at Buffer.save(Buffer.java:47)                                                                                |
+|                                                                                                                                       |           IntArray#1[1] ➜ 1 at Buffer.save(Buffer.java:47)                                                                                    |
+|                                                                                                                                       |       <iteration 2> at Channels.save(Channels.java:57)                                                                                        |
+|                                                                                                                                       |         bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:58)                                                              |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                                 |
+|                                                                                                                                       |         bufferChannels[index].save(4): false at Channels.save(Channels.java:58)                                                               |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                         |
+|                                                                                                                                       |           index.getAndIncrement(): 1 at Buffer.save(Buffer.java:45)                                                                           |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                              |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                                 |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                               |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 2 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                             |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                                |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                               |
+|                                                                                                                                       |                 startValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                              |
+|                                                                                                                                       |                 values[15].compareAndSet(2, 0): true at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                        |
+|                                                                                                                                       |             endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)                                                    |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:46)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[1] ➜ 3 at Buffer.save(Buffer.java:46)                                                                               |
+|                                                                                                                                       |           Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy ➜ IntArray#1 at Buffer.save(Buffer.java:47) |
+|                                                                                                                                       |           strategy ➜ IF_POSSIBLE at Buffer.save(Buffer.java:47)                                                                               |
+|                                                                                                                                       |           strategy.ordinal(): 1 at Buffer.save(Buffer.java:47)                                                                                |
+|                                                                                                                                       |           IntArray#1[1] ➜ 1 at Buffer.save(Buffer.java:47)                                                                                    |
+|                                                                                                                                       |       <iteration 3> at Channels.save(Channels.java:57)                                                                                        |
+|                                                                                                                                       |         bufferChannels ➜ Array<QueueBuffer>#1 at Channels.save(Channels.java:58)                                                              |
+|                                                                                                                                       |         Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.save(Channels.java:58)                                                                 |
+|                                                                                                                                       |         bufferChannels[index].save(4): true at Channels.save(Channels.java:58)                                                                |
+|                                                                                                                                       |           index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                                         |
+|                                                                                                                                       |           index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                                           |
+|                                                                                                                                       |             loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                              |
+|                                                                                                                                       |               <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                                                 |
+|                                                                                                                                       |                 values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                               |
+|                                                                                                                                       |                 values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                             |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                                                |
+|                                                                                                                                       |                 endValue ➜ 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)                                                |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:46)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                                            |
+|                                                                                                                                       |           buffer ➜ Array<Object>#1 at Buffer.save(Buffer.java:53)                                                                             |
+|                                                                                                                                       |           Array<Object>#1[0] = 4 at Buffer.save(Buffer.java:53)                                                                               |
+|                                                                                                                                       |   result: true                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| obtain(): [3, 4]                                                                                                                      |                                                                                                                                               |
+|   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                          |                                                                                                                                               |
+|   ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#2 at ArrayList.<init>(ArrayList.java:169)                               |                                                                                                                                               |
+|   elementData = Array<Object>#2 at ArrayList.<init>(ArrayList.java:169)                                                               |                                                                                                                                               |
+|   channels ➜ Channels#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                          |                                                                                                                                               |
+|   channels.getBuffer(0): Buffer#1 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                |                                                                                                                                               |
+|     bufferChannels ➜ Array<QueueBuffer>#1 at Channels.getBuffer(Channels.java:91)                                                     |                                                                                                                                               |
+|     Array<QueueBuffer>#1[0] ➜ Buffer#1 at Channels.getBuffer(Channels.java:91)                                                        |                                                                                                                                               |
+|   Buffer#1.obtain(ArrayList#3) at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)                   |                                                                                                                                               |
+|     buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:64)                                                                         |                                                                                                                                               |
+|     obtain(ArrayList#3, 0, 2) at Buffer.obtain(Buffer.java:64)                                                                        |                                                                                                                                               |
+|       loop(3 iterations) at Buffer.obtain(Buffer.java:68)                                                                             |                                                                                                                                               |
+|         <iteration 1> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:69)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[0] ➜ 4 at Buffer.obtain(Buffer.java:69)                                                                     |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[0] ➜ 4 at Buffer.obtain(Buffer.java:70)                                                                     |                                                                                                                                               |
+|           consumeList.add(4): true at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                                               |
+|             modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                               |
+|             modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                               |
+|             elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                                        |                                                                                                                                               |
+|             size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                               |
+|             add(4, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                                                           |                                                                                                                                               |
+|               grow(): Array<Object>#5 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                 |                                                                                                                                               |
+|                 size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                        |                                                                                                                                               |
+|                 elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:232)                                                   |                                                                                                                                               |
+|                 elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                                                   |                                                                                                                                               |
+|                 DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                             |                                                                                                                                               |
+|                 Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                             |                                                                                                                                               |
+|                 elementData = Array<Object>#5 at ArrayList.grow(ArrayList.java:239)                                                   |                                                                                                                                               |
+|               Array<Object>#5[0] = 4 at ArrayList.add(ArrayList.java:455)                                                             |                                                                                                                                               |
+|               size = 1 at ArrayList.add(ArrayList.java:456)                                                                           |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:71)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[0] = null at Buffer.obtain(Buffer.java:71)                                                                  |                                                                                                                                               |
+|         <iteration 2> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:69)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[1] ➜ 3 at Buffer.obtain(Buffer.java:69)                                                                     |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[1] ➜ 3 at Buffer.obtain(Buffer.java:70)                                                                     |                                                                                                                                               |
+|           consumeList.add(3): true at Buffer.obtain(Buffer.java:70)                                                                   |                                                                                                                                               |
+|             modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                               |
+|             modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                         |                                                                                                                                               |
+|             elementData ➜ Array<Object>#5 at ArrayList.add(ArrayList.java:467)                                                        |                                                                                                                                               |
+|             size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                             |                                                                                                                                               |
+|             add(3, Array<Object>#5, 1) at ArrayList.add(ArrayList.java:467)                                                           |                                                                                                                                               |
+|               Array<Object>#5[1] = 3 at ArrayList.add(ArrayList.java:455)                                                             |                                                                                                                                               |
+|               size = 2 at ArrayList.add(ArrayList.java:456)                                                                           |                                                                                                                                               |
+|           buffer ➜ Array<Object>#1 at Buffer.obtain(Buffer.java:71)                                                                   |                                                                                                                                               |
+|           Array<Object>#1[1] = null at Buffer.obtain(Buffer.java:71)                                                                  |                                                                                                                                               |
+|         <iteration 3> at Buffer.obtain(Buffer.java:68)                                                                                |                                                                                                                                               |
+|   CollectionsKt.sorted(ArrayList#3): ArrayList#3 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23) |                                                                                                                                               |
+|     $this$sorted.size(): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1040)                                    |                                                                                                                                               |
+|       size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                  |                                                                                                                                               |
+|     ArrayList#3.toTypedArray() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                                |                                                                                                                                               |
+|       toArray(Array<Comparable>#5): Array<Comparable>#6 at ArraysKt__ArraysJVMKt.<unknown method>(ArraysJVM.kt:38)                    |                                                                                                                                               |
+|         size ➜ 2 at ArrayList.toArray(ArrayList.java:398)                                                                             |                                                                                                                                               |
+|         elementData ➜ Array<Object>#5 at ArrayList.toArray(ArrayList.java:400)                                                        |                                                                                                                                               |
+|         size ➜ 2 at ArrayList.toArray(ArrayList.java:400)                                                                             |                                                                                                                                               |
+|         a.getClass(): Comparable[].class at ArrayList.toArray(ArrayList.java:400)                                                     |                                                                                                                                               |
+|         Arrays.copyOf(Array<Object>#5, 2, Comparable[].class): Array<Comparable>#6 at ArrayList.toArray(ArrayList.java:400)           |                                                                                                                                               |
+|     ArraysKt.sort(Array<Comparable>#6) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)                        |                                                                                                                                               |
+|       Arrays.sort(Array<Comparable>#6) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:2031)                                 |                                                                                                                                               |
+|     ArraysKt.asList(Array<Comparable>#6): ArrayList#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1042)         |                                                                                                                                               |
+|       ArraysUtilJVM.asList(Array<Comparable>#6): ArrayList#3 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)            |                                                                                                                                               |
+|         Arrays.asList(Array<Comparable>#6): ArrayList#3 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                |                                                                                                                                               |
+|           modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                  |                                                                                                                                               |
+|   result: [3, 4]                                                                                                                      |                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBufferLostElementTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start produce(2)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBufferLostElementTest#1.channels final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBufferLostElementTest#1.channels final read=Channels#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0
+  T0:8: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0
+  T0:10: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile SimpleRollingPartitioner#3.i at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile SimpleRollingPartitioner#3.i read=0 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Volatile SimpleRollingPartitioner#3.i write=1 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0
+  T0:14: Read^req Plain BufferStrategy.IF_POSSIBLE final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0
+  T0:15: Read^rsp Plain BufferStrategy.IF_POSSIBLE final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain Channels#2.strategy final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Channels#2.strategy final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    hb: T-1:0
+  T0:19: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0
+  T0:21: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0
+  T0:23: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain Buffer#6.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0
+  T0:25: Read^rsp Plain Buffer#6.index read=AtomicRangeInteger#7 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:27: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile AtomicIntegerArray#8[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile AtomicIntegerArray#8[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Write Volatile AtomicIntegerArray#8[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:31: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:32: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    hb: T-1:0
+  T0:34: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:36: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain Object[]#9[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:38: Read^rsp Plain Object[]#9[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:40: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Write Plain Object[]#9[0] write=Integer#10(2) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:42: Actor End produce(2)
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:45: ThreadJoin^rsp []
+    senders: T1:144
+    hb: T-1:0, T1:144
+  T0:46: Actor Start obtain()
+    hb: T-1:0, T1:144
+  T0:47: Alloc ArrayList#11
+    hb: T-1:0, T1:144
+  T0:48: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:144
+  T0:49: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:144
+  T0:50: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#12 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:51: Write Plain ArrayList#11.elementData write=Object[]#12 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:144
+  T0:52: Read^req Plain FindingBufferLostElementTest#1.channels final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)
+    hb: T-1:0, T1:144
+  T0:53: Read^rsp Plain FindingBufferLostElementTest#1.channels final read=Channels#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T1:144
+  T0:54: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.getBuffer(Channels.java:91)
+    hb: T-1:0, T1:144
+  T0:55: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.getBuffer(Channels.java:91)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:56: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.getBuffer(Channels.java:91)
+    hb: T-1:0, T1:144
+  T0:57: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.getBuffer(Channels.java:91)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:58: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    hb: T-1:0, T1:144
+  T0:59: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:60: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:144
+  T0:61: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:62: Read^req Plain Object[]#9[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:144
+  T0:63: Read^rsp Plain Object[]#9[0] read=Integer#13(4) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T1:142
+    hb: T-1:0, T1:144
+  T0:64: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:144
+  T0:65: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:66: Read^req Plain Object[]#9[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:144
+  T0:67: Read^rsp Plain Object[]#9[0] read=Integer#13(4) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T1:142
+    hb: T-1:0, T1:144
+  T0:68: Read^req Plain ArrayList#11.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:144
+  T0:69: Read^rsp Plain ArrayList#11.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:48
+    hb: T-1:0, T1:144
+  T0:70: Write Plain ArrayList#11.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:144
+  T0:71: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:144
+  T0:72: Read^rsp Plain ArrayList#11.elementData read=Object[]#12 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:51
+    hb: T-1:0, T1:144
+  T0:73: Read^req Plain ArrayList#11.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:144
+  T0:74: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:47
+    hb: T-1:0, T1:144
+  T0:75: Read^req Plain ArrayList#11.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:144
+  T0:76: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:47
+    hb: T-1:0, T1:144
+  T0:77: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:144
+  T0:78: Read^rsp Plain ArrayList#11.elementData read=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:51
+    hb: T-1:0, T1:144
+  T0:79: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:144
+  T0:80: Read^rsp Plain ArrayList#11.elementData read=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:51
+    hb: T-1:0, T1:144
+  T0:81: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:144
+  T0:82: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:83: Alloc Object[]#14
+    hb: T-1:0, T1:144
+  T0:84: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:144
+  T0:85: Write Plain Object[]#14[0] write=Integer#13(4) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:144
+  T0:86: Write Plain ArrayList#11.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:144
+  T0:87: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:144
+  T0:88: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:89: Write Plain Object[]#9[0] write=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:144
+  T0:90: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:144
+  T0:91: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:92: Read^req Plain Object[]#9[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:144
+  T0:93: Read^rsp Plain Object[]#9[1] read=Integer#15(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T1:46
+    hb: T-1:0, T1:144
+  T0:94: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:144
+  T0:95: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:96: Read^req Plain Object[]#9[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:144
+  T0:97: Read^rsp Plain Object[]#9[1] read=Integer#15(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T1:46
+    hb: T-1:0, T1:144
+  T0:98: Read^req Plain ArrayList#11.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:144
+  T0:99: Read^rsp Plain ArrayList#11.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:70
+    hb: T-1:0, T1:144
+  T0:100: Write Plain ArrayList#11.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:144
+  T0:101: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:144
+  T0:102: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:84
+    hb: T-1:0, T1:144
+  T0:103: Read^req Plain ArrayList#11.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:144
+  T0:104: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:86
+    hb: T-1:0, T1:144
+  T0:105: Write Plain Object[]#14[1] write=Integer#15(3) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:144
+  T0:106: Write Plain ArrayList#11.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:144
+  T0:107: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:144
+  T0:108: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:144
+  T0:109: Write Plain Object[]#9[1] write=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:144
+  T0:110: Read^req Plain ArrayList#11.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:144
+  T0:111: Read^rsp Plain ArrayList#11.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:106
+    hb: T-1:0, T1:144
+  T0:112: Alloc Comparable[]#16
+    hb: T-1:0, T1:144
+  T0:113: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:398)
+    hb: T-1:0, T1:144
+  T0:114: Read^rsp Plain ArrayList#11.size read=2 at java/util/ArrayList.toArray(ArrayList.java:398)
+    rf: T0:106
+    hb: T-1:0, T1:144
+  T0:115: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:400)
+    hb: T-1:0, T1:144
+  T0:116: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.toArray(ArrayList.java:400)
+    rf: T0:84
+    hb: T-1:0, T1:144
+  T0:117: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:400)
+    hb: T-1:0, T1:144
+  T0:118: Read^rsp Plain ArrayList#11.size read=2 at java/util/ArrayList.toArray(ArrayList.java:400)
+    rf: T0:106
+    hb: T-1:0, T1:144
+  T0:119: Alloc Comparable[]#17
+    hb: T-1:0, T1:144
+  T0:120: Alloc ArrayList#18
+    hb: T-1:0, T1:144
+  T0:121: Write Plain ArrayList#18.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:144
+  T0:122: Actor End obtain()
+    hb: T-1:0, T1:144
+  T0:123: ThreadFinish [0]
+    hb: T-1:0, T1:144
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start produce(3)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBufferLostElementTest#1.channels final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBufferLostElementTest#1.channels final read=Channels#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile SimpleRollingPartitioner#3.i at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile SimpleRollingPartitioner#3.i read=1 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    rf: T0:13
+    hb: T-1:0, T0:13
+  T1:11: Write Volatile SimpleRollingPartitioner#3.i write=2 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0, T0:13
+  T1:12: Read^req Plain BufferStrategy.IF_POSSIBLE final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0, T0:13
+  T1:13: Read^rsp Plain BufferStrategy.IF_POSSIBLE final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:14: Read^req Plain Channels#2.strategy final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0, T0:13
+  T1:15: Read^rsp Plain Channels#2.strategy final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:16: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    hb: T-1:0, T0:13
+  T1:17: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:18: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:13
+  T1:19: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:20: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:13
+  T1:21: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:22: Read^req Plain Buffer#6.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:13
+  T1:23: Read^rsp Plain Buffer#6.index read=AtomicRangeInteger#7 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:24: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:25: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:26: Read^req Volatile AtomicIntegerArray#8[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:27: Read^rsp Volatile AtomicIntegerArray#8[15] read=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T0:30
+    hb: T-1:0, T0:30
+  T1:28: Write Volatile AtomicIntegerArray#8[15] write=2 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:29: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:30: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:31: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:32: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:33: Read^req Plain AtomicRangeInteger#7.startValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:34: Read^rsp Plain AtomicRangeInteger#7.startValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:35: Read^req Volatile AtomicIntegerArray#8[15] compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:36: Read^rsp Volatile AtomicIntegerArray#8[15] read=2 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T1:28
+    hb: T-1:0, T0:30
+  T1:37: Write Volatile AtomicIntegerArray#8[15] write=0 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:38: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    hb: T-1:0, T0:30
+  T1:39: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:40: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:41: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:42: Read^req Plain Object[]#9[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:43: Read^rsp Plain Object[]#9[1] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:44: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:30
+  T1:45: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:46: Write Plain Object[]#9[1] write=Integer#15(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:30
+  T1:47: Actor End produce(3)
+    hb: T-1:0, T0:30
+  T1:48: Actor Start produce(4)
+    hb: T-1:0, T0:30
+  T1:49: Read^req Plain FindingBufferLostElementTest#1.channels final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    hb: T-1:0, T0:30
+  T1:50: Read^rsp Plain FindingBufferLostElementTest#1.channels final read=Channels#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:30
+  T1:51: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0, T0:30
+  T1:52: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:53: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    hb: T-1:0, T0:30
+  T1:54: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:49)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:55: Read^req Volatile SimpleRollingPartitioner#3.i at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0, T0:30
+  T1:56: Read^rsp Volatile SimpleRollingPartitioner#3.i read=2 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    rf: T1:11
+    hb: T-1:0, T0:30
+  T1:57: Write Volatile SimpleRollingPartitioner#3.i write=3 at org/apache/skywalking/apm/commons/datacarrier/partition/SimpleRollingPartitioner.partition(SimpleRollingPartitioner.java:30)
+    hb: T-1:0, T0:30
+  T1:58: Read^req Plain BufferStrategy.IF_POSSIBLE final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0, T0:30
+  T1:59: Read^rsp Plain BufferStrategy.IF_POSSIBLE final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:60: Read^req Plain Channels#2.strategy final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    hb: T-1:0, T0:30
+  T1:61: Read^rsp Plain Channels#2.strategy final read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:62: Read^req Plain Channels#2.dataPartitioner at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    hb: T-1:0, T0:30
+  T1:63: Read^rsp Plain Channels#2.dataPartitioner read=SimpleRollingPartitioner#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:64: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:65: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:66: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:67: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:68: Read^req Plain Buffer#6.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:30
+  T1:69: Read^rsp Plain Buffer#6.index read=AtomicRangeInteger#7 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:70: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:71: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:72: Read^req Volatile AtomicIntegerArray#8[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:73: Read^rsp Volatile AtomicIntegerArray#8[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T1:37
+    hb: T-1:0, T0:30
+  T1:74: Write Volatile AtomicIntegerArray#8[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:75: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:76: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:77: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    hb: T-1:0, T0:30
+  T1:78: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:79: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:80: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:81: Read^req Plain Object[]#9[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:82: Read^rsp Plain Object[]#9[0] read=Integer#10(2) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T0:41
+    hb: T-1:0, T0:30
+  T1:83: Read^req Plain Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:84: Read^rsp Plain Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy final read=int[]#19 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:85: Read^req Plain Buffer#6.strategy at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:86: Read^rsp Plain Buffer#6.strategy read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:87: Read^req Plain int[]#19[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:88: Read^rsp Plain int[]#19[1] read=1 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:89: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:90: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:91: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:92: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:93: Read^req Plain Buffer#6.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:30
+  T1:94: Read^rsp Plain Buffer#6.index read=AtomicRangeInteger#7 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:95: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:96: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:97: Read^req Volatile AtomicIntegerArray#8[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:98: Read^rsp Volatile AtomicIntegerArray#8[15] read=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T1:74
+    hb: T-1:0, T0:30
+  T1:99: Write Volatile AtomicIntegerArray#8[15] write=2 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:100: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:101: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:102: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:103: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:104: Read^req Plain AtomicRangeInteger#7.startValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:105: Read^rsp Plain AtomicRangeInteger#7.startValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:106: Read^req Volatile AtomicIntegerArray#8[15] compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:107: Read^rsp Volatile AtomicIntegerArray#8[15] read=2 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T1:99
+    hb: T-1:0, T0:30
+  T1:108: Write Volatile AtomicIntegerArray#8[15] write=0 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:109: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    hb: T-1:0, T0:30
+  T1:110: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:111: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:112: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:113: Read^req Plain Object[]#9[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:114: Read^rsp Plain Object[]#9[1] read=Integer#15(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T1:46
+    hb: T-1:0, T0:30
+  T1:115: Read^req Plain Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:116: Read^rsp Plain Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy final read=int[]#19 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:117: Read^req Plain Buffer#6.strategy at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:118: Read^rsp Plain Buffer#6.strategy read=BufferStrategy#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:119: Read^req Plain int[]#19[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    hb: T-1:0, T0:30
+  T1:120: Read^rsp Plain int[]#19[1] read=1 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:121: Read^req Plain Channels#2.bufferChannels final at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:122: Read^rsp Plain Channels#2.bufferChannels final read=QueueBuffer[]#4 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:123: Read^req Plain QueueBuffer[]#4[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    hb: T-1:0, T0:30
+  T1:124: Read^rsp Plain QueueBuffer[]#4[0] read=Buffer#6 at org/apache/skywalking/apm/commons/datacarrier/buffer/Channels.save(Channels.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:125: Read^req Plain Buffer#6.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:30
+  T1:126: Read^rsp Plain Buffer#6.index read=AtomicRangeInteger#7 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:127: Read^req Plain AtomicRangeInteger#7.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:128: Read^rsp Plain AtomicRangeInteger#7.values read=AtomicIntegerArray#8 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:129: Read^req Volatile AtomicIntegerArray#8[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:130: Read^rsp Volatile AtomicIntegerArray#8[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T1:108
+    hb: T-1:0, T0:30
+  T1:131: Write Volatile AtomicIntegerArray#8[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:30
+  T1:132: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:30
+  T1:133: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:134: Read^req Plain AtomicRangeInteger#7.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    hb: T-1:0, T0:30
+  T1:135: Read^rsp Plain AtomicRangeInteger#7.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:136: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:137: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:138: Read^req Plain Object[]#9[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:30
+  T1:139: Read^rsp Plain Object[]#9[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:140: Read^req Plain Buffer#6.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:30
+  T1:141: Read^rsp Plain Buffer#6.buffer final read=Object[]#9 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:142: Write Plain Object[]#9[0] write=Integer#13(4) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:30
+  T1:143: Actor End produce(4)
+    hb: T-1:0, T0:30
+  T1:144: ThreadFinish [1]
+    hb: T-1:0, T0:30
+Coherence (adjacent atomic writes, including initialization):
+  AtomicIntegerArray#8[15]: T-1:0 -> T0:30 -> T1:28 -> T1:37 -> T1:74 -> T1:99 -> T1:108 -> T1:131
+  AtomicRangeInteger#7.endValue: T-1:0
+  AtomicRangeInteger#7.startValue: T-1:0
+  AtomicRangeInteger#7.values: T-1:0
+  Buffer#6.buffer: T-1:0
+  Buffer#6.index: T-1:0
+  Buffer#6.strategy: T-1:0
+  Buffer$1.$SwitchMap$org$apache$skywalking$apm$commons$datacarrier$buffer$BufferStrategy: T-1:0
+  BufferStrategy.IF_POSSIBLE: T-1:0
+  Channels#2.bufferChannels: T-1:0
+  Channels#2.dataPartitioner: T-1:0
+  Channels#2.strategy: T-1:0
+  FindingBufferLostElementTest#1.channels: T0:2
+  Object[]#9[0]: T-1:0
+  Object[]#9[1]: T-1:0
+  QueueBuffer[]#4[0]: T-1:0
+  SimpleRollingPartitioner#3.i: T-1:0 -> T0:13 -> T1:11 -> T1:57
+  int[]#19[1]: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T0:47 -> T0:48, T0:47 -> T0:70, T0:47 -> T0:100, T0:48 -> T0:70, T0:48 -> T0:100, T0:70 -> T0:100
+  ArrayList#11.elementData: T0:47 -> T0:51, T0:47 -> T0:84, T0:51 -> T0:84
+  ArrayList#11.size: T0:47 -> T0:86, T0:47 -> T0:106, T0:86 -> T0:106
+  ArrayList#18.AbstractList.modCount: T0:120 -> T0:121
+  Object[]#14[0]: T0:83 -> T0:85
+  Object[]#14[1]: T0:83 -> T0:105
+  Object[]#9[0]: T-1:0 -> T0:41, T-1:0 -> T0:89, T-1:0 -> T1:142, T0:41 -> T0:89, T1:142 -> T0:89
+  Object[]#9[1]: T-1:0 -> T0:109, T-1:0 -> T1:46, T1:46 -> T0:109
+
+---- FAILURE: jmm(FindingBufferLostElementTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBufferLostElementTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBufferLostElementTest method=jmm status=FAIL millis=32880

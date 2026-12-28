@@ -1,0 +1,256 @@
+{
+  "slug": "nacos",
+  "repo": "alibaba/nacos",
+  "source": "maven",
+  "commit": "87d8e1e24f4ff63a25e151213f17ad6878efe5c6",
+  "artifacts": [
+    "com.alibaba.nacos:nacos-client:3.3.1",
+    "com.alibaba.nacos:nacos-common:3.3.1",
+    "com.alibaba.nacos:nacos-api:3.3.1",
+    "com.alibaba.nacos:nacos-client-basic:3.3.1"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.CacheData",
+      "kind": "listeners, state machine",
+      "mechanism": "volatile content/md5/key + synchronized (configLock) writers, unlocked readers; CopyOnWriteArrayList of listener wraps with AtomicBoolean inNotifying and plain lastCallMd5",
+      "tested": "tests/FindingCacheDataMixedVersionTest.kt (F1)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.api.remote.DefaultRequestFuture",
+      "kind": "future",
+      "mechanism": "volatile isDone + plain response/isSuccess/exception; synchronized + wait/notifyAll; timeout task on a static scheduler",
+      "tested": "tests/FindingDefaultRequestFutureGetNowTest.kt (F2), tests/FindingDefaultRequestFutureTest.kt (TIMEOUT, tool gap)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext",
+      "kind": "listeners, future",
+      "mechanism": "plain HashSet of watcher wrappers (no lock in the class); ConcurrentHashSet of keys; AtomicBoolean + wait/notifyAll init future",
+      "tested": "tests/FindingFuzzyWatchLostWatcherTest.kt, tests/FindingFuzzyWatchNotifyCmeTest.kt (F3)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.task.engine.NacosDelayTaskExecuteEngine",
+      "kind": "scheduler, map",
+      "mechanism": "ReentrantLock over ConcurrentHashMap of mergeable tasks; one scheduled thread; processors outside the lock",
+      "tested": "tests/NacosDelayTaskExecuteEngineTest.kt"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchGroupKeyHolder",
+      "kind": "registry",
+      "mechanism": "copy-on-write AtomicReference<Map> under synchronized; synchronized (context) only on removal; NotifyCenter subscriber",
+      "tested": "no: the race is in the context (F3), tested at that level"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.naming.cache.NamingFuzzyWatchContext",
+      "kind": "listeners, future",
+      "mechanism": "plain HashSet of watchers: registration and removal under the context's monitor (NamingFuzzyWatchServiceListHolder.java:155), notification loops unlocked; AtomicBoolean + wait/notifyAll future",
+      "tested": "no: the twin of F3 with locked registration; only the notification-vs-registration CME shape remains (not tested, budget)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.ClientWorker (+ ConfigRpcTransportClient)",
+      "kind": "state machine, registry",
+      "mechanism": "copy-on-write AtomicReference<Map> cache map, synchronized (cacheMap), synchronized (cache), per-task single-thread executors, ArrayBlockingQueue bell",
+      "tested": "no: needs an RPC client and server; its use of CacheData is F1"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.remote.client.RpcClient",
+      "kind": "state machine",
+      "mechanism": "CAS on AtomicReference status, volatile currentConnection, blocking queues, plain ArrayList listener/handler lists",
+      "tested": "no: needs a gRPC server"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.notify.DefaultPublisher",
+      "kind": "event bus",
+      "mechanism": "is a Thread: ArrayBlockingQueue, volatile flags, AtomicReferenceFieldUpdater on the boxed lastEventSequence",
+      "tested": "no: init starts the thread itself (1-second sleep polls, blocking take); single consumer"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.notify.DefaultSharePublisher",
+      "kind": "event bus",
+      "mechanism": "ReentrantLock check-then-act over ConcurrentHashMap of ConcurrentHashSets",
+      "tested": "no: the same thread as DefaultPublisher; the map logic is under one lock"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.notify.NotifyCenter",
+      "kind": "registry",
+      "mechanism": "static ConcurrentHashMap + synchronized (NotifyCenter.class) + AtomicBoolean",
+      "tested": "no: static singleton that starts publisher threads"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.trace.publisher.TraceEventPublisher",
+      "kind": "event bus",
+      "mechanism": "the DefaultPublisher design",
+      "tested": "no: same reasons as DefaultPublisher"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.task.engine.TaskExecuteWorker",
+      "kind": "queue",
+      "mechanism": "ArrayBlockingQueue + own thread + AtomicBoolean",
+      "tested": "no: delegates to a JDK queue, starts a thread"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.redo.service.AbstractRedoService (+ RedoData, NamingGrpcRedoService)",
+      "kind": "registry, state machine",
+      "mechanism": "synchronized on per-type ConcurrentHashMap; three volatile flags in RedoData read together",
+      "tested": "no: the constructor starts a ScheduledThreadPoolExecutor; a torn read of the flags only causes one extra idempotent redo"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.ai.remote.capability.AiCapabilityCache",
+      "kind": "cache",
+      "mechanism": "synchronized LinkedHashMap + CompletableFuture single-flight load, injectable clock",
+      "tested": "no: all state under one monitor; every get hashes its key with SHA-256 (heavy JDK code under the checkers); over the budget"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.ai.watch.AgentWatchManager / GrpcAgentWatchTransport / AgentWatchListenerDispatcher",
+      "kind": "state machine, listeners",
+      "mechanism": "synchronized everywhere, scheduled and callback executors",
+      "tested": "no: need watch transports and executors; one monitor per object"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.lock.NacosLockWatchdog",
+      "kind": "scheduler",
+      "mechanism": "ConcurrentHashMap + AtomicBoolean + scheduled executor",
+      "tested": "no: needs the gRPC lock client"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.http.HttpClientBeanHolder",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking over a plain static HashMap",
+      "tested": "no: static singleton state; the unlocked HashMap.get publication is the shape addendum B1 classes SPEC-ONLY on HotSpot (allocation barrier)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.remote.client.RpcClientConfigFactory",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking on a volatile static",
+      "tested": "no: correct pattern, static"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.auth.oidc.OidcClientAuthServiceImpl",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking on volatile fields + refreshLock",
+      "tested": "no: OIDC discovery and token requests over the network"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.utils.Observable",
+      "kind": "listeners",
+      "mechanism": "synchronized + ConcurrentHashSet + volatile counter",
+      "tested": "no: unused by the client; its counter is a sequential issue (see Notes)"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.utils.LogRateLimiter",
+      "kind": "rate limiter",
+      "mechanism": "one CAS on an AtomicLong",
+      "tested": "no: a single CAS decides; nothing to interleave"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.task.BatchTaskCounter",
+      "kind": "counter",
+      "mechanism": "list of AtomicBoolean",
+      "tested": "no: trivial"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.CacheData",
+      "test": "tests/FindingCacheDataMixedVersionTest.kt",
+      "operations": "custom: init store(A); checkListenerMd5 || delete (setConfigContentAndKey(null, null)); post checkAndReport",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.alibaba.nacos.api.remote.DefaultRequestFuture",
+      "test": "tests/FindingDefaultRequestFutureGetNowTest.kt",
+      "operations": "custom: setResponse || get(0); post get(0). The blocking variant tests/FindingDefaultRequestFutureTest.kt (setResponse || get(); post get()) timed out under all three checkers (tool gap: hang after a failure with Object.wait())",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext",
+      "test": "tests/FindingFuzzyWatchLostWatcherTest.kt",
+      "operations": "custom: addWatcher(w1) || addWatcher(w2); post registered. Second test tests/FindingFuzzyWatchNotifyCmeTest.kt: init addWatcher(w1); addWatcher(w2) || notifyWatcher(all); post notified: classic FAIL, sc FAIL, jmm FAIL (ConcurrentModificationException)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.alibaba.nacos.common.task.engine.NacosDelayTaskExecuteEngine",
+      "test": "tests/NacosDelayTaskExecuteEngineTest.kt",
+      "operations": "one key: addTask(v)/removeTask/size from any thread, processTasks/processed in one non-parallel group (the single scheduler thread); 8 random scenarios x 1000 plus 1 custom. sc: 9 scenarios exhausted; jmm timed out in scenario 6 of 9 after 5 passed; classic unusable (v1/v2 hung: lock created outside the run, see tool gaps). v1 and v2 were wrong tests (logs in out/logs/v1, out/logs/v2)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "CacheData.checkListenerMd5 racing a config update notifies the listener with the old content and the new MD5, so the new content is never delivered",
+      "structure": "com.alibaba.nacos.client.config.impl.CacheData",
+      "class": "BUG-SC",
+      "test": "tests/FindingCacheDataMixedVersionTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "content, md5 and encryptedDataKey are volatile (CacheData.java:137, 149, 151) and written together under configLock (setConfigContentAndKey, 234-243), but checkListenerMd5 (441-447) reads md5 for the comparison (443) and content and md5 again for safeNotifyListener (444) without the lock. Interleaved with a deletion, the listener receives content A (567) and records lastCallMd5 = the new MD5 \"\" (577), so later checks see equal MD5s and never deliver the change: checkAndReport(): listener=A cache=null. In the client, ClientWorker.refreshContentAndCheck stores and checks without the cache monitor (ClientWorker.java:1214, 1226) while addTenantListenersWithContent stores under synchronized(cache) only (235-238), called by getConfigAndSignListener on the application thread (NacosConfigService.java:233).",
+      "contract": "CacheData.java:162-166: \"All three fields must be updated and read under this lock to prevent mixed-version reads (e.g., content A with md5/key from version B).\"; ConfigService.java:113-114: \"after the server modified the configuration, the client will use the incoming listener callback\"",
+      "herd": "not run (plain interleaving, reproduced by classic)",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "DefaultRequestFuture.get returns null for a future completed with a response, because setResponse sets isDone before response",
+      "structure": "com.alibaba.nacos.api.remote.DefaultRequestFuture",
+      "class": "BUG-SC",
+      "test": "tests/FindingDefaultRequestFutureGetNowTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "setResponse writes the volatile isDone = true (DefaultRequestFuture.java:91) before the plain response (92), outside the monitor; get(timeout) ends with if (isDone) return response (163-164) and get() returns response after its while (!isDone) wait() loop (135-141). A reader between lines 91 and 92 returns null: setResponse() || getNow(): null; afterwards getNow(): r1. The server's GrpcConnection.request() returns pushFuture.get(timeoutMills) (core GrpcConnection.java:169-172 at the pinned commit), completed by RpcAckCallbackSynchronizer.ackNotify (77); the two callers in core/remote ignore the result (ConnectionManager.java:307, RpcPushService.java:104).",
+      "contract": "RequestFuture.java:45-48 (get(long)): \"@return return response if done.\"; the same for get() (37-39)",
+      "herd": "not run (plain interleaving, reproduced by classic)",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "ConfigFuzzyWatchContext keeps fuzzy watchers in an unsynchronized HashSet: a concurrent registration is lost and a concurrent notification throws ConcurrentModificationException",
+      "structure": "com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext",
+      "class": "BUG-SC",
+      "test": "tests/FindingFuzzyWatchLostWatcherTest.kt, tests/FindingFuzzyWatchNotifyCmeTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "configFuzzyWatcherWrappers is a plain HashSet (ConfigFuzzyWatchContext.java:119); addWatcher adds without a lock (316-325) and notifyWatcher iterates the live set (138-149, 171-177). Two adds both see a null table in HashMap.putVal/resize and the second table write (JDK 17 HashMap.java:703) drops the other watcher: both adds return true, registered(): w1=true w2=false. An add during a notification bumps modCount (659) and the iterator throws ConcurrentModificationException (1597) before any watcher is notified. ConfigFuzzyWatchGroupKeyHolder.registerFuzzyWatcher calls addWatcher unlocked (182) on the application thread (ConfigService.fuzzyWatch via ClientWorker.java:309) while onEvent calls notifyWatcher on the NotifyCenter publisher thread (560-577); only removal locks the context (290), and the naming twin registers under the context's monitor (NamingFuzzyWatchServiceListHolder.java:155).",
+      "contract": "none found explicitly; evident multi-threaded use (application threads register, publisher thread notifies, removal and the naming twin lock); ConfigService.java:292: \"@param watcher The fuzzy watcher to be added.\"",
+      "herd": "not run (plain interleaving, reproduced by classic)",
+      "upstream": "not found",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "All three checkers hang (TIMEOUT at 120 s, no report) when a failing execution blocks in Object.wait(): the same box with the correct write order passes under jmm in 6 s (tests/ToolGapWaitInOperationTest.kt); it hides DefaultRequestFuture.get() (tests/FindingDefaultRequestFutureTest.kt)",
+      "effect": "hang",
+      "test": "tests/ToolGapWaitFailureHangTest.kt"
+    },
+    {
+      "title": "classic reports 'The execution has hung' when a ReentrantLock allocated before the run is contended: the waiter really parks in AQS.acquire (LockSupport.park) while the holder is suspended; jmm passes the same test; it made classic unusable for NacosDelayTaskExecuteEngine (possibly L16, listed as fixed)",
+      "effect": "false failure",
+      "test": "tests/ToolGapOutsideLockTest.kt"
+    }
+  ]
+}

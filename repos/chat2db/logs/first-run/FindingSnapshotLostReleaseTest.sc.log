@@ -1,0 +1,597 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| hold()   |           |
+| -------------------- |
+| unhold() | release() |
+| -------------------- |
+| exists() |           |
+| -------------------- |
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: File operations are not supported in Lincheck
+	at org.jetbrains.lincheck.strategy.nativecalls.io.DeterministicFileMethodDescriptorKt.throwUnsupportedFileError(DeterministicFileMethodDescriptor.kt:53)
+	at org.jetbrains.lincheck.strategy.nativecalls.io.DeterministicFileMethodDescriptorKt$notSupportedInLincheck$1.invoke(DeterministicFileMethodDescriptor.kt:50)
+	at org.jetbrains.lincheck.strategy.nativecalls.io.DeterministicFileMethodDescriptorKt$notSupportedInLincheck$1.invoke(DeterministicFileMethodDescriptor.kt:49)
+	at org.jetbrains.lincheck.strategy.nativecalls.PureDeterministicMethodDescriptor.runFake-gIAlu-s(PureDeterministicMethodDescriptor.kt:32)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processDeterministicMethodCall(ManagedStrategy.kt:2105)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2204)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+	at ai.chat2db.community.storage.snapshot.FileResultSnapshotStore.snapshotDirectory(FileResultSnapshotStore.java:1018)
+	at ai.chat2db.community.storage.snapshot.FileResultSnapshotStore.release(FileResultSnapshotStore.java:513)
+	at FindingSnapshotLostReleaseTest.release(FindingSnapshotLostReleaseTest.kt:15)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSnapshotLostReleaseTest#1
+    hb: T-1:0
+  T0:3: Alloc FileResultSnapshotStore#2
+    hb: T-1:0
+  T0:4: Alloc ConcurrentHashMap#3
+    hb: T-1:0
+  T0:5: Alloc LeasedCellReader#4
+    hb: T-1:0
+  T0:6: Alloc Node[]#5
+    hb: T-1:0
+  T0:7: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:8: Alloc Node#7
+    hb: T-1:0
+  T0:9: Alloc ResultSnapshot#8
+    hb: T-1:0
+  T0:10: Alloc Instant#9
+    hb: T-1:0
+  T0:11: Alloc Instant#10
+    hb: T-1:0
+  T0:12: Alloc ConcurrentHashMap#11
+    hb: T-1:0
+  T0:13: Alloc AtomicLong#12
+    hb: T-1:0
+  T0:14: Alloc AtomicLong#13
+    hb: T-1:0
+  T0:15: Alloc AtomicLong#14
+    hb: T-1:0
+  T0:16: Alloc AtomicInteger#15
+    hb: T-1:0
+  T0:17: Alloc CopyOnWriteArrayList#16
+    hb: T-1:0
+  T0:18: Alloc Object#17
+    hb: T-1:0
+  T0:19: Alloc Object[]#18
+    hb: T-1:0
+  T0:20: Actor Start hold()
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final at FindingSnapshotLostReleaseTest.hold(FindingSnapshotLostReleaseTest.kt:13)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final read=FileResultSnapshotStore#2 at FindingSnapshotLostReleaseTest.hold(FindingSnapshotLostReleaseTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) FileResultSnapshotStore#2.snapshots final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.hold(FileResultSnapshotStore.java:471)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.snapshots final read=ConcurrentHashMap#3 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.hold(FileResultSnapshotStore.java:471)
+    rf: T0:3
+    hb: T-1:0
+  T0:25: Read^req Volatile ConcurrentHashMap#3.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile ConcurrentHashMap#3.table read=Node[]#5 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:4
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:34: Read^rsp Acquire (as Volatile) Node[]#5[5] read=Node#7 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:6
+    hb: T-1:0
+  T0:35: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:36: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final read=1033684981 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:8
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final read=String#20("snapshot-2") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:8
+    hb: T-1:0
+  T0:39: Read^req Volatile Node#7.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile Node#7.ConcurrentHashMap$Node.val read=ResultSnapshot#8 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:8
+    hb: T-1:0
+  T0:41: Read^req Plain (as Volatile) ResultSnapshot#8.leases final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.lease(ResultSnapshot.java:115)
+    hb: T-1:0
+  T0:42: Read^rsp Plain (as Volatile) ResultSnapshot#8.leases final read=AtomicInteger#15 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.lease(ResultSnapshot.java:115)
+    rf: T0:9
+    hb: T-1:0
+  T0:43: Read^req Volatile AtomicInteger#15.value fetchAndAdd(1, Post) at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.lease(ResultSnapshot.java:115)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile AtomicInteger#15.value read=0 fetchAndAdd(1, Post) at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.lease(ResultSnapshot.java:115)
+    rf: T0:16
+    hb: T-1:0
+  T0:45: Write Volatile AtomicInteger#15.value write=1 fetchAndAdd(1, Post) at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.lease(ResultSnapshot.java:115)
+    hb: T-1:0
+  T0:46: Actor End hold()
+    hb: T-1:0
+  T0:47: ThreadFinish [0]
+    hb: T-1:0
+  T0:48: ThreadFork [1]
+    hb: T-1:0
+  T0:49: Actor Start unhold()
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final at FindingSnapshotLostReleaseTest.unhold(FindingSnapshotLostReleaseTest.kt:14)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final read=FileResultSnapshotStore#2 at FindingSnapshotLostReleaseTest.unhold(FindingSnapshotLostReleaseTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) FileResultSnapshotStore#2.snapshots final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.unhold(FileResultSnapshotStore.java:479)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.snapshots final read=ConcurrentHashMap#3 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.unhold(FileResultSnapshotStore.java:479)
+    rf: T0:3
+    hb: T-1:0
+  T0:54: Read^req Volatile ConcurrentHashMap#3.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile ConcurrentHashMap#3.table read=Node[]#5 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:4
+    hb: T-1:0
+  T0:56: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:57: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:59: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:61: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:63: Read^rsp Acquire (as Volatile) Node[]#5[5] read=Node#7 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:6
+    hb: T-1:0
+  T0:64: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:65: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final read=1033684981 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:8
+    hb: T-1:0
+  T0:66: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:67: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final read=String#20("snapshot-2") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:8
+    hb: T-1:0
+  T0:68: Read^req Volatile Node#7.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile Node#7.ConcurrentHashMap$Node.val read=ResultSnapshot#8 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:8
+    hb: T-1:0
+  T0:70: Read^req Plain (as Volatile) ResultSnapshot#8.leases final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.releaseLease(ResultSnapshot.java:119)
+    hb: T-1:0
+  T0:71: Read^rsp Plain (as Volatile) ResultSnapshot#8.leases final read=AtomicInteger#15 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.releaseLease(ResultSnapshot.java:119)
+    rf: T0:9
+    hb: T-1:0
+  T0:72: Alloc ResultSnapshot$$Lambda#21
+    hb: T-1:0
+  T0:73: Read^req Volatile AtomicInteger#15.value at java/util/concurrent/atomic/AtomicInteger.updateAndGet(AtomicInteger.java:278)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile AtomicInteger#15.value read=1 at java/util/concurrent/atomic/AtomicInteger.updateAndGet(AtomicInteger.java:278)
+    rf: T0:45
+    hb: T-1:0
+  T0:75: Read^req Volatile AtomicInteger#15.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.updateAndGet(AtomicInteger.java:282)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile AtomicInteger#15.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.updateAndGet(AtomicInteger.java:282)
+    rf: T0:45
+    hb: T-1:0
+  T0:77: Write Volatile AtomicInteger#15.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.updateAndGet(AtomicInteger.java:282)
+    hb: T-1:0
+  T0:78: Read^req Volatile ResultSnapshot#8.releaseRequested at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.isReleaseRequested(ResultSnapshot.java:127)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile ResultSnapshot#8.releaseRequested read=false at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.isReleaseRequested(ResultSnapshot.java:127)
+    rf: T0:9
+    hb: T-1:0
+  T0:80: Actor End unhold()
+    hb: T-1:0
+  T0:81: ThreadFinish [0]
+    hb: T-1:0
+  T0:82: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:83: ThreadJoin^rsp []
+    senders: T1:114
+    hb: T-1:0, T1:114
+  T0:84: Actor Start exists()
+    hb: T-1:0, T1:114
+  T0:85: Read^req Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final at FindingSnapshotLostReleaseTest.exists(FindingSnapshotLostReleaseTest.kt:16)
+    hb: T-1:0, T1:114
+  T0:86: Read^rsp Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final read=FileResultSnapshotStore#2 at FindingSnapshotLostReleaseTest.exists(FindingSnapshotLostReleaseTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T1:114
+  T0:87: Read^req Plain (as Volatile) FileResultSnapshotStore#2.snapshots final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.exists(FileResultSnapshotStore.java:451)
+    hb: T-1:0, T1:114
+  T0:88: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.snapshots final read=ConcurrentHashMap#3 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.exists(FileResultSnapshotStore.java:451)
+    rf: T0:3
+    hb: T-1:0, T1:114
+  T0:89: Read^req Volatile ConcurrentHashMap#3.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T1:114
+  T0:90: Read^rsp Volatile ConcurrentHashMap#3.table read=Node[]#5 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:4
+    hb: T-1:0, T1:114
+  T0:91: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:114
+  T0:92: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:114
+  T0:93: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:114
+  T0:94: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:114
+  T0:95: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:114
+  T0:96: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:114
+  T0:97: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:114
+  T0:98: Read^rsp Acquire (as Volatile) Node[]#5[5] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T1:65
+    hb: T-1:0, T1:114
+  T0:99: Actor End exists()
+    hb: T-1:0, T1:114
+  T0:100: ThreadFinish [0]
+    hb: T-1:0, T1:114
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:48
+    hb: T-1:0, T0:48
+  T1:2: Actor Start release()
+    hb: T-1:0, T0:48
+  T1:3: Read^req Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final at FindingSnapshotLostReleaseTest.release(FindingSnapshotLostReleaseTest.kt:15)
+    hb: T-1:0, T0:48
+  T1:4: Read^rsp Plain (as Volatile) FindingSnapshotLostReleaseTest#1.store final read=FileResultSnapshotStore#2 at FindingSnapshotLostReleaseTest.release(FindingSnapshotLostReleaseTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:48
+  T1:5: Read^req Plain (as Volatile) FileResultSnapshotStore#2.snapshots final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:498)
+    hb: T-1:0, T0:48
+  T1:6: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.snapshots final read=ConcurrentHashMap#3 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:498)
+    rf: T0:3
+    hb: T-1:0, T0:48
+  T1:7: Read^req Volatile ConcurrentHashMap#3.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:48
+  T1:8: Read^rsp Volatile ConcurrentHashMap#3.table read=Node[]#5 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:4
+    hb: T-1:0, T0:48
+  T1:9: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:48
+  T1:10: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:11: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:48
+  T1:12: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:13: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:48
+  T1:14: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:15: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:48
+  T1:16: Read^rsp Acquire (as Volatile) Node[]#5[5] read=Node#7 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:6
+    hb: T-1:0, T0:48
+  T1:17: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T0:48
+  T1:18: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final read=1033684981 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:8
+    hb: T-1:0, T0:48
+  T1:19: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T0:48
+  T1:20: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final read=String#20("snapshot-2") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:8
+    hb: T-1:0, T0:48
+  T1:21: Read^req Volatile Node#7.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T0:48
+  T1:22: Read^rsp Volatile Node#7.ConcurrentHashMap$Node.val read=ResultSnapshot#8 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:8
+    hb: T-1:0, T0:48
+  T1:23: Read^req Plain (as Volatile) ResultSnapshot#8.leases final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.hasLease(ResultSnapshot.java:123)
+    hb: T-1:0, T0:48
+  T1:24: Read^rsp Plain (as Volatile) ResultSnapshot#8.leases final read=AtomicInteger#15 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.hasLease(ResultSnapshot.java:123)
+    rf: T0:9
+    hb: T-1:0, T0:48
+  T1:25: Read^req Volatile AtomicInteger#15.value at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.hasLease(ResultSnapshot.java:123)
+    hb: T-1:0, T0:48
+  T1:26: Read^rsp Volatile AtomicInteger#15.value read=0 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.hasLease(ResultSnapshot.java:123)
+    rf: T0:77
+    hb: T-1:0, T0:77
+  T1:27: Read^req Plain (as Volatile) FileResultSnapshotStore#2.snapshots final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:504)
+    hb: T-1:0, T0:77
+  T1:28: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.snapshots final read=ConcurrentHashMap#3 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:504)
+    rf: T0:3
+    hb: T-1:0, T0:77
+  T1:29: Read^req Volatile ConcurrentHashMap#3.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T0:77
+  T1:30: Read^rsp Volatile ConcurrentHashMap#3.table read=Node[]#5 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:4
+    hb: T-1:0, T0:77
+  T1:31: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:32: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:33: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:34: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:35: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:36: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:37: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:38: Read^rsp Acquire (as Volatile) Node[]#5[5] read=Node#7 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:6
+    hb: T-1:0, T0:77
+  T1:39: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0, T0:77
+  T1:40: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final read=1033684981 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:8
+    hb: T-1:0, T0:77
+  T1:41: Lock^req Node#7
+    hb: T-1:0, T0:77
+  T1:42: Lock^rsp Node#7
+    senders: T0:8
+    hb: T-1:0, T0:77
+  T1:43: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:44: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:45: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:46: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:47: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:48: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:49: Read^req Acquire (as Volatile) Node[]#5[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:77
+  T1:50: Read^rsp Acquire (as Volatile) Node[]#5[5] read=Node#7 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:6
+    hb: T-1:0, T0:77
+  T1:51: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T0:77
+  T1:52: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.hash final read=1033684981 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:8
+    hb: T-1:0, T0:77
+  T1:53: Read^req Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T0:77
+  T1:54: Read^rsp Plain (as Volatile) Node#7.ConcurrentHashMap$Node.key final read=String#20("snapshot-2") at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:8
+    hb: T-1:0, T0:77
+  T1:55: Read^req Volatile Node#7.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0, T0:77
+  T1:56: Read^rsp Volatile Node#7.ConcurrentHashMap$Node.val read=ResultSnapshot#8 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:8
+    hb: T-1:0, T0:77
+  T1:57: Read^req Volatile Node#7.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0, T0:77
+  T1:58: Read^rsp Volatile Node#7.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T0:8
+    hb: T-1:0, T0:77
+  T1:59: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:77
+  T1:60: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:61: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:77
+  T1:62: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:63: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:77
+  T1:64: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:65: Write Release (as Volatile) Node[]#5[5] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:77
+  T1:66: Unlock Node#7
+    hb: T-1:0, T0:77
+  T1:67: Read^req Volatile ConcurrentHashMap#3.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:77
+  T1:68: Read^rsp Volatile ConcurrentHashMap#3.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:4
+    hb: T-1:0, T0:77
+  T1:69: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:77
+  T1:70: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#19 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:71: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:77
+  T1:72: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:77
+  T1:73: Read^req Volatile ConcurrentHashMap#3.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:77
+  T1:74: Read^rsp Volatile ConcurrentHashMap#3.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:4
+    hb: T-1:0, T0:77
+  T1:75: Read^req Volatile ConcurrentHashMap#3.baseCount compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:77
+  T1:76: Read^rsp Volatile ConcurrentHashMap#3.baseCount read=1 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:4
+    hb: T-1:0, T0:77
+  T1:77: Write Volatile ConcurrentHashMap#3.baseCount write=0 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:77
+  T1:78: Read^req Plain (as Volatile) ResultSnapshot#8.cells final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.getCells(ResultSnapshot.java:133)
+    hb: T-1:0, T0:77
+  T1:79: Read^rsp Plain (as Volatile) ResultSnapshot#8.cells final read=ConcurrentHashMap#11 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.getCells(ResultSnapshot.java:133)
+    rf: T0:9
+    hb: T-1:0, T0:77
+  T1:80: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.clear(ConcurrentHashMap.java:1189)
+    hb: T-1:0, T0:77
+  T1:81: Read^rsp Volatile ConcurrentHashMap#11.table read=null at java/util/concurrent/ConcurrentHashMap.clear(ConcurrentHashMap.java:1189)
+    rf: T0:12
+    hb: T-1:0, T0:77
+  T1:82: Read^req Plain (as Volatile) ResultSnapshot#8.memoryBytes final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.getMemoryBytes(ResultSnapshot.java:133)
+    hb: T-1:0, T0:77
+  T1:83: Read^rsp Plain (as Volatile) ResultSnapshot#8.memoryBytes final read=AtomicLong#12 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.getMemoryBytes(ResultSnapshot.java:133)
+    rf: T0:9
+    hb: T-1:0, T0:77
+  T1:84: Write Volatile AtomicLong#12.value write=0 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:509)
+    hb: T-1:0, T0:77
+  T1:85: Read^req Plain (as Volatile) FileResultSnapshotStore#2.leasedCellReader final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:510)
+    hb: T-1:0, T0:77
+  T1:86: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.leasedCellReader final read=LeasedCellReader#4 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.release(FileResultSnapshotStore.java:510)
+    rf: T0:3
+    hb: T-1:0, T0:77
+  T1:87: Read^req Plain (as Volatile) LeasedCellReader#4.textReaders final at ai/chat2db/community/storage/snapshot/LeasedCellReader.discard(LeasedCellReader.java:65)
+    hb: T-1:0, T0:77
+  T1:88: Read^rsp Plain (as Volatile) LeasedCellReader#4.textReaders final read=ConcurrentHashMap#6 at ai/chat2db/community/storage/snapshot/LeasedCellReader.discard(LeasedCellReader.java:65)
+    rf: T0:5
+    hb: T-1:0, T0:77
+  T1:89: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T0:77
+  T1:90: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:7
+    hb: T-1:0, T0:77
+  T1:91: Read^req Plain (as Volatile) ResultSnapshot#8.cursorHolds final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)
+    hb: T-1:0, T0:77
+  T1:92: Read^rsp Plain (as Volatile) ResultSnapshot#8.cursorHolds final read=CopyOnWriteArrayList#16 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)
+    rf: T0:9
+    hb: T-1:0, T0:77
+  T1:93: Read^req Volatile CopyOnWriteArrayList#16.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:77
+  T1:94: Read^rsp Volatile CopyOnWriteArrayList#16.array read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:17
+    hb: T-1:0, T0:77
+  T1:95: Alloc COWIterator#22
+    hb: T-1:0, T0:77
+  T1:96: Write Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.cursor write=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1084)
+    hb: T-1:0, T0:77
+  T1:97: Write Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.snapshot final write=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1085)
+    hb: T-1:0, T0:77
+  T1:98: Read^req Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:77
+  T1:99: Read^rsp Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:96
+    hb: T-1:0, T0:77
+  T1:100: Read^req Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:77
+  T1:101: Read^rsp Plain (as Volatile) COWIterator#22.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:97
+    hb: T-1:0, T0:77
+  T1:102: Read^req Plain (as Volatile) ResultSnapshot#8.cursorHolds final at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.closeCursorHolds(ResultSnapshot.java:100)
+    hb: T-1:0, T0:77
+  T1:103: Read^rsp Plain (as Volatile) ResultSnapshot#8.cursorHolds final read=CopyOnWriteArrayList#16 at ai/chat2db/community/domain/api/model/result/snapshot/ResultSnapshot.closeCursorHolds(ResultSnapshot.java:100)
+    rf: T0:9
+    hb: T-1:0, T0:77
+  T1:104: Read^req Plain (as Volatile) CopyOnWriteArrayList#16.lock final at java/util/concurrent/CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)
+    hb: T-1:0, T0:77
+  T1:105: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#16.lock final read=Object#17 at java/util/concurrent/CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)
+    rf: T0:17
+    hb: T-1:0, T0:77
+  T1:106: Lock^req Object#17
+    hb: T-1:0, T0:77
+  T1:107: Lock^rsp Object#17
+    senders: T0:18
+    hb: T-1:0, T0:77
+  T1:108: Alloc Object[]#23
+    hb: T-1:0, T0:77
+  T1:109: Write Volatile CopyOnWriteArrayList#16.array write=Object[]#23 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T0:77
+  T1:110: Unlock Object#17
+    hb: T-1:0, T0:77
+  T1:111: Read^req Plain (as Volatile) FileResultSnapshotStore#2.rootDirectory final at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.snapshotDirectory(FileResultSnapshotStore.java:1018)
+    hb: T-1:0, T0:77
+  T1:112: Read^rsp Plain (as Volatile) FileResultSnapshotStore#2.rootDirectory final read=UnixPath#24 at ai/chat2db/community/storage/snapshot/FileResultSnapshotStore.snapshotDirectory(FileResultSnapshotStore.java:1018)
+    rf: T0:3
+    hb: T-1:0, T0:77
+  T1:113: Actor End release()
+    hb: T-1:0, T0:77
+  T1:114: ThreadFinish [1]
+    hb: T-1:0, T0:77
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#15.value: T0:16 -> T0:45 -> T0:77
+  AtomicLong#12.value: T0:13 -> T1:84
+  COWIterator#22.CopyOnWriteArrayList$COWIterator.cursor: T1:95 -> T1:96
+  COWIterator#22.CopyOnWriteArrayList$COWIterator.snapshot: T1:95 -> T1:97
+  ConcurrentHashMap#3.baseCount: T0:4 -> T1:77
+  CopyOnWriteArrayList#16.array: T0:17 -> T1:109
+  Node[]#5[5]: T0:6 -> T1:65
+
+---- FAILURE: sc(FindingSnapshotLostReleaseTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingSnapshotLostReleaseTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSnapshotLostReleaseTest method=sc status=FAIL millis=16769

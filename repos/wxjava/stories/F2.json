@@ -1,0 +1,31 @@
+{
+  "finding": "F2",
+  "caption": "WxCpServiceApacheHttpClientImpl with the default in-memory configuration and no token yet; T1 and T2 both call getAccessToken(false). The fake token endpoint hands out cp-1, cp-2, ...",
+  "threads": [
+    {"id": "T1", "name": "API call"},
+    {"id": "T2", "name": "API call"}
+  ],
+  "state": [
+    {"key": "token", "label": "cached accessToken", "kind": "value"},
+    {"key": "expired", "label": "isAccessTokenExpired()", "kind": "value"},
+    {"key": "monitor", "label": "globalAccessTokenRefreshLock held by", "kind": "value"},
+    {"key": "requests", "label": "token requests sent", "kind": "value"}
+  ],
+  "initial": {"token": null, "expired": "true", "monitor": "-", "requests": 0},
+  "steps": [
+    {"thread": "T2", "op": "getAccessToken(false)", "action": "finds the token expired, enters the synchronized block and sends a token request",
+     "src": "WxCpServiceApacheHttpClientImpl.java:48, 52, 63", "reads": "expired → true", "set": {"monitor": "T2", "requests": 1}},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "finds the token expired too, because T2 has not stored its answer yet",
+     "src": "WxCpServiceApacheHttpClientImpl.java:48", "reads": "expired → true", "mark": "stale"},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "blocks at the synchronized block",
+     "src": "WxCpServiceApacheHttpClientImpl.java:52"},
+    {"thread": "T2", "op": "getAccessToken(false)", "action": "stores cp-1 with its expiry time, leaves the block and returns the cached token",
+     "src": "WxCpServiceApacheHttpClientImpl.java:70, 75; WxCpDefaultConfigImpl.java:156-159", "set": {"token": "cp-1", "expired": "false", "monitor": "-"}, "result": "cp-1"},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "enters the block; nothing in it checks the cached token, so it sends a second request",
+     "src": "WxCpServiceApacheHttpClientImpl.java:52-63", "mark": "bad", "set": {"monitor": "T1", "requests": 2}},
+    {"thread": "T1", "op": "getAccessToken(false)", "action": "stores cp-2 over cp-1, leaves the block and returns",
+     "src": "WxCpServiceApacheHttpClientImpl.java:70, 75", "set": {"token": "cp-2", "monitor": "-"}, "result": "cp-2"},
+    {"thread": "after", "op": "fetches()", "action": "counts the token requests WeChat received", "result": "2"}
+  ],
+  "outcome": "The two concurrent calls returned cp-2 and cp-1 and sent two token requests. In any one-after-the-other order the second call finds cp-1 in the cache, so both return cp-1 and WeChat sees one request, as WxCpService promises."
+}

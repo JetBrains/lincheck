@@ -1,0 +1,92 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) | field(2) |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(2) | field(1) |
+| field(2) | field(2) |
+| ------------------- |
+| field(0) |          |
+| ------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(2) |
+| field(2) | field(2) |
+| ------------------- |
+| field(2) |          |
+| ------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) | field(1) |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(2) |
+| field(1) | field(0) |
+| ------------------- |
+| field(0) |          |
+| ------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) | field(2) |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(2) | field(1) |
+| field(0) | field(3) |
+| ------------------- |
+| field(2) |          |
+| ------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(2) |
+| field(0) | field(0) |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+
+= No failure found: 8 scenarios, 8000 invocations (fewest in one scenario: 1000); exploration exhausted in 0 of 8 scenarios =
+HUNT_RESULT class=JavaBeanSerializerTest method=classic status=PASS millis=35552

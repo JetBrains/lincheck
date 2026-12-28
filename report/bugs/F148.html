@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F148 smallrye/smallrye-mutiny · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=mutiny">smallrye/smallrye-mutiny</a>
+  <span class="pager">
+    <a href="F102.html" id="prev" title="Previous (F102) — key ←">←&nbsp;F102</a>
+    <a href="F149.html" id="next" title="Next (F149) — key →">F149&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F148</span>HalfSerializer: an onNext that races with onComplete delivers onComplete twice</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=lock-free">Lock-free protocol gap</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/smallrye/smallrye-mutiny">smallrye/smallrye-mutiny</a> <span class="muted">★ 937 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.smallrye.reactive:mutiny:3.3.2</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.smallrye.mutiny.helpers.HalfSerializer</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingHalfSerializerDoubleCompletionTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingHalfSerializerDoubleCompletionTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingHalfSerializerDoubleCompletionTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingHalfSerializerDoubleCompletionTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingHalfSerializerDoubleCompletionTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingHalfSerializerDoubleCompletionTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">Support.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mutiny/logs/FindingHalfSerializerDoubleCompletionTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1'>onComplete()</td></tr></tbody><tbody><tr><td class='t0'>events()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1): void</td><td class='t1'>onComplete(): void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        onItem(1) at Recorder.&lt;unknown method&gt;(Support.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>          record(&quot;next(1)&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events.length(): 0 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events = &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events.length(): 7 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events = &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)</td></tr><tr><td class='t0 e'></td><td class='t1'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events.length(): 16 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events = &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream.log(): &quot;next(1),complete,complete&quot; at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mutiny/verify-logs/FindingHalfSerializerDoubleCompletionTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1'>onComplete()</td></tr></tbody><tbody><tr><td class='t0'>events()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1): void</td><td class='t1'>onComplete(): void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        onItem(1) at Recorder.&lt;unknown method&gt;(Support.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>          record(&quot;next(1)&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events.length(): 0 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events = &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events.length(): 7 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events = &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)</td></tr><tr><td class='t0 e'></td><td class='t1'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events.length(): 16 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events = &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream.log(): &quot;next(1),complete,complete&quot; at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/mutiny/FindingHalfSerializerDoubleCompletionTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1'>onComplete()</td></tr></tbody><tbody><tr><td class='t0'>events()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1): void</td><td class='t1'>onComplete(): void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        onItem(1) at Recorder.&lt;unknown method&gt;(Support.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>          record(&quot;next(1)&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events.length(): 0 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events = &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events.length(): 7 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events = &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)</td></tr><tr><td class='t0 e'></td><td class='t1'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events.length(): 16 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events = &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream.log(): &quot;next(1),complete,complete&quot; at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mutiny/logs/FindingHalfSerializerDoubleCompletionTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1'>onComplete()</td></tr></tbody><tbody><tr><td class='t0'>events()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1): void</td><td class='t1'>onComplete(): void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  downstream ➜ Recorder#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  wip ➜ AtomicInteger#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  downstream ➜ Recorder#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  container ➜ AtomicReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  wip ➜ AtomicInteger#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  container ➜ AtomicReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.addFailure(Subscriptions.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        onItem(1) at Recorder.&lt;unknown method&gt;(Support.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>          record(&quot;next(1)&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events.length(): 0 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events = &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events.length(): 7 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events = &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:81)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)</td></tr><tr><td class='t0 e'></td><td class='t1'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events.length(): 16 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events = &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream.log(): &quot;next(1),complete,complete&quot; at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingHalfSerializerDoubleCompletionTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start onNext(1)
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    rf: T1:18
+    hb: T-1:0, T1:18
+  T0:13: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:14: Read^rsp Volatile AtomicReference#4.value read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T1:15
+    hb: T-1:0, T1:18
+  T0:15: Read^req Volatile HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:16: Read^rsp Volatile HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:17: Alloc String#6(&quot;next(1)&quot;)
+    hb: T-1:0, T1:18
+  T0:18: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:19: Lock^rsp Recorder#2
+    senders: T-1:0
+    hb: T-1:0, T1:18
+  T0:20: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:21: Read^rsp Volatile Recorder#2.events read=String#7(&quot;&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:22: Write Volatile Recorder#2.events write=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:23: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:24: Read^rsp Volatile Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:25: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:26: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:27: Lock^rsp Recorder#2
+    senders: T0:25
+    hb: T-1:0, T1:18
+  T0:28: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:29: Read^rsp Volatile Recorder#2.events read=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:30: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:31: Read^rsp Volatile Recorder#2.events read=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:32: Alloc String#9(&quot;next(1),complete&quot;)
+    hb: T-1:0, T1:18
+  T0:33: Write Volatile Recorder#2.events write=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:34: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:35: Read^rsp Volatile Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:36: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:37: Actor End onNext(1)
+    hb: T-1:0, T1:18
+  T0:38: ThreadFinish [0]
+    hb: T-1:0, T1:18
+  T0:39: ThreadJoin^req [1]
+    hb: T-1:0, T1:18
+  T0:40: ThreadJoin^rsp []
+    senders: T1:38
+    hb: T-1:0, T1:38
+  T0:41: Actor Start events()
+    hb: T-1:0, T1:38
+  T0:42: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    hb: T-1:0, T1:38
+  T0:43: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:38
+  T0:44: Lock^req Recorder#2
+    hb: T-1:0, T1:38
+  T0:45: Lock^rsp Recorder#2
+    senders: T1:36
+    hb: T-1:0, T1:38
+  T0:46: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:61)
+    hb: T-1:0, T1:38
+  T0:47: Read^rsp Volatile Recorder#2.events read=String#10(&quot;next(1),complete,complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:61)
+    rf: T1:33
+    hb: T-1:0, T1:38
+  T0:48: Unlock Recorder#2
+    hb: T-1:0, T1:38
+  T0:49: Actor End events()
+    hb: T-1:0, T1:38
+  T0:50: ThreadFinish [0]
+    hb: T-1:0, T1:38
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start onComplete()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile AtomicReference#4.value read=null at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Write Volatile AtomicReference#4.value write=Exception#5 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:164)
+    hb: T-1:0, T0:3
+  T1:16: Read^req Volatile AtomicInteger#3.value fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Volatile AtomicInteger#3.value read=0 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Write Volatile AtomicInteger#3.value write=1 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile AtomicReference#4.value getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile AtomicReference#4.value read=Exception#5 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T1:15
+    hb: T-1:0, T0:3
+  T1:23: Write Volatile AtomicReference#4.value write=Exception#11 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:24: Read^req Volatile HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Volatile HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Lock^req Recorder#2
+    hb: T-1:0, T0:3
+  T1:27: Lock^rsp Recorder#2
+    senders: T0:36
+    hb: T-1:0, T0:36
+  T1:28: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:29: Read^rsp Volatile Recorder#2.events read=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:30: Read^req Volatile Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:31: Read^rsp Volatile Recorder#2.events read=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:32: Alloc String#10(&quot;next(1),complete,complete&quot;)
+    hb: T-1:0, T0:36
+  T1:33: Write Volatile Recorder#2.events write=String#10(&quot;next(1),complete,complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:34: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:35: Read^rsp Volatile Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:36: Unlock Recorder#2
+    hb: T-1:0, T0:36
+  T1:37: Actor End onComplete()
+    hb: T-1:0, T0:36
+  T1:38: ThreadFinish [1]
+    hb: T-1:0, T0:36
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -&gt; T1:18
+  AtomicReference#4.value: T-1:0 -&gt; T1:15 -&gt; T1:23
+  FindingHalfSerializerDoubleCompletionTest#1.container: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.downstream: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.wip: T0:2
+  HalfSerializer.COMPLETION_PLACEHOLDER: T-1:0
+  Recorder#2.events: T-1:0 -&gt; T0:22 -&gt; T0:33 -&gt; T1:33
+  Subscriptions.TERMINATED: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mutiny/logs/FindingHalfSerializerDoubleCompletionTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1'>onComplete()</td></tr></tbody><tbody><tr><td class='t0'>events()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1): void</td><td class='t1'>onComplete(): void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream ➜ Recorder#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  wip ➜ AtomicInteger#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  container ➜ AtomicReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  downstream ➜ Recorder#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  wip ➜ AtomicInteger#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  container ➜ AtomicReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>onNext(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>onComplete()</td></tr><tr><td class='t0 e'></td><td class='t1'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>  HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.addFailure(Subscriptions.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        onItem(1) at Recorder.&lt;unknown method&gt;(Support.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>          record(&quot;next(1)&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events.length(): 0 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            events = &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events.length(): 7 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events ➜ &quot;next(1)&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          events = &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)</td></tr><tr><td class='t0 e'></td><td class='t1'>    HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:81)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)</td></tr><tr><td class='t0 e'></td><td class='t1'>      onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>        record(&quot;complete&quot;) at Recorder.&lt;unknown method&gt;(Support.kt:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events.length(): 16 at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events ➜ &quot;next(1),complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          events = &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Unit.INSTANCE ➜ Unit at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>          MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>events(): next(1),complete,complete</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>  downstream.log(): &quot;next(1),complete,complete&quot; at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;next(1),complete,complete&quot; at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(Support.kt:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: next(1),complete,complete</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingHalfSerializerDoubleCompletionTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start onNext(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    rf: T1:18
+    hb: T-1:0, T1:18
+  T0:13: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:14: Read^rsp Volatile AtomicReference#4.value read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T1:15
+    hb: T-1:0, T1:18
+  T0:15: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:16: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:17: Alloc String#6(&quot;next(1)&quot;)
+    hb: T-1:0, T1:18
+  T0:18: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:19: Lock^rsp Recorder#2
+    senders: T-1:0
+    hb: T-1:0, T1:18
+  T0:20: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:21: Read^rsp Plain Recorder#2.events read=String#7(&quot;&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:22: Write Plain Recorder#2.events write=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:23: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:24: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:25: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:26: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:27: Lock^rsp Recorder#2
+    senders: T0:25
+    hb: T-1:0, T1:18
+  T0:28: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:29: Read^rsp Plain Recorder#2.events read=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:30: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:31: Read^rsp Plain Recorder#2.events read=String#6(&quot;next(1)&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:32: Alloc String#9(&quot;next(1),complete&quot;)
+    hb: T-1:0, T1:18
+  T0:33: Write Plain Recorder#2.events write=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:34: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:35: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:36: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:37: Actor End onNext(1)
+    hb: T-1:0, T1:18
+  T0:38: ThreadFinish [0]
+    hb: T-1:0, T1:18
+  T0:39: ThreadJoin^req [1]
+    hb: T-1:0, T1:18
+  T0:40: ThreadJoin^rsp []
+    senders: T1:38
+    hb: T-1:0, T1:38
+  T0:41: Actor Start events()
+    hb: T-1:0, T1:38
+  T0:42: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    hb: T-1:0, T1:38
+  T0:43: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:38
+  T0:44: Lock^req Recorder#2
+    hb: T-1:0, T1:38
+  T0:45: Lock^rsp Recorder#2
+    senders: T1:36
+    hb: T-1:0, T1:38
+  T0:46: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:61)
+    hb: T-1:0, T1:38
+  T0:47: Read^rsp Plain Recorder#2.events read=String#10(&quot;next(1),complete,complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:61)
+    rf: T1:33
+    hb: T-1:0, T1:38
+  T0:48: Unlock Recorder#2
+    hb: T-1:0, T1:38
+  T0:49: Actor End events()
+    hb: T-1:0, T1:38
+  T0:50: ThreadFinish [0]
+    hb: T-1:0, T1:38
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start onComplete()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile AtomicReference#4.value read=null at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Write Volatile AtomicReference#4.value write=Exception#5 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:164)
+    hb: T-1:0, T0:3
+  T1:16: Read^req Volatile AtomicInteger#3.value fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Volatile AtomicInteger#3.value read=0 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Write Volatile AtomicInteger#3.value write=1 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile AtomicReference#4.value getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile AtomicReference#4.value read=Exception#5 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T1:15
+    hb: T-1:0, T0:3
+  T1:23: Write Volatile AtomicReference#4.value write=Exception#11 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:24: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Lock^req Recorder#2
+    hb: T-1:0, T0:3
+  T1:27: Lock^rsp Recorder#2
+    senders: T0:36
+    hb: T-1:0, T0:36
+  T1:28: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:29: Read^rsp Plain Recorder#2.events read=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:30: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:31: Read^rsp Plain Recorder#2.events read=String#9(&quot;next(1),complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:32: Alloc String#10(&quot;next(1),complete,complete&quot;)
+    hb: T-1:0, T0:36
+  T1:33: Write Plain Recorder#2.events write=String#10(&quot;next(1),complete,complete&quot;) at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:34: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:35: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.&lt;unknown method&gt;(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:36: Unlock Recorder#2
+    hb: T-1:0, T0:36
+  T1:37: Actor End onComplete()
+    hb: T-1:0, T0:36
+  T1:38: ThreadFinish [1]
+    hb: T-1:0, T0:36
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -&gt; T1:18
+  AtomicReference#4.value: T-1:0 -&gt; T1:15 -&gt; T1:23
+  FindingHalfSerializerDoubleCompletionTest#1.container: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.downstream: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.wip: T0:2
+  HalfSerializer.COMPLETION_PLACEHOLDER: T-1:0
+  Subscriptions.TERMINATED: T-1:0
+Additional coherence edges involving plain writes:
+  Recorder#2.events: T-1:0 -&gt; T0:22, T-1:0 -&gt; T0:33, T-1:0 -&gt; T1:33, T0:22 -&gt; T0:33, T0:22 -&gt; T1:33, T0:33 -&gt; T1:33
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/mutiny/tests/FindingHalfSerializerDoubleCompletionTest.kt</span><a class="raw" href="../../repos/mutiny/tests/FindingHalfSerializerDoubleCompletionTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Mutiny 3.3.2 — HalfSerializer: an onNext that races with an onComplete delivers onComplete a second time.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">hunt.mutiny.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.helpers.HalfSerializer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingHalfSerializerDoubleCompletionTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">downstream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">wip</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Throwable</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"onNext"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNext</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="n">downstream</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">wip</span><span class="p">,</span><span class="w"> </span><span class="n">container</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onComplete</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onComplete</span><span class="p">(</span><span class="n">downstream</span><span class="p">,</span><span class="w"> </span><span class="n">wip</span><span class="p">,</span><span class="w"> </span><span class="n">container</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">events</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">downstream</span><span class="p">.</span><span class="na">log</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// One item from the onNext thread, one completion from another thread, then the downstream's log.</span>
+<span class="w">    </span><span class="c1">// Allowed logs: "next(1),complete" (item first) or "complete" (the item is dropped after the completion).</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingHalfSerializerDoubleCompletionTest</span><span class="o">::</span><span class="n">onNext</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingHalfSerializerDoubleCompletionTest</span><span class="o">::</span><span class="n">onComplete</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingHalfSerializerDoubleCompletionTest</span><span class="o">::</span><span class="n">events</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">MutinyWarmUp</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/mutiny/tests/Support.kt</span><a class="raw" href="../../repos/mutiny/tests/Support.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Helpers shared by the Mutiny 3.3.2 tests.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">hunt.mutiny</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.CompositeException</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.helpers.HalfSerializer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.helpers.StrictMultiSubscriber</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.helpers.Subscriptions</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.helpers.queues.Queues</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.operators.multi.processors.BroadcastProcessor</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.operators.multi.processors.UnicastProcessor</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.subscription.BackPressureFailure</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.smallrye.mutiny.subscription.MultiSubscriber</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.Flow</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+
+<span class="cm">/** The failure the tests emit: no stack trace and no suppression list, so it is cheap to create inside the checker. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">TestFailure</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * `HalfSerializer`'s private completion marker, read once by reflection outside the checker,</span>
+<span class="cm"> * so that [describe] can recognise it by identity.</span>
+<span class="cm"> */</span>
+<span class="kd">val</span><span class="w"> </span><span class="nv">COMPLETION_PLACEHOLDER</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HalfSerializer</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getDeclaredField</span><span class="p">(</span><span class="s">"COMPLETION_PLACEHOLDER"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">isAccessible</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">Throwable</span>
+
+<span class="cm">/** Names a received failure by its type or identity, without reading its fields (some are Mutiny's static singletons). */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">TestFailure</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"test"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">COMPLETION_PLACEHOLDER</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"placeholder"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">Subscriptions</span><span class="p">.</span><span class="na">TERMINATED</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"TERMINATED"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">CompositeException</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"composite"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">BackPressureFailure</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"backpressure"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"IAE"</span>
+<span class="w">    </span><span class="n">t</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"ISE"</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"other"</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A downstream subscriber that records the signals it receives, e.g. `next(1),complete`.</span>
+<span class="cm"> * It is thread-safe on its own (a monitor), so a concurrent delivery shows up as an extra or a wrong entry</span>
+<span class="cm"> * in the log, not as a race inside the recorder.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Recorder</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">MultiSubscriber</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Volatile</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">subscription</span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscription</span><span class="o">?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onSubscribe</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscription</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onItem</span><span class="p">(</span><span class="n">item</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">record</span><span class="p">(</span><span class="s">"next(</span><span class="si">$</span><span class="n">item</span><span class="s">)"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onFailure</span><span class="p">(</span><span class="n">failure</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">record</span><span class="p">(</span><span class="s">"error("</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describe</span><span class="p">(</span><span class="n">failure</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">")"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onCompletion</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">record</span><span class="p">(</span><span class="s">"complete"</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">events</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">events</span><span class="s">,</span><span class="si">$</span><span class="n">e</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">log</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/** An upstream subscription that ignores requests and cancellation. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">NoopSubscription</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscription</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">request</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+
+<span class="cm">/** Upstream subscriptions `A`, `B`, … that add up what they are asked for: [log] gives e.g. `A=1 B=0x` (`x` = cancelled). */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">UpstreamLog</span><span class="p">(</span><span class="n">count</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">requested</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LongArray</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">cancelled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BooleanArray</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscription</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Upstream</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">request</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">requested</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cancelled</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">log</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">requested</span><span class="p">.</span><span class="na">indices</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="sc">' '</span><span class="p">)</span>
+<span class="w">            </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="sc">'A'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="sc">'='</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">requested</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">)</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cancelled</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">)</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="sc">'x'</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">sb</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Upstream</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">log</span><span class="p">:</span><span class="w"> </span><span class="n">UpstreamLog</span><span class="p">,</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscription</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">request</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">.</span><span class="na">cancel</span><span class="p">(</span><span class="n">id</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="cm">/** A publisher that never signals: the unused alternative of `switchOnEmpty`. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">NeverPublisher</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Publisher</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">(</span><span class="n">subscriber</span><span class="p">:</span><span class="w"> </span><span class="n">Flow</span><span class="p">.</span><span class="na">Subscriber</span><span class="o">&lt;</span><span class="k">in</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Runs the code paths of the tests once, sequentially, before any model checker is attached:</span>
+<span class="cm"> * class loading and static initialisers (Mutiny's sentinels, JCTools' field updaters, the string-concatenation</span>
+<span class="cm"> * call sites) stay out of the explored executions.</span>
+<span class="cm"> */</span>
+<span class="kd">object</span><span class="w"> </span><span class="nc">MutinyWarmUp</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">describe</span><span class="p">(</span><span class="n">COMPLETION_PLACEHOLDER</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"placeholder"</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// HalfSerializer: item, completion, late failure; failure, late item; two failures.</span>
+<span class="w">        </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">wip</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Throwable</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="n">wip</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">)</span>
+<span class="w">            </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onComplete</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">wip</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">)</span>
+<span class="w">            </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onError</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">TestFailure</span><span class="p">(),</span><span class="w"> </span><span class="n">wip</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">wip2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">c2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Throwable</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onError</span><span class="p">(</span><span class="n">r2</span><span class="p">,</span><span class="w"> </span><span class="n">TestFailure</span><span class="p">(),</span><span class="w"> </span><span class="n">wip2</span><span class="p">,</span><span class="w"> </span><span class="n">c2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">HalfSerializer</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="n">r2</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="n">wip2</span><span class="p">,</span><span class="w"> </span><span class="n">c2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">Subscriptions</span><span class="p">.</span><span class="na">addFailure</span><span class="p">(</span><span class="n">AtomicReference</span><span class="p">(</span><span class="n">TestFailure</span><span class="p">()),</span><span class="w"> </span><span class="n">TestFailure</span><span class="p">())</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">describe</span><span class="p">(</span><span class="n">CompositeException</span><span class="p">(</span><span class="n">TestFailure</span><span class="p">(),</span><span class="w"> </span><span class="n">TestFailure</span><span class="p">()))</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"composite"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">log</span><span class="p">();</span><span class="w"> </span><span class="n">r2</span><span class="p">.</span><span class="na">log</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// StrictMultiSubscriber: request, item, invalid request, completion.</span>
+<span class="w">        </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StrictMultiSubscriber</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">onSubscribe</span><span class="p">(</span><span class="n">NoopSubscription</span><span class="p">())</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">onItem</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">onCompletion</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">s2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StrictMultiSubscriber</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">            </span><span class="n">s2</span><span class="p">.</span><span class="na">onSubscribe</span><span class="p">(</span><span class="n">NoopSubscription</span><span class="p">())</span>
+<span class="w">            </span><span class="n">s2</span><span class="p">.</span><span class="na">onCompletion</span><span class="p">()</span>
+<span class="w">            </span><span class="n">s2</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// UnicastProcessor over the JCTools SPSC unbounded queue.</span>
+<span class="w">        </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UnicastProcessor</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Queues</span><span class="p">.</span><span class="na">createSpscUnboundedQueue</span><span class="p">(</span><span class="m">16</span><span class="p">),</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onError</span><span class="p">(</span><span class="n">TestFailure</span><span class="p">())</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">p2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UnicastProcessor</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Queues</span><span class="p">.</span><span class="na">createSpscUnboundedQueue</span><span class="p">(</span><span class="m">16</span><span class="p">),</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">r2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r2</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">onComplete</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// BroadcastProcessor: item with and without demand, failure, late subscriber; completion, late subscriber.</span>
+<span class="w">        </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BroadcastProcessor</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onNext</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">onError</span><span class="p">(</span><span class="n">TestFailure</span><span class="p">())</span>
+<span class="w">            </span><span class="n">p</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">p2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BroadcastProcessor</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">r2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r2</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">r2</span><span class="p">.</span><span class="na">subscription</span><span class="o">!!</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">onComplete</span><span class="p">()</span>
+<span class="w">            </span><span class="n">p2</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// UpstreamLog.</span>
+<span class="w">        </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UpstreamLog</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">u</span><span class="p">.</span><span class="na">subscription</span><span class="p">(</span><span class="m">0</span><span class="p">).</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">u</span><span class="p">.</span><span class="na">subscription</span><span class="p">(</span><span class="m">1</span><span class="p">).</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">u</span><span class="p">.</span><span class="na">log</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"A=1 B=0x"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F148</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(2) |          |
+| ------------------- |
+| poll()   | poll()   |
+|          | offer(2) |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field element
+[WARN] Failed to get object field offset for field size
+---- FAILURE: classic(FindingDynamicSizeBoundQueueOfferAfterPollTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1    |    Thread 2     |
+| -------------------------------- |
+| offer(2): true |                 |
+| -------------------------------- |
+| poll(): 2      | poll(): null    |
+|                | offer(2): false |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------- |
+|                                        Thread 1                                        |    Thread 2     |
+| -------------------------------------------------------------------------------------------------------- |
+| offer(2): true                                                                         |                 |
+| -------------------------------------------------------------------------------------------------------- |
+| poll(): 2                                                                              |                 |
+|   q.poll(): 2                                                                          |                 |
+|     queue.poll(): ElementAndSize#1                                                     |                 |
+|       loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385) |                 |
+|       switch                                                                           |                 |
+|                                                                                        | poll(): null    |
+|                                                                                        | offer(2): false |
+|       p.next ➜ null                                                                    |                 |
+|       updateHead(Node#2, Node#1)                                                       |                 |
+|     elementAndSize.size(): 2                                                           |                 |
+|     size.addAndGet(-2): 0                                                              |                 |
+|     Verify.verify(true)                                                                |                 |
+|     notifyIfNecessary(AtomicReference#2)                                               |                 |
+|     elementAndSize.element(): 2                                                        |                 |
+|   result: 2                                                                            |                 |
+| -------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                           |                                                                           Thread 2                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(2): true                                                                                                                                              |                                                                                                                                                              |
+|   q.offer(2): true at FindingDynamicSizeBoundQueueOfferAfterPollTest.offer(FindingDynamicSizeBoundQueueOfferAfterPollTest.kt:15) [recursive call x 2 times] |                                                                                                                                                              |
+|     elementSizeFunction.applyAsLong(2): 2 at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:92)                                                     |                                                                                                                                                              |
+|       applyAsLong(2): 2 at IntSize.applyAsLong(Support.kt:22)                                                                                               |                                                                                                                                                              |
+|     Preconditions.checkArgument(true, "element size must be positive") at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:99)                        |                                                                                                                                                              |
+|     tryAcquireSizeReservation(2): true at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:100)                                                       |                                                                                                                                                              |
+|       size.get(): 0 at DynamicSizeBoundQueue.tryAcquireSizeReservation(DynamicSizeBoundQueue.java:111)                                                      |                                                                                                                                                              |
+|       getAndAddOverflowChecked(AtomicLong#1, 2): 0 at DynamicSizeBoundQueue.tryAcquireSizeReservation(DynamicSizeBoundQueue.java:117)                       |                                                                                                                                                              |
+|         atomicLong.getAndAccumulate(2, Lambda#1): 0 at DynamicSizeBoundQueue.getAndAddOverflowChecked(DynamicSizeBoundQueue.java:141)                       |                                                                                                                                                              |
+|     DynamicSizeBoundQueue.ElementAndSize.<init>(2, 2): ElementAndSize#1 at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:103)                      |                                                                                                                                                              |
+|       Record.<init>(): ElementAndSize#1 at DynamicSizeBoundQueue.ElementAndSize.<init>(DynamicSizeBoundQueue.java:351)                                      |                                                                                                                                                              |
+|       Preconditions.checkArgument(true, "size must be positive") at DynamicSizeBoundQueue.ElementAndSize.<init>(DynamicSizeBoundQueue.java:353)             |                                                                                                                                                              |
+|     queue.add(ElementAndSize#1): true at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:103)                                                        |                                                                                                                                                              |
+|       offer(ElementAndSize#1): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)                                                            |                                                                                                                                                              |
+|         ConcurrentLinkedQueue.Node.<init>(ElementAndSize#1): Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)                          |                                                                                                                                                              |
+|           Object.<init>(): Node#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                                                      |                                                                                                                                                              |
+|           item.set(ElementAndSize#1) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                   |                                                                                                                                                              |
+|         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                        |                                                                                                                                                              |
+|         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                   |                                                                                                                                                              |
+|           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                      |                                                                                                                                                              |
+|             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                    |                                                                                                                                                              |
+|             p.next.compareAndSet(null, Node#1): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                         |                                                                                                                                                              |
+|     notifyIfNecessary(AtomicReference#1) at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:104)                                                     |                                                                                                                                                              |
+|       AtomicReference#1.getAndSet(null): null at DynamicSizeBoundQueue.notifyIfNecessary(DynamicSizeBoundQueue.java:282)                                    |                                                                                                                                                              |
+|   result: true                                                                                                                                              |                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 2                                                                                                                                                   |                                                                                                                                                              |
+|   q.poll(): 2 at FindingDynamicSizeBoundQueueOfferAfterPollTest.poll(FindingDynamicSizeBoundQueueOfferAfterPollTest.kt:16)                                  |                                                                                                                                                              |
+|     queue.poll(): ElementAndSize#1 at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:219)                                                            |                                                                                                                                                              |
+|       loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                      |                                                                                                                                                              |
+|         <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                         |                                                                                                                                                              |
+|           head ➜ Node#2 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                       |                                                                                                                                                              |
+|           loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                  |                                                                                                                                                              |
+|             <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                     |                                                                                                                                                              |
+|               p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                   |                                                                                                                                                              |
+|               p.next ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                                 |                                                                                                                                                              |
+|             <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                     |                                                                                                                                                              |
+|               p.item ➜ ElementAndSize#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                       |                                                                                                                                                              |
+|               p.casItem(ElementAndSize#1, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                         |                                                                                                                                                              |
+|                 item.compareAndSet(ElementAndSize#1, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                      |                                                                                                                                                              |
+|       switch                                                                                                                                                |                                                                                                                                                              |
+|                                                                                                                                                             | poll(): null                                                                                                                                                 |
+|                                                                                                                                                             |   q.poll(): null at FindingDynamicSizeBoundQueueOfferAfterPollTest.poll(FindingDynamicSizeBoundQueueOfferAfterPollTest.kt:16)                                |
+|                                                                                                                                                             |     queue.poll(): null at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:219)                                                                         |
+|                                                                                                                                                             |       loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                       |
+|                                                                                                                                                             |         <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                          |
+|                                                                                                                                                             |           head ➜ Node#2 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                        |
+|                                                                                                                                                             |           loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                   |
+|                                                                                                                                                             |             <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                      |
+|                                                                                                                                                             |               p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                    |
+|                                                                                                                                                             |               p.next ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                                  |
+|                                                                                                                                                             |             <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                      |
+|                                                                                                                                                             |               p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                    |
+|                                                                                                                                                             |               p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                                    |
+|                                                                                                                                                             |       updateHead(Node#2, Node#1) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:395)                                                               |
+|                                                                                                                                                             |         head.compareAndSet(Node#2, Node#1): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                         |
+|                                                                                                                                                             |         h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                                        |
+|                                                                                                                                                             |   result: null                                                                                                                                               |
+|                                                                                                                                                             | offer(2): false                                                                                                                                              |
+|                                                                                                                                                             |   q.offer(2): false at FindingDynamicSizeBoundQueueOfferAfterPollTest.offer(FindingDynamicSizeBoundQueueOfferAfterPollTest.kt:15) [recursive call x 2 times] |
+|                                                                                                                                                             |     elementSizeFunction.applyAsLong(2): 2 at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:92)                                                      |
+|                                                                                                                                                             |       applyAsLong(2): 2 at IntSize.applyAsLong(Support.kt:22)                                                                                                |
+|                                                                                                                                                             |     Preconditions.checkArgument(true, "element size must be positive") at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:99)                         |
+|                                                                                                                                                             |     tryAcquireSizeReservation(2): false at DynamicSizeBoundQueue.offer(DynamicSizeBoundQueue.java:100)                                                       |
+|                                                                                                                                                             |       size.get(): 2 at DynamicSizeBoundQueue.tryAcquireSizeReservation(DynamicSizeBoundQueue.java:111)                                                       |
+|                                                                                                                                                             |   result: false                                                                                                                                              |
+|       p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                                           |                                                                                                                                                              |
+|       updateHead(Node#2, Node#1) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                              |                                                                                                                                                              |
+|         head.compareAndSet(Node#2, Node#1): false at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                       |                                                                                                                                                              |
+|     elementAndSize.size(): 2 at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:224)                                                                  |                                                                                                                                                              |
+|     size.addAndGet(-2): 0 at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:224)                                                                     |                                                                                                                                                              |
+|     Verify.verify(true) at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:224)                                                                       |                                                                                                                                                              |
+|     notifyIfNecessary(AtomicReference#2) at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:225)                                                      |                                                                                                                                                              |
+|       AtomicReference#2.getAndSet(null): null at DynamicSizeBoundQueue.notifyIfNecessary(DynamicSizeBoundQueue.java:282)                                    |                                                                                                                                                              |
+|     elementAndSize.element(): 2 at DynamicSizeBoundQueue.poll(DynamicSizeBoundQueue.java:226)                                                               |                                                                                                                                                              |
+|   result: 2                                                                                                                                                 |                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDynamicSizeBoundQueueOfferAfterPollTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDynamicSizeBoundQueueOfferAfterPollTest method=classic status=FAIL millis=12157

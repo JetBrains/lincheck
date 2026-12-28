@@ -1,0 +1,32 @@
+{
+  "finding": "F4",
+  "caption": "A fresh ProvinceCityArea bean (area list not loaded; pca.json holds province 110000, city 110100 and districts 110101, 110102); T1 and T2 call getText for the first time at the same time.",
+  "threads": [
+    {"id": "T1", "name": "getText(\"110101\")"},
+    {"id": "T2", "name": "getText(\"110102\")"}
+  ],
+  "state": [
+    {"key": "field", "label": "volatile areaList", "kind": "value"},
+    {"key": "list", "label": "contents of the list (published array)", "kind": "array"},
+    {"key": "lock", "label": "monitor of the bean", "kind": "value"}
+  ],
+  "initial": {"field": "null", "list": [], "lock": "free"},
+  "steps": [
+    {"thread": "T1", "op": "getText(110101)", "action": "first check reads null; takes the lock; second check reads null",
+     "src": "ProvinceCityArea.java:135-137", "reads": "areaList → null", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "getText(110101)", "action": "publishes a new empty CopyOnWriteArrayList in the volatile field, before loading anything",
+     "src": "ProvinceCityArea.java:139", "set": {"field": "list L"}},
+    {"thread": "T1", "op": "getText(110101)", "action": "reads and parses pca.json, adds the province and the city; starts to add 东城区, whose new array is not published yet",
+     "src": "ProvinceCityArea.java:141-163", "set": {"list": ["北京市 (110000)", "北京市 (110100)"]}},
+    {"thread": "T2", "op": "getText(110102)", "action": "first check: the field holds a list that is not empty, so T2 skips the lock",
+     "src": "ProvinceCityArea.java:135", "reads": "areaList → L, isEmpty() → false"},
+    {"thread": "T2", "op": "getText(110102)", "action": "searches the two areas for 110102, finds nothing, and joins an empty path",
+     "src": "ProvinceCityArea.java:32-35, 123-131", "mark": "bad", "result": "\"\""},
+    {"thread": "T1", "op": "getText(110101)", "action": "completes the add of 东城区, adds 西城区, releases the lock and finds its district",
+     "src": "ProvinceCityArea.java:163, 32-35", "set": {"list": ["北京市 (110000)", "北京市 (110100)", "东城区 (110101)", "西城区 (110102)"], "lock": "free"},
+     "result": "北京市/北京市/东城区"},
+    {"thread": "after", "op": "getText(110102)", "action": "the list is full; the search finds the district, the city and the province",
+     "src": "ProvinceCityArea.java:32-35", "result": "北京市/北京市/西城区"}
+  ],
+  "outcome": "getText(\"110102\") returned \"\" for a code that is in the file. If it ran before or after the load it would return 北京市/北京市/西城区: it saw the volatile field holding a list that T1 had published empty and was still filling, and the not-empty check let it skip the lock."
+}

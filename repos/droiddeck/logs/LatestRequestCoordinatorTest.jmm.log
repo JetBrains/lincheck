@@ -1,0 +1,116 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isLatest(2)  |              |
+| --------------------------- |
+| isLatest(0)  | takeLatest() |
+| isLatest(3)  | takeLatest() |
+| isLatest(0)  | submit(3)    |
+| --------------------------- |
+| takeLatest() |              |
+| --------------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| takeLatest() |              |
+| --------------------------- |
+| submit(3)    | takeLatest() |
+| takeLatest() | submit(3)    |
+| takeLatest() | takeLatest() |
+| --------------------------- |
+| isLatest(1)  |              |
+| --------------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| takeLatest() |              |
+| --------------------------- |
+| takeLatest() | isLatest(1)  |
+| takeLatest() | submit(4)    |
+| submit(3)    | takeLatest() |
+| --------------------------- |
+| submit(2)    |              |
+| --------------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| submit(3)    |              |
+| --------------------------- |
+| takeLatest() | takeLatest() |
+| isLatest(2)  | submit(3)    |
+| takeLatest() | submit(3)    |
+| --------------------------- |
+| submit(4)    |              |
+| --------------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------------- |
+|   Thread 1   |  Thread 2   |
+| -------------------------- |
+| takeLatest() |             |
+| -------------------------- |
+| takeLatest() | isLatest(1) |
+| submit(4)    | isLatest(1) |
+| submit(2)    | submit(3)   |
+| -------------------------- |
+| isLatest(2)  |             |
+| -------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| takeLatest() |              |
+| --------------------------- |
+| isLatest(2)  | takeLatest() |
+| isLatest(0)  | submit(2)    |
+| isLatest(2)  | takeLatest() |
+| --------------------------- |
+| submit(3)    |              |
+| --------------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isLatest(2)  |              |
+| --------------------------- |
+| takeLatest() | submit(4)    |
+| takeLatest() | takeLatest() |
+| takeLatest() | submit(3)    |
+| --------------------------- |
+| isLatest(0)  |              |
+| --------------------------- |
+
+
+= Scenario 8 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isLatest(1)  |              |
+| --------------------------- |
+| takeLatest() | isLatest(2)  |
+| submit(4)    | submit(4)    |
+| takeLatest() | takeLatest() |
+| --------------------------- |
+| submit(4)    |              |
+| --------------------------- |
+
+
+= No failure found: 8 scenarios, 161 invocations (fewest in one scenario: 20); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=LatestRequestCoordinatorTest method=jmm status=PASS millis=22368

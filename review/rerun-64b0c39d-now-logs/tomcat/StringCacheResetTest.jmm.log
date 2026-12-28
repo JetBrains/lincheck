@@ -1,0 +1,507 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| toStringAb() | reset()  |
+| ----------------------- |
+
+= Invalid execution results =
+| ----------------------------------------------------- |
+|               Thread 1                |   Thread 2    |
+| ----------------------------------------------------- |
+| toStringAb(): NullPointerException #1 | reset(): void |
+| ----------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------- |
+|                                Thread 1                                |          Thread 2           |
+| ---------------------------------------------------------------------------------------------------- |
+| toStringAb(): NullPointerException #1                                  |                             |
+|   lookup('a'): threw NullPointerException                              |                             |
+|     hashCode = 0                                                       |                             |
+|     hasHashCode = false                                                |                             |
+|     limit = -1                                                         |                             |
+|     in = null                                                          |                             |
+|     out = null                                                         |                             |
+|     CharArray#5[0] = 'a'                                               |                             |
+|     CharArray#5[1] = 'b'                                               |                             |
+|     chunk.setChars(CharArray#5, 0, 2)                                  |                             |
+|     StringCache.toString(CharChunk#4): threw NullPointerException      |                             |
+|       StringCache.ccCache ➜ Array<CharEntry>#1                         |                             |
+|       StringCache.accessCount ➜ 0                                      |                             |
+|       StringCache.accessCount = 1                                      |                             |
+|       StringCache.find(CharChunk#4): threw NullPointerException        |                             |
+|         StringCache.ccCache ➜ Array<CharEntry>#1                       |                             |
+|         StringCache.ccCache ➜ Array<CharEntry>#1                       |                             |
+|         StringCache.findClosest(CharChunk#4, Array<CharEntry>#1, 1): 0 |                             |
+|         StringCache.ccCache ➜ Array<CharEntry>#1                       |                             |
+|         Array<CharEntry>#1[0] ➜ CharEntry#1                            |                             |
+|         ccCache[pos].name ➜ CharArray#2                                |                             |
+|         StringCache.compare(CharChunk#4, CharArray#2): 0               |                             |
+|         switch                                                         |                             |
+|                                                                        | reset()                     |
+|                                                                        |   getCache(): StringCache#1 |
+|                                                                        |   StringCache#1.reset()     |
+|                                                                        |     hitCount = 0            |
+|                                                                        |     accessCount = 0         |
+|                                                                        |     bcStats ➜ HashMap#1     |
+|                                                                        |     MONITORENTER            |
+|                                                                        |     bcCache = null          |
+|                                                                        |     bcCount = 0             |
+|                                                                        |     MONITOREXIT             |
+|                                                                        |     ccStats ➜ HashMap#2     |
+|                                                                        |     MONITORENTER            |
+|                                                                        |     ccCache = null          |
+|                                                                        |     switch                  |
+|         StringCache.ccCache ➜ null                                     |                             |
+|   result: NullPointerException #1                                      |                             |
+|                                                                        |     ccCount = 0             |
+|                                                                        |     MONITOREXIT             |
+|                                                                        |   result: void              |
+| ---------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot load from object array because "<local39>" is null
+	at org.apache.tomcat.util.buf.StringCache.find(StringCache.java:659)
+	at org.apache.tomcat.util.buf.StringCache.toString(StringCache.java:485)
+	at StringCacheTestBase.lookup(StringCacheTests.kt:37)
+	at StringCacheResetTest.toStringAb(StringCacheTests.kt:43)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                         |                                     Thread 2                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| toStringAb(): NullPointerException #1                                                                                   |                                                                                   |
+|   lookup('a'): threw NullPointerException at StringCacheResetTest.toStringAb(StringCacheTests.kt:43)                    |                                                                                   |
+|     hashCode = 0 at AbstractChunk.<init>(AbstractChunk.java:50)                                                         |                                                                                   |
+|     hasHashCode = false at AbstractChunk.<init>(AbstractChunk.java:55)                                                  |                                                                                   |
+|     limit = -1 at AbstractChunk.<init>(AbstractChunk.java:65)                                                           |                                                                                   |
+|     in = null at CharChunk.<init>(CharChunk.java:72)                                                                    |                                                                                   |
+|     out = null at CharChunk.<init>(CharChunk.java:73)                                                                   |                                                                                   |
+|     CharArray#5[0] = 'a' at StringCacheTestBase.lookup(StringCacheTests.kt:36)                                          |                                                                                   |
+|     CharArray#5[1] = 'b' at StringCacheTestBase.lookup(StringCacheTests.kt:36)                                          |                                                                                   |
+|     chunk.setChars(CharArray#5, 0, 2) at StringCacheTestBase.lookup(StringCacheTests.kt:36)                             |                                                                                   |
+|       buff = CharArray#5 at CharChunk.setChars(CharChunk.java:133)                                                      |                                                                                   |
+|       start = 0 at CharChunk.setChars(CharChunk.java:134)                                                               |                                                                                   |
+|       start ➜ 0 at CharChunk.setChars(CharChunk.java:135)                                                               |                                                                                   |
+|       end = 2 at CharChunk.setChars(CharChunk.java:135)                                                                 |                                                                                   |
+|       isSet = true at CharChunk.setChars(CharChunk.java:136)                                                            |                                                                                   |
+|       hasHashCode = false at CharChunk.setChars(CharChunk.java:137)                                                     |                                                                                   |
+|     StringCache.toString(CharChunk#4): threw NullPointerException at StringCacheTestBase.lookup(StringCacheTests.kt:37) |                                                                                   |
+|       StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.toString(StringCache.java:397)                            |                                                                                   |
+|       StringCache.accessCount ➜ 0 at StringCache.toString(StringCache.java:483)                                         |                                                                                   |
+|       StringCache.accessCount = 1 at StringCache.toString(StringCache.java:483)                                         |                                                                                   |
+|       StringCache.find(CharChunk#4): threw NullPointerException at StringCache.toString(StringCache.java:485)           |                                                                                   |
+|         StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.find(StringCache.java:655)                              |                                                                                   |
+|         StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.find(StringCache.java:655)                              |                                                                                   |
+|         StringCache.findClosest(CharChunk#4, Array<CharEntry>#1, 1): 0 at StringCache.find(StringCache.java:655)        |                                                                                   |
+|           Array<CharEntry>#1[0] ➜ CharEntry#1 at StringCache.findClosest(StringCache.java:684)                          |                                                                                   |
+|           CharEntry#1.name ➜ CharArray#2 at StringCache.findClosest(StringCache.java:684)                               |                                                                                   |
+|           StringCache.compare(CharChunk#4, CharArray#2): 0 at StringCache.findClosest(StringCache.java:684)             |                                                                                   |
+|             name.getBuffer(): CharArray#5 at StringCache.compare(StringCache.java:621)                                  |                                                                                   |
+|               buff ➜ CharArray#5 at CharChunk.getBuffer(CharChunk.java:157)                                             |                                                                                   |
+|             name.getStart(): 0 at StringCache.compare(StringCache.java:622)                                             |                                                                                   |
+|               start ➜ 0 at AbstractChunk.getStart(AbstractChunk.java:126)                                               |                                                                                   |
+|             name.getEnd(): 2 at StringCache.compare(StringCache.java:623)                                               |                                                                                   |
+|               end ➜ 2 at AbstractChunk.getEnd(AbstractChunk.java:149)                                                   |                                                                                   |
+|             loop(3 iterations) at StringCache.compare(StringCache.java:629)                                             |                                                                                   |
+|               <iteration 1> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|                 CharArray#5[0] ➜ 'a' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 CharArray#5[0] ➜ 'a' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|                 CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|               <iteration 2> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|                 CharArray#5[1] ➜ 'b' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 CharArray#5[1] ➜ 'b' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|                 CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|               <iteration 3> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|         StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.find(StringCache.java:656)                              |                                                                                   |
+|         Array<CharEntry>#1[0] ➜ CharEntry#1 at StringCache.find(StringCache.java:656)                                   |                                                                                   |
+|         ccCache[pos].name ➜ CharArray#2 at StringCache.find(StringCache.java:656)                                       |                                                                                   |
+|         StringCache.compare(CharChunk#4, CharArray#2): 0 at StringCache.find(StringCache.java:656)                      |                                                                                   |
+|           name.getBuffer(): CharArray#5 at StringCache.compare(StringCache.java:621)                                    |                                                                                   |
+|             buff ➜ CharArray#5 at CharChunk.getBuffer(CharChunk.java:157)                                               |                                                                                   |
+|           name.getStart(): 0 at StringCache.compare(StringCache.java:622)                                               |                                                                                   |
+|             start ➜ 0 at AbstractChunk.getStart(AbstractChunk.java:126)                                                 |                                                                                   |
+|           name.getEnd(): 2 at StringCache.compare(StringCache.java:623)                                                 |                                                                                   |
+|             end ➜ 2 at AbstractChunk.getEnd(AbstractChunk.java:149)                                                     |                                                                                   |
+|           loop(3 iterations) at StringCache.compare(StringCache.java:629)                                               |                                                                                   |
+|             <iteration 1> at StringCache.compare(StringCache.java:629)                                                  |                                                                                   |
+|               CharArray#5[0] ➜ 'a' at StringCache.compare(StringCache.java:630)                                         |                                                                                   |
+|               CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:630)                                         |                                                                                   |
+|               CharArray#5[0] ➜ 'a' at StringCache.compare(StringCache.java:632)                                         |                                                                                   |
+|               CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:632)                                         |                                                                                   |
+|             <iteration 2> at StringCache.compare(StringCache.java:629)                                                  |                                                                                   |
+|               CharArray#5[1] ➜ 'b' at StringCache.compare(StringCache.java:630)                                         |                                                                                   |
+|               CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:630)                                         |                                                                                   |
+|               CharArray#5[1] ➜ 'b' at StringCache.compare(StringCache.java:632)                                         |                                                                                   |
+|               CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:632)                                         |                                                                                   |
+|             <iteration 3> at StringCache.compare(StringCache.java:629)                                                  |                                                                                   |
+|         switch                                                                                                          |                                                                                   |
+|                                                                                                                         | reset()                                                                           |
+|                                                                                                                         |   getCache(): StringCache#1 at StringCacheResetTest.reset(StringCacheTests.kt:44) |
+|                                                                                                                         |     cache ➜ StringCache#1 at StringCacheTestBase.getCache(StringCacheTests.kt:24) |
+|                                                                                                                         |   StringCache#1.reset() at StringCacheResetTest.reset(StringCacheTests.kt:44)     |
+|                                                                                                                         |     hitCount = 0 at StringCache.reset(StringCache.java:240)                       |
+|                                                                                                                         |     accessCount = 0 at StringCache.reset(StringCache.java:241)                    |
+|                                                                                                                         |     bcStats ➜ HashMap#1 at StringCache.reset(StringCache.java:242)                |
+|                                                                                                                         |     MONITORENTER at StringCache.reset(StringCache.java:242)                       |
+|                                                                                                                         |     bcCache = null at StringCache.reset(StringCache.java:243)                     |
+|                                                                                                                         |     bcCount = 0 at StringCache.reset(StringCache.java:244)                        |
+|                                                                                                                         |     MONITOREXIT at StringCache.reset(StringCache.java:245)                        |
+|                                                                                                                         |     ccStats ➜ HashMap#2 at StringCache.reset(StringCache.java:246)                |
+|                                                                                                                         |     MONITORENTER at StringCache.reset(StringCache.java:246)                       |
+|                                                                                                                         |     ccCache = null at StringCache.reset(StringCache.java:247)                     |
+|                                                                                                                         |     switch                                                                        |
+|         StringCache.ccCache ➜ null at StringCache.find(StringCache.java:659)                                            |                                                                                   |
+|   result: NullPointerException #1                                                                                       |                                                                                   |
+|                                                                                                                         |     ccCount = 0 at StringCache.reset(StringCache.java:248)                        |
+|                                                                                                                         |     MONITOREXIT at StringCache.reset(StringCache.java:249)                        |
+|                                                                                                                         |   result: void                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc StringCacheResetTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start toStringAb()
+    hb: T-1:0
+  T0:5: Alloc CharChunk#2
+    hb: T-1:0
+  T0:6: Write Plain CharChunk#2.AbstractChunk.hashCode write=0 at org/apache/tomcat/util/buf/AbstractChunk.<init>(AbstractChunk.java:50)
+    hb: T-1:0
+  T0:7: Write Plain CharChunk#2.AbstractChunk.hasHashCode write=false at org/apache/tomcat/util/buf/AbstractChunk.<init>(AbstractChunk.java:55)
+    hb: T-1:0
+  T0:8: Write Plain CharChunk#2.AbstractChunk.limit write=-1 at org/apache/tomcat/util/buf/AbstractChunk.<init>(AbstractChunk.java:65)
+    hb: T-1:0
+  T0:9: Write Plain CharChunk#2.in write=null at org/apache/tomcat/util/buf/CharChunk.<init>(CharChunk.java:72)
+    hb: T-1:0
+  T0:10: Write Plain CharChunk#2.out write=null at org/apache/tomcat/util/buf/CharChunk.<init>(CharChunk.java:73)
+    hb: T-1:0
+  T0:11: Alloc char[]#3
+    hb: T-1:0
+  T0:12: Write Plain char[]#3[0] write='a' at StringCacheTestBase.lookup(StringCacheTests.kt:36)
+    hb: T-1:0
+  T0:13: Write Plain char[]#3[1] write='b' at StringCacheTestBase.lookup(StringCacheTests.kt:36)
+    hb: T-1:0
+  T0:14: Write Plain CharChunk#2.buff write=char[]#3 at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:133)
+    hb: T-1:0
+  T0:15: Write Plain CharChunk#2.AbstractChunk.start write=0 at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:134)
+    hb: T-1:0
+  T0:16: Read^req Plain CharChunk#2.AbstractChunk.start at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:135)
+    hb: T-1:0
+  T0:17: Read^rsp Plain CharChunk#2.AbstractChunk.start read=0 at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:135)
+    rf: T0:15
+    hb: T-1:0
+  T0:18: Write Plain CharChunk#2.AbstractChunk.end write=2 at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:135)
+    hb: T-1:0
+  T0:19: Write Plain CharChunk#2.AbstractChunk.isSet write=true at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:136)
+    hb: T-1:0
+  T0:20: Write Plain CharChunk#2.AbstractChunk.hasHashCode write=false at org/apache/tomcat/util/buf/CharChunk.setChars(CharChunk.java:137)
+    hb: T-1:0
+  T0:21: Read^req Volatile StringCache.ccCache at org/apache/tomcat/util/buf/StringCache.toString(StringCache.java:397)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile StringCache.ccCache read=CharEntry[]#4 at org/apache/tomcat/util/buf/StringCache.toString(StringCache.java:397)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain StringCache.accessCount at org/apache/tomcat/util/buf/StringCache.toString(StringCache.java:483)
+    hb: T-1:0
+  T0:24: Read^rsp Plain StringCache.accessCount read=0 at org/apache/tomcat/util/buf/StringCache.toString(StringCache.java:483)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Plain StringCache.accessCount write=1 at org/apache/tomcat/util/buf/StringCache.toString(StringCache.java:483)
+    hb: T-1:0
+  T0:26: Read^req Volatile StringCache.ccCache at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:655)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile StringCache.ccCache read=CharEntry[]#4 at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:655)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile StringCache.ccCache at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:655)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile StringCache.ccCache read=CharEntry[]#4 at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:655)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain CharEntry[]#4[0] at org/apache/tomcat/util/buf/StringCache.findClosest(StringCache.java:684)
+    hb: T-1:0
+  T0:31: Read^rsp Plain CharEntry[]#4[0] read=CharEntry#5 at org/apache/tomcat/util/buf/StringCache.findClosest(StringCache.java:684)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain CharEntry#5.StringCache$CharEntry.name at org/apache/tomcat/util/buf/StringCache.findClosest(StringCache.java:684)
+    hb: T-1:0
+  T0:33: Read^rsp Plain CharEntry#5.StringCache$CharEntry.name read=char[]#6 at org/apache/tomcat/util/buf/StringCache.findClosest(StringCache.java:684)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain CharChunk#2.buff at org/apache/tomcat/util/buf/CharChunk.getBuffer(CharChunk.java:157)
+    hb: T-1:0
+  T0:35: Read^rsp Plain CharChunk#2.buff read=char[]#3 at org/apache/tomcat/util/buf/CharChunk.getBuffer(CharChunk.java:157)
+    rf: T0:14
+    hb: T-1:0
+  T0:36: Read^req Plain CharChunk#2.AbstractChunk.start at org/apache/tomcat/util/buf/AbstractChunk.getStart(AbstractChunk.java:126)
+    hb: T-1:0
+  T0:37: Read^rsp Plain CharChunk#2.AbstractChunk.start read=0 at org/apache/tomcat/util/buf/AbstractChunk.getStart(AbstractChunk.java:126)
+    rf: T0:15
+    hb: T-1:0
+  T0:38: Read^req Plain CharChunk#2.AbstractChunk.end at org/apache/tomcat/util/buf/AbstractChunk.getEnd(AbstractChunk.java:149)
+    hb: T-1:0
+  T0:39: Read^rsp Plain CharChunk#2.AbstractChunk.end read=2 at org/apache/tomcat/util/buf/AbstractChunk.getEnd(AbstractChunk.java:149)
+    rf: T0:18
+    hb: T-1:0
+  T0:40: Read^req Plain char[]#3[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:41: Read^rsp Plain char[]#3[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T0:12
+    hb: T-1:0
+  T0:42: Read^req Plain char[]#6[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:43: Read^rsp Plain char[]#6[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain char[]#3[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:45: Read^rsp Plain char[]#3[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T0:12
+    hb: T-1:0
+  T0:46: Read^req Plain char[]#6[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:47: Read^rsp Plain char[]#6[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain char[]#3[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:49: Read^rsp Plain char[]#3[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T0:13
+    hb: T-1:0
+  T0:50: Read^req Plain char[]#6[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:51: Read^rsp Plain char[]#6[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain char[]#3[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:53: Read^rsp Plain char[]#3[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T0:13
+    hb: T-1:0
+  T0:54: Read^req Plain char[]#6[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:55: Read^rsp Plain char[]#6[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile StringCache.ccCache at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile StringCache.ccCache read=CharEntry[]#4 at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Plain CharEntry[]#4[0] at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    hb: T-1:0
+  T0:59: Read^rsp Plain CharEntry[]#4[0] read=CharEntry#5 at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain CharEntry#5.StringCache$CharEntry.name at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    hb: T-1:0
+  T0:61: Read^rsp Plain CharEntry#5.StringCache$CharEntry.name read=char[]#6 at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:656)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Plain CharChunk#2.buff at org/apache/tomcat/util/buf/CharChunk.getBuffer(CharChunk.java:157)
+    hb: T-1:0
+  T0:63: Read^rsp Plain CharChunk#2.buff read=char[]#3 at org/apache/tomcat/util/buf/CharChunk.getBuffer(CharChunk.java:157)
+    rf: T0:14
+    hb: T-1:0
+  T0:64: Read^req Plain CharChunk#2.AbstractChunk.start at org/apache/tomcat/util/buf/AbstractChunk.getStart(AbstractChunk.java:126)
+    hb: T-1:0
+  T0:65: Read^rsp Plain CharChunk#2.AbstractChunk.start read=0 at org/apache/tomcat/util/buf/AbstractChunk.getStart(AbstractChunk.java:126)
+    rf: T0:15
+    hb: T-1:0
+  T0:66: Read^req Plain CharChunk#2.AbstractChunk.end at org/apache/tomcat/util/buf/AbstractChunk.getEnd(AbstractChunk.java:149)
+    hb: T-1:0
+  T0:67: Read^rsp Plain CharChunk#2.AbstractChunk.end read=2 at org/apache/tomcat/util/buf/AbstractChunk.getEnd(AbstractChunk.java:149)
+    rf: T0:18
+    hb: T-1:0
+  T0:68: Read^req Plain char[]#3[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:69: Read^rsp Plain char[]#3[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T0:12
+    hb: T-1:0
+  T0:70: Read^req Plain char[]#6[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:71: Read^rsp Plain char[]#6[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain char[]#3[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:73: Read^rsp Plain char[]#3[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T0:12
+    hb: T-1:0
+  T0:74: Read^req Plain char[]#6[0] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:75: Read^rsp Plain char[]#6[0] read='a' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain char[]#3[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:77: Read^rsp Plain char[]#3[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T0:13
+    hb: T-1:0
+  T0:78: Read^req Plain char[]#6[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    hb: T-1:0
+  T0:79: Read^rsp Plain char[]#6[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:630)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Plain char[]#3[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:81: Read^rsp Plain char[]#3[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T0:13
+    hb: T-1:0
+  T0:82: Read^req Plain char[]#6[1] at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    hb: T-1:0
+  T0:83: Read^rsp Plain char[]#6[1] read='b' at org/apache/tomcat/util/buf/StringCache.compare(StringCache.java:632)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Volatile StringCache.ccCache at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:659)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile StringCache.ccCache read=null at org/apache/tomcat/util/buf/StringCache.find(StringCache.java:659)
+    rf: T1:18
+    hb: T-1:0, T1:18
+  T0:86: Actor End toStringAb()
+    hb: T-1:0, T1:18
+  T0:87: ThreadFinish [0]
+    hb: T-1:0, T1:18
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start reset()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain StringCacheResetTest#1.StringCacheTestBase.cache final at StringCacheTestBase.getCache(StringCacheTests.kt:24)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain StringCacheResetTest#1.StringCacheTestBase.cache final read=StringCache#7 at StringCacheTestBase.getCache(StringCacheTests.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Write Plain StringCache.hitCount write=0 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:240)
+    hb: T-1:0, T0:3
+  T1:6: Write Plain StringCache.accessCount write=0 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:241)
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain StringCache.bcStats final at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:242)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain StringCache.bcStats final read=HashMap#8 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:242)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Lock^req HashMap#8
+    hb: T-1:0, T0:3
+  T1:10: Lock^rsp HashMap#8
+    senders: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Write Volatile StringCache.bcCache write=null at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:243)
+    hb: T-1:0, T0:3
+  T1:12: Write Plain StringCache.bcCount write=0 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:244)
+    hb: T-1:0, T0:3
+  T1:13: Unlock HashMap#8
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain StringCache.ccStats final at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:246)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain StringCache.ccStats final read=HashMap#9 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:246)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Lock^req HashMap#9
+    hb: T-1:0, T0:3
+  T1:17: Lock^rsp HashMap#9
+    senders: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Write Volatile StringCache.ccCache write=null at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:247)
+    hb: T-1:0, T0:3
+  T1:19: Write Plain StringCache.ccCount write=0 at org/apache/tomcat/util/buf/StringCache.reset(StringCache.java:248)
+    hb: T-1:0, T0:3
+  T1:20: Unlock HashMap#9
+    hb: T-1:0, T0:3
+  T1:21: Actor End reset()
+    hb: T-1:0, T0:3
+  T1:22: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  CharChunk#2.AbstractChunk.end: T0:5
+  CharChunk#2.AbstractChunk.hasHashCode: T0:5
+  CharChunk#2.AbstractChunk.hashCode: T0:5
+  CharChunk#2.AbstractChunk.isSet: T0:5
+  CharChunk#2.AbstractChunk.limit: T0:5
+  CharChunk#2.AbstractChunk.start: T0:5
+  CharChunk#2.buff: T0:5
+  CharChunk#2.in: T0:5
+  CharChunk#2.out: T0:5
+  CharEntry#5.StringCache$CharEntry.name: T-1:0
+  CharEntry[]#4[0]: T-1:0
+  StringCache.accessCount: T-1:0
+  StringCache.bcCache: T-1:0 -> T1:11
+  StringCache.bcCount: T-1:0
+  StringCache.bcStats: T-1:0
+  StringCache.ccCache: T-1:0 -> T1:18
+  StringCache.ccStats: T-1:0
+  StringCache.hitCount: T-1:0
+  StringCacheResetTest#1.StringCacheTestBase.cache: T0:2
+  char[]#3[0]: T0:11
+  char[]#3[1]: T0:11
+  char[]#6[0]: T-1:0
+  char[]#6[1]: T-1:0
+Additional coherence edges involving plain writes:
+  CharChunk#2.AbstractChunk.end: T0:5 -> T0:18
+  CharChunk#2.AbstractChunk.hasHashCode: T0:5 -> T0:7, T0:5 -> T0:20, T0:7 -> T0:20
+  CharChunk#2.AbstractChunk.hashCode: T0:5 -> T0:6
+  CharChunk#2.AbstractChunk.isSet: T0:5 -> T0:19
+  CharChunk#2.AbstractChunk.limit: T0:5 -> T0:8
+  CharChunk#2.AbstractChunk.start: T0:5 -> T0:15
+  CharChunk#2.buff: T0:5 -> T0:14
+  CharChunk#2.in: T0:5 -> T0:9
+  CharChunk#2.out: T0:5 -> T0:10
+  StringCache.accessCount: T-1:0 -> T0:25, T-1:0 -> T1:6
+  StringCache.bcCount: T-1:0 -> T1:12
+  StringCache.ccCount: T-1:0 -> T1:19
+  StringCache.hitCount: T-1:0 -> T1:5
+  char[]#3[0]: T0:11 -> T0:12
+  char[]#3[1]: T0:11 -> T0:13
+
+---- FAILURE: jmm(StringCacheResetTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at StringCacheResetTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StringCacheResetTest method=jmm status=FAIL millis=12375

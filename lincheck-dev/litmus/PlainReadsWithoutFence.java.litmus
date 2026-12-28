@@ -1,0 +1,19 @@
+Java PlainReadsWithoutFence
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+}
+
+Thread0 {
+  X.set(1);
+}
+
+Thread1 {
+  int r10 = X.get();
+  int r11 = X.get();
+}
+
+locations [1:r10; 1:r11;]
+exists (1:r10=1 /\ 1:r11=0)

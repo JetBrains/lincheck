@@ -1,0 +1,66 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(ToolGapClassKeyHashTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: lookup of a key put before the run: missing/missing
+	at ToolGapClassKeyHashTest.classic$lambda$3(ToolGapClassKeyHashTest.kt:35)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------ |
+|                                                 Main Thread                                                  |
+| ------------------------------------------------------------------------------------------------------------ |
+| ToolGapClassKeyHashTestKt.lookUp(): "missing/missing"                                                        |
+| IllegalStateException.<init>("lookup of a key put before the run: missing/missing"): IllegalStateException#1 |
+| ------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                       Main Thread                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapClassKeyHashTestKt.lookUp(): "missing/missing" at ToolGapClassKeyHashTest.<unknown method>(ToolGapClassKeyHashTest.kt:35)                                                        |
+|   registry.get(Thread.class): null at ToolGapClassKeyHashTestKt.<unknown method>(ToolGapClassKeyHashTest.kt:20)                                                                         |
+|     getNode(Thread.class): null at HashMap.get(HashMap.java:556)                                                                                                                        |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                                                        |
+|       hash(Thread.class): 0 at HashMap.getNode(HashMap.java:568)                                                                                                                        |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                                                      |
+|   arcRegistry.get(Thread.class, -1): -1 at ToolGapClassKeyHashTestKt.<unknown method>(ToolGapClassKeyHashTest.kt:21)                                                                    |
+|     locateKey(Thread.class): -1 at ObjectIntMap.get(ObjectIntMap.java:217)                                                                                                              |
+|       keyTable ➜ Array<Object>#1 at ObjectIntMap.locateKey(ObjectIntMap.java:117)                                                                                                       |
+|       place(Thread.class): 0 at ObjectIntMap.locateKey(ObjectIntMap.java:118)                                                                                                           |
+|         shift ➜ 58 at ObjectIntMap.place(ObjectIntMap.java:108)                                                                                                                         |
+|       loop(1 iterations) at ObjectIntMap.locateKey(ObjectIntMap.java:119)                                                                                                               |
+|         <iteration 1> at ObjectIntMap.locateKey(ObjectIntMap.java:119)                                                                                                                  |
+|           Array<Object>#1[0] ➜ null at ObjectIntMap.locateKey(ObjectIntMap.java:119)                                                                                                    |
+| IllegalStateException.<init>("lookup of a key put before the run: missing/missing"): IllegalStateException#1 at ToolGapClassKeyHashTest.<unknown method>(ToolGapClassKeyHashTest.kt:35) |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:109)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:40)
+	at ToolGapClassKeyHashTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapClassKeyHashTest method=classic status=FAIL millis=11527

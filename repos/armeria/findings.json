@@ -1,0 +1,101 @@
+{
+  "slug": "armeria",
+  "repo": "line/armeria",
+  "artifacts": ["com.linecorp.armeria:armeria:1.43.1"],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "com.linecorp.armeria.internal.common.util.HttpTimestampSupplier",
+      "test": "tests/FindingHttpTimestampEmptyTest.kt",
+      "operations": "custom: currentTimestamp() || currentTimestamp() on a fresh supplier with a constant clock (the class has a single operation, so its structure test is the finding test)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.linecorp.armeria.common.stream.DefaultStreamMessage",
+      "test": "tests/DefaultStreamMessageTest.kt",
+      "operations": "tryWrite/tryClose(cause)/subscribe/runLoop with a test-driven event loop; 3 custom scenarios (writer || subscriber running its loop; two writers; two writers with a running subscriber), 500 invocations each",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.linecorp.armeria.common.stream.DefaultStreamMessage",
+      "test": "tests/FindingStreamWriteAfterCloseTest.kt",
+      "operations": "custom: tryWrite(1) || tryClose(cause), then subscribe, runLoop",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.linecorp.armeria.common.stream.DefaultStreamMessage",
+      "test": "tests/FindingStreamWriteAfterCompleteTest.kt",
+      "operations": "custom: tryWrite(1) || tryClose(), then subscribe, runLoop (classic only: tryClose() uses the static SUCCESSFUL_CLOSE event)",
+      "classic": "FAIL",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreaker (over com.linecorp.armeria.common.util.SlidingWindowCounter)",
+      "test": "tests/NonBlockingCircuitBreakerTest.kt",
+      "operations": "onSuccess/onFailure/tryRequest/circuitState/tick (manual ticker); 2 custom scenarios pass, random scenario 4 of 10 fails",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "`HttpTimestampSupplier.currentTime()` returns an empty `Date` value to a caller that races with the first update",
+      "structure": "com.linecorp.armeria.internal.common.util.HttpTimestampSupplier",
+      "class": "BUG-SC",
+      "test": "tests/FindingHttpTimestampEmptyTest.kt",
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "explanation": "The cache is two plain fields (HttpTimestampSupplier.java:57-58). currentTimestamp() stores the new nextUpdateNanos first (line 85) and the formatted date only after formatting it (lines 87-88). A concurrent caller that reads in between sees a future nextUpdateNanos (line 75) and returns the old timestamp (line 76), which before the first update is the initial \"\" (line 57). Classic: one call returned \"Tue, 14 Nov 2023 22:13:20 GMT\", the other \"\" with a constant clock. The plain fields also let the relaxed model show the pair out of order without a thread switch, so swapping the two stores alone would not fix it.",
+      "contract": "currentTime(): \"Returns the HTTP formatted timestamp for the current time.\" (HttpTimestampSupplier.java:39); the class Javadoc allows only \"minor approximations\" of \"Nanosecond level precision around the border of a second\" (lines 32-34); the field comment claims stale reads \"will not affect the accuracy\" (lines 52-53). The value becomes the Date header of every server response (HttpHeadersUtil.java:74-75; enabled by default, ServerBuilder.java:238). Internal class: the contract is its own Javadoc.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found; HttpTimestampSupplier.java is identical on main (2026-12-08); the issue search finds only #2196 (introduced the class) and #2530 (negative clock values)",
+      "confidence": "high for the interleaving; the impact is small (an empty Date header only for responses racing with the first update after class loading; the previous second's date at later updates is allowed by the Javadoc)"
+    },
+    {
+      "key": "F2",
+      "title": "`DefaultStreamMessage.tryWrite` returns true for an element that a concurrent `close()` drops: the subscriber gets the end of the stream without it",
+      "structure": "com.linecorp.armeria.common.stream.DefaultStreamMessage",
+      "class": "BUG-SC",
+      "test": "tests/FindingStreamWriteAfterCloseTest.kt",
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "explanation": "tryWrite checks isOpen() (AbstractStreamWriter.java:59; volatile read of state, DefaultStreamMessage.java:117) and only then adds the element to the MPSC queue (AbstractStreamWriter.java:64; DefaultStreamMessage.java:251, 324). tryClose(cause)/tryClose()/close() CAS the state OPEN->CLOSED and add a close event to the same queue (lines 487-488, 470-471). A close between the writer's check and its add puts the close event first; the subscriber stops at the close event (lines 383-390), and cleanupObjects releases the element behind it (lines 318, 499-526). Classic: write(1)=true, close()=true, the subscriber received only onError(cause); with tryClose() only onComplete() (FindingStreamWriteAfterCompleteTest, classic).",
+      "contract": "StreamWriter.tryWrite: \"@return true if the specified object has been scheduled for publication. false if the stream has been closed already.\" and \"The written object will be transferred to the Subscriber.\" (StreamWriter.java:90-94); StreamWriter.close(): \"Subscriber#onComplete() will be invoked to signal that the Subscriber has consumed the stream completely.\" (StreamWriter.java:127-128). No sentence states that write and close may be called from different threads; the multi-producer queue (DefaultStreamMessage.java:112) and the CAS-guarded state imply it.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found in the issue search; DefaultStreamMessage.java and AbstractStreamWriter.tryWrite are identical on main (2026-12-08)",
+      "confidence": "high for the interleaving; medium on the contract (concurrent write/close from different threads is implied, not documented); the element is released, not leaked"
+    },
+    {
+      "key": "F3",
+      "title": "SlidingWindowCounter counts a failure that loses the bucket-rotation CAS in the winner's sum, so the circuit opens one update early",
+      "structure": "com.linecorp.armeria.client.circuitbreaker.NonBlockingCircuitBreaker",
+      "class": "BY-DESIGN",
+      "test": "tests/NonBlockingCircuitBreakerTest.kt",
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "explanation": "Two onFailure() calls find the current bucket expired at the same tick (SlidingWindowCounter.java:98, 106-107). The CAS winner offers the old bucket and sums the reservoir (lines 110-115); the loser puts its own bucket, holding its failure, into the reservoir as an 'instant bucket' (lines 118-120), and the winner's iteration can include it. The count (0 success, 1 failure) exceeds the threshold, and NonBlockingCircuitBreaker opens (NonBlockingCircuitBreaker.java:104-111); sequentially the second failure would only be counted at the next update. Minimized: tick(); failure() || failure(); state() = OPEN, sequential answer CLOSED.",
+      "contract": "none violated: CircuitBreakerBuilder.counterUpdateInterval: \"Sets the interval that a circuit breaker can see the latest accumulated count of events.\" (CircuitBreakerBuilder.java:174); the instant bucket exists \"not to lose event\" (SlidingWindowCounter.java:119). The counts are periodic statistics with no exactness promised.",
+      "herd": "not run",
+      "upstream": "not checked (by design)",
+      "confidence": "high that it is the counter's intended approximation"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "The event-structure checker (sc and jmm) does not finish the first custom scenario of DefaultStreamMessageTest (a writer racing with a subscriber that runs its event loop: JCTools MPSC queue, synchronized task queue, Thread.currentThread()) within 120 s at 5000 invocations or 150 s at 500 invocations; classic finishes all three scenarios at 500 invocations in 53 s. Not reduced further: slow exploration or a hang.",
+      "effect": "hang",
+      "test": "tests/DefaultStreamMessageTest.kt"
+    }
+  ]
+}

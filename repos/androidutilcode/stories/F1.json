@@ -1,0 +1,34 @@
+{
+  "finding": "F1",
+  "caption": "A ThreadUtils.Task whose doInBackground returns 1 and whose deliver runs callbacks at once; a pool thread runs it while another thread cancels it.",
+  "threads": [
+    {"id": "T1", "name": "pool thread: run()"},
+    {"id": "T2", "name": "cancelling thread: cancel(false)"}
+  ],
+  "state": [
+    {"key": "state", "label": "state (AtomicInteger)", "kind": "value"},
+    {"key": "lock", "label": "monitor of state", "kind": "value"},
+    {"key": "checked", "label": "value T2 checked", "kind": "value"},
+    {"key": "callbacks", "label": "callbacks delivered", "kind": "text"}
+  ],
+  "initial": {"state": "NEW (0)", "lock": "free", "checked": "-", "callbacks": ""},
+  "steps": [
+    {"thread": "T2", "op": "cancel(false)", "action": "enters synchronized (state) and checks that the task is not past RUNNING",
+     "src": "ThreadUtils.java:1265-1266", "reads": "state → NEW (0)", "set": {"lock": "held by T2", "checked": "NEW (0)"}},
+    {"thread": "T1", "op": "run()", "action": "compare-and-set NEW → RUNNING succeeds; run() never takes the monitor",
+     "src": "ThreadUtils.java:1210", "set": {"state": "RUNNING (1)"}},
+    {"thread": "T1", "op": "run()", "action": "doInBackground returns 1",
+     "src": "ThreadUtils.java:1227"},
+    {"thread": "T1", "op": "run()", "action": "compare-and-set RUNNING → COMPLETING succeeds",
+     "src": "ThreadUtils.java:1237", "set": {"state": "COMPLETING (3)"}},
+    {"thread": "T1", "op": "run()", "action": "delivers onSuccess(1) and onDone()",
+     "src": "ThreadUtils.java:1238-1244", "set": {"callbacks": "onSuccess, onDone"}, "result": "void"},
+    {"thread": "T2", "op": "cancel(false)", "action": "writes CANCELLED with a plain set, over COMPLETING, on the strength of the old check",
+     "src": "ThreadUtils.java:1267", "mark": "stale", "set": {"state": "CANCELLED (4)", "lock": "free"}},
+    {"thread": "T2", "op": "cancel(false)", "action": "delivers onCancel() and onDone() for a task that has already succeeded",
+     "src": "ThreadUtils.java:1275-1281", "mark": "bad", "set": {"callbacks": "onSuccess, onDone, onCancel, onDone"}, "result": "void"},
+    {"thread": "after", "op": "callbacks()", "action": "the post part reads the callback counters",
+     "result": "onSuccess=1 onFail=0 onCancel=1 onDone=2"}
+  ],
+  "outcome": "The task reported both success and cancellation, and onDone ran twice. In either sequential order only one callback runs: run() then cancel() gives onSuccess (cancel sees COMPLETING and returns), cancel() then run() gives onCancel (run's first compare-and-set fails)."
+}

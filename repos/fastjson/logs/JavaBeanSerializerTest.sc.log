@@ -1,0 +1,156 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) | field(2) |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+[ERROR] Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+	java.lang.IllegalStateException: Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1355)
+		at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:707)
+		at com.alibaba.fastjson.serializer.JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+		at JavaBeanSerializerTest.field(JavaBeanSerializerTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) |          |
+| ------------------- |
+| field(1) |          |
+| ------------------- |
+
+[ERROR] Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+	java.lang.IllegalStateException: Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1355)
+		at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:707)
+		at com.alibaba.fastjson.serializer.JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+		at JavaBeanSerializerTest.field(JavaBeanSerializerTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution3.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution3.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution3.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+
+= Scenario 2 =
+| -------- |
+| Thread 1 |
+| -------- |
+| field(1) |
+| field(1) |
+| field(1) |
+| -------- |
+
+
+= Scenario 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| field(1) | field(1) |
+| field(1) |          |
+| ------------------- |
+
+[ERROR] Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+	java.lang.IllegalStateException: Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1355)
+		at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:707)
+		at com.alibaba.fastjson.serializer.JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+		at JavaBeanSerializerTest.field(JavaBeanSerializerTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution7.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 317] Read^req(PropertyNamingStrategy[]@26[3]) but got ActorLabel(spanKind=End, threadId=0, actor=field(1))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution7.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 318] Read^rsp(PropertyNamingStrategy[]@26[3], 30) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution7.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+HUNT_RESULT class=JavaBeanSerializerTest method=sc status=TIMEOUT millis=120000

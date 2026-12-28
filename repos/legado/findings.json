@@ -1,0 +1,13 @@
+{
+  "slug": "legado",
+  "repo": "gedoor/legado",
+  "source": "upstream",
+  "commit": "9bb0569269ed557753fc3866250970de6d454fcf",
+  "artifacts": ["github:gedoor/legado@9bb0569269ed557753fc3866250970de6d454fcf"],
+  "jdk": 17,
+  "note": "The pinned commit (the single commit of the only branch, main, 2026-05-27, message '公告' = 'Announcement') contains only README.md and one PNG: the owner deleted the project's content after a legal notice about infringement. No tags, no releases, no Maven artifact. The pre-deletion code survives only in contributors' pull-request refs (1729 refs/pull/N/head) and in forks; it was not used. Zero hunt-* calls.",
+  "inventory": [],
+  "structures": [],
+  "candidates": [],
+  "tool_gaps": []
+}

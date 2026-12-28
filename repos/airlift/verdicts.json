@@ -1,0 +1,181 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "the copy's decayed count is off by the decay factor e^(alpha*dt) (1.0 instead of 0.4346 or 1.4346); the original counter stays correct: a statistic is off in an auxiliary operation",
+      "title": "DecayCounter.duplicate() can return a torn copy while an add() rescales the counter",
+      "structure": "io.airlift.stats.DecayCounter",
+      "summary": "duplicate() is the only DecayCounter method that reads the state pair (count, landmarkInSeconds) without the monitor (DecayCounter.java:54-57). An add() 50 s or more after the landmark rescales count (line 92), moves the landmark (line 93) and adds (line 66) under the monitor, so a concurrent duplicate() can pair the old count with the new landmark; the copy reports 1.0, a value the counter never had.",
+      "evidence": "classic FAIL with a plain interleaving (duplicate reads count = 1.0 at line 56, the whole add runs, duplicate reads landmarkInSeconds = 50); re-run classic FAIL (verify-logs). sc (0.1889) and jmm (0.6235) show other torn copies.",
+      "contract": "@ThreadSafe on the class (DecayCounter.java:24); error-prone ThreadSafe.java:30-32 (2.36.0): 'An object is thread safe if no sequences of accesses (like reads and writes to public fields or calls to public methods) may put the object into an invalid state, or cause it to violate its contract, regardless of the interleaving of those actions at runtime.'",
+      "upstream": "fixed in 436 (#2003): duplicate() became synchronized (merge commit 3055f66); still synchronized in 464 (DecayCounter.java:74)",
+      "repro": [
+        {
+          "class": "FindingDecayCounterDuplicateTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDecayCounterDuplicateTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDecayCounterDuplicateTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingDecayCounterDuplicateTest.kt",
+        "Support.kt"
+      ],
+      "logs": [
+        "FindingDecayCounterDuplicateTest.classic.log",
+        "FindingDecayCounterDuplicateTest.sc.log",
+        "FindingDecayCounterDuplicateTest.jmm.log",
+        "verify-logs/FindingDecayCounterDuplicateTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 21,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Tested release 305 (newest that loads on JDK 21; 464 has Java 25 class files). Fixed upstream in 436; release 435 still has it. airlift's own Distribution.duplicate() calls it under a monitor that guards all its updates, so only direct callers are exposed. The jmm value 0.6235 (new count, old landmark) needs read reordering; the verdict rests on the classic interleaving."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "critical",
+      "severity_reason": "permanent hang: both threads block for good on intrinsic monitors (no timeout, not interruptible)",
+      "title": "DecayCounter: a.merge(b) and b.merge(a) at the same time deadlock",
+      "structure": "io.airlift.stats.DecayCounter",
+      "summary": "merge() is a synchronized method (DecayCounter.java:69) that then enters synchronized (decayCounter) (line 74), so a.merge(b) locks a then b and b.merge(a) locks b then a. When each thread holds its first monitor, both wait at line 74 forever.",
+      "evidence": "classic FAIL: 'All unfinished threads are in deadlock' after thread 2 holds b and thread 1 holds a and blocks at line 74; re-run classic FAIL (verify-logs); sc and jmm report the same.",
+      "contract": "@ThreadSafe on the class (DecayCounter.java:24) with error-prone's definition (ThreadSafe.java:30-32: 'no sequences of accesses ... may put the object into an invalid state, or cause it to violate its contract, regardless of the interleaving'); CounterStat.java:32 'instances of {@code CounterStat} are thread-safe' (CounterStat.merge calls DecayCounter.merge, lines 52-59). No lock-ordering rule is documented.",
+      "upstream": "fixed in 436 (#2003): merge takes one monitor at a time, with the comment 'Holding only one monitor at a time avoids the deadlock that nested locking allows when a.merge(b) and b.merge(a) run concurrently'; same in 464 (DecayCounter.java:157-193)",
+      "repro": [
+        {
+          "class": "FindingDecayCounterMergeDeadlockTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDecayCounterMergeDeadlockTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDecayCounterMergeDeadlockTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingDecayCounterMergeDeadlockTest.kt",
+        "Support.kt"
+      ],
+      "logs": [
+        "FindingDecayCounterMergeDeadlockTest.classic.log",
+        "FindingDecayCounterMergeDeadlockTest.sc.log",
+        "FindingDecayCounterMergeDeadlockTest.jmm.log",
+        "verify-logs/FindingDecayCounterMergeDeadlockTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 21,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Release 435 still nests the monitors (lines 67, 72). Not fixed in 464: the deprecated resetTo ('a hack to work around limitations in Jmxutils') still nests a synchronized method and synchronized (counter) (464 DecayCounter.java:211-222), so a.resetTo(b) || b.resetTo(a) can still deadlock (read only, not run). Two CounterStats merged into each other deadlock in 305 through DecayCounter.merge (read only)."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "a query method (getSize()) reports more than its explicitly guaranteed bound for a while; the stored elements never exceed the bound",
+      "title": "DynamicSizeBoundQueue.getSize() exceeds its guaranteed bound while a concurrent offer is being rejected",
+      "structure": "io.airlift.concurrent.DynamicSizeBoundQueue",
+      "summary": "tryAcquireSizeReservation checks size.get() < maxSize (DynamicSizeBoundQueue.java:111), adds the element size with getAndAccumulate (lines 117, 141), and only then rejects and takes it back (lines 126-127). Two offers can both pass the check; the second adds its size although the queue is already full, and getSize() (line 87) reads the inflated counter: 6 with maxSize 3 and elements of size 2.",
+      "evidence": "sc FAIL (re-run in verify-logs): an SC interleaving of volatile reads and CASes on one AtomicLong only; coherence 0 -> 2 -> 4 -> 6 -> 4 and getSize's read of 6 rf thread 2's CAS 4 -> 6; re-derived by hand from the source. classic PASS is the known blind spot L24(a): no switch point before AtomicLong.getAndAccumulate, so the window between line 111 and line 117 is unreachable in classic.",
+      "contract": "getSize() Javadoc, DynamicSizeBoundQueue.java:81-84: 'Gets the current size of the queue. The size is guaranteed to be no larger than max size plus the size of one element if {@link DynamicSizeBoundQueue#forcePut(Object)} is not used.' (observed 6 > 3 + 2; forcePut not used)",
+      "upstream": "not found (issue/PR search finds only #1104 that added the class); still present in 464 (file identical to 305)",
+      "repro": [
+        {
+          "class": "FindingDynamicSizeBoundQueueSizeTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDynamicSizeBoundQueueSizeTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingDynamicSizeBoundQueueSizeTest",
+          "method": "classic",
+          "expect": "PASS"
+        }
+      ],
+      "tests": [
+        "FindingDynamicSizeBoundQueueSizeTest.kt",
+        "Support.kt"
+      ],
+      "logs": [
+        "FindingDynamicSizeBoundQueueSizeTest.sc.log",
+        "FindingDynamicSizeBoundQueueSizeTest.jmm.log",
+        "verify-logs/FindingDynamicSizeBoundQueueSizeTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 21,
+      "jvm_args": null,
+      "lincheck_issues": [
+        "L24"
+      ],
+      "notes": "No classic or real-thread reproduction exists: classic cannot reach the window (L24a; classic PASS re-run in verify-logs/FindingDynamicSizeBoundQueueSizeTest.classic.log). The excess is visible only through getSize() (and as extra rejections of other concurrent offers): a successful offer always saw an old size below maxSize, so the queue never holds more than maxSize - 1 + one element. With k rejected offers in the window getSize() can overshoot by k elements. The class comment (lines 44-45) states the bound only 'in the normal case ... should'; the method Javadoc says 'guaranteed'."
+    },
+    {
+      "key": "F4",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "not a bug: the documented rejection condition (total size reached) held for the queue's accounted size",
+      "title": "DynamicSizeBoundQueue.offer() returns false right after a poll() found the queue empty",
+      "structure": "io.airlift.concurrent.DynamicSizeBoundQueue",
+      "summary": "poll() removes the element from the ConcurrentLinkedQueue (DynamicSizeBoundQueue.java:219) before it subtracts its size (line 224), and offer decides from the size counter alone (line 111). In between, another thread's poll() returns null and its offer() is rejected, because the counter still holds the size of the element being polled.",
+      "evidence": "classic FAIL (re-run in verify-logs): thread 1's queue.poll() empties the node, thread 2's poll() returns null and offer(2) reads size 2 >= maxSize 2 at line 111, then thread 1 subtracts. The behaviour is real; the history is not linearizable.",
+      "contract": "Only candidate, class comment DynamicSizeBoundQueue.java:42-45: 'To prevent starvation for adding large elements, the queue will only block new elements if the total size has already been reached or exceeded. This means in the normal case, the queue should be no larger than the max size plus the size of one element.' It describes the admission threshold of the accounted size (getSize(), 'the current size of the queue', lines 81-84), which was 2 = maxSize at the rejection; offer(T) has no Javadoc and nothing promises that poll releases the size atomically or that poll/offer are linearizable.",
+      "upstream": "not found; unchanged in 464",
+      "repro": [
+        {
+          "class": "FindingDynamicSizeBoundQueueOfferAfterPollTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingDynamicSizeBoundQueueOfferAfterPollTest.kt",
+        "Support.kt"
+      ],
+      "logs": [
+        "FindingDynamicSizeBoundQueueOfferAfterPollTest.classic.log",
+        "verify-logs/FindingDynamicSizeBoundQueueOfferAfterPollTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 21,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Judgement call under addendum B4. If the lead reads 'total size' as the sizes of the elements present in the queue, this becomes REAL-BUG / BUG-SC (classic FAIL), severity high (a non-blocking offer rejects an element that fits). The blocking put/offer(timeout) and offerWithBackoff re-check after registering the dequeue future, which poll completes after the subtraction (line 225), so they only wait. explanations/F4.md and stories/F4.json are the agent's, unreviewed."
+    }
+  ]
+}

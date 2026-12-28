@@ -1,0 +1,89 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_LITMUS StateFlow second subscriber vs update [JMM] warm-up on real threads: last1=1 last2=1 value=1 coroutines=00 failures=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_LITMUS StateFlow second subscriber vs update [JMM] exhausted=true completed=34 of at most 6000
+  outcomes={last1=1 last2=1 value=1 coroutines=00 failures=0=34}
+  stats=#Total invocations   = 36         
+    #consistent      = 34    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 17
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 534.97
+#Events per event struct (avg) = 591.61
+#Events in exec graph    (max) = 573
+#Events in event struct  (max) = 649
+#Events ratio (struct / graph) = 1.106
+HUNT_PART StateFlowCollectorTest.JMM / litmus: second subscriber vs update: PASS in 8541 ms
+HUNT_LITMUS StateFlow first subscriber vs update [JMM] warm-up on real threads: last=1 value=1 coroutine=0 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_LITMUS StateFlow first subscriber vs update [JMM] exhausted=true completed=32 of at most 6000
+  outcomes={last=1 value=1 coroutine=0 failures=0=32}
+  stats=#Total invocations   = 34         
+    #consistent      = 32    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 12
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 297.26
+#Events per event struct (avg) = 350.97
+#Events in exec graph    (max) = 331
+#Events in event struct  (max) = 407
+#Events ratio (struct / graph) = 1.181
+HUNT_PART StateFlowCollectorTest.JMM / litmus: first subscriber vs update: PASS in 1697 ms
+HUNT_LITMUS StateFlow two updaters [JMM] warm-up on real threads: last=2 value=2 coroutine=0 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_LITMUS StateFlow two updaters [JMM] exhausted=true completed=6 of at most 6000
+  outcomes={last=2 value=2 coroutine=0 failures=0=3, last=1 value=1 coroutine=0 failures=0=3}
+  stats=#Total invocations   = 6         
+    #consistent      = 6    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 455.33
+#Events per event struct (avg) = 552.17
+#Events in exec graph    (max) = 458
+#Events in event struct  (max) = 657
+#Events ratio (struct / graph) = 1.213
+HUNT_PART StateFlowCollectorTest.JMM / litmus: two updaters, one collector: PASS in 835 ms
+HUNT_RESULT class=StateFlowCollectorTest method=jmm status=PASS millis=11297

@@ -1,0 +1,1132 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+PROBE A own-flag classic: FAIL
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| cancel(): void      | cancel(): void |
+| ------------------------------------ |
+| canceledEvents(): 2 |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|      Thread 1       |            Thread 2             |
+| ----------------------------------------------------- |
+|                     | cancel()                        |
+|                     |   flag.cancel()                 |
+|                     |     canceled ➜ false            |
+|                     |     switch                      |
+| cancel()            |                                 |
+|                     |     canceled = true             |
+|                     |     events.incrementAndGet(): 2 |
+|                     |   result: void                  |
+| ----------------------------------------------------- |
+| canceledEvents(): 2 |                                 |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                Thread 1                                                |                                        Thread 2                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                                        | cancel()                                                                                |
+|                                                                                                        |   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)              |
+|                                                                                                        |     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)            |
+|                                                                                                        |     switch                                                                              |
+| cancel()                                                                                               |                                                                                         |
+|   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)                             |                                                                                         |
+|     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)                           |                                                                                         |
+|     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)                            |                                                                                         |
+|     events.incrementAndGet(): 1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)                |                                                                                         |
+|   result: void                                                                                         |                                                                                         |
+|                                                                                                        |     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)             |
+|                                                                                                        |     events.incrementAndGet(): 2 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27) |
+|                                                                                                        |   result: void                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| canceledEvents(): 2                                                                                    |                                                                                         |
+|   flag.getEvents(): AtomicInteger#1 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34) |                                                                                         |
+|   AtomicInteger#1.get(): 2 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)          |                                                                                         |
+|   result: 2                                                                                            |                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:160)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:160)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:160)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 10 invocations (fewest in one scenario: 10); exploration exhausted in 1 of 1 scenarios =
+PROBE B realcall-direct classic: PASS
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:161)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:161)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:161)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 10 invocations (fewest in one scenario: 10); exploration exhausted in 1 of 1 scenarios =
+PROBE E realcall-escaped classic: PASS
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:162)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:162)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:162)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 10 invocations (fewest in one scenario: 10); exploration exhausted in 1 of 1 scenarios =
+PROBE E2 realcall-test-instance-escaped classic: PASS
+[WARN] Failed to retransform classes in batch of size 121, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:163)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.connection.RealConnectionPool
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:163)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:163)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 6 invocations (fewest in one scenario: 6); exploration exhausted in 1 of 1 scenarios =
+PROBE G own-flag-external-ref classic: PASS
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+PROBE J own-flag-lambda classic: FAIL
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| cancel(): void      | cancel(): void |
+| ------------------------------------ |
+| canceledEvents(): 2 |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|      Thread 1       |            Thread 2             |
+| ----------------------------------------------------- |
+|                     | cancel()                        |
+|                     |   flag.cancel()                 |
+|                     |     canceled ➜ false            |
+|                     |     switch                      |
+| cancel()            |                                 |
+|                     |     canceled = true             |
+|                     |     events.incrementAndGet(): 2 |
+|                     |     onCancel.run()              |
+|                     |   result: void                  |
+| ----------------------------------------------------- |
+| canceledEvents(): 2 |                                 |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                       |                                                      Thread 2                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                     | cancel()                                                                                                            |
+|                                                                                                                     |   flag.cancel() at ProbeOwnFlagLambdaCase.cancel(ProbeInstrumentationTest.kt:114)                                   |
+|                                                                                                                     |     canceled ➜ false at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:104)                                   |
+|                                                                                                                     |     switch                                                                                                          |
+| cancel()                                                                                                            |                                                                                                                     |
+|   flag.cancel() at ProbeOwnFlagLambdaCase.cancel(ProbeInstrumentationTest.kt:114)                                   |                                                                                                                     |
+|     canceled ➜ false at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:104)                                   |                                                                                                                     |
+|     canceled = true at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:105)                                    |                                                                                                                     |
+|     events.incrementAndGet(): 1 at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:106)                        |                                                                                                                     |
+|     onCancel.run() at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:107)                                     |                                                                                                                     |
+|       AtomicInteger#2.incrementAndGet(): 1 at ProbeOwnFlagLambdaCase.flag$lambda$0(ProbeInstrumentationTest.kt:113) |                                                                                                                     |
+|   result: void                                                                                                      |                                                                                                                     |
+|                                                                                                                     |     canceled = true at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:105)                                    |
+|                                                                                                                     |     events.incrementAndGet(): 2 at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:106)                        |
+|                                                                                                                     |     onCancel.run() at OwnFlagWithLambda.cancel(ProbeInstrumentationTest.kt:107)                                     |
+|                                                                                                                     |       AtomicInteger#2.incrementAndGet(): 2 at ProbeOwnFlagLambdaCase.flag$lambda$0(ProbeInstrumentationTest.kt:113) |
+|                                                                                                                     |   result: void                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| canceledEvents(): 2                                                                                                 |                                                                                                                     |
+|   flag.getEvents(): AtomicInteger#1 at ProbeOwnFlagLambdaCase.canceledEvents(ProbeInstrumentationTest.kt:115)       |                                                                                                                     |
+|   AtomicInteger#1.get(): 2 at ProbeOwnFlagLambdaCase.canceledEvents(ProbeInstrumentationTest.kt:115)                |                                                                                                                     |
+|   result: 2                                                                                                         |                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+PROBE K own-flag-external-factory classic: FAIL
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| cancel(): void      | cancel(): void |
+| ------------------------------------ |
+| canceledEvents(): 2 |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|      Thread 1       |            Thread 2             |
+| ----------------------------------------------------- |
+|                     | cancel()                        |
+|                     |   flag.cancel()                 |
+|                     |     canceled ➜ false            |
+|                     |     switch                      |
+| cancel()            |                                 |
+|                     |     canceled = true             |
+|                     |     events.incrementAndGet(): 2 |
+|                     |   result: void                  |
+| ----------------------------------------------------- |
+| canceledEvents(): 2 |                                 |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                        |                                          Thread 2                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                        | cancel()                                                                                   |
+|                                                                                                                        |   flag.cancel() at ProbeOwnFlagExternalFactoryCase.cancel(ProbeInstrumentationTest.kt:128) |
+|                                                                                                                        |     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)               |
+|                                                                                                                        |     switch                                                                                 |
+| cancel()                                                                                                               |                                                                                            |
+|   flag.cancel() at ProbeOwnFlagExternalFactoryCase.cancel(ProbeInstrumentationTest.kt:128)                             |                                                                                            |
+|     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)                                           |                                                                                            |
+|     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)                                            |                                                                                            |
+|     events.incrementAndGet(): 1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)                                |                                                                                            |
+|   result: void                                                                                                         |                                                                                            |
+|                                                                                                                        |     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)                |
+|                                                                                                                        |     events.incrementAndGet(): 2 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)    |
+|                                                                                                                        |   result: void                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| canceledEvents(): 2                                                                                                    |                                                                                            |
+|   flag.getEvents(): AtomicInteger#1 at ProbeOwnFlagExternalFactoryCase.canceledEvents(ProbeInstrumentationTest.kt:129) |                                                                                            |
+|   AtomicInteger#1.get(): 2 at ProbeOwnFlagExternalFactoryCase.canceledEvents(ProbeInstrumentationTest.kt:129)          |                                                                                            |
+|   result: 2                                                                                                            |                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:166)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:166)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:166)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+PROBE E realcall-escaped SC: PASS
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:167)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:167)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:150)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:167)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+PROBE B realcall-direct SC: PASS
+PROBE SUMMARY
+PROBE A own-flag classic: FAIL
+PROBE B realcall-direct classic: PASS
+PROBE E realcall-escaped classic: PASS
+PROBE E2 realcall-test-instance-escaped classic: PASS
+PROBE G own-flag-external-ref classic: PASS
+PROBE J own-flag-lambda classic: FAIL
+PROBE K own-flag-external-factory classic: FAIL
+PROBE E realcall-escaped SC: PASS
+PROBE B realcall-direct SC: PASS
+HUNT_RESULT class=ProbeInstrumentationTest method=classic status=PASS millis=135657

@@ -1,0 +1,14 @@
+AArch64 DrainLostReader
+"CLHM 1.4.2 drain status when the lock holder has no write task of its own (a reader that drains): drainStatus.lazySet(PROCESSING) (DMB ISH; STR, ConcurrentLinkedHashMap.java:415), readBufferDrainAtWriteCount.lazySet (DMB ISH; STR, line 457, unconditional), volatile load of the queue's next pointer (LDAR); against a writer: ConcurrentLinkedQueue append (CASAL), drainStatus.lazySet(REQUIRED) (DMB ISH; STR, line 403)."
+{
+s=0; n=0; d=0;
+0:X1=s; 0:X2=n; 0:X3=d; 0:X8=2; 0:X9=1;
+1:X1=s; 1:X2=n; 1:X8=1; 1:X5=0; 1:X6=1;
+}
+ P0                | P1                ;
+ DMB ISH           | CASAL W5,W6,[X2]  ;
+ STR W8,[X1]       | DMB ISH           ;
+ DMB ISH           | STR W8,[X1]       ;
+ STR W9,[X3]       |                   ;
+ LDAR W4,[X2]      |                   ;
+exists (0:X4=0 /\ [s]=2)

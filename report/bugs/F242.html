@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F242 jenkinsci/jenkins · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=jenkins">jenkinsci/jenkins</a>
+  <span class="pager">
+    <a href="F241.html" id="prev" title="Previous (F241) — key ←">←&nbsp;F241</a>
+    <a href="F243.html" id="next" title="Next (F243) — key →">F243&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F242</span>CopyOnWriteList.clear() and replaceBy() do not take the lock, so a concurrent add() undoes them</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=unsynchronized">Unsynchronized state</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/jenkinsci/jenkins">jenkinsci/jenkins</a> <span class="muted">★ 26,845 · Java · top 100 #84</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.jenkins-ci.main:jenkins-core:2.594</dd>
+      <dt>Class</dt>
+      <dd class="mono small">hudson.util.CopyOnWriteList</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingCopyOnWriteListClearTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingCopyOnWriteListClearTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">CopyOnWriteListTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingCopyOnWriteListClearTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingCopyOnWriteListClearTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingCopyOnWriteListClearTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">CopyOnWriteListTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jenkins/logs/FindingCopyOnWriteListClearTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3): void</td><td class='t1'>clear(): void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(ArrayList#1): ArrayList#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0'>    core = ArrayList#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(EmptyList#1): ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractList.&lt;init&gt;(): ArrayList#1 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCollection.&lt;init&gt;(): ArrayList#1 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ArrayList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.toArray(): Array&lt;Object&gt;#1 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(2, Array&lt;Object&gt;#2, 0) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#4 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#2, 1): Array&lt;Object&gt;#4 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(ArrayList#1): ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractList.&lt;init&gt;(): ArrayList#2 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCollection.&lt;init&gt;(): ArrayList#2 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ArrayList#2 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>        elementData ➜ Array&lt;Object&gt;#4 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 1 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Arrays.copyOf(Array&lt;Object&gt;#4, 1): Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.getClass(): ArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(3, Array&lt;Object&gt;#5, 1) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#6 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#5, 2): Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.&lt;init&gt;(): ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractList.&lt;init&gt;(): ArrayList#3 at ArrayList.&lt;init&gt;(ArrayList.java:168)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractCollection.&lt;init&gt;(): ArrayList#3 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): ArrayList#3 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    core = ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.toString(): &quot;[2, 3]&quot; at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#2 at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core.toString(): &quot;[2, 3]&quot; at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ArrayList.Itr.&lt;init&gt;(ArrayList#2): Itr#1 at ArrayList.iterator(ArrayList.java:1029)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): Itr#1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1041)</td><td class='t1 e'></td></tr><tr><td class='t0'>          modCount ➜ 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>      it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder.&lt;init&gt;(): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:455)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;[&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#6 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#6[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>          sb.append(&#x27;,&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(&#x27; &#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#6 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#6[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;]&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder#1.toString(): &quot;[2, 3]&quot; at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jenkins/verify-logs/FindingCopyOnWriteListClearTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3): void</td><td class='t1'>clear(): void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(ArrayList#1): ArrayList#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0'>    core = ArrayList#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(EmptyList#1): ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractList.&lt;init&gt;(): ArrayList#1 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCollection.&lt;init&gt;(): ArrayList#1 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ArrayList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.toArray(): Array&lt;Object&gt;#1 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(2, Array&lt;Object&gt;#2, 0) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#4 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#2, 1): Array&lt;Object&gt;#4 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(ArrayList#1): ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractList.&lt;init&gt;(): ArrayList#2 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCollection.&lt;init&gt;(): ArrayList#2 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ArrayList#2 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>        elementData ➜ Array&lt;Object&gt;#4 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 1 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Arrays.copyOf(Array&lt;Object&gt;#4, 1): Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.getClass(): ArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(3, Array&lt;Object&gt;#5, 1) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#6 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#5, 2): Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.&lt;init&gt;(): ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractList.&lt;init&gt;(): ArrayList#3 at ArrayList.&lt;init&gt;(ArrayList.java:168)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractCollection.&lt;init&gt;(): ArrayList#3 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): ArrayList#3 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    core = ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.toString(): &quot;[2, 3]&quot; at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#2 at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core.toString(): &quot;[2, 3]&quot; at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ArrayList.Itr.&lt;init&gt;(ArrayList#2): Itr#1 at ArrayList.iterator(ArrayList.java:1029)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): Itr#1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1041)</td><td class='t1 e'></td></tr><tr><td class='t0'>          modCount ➜ 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>      it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder.&lt;init&gt;(): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:455)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;[&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#6 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#6[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>          sb.append(&#x27;,&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(&#x27; &#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#6 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#6[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;]&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder#1.toString(): &quot;[2, 3]&quot; at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jenkins/logs/CopyOnWriteListTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>clear()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>remove(2)</td><td class='t1'>clear()</td></tr><tr><td class='t0'>replaceBy(2)</td><td class='t1'>remove(2)</td></tr></tbody><tbody><tr><td class='t0'>remove(3)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>remove(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>remove(3)</td><td class='t1'>snapshot()</td></tr><tr><td class='t0'>snapshot()</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>replaceBy(2)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 3 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1'>clear()</td></tr><tr><td class='t0'>remove(3)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>replaceBy(2)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 4 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>clear()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>clear()</td><td class='t1'>remove(3)</td></tr><tr><td class='t0'>replaceBy(2)</td><td class='t1'>remove(3)</td></tr></tbody><tbody><tr><td class='t0'>clear()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 5 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>clear()</td><td class='t1'>clear()</td></tr><tr><td class='t0'>remove(2)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>replaceBy(3)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 6 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>replaceBy(2)</td><td class='t1'>snapshot()</td></tr><tr><td class='t0'>snapshot()</td><td class='t1'>replaceBy(2)</td></tr></tbody><tbody><tr><td class='t0'>remove(2)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 7 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr><tr><td class='t0'>remove(2)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Invalid interleaving found, trying to minimize the scenario.</div><div class='lc-h'>Scenario 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr><tr><td class='t0'>remove(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td></tr><tr><td class='t0'>add(2)</td></tr><tr><td class='t0'>remove(2)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr><tr><td class='t0'>remove(2)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 4</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 5</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td></tr><tr><td class='t0'>add(2)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 6</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr></tbody></table></div><div class='lc-h'>Scenario 7</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td></tr><tr><td class='t0'>replaceBy(3)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 9</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>add(2)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 10</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1'>replaceBy(3)</td></tr></tbody></table></div><div class='lc-h'>Scenario 11</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>replaceBy(3)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 12</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>add(2)</td></tr></tbody></table></div><div class='lc-h'>Scenario 13</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 14</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>add(2)</td></tr></tbody></table></div><div class='lc-h'>Scenario 15</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>replaceBy(3)</td></tr></tbody></table></div><div class='lc-h'>Scenario 16</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>replaceBy(3)</td></tr></tbody></table></div><div class='lc-h'>Scenario 17</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 18</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>add(2)</td></tr></tbody><tbody><tr><td class='t0'>replaceBy(3)</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 19</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>replaceBy(3)</td></tr></tbody><tbody><tr><td class='t0'>add(2)</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 20</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>replaceBy(3)</td></tr></tbody><tbody><tr><td class='t0'>add(2)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Scenario 21</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>add(2)</td></tr></tbody><tbody><tr><td class='t0'>replaceBy(3)</td></tr><tr><td class='t0'>snapshot()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2): void</td><td class='t1'>replaceBy(3): void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(EmptyList#1): ArrayList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>replaceBy(3)</td></tr><tr><td class='t0'>    core = ArrayList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2) at CopyOnWriteListTest.add(CopyOnWriteListTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.&lt;init&gt;(EmptyList#1): ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractList.&lt;init&gt;(): ArrayList#1 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCollection.&lt;init&gt;(): ArrayList#1 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ArrayList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      c.toArray(): Array&lt;Object&gt;#1 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(2, Array&lt;Object&gt;#2, 0) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#4 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#2, 1): Array&lt;Object&gt;#4 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>replaceBy(3)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Collections.singletonList(3): SingletonList#1 at CopyOnWriteListTest.replaceBy(CopyOnWriteListTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Collections.SingletonList.&lt;init&gt;(3): SingletonList#1 at Collections.singletonList(Collections.java:5152)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractList.&lt;init&gt;(): SingletonList#1 at Collections.SingletonList.&lt;init&gt;(Collections.java:5168)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractCollection.&lt;init&gt;(): SingletonList#1 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): SingletonList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.replaceBy(SingletonList#1) at CopyOnWriteListTest.replaceBy(CopyOnWriteListTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.&lt;init&gt;(SingletonList#1): ArrayList#2 at CopyOnWriteList.replaceBy(CopyOnWriteList.java:132)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractList.&lt;init&gt;(): ArrayList#2 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>        AbstractCollection.&lt;init&gt;(): ArrayList#2 at AbstractList.&lt;init&gt;(AbstractList.java:80)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): ArrayList#2 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size(): 1 at AbstractCollection.toArray(AbstractCollection.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>        iterator(): Collections$1 at AbstractCollection.toArray(AbstractCollection.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Collections.singletonIterator(3): Collections$1 at Collections.SingletonList.iterator(Collections.java:5171)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Collections$1.&lt;init&gt;(3): Collections$1 at Collections.singletonIterator(Collections.java:5028)</td></tr><tr><td class='t0 e'></td><td class='t1'>              Object.&lt;init&gt;(): Collections$1 at Collections$1.&lt;init&gt;(Collections.java:5028)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(2 iterations) at AbstractCollection.toArray(AbstractCollection.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at AbstractCollection.toArray(AbstractCollection.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>            it.hasNext(): true at AbstractCollection.toArray(AbstractCollection.java:146)</td></tr><tr><td class='t0 e'></td><td class='t1'>            it.next(): 3 at AbstractCollection.toArray(AbstractCollection.java:148)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 2&gt; at AbstractCollection.toArray(AbstractCollection.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>        it.hasNext(): false at AbstractCollection.toArray(AbstractCollection.java:150)</td></tr><tr><td class='t0 e'></td><td class='t1'>      c.getClass(): SingletonList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Arrays.copyOf(Array&lt;Object&gt;#5, 1, Object[].class): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#2 at CopyOnWriteList.replaceBy(CopyOnWriteList.java:132)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2]</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.toString(): &quot;[2]&quot; at CopyOnWriteListTest.snapshot(CopyOnWriteListTest.kt:24)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1 at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core.toString(): &quot;[2]&quot; at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ArrayList.Itr.&lt;init&gt;(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:1029)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): Itr#1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1041)</td><td class='t1 e'></td></tr><tr><td class='t0'>          modCount ➜ 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>      it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder.&lt;init&gt;(): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:455)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;[&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#4 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#4[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;]&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder#1.toString(): &quot;[2]&quot; at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [2]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jenkins/logs/FindingCopyOnWriteListClearTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3): void</td><td class='t1'>clear(): void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  list ➜ CopyOnWriteList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    core ➜ ArrayList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#6</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#5</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      size ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(Array&lt;Object&gt;#5, 1): Array&lt;Object&gt;#6</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#2</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>switch</td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0'>    size = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.getClass(): ArrayList.class</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementData = Array&lt;Object&gt;#6</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#4 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size = 0 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#2 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementData = Array&lt;Object&gt;#2 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 0 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 1 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#2 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(2, Array&lt;Object&gt;#2, 0) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#5 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 0 at ArrayList.grow(ArrayList.java:244)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:232)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:233)</td><td class='t1 e'></td></tr><tr><td class='t0'>          DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.grow(ArrayList.java:233)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#2, 1): Array&lt;Object&gt;#5 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData = Array&lt;Object&gt;#5 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#5[0] = 2 at ArrayList.add(ArrayList.java:484)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at ArrayList.add(ArrayList.java:485)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:169)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:169)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      size ➜ 1 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(Array&lt;Object&gt;#5, 1): Array&lt;Object&gt;#6 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#2 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>switch</td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0'>    size = 1 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.getClass(): ArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementData = Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 0 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 1 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#6 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 1 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(3, Array&lt;Object&gt;#6, 1) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#7 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 1 at ArrayList.grow(ArrayList.java:244)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:232)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#6, 2): Array&lt;Object&gt;#7 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData = Array&lt;Object&gt;#7 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#7[1] = 3 at ArrayList.add(ArrayList.java:484)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 2 at ArrayList.add(ArrayList.java:485)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#3 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.toString(): &quot;[2, 3]&quot; at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#3 at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core.toString(): &quot;[2, 3]&quot; at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>        lastRet = -1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>        this$0 ➜ ArrayList#3 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount ➜ 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>        expectedModCount = 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>      it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>        cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>        this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;[&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:1050)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#7 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor = 1 at ArrayList.Itr.next(ArrayList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastRet = 0 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#7[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>          sb.append(&#x27;,&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(&#x27; &#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:1050)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#7 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor = 2 at ArrayList.Itr.next(ArrayList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastRet = 1 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#7[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;]&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder#1.toString(): &quot;[2, 3]&quot; at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCopyOnWriteListClearTest#1
+    hb: T-1:0
+  T0:3: Alloc CopyOnWriteList#2
+    hb: T-1:0
+  T0:4: Alloc EmptyList#3
+    hb: T-1:0
+  T0:5: Actor Start add(2)
+    hb: T-1:0
+  T0:6: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:7: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:9: Lock^rsp CopyOnWriteList#2
+    senders: T0:3
+    hb: T-1:0
+  T0:10: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile CopyOnWriteList#2.core read=EmptyList#3 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:3
+    hb: T-1:0
+  T0:12: Alloc ArrayList#4
+    hb: T-1:0
+  T0:13: Write Plain (as Volatile) ArrayList#4.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0
+  T0:14: Alloc Object[]#5
+    hb: T-1:0
+  T0:15: Write Plain (as Volatile) ArrayList#4.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:16: Read^req Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:17: Read^rsp Plain (as Volatile) ArrayList.EMPTY_ELEMENTDATA final read=Object[]#6 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain (as Volatile) ArrayList#4.elementData write=Object[]#6 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) ArrayList#4.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) ArrayList#4.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:13
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) ArrayList#4.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:18
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:15
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) ArrayList#4.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:15
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:18
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:18
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:18
+    hb: T-1:0
+  T0:36: Alloc Object[]#8
+    hb: T-1:0
+  T0:37: Write Plain (as Volatile) ArrayList#4.elementData write=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:38: Write Plain (as Volatile) Object[]#8[0] write=Integer#9(2) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) ArrayList#4.size write=1 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:40: Write Volatile CopyOnWriteList#2.core write=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:41: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:42: Actor End add(2)
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadFork [1]
+    hb: T-1:0
+  T0:45: Actor Start add(3)
+    hb: T-1:0
+  T0:46: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:47: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:48: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:49: Lock^rsp CopyOnWriteList#2
+    senders: T0:41
+    hb: T-1:0
+  T0:50: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:40
+    hb: T-1:0
+  T0:52: Alloc ArrayList#10
+    hb: T-1:0
+  T0:53: Write Plain (as Volatile) ArrayList#10.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0
+  T0:54: Read^req Plain (as Volatile) ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:55: Read^rsp Plain (as Volatile) ArrayList#4.elementData read=Object[]#8 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:37
+    hb: T-1:0
+  T0:56: Read^req Plain (as Volatile) ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:57: Read^rsp Plain (as Volatile) ArrayList#4.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:39
+    hb: T-1:0
+  T0:58: Alloc Object[]#11
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) Object[]#8[0]
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) Object[]#8[0] read=Integer#9(2)
+    rf: T0:38
+    hb: T-1:0
+  T0:61: Write Plain (as Volatile) Object[]#11[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:62: Write Plain (as Volatile) ArrayList#10.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:63: Write Plain (as Volatile) ArrayList#10.elementData write=Object[]#11 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:184)
+    hb: T-1:0
+  T0:64: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:65: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:53
+    hb: T-1:0
+  T0:66: Write Plain (as Volatile) ArrayList#10.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:67: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:68: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:63
+    hb: T-1:0
+  T0:69: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:70: Read^rsp Plain (as Volatile) ArrayList#10.size read=1 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:62
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) ArrayList#10.size read=1 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:62
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:63
+    hb: T-1:0
+  T0:75: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:76: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:63
+    hb: T-1:0
+  T0:77: Alloc Object[]#12
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) Object[]#11[0]
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) Object[]#11[0] read=Integer#9(2)
+    rf: T0:61
+    hb: T-1:0
+  T0:80: Write Plain (as Volatile) Object[]#12[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) ArrayList#10.elementData write=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:82: Write Plain (as Volatile) Object[]#12[1] write=Integer#13(3) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:83: Write Plain (as Volatile) ArrayList#10.size write=2 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:84: Write Volatile CopyOnWriteList#2.core write=ArrayList#10 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:85: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:86: Actor End add(3)
+    hb: T-1:0
+  T0:87: ThreadFinish [0]
+    hb: T-1:0
+  T0:88: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:89: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:90: Actor Start snapshot()
+    hb: T-1:0, T1:12
+  T0:91: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    hb: T-1:0, T1:12
+  T0:92: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:12
+  T0:93: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    hb: T-1:0, T1:12
+  T0:94: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#10 at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    rf: T0:84
+    hb: T-1:0, T1:12
+  T0:95: Alloc Itr#14
+    hb: T-1:0, T1:12
+  T0:96: Write Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final write=ArrayList#10 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1041)
+    hb: T-1:0, T1:12
+  T0:97: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1037)
+    hb: T-1:0, T1:12
+  T0:98: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:99: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:100: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:101: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:102: Write Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:103: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:104: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:105: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:106: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:107: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:108: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:109: Alloc StringBuilder#15
+    hb: T-1:0, T1:12
+  T0:110: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:111: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:112: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:113: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:114: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:115: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:116: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:117: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:118: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:119: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:120: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:121: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:122: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:123: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:124: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:125: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:126: Write Plain (as Volatile) Itr#14.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:127: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:128: Read^req Plain (as Volatile) Object[]#12[0] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:129: Read^rsp Plain (as Volatile) Object[]#12[0] read=Integer#9(2) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:80
+    hb: T-1:0, T1:12
+  T0:130: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:131: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:126
+    hb: T-1:0, T1:12
+  T0:132: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:133: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:134: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:135: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:136: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:137: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:138: Read^req Plain (as Volatile) ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:139: Read^rsp Plain (as Volatile) ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:140: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:141: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:142: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:143: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:126
+    hb: T-1:0, T1:12
+  T0:144: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:145: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:146: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:147: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:148: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:149: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:150: Read^req Plain (as Volatile) ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:151: Read^rsp Plain (as Volatile) ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:152: Write Plain (as Volatile) Itr#14.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:153: Write Plain (as Volatile) Itr#14.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:154: Read^req Plain (as Volatile) Object[]#12[1] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:155: Read^rsp Plain (as Volatile) Object[]#12[1] read=Integer#13(3) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:82
+    hb: T-1:0, T1:12
+  T0:156: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:157: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:152
+    hb: T-1:0, T1:12
+  T0:158: Read^req Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:159: Read^rsp Plain (as Volatile) Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:160: Read^req Plain (as Volatile) ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:161: Read^rsp Plain (as Volatile) ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:162: Actor End snapshot()
+    hb: T-1:0, T1:12
+  T0:163: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:44
+    hb: T-1:0, T0:44
+  T1:2: Actor Start clear()
+    hb: T-1:0, T0:44
+  T1:3: Read^req Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    hb: T-1:0, T0:44
+  T1:4: Read^rsp Plain (as Volatile) FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:44
+  T1:5: Alloc ArrayList#16
+    hb: T-1:0, T0:44
+  T1:6: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0, T0:44
+  T1:7: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:8: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:44
+  T1:9: Write Plain (as Volatile) ArrayList#16.elementData write=Object[]#7 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:10: Write Volatile CopyOnWriteList#2.core write=ArrayList#16 at hudson/util/CopyOnWriteList.clear(CopyOnWriteList.java:143)
+    hb: T-1:0, T0:44
+  T1:11: Actor End clear()
+    hb: T-1:0, T0:44
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:44
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#10.AbstractList.modCount: T0:52 -&gt; T0:53 -&gt; T0:66
+  ArrayList#10.elementData: T0:52 -&gt; T0:63 -&gt; T0:81
+  ArrayList#10.size: T0:52 -&gt; T0:62 -&gt; T0:83
+  ArrayList#16.AbstractList.modCount: T1:5 -&gt; T1:6
+  ArrayList#16.elementData: T1:5 -&gt; T1:9
+  ArrayList#4.AbstractList.modCount: T0:12 -&gt; T0:13 -&gt; T0:21
+  ArrayList#4.elementData: T0:12 -&gt; T0:18 -&gt; T0:37
+  ArrayList#4.size: T0:12 -&gt; T0:15 -&gt; T0:39
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  CopyOnWriteList#2.core: T0:3 -&gt; T0:40 -&gt; T1:10 -&gt; T0:84
+  FindingCopyOnWriteListClearTest#1.list: T0:2
+  Itr#14.ArrayList$Itr.cursor: T0:95 -&gt; T0:126 -&gt; T0:152
+  Itr#14.ArrayList$Itr.expectedModCount: T0:95 -&gt; T0:102
+  Itr#14.ArrayList$Itr.lastRet: T0:95 -&gt; T0:97 -&gt; T0:127 -&gt; T0:153
+  Itr#14.ArrayList$Itr.this$0: T0:95 -&gt; T0:96
+  Object[]#11[0]: T0:58 -&gt; T0:61
+  Object[]#12[0]: T0:77 -&gt; T0:80
+  Object[]#12[1]: T0:77 -&gt; T0:82
+  Object[]#8[0]: T0:36 -&gt; T0:38
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/jenkins/logs/FindingCopyOnWriteListClearTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3): void</td><td class='t1'>clear(): void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(2) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#4 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size = 0 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#2 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementData = Array&lt;Object&gt;#2 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 0 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 1 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#2 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(2, Array&lt;Object&gt;#2, 0) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#5 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 0 at ArrayList.grow(ArrayList.java:244)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:232)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:233)</td><td class='t1 e'></td></tr><tr><td class='t0'>          DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.grow(ArrayList.java:233)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#2 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#2, 1): Array&lt;Object&gt;#5 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData = Array&lt;Object&gt;#5 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#5[0] = 2 at ArrayList.add(ArrayList.java:484)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at ArrayList.add(ArrayList.java:485)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>add(3)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.add(3) at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 1 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(Array&lt;Object&gt;#5, 1): Array&lt;Object&gt;#6 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size = 1 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.getClass(): ArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementData = Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>    n.add(3): true at CopyOnWriteList.add(CopyOnWriteList.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 0 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 1 at ArrayList.add(ArrayList.java:495)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ Array&lt;Object&gt;#6 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 1 at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>      add(3, Array&lt;Object&gt;#6, 1) at ArrayList.add(ArrayList.java:496)</td><td class='t1 e'></td></tr><tr><td class='t0'>        grow(): Array&lt;Object&gt;#7 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 1 at ArrayList.grow(ArrayList.java:244)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:232)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData ➜ Array&lt;Object&gt;#6 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Arrays.copyOf(Array&lt;Object&gt;#6, 2): Array&lt;Object&gt;#7 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>          elementData = Array&lt;Object&gt;#7 at ArrayList.grow(ArrayList.java:237)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Object&gt;#7[1] = 3 at ArrayList.add(ArrayList.java:484)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 2 at ArrayList.add(ArrayList.java:485)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core = ArrayList#2 at CopyOnWriteList.add(CopyOnWriteList.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>clear()</td></tr><tr><td class='t0 e'></td><td class='t1'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>  list.clear() at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:630)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:169)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:169)</td></tr><tr><td class='t0 e'></td><td class='t1'>    core = ArrayList#3 at CopyOnWriteList.clear(CopyOnWriteList.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>snapshot(): [2, 3]</td><td class='t1 e'></td></tr><tr><td class='t0'>  list ➜ CopyOnWriteList#1 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  list.toString(): &quot;[2, 3]&quot; at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core ➜ ArrayList#2 at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    core.toString(): &quot;[2, 3]&quot; at CopyOnWriteList.toString(CopyOnWriteList.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>      iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)</td><td class='t1 e'></td></tr><tr><td class='t0'>        lastRet = -1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1037)</td><td class='t1 e'></td></tr><tr><td class='t0'>        this$0 ➜ ArrayList#2 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount ➜ 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>        expectedModCount = 1 at ArrayList.Itr.&lt;init&gt;(ArrayList.java:1038)</td><td class='t1 e'></td></tr><tr><td class='t0'>      it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>        cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>        this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;[&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ ArrayList#2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:1050)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#7 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor = 1 at ArrayList.Itr.next(ArrayList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastRet = 0 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#7[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>          sb.append(&#x27;,&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(&#x27; &#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:462)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.next(): 3 at AbstractCollection.toString(AbstractCollection.java:458)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ ArrayList#2 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:1050)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.next(ArrayList.java:1051)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            elementData ➜ Array&lt;Object&gt;#7 at ArrayList.Itr.next(ArrayList.java:1053)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor = 2 at ArrayList.Itr.next(ArrayList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastRet = 1 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#7[1] ➜ 3 at ArrayList.Itr.next(ArrayList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>          StringBuilder#1.append(3): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459)</td><td class='t1 e'></td></tr><tr><td class='t0'>          it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)</td><td class='t1 e'></td></tr><tr><td class='t0'>            cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:1044)</td><td class='t1 e'></td></tr><tr><td class='t0'>      sb.append(&#x27;]&#x27;): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>      StringBuilder#1.toString(): &quot;[2, 3]&quot; at AbstractCollection.toString(AbstractCollection.java:461)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [2, 3]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCopyOnWriteListClearTest#1
+    hb: T-1:0
+  T0:3: Alloc CopyOnWriteList#2
+    hb: T-1:0
+  T0:4: Alloc EmptyList#3
+    hb: T-1:0
+  T0:5: Actor Start add(2)
+    hb: T-1:0
+  T0:6: Read^req Plain FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:9: Lock^rsp CopyOnWriteList#2
+    senders: T0:3
+    hb: T-1:0
+  T0:10: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile CopyOnWriteList#2.core read=EmptyList#3 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:3
+    hb: T-1:0
+  T0:12: Alloc ArrayList#4
+    hb: T-1:0
+  T0:13: Write Plain ArrayList#4.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0
+  T0:14: Alloc Object[]#5
+    hb: T-1:0
+  T0:15: Write Plain ArrayList#4.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:16: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:17: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#6 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain ArrayList#4.elementData write=Object[]#6 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:19: Read^req Plain ArrayList#4.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:20: Read^rsp Plain ArrayList#4.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:13
+    hb: T-1:0
+  T0:21: Write Plain ArrayList#4.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:22: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:23: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:18
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#4.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:15
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#4.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:15
+    hb: T-1:0
+  T0:28: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:18
+    hb: T-1:0
+  T0:30: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:18
+    hb: T-1:0
+  T0:32: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:35: Read^rsp Plain ArrayList#4.elementData read=Object[]#6 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:18
+    hb: T-1:0
+  T0:36: Alloc Object[]#8
+    hb: T-1:0
+  T0:37: Write Plain ArrayList#4.elementData write=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:38: Write Plain Object[]#8[0] write=Integer#9(2) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:39: Write Plain ArrayList#4.size write=1 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:40: Write Volatile CopyOnWriteList#2.core write=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:41: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:42: Actor End add(2)
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadFork [1]
+    hb: T-1:0
+  T0:45: Actor Start add(3)
+    hb: T-1:0
+  T0:46: Read^req Plain FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    hb: T-1:0
+  T0:47: Read^rsp Plain FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.add(FindingCopyOnWriteListClearTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:48: Lock^req CopyOnWriteList#2
+    hb: T-1:0
+  T0:49: Lock^rsp CopyOnWriteList#2
+    senders: T0:41
+    hb: T-1:0
+  T0:50: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#4 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:70)
+    rf: T0:40
+    hb: T-1:0
+  T0:52: Alloc ArrayList#10
+    hb: T-1:0
+  T0:53: Write Plain ArrayList#10.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0
+  T0:54: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:55: Read^rsp Plain ArrayList#4.elementData read=Object[]#8 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:37
+    hb: T-1:0
+  T0:56: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:57: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:39
+    hb: T-1:0
+  T0:58: Alloc Object[]#11
+    hb: T-1:0
+  T0:59: Read^req Plain Object[]#8[0]
+    hb: T-1:0
+  T0:60: Read^rsp Plain Object[]#8[0] read=Integer#9(2)
+    rf: T0:38
+    hb: T-1:0
+  T0:61: Write Plain Object[]#11[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:62: Write Plain ArrayList#10.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:63: Write Plain ArrayList#10.elementData write=Object[]#11 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:184)
+    hb: T-1:0
+  T0:64: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ArrayList#10.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:495)
+    rf: T0:53
+    hb: T-1:0
+  T0:66: Write Plain ArrayList#10.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:495)
+    hb: T-1:0
+  T0:67: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:68: Read^rsp Plain ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:63
+    hb: T-1:0
+  T0:69: Read^req Plain ArrayList#10.size at java/util/ArrayList.add(ArrayList.java:496)
+    hb: T-1:0
+  T0:70: Read^rsp Plain ArrayList#10.size read=1 at java/util/ArrayList.add(ArrayList.java:496)
+    rf: T0:62
+    hb: T-1:0
+  T0:71: Read^req Plain ArrayList#10.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:72: Read^rsp Plain ArrayList#10.size read=1 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:62
+    hb: T-1:0
+  T0:73: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:63
+    hb: T-1:0
+  T0:75: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:76: Read^rsp Plain ArrayList#10.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:63
+    hb: T-1:0
+  T0:77: Alloc Object[]#12
+    hb: T-1:0
+  T0:78: Read^req Plain Object[]#11[0]
+    hb: T-1:0
+  T0:79: Read^rsp Plain Object[]#11[0] read=Integer#9(2)
+    rf: T0:61
+    hb: T-1:0
+  T0:80: Write Plain Object[]#12[0] write=Integer#9(2)
+    hb: T-1:0
+  T0:81: Write Plain ArrayList#10.elementData write=Object[]#12 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:82: Write Plain Object[]#12[1] write=Integer#13(3) at java/util/ArrayList.add(ArrayList.java:484)
+    hb: T-1:0
+  T0:83: Write Plain ArrayList#10.size write=2 at java/util/ArrayList.add(ArrayList.java:485)
+    hb: T-1:0
+  T0:84: Write Volatile CopyOnWriteList#2.core write=ArrayList#10 at hudson/util/CopyOnWriteList.add(CopyOnWriteList.java:72)
+    hb: T-1:0
+  T0:85: Unlock CopyOnWriteList#2
+    hb: T-1:0
+  T0:86: Actor End add(3)
+    hb: T-1:0
+  T0:87: ThreadFinish [0]
+    hb: T-1:0
+  T0:88: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:89: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:90: Actor Start snapshot()
+    hb: T-1:0, T1:12
+  T0:91: Read^req Plain FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    hb: T-1:0, T1:12
+  T0:92: Read^rsp Plain FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.snapshot(FindingCopyOnWriteListClearTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:12
+  T0:93: Read^req Volatile CopyOnWriteList#2.core at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    hb: T-1:0, T1:12
+  T0:94: Read^rsp Volatile CopyOnWriteList#2.core read=ArrayList#10 at hudson/util/CopyOnWriteList.toString(CopyOnWriteList.java:175)
+    rf: T0:84
+    hb: T-1:0, T1:12
+  T0:95: Alloc Itr#14
+    hb: T-1:0, T1:12
+  T0:96: Write Plain Itr#14.ArrayList$Itr.this$0 final write=ArrayList#10 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1041)
+    hb: T-1:0, T1:12
+  T0:97: Write Plain Itr#14.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1037)
+    hb: T-1:0, T1:12
+  T0:98: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:99: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:100: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:101: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:102: Write Plain Itr#14.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:1038)
+    hb: T-1:0, T1:12
+  T0:103: Freeze Itr#14.ArrayList$Itr.this$0
+    hb: T-1:0, T1:12
+  T0:104: Read^req Plain Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:105: Read^rsp Plain Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:106: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:107: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:108: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:109: Read^rsp Plain ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:110: Alloc StringBuilder#15
+    hb: T-1:0, T1:12
+  T0:111: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:112: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:113: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:114: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:115: Read^req Plain Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:116: Read^rsp Plain Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:117: Read^req Plain Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:118: Read^rsp Plain Itr#14.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:95
+    hb: T-1:0, T1:12
+  T0:119: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:120: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:121: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:122: Read^rsp Plain ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:123: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:124: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:125: Read^req Plain ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:126: Read^rsp Plain ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:127: Write Plain Itr#14.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:128: Write Plain Itr#14.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:129: Read^req Plain Object[]#12[0] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:130: Read^rsp Plain Object[]#12[0] read=Integer#9(2) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:80
+    hb: T-1:0, T1:12
+  T0:131: Read^req Plain Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:132: Read^rsp Plain Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:127
+    hb: T-1:0, T1:12
+  T0:133: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:134: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:135: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:136: Read^rsp Plain ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:137: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:138: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:139: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:140: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:66
+    hb: T-1:0, T1:12
+  T0:141: Read^req Plain Itr#14.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    hb: T-1:0, T1:12
+  T0:142: Read^rsp Plain Itr#14.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1094)
+    rf: T0:102
+    hb: T-1:0, T1:12
+  T0:143: Read^req Plain Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    hb: T-1:0, T1:12
+  T0:144: Read^rsp Plain Itr#14.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:1050)
+    rf: T0:127
+    hb: T-1:0, T1:12
+  T0:145: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:146: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:147: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    hb: T-1:0, T1:12
+  T0:148: Read^rsp Plain ArrayList#10.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:1051)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:149: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:150: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:151: Read^req Plain ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    hb: T-1:0, T1:12
+  T0:152: Read^rsp Plain ArrayList#10.elementData read=Object[]#12 at java/util/ArrayList$Itr.next(ArrayList.java:1053)
+    rf: T0:81
+    hb: T-1:0, T1:12
+  T0:153: Write Plain Itr#14.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:1056)
+    hb: T-1:0, T1:12
+  T0:154: Write Plain Itr#14.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:155: Read^req Plain Object[]#12[1] at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    hb: T-1:0, T1:12
+  T0:156: Read^rsp Plain Object[]#12[1] read=Integer#13(3) at java/util/ArrayList$Itr.next(ArrayList.java:1057)
+    rf: T0:82
+    hb: T-1:0, T1:12
+  T0:157: Read^req Plain Itr#14.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:158: Read^rsp Plain Itr#14.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:153
+    hb: T-1:0, T1:12
+  T0:159: Read^req Plain Itr#14.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:160: Read^rsp Plain Itr#14.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:96
+    hb: T-1:0, T1:12
+  T0:161: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    hb: T-1:0, T1:12
+  T0:162: Read^rsp Plain ArrayList#10.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:1044)
+    rf: T0:83
+    hb: T-1:0, T1:12
+  T0:163: Actor End snapshot()
+    hb: T-1:0, T1:12
+  T0:164: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:44
+    hb: T-1:0, T0:44
+  T1:2: Actor Start clear()
+    hb: T-1:0, T0:44
+  T1:3: Read^req Plain FindingCopyOnWriteListClearTest#1.list final at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    hb: T-1:0, T0:44
+  T1:4: Read^rsp Plain FindingCopyOnWriteListClearTest#1.list final read=CopyOnWriteList#2 at FindingCopyOnWriteListClearTest.clear(FindingCopyOnWriteListClearTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:44
+  T1:5: Alloc ArrayList#16
+    hb: T-1:0, T0:44
+  T1:6: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:630)
+    hb: T-1:0, T0:44
+  T1:7: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:8: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#7 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:44
+  T1:9: Write Plain ArrayList#16.elementData write=Object[]#7 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:169)
+    hb: T-1:0, T0:44
+  T1:10: Write Volatile CopyOnWriteList#2.core write=ArrayList#16 at hudson/util/CopyOnWriteList.clear(CopyOnWriteList.java:143)
+    hb: T-1:0, T0:44
+  T1:11: Actor End clear()
+    hb: T-1:0, T0:44
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:44
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#10.AbstractList.modCount: T0:52
+  ArrayList#10.elementData: T0:52
+  ArrayList#10.size: T0:52
+  ArrayList#16.AbstractList.modCount: T1:5
+  ArrayList#16.elementData: T1:5
+  ArrayList#4.AbstractList.modCount: T0:12
+  ArrayList#4.elementData: T0:12
+  ArrayList#4.size: T0:12
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  CopyOnWriteList#2.core: T0:3 -&gt; T0:40 -&gt; T1:10 -&gt; T0:84
+  FindingCopyOnWriteListClearTest#1.list: T0:2
+  Object[]#11[0]: T0:58
+  Object[]#12[0]: T0:77
+  Object[]#12[1]: T0:77
+  Object[]#8[0]: T0:36
+Additional coherence edges involving plain writes:
+  ArrayList#10.AbstractList.modCount: T0:52 -&gt; T0:53, T0:52 -&gt; T0:66, T0:53 -&gt; T0:66
+  ArrayList#10.elementData: T0:52 -&gt; T0:63, T0:52 -&gt; T0:81, T0:63 -&gt; T0:81
+  ArrayList#10.size: T0:52 -&gt; T0:62, T0:52 -&gt; T0:83, T0:62 -&gt; T0:83
+  ArrayList#16.AbstractList.modCount: T1:5 -&gt; T1:6
+  ArrayList#16.elementData: T1:5 -&gt; T1:9
+  ArrayList#4.AbstractList.modCount: T0:12 -&gt; T0:13, T0:12 -&gt; T0:21, T0:13 -&gt; T0:21
+  ArrayList#4.elementData: T0:12 -&gt; T0:18, T0:12 -&gt; T0:37, T0:18 -&gt; T0:37
+  ArrayList#4.size: T0:12 -&gt; T0:15, T0:12 -&gt; T0:39, T0:15 -&gt; T0:39
+  Itr#14.ArrayList$Itr.cursor: T0:95 -&gt; T0:127, T0:95 -&gt; T0:153, T0:127 -&gt; T0:153
+  Itr#14.ArrayList$Itr.expectedModCount: T0:95 -&gt; T0:102
+  Itr#14.ArrayList$Itr.lastRet: T0:95 -&gt; T0:97, T0:95 -&gt; T0:128, T0:95 -&gt; T0:154, T0:97 -&gt; T0:128, T0:97 -&gt; T0:154, T0:128 -&gt; T0:154
+  Itr#14.ArrayList$Itr.this$0: T0:95 -&gt; T0:96
+  Object[]#11[0]: T0:58 -&gt; T0:61
+  Object[]#12[0]: T0:77 -&gt; T0:80
+  Object[]#12[1]: T0:77 -&gt; T0:82
+  Object[]#8[0]: T0:36 -&gt; T0:38
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/jenkins/tests/FindingCopyOnWriteListClearTest.kt</span><a class="raw" href="../../repos/jenkins/tests/FindingCopyOnWriteListClearTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Jenkins core 2.594 — hudson.util.CopyOnWriteList: clear() is not synchronized, so an add() that copied the old</span>
+<span class="c1">// list before the clear() writes the old elements back after it (CopyOnWriteList.java:69-73 against 142-144).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">hudson.util.CopyOnWriteList</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingCopyOnWriteListClearTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CopyOnWriteList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">clear</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">clear</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// The list holds 2; add(3) races with clear(); then the list is read.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCopyOnWriteListClearTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCopyOnWriteListClearTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCopyOnWriteListClearTest</span><span class="o">::</span><span class="n">clear</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCopyOnWriteListClearTest</span><span class="o">::</span><span class="n">snapshot</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FindingCopyOnWriteListClearTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">t</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">clear</span><span class="p">();</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">3</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">t</span><span class="p">.</span><span class="na">snapshot</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"[3]"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/jenkins/tests/CopyOnWriteListTest.kt</span><a class="raw" href="../../repos/jenkins/tests/CopyOnWriteListTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Jenkins core 2.594 — hudson.util.CopyOnWriteList: "List-like implementation that has copy-on-write semantics.</span>
+<span class="c1">// This class is suitable where highly concurrent access is needed, yet the write operation is relatively uncommon"</span>
+<span class="c1">// (CopyOnWriteList.java:46-50). add/addAll/remove are synchronized copy-and-swap updates of the volatile `core`;</span>
+<span class="c1">// clear() and replaceBy() write `core` without the lock (lines 124-144). PersistedList, DescribableList and</span>
+<span class="c1">// Jenkins' clouds list are built on it.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">hudson.util.CopyOnWriteList</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.IntGen</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Param</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.Collections</span>
+
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"2:3"</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">CopyOnWriteListTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CopyOnWriteList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"x"</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"x"</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">clear</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">clear</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">replaceBy</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"x"</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">replaceBy</span><span class="p">(</span><span class="n">Collections</span><span class="p">.</span><span class="na">singletonList</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CopyOnWriteListTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">t</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">replaceBy</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">clear</span><span class="p">();</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">t</span><span class="p">.</span><span class="na">snapshot</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"[2]"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F242</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

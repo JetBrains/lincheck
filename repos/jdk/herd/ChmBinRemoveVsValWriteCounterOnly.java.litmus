@@ -1,0 +1,21 @@
+Java ChmBinRemoveVsValWriteCounterOnly
+
+{
+bin1 = 1; val2 = 2; cnt = 2;
+0:BIN1=bin1; 0:VAL2=val2; 0:CNT=cnt;
+1:BIN1=bin1; 1:VAL2=val2;
+}
+
+Thread0 {
+  BIN1.setRelease(0);
+  int b = CNT.compareAndExchange(2, 1);
+  int r0 = VAL2.getVolatile();
+}
+
+Thread1 {
+  VAL2.setVolatile(5);
+  int r1 = BIN1.getAcquire();
+}
+
+exists
+(0:r0=2 /\ 1:r1=1)

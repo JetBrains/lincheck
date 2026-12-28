@@ -1,0 +1,20 @@
+Java AttributeStoragePublish
+
+{
+t = 0; a = 0;
+0:T=t; 0:A=a;
+1:T=t; 1:A=a;
+}
+
+Thread0 {
+  T.set(1);
+  A.set(1);
+}
+
+Thread1 {
+  int r1 = A.get();
+  int r2 = T.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

@@ -1,0 +1,84 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(1)    | reserve(1) |
+| setSession(1) | snapshot() |
+| -------------------------- |
+| snapshot()    |            |
+| -------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+= The execution has hung, see the thread dump =
+| ------------------------------------------ |
+|       Thread 1        |      Thread 2      |
+| ------------------------------------------ |
+| reserve(1): true      | reserve(1): false  |
+| setSession(1): <hung> | snapshot(): <hung> |
+| ------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Thread-Lincheck-LocalGridModelTest-0:
+	java.util.stream.AbstractPipeline.<init>(AbstractPipeline.java:184)
+	java.util.stream.IntPipeline.<init>(IntPipeline.java:80)
+	java.util.stream.IntPipeline$Head.<init>(IntPipeline.java:599)
+	java.util.stream.StreamSupport.intStream(StreamSupport.java:139)
+	java.util.BitSet.stream(BitSet.java:1369)
+	sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+	java.util.concurrent.ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)
+	java.util.concurrent.ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)
+	java.util.Collections$SetFromMap.remove(Collections.java:5685)
+	org.openqa.selenium.grid.distributor.local.LocalGridModel.amend(LocalGridModel.java:541)
+	org.openqa.selenium.grid.distributor.local.LocalGridModel.setSession(LocalGridModel.java:476)
+	LocalGridModelTest.setSession(LocalGridModelTest.kt:90)
+	java.lang.Thread.run(Unknown Source)
+Thread-Lincheck-LocalGridModelTest-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	sun.nio.ch.lincheck.Injections.onLoopIteration(Injections.java:1146)
+	java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+	java.util.concurrent.locks.AbstractQueuedSynchronizer.acquireShared(AbstractQueuedSynchronizer.java:1027)
+	java.util.concurrent.locks.ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+	org.openqa.selenium.grid.distributor.local.LocalGridModel.getSnapshot(LocalGridModel.java:369)
+	GridModelUnderTest.describe(LocalGridModelTest.kt:53)
+	LocalGridModelTest.snapshot(LocalGridModelTest.kt:94)
+	java.lang.Thread.run(Unknown Source)
+
+---- FAILURE: jmm(LocalGridModelTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at LocalGridModelTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LocalGridModelTest method=jmm status=FAIL millis=73131

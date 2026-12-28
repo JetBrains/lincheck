@@ -1,0 +1,34 @@
+{
+  "finding": "F3",
+  "caption": "A fresh SwitchIfEmptySubscriber (the arbiter of switchOnEmpty) with no upstream yet; T1 (downstream) requests 1 while T2 (upstream) subscribes upstream A.",
+  "threads": [
+    {"id": "T1", "name": "downstream"},
+    {"id": "T2", "name": "upstream"}
+  ],
+  "state": [
+    {"key": "wip", "label": "wip", "kind": "value"},
+    {"key": "requested", "label": "requested", "kind": "value"},
+    {"key": "pending", "label": "pendingSubscription", "kind": "value"},
+    {"key": "current", "label": "currentUpstream", "kind": "value"},
+    {"key": "askedA", "label": "total asked from A", "kind": "value"}
+  ],
+  "initial": {"wip": 0, "requested": 0, "pending": "null", "current": "null", "askedA": 0},
+  "steps": [
+    {"thread": "T1", "op": "request(1)", "action": "the CAS of wip from 0 to 1 succeeds: T1 owns the arbiter",
+     "src": "SwitchableSubscriptionSubscriber.java:153, 156", "set": {"wip": 1}},
+    {"thread": "T2", "op": "onSubscribe(A)", "action": "the CAS of wip fails, so A is parked in pendingSubscription and wip is incremented for T1 to see",
+     "src": "SwitchableSubscriptionSubscriber.java:192, 209, 213, 225", "set": {"pending": "A", "wip": 2}, "result": "void"},
+    {"thread": "T1", "op": "request(1)", "action": "adds the request to the outstanding demand",
+     "src": "SwitchableSubscriptionSubscriber.java:157-161", "reads": "requested → 0", "set": {"requested": 1}},
+    {"thread": "T1", "op": "request(1)", "action": "decrements wip to 1; another thread came by, so it runs the drain loop",
+     "src": "SwitchableSubscriptionSubscriber.java:167-168", "set": {"wip": 1}},
+    {"thread": "T1", "op": "request(1)", "action": "the drain loop takes A, installs it and plans to ask it for the outstanding demand 1",
+     "src": "SwitchableSubscriptionSubscriber.java:238, 253-276", "reads": "pendingSubscription → A, requested → 1", "set": {"pending": "null", "current": "A"}},
+    {"thread": "T1", "op": "request(1)", "action": "decrements wip to 0 and asks A for 1",
+     "src": "SwitchableSubscriptionSubscriber.java:284-287", "set": {"wip": 0, "askedA": 1}},
+    {"thread": "T1", "op": "request(1)", "action": "reads the current upstream after the drain loop and asks it for the same 1 again",
+     "src": "SwitchableSubscriptionSubscriber.java:171-173", "reads": "currentUpstream → A", "set": {"askedA": 2}, "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "log()", "action": "adds up what A was asked for", "result": "A=2"}
+  ],
+  "outcome": "The downstream asked for 1 item and upstream A was asked for 2. In either sequential order A is asked for 1: by onSubscribe (request first) or by request (onSubscribe first)."
+}

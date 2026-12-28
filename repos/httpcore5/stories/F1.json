@@ -1,0 +1,171 @@
+{
+  "finding": "F1",
+  "caption": "RouteSegmentedConnPool with one route and at most one connection, which is leased; T1 releases it while T2 leases (VerifyRouteSegmentedRecoveryTest: the race of FindingRouteSegmentedLostWakeupTest with a longer after part).",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "releaser"
+    },
+    {
+      "id": "T2",
+      "name": "leaser"
+    }
+  ],
+  "state": [
+    {
+      "key": "allocated",
+      "label": "allocated (route / total)",
+      "kind": "value"
+    },
+    {
+      "key": "available",
+      "label": "idle list (seg.available)",
+      "kind": "array"
+    },
+    {
+      "key": "waiters",
+      "label": "waiters (seg.waiters)",
+      "kind": "array"
+    },
+    {
+      "key": "pendingRoutes",
+      "label": "pending routes",
+      "kind": "value"
+    },
+    {
+      "key": "t2future",
+      "label": "T2's future",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "allocated": "0 / 0",
+    "available": [],
+    "waiters": [],
+    "pendingRoutes": 0,
+    "t2future": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "lease()",
+      "action": "no idle entry; allocates the only connection e",
+      "src": "RouteSegmentedConnPool.java:300, 865, 875",
+      "set": {
+        "allocated": "1 / 1"
+      },
+      "result": "done (e)"
+    },
+    {
+      "thread": "T1",
+      "op": "release(e, true)",
+      "action": "e is still valid and no other route waits; looks for a waiter to hand e to",
+      "src": "RouteSegmentedConnPool.java:407-413, 429, 710",
+      "reads": "seg.waiters.pollFirst() → null"
+    },
+    {
+      "thread": "T1",
+      "op": "release(e, true)",
+      "action": "starts adding e to the idle list; the new node is not linked yet",
+      "src": "RouteSegmentedConnPool.java:430, 680"
+    },
+    {
+      "thread": "T2",
+      "op": "lease()",
+      "action": "the idle list is empty and the route is at its limit, so no new connection",
+      "src": "RouteSegmentedConnPool.java:280, 300, 845",
+      "reads": "seg.available.pollFirst() → null; allocated 1 ≥ 1"
+    },
+    {
+      "thread": "T2",
+      "op": "lease()",
+      "action": "queues its waiter and registers the route for the round-robin helper",
+      "src": "RouteSegmentedConnPool.java:311-312, 891-893",
+      "set": {
+        "waiters": [
+          "W(T2)"
+        ],
+        "pendingRoutes": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "lease()",
+      "action": "late look at the idle list: still empty, because T1 has not linked e yet",
+      "src": "RouteSegmentedConnPool.java:315",
+      "reads": "seg.available.pollFirst() → null"
+    },
+    {
+      "thread": "T2",
+      "op": "lease()",
+      "action": "retries an allocation and fails; 1 pending route is below 8, so no drain; returns the waiter",
+      "src": "RouteSegmentedConnPool.java:352, 389, 979",
+      "set": {
+        "t2future": "waiting"
+      },
+      "result": "not done"
+    },
+    {
+      "thread": "T1",
+      "op": "release(e, true)",
+      "action": "finishes adding e to the idle list",
+      "src": "RouteSegmentedConnPool.java:680",
+      "set": {
+        "available": [
+          "e"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "release(e, true)",
+      "action": "sees a waiter, but only registers the route again, which is already registered",
+      "src": "RouteSegmentedConnPool.java:432-433, 883",
+      "reads": "seg.waiters.isEmpty() → false",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "release(e, true)",
+      "action": "fewer than 8 pending routes: no drain; release returns",
+      "src": "RouteSegmentedConnPool.java:436, 979"
+    },
+    {
+      "thread": "after",
+      "op": "getStats(route)",
+      "action": "one idle connection and one waiting lease",
+      "src": "RouteSegmentedConnPool.java:626-630",
+      "result": "leased=0 available=1 pending=1"
+    },
+    {
+      "thread": "after",
+      "op": "lease()",
+      "action": "a newcomer takes e from the idle list; T2's waiter still waits",
+      "src": "RouteSegmentedConnPool.java:280",
+      "set": {
+        "available": []
+      },
+      "result": "done (e)"
+    },
+    {
+      "thread": "after",
+      "op": "release(e, true)",
+      "action": "the newcomer releases e: release finds T2's waiter and completes it with e",
+      "src": "RouteSegmentedConnPool.java:429, 710-722",
+      "reads": "seg.waiters.pollFirst() → W(T2)",
+      "set": {
+        "waiters": [],
+        "pendingRoutes": 0,
+        "t2future": "done (e)"
+      }
+    },
+    {
+      "thread": "after",
+      "op": "getStats(route)",
+      "action": "the state a correct hand-off gives at once",
+      "src": "RouteSegmentedConnPool.java:626-630",
+      "result": "leased=1 available=0 pending=0"
+    }
+  ],
+  "outcome": "T2's lease waits while the released connection sits idle; it is served only after a later lease has taken that connection and released it. In either sequential order T2 gets the connection at once: from the idle list if the release comes first, by hand-off if the lease comes first."
+}

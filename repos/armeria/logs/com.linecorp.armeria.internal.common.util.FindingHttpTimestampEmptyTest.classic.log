@@ -1,0 +1,92 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| currentTimestamp() | currentTimestamp() |
+| --------------------------------------- |
+
+---- FAILURE: classic(com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------------------ |
+|       Thread 1       |                     Thread 2                      |
+| ------------------------------------------------------------------------ |
+| currentTimestamp():  | currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT |
+| ------------------------------------------------------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------ |
+|       Thread 1       |                                    Thread 2                                     |
+| ------------------------------------------------------------------------------------------------------ |
+|                      | currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT                               |
+|                      |   supplier.currentTimestamp(): "Tue, 14 Nov 2023 22:13:20 GMT"                  |
+|                      |     nanoTimeSupplier.getAsLong(): 1000000000                                    |
+|                      |     nextUpdateNanos ➜ 1000000000                                                |
+|                      |     instantSupplier.get(): Instant#1                                            |
+|                      |     now.getNano(): 500000000                                                    |
+|                      |     nextUpdateNanos = 1500000000                                                |
+|                      |     ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1           |
+|                      |     RFC_1123_DATE_TIME.format(ZonedDateTime#1): "Tue, 14 Nov 2023 22:13:20 GMT" |
+|                      |     switch                                                                      |
+| currentTimestamp():  |                                                                                 |
+|                      |     timestamp = "Tue, 14 Nov 2023 22:13:20 GMT"                                 |
+|                      |   result: Tue, 14 Nov 2023 22:13:20 GMT                                         |
+| ------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Thread 1                                                         |                                                                         Thread 2                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                          | currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT                                                                                                        |
+|                                                                                                                          |   supplier.currentTimestamp(): "Tue, 14 Nov 2023 22:13:20 GMT" at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)    |
+|                                                                                                                          |     nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)                                    |
+|                                                                                                                          |     nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)                                                |
+|                                                                                                                          |     instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)                                            |
+|                                                                                                                          |       get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)                                                                          |
+|                                                                                                                          |         Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)                                 |
+|                                                                                                                          |     now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)                                                    |
+|                                                                                                                          |     nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)                                                |
+|                                                                                                                          |     ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)           |
+|                                                                                                                          |     RFC_1123_DATE_TIME.format(ZonedDateTime#1): "Tue, 14 Nov 2023 22:13:20 GMT" at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87) |
+|                                                                                                                          |     switch                                                                                                                                               |
+| currentTimestamp():                                                                                                      |                                                                                                                                                          |
+|   supplier.currentTimestamp(): "" at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30) |                                                                                                                                                          |
+|     nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)    |                                                                                                                                                          |
+|     nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)                |                                                                                                                                                          |
+|     timestamp ➜ "" at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)                              |                                                                                                                                                          |
+|   result:                                                                                                                |                                                                                                                                                          |
+|                                                                                                                          |     timestamp = "Tue, 14 Nov 2023 22:13:20 GMT" at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)                                 |
+|                                                                                                                          |   result: Tue, 14 Nov 2023 22:13:20 GMT                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest method=classic status=FAIL millis=4054

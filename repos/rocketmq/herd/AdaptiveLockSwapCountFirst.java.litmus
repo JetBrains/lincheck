@@ -1,0 +1,24 @@
+Java AdaptiveLockSwapCountFirst
+
+{
+s = 1; n = 0; l = 0;
+0:S=s; 0:N=n; 0:L=l;
+1:S=s; 1:N=n; 1:L=l;
+}
+
+Thread0 {
+  N.setVolatile(1);
+  int st = S.getVolatile();
+  int a = L.get();
+  int b = L.get();
+}
+
+Thread1 {
+  S.setVolatile(0);
+  int c = N.getVolatile();
+  L.set(1);
+  S.setVolatile(1);
+}
+
+exists
+(0:st=1 /\ 1:c=0 /\ (0:a=0 \/ 0:b=0))

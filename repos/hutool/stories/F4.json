@@ -1,0 +1,31 @@
+{
+  "finding": "F4",
+  "caption": "A GroupedMap with one pair in group g; thread 1 asks for the size while thread 2 puts a second pair.",
+  "threads": [
+    {"id": "T1", "name": "size()"},
+    {"id": "T2", "name": "put(\"g\", \"3\", \"1\")"}
+  ],
+  "state": [
+    {"key": "pairs", "label": "group g", "kind": "text"},
+    {"key": "size", "label": "size (cached count, -1 = unknown)", "kind": "value"},
+    {"key": "lock", "label": "write lock", "kind": "value"}
+  ],
+  "initial": {"pairs": "(no group)", "size": -1, "lock": "free"},
+  "steps": [
+    {"thread": "init", "op": "put(\"g\", \"2\", \"1\")", "action": "creates group g, marks the count unknown and adds the pair",
+     "src": "GroupedMap.java:92-98", "set": {"pairs": "2=1", "size": -1}, "result": "null"},
+    {"thread": "T1", "op": "size()", "action": "takes the write lock; the count is unknown, so it recounts the pairs",
+     "src": "GroupedMap.java:68-74", "set": {"lock": "T1", "size": 1}},
+    {"thread": "T1", "op": "size()", "action": "releases the lock before returning",
+     "src": "GroupedMap.java:77", "set": {"lock": "free"}},
+    {"thread": "T2", "op": "put(\"g\", \"3\", \"1\")", "action": "takes the write lock, marks the count unknown and adds the pair",
+     "src": "GroupedMap.java:92-96", "set": {"lock": "T2", "size": -1, "pairs": "2=1, 3=1"}},
+    {"thread": "T2", "op": "put(\"g\", \"3\", \"1\")", "action": "releases the lock",
+     "src": "GroupedMap.java:98", "set": {"lock": "free"}, "result": "null"},
+    {"thread": "T1", "op": "size()", "action": "reads the count field again, outside the lock, and returns the marker",
+     "src": "GroupedMap.java:79", "reads": "size → -1", "mark": "bad", "result": "-1"},
+    {"thread": "after", "op": "size()", "action": "the count is unknown, so it recounts under the lock",
+     "src": "GroupedMap.java:67-79", "set": {"size": 2}, "result": "2"}
+  ],
+  "outcome": "size() returned -1. The map held one pair before the put and two after it, so the size is 1 or 2 at every point in time; -1 is only the internal marker for an unknown count."
+}

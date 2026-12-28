@@ -1,0 +1,84 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== oneProducer: 13922 ms
+exhausted=true completed=4
+values={1=4}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 132.00
+#Events per event struct (avg) = 136.75
+#Events in exec graph    (max) = 145
+#Events in event struct  (max) = 146
+#Events ratio (struct / graph) = 1.036
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== twoTakes: 40749 ms
+exhausted=true completed=1035
+values={12=1035}
+exceptions={}
+
+#Total invocations   = 1049         
+    #consistent      = 1045    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 16
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 493.32
+#Events per event struct (avg) = 517.28
+#Events in exec graph    (max) = 758
+#Events in event struct  (max) = 778
+#Events ratio (struct / graph) = 1.049
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+== twoProducers: 8271 ms
+exhausted=true completed=132
+values={12=66, 21=66}
+exceptions={}
+
+#Total invocations   = 155         
+    #consistent      = 132    
+    #inconsistent    = 23
+    #blocked         = 0
+#Discarded early     = 62
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 23
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 203.78
+#Events per event struct (avg) = 276.66
+#Events in exec graph    (max) = 260
+#Events in event struct  (max) = 364
+#Events ratio (struct / graph) = 1.358
+HUNT_RESULT class=MPSCQueueTakeLitmusTest method=sc status=PASS millis=63565

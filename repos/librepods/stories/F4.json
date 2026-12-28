@@ -1,0 +1,82 @@
+{
+  "finding": "F4",
+  "caption": "AirPodsService.connectToSocket's order for the ATT socket: the global field is null, the service starts the ATT reader and then publishes the new socket.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "service thread (connectToSocket)"
+    },
+    {
+      "id": "T2",
+      "name": "ATT reader thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "field",
+      "label": "BluetoothConnectionManager.attSocket",
+      "kind": "value"
+    },
+    {
+      "key": "running",
+      "label": "readerRunning",
+      "kind": "value"
+    },
+    {
+      "key": "reader",
+      "label": "reader thread",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "field": "null",
+    "running": "false",
+    "reader": "none"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "startReader()",
+      "action": "sets the running flag and starts the reader thread",
+      "src": "ATTManager.kt:52-63, AirPodsService.kt:2666",
+      "set": {
+        "running": "true",
+        "reader": "started"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "runReaderLoop()",
+      "action": "reads the global socket field once, at its start",
+      "src": "ATTManager.kt:154",
+      "reads": "attSocket -> null"
+    },
+    {
+      "thread": "T2",
+      "op": "runReaderLoop()",
+      "action": "logs 'ATT socket not available', clears the running flag and returns; the finally block clears it again",
+      "src": "ATTManager.kt:155-157, 60",
+      "set": {
+        "running": "false",
+        "reader": "ended"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "startReader()",
+      "action": "stores the thread in readerThread and logs 'reader started'",
+      "src": "ATTManager.kt:54, 64"
+    },
+    {
+      "thread": "T1",
+      "op": "connectToSocket",
+      "action": "publishes the connected ATT socket, but no reader is left to read it",
+      "src": "AirPodsService.kt:2673",
+      "set": {
+        "field": "ATT socket"
+      }
+    }
+  ],
+  "outcome": "The ATT socket is published, but its reader already stopped, so no response or notification is read on this connection. Had the socket been published before the reader started (or had the reader run after line 2673), it would serve the socket."
+}

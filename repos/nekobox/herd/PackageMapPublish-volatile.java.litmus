@@ -1,0 +1,20 @@
+Java PackageMapPublishVolatile
+
+{
+cell = 0; map = 0;
+0:C=cell; 0:M=map;
+1:C=cell; 1:M=map;
+}
+
+Thread0 {
+  C.set(1);
+  M.setVolatile(1);
+}
+
+Thread1 {
+  int m = M.getVolatile();
+  int c = C.get();
+}
+
+exists
+(1:m=1 /\ 1:c=0)

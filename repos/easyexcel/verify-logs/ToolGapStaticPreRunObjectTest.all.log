@@ -1,0 +1,46 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| own()    | own()    |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 14 invocations (fewest in one scenario: 14); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=own/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| own()    | own()    |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=own/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| locale() | locale() |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 6 invocations (fewest in one scenario: 6); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=locale/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| locale() | locale() |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=locale/sc outcome=PASS
+HUNT_RESULT class=ToolGapStaticPreRunObjectTest method=all status=PASS millis=9276

@@ -1,0 +1,31 @@
+{
+  "finding": "F2",
+  "caption": "AbstractPartitionedLimiter with a global limit of 1 and one partition \"a\" of 100%; T1 and T2 each acquire for partition \"a\" at the same time.",
+  "threads": [
+    {"id": "T1", "name": "request 1"},
+    {"id": "T2", "name": "request 2"}
+  ],
+  "state": [
+    {"key": "limit", "label": "global limit", "kind": "value"},
+    {"key": "inflight", "label": "in-flight count", "kind": "value"},
+    {"key": "busy", "label": "partition a: busy", "kind": "value"},
+    {"key": "plimit", "label": "partition a: limit", "kind": "value"},
+    {"key": "t2view", "label": "T2: in-flight it read", "kind": "value"}
+  ],
+  "initial": {"limit": 1, "inflight": 0, "busy": 0, "plimit": 1, "t2view": "—"},
+  "steps": [
+    {"thread": "T2", "op": "acquire()", "action": "resolves partition a and reads the in-flight count for the global check",
+     "src": "AbstractPartitionedLimiter.java:232, 240", "reads": "inFlight → 0", "set": {"t2view": 0}},
+    {"thread": "T1", "op": "acquire()", "action": "reads in-flight 0 and limit 1: below the global limit, so it takes a partition slot without a check",
+     "src": "AbstractPartitionedLimiter.java:240, 246, 140", "reads": "inFlight → 0, limit → 1", "set": {"busy": 1}},
+    {"thread": "T1", "op": "acquire()", "action": "createListener raises the in-flight count and the request is admitted",
+     "src": "AbstractPartitionedLimiter.java:265, AbstractLimiter.java:161", "set": {"inflight": 1}, "result": "true"},
+    {"thread": "T2", "op": "acquire()", "action": "reads the limit and compares it with the in-flight count it read before T1 ran: 0 < 1, so it also takes the branch below the limit",
+     "src": "AbstractPartitionedLimiter.java:240", "reads": "limit → 1, with inFlight 0 from the first step", "mark": "stale"},
+    {"thread": "T2", "op": "acquire()", "action": "partition.acquire() raises busy without looking at the partition's limit",
+     "src": "AbstractPartitionedLimiter.java:246, 140", "set": {"busy": 2}},
+    {"thread": "T2", "op": "acquire()", "action": "createListener raises the in-flight count above the limit and the request is admitted",
+     "src": "AbstractPartitionedLimiter.java:265, AbstractLimiter.java:161", "set": {"inflight": 2}, "result": "true", "mark": "bad"}
+  ],
+  "outcome": "Both requests were admitted, and two run under a global limit of 1. Run one after the other, the second request finds in-flight 1, not below the limit, asks partition a, whose busy count 1 has reached its limit 1, and is rejected."
+}

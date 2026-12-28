@@ -1,0 +1,35 @@
+CPUs=8 lanes=3 postersPerLane=2 limitMs=60000
+lane 0: posted=478452 delivered=478452 runnersSubmitted=3024 overlaps=0 outOfOrder=0
+lane 1: posted=457047 delivered=457047 runnersSubmitted=3094 overlaps=1380 outOfOrder=20
+  first overlap: event 0/225449 delivered on pool-1-thread-4 while pool-1-thread-3 was inside
+  first out of order: poster 1: event 228235 delivered on pool-1-thread-3 after event 228277
+lane 2: posted=462886 delivered=462886 runnersSubmitted=3031 overlaps=0 outOfOrder=0
+elapsedMs=29301 violations=1400
+---- FAILURE: realThreads(RealThreadsBackgroundPosterTest)
+java.lang.IllegalStateException: ThreadMode.BACKGROUND delivered events concurrently or out of order on real threads: 1400 violations
+	at RealThreadsBackgroundPosterTest.realThreads(RealThreadsBackgroundPosterTest.kt:152)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=RealThreadsBackgroundPosterTest method=realThreads status=FAIL millis=31817

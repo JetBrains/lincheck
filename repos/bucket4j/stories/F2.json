@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "A SynchronizedBucket with 4 of 4 tokens and a clock that does not move, plus a view from toListenable(); one thread runs every step (tests/VerifyListenableSequentialTest.kt).",
+  "threads": [
+    {"id": "T1", "name": "the only thread"}
+  ],
+  "state": [
+    {"key": "origState", "label": "original.state", "kind": "value"},
+    {"key": "viewState", "label": "view.state", "kind": "value"},
+    {"key": "s1", "label": "S1 tokens (capacity 4)", "kind": "value"},
+    {"key": "s2", "label": "S2 tokens (capacity 5)", "kind": "value"},
+    {"key": "taken", "label": "tokens taken in total", "kind": "value"}
+  ],
+  "initial": {"origState": "S1", "viewState": "-", "s1": 4, "s2": "-", "taken": 0},
+  "steps": [
+    {"thread": "T1", "op": "original.toListenable(listener)", "action": "creates the view with the original's lock and the original's state object S1",
+     "src": "SynchronizedBucket.java:72", "set": {"viewState": "S1"}},
+    {"thread": "T1", "op": "view.replaceConfiguration(capacity5, AS_IS)", "action": "builds a new state S2 that keeps the 4 tokens and stores it in the view's state field only",
+     "src": "SynchronizedBucket.java:416, BucketState64BitsInteger.java:157, 205", "set": {"viewState": "S2", "s2": 4}, "mark": "bad"},
+    {"thread": "T1", "op": "original.tryConsume(1)", "action": "charges the original's state, which is still S1",
+     "src": "SynchronizedBucket.java:103", "set": {"s1": 3, "taken": 1}, "result": "true"},
+    {"thread": "T1", "op": "view.getAvailableTokens()", "action": "reads the view's state S2, which never saw the consumption",
+     "src": "SynchronizedBucket.java:404", "reads": "S2 → 4", "result": "4", "mark": "bad"},
+    {"thread": "T1", "op": "original.getAvailableTokens()", "action": "reads the original's state S1",
+     "src": "SynchronizedBucket.java:404", "reads": "S1 → 3", "result": "3"},
+    {"thread": "T1", "op": "original.tryConsume(1) until false", "action": "takes the last 3 tokens of S1",
+     "src": "SynchronizedBucket.java:99-103", "set": {"s1": 0, "taken": 4}, "result": "true 3 times, then false"},
+    {"thread": "T1", "op": "view.tryConsume(1) until false", "action": "takes 4 more tokens from S2, although the bucket had only 4",
+     "src": "SynchronizedBucket.java:99-103", "set": {"s2": 0, "taken": 8}, "result": "true 4 times, then false", "mark": "bad"}
+  ],
+  "outcome": "8 tokens were taken from a bucket of 4. Bucket.toListenable promises that the view shares the same tokens with the source bucket, so after the first consumption both must report 3 and only 4 consumptions in total can succeed."
+}

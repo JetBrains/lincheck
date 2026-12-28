@@ -1,0 +1,106 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| cancel()      |           |
+| ------------------------- |
+| fail()        | outcome() |
+| complete()    | fail()    |
+| ------------------------- |
+| isCancelled() |           |
+| ------------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------------- |
+|  Thread 1  |   Thread 2    |
+| -------------------------- |
+| complete() |               |
+| -------------------------- |
+| outcome()  | isDone()      |
+| fail()     | isCancelled() |
+| -------------------------- |
+| outcome()  |               |
+| -------------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| fail()        |            |
+| -------------------------- |
+| isCancelled() | complete() |
+| isCancelled() | complete() |
+| -------------------------- |
+| cancel()      |            |
+| -------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| isDone()  |            |
+| ---------------------- |
+| isDone()  | fail()     |
+| isDone()  | complete() |
+| ---------------------- |
+| outcome() |            |
+| ---------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| outcome()     |          |
+| ------------------------ |
+| isCancelled() | isDone() |
+| fail()        | isDone() |
+| ------------------------ |
+| isDone()      |          |
+| ------------------------ |
+
+
+= Scenario 6 / 8 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| outcome() |            |
+| ---------------------- |
+| cancel()  | complete() |
+| outcome() | outcome()  |
+| ---------------------- |
+| fail()    |            |
+| ---------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| fail()    |          |
+| -------------------- |
+| outcome() | isDone() |
+| fail()    | cancel() |
+| -------------------- |
+| isDone()  |          |
+| -------------------- |
+
+
+= Scenario 8 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isCancelled() |               |
+| ----------------------------- |
+| complete()    | isCancelled() |
+| complete()    | cancel()      |
+| ----------------------------- |
+| isDone()      |               |
+| ----------------------------- |
+
+HUNT_RESULT class=BasicFutureTest method=classic status=PASS millis=73216

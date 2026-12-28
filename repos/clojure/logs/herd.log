@@ -1,0 +1,3 @@
+Observation ASeqHashCache Sometimes 1 6
+Observation ASeqHashCacheSingleRead Never 0 3
+Observation ASeqHashCacheArm Never 0 3

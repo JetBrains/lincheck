@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F44 alibaba/Sentinel · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=sentinel">alibaba/Sentinel</a>
+  <span class="pager">
+    <a href="F32.html" id="prev" title="Previous (F32) — key ←">←&nbsp;F32</a>
+    <a href="F68.html" id="next" title="Next (F68) — key →">F68&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F44</span>Sentinel <code>DynamicSentinelProperty</code>: a listener added while the value is updated ends with the old value</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=notification">Lost/duplicate notification</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/alibaba/Sentinel">alibaba/Sentinel</a> <span class="muted">★ 23,145 · Java · top 100 #114</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.alibaba.csp:sentinel-core:1.8.10</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.alibaba.csp.sentinel.property.DynamicSentinelProperty</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/sentinel/herd/PropertyListenerSB.java.litmus">PropertyListenerSB.java.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">PropertyListenerStaleLoadTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">PropertyListenerStaleLoadTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">PropertyListenerTests.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/sentinel/logs/PropertyListenerStaleLoadTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>update(): true</td><td class='t1'>register(): void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>register()</td></tr><tr><td class='t0 e'></td><td class='t1'>  property.addListener(InstallingListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ CopyOnWriteArraySet#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(InstallingListener#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>update(): true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    listener.configLoad(null)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>register()</td></tr><tr><td class='t0 e'></td><td class='t1'>  property.addListener(InstallingListener#1) at PropertyListenerStaleLoadTest.register(PropertyListenerTests.kt:93)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(InstallingListener#1): true at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>      al.addIfAbsent(InstallingListener#1): true at CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>        getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:587)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>        indexOfRange(InstallingListener#1, Array&lt;Object&gt;#1, 0, 0): -1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:588)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITORENTER at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)</td></tr><tr><td class='t0 e'></td><td class='t1'>        getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:598)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:610)</td></tr><tr><td class='t0 e'></td><td class='t1'>        setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:612)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITOREXIT at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:613)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>update(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  property.updateValue(1): true at PropertyListenerStaleLoadTest.update(PropertyListenerTests.kt:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ null at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isEqual(null, 1): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    RecordLog.info(&quot;[DynamicSentinelProperty] Config will be updated to: {}&quot;, Array&lt;Object&gt;#3) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      RecordLog.logger ➜ NoopSentinelLogger#1 at RecordLog.info(RecordLog.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger.info(&quot;[DynamicSentinelProperty] Config will be updated to: {}&quot;, Array&lt;Object&gt;#3) at RecordLog.info(RecordLog.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = 1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    listeners.iterator(): COWIterator#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      al.iterator(): COWIterator#1 at CopyOnWriteArraySet.iterator(CopyOnWriteArraySet.java:396)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)</td><td class='t1 e'></td></tr><tr><td class='t0'>          array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>        CopyOnWriteArrayList.COWIterator.&lt;init&gt;(Array&lt;Object&gt;#2, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.&lt;init&gt;(CopyOnWriteArrayList.java:1083)</td><td class='t1 e'></td></tr><tr><td class='t0'>    loop(2 iterations) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 1&gt; at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.hasNext(): true at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.next(): InstallingListener#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          hasNext(): true at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Array&lt;Object&gt;#2[0] ➜ InstallingListener#1 at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1100)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listener.configUpdate(1) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>          configUpdate(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:36)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at InstallingListener.configUpdate(PropertyListenerTests.kt:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>            install(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:40)</td><td class='t1 e'></td></tr><tr><td class='t0'>              current = 1 at InstallingListener.install(PropertyListenerTests.kt:44)</td><td class='t1 e'></td></tr><tr><td class='t0'>              gotOne = true at InstallingListener.install(PropertyListenerTests.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at InstallingListener.configUpdate(PropertyListenerTests.kt:40)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 2&gt; at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.hasNext(): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    listener.configLoad(null) at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      configLoad(null) at InstallingListener.configLoad(PropertyListenerTests.kt:36)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITORENTER at InstallingListener.configLoad(PropertyListenerTests.kt:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>        install(null) at InstallingListener.configLoad(PropertyListenerTests.kt:41)</td></tr><tr><td class='t0 e'></td><td class='t1'>          current = 0 at InstallingListener.install(PropertyListenerTests.kt:44)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITOREXIT at InstallingListener.configLoad(PropertyListenerTests.kt:41)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  listener.installed(): 0 at PropertyListenerStaleLoadTest.installed(PropertyListenerTests.kt:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at InstallingListener.installed(PropertyListenerTests.kt:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    current ➜ 0 at InstallingListener.installed(PropertyListenerTests.kt:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at InstallingListener.installed(PropertyListenerTests.kt:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/sentinel/PropertyListenerStaleLoadTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>update()</td><td class='t1'>register()</td></tr></tbody><tbody><tr><td class='t0'>installed()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>update(): true</td><td class='t1'>register(): void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>register()</td></tr><tr><td class='t0 e'></td><td class='t1'>  property.addListener(InstallingListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ CopyOnWriteArraySet#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(InstallingListener#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    listener.configLoad(null)</td></tr><tr><td class='t0 e'></td><td class='t1'>      configLoad(null)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>update(): true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>        install(null)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>register()</td></tr><tr><td class='t0 e'></td><td class='t1'>  property.addListener(InstallingListener#1) at PropertyListenerStaleLoadTest.register(PropertyListenerTests.kt:98)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(InstallingListener#1): true at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>      al.addIfAbsent(InstallingListener#1): true at CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>        getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:587)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>        indexOfRange(InstallingListener#1, Array&lt;Object&gt;#1, 0, 0): -1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:588)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:193)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITORENTER at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)</td></tr><tr><td class='t0 e'></td><td class='t1'>        getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:598)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:610)</td></tr><tr><td class='t0 e'></td><td class='t1'>        setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:612)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITOREXIT at CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:613)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listener.configLoad(null) at DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      configLoad(null) at InstallingListener.configLoad(PropertyListenerTests.kt:37)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>update(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  property.updateValue(1): true at PropertyListenerStaleLoadTest.update(PropertyListenerTests.kt:97)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ null at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isEqual(null, 1): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    RecordLog.info(&quot;[DynamicSentinelProperty] Config will be updated to: {}&quot;, Array&lt;Object&gt;#3) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      RecordLog.logger ➜ NoopSentinelLogger#1 at RecordLog.info(RecordLog.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger.info(&quot;[DynamicSentinelProperty] Config will be updated to: {}&quot;, Array&lt;Object&gt;#3) at RecordLog.info(RecordLog.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = 1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    listeners ➜ CopyOnWriteArraySet#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    listeners.iterator(): COWIterator#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      al.iterator(): COWIterator#1 at CopyOnWriteArraySet.iterator(CopyOnWriteArraySet.java:396)</td><td class='t1 e'></td></tr><tr><td class='t0'>        getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)</td><td class='t1 e'></td></tr><tr><td class='t0'>          array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>        CopyOnWriteArrayList.COWIterator.&lt;init&gt;(Array&lt;Object&gt;#2, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.&lt;init&gt;(CopyOnWriteArrayList.java:1083)</td><td class='t1 e'></td></tr><tr><td class='t0'>    loop(2 iterations) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 1&gt; at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.hasNext(): true at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.next(): InstallingListener#1 at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>          hasNext(): true at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1098)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Array&lt;Object&gt;#2[0] ➜ InstallingListener#1 at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1100)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listener.configUpdate(1) at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>          configUpdate(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:37)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITORENTER at InstallingListener.configUpdate(PropertyListenerTests.kt:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>            install(1) at InstallingListener.configUpdate(PropertyListenerTests.kt:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>              current = 1 at InstallingListener.install(PropertyListenerTests.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>              gotOne = true at InstallingListener.install(PropertyListenerTests.kt:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>            MONITOREXIT at InstallingListener.configUpdate(PropertyListenerTests.kt:41)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 2&gt; at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>        COWIterator#1.hasNext(): false at DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITORENTER at InstallingListener.configLoad(PropertyListenerTests.kt:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>        install(null) at InstallingListener.configLoad(PropertyListenerTests.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>          current = 0 at InstallingListener.install(PropertyListenerTests.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>        MONITOREXIT at InstallingListener.configLoad(PropertyListenerTests.kt:42)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>installed(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  listener.installed(): 0 at PropertyListenerStaleLoadTest.installed(PropertyListenerTests.kt:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at InstallingListener.installed(PropertyListenerTests.kt:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    current ➜ 0 at InstallingListener.installed(PropertyListenerTests.kt:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at InstallingListener.installed(PropertyListenerTests.kt:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/sentinel/tests/PropertyListenerTests.kt</span><a class="raw" href="../../repos/sentinel/tests/PropertyListenerTests.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// alibaba/Sentinel 1.8.10 — com.alibaba.csp.sentinel.property.DynamicSentinelProperty: a listener is added</span>
+<span class="c1">// (XxxRuleManager.register2Property -&gt; property.addListener) while a data source pushes a new value</span>
+<span class="c1">// (property.updateValue).</span>
+<span class="c1">//</span>
+<span class="c1">//   protected Set&lt;PropertyListener&lt;T&gt;&gt; listeners = new CopyOnWriteArraySet&lt;&gt;();   // DynamicSentinelProperty.java:25</span>
+<span class="c1">//   private T value = null;                                                       // :26, plain</span>
+<span class="c1">//</span>
+<span class="c1">//   public void addListener(PropertyListener&lt;T&gt; listener) {</span>
+<span class="c1">//       listeners.add(listener);                                                  // :38</span>
+<span class="c1">//       listener.configLoad(value);                                               // :39, plain read of value</span>
+<span class="c1">//   }</span>
+<span class="c1">//   public boolean updateValue(T newValue) {</span>
+<span class="c1">//       if (isEqual(value, newValue)) { return false; }</span>
+<span class="c1">//       ...</span>
+<span class="c1">//       value = newValue;                                                         // :54, plain write</span>
+<span class="c1">//       for (PropertyListener&lt;T&gt; listener : listeners) {                          // :55</span>
+<span class="c1">//           listener.configUpdate(newValue);                                      // :56</span>
+<span class="c1">//       }</span>
+<span class="c1">//       return true;</span>
+<span class="c1">//   }</span>
+<span class="c1">//</span>
+<span class="c1">// SentinelProperty Javadoc: "This class holds current value of the config, and is responsible for informing all</span>
+<span class="c1">// PropertyListeners added on this when the config is updated." and, for addListener, "After the listener is</span>
+<span class="c1">// added, updateValue(Object) will inform the listener if needed."</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.csp.sentinel.property.DynamicSentinelProperty</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.csp.sentinel.property.PropertyListener</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A listener shaped like the rule managers' listeners (e.g. FlowRuleManager.FlowPropertyListener):</span>
+<span class="cm"> * both callbacks are synchronized and install the value they are given.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">InstallingListener</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">PropertyListener</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w">          </span><span class="c1">// the config the listener holds now; 0 stands for "none" (null)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">gotOne</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">       </span><span class="c1">// whether the value 1 was ever delivered, by either callback</span>
+
+<span class="w">    </span><span class="nd">@Synchronized</span><span class="w"> </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">configUpdate</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">install</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Synchronized</span><span class="w"> </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">configLoad</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">install</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">install</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">value</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="n">gotOne</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Synchronized</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">installed</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span>
+<span class="w">    </span><span class="nd">@Synchronized</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">everGotOne</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gotOne</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Was the listener told the new value at all? Under sequential consistency always: either updateValue</span>
+<span class="cm"> * iterates after the listener was added and calls configUpdate(1), or addListener reads `value` after</span>
+<span class="cm"> * updateValue wrote it and calls configLoad(1).</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">PropertyListenerMissedUpdateTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">property</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DynamicSentinelProperty</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">listener</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstallingListener</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">update</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">property</span><span class="p">.</span><span class="na">updateValue</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">register</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">property</span><span class="p">.</span><span class="na">addListener</span><span class="p">(</span><span class="n">listener</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">everGotOne</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listener</span><span class="p">.</span><span class="na">everGotOne</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerMissedUpdateTest</span><span class="o">::</span><span class="n">update</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerMissedUpdateTest</span><span class="o">::</span><span class="n">register</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerMissedUpdateTest</span><span class="o">::</span><span class="n">everGotOne</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Initializes RecordLog (with the no-op logger) before the checker starts.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUp</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">update</span><span class="p">();</span><span class="w"> </span><span class="n">register</span><span class="p">();</span><span class="w"> </span><span class="n">everGotOne</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Which value does the listener hold when both calls have returned? In either sequential order it is 1,</span>
+<span class="cm"> * the property's value.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">PropertyListenerStaleLoadTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">property</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DynamicSentinelProperty</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">listener</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InstallingListener</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">update</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">property</span><span class="p">.</span><span class="na">updateValue</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">register</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">property</span><span class="p">.</span><span class="na">addListener</span><span class="p">(</span><span class="n">listener</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">installed</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listener</span><span class="p">.</span><span class="na">installed</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerStaleLoadTest</span><span class="o">::</span><span class="n">update</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerStaleLoadTest</span><span class="o">::</span><span class="n">register</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">PropertyListenerStaleLoadTest</span><span class="o">::</span><span class="n">installed</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUp</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">update</span><span class="p">();</span><span class="w"> </span><span class="n">register</span><span class="p">();</span><span class="w"> </span><span class="n">installed</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F44</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

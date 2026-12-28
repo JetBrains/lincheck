@@ -1,0 +1,93 @@
+{
+ "slug": "opendataloader-pdf",
+ "repo": "opendataloader-project/opendataloader-pdf",
+ "source": "upstream",
+ "commit": "f4993de31bf677005e37071b880fdefb4934c499",
+ "artifacts": [
+  "github:opendataloader-project/opendataloader-pdf@f4993de31bf677005e37071b880fdefb4934c499 (read only; newest release org.opendataloader:opendataloader-pdf-core:2.6.0 = tag v2.6.0 1087bb3c, no concurrency-relevant difference)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.opendataloader.pdf.processors.DocumentProcessor (processDocument, --threads page loops)",
+   "kind": "scheduler",
+   "mechanism": "new ForkJoinPool(threads) + three IntStream.parallel() loops, each pool.submit(...).get(); per-worker propagateState copy of the caller's ThreadLocal state; ArrayList.set at distinct indices; artifacts pre-fetched into an array before the first submit (DocumentProcessor.java:393-592)",
+   "tested": "no: thread pool (not run by the checker) over a parsed veraPDF document of a real PDF; private static code with no executor seam; every hand-off is a submit/get edge"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.DocumentProcessor (sortContents, xycut with threads > 1)",
+   "kind": "scheduler",
+   "mechanism": "IntStream.parallel() on the common pool, contents.set at distinct indices; XYCutPlusPlusSorter has no static or thread-local field (lines 1262-1282)",
+   "tested": "no: per-page work with no shared mutable state; thread pool"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.DocumentProcessor (closeDocument / closePdfResources(PDDocument) / closeOnNewThread)",
+   "kind": "other",
+   "mechanism": "thread-local check anotherDocumentIsCurrent; close on a new thread, join loop that restores the interrupt status (lines 126-192)",
+   "tested": "no: thread-confined apart from one start/join hand-off; needs a real veraPDF PDDocument; starts a thread inside the operation"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.containers.StaticLayoutContainers",
+   "kind": "registry",
+   "mechanism": "ten ThreadLocals; headings = Collections.synchronizedList(LinkedList) and embeddedImageBytes = ConcurrentHashMap shared with workers via propagateState; incrementContentId/incrementImageIndex read-then-write on a ThreadLocal",
+   "tested": "no: thread-confined; the shared parts are JDK collections used only through add/put and read after the join. Loop-1 workers' setReplacementCharRatio (ContentFilterProcessor.java:75-76) is lost, but its only reader (TriageProcessor.java:715) runs in hybrid mode, which ignores --threads"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.HeadingProcessor (setHeadings, detectHeadingsLevels)",
+   "kind": "listeners",
+   "mechanism": "loop-3 workers add to the shared synchronized headings list (line 204); the calling thread reads it after the join (lines 417-444)",
+   "tested": "no: delegation to Collections.synchronizedList; levels come from a TreeMap keyed by text style"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.ParagraphProcessor.PAGE_LINES, TableBorderProcessor.currentDepth, json.serializers.SerializerUtil.ELEMENT_METADATA",
+   "kind": "other",
+   "mechanism": "ThreadLocal scratch state set and cleared within one call",
+   "tested": "no: thread-confined"
+  },
+  {
+   "fqn": "org.verapdf.wcag.algorithms (1.31.53) StaticContainers -> TableBordersCollection, LinesCollection (third-party, shared by the repository's workers)",
+   "kind": "cache",
+   "mechanism": "per-page SortedSets in an ArrayList; LinesCollection lazily fills plain HashMaps for all pages (LinesCollection.java:41-60)",
+   "tested": "no: third-party; the lazy fill runs on the calling thread in preprocessing() (DocumentProcessor.java:907-908, LinesPreprocessingConsumer.findTableBorders), so workers only read; each worker touches its own page's sets"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.hybrid.HybridClientFactory",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap.computeIfAbsent keyed by backend type (line 68); shutdown() iterates, shuts down, clear() (lines 116-123)",
+   "tested": "no: delegation to ConcurrentHashMap; static state; shutdown() 'should be called when all processing is complete' (line 113); a client needs OkHttp"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.HybridDocumentProcessor",
+   "kind": "other",
+   "mechanism": "five static volatile 'last run' fields; lastHybridClientMs read-add-write (line 723)",
+   "tested": "no: 'Single-threaded by contract: ... concurrent invocations would race' (lines 121-124); backend chunks converted one by one (line 713)"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.hybrid.DoclingFastServerClient",
+   "kind": "future",
+   "mechanism": "convertAsync = CompletableFuture.supplyAsync(convert) on the common pool (line 146); OkHttp dispatcher",
+   "tested": "no: needs an HTTP server; convertAsync has no production caller; no own coordination"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.hybrid.DoclingSchemaTransformer",
+   "kind": "counter",
+   "mechanism": "per-instance plain pictureIndex",
+   "tested": "no: 'This class is NOT thread-safe' (lines 68-72)"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.LevelProcessor",
+   "kind": "other",
+   "mechanism": "plain static boolean isDocTitleSet, check-then-set (lines 39, 114, 118-120)",
+   "tested": "no: process-wide static used by one extraction on its calling thread after the page loops; concurrent extractions on several threads are not promised (README/Javadoc silent; #456: 'a server can process documents sequentially')"
+  },
+  {
+   "fqn": "org.opendataloader.pdf.processors.TaggedDocumentProcessor",
+   "kind": "other",
+   "mechanism": "plain statics contents, contentsStack, pagesToProcess, ignoreArtifacts and static IdentityHashMap sets (lines 52-60)",
+   "tested": "no: the tagged (--use-struct-tree) path is sequential; process-wide statics, as LevelProcessor"
+  }
+ ],
+ "structures": [],
+ "candidates": [],
+ "tool_gaps": []
+}

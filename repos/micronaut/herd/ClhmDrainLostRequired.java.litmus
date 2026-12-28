@@ -1,0 +1,21 @@
+Java ClhmDrainLostRequired
+
+{
+x = 0; y = 0; c = 1;
+0:X=x; 0:Y=y; 0:C=c;
+1:X=x; 1:Y=y; 1:C=c;
+}
+
+Thread0 {
+  Y.setRelease(2);
+  int k = C.compareAndExchange(1, 0);
+  int r = X.getVolatile();
+}
+
+Thread1 {
+  int a = X.compareAndExchange(0, 1);
+  Y.setRelease(1);
+}
+
+exists
+(0:k=1 /\ 0:r=0 /\ y=2)

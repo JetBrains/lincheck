@@ -1,0 +1,23 @@
+{
+  "finding": "F4",
+  "caption": "An empty TrieMap; a and b are two equal Long objects with the value 1000 (a.equals(b), a != b). One thread, no concurrency.",
+  "threads": [
+    {"id": "T1", "name": "caller"}
+  ],
+  "state": [
+    {"key": "slot", "label": "value stored for key 2", "kind": "value"},
+    {"key": "check", "label": "value check of the last call", "kind": "text"}
+  ],
+  "initial": {"slot": "—", "check": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(2, a)", "action": "stores the Long object a (1000) for key 2 in the root node",
+     "src": "TrieMap.java:338-341", "set": {"slot": "a (1000)"}, "result": "null"},
+    {"thread": "T1", "op": "replace(2, b, 2000)", "action": "the keys are equal, but the value is compared with ==: a and b are different objects, so the node returns None",
+     "src": "TrieMap.java:1437, 327-334", "reads": "sn.v == cond → a == b → false", "set": {"check": "== (identity): no match"},
+     "mark": "bad", "result": "false"},
+    {"thread": "T1", "op": "get(2)", "action": "nothing was replaced", "src": "TrieMap.java:1356-1357", "result": "1000"},
+    {"thread": "T1", "op": "remove(2, b)", "action": "remove compares the value with equals: 1000 equals b, so the entry is removed",
+     "src": "TrieMap.java:509-512", "reads": "b.equals(a) → true", "set": {"slot": "—", "check": "equals: match"}, "result": "true"}
+  ],
+  "outcome": "replace(2, b, 2000) returned false and kept 1000 although the current value equals b; ConcurrentMap.replace is defined with Objects.equals. On a fresh map holding a, replace(2, a, 2000) returns true: only the identical object matches."
+}

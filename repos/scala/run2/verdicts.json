@@ -1,0 +1,29 @@
+{"verdicts": [
+  {
+    "key": "R1",
+    "verdict": "REAL-BUG",
+    "class": "BUG-SC",
+    "fp_kind": null,
+    "severity": "critical",
+    "severity_reason": "an entry stored by a completed put (which returned None, i.e. ran on the already cleared map) is erased by the same clear() call: silent data loss",
+    "title": "TrieMap.clear() can take effect twice and erase a concurrent put: RDCSS_ROOT reads desc.committed before the helping thread has set it",
+    "structure": "scala.collection.concurrent.TrieMap",
+    "summary": "clear() swaps the root by RDCSS (TrieMap.scala:881-884, 787-793) and retries while RDCSS_ROOT returns desc.committed == false. A put that finds the descriptor in the root completes it: it CASes the root to the new empty node (774) and only then writes desc.committed = true (775). If the owner runs in between, its own CAS fails, it sees the new root (763-765), reads committed == false (791) and clear() runs again, erasing what a put inserted into the already cleared map.",
+    "evidence": "classic checker FAIL (FindingTrieMapClearTwiceTest.classic.log, 31.4 s): put(2, 10) | clear(): void || put(2, 20): null | get(2): null, two-attempt trace with T2's CAS_ROOT(D1, INode#2) true at 774, switch before 775, T1's committed -> false at 791; sc and jmm FAIL with the same results. Neither linearization (clear; put -> put None, get Some(20); put; clear -> put Some(10), get None) gives this. The first run's own clear-vs-put scenario with the cap raised to 20,000 also FAILs under classic (VerifyFirstRunClearVsPutTest.classic.log: put(2, 2): null, size(): 1, get(2): null, snapshot(): 0).",
+    "contract": "TrieMap Scaladoc, TrieMap.scala:678-683: 'A concurrent hash-trie or TrieMap is a concurrent thread-safe lock-free implementation of a hash array mapped trie. [...] It supports O(1), atomic, lock-free snapshots which are used to implement linearizable lock-free size, iterator and clear operations.'; concurrent/Map.scala:31-33: 'It provides all of the methods a `Map` does, with the difference that all the changes are atomic.'; docs.scala-lang.org/overviews/parallel-collections/ctries.html (ctries.md:144-145): 'Concurrent tries also support a linearizable, constant-time `clear` operation based on the snapshot mechanism.'",
+    "upstream": "not found (scala/bug issues, scala/scala PRs and issues, scala/scala3 issues searched for TrieMap clear / RDCSS / committed / linearizable); unchanged on scala/scala 2.13.x (TrieMap.scala:678, 778-779, 791-797, 885-888) and in v2.13.19-M1; newest 2.13 release is 2.13.18 (tested); Scala 3.3.9 LTS builds against scala-library 2.13.18; Scala 3.8+ ships its own scala-library with the same code (scala/scala3 3.10.1 and main, library/src/scala/collection/concurrent/TrieMap.scala:709, 809-810, 822-828, 921-924)",
+    "repro": [
+      {"class": "FindingTrieMapClearTwiceTest", "method": "classic", "expect": "FAIL"},
+      {"class": "FindingTrieMapClearTwiceTest", "method": "sc", "expect": "FAIL"},
+      {"class": "FindingTrieMapClearTwiceTest", "method": "jmm", "expect": "FAIL"}
+    ],
+    "tests": ["FindingTrieMapClearTwiceTest.kt"],
+    "logs": ["FindingTrieMapClearTwiceTest.classic.log", "FindingTrieMapClearTwiceTest.sc.log", "FindingTrieMapClearTwiceTest.jmm.log"],
+    "litmus": [],
+    "jcstress": [],
+    "jdk": 17,
+    "jvm_args": null,
+    "lincheck_issues": [],
+    "notes": "Same defect as repos/ctrie F2 (the Java port), found there in the second run; this entry is Scala's own TrieMap. All shared fields are volatile/CAS, so sc and jmm cannot differ and the failure is a plain interleaving (the window is between TrieMap.scala:774 and 775 of the helper). The first run missed it because TrieMapTest ran only jmm (hunt-run-class stops after a jmm PASS) with a 500-execution cap, and in its clear-vs-put scenario the double clear is visible only if T2's size() also runs inside the window: tests/VerifyFirstRunClearVsPutTest.kt (that scenario, cap 20,000) FAILs under classic (out/logs/VerifyFirstRunClearVsPutTest.classic.log) and TIMEOUTs under jmm at 120 s (out/logs/VerifyFirstRunClearVsPutTest.jmm.log). snapshot()/readOnlySnapshot() share RDCSS_ROOT, but a retry there only takes a later snapshot (reasoned, not tested). Upstream copies used for line checks are in run2/upstream/."
+  }
+]}

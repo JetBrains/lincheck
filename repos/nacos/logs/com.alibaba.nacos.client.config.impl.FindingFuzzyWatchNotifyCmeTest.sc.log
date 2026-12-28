@@ -1,0 +1,966 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| addWatcher1() |               |
+| ----------------------------- |
+| addWatcher2() | notifyAdded() |
+| ----------------------------- |
+| notified()    |               |
+| ----------------------------- |
+
+= Invalid execution results =
+| --------------------------------------------------------------------------------- |
+|           Thread 1            |                     Thread 2                      |
+| --------------------------------------------------------------------------------- |
+| addWatcher1(): true           |                                                   |
+| --------------------------------------------------------------------------------- |
+| addWatcher2(): true           | notifyAdded(): ConcurrentModificationException #1 |
+| --------------------------------------------------------------------------------- |
+| notified(): w1=false w2=false |                                                   |
+| --------------------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                       Thread 1                                        |                                                           Thread 2                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addWatcher1(): true                                                                   |                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addWatcher2(): true                                                                   |                                                                                                                               |
+|   switch                                                                              |                                                                                                                               |
+|                                                                                       | notifyAdded(): ConcurrentModificationException #1                                                                             |
+|                                                                                       |   switch                                                                                                                      |
+|   context ➜ ConfigFuzzyWatchContext#1                                                 |                                                                                                                               |
+|   switch                                                                              |                                                                                                                               |
+|                                                                                       |   switch                                                                                                                      |
+|   W2 ➜ ConfigFuzzyWatcherWrapper#2                                                    |                                                                                                                               |
+|   context.addWatcher(ConfigFuzzyWatcherWrapper#2): true                               |                                                                                                                               |
+|     switch                                                                            |                                                                                                                               |
+|                                                                                       |   context ➜ ConfigFuzzyWatchContext#1                                                                                         |
+|                                                                                       |   context.notifyWatcher("d+g+t", "ADD_CONFIG", "FUZZY_WATCH_DIFF_SYNC_NOTIFY", ""): threw ConcurrentModificationException     |
+|                                                                                       |     calculateListenersToNotify(""): HashSet#5                                                                                 |
+|                                                                                       |       switch                                                                                                                  |
+|     configFuzzyWatcherWrappers ➜ HashSet#5                                            |                                                                                                                               |
+|     configFuzzyWatcherWrappers.add(ConfigFuzzyWatcherWrapper#2): true                 |                                                                                                                               |
+|       switch                                                                          |                                                                                                                               |
+|                                                                                       |       switch                                                                                                                  |
+|       map ➜ HashMap#5                                                                 |                                                                                                                               |
+|       switch                                                                          |                                                                                                                               |
+|                                                                                       |       switch                                                                                                                  |
+|       PRESENT ➜ Object#1                                                              |                                                                                                                               |
+|       map.put(ConfigFuzzyWatcherWrapper#2, Object#1): null                            |                                                                                                                               |
+|         hash(ConfigFuzzyWatcherWrapper#2): -1830249471                                |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |       loadFactor = 0.75                                                                                                       |
+|                                                                                       |       switch                                                                                                                  |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |       map = HashMap#6                                                                                                         |
+|                                                                                       |       StringUtils.isEmpty(""): true                                                                                           |
+|                                                                                       |       switch                                                                                                                  |
+|           fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#2                               |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |       configFuzzyWatcherWrappers ➜ HashSet#5                                                                                  |
+|                                                                                       |     doNotifyWatchers("d+g+t", "ADD_CONFIG", "FUZZY_WATCH_DIFF_SYNC_NOTIFY", HashSet#5): threw ConcurrentModificationException |
+|                                                                                       |       listenersToNotify.iterator(): KeyIterator#1 [recursive call x 2 times]                                                  |
+|                                                                                       |         switch                                                                                                                |
+|           Array<Object>#3[0] = SilentFuzzyWatcher#2                                   |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |         map ➜ HashMap#5                                                                                                       |
+|                                                                                       |         map.keySet(): KeySet#1                                                                                                |
+|                                                                                       |           switch                                                                                                              |
+|           uuid ➜ "021aa669-60e8-491a-8b5a-2b0122979c8a"                               |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |           keySet ➜ null                                                                                                       |
+|                                                                                       |           switch                                                                                                              |
+|           Array<Object>#3[1] = "021aa669-60e8-491a-8b5a-2b0122979c8a"                 |                                                                                                                               |
+|         putVal(-1830249471, ConfigFuzzyWatcherWrapper#2, Object#1, false, true): null |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |           switch                                                                                                              |
+|           table ➜ Array<Node>#4                                                       |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |           switch                                                                                                              |
+|           Array<Node>#4[1] ➜ null                                                     |                                                                                                                               |
+|           newNode(-1830249471, ConfigFuzzyWatcherWrapper#2, Object#1, null): Node#2   |                                                                                                                               |
+|             switch                                                                    |                                                                                                                               |
+|                                                                                       |           keySet = KeySet#1                                                                                                   |
+|                                                                                       |         switch                                                                                                                |
+|             switch                                                                    |                                                                                                                               |
+|                                                                                       |         this$0 ➜ HashMap#5                                                                                                    |
+|                                                                                       |         switch                                                                                                                |
+|             hash = -1830249471                                                        |                                                                                                                               |
+|             switch                                                                    |                                                                                                                               |
+|                                                                                       |         switch                                                                                                                |
+|             key = ConfigFuzzyWatcherWrapper#2                                         |                                                                                                                               |
+|             switch                                                                    |                                                                                                                               |
+|                                                                                       |         switch                                                                                                                |
+|             value = Object#1                                                          |                                                                                                                               |
+|             switch                                                                    |                                                                                                                               |
+|                                                                                       |         switch                                                                                                                |
+|             next = null                                                               |                                                                                                                               |
+|           switch                                                                      |                                                                                                                               |
+|                                                                                       |         modCount ➜ 1                                                                                                          |
+|                                                                                       |         switch                                                                                                                |
+|           Array<Node>#4[1] = Node#2                                                   |                                                                                                                               |
+|           modCount ➜ 1                                                                |                                                                                                                               |
+|           modCount = 2                                                                |                                                                                                                               |
+|           size ➜ 1                                                                    |                                                                                                                               |
+|           size = 2                                                                    |                                                                                                                               |
+|           threshold ➜ 12                                                              |                                                                                                                               |
+|           afterNodeInsertion(true)                                                    |                                                                                                                               |
+|     LOGGER ➜ NOPLogger#1                                                              |                                                                                                                               |
+|     getEnvName(): "hunt"                                                              |                                                                                                                               |
+|     Array<Object>#4[0] = "hunt"                                                       |                                                                                                                               |
+|     groupKeyPattern ➜ "d*+g+t"                                                        |                                                                                                                               |
+|     Array<Object>#4[1] = "d*+g+t"                                                     |                                                                                                                               |
+|     configFuzzyWatcherWrapper.fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#2           |                                                                                                                               |
+|     Array<Object>#4[2] = SilentFuzzyWatcher#2                                         |                                                                                                                               |
+|     configFuzzyWatcherWrapper.getUuid(): "021aa669-60e8-491a-8b5a-2b0122979c8a"       |                                                                                                                               |
+|     Array<Object>#4[3] = "021aa669-60e8-491a-8b5a-2b0122979c8a"                       |                                                                                                                               |
+|   result: true                                                                        |                                                                                                                               |
+|                                                                                       |         expectedModCount = 1                                                                                                  |
+|                                                                                       |         table ➜ Array<Node>#4                                                                                                 |
+|                                                                                       |         next = null                                                                                                           |
+|                                                                                       |         current = null                                                                                                        |
+|                                                                                       |         index = 0                                                                                                             |
+|                                                                                       |         size ➜ 2                                                                                                              |
+|                                                                                       |         loop(2 iterations) at HashMap.HashIterator.<init>(HashMap.java:1585)                                                  |
+|                                                                                       |       loop(1 iterations) at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)                        |
+|                                                                                       |   result: ConcurrentModificationException #1                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| notified(): w1=false w2=false                                                         |                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.ConcurrentModificationException: null
+	at java.base/java.util.HashMap$HashIterator.nextNode(HashMap.java:1597)
+	at java.base/java.util.HashMap$KeyIterator.next(HashMap.java:1620)
+	at com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)
+	at com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext.notifyWatcher(ConfigFuzzyWatchContext.java:162)
+	at com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.notifyAdded(FindingFuzzyWatchNotifyCmeTest.kt:29)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        Thread 1                                                                         |                                                                                                   Thread 2                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addWatcher1(): true                                                                                                                                     |                                                                                                                                                                                                               |
+|   context ➜ ConfigFuzzyWatchContext#1 at FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)                               |                                                                                                                                                                                                               |
+|   W1 ➜ ConfigFuzzyWatcherWrapper#1 at FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)                                  |                                                                                                                                                                                                               |
+|   context.addWatcher(ConfigFuzzyWatcherWrapper#1): true at FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)             |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrappers ➜ HashSet#5 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)                                      |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrappers.add(ConfigFuzzyWatcherWrapper#1): true at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)           |                                                                                                                                                                                                               |
+|       map ➜ HashMap#5 at HashSet.add(HashSet.java:221)                                                                                                  |                                                                                                                                                                                                               |
+|       PRESENT ➜ Object#1 at HashSet.add(HashSet.java:221)                                                                                               |                                                                                                                                                                                                               |
+|       map.put(ConfigFuzzyWatcherWrapper#1, Object#1): null at HashSet.add(HashSet.java:221)                                                             |                                                                                                                                                                                                               |
+|         hash(ConfigFuzzyWatcherWrapper#1): -32039220 at HashMap.put(HashMap.java:610)                                                                   |                                                                                                                                                                                                               |
+|           fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#1 at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                        |                                                                                                                                                                                                               |
+|           Array<Object>#1[0] = SilentFuzzyWatcher#1 at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                            |                                                                                                                                                                                                               |
+|           uuid ➜ "40eaf39a-5a86-4aad-b861-7bd1868b8e71" at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                        |                                                                                                                                                                                                               |
+|           Array<Object>#1[1] = "40eaf39a-5a86-4aad-b861-7bd1868b8e71" at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)          |                                                                                                                                                                                                               |
+|         putVal(-32039220, ConfigFuzzyWatcherWrapper#1, Object#1, false, true): null at HashMap.put(HashMap.java:610)                                    |                                                                                                                                                                                                               |
+|           table ➜ null at HashMap.putVal(HashMap.java:626)                                                                                              |                                                                                                                                                                                                               |
+|           resize(): Array<Node>#4 at HashMap.putVal(HashMap.java:627)                                                                                   |                                                                                                                                                                                                               |
+|             table ➜ null at HashMap.resize(HashMap.java:676)                                                                                            |                                                                                                                                                                                                               |
+|             threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                           |                                                                                                                                                                                                               |
+|             threshold = 12 at HashMap.resize(HashMap.java:700)                                                                                          |                                                                                                                                                                                                               |
+|             table = Array<Node>#4 at HashMap.resize(HashMap.java:703)                                                                                   |                                                                                                                                                                                                               |
+|           Array<Node>#4[12] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                  |                                                                                                                                                                                                               |
+|           newNode(-32039220, ConfigFuzzyWatcherWrapper#1, Object#1, null): Node#1 at HashMap.putVal(HashMap.java:629)                                   |                                                                                                                                                                                                               |
+|             hash = -32039220 at HashMap.Node.<init>(HashMap.java:288)                                                                                   |                                                                                                                                                                                                               |
+|             key = ConfigFuzzyWatcherWrapper#1 at HashMap.Node.<init>(HashMap.java:289)                                                                  |                                                                                                                                                                                                               |
+|             value = Object#1 at HashMap.Node.<init>(HashMap.java:290)                                                                                   |                                                                                                                                                                                                               |
+|             next = null at HashMap.Node.<init>(HashMap.java:291)                                                                                        |                                                                                                                                                                                                               |
+|           Array<Node>#4[12] = Node#1 at HashMap.putVal(HashMap.java:629)                                                                                |                                                                                                                                                                                                               |
+|           modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                                              |                                                                                                                                                                                                               |
+|           modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                                              |                                                                                                                                                                                                               |
+|           size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                  |                                                                                                                                                                                                               |
+|           size = 1 at HashMap.putVal(HashMap.java:660)                                                                                                  |                                                                                                                                                                                                               |
+|           threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                            |                                                                                                                                                                                                               |
+|           afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                  |                                                                                                                                                                                                               |
+|     LOGGER ➜ NOPLogger#1 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)                                                        |                                                                                                                                                                                                               |
+|     getEnvName(): "hunt" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                        |                                                                                                                                                                                                               |
+|       envName ➜ "hunt" at ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)                                                          |                                                                                                                                                                                                               |
+|     Array<Object>#2[0] = "hunt" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                 |                                                                                                                                                                                                               |
+|     groupKeyPattern ➜ "d*+g+t" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                  |                                                                                                                                                                                                               |
+|     Array<Object>#2[1] = "d*+g+t" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                               |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrapper.fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#1 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)     |                                                                                                                                                                                                               |
+|     Array<Object>#2[2] = SilentFuzzyWatcher#1 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                   |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrapper.getUuid(): "40eaf39a-5a86-4aad-b861-7bd1868b8e71" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322) |                                                                                                                                                                                                               |
+|       uuid ➜ "40eaf39a-5a86-4aad-b861-7bd1868b8e71" at ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)                             |                                                                                                                                                                                                               |
+|     Array<Object>#2[3] = "40eaf39a-5a86-4aad-b861-7bd1868b8e71" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322)                 |                                                                                                                                                                                                               |
+|   result: true                                                                                                                                          |                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addWatcher2(): true                                                                                                                                     |                                                                                                                                                                                                               |
+|   switch                                                                                                                                                |                                                                                                                                                                                                               |
+|                                                                                                                                                         | notifyAdded(): ConcurrentModificationException #1                                                                                                                                                             |
+|                                                                                                                                                         |   switch                                                                                                                                                                                                      |
+|   context ➜ ConfigFuzzyWatchContext#1 at FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)                               |                                                                                                                                                                                                               |
+|   switch                                                                                                                                                |                                                                                                                                                                                                               |
+|                                                                                                                                                         |   switch                                                                                                                                                                                                      |
+|   W2 ➜ ConfigFuzzyWatcherWrapper#2 at FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)                                  |                                                                                                                                                                                                               |
+|   context.addWatcher(ConfigFuzzyWatcherWrapper#2): true at FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)             |                                                                                                                                                                                                               |
+|     switch                                                                                                                                              |                                                                                                                                                                                                               |
+|                                                                                                                                                         |   context ➜ ConfigFuzzyWatchContext#1 at FindingFuzzyWatchNotifyCmeTest.notifyAdded(FindingFuzzyWatchNotifyCmeTest.kt:29)                                                                                     |
+|                                                                                                                                                         |   context.notifyWatcher("d+g+t", "ADD_CONFIG", "FUZZY_WATCH_DIFF_SYNC_NOTIFY", ""): threw ConcurrentModificationException at FindingFuzzyWatchNotifyCmeTest.notifyAdded(FindingFuzzyWatchNotifyCmeTest.kt:29) |
+|                                                                                                                                                         |     calculateListenersToNotify(""): HashSet#5 at ConfigFuzzyWatchContext.notifyWatcher(ConfigFuzzyWatchContext.java:161)                                                                                      |
+|                                                                                                                                                         |       switch                                                                                                                                                                                                  |
+|     configFuzzyWatcherWrappers ➜ HashSet#5 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)                                      |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrappers.add(ConfigFuzzyWatcherWrapper#2): true at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)           |                                                                                                                                                                                                               |
+|       switch                                                                                                                                            |                                                                                                                                                                                                               |
+|                                                                                                                                                         |       switch                                                                                                                                                                                                  |
+|       map ➜ HashMap#5 at HashSet.add(HashSet.java:221)                                                                                                  |                                                                                                                                                                                                               |
+|       switch                                                                                                                                            |                                                                                                                                                                                                               |
+|                                                                                                                                                         |       switch                                                                                                                                                                                                  |
+|       PRESENT ➜ Object#1 at HashSet.add(HashSet.java:221)                                                                                               |                                                                                                                                                                                                               |
+|       map.put(ConfigFuzzyWatcherWrapper#2, Object#1): null at HashSet.add(HashSet.java:221)                                                             |                                                                                                                                                                                                               |
+|         hash(ConfigFuzzyWatcherWrapper#2): -1830249471 at HashMap.put(HashMap.java:610)                                                                 |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |       loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                                                                                                   |
+|                                                                                                                                                         |       switch                                                                                                                                                                                                  |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |       map = HashMap#6 at HashSet.<init>(HashSet.java:107)                                                                                                                                                     |
+|                                                                                                                                                         |       StringUtils.isEmpty(""): true at ConfigFuzzyWatchContext.calculateListenersToNotify(ConfigFuzzyWatchContext.java:140)                                                                                   |
+|                                                                                                                                                         |       switch                                                                                                                                                                                                  |
+|           fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#2 at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                        |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |       configFuzzyWatcherWrappers ➜ HashSet#5 at ConfigFuzzyWatchContext.calculateListenersToNotify(ConfigFuzzyWatchContext.java:141)                                                                          |
+|                                                                                                                                                         |     doNotifyWatchers("d+g+t", "ADD_CONFIG", "FUZZY_WATCH_DIFF_SYNC_NOTIFY", HashSet#5): threw ConcurrentModificationException at ConfigFuzzyWatchContext.notifyWatcher(ConfigFuzzyWatchContext.java:162)      |
+|                                                                                                                                                         |       listenersToNotify.iterator(): KeyIterator#1 at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174) [recursive call x 2 times]                                                    |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|           Array<Object>#3[0] = SilentFuzzyWatcher#2 at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                            |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         map ➜ HashMap#5 at HashSet.iterator(HashSet.java:174)                                                                                                                                                 |
+|                                                                                                                                                         |         map.keySet(): KeySet#1 at HashSet.iterator(HashSet.java:174)                                                                                                                                          |
+|                                                                                                                                                         |           switch                                                                                                                                                                                              |
+|           uuid ➜ "021aa669-60e8-491a-8b5a-2b0122979c8a" at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)                        |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |           keySet ➜ null at HashMap.keySet(HashMap.java:904)                                                                                                                                                   |
+|                                                                                                                                                         |           switch                                                                                                                                                                                              |
+|           Array<Object>#3[1] = "021aa669-60e8-491a-8b5a-2b0122979c8a" at ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)          |                                                                                                                                                                                                               |
+|         putVal(-1830249471, ConfigFuzzyWatcherWrapper#2, Object#1, false, true): null at HashMap.put(HashMap.java:610)                                  |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |           switch                                                                                                                                                                                              |
+|           table ➜ Array<Node>#4 at HashMap.putVal(HashMap.java:626)                                                                                     |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |           switch                                                                                                                                                                                              |
+|           Array<Node>#4[1] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                   |                                                                                                                                                                                                               |
+|           newNode(-1830249471, ConfigFuzzyWatcherWrapper#2, Object#1, null): Node#2 at HashMap.putVal(HashMap.java:629)                                 |                                                                                                                                                                                                               |
+|             switch                                                                                                                                      |                                                                                                                                                                                                               |
+|                                                                                                                                                         |           keySet = KeySet#1 at HashMap.keySet(HashMap.java:907)                                                                                                                                               |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|             switch                                                                                                                                      |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         this$0 ➜ HashMap#5 at HashMap.KeySet.iterator(HashMap.java:983)                                                                                                                                       |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|             hash = -1830249471 at HashMap.Node.<init>(HashMap.java:288)                                                                                 |                                                                                                                                                                                                               |
+|             switch                                                                                                                                      |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|             key = ConfigFuzzyWatcherWrapper#2 at HashMap.Node.<init>(HashMap.java:289)                                                                  |                                                                                                                                                                                                               |
+|             switch                                                                                                                                      |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|             value = Object#1 at HashMap.Node.<init>(HashMap.java:290)                                                                                   |                                                                                                                                                                                                               |
+|             switch                                                                                                                                      |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|             next = null at HashMap.Node.<init>(HashMap.java:291)                                                                                        |                                                                                                                                                                                                               |
+|           switch                                                                                                                                        |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         modCount ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1580)                                                                                                                                        |
+|                                                                                                                                                         |         switch                                                                                                                                                                                                |
+|           Array<Node>#4[1] = Node#2 at HashMap.putVal(HashMap.java:629)                                                                                 |                                                                                                                                                                                                               |
+|           modCount ➜ 1 at HashMap.putVal(HashMap.java:659)                                                                                              |                                                                                                                                                                                                               |
+|           modCount = 2 at HashMap.putVal(HashMap.java:659)                                                                                              |                                                                                                                                                                                                               |
+|           size ➜ 1 at HashMap.putVal(HashMap.java:660)                                                                                                  |                                                                                                                                                                                                               |
+|           size = 2 at HashMap.putVal(HashMap.java:660)                                                                                                  |                                                                                                                                                                                                               |
+|           threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                            |                                                                                                                                                                                                               |
+|           afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                  |                                                                                                                                                                                                               |
+|     LOGGER ➜ NOPLogger#1 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)                                                        |                                                                                                                                                                                                               |
+|     getEnvName(): "hunt" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                        |                                                                                                                                                                                                               |
+|       envName ➜ "hunt" at ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)                                                          |                                                                                                                                                                                                               |
+|     Array<Object>#4[0] = "hunt" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                 |                                                                                                                                                                                                               |
+|     groupKeyPattern ➜ "d*+g+t" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                                  |                                                                                                                                                                                                               |
+|     Array<Object>#4[1] = "d*+g+t" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                               |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrapper.fuzzyWatchEventWatcher ➜ SilentFuzzyWatcher#2 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)     |                                                                                                                                                                                                               |
+|     Array<Object>#4[2] = SilentFuzzyWatcher#2 at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)                                   |                                                                                                                                                                                                               |
+|     configFuzzyWatcherWrapper.getUuid(): "021aa669-60e8-491a-8b5a-2b0122979c8a" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322) |                                                                                                                                                                                                               |
+|       uuid ➜ "021aa669-60e8-491a-8b5a-2b0122979c8a" at ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)                             |                                                                                                                                                                                                               |
+|     Array<Object>#4[3] = "021aa669-60e8-491a-8b5a-2b0122979c8a" at ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322)                 |                                                                                                                                                                                                               |
+|   result: true                                                                                                                                          |                                                                                                                                                                                                               |
+|                                                                                                                                                         |         expectedModCount = 1 at HashMap.HashIterator.<init>(HashMap.java:1580)                                                                                                                                |
+|                                                                                                                                                         |         table ➜ Array<Node>#4 at HashMap.HashIterator.<init>(HashMap.java:1581)                                                                                                                               |
+|                                                                                                                                                         |         next = null at HashMap.HashIterator.<init>(HashMap.java:1582)                                                                                                                                         |
+|                                                                                                                                                         |         current = null at HashMap.HashIterator.<init>(HashMap.java:1582)                                                                                                                                      |
+|                                                                                                                                                         |         index = 0 at HashMap.HashIterator.<init>(HashMap.java:1583)                                                                                                                                           |
+|                                                                                                                                                         |         size ➜ 2 at HashMap.HashIterator.<init>(HashMap.java:1584)                                                                                                                                            |
+|                                                                                                                                                         |         loop(2 iterations) at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                  |
+|                                                                                                                                                         |           <iteration 1> at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                     |
+|                                                                                                                                                         |             index ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             index ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             index = 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             Array<Node>#4[0] ➜ null at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                         |
+|                                                                                                                                                         |             next = null at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                     |
+|                                                                                                                                                         |           <iteration 2> at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                     |
+|                                                                                                                                                         |             index ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             index ➜ 1 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             index = 2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                       |
+|                                                                                                                                                         |             Array<Node>#4[1] ➜ Node#2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                       |
+|                                                                                                                                                         |             next = Node#2 at HashMap.HashIterator.<init>(HashMap.java:1585)                                                                                                                                   |
+|                                                                                                                                                         |       loop(1 iterations) at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)                                                                                                        |
+|                                                                                                                                                         |         <iteration 1> at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)                                                                                                           |
+|                                                                                                                                                         |           KeyIterator#1.hasNext(): true at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)                                                                                         |
+|                                                                                                                                                         |             next ➜ Node#2 at HashMap.HashIterator.hasNext(HashMap.java:1590)                                                                                                                                  |
+|                                                                                                                                                         |           KeyIterator#1.next(): threw ConcurrentModificationException at ConfigFuzzyWatchContext.doNotifyWatchers(ConfigFuzzyWatchContext.java:174)                                                           |
+|                                                                                                                                                         |             nextNode(): threw ConcurrentModificationException at HashMap.KeyIterator.next(HashMap.java:1620)                                                                                                  |
+|                                                                                                                                                         |               next ➜ Node#2 at HashMap.HashIterator.nextNode(HashMap.java:1595)                                                                                                                               |
+|                                                                                                                                                         |               this$0 ➜ HashMap#5 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                                                                                                          |
+|                                                                                                                                                         |               modCount ➜ 2 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                                                                                                                |
+|                                                                                                                                                         |               expectedModCount ➜ 1 at HashMap.HashIterator.nextNode(HashMap.java:1596)                                                                                                                        |
+|                                                                                                                                                         |   result: ConcurrentModificationException #1                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| notified(): w1=false w2=false                                                                                                                           |                                                                                                                                                                                                               |
+|   W1 ➜ ConfigFuzzyWatcherWrapper#1 at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                     |                                                                                                                                                                                                               |
+|   W1.getSyncGroupKeys(): HashSet#4 at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                     |                                                                                                                                                                                                               |
+|     syncGroupKeys ➜ HashSet#4 at ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)                                          |                                                                                                                                                                                                               |
+|   HashSet#4.contains("d+g+t"): false at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                   |                                                                                                                                                                                                               |
+|     map ➜ HashMap#4 at HashSet.contains(HashSet.java:205)                                                                                               |                                                                                                                                                                                                               |
+|     map.containsKey("d+g+t"): false at HashSet.contains(HashSet.java:205)                                                                               |                                                                                                                                                                                                               |
+|       getNode("d+g+t"): null at HashMap.containsKey(HashMap.java:594)                                                                                   |                                                                                                                                                                                                               |
+|         table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                      |                                                                                                                                                                                                               |
+|         hash("d+g+t"): 93734719 at HashMap.getNode(HashMap.java:568)                                                                                    |                                                                                                                                                                                                               |
+|         Array<Node>#3[15] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                                                                               |
+|   W2 ➜ ConfigFuzzyWatcherWrapper#2 at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                     |                                                                                                                                                                                                               |
+|   W2.getSyncGroupKeys(): HashSet#3 at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                     |                                                                                                                                                                                                               |
+|     syncGroupKeys ➜ HashSet#3 at ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)                                          |                                                                                                                                                                                                               |
+|   HashSet#3.contains("d+g+t"): false at FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)                                   |                                                                                                                                                                                                               |
+|     map ➜ HashMap#3 at HashSet.contains(HashSet.java:205)                                                                                               |                                                                                                                                                                                                               |
+|     map.containsKey("d+g+t"): false at HashSet.contains(HashSet.java:205)                                                                               |                                                                                                                                                                                                               |
+|       getNode("d+g+t"): null at HashMap.containsKey(HashMap.java:594)                                                                                   |                                                                                                                                                                                                               |
+|         table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                      |                                                                                                                                                                                                               |
+|         hash("d+g+t"): 93734719 at HashMap.getNode(HashMap.java:568)                                                                                    |                                                                                                                                                                                                               |
+|         Array<Node>#2[15] ➜ null at HashMap.getNode(HashMap.java:568)                                                                                   |                                                                                                                                                                                                               |
+|   result: w1=false w2=false                                                                                                                             |                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingFuzzyWatchNotifyCmeTest#1
+    hb: T-1:0
+  T0:3: Alloc ConfigFuzzyWatchContext#2
+    hb: T-1:0
+  T0:4: Alloc ConcurrentHashSet#3
+    hb: T-1:0
+  T0:5: Alloc AtomicBoolean#4
+    hb: T-1:0
+  T0:6: Alloc AtomicBoolean#5
+    hb: T-1:0
+  T0:7: Alloc HashSet#6
+    hb: T-1:0
+  T0:8: Alloc ConcurrentHashMap#7
+    hb: T-1:0
+  T0:9: Alloc HashMap#8
+    hb: T-1:0
+  T0:10: Actor Start addWatcher1()
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final read=ConfigFuzzyWatchContext#2 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W1 final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W1 final read=ConfigFuzzyWatcherWrapper#9 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher1(FindingFuzzyWatchNotifyCmeTest.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers read=HashSet#6 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) HashSet#6.map at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) HashSet#6.map read=HashMap#8 at java/util/HashSet.add(HashSet.java:221)
+    rf: T0:7
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) HashSet.PRESENT final read=Object#10 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Alloc Object[]#11
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.fuzzyWatchEventWatcher at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.fuzzyWatchEventWatcher read=SilentFuzzyWatcher#12 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Write Plain (as Volatile) Object[]#11[0] write=SilentFuzzyWatcher#12 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.uuid at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.uuid read=String#13("40eaf39a-5a86-4aad-b861-7bd1868b8e71") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Plain (as Volatile) Object[]#11[1] write=String#13("40eaf39a-5a86-4aad-b861-7bd1868b8e71") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) HashMap#8.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:9
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) HashMap#8.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:9
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) HashMap#8.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) HashMap#8.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:9
+    hb: T-1:0
+  T0:34: Write Plain (as Volatile) HashMap#8.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:35: Alloc Node[]#14
+    hb: T-1:0
+  T0:36: Write Plain (as Volatile) HashMap#8.table write=Node[]#14 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) Node[]#14[12] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) Node[]#14[12] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:35
+    hb: T-1:0
+  T0:39: Alloc Node#15
+    hb: T-1:0
+  T0:40: Write Plain (as Volatile) Node#15.HashMap$Node.hash final write=-32039220 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:41: Write Plain (as Volatile) Node#15.HashMap$Node.key final write=ConfigFuzzyWatcherWrapper#9 at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:42: Write Plain (as Volatile) Node#15.HashMap$Node.value write=Object#10 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:43: Write Plain (as Volatile) Node#15.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:44: Write Plain (as Volatile) Node[]#14[12] write=Node#15 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:45: Read^req Plain (as Volatile) HashMap#8.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:46: Read^rsp Plain (as Volatile) HashMap#8.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:9
+    hb: T-1:0
+  T0:47: Write Plain (as Volatile) HashMap#8.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) HashMap#8.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) HashMap#8.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:9
+    hb: T-1:0
+  T0:50: Write Plain (as Volatile) HashMap#8.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) HashMap#8.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) HashMap#8.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:34
+    hb: T-1:0
+  T0:53: Read^req Plain (as Volatile) ConfigFuzzyWatchContext.LOGGER final at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)
+    hb: T-1:0
+  T0:54: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext.LOGGER final read=NOPLogger#16 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Alloc Object[]#17
+    hb: T-1:0
+  T0:56: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.envName at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)
+    hb: T-1:0
+  T0:57: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.envName read=String#18("hunt") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)
+    rf: T0:3
+    hb: T-1:0
+  T0:58: Write Plain (as Volatile) Object[]#17[0] write=String#18("hunt") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.groupKeyPattern at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.groupKeyPattern read=String#19("d*+g+t") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    rf: T0:3
+    hb: T-1:0
+  T0:61: Write Plain (as Volatile) Object[]#17[1] write=String#19("d*+g+t") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:62: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.fuzzyWatchEventWatcher at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:63: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.fuzzyWatchEventWatcher read=SilentFuzzyWatcher#12 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Write Plain (as Volatile) Object[]#17[2] write=SilentFuzzyWatcher#12 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.uuid at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.uuid read=String#13("40eaf39a-5a86-4aad-b861-7bd1868b8e71") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Write Plain (as Volatile) Object[]#17[3] write=String#13("40eaf39a-5a86-4aad-b861-7bd1868b8e71") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322)
+    hb: T-1:0
+  T0:68: Actor End addWatcher1()
+    hb: T-1:0
+  T0:69: ThreadFinish [0]
+    hb: T-1:0
+  T0:70: ThreadFork [1]
+    hb: T-1:0
+  T0:71: Actor Start addWatcher2()
+    hb: T-1:0
+  T0:72: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)
+    hb: T-1:0
+  T0:73: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final read=ConfigFuzzyWatchContext#2 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)
+    rf: T0:2
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W2 final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W2 final read=ConfigFuzzyWatcherWrapper#20 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.addWatcher2(FindingFuzzyWatchNotifyCmeTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)
+    hb: T-1:0
+  T0:77: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers read=HashSet#6 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:317)
+    rf: T0:3
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) HashSet#6.map at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) HashSet#6.map read=HashMap#8 at java/util/HashSet.add(HashSet.java:221)
+    rf: T0:7
+    hb: T-1:0
+  T0:80: Read^req Plain (as Volatile) HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:221)
+    hb: T-1:0
+  T0:81: Read^rsp Plain (as Volatile) HashSet.PRESENT final read=Object#10 at java/util/HashSet.add(HashSet.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Alloc Object[]#21
+    hb: T-1:0
+  T0:83: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.fuzzyWatchEventWatcher at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:84: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.fuzzyWatchEventWatcher read=SilentFuzzyWatcher#22 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Write Plain (as Volatile) Object[]#21[0] write=SilentFuzzyWatcher#22 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:86: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.uuid at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:87: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.uuid read=String#23("021aa669-60e8-491a-8b5a-2b0122979c8a") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Write Plain (as Volatile) Object[]#21[1] write=String#23("021aa669-60e8-491a-8b5a-2b0122979c8a") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.hashCode(ConfigFuzzyWatcherWrapper.java:63)
+    hb: T-1:0
+  T0:89: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:90: Read^rsp Plain (as Volatile) HashMap#8.table read=Node[]#14 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:36
+    hb: T-1:0
+  T0:91: Read^req Plain (as Volatile) Node[]#14[1] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:92: Read^rsp Plain (as Volatile) Node[]#14[1] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:35
+    hb: T-1:0
+  T0:93: Alloc Node#24
+    hb: T-1:0
+  T0:94: Write Plain (as Volatile) Node#24.HashMap$Node.hash final write=-1830249471 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:95: Write Plain (as Volatile) Node#24.HashMap$Node.key final write=ConfigFuzzyWatcherWrapper#20 at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:96: Write Plain (as Volatile) Node#24.HashMap$Node.value write=Object#10 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:97: Write Plain (as Volatile) Node#24.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:98: Write Plain (as Volatile) Node[]#14[1] write=Node#24 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:99: Read^req Plain (as Volatile) HashMap#8.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:100: Read^rsp Plain (as Volatile) HashMap#8.modCount read=1 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:47
+    hb: T-1:0
+  T0:101: Write Plain (as Volatile) HashMap#8.modCount write=2 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:102: Read^req Plain (as Volatile) HashMap#8.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:103: Read^rsp Plain (as Volatile) HashMap#8.size read=1 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:50
+    hb: T-1:0
+  T0:104: Write Plain (as Volatile) HashMap#8.size write=2 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:105: Read^req Plain (as Volatile) HashMap#8.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:106: Read^rsp Plain (as Volatile) HashMap#8.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:34
+    hb: T-1:0
+  T0:107: Read^req Plain (as Volatile) ConfigFuzzyWatchContext.LOGGER final at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)
+    hb: T-1:0
+  T0:108: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext.LOGGER final read=NOPLogger#16 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:319)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Alloc Object[]#25
+    hb: T-1:0
+  T0:110: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.envName at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)
+    hb: T-1:0
+  T0:111: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.envName read=String#18("hunt") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.getEnvName(ConfigFuzzyWatchContext.java:333)
+    rf: T0:3
+    hb: T-1:0
+  T0:112: Write Plain (as Volatile) Object[]#25[0] write=String#18("hunt") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.groupKeyPattern at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.groupKeyPattern read=String#19("d*+g+t") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    rf: T0:3
+    hb: T-1:0
+  T0:115: Write Plain (as Volatile) Object[]#25[1] write=String#19("d*+g+t") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:116: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.fuzzyWatchEventWatcher at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:117: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.fuzzyWatchEventWatcher read=SilentFuzzyWatcher#22 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Write Plain (as Volatile) Object[]#25[2] write=SilentFuzzyWatcher#22 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:320)
+    hb: T-1:0
+  T0:119: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.uuid at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)
+    hb: T-1:0
+  T0:120: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.uuid read=String#23("021aa669-60e8-491a-8b5a-2b0122979c8a") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getUuid(ConfigFuzzyWatcherWrapper.java:76)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Write Plain (as Volatile) Object[]#25[3] write=String#23("021aa669-60e8-491a-8b5a-2b0122979c8a") at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.addWatcher(ConfigFuzzyWatchContext.java:322)
+    hb: T-1:0
+  T0:122: Actor End addWatcher2()
+    hb: T-1:0
+  T0:123: ThreadFinish [0]
+    hb: T-1:0
+  T0:124: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:125: ThreadJoin^rsp []
+    senders: T1:76
+    hb: T-1:0, T1:76
+  T0:126: Actor Start notified()
+    hb: T-1:0, T1:76
+  T0:127: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W1 final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)
+    hb: T-1:0, T1:76
+  T0:128: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W1 final read=ConfigFuzzyWatcherWrapper#9 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:129: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.syncGroupKeys at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)
+    hb: T-1:0, T1:76
+  T0:130: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#9.syncGroupKeys read=HashSet#26 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:131: Read^req Plain (as Volatile) HashSet#26.map at java/util/HashSet.contains(HashSet.java:205)
+    hb: T-1:0, T1:76
+  T0:132: Read^rsp Plain (as Volatile) HashSet#26.map read=HashMap#27 at java/util/HashSet.contains(HashSet.java:205)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:133: Read^req Plain (as Volatile) HashMap#27.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:76
+  T0:134: Read^rsp Plain (as Volatile) HashMap#27.table read=Node[]#28 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:135: Read^req Plain (as Volatile) Node[]#28[15] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:76
+  T0:136: Read^rsp Plain (as Volatile) Node[]#28[15] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:137: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W2 final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)
+    hb: T-1:0, T1:76
+  T0:138: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest.W2 final read=ConfigFuzzyWatcherWrapper#20 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notified(FindingFuzzyWatchNotifyCmeTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:139: Read^req Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.syncGroupKeys at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)
+    hb: T-1:0, T1:76
+  T0:140: Read^rsp Plain (as Volatile) ConfigFuzzyWatcherWrapper#20.syncGroupKeys read=HashSet#29 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatcherWrapper.getSyncGroupKeys(ConfigFuzzyWatcherWrapper.java:67)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:141: Read^req Plain (as Volatile) HashSet#29.map at java/util/HashSet.contains(HashSet.java:205)
+    hb: T-1:0, T1:76
+  T0:142: Read^rsp Plain (as Volatile) HashSet#29.map read=HashMap#30 at java/util/HashSet.contains(HashSet.java:205)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:143: Read^req Plain (as Volatile) HashMap#30.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:76
+  T0:144: Read^rsp Plain (as Volatile) HashMap#30.table read=Node[]#31 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:145: Read^req Plain (as Volatile) Node[]#31[15] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:76
+  T0:146: Read^rsp Plain (as Volatile) Node[]#31[15] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0, T1:76
+  T0:147: Alloc String#32("w1=false w2=false")
+    hb: T-1:0, T1:76
+  T0:148: Actor End notified()
+    hb: T-1:0, T1:76
+  T0:149: ThreadFinish [0]
+    hb: T-1:0, T1:76
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:70
+    hb: T-1:0, T0:70
+  T1:2: Actor Start notifyAdded()
+    hb: T-1:0, T0:70
+  T1:3: Read^req Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notifyAdded(FindingFuzzyWatchNotifyCmeTest.kt:29)
+    hb: T-1:0, T0:70
+  T1:4: Read^rsp Plain (as Volatile) FindingFuzzyWatchNotifyCmeTest#1.context final read=ConfigFuzzyWatchContext#2 at com/alibaba/nacos/client/config/impl/FindingFuzzyWatchNotifyCmeTest.notifyAdded(FindingFuzzyWatchNotifyCmeTest.kt:29)
+    rf: T0:2
+    hb: T-1:0, T0:70
+  T1:5: Alloc HashSet#33
+    hb: T-1:0, T0:70
+  T1:6: Alloc HashMap#34
+    hb: T-1:0, T0:70
+  T1:7: Write Plain (as Volatile) HashMap#34.loadFactor final write=Float#35(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:70
+  T1:8: Write Plain (as Volatile) HashSet#33.map write=HashMap#34 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0, T0:70
+  T1:9: Read^req Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.calculateListenersToNotify(ConfigFuzzyWatchContext.java:141)
+    hb: T-1:0, T0:70
+  T1:10: Read^rsp Plain (as Volatile) ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers read=HashSet#6 at com/alibaba/nacos/client/config/impl/ConfigFuzzyWatchContext.calculateListenersToNotify(ConfigFuzzyWatchContext.java:141)
+    rf: T0:3
+    hb: T-1:0, T0:70
+  T1:11: Read^req Plain (as Volatile) HashSet#6.map at java/util/HashSet.iterator(HashSet.java:174)
+    hb: T-1:0, T0:70
+  T1:12: Read^rsp Plain (as Volatile) HashSet#6.map read=HashMap#8 at java/util/HashSet.iterator(HashSet.java:174)
+    rf: T0:7
+    hb: T-1:0, T0:70
+  T1:13: Read^req Plain (as Volatile) HashMap#8.AbstractMap.keySet at java/util/HashMap.keySet(HashMap.java:904)
+    hb: T-1:0, T0:70
+  T1:14: Read^rsp Plain (as Volatile) HashMap#8.AbstractMap.keySet read=null at java/util/HashMap.keySet(HashMap.java:904)
+    rf: T0:9
+    hb: T-1:0, T0:70
+  T1:15: Alloc KeySet#36
+    hb: T-1:0, T0:70
+  T1:16: Write Plain (as Volatile) KeySet#36.HashMap$KeySet.this$0 final write=HashMap#8 at java/util/HashMap$KeySet.<init>(HashMap.java:980)
+    hb: T-1:0, T0:70
+  T1:17: Write Plain (as Volatile) HashMap#8.AbstractMap.keySet write=KeySet#36 at java/util/HashMap.keySet(HashMap.java:907)
+    hb: T-1:0, T0:70
+  T1:18: Read^req Plain (as Volatile) KeySet#36.HashMap$KeySet.this$0 final at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    hb: T-1:0, T0:70
+  T1:19: Read^rsp Plain (as Volatile) KeySet#36.HashMap$KeySet.this$0 final read=HashMap#8 at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    rf: T1:16
+    hb: T-1:0, T0:70
+  T1:20: Alloc KeyIterator#37
+    hb: T-1:0, T0:70
+  T1:21: Write Plain (as Volatile) KeyIterator#37.HashMap$KeyIterator.this$0 final write=HashMap#8 at java/util/HashMap$KeyIterator.<init>(HashMap.java:1618)
+    hb: T-1:0, T0:70
+  T1:22: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.this$0 final write=HashMap#8 at java/util/HashMap$HashIterator.<init>(HashMap.java:1579)
+    hb: T-1:0, T0:70
+  T1:23: Read^req Plain (as Volatile) HashMap#8.modCount at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T0:70
+  T1:24: Read^rsp Plain (as Volatile) HashMap#8.modCount read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    rf: T0:47
+    hb: T-1:0, T0:70
+  T1:25: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.expectedModCount write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T0:70
+  T1:26: Read^req Plain (as Volatile) HashMap#8.table at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    hb: T-1:0, T0:70
+  T1:27: Read^rsp Plain (as Volatile) HashMap#8.table read=Node[]#14 at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    rf: T0:36
+    hb: T-1:0, T0:70
+  T1:28: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T0:70
+  T1:29: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.current write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T0:70
+  T1:30: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1583)
+    hb: T-1:0, T0:70
+  T1:31: Read^req Plain (as Volatile) HashMap#8.size at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    hb: T-1:0, T0:70
+  T1:32: Read^rsp Plain (as Volatile) HashMap#8.size read=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    rf: T0:104
+    hb: T-1:0, T0:104
+  T1:33: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:34: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T1:30
+    hb: T-1:0, T0:104
+  T1:35: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:36: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T1:30
+    hb: T-1:0, T0:104
+  T1:37: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:38: Read^req Plain (as Volatile) Node[]#14[0] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:39: Read^rsp Plain (as Volatile) Node[]#14[0] read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:35
+    hb: T-1:0, T0:104
+  T1:40: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:41: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:42: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T1:37
+    hb: T-1:0, T0:104
+  T1:43: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:44: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T1:37
+    hb: T-1:0, T0:104
+  T1:45: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.index write=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:46: Read^req Plain (as Volatile) Node[]#14[1] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:47: Read^rsp Plain (as Volatile) Node[]#14[1] read=Node#24 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:98
+    hb: T-1:0, T0:104
+  T1:48: Write Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next write=Node#24 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0, T0:104
+  T1:49: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0, T0:104
+  T1:50: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next read=Node#24 at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T1:48
+    hb: T-1:0, T0:104
+  T1:51: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    hb: T-1:0, T0:104
+  T1:52: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.next read=Node#24 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    rf: T1:48
+    hb: T-1:0, T0:104
+  T1:53: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T0:104
+  T1:54: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.this$0 final read=HashMap#8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T1:22
+    hb: T-1:0, T0:104
+  T1:55: Read^req Plain (as Volatile) HashMap#8.modCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T0:104
+  T1:56: Read^rsp Plain (as Volatile) HashMap#8.modCount read=2 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:101
+    hb: T-1:0, T0:104
+  T1:57: Read^req Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.expectedModCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0, T0:104
+  T1:58: Read^rsp Plain (as Volatile) KeyIterator#37.HashMap$HashIterator.expectedModCount read=1 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T1:25
+    hb: T-1:0, T0:104
+  T1:59: Alloc ConcurrentModificationException#38
+    hb: T-1:0, T0:104
+  T1:60: Write Plain (as Volatile) ConcurrentModificationException#38.Throwable.cause write=ConcurrentModificationException#38 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:104
+  T1:61: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:104
+  T1:62: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#39 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:104
+  T1:63: Write Plain (as Volatile) ConcurrentModificationException#38.Throwable.stackTrace write=StackTraceElement[]#39 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:104
+  T1:64: Read^req Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:104
+  T1:65: Read^rsp Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final read=EmptyList#40 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:104
+  T1:66: Write Plain (as Volatile) ConcurrentModificationException#38.Throwable.suppressedExceptions write=EmptyList#40 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:104
+  T1:67: Lock^req ConcurrentModificationException#38
+    hb: T-1:0, T0:104
+  T1:68: Lock^rsp ConcurrentModificationException#38
+    senders: T1:59
+    hb: T-1:0, T0:104
+  T1:69: Read^req Plain (as Volatile) ConcurrentModificationException#38.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:104
+  T1:70: Read^rsp Plain (as Volatile) ConcurrentModificationException#38.Throwable.stackTrace read=StackTraceElement[]#39 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:63
+    hb: T-1:0, T0:104
+  T1:71: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:104
+  T1:72: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#39 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:104
+  T1:73: Write Plain (as Volatile) ConcurrentModificationException#38.Throwable.stackTrace write=StackTraceElement[]#39 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:104
+  T1:74: Unlock ConcurrentModificationException#38
+    hb: T-1:0, T0:104
+  T1:75: Actor End notifyAdded()
+    hb: T-1:0, T0:104
+  T1:76: ThreadFinish [1]
+    hb: T-1:0, T0:104
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentModificationException#38.Throwable.cause: T1:59 -> T1:60
+  ConcurrentModificationException#38.Throwable.stackTrace: T1:59 -> T1:63 -> T1:73
+  ConcurrentModificationException#38.Throwable.suppressedExceptions: T1:59 -> T1:66
+  ConfigFuzzyWatchContext#2.configFuzzyWatcherWrappers: T0:3
+  ConfigFuzzyWatchContext#2.envName: T0:3
+  ConfigFuzzyWatchContext#2.groupKeyPattern: T0:3
+  ConfigFuzzyWatchContext.LOGGER: T-1:0
+  ConfigFuzzyWatcherWrapper#20.fuzzyWatchEventWatcher: T-1:0
+  ConfigFuzzyWatcherWrapper#20.uuid: T-1:0
+  ConfigFuzzyWatcherWrapper#9.fuzzyWatchEventWatcher: T-1:0
+  ConfigFuzzyWatcherWrapper#9.uuid: T-1:0
+  FindingFuzzyWatchNotifyCmeTest#1.context: T0:2
+  FindingFuzzyWatchNotifyCmeTest.W1: T-1:0
+  FindingFuzzyWatchNotifyCmeTest.W2: T-1:0
+  HashMap#34.loadFactor: T1:6 -> T1:7
+  HashMap#8.AbstractMap.keySet: T0:9 -> T1:17
+  HashMap#8.modCount: T0:9 -> T0:47 -> T0:101
+  HashMap#8.size: T0:9 -> T0:50 -> T0:104
+  HashMap#8.table: T0:9 -> T0:36
+  HashMap#8.threshold: T0:9 -> T0:34
+  HashSet#33.map: T1:5 -> T1:8
+  HashSet#6.map: T0:7
+  HashSet.PRESENT: T-1:0
+  KeyIterator#37.HashMap$HashIterator.current: T1:20 -> T1:29
+  KeyIterator#37.HashMap$HashIterator.expectedModCount: T1:20 -> T1:25
+  KeyIterator#37.HashMap$HashIterator.index: T1:20 -> T1:30 -> T1:37 -> T1:45
+  KeyIterator#37.HashMap$HashIterator.next: T1:20 -> T1:28 -> T1:40 -> T1:48
+  KeyIterator#37.HashMap$HashIterator.this$0: T1:20 -> T1:22
+  KeyIterator#37.HashMap$KeyIterator.this$0: T1:20 -> T1:21
+  KeySet#36.HashMap$KeySet.this$0: T1:15 -> T1:16
+  Node#15.HashMap$Node.hash: T0:39 -> T0:40
+  Node#15.HashMap$Node.key: T0:39 -> T0:41
+  Node#15.HashMap$Node.next: T0:39 -> T0:43
+  Node#15.HashMap$Node.value: T0:39 -> T0:42
+  Node#24.HashMap$Node.hash: T0:93 -> T0:94
+  Node#24.HashMap$Node.key: T0:93 -> T0:95
+  Node#24.HashMap$Node.next: T0:93 -> T0:97
+  Node#24.HashMap$Node.value: T0:93 -> T0:96
+  Node[]#14[12]: T0:35 -> T0:44
+  Node[]#14[1]: T0:35 -> T0:98
+  Object[]#11[0]: T0:21 -> T0:24
+  Object[]#11[1]: T0:21 -> T0:27
+  Object[]#17[0]: T0:55 -> T0:58
+  Object[]#17[1]: T0:55 -> T0:61
+  Object[]#17[2]: T0:55 -> T0:64
+  Object[]#17[3]: T0:55 -> T0:67
+  Object[]#21[0]: T0:82 -> T0:85
+  Object[]#21[1]: T0:82 -> T0:88
+  Object[]#25[0]: T0:109 -> T0:112
+  Object[]#25[1]: T0:109 -> T0:115
+  Object[]#25[2]: T0:109 -> T0:118
+  Object[]#25[3]: T0:109 -> T0:121
+
+---- FAILURE: sc(com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest method=sc status=FAIL millis=16751

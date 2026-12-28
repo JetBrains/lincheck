@@ -1,0 +1,223 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| refresh()    | pacDomains() |
+| --------------------------- |
+| pacDomains() |              |
+| --------------------------- |
+
+---- FAILURE: classic(ExtensionContentTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------------- |
+|          Thread 1           |    Thread 2    |
+| -------------------------------------------- |
+| refresh(): void             | pacDomains():  |
+| -------------------------------------------- |
+| pacDomains(): *.example.com |                |
+| -------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------- |
+|                                     Thread 1                                      |    Thread 2    |
+| -------------------------------------------------------------------------------------------------- |
+| refresh()                                                                         |                |
+|   ExtensionContent.refresh()                                                      |                |
+|     MONITORENTER                                                                  |                |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1                                  |                |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1                                  |                |
+|     PROXY_WILDCARDS.clear()                                                       |                |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2                                     |                |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2                                     |                |
+|     SNIFF_REGEXS.clear()                                                          |                |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1                            |                |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1                            |                |
+|     EXTENSION_INFO_LIST.iterator(): Itr#1                                         |                |
+|     loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:148)     |                |
+|       <iteration 1>                                                               |                |
+|         Itr#1.hasNext(): true                                                     |                |
+|         Itr#1.next(): ExtensionInfo#1                                             |                |
+|           checkForComodification()                                                |                |
+|             switch                                                                |                |
+|                                                                                   | pacDomains():  |
+|             modCount ➜ 7                                                          |                |
+|           size ➜ 1                                                                |                |
+|           elementData ➜ Array<Object>#1                                           |                |
+|           Array<Object>#1[0] ➜ ExtensionInfo#1                                    |                |
+|         extensionInfo.getMeta(): Meta#1                                           |                |
+|         Meta#1.isEnabled(): true                                                  |                |
+|         extensionInfo.getProxyWildcards(): ArrayList#2                            |                |
+|         extensionInfo.getProxyWildcards(): ArrayList#2                            |                |
+|         ArrayList#2.iterator(): Itr#2                                             |                |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:152) |                |
+|         extensionInfo.getSniffRegexs(): ArrayList#3                               |                |
+|         extensionInfo.getSniffRegexs(): ArrayList#3                               |                |
+|         ArrayList#3.iterator(): Itr#3                                             |                |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:158) |                |
+|       <iteration 2>                                                               |                |
+|     MONITOREXIT                                                                   |                |
+|   result: void                                                                    |                |
+| -------------------------------------------------------------------------------------------------- |
+| pacDomains(): *.example.com                                                       |                |
+| -------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                           Thread 1                                                            |                                                      Thread 2                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| refresh()                                                                                                                     |                                                                                                                     |
+|   ExtensionContent.refresh() at ExtensionContentTest.refresh(ExtensionContentTest.kt:12)                                      |                                                                                                                     |
+|     MONITORENTER at ExtensionContent.refresh(ExtensionContent.java:0)                                                         |                                                                                                                     |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:137)                       |                                                                                                                     |
+|     ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:140)                       |                                                                                                                     |
+|     PROXY_WILDCARDS.clear() at ExtensionContent.refresh(ExtensionContent.java:140)                                            |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.clear(HashSet.java:245)                                                                      |                                                                                                                     |
+|       map.clear() at HashSet.clear(HashSet.java:245)                                                                          |                                                                                                                     |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:142)                          |                                                                                                                     |
+|     ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:145)                          |                                                                                                                     |
+|     SNIFF_REGEXS.clear() at ExtensionContent.refresh(ExtensionContent.java:145)                                               |                                                                                                                     |
+|       map ➜ HashMap#2 at HashSet.clear(HashSet.java:245)                                                                      |                                                                                                                     |
+|       map.clear() at HashSet.clear(HashSet.java:245)                                                                          |                                                                                                                     |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1 at ExtensionContent.refresh(ExtensionContent.java:147)                 |                                                                                                                     |
+|     ExtensionContent.EXTENSION_INFO_LIST ➜ ArrayList#1 at ExtensionContent.refresh(ExtensionContent.java:148)                 |                                                                                                                     |
+|     EXTENSION_INFO_LIST.iterator(): Itr#1 at ExtensionContent.refresh(ExtensionContent.java:148)                              |                                                                                                                     |
+|       ArrayList.Itr.<init>(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:947)                                      |                                                                                                                     |
+|         Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:959)                                                    |                                                                                                                     |
+|         modCount ➜ 7 at ArrayList.Itr.<init>(ArrayList.java:956)                                                              |                                                                                                                     |
+|     loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:148)                                                 |                                                                                                                     |
+|       <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:148)                                                    |                                                                                                                     |
+|         Itr#1.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:148)                                          |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                               |                                                                                                                     |
+|         Itr#1.next(): ExtensionInfo#1 at ExtensionContent.refresh(ExtensionContent.java:148)                                  |                                                                                                                     |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                  |                                                                                                                     |
+|             switch                                                                                                            |                                                                                                                     |
+|                                                                                                                               | pacDomains():                                                                                                       |
+|                                                                                                                               |   ExtensionFixture.pacDomains(): "" at ExtensionContentTest.pacDomains(ExtensionContentTest.kt:18)                  |
+|                                                                                                                               |     ExtensionContent.getProxyWildCards(): HashSet#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:90)    |
+|                                                                                                                               |       ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.getProxyWildCards(ExtensionContent.java:204) |
+|                                                                                                                               |     StringBuilder.<init>(): StringBuilder#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:91)            |
+|                                                                                                                               |     domains.size(): 0 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:93)                                  |
+|                                                                                                                               |       map ➜ HashMap#1 at HashSet.size(HashSet.java:183)                                                             |
+|                                                                                                                               |       map.size(): 0 at HashSet.size(HashSet.java:183)                                                               |
+|                                                                                                                               |     builder.toString(): "" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:102)                            |
+|                                                                                                                               |   result:                                                                                                           |
+|             modCount ➜ 7 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                         |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                  |                                                                                                                     |
+|           elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                             |                                                                                                                     |
+|           Array<Object>#1[0] ➜ ExtensionInfo#1 at ArrayList.Itr.next(ArrayList.java:975)                                      |                                                                                                                     |
+|         extensionInfo.getMeta(): Meta#1 at ExtensionContent.refresh(ExtensionContent.java:149)                                |                                                                                                                     |
+|         Meta#1.isEnabled(): true at ExtensionContent.refresh(ExtensionContent.java:149)                                       |                                                                                                                     |
+|         extensionInfo.getProxyWildcards(): ArrayList#2 at ExtensionContent.refresh(ExtensionContent.java:151)                 |                                                                                                                     |
+|         extensionInfo.getProxyWildcards(): ArrayList#2 at ExtensionContent.refresh(ExtensionContent.java:152)                 |                                                                                                                     |
+|         ArrayList#2.iterator(): Itr#2 at ExtensionContent.refresh(ExtensionContent.java:152)                                  |                                                                                                                     |
+|           ArrayList.Itr.<init>(ArrayList#2): Itr#2 at ArrayList.iterator(ArrayList.java:947)                                  |                                                                                                                     |
+|             Object.<init>(): Itr#2 at ArrayList.Itr.<init>(ArrayList.java:959)                                                |                                                                                                                     |
+|             modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                          |                                                                                                                     |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:152)                                             |                                                                                                                     |
+|           <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:152)                                                |                                                                                                                     |
+|             Itr#2.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:152)                                      |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|             Itr#2.next(): "*.example.com" at ExtensionContent.refresh(ExtensionContent.java:152)                              |                                                                                                                     |
+|               checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                              |                                                                                                                     |
+|                 modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                     |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                              |                                                                                                                     |
+|               elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:971)                                         |                                                                                                                     |
+|               Array<Object>#2[0] ➜ "*.example.com" at ArrayList.Itr.next(ArrayList.java:975)                                  |                                                                                                                     |
+|             ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.refresh(ExtensionContent.java:153)               |                                                                                                                     |
+|             PROXY_WILDCARDS.add("*.example.com"): true at ExtensionContent.refresh(ExtensionContent.java:153)                 |                                                                                                                     |
+|               map ➜ HashMap#1 at HashSet.add(HashSet.java:221)                                                                |                                                                                                                     |
+|               map.put("*.example.com", Object#1): null at HashSet.add(HashSet.java:221)                                       |                                                                                                                     |
+|           <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:152)                                                |                                                                                                                     |
+|             Itr#2.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:152)                                     |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|         extensionInfo.getSniffRegexs(): ArrayList#3 at ExtensionContent.refresh(ExtensionContent.java:157)                    |                                                                                                                     |
+|         extensionInfo.getSniffRegexs(): ArrayList#3 at ExtensionContent.refresh(ExtensionContent.java:158)                    |                                                                                                                     |
+|         ArrayList#3.iterator(): Itr#3 at ExtensionContent.refresh(ExtensionContent.java:158)                                  |                                                                                                                     |
+|           ArrayList.Itr.<init>(ArrayList#3): Itr#3 at ArrayList.iterator(ArrayList.java:947)                                  |                                                                                                                     |
+|             Object.<init>(): Itr#3 at ArrayList.Itr.<init>(ArrayList.java:959)                                                |                                                                                                                     |
+|             modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                          |                                                                                                                     |
+|         loop(2 iterations) at ExtensionContent.refresh(ExtensionContent.java:158)                                             |                                                                                                                     |
+|           <iteration 1> at ExtensionContent.refresh(ExtensionContent.java:158)                                                |                                                                                                                     |
+|             Itr#3.hasNext(): true at ExtensionContent.refresh(ExtensionContent.java:158)                                      |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|             Itr#3.next(): "^dl\.example\.com/.*\.zip$" at ExtensionContent.refresh(ExtensionContent.java:158)                 |                                                                                                                     |
+|               checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                              |                                                                                                                     |
+|                 modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                     |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                              |                                                                                                                     |
+|               elementData ➜ Array<Object>#3 at ArrayList.Itr.next(ArrayList.java:971)                                         |                                                                                                                     |
+|               Array<Object>#3[0] ➜ "^dl\.example\.com/.*\.zip$" at ArrayList.Itr.next(ArrayList.java:975)                     |                                                                                                                     |
+|             ExtensionContent.SNIFF_REGEXS ➜ HashSet#2 at ExtensionContent.refresh(ExtensionContent.java:159)                  |                                                                                                                     |
+|             SNIFF_REGEXS.add("^dl\.example\.com/.*\.zip$"): true at ExtensionContent.refresh(ExtensionContent.java:159)       |                                                                                                                     |
+|               map ➜ HashMap#2 at HashSet.add(HashSet.java:221)                                                                |                                                                                                                     |
+|               map.put("^dl\.example\.com/.*\.zip$", Object#1): null at HashSet.add(HashSet.java:221)                          |                                                                                                                     |
+|           <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:158)                                                |                                                                                                                     |
+|             Itr#3.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:158)                                     |                                                                                                                     |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                           |                                                                                                                     |
+|       <iteration 2> at ExtensionContent.refresh(ExtensionContent.java:148)                                                    |                                                                                                                     |
+|         Itr#1.hasNext(): false at ExtensionContent.refresh(ExtensionContent.java:148)                                         |                                                                                                                     |
+|           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                               |                                                                                                                     |
+|     MONITOREXIT at ExtensionContent.refresh(ExtensionContent.java:165)                                                        |                                                                                                                     |
+|   result: void                                                                                                                |                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pacDomains(): *.example.com                                                                                                   |                                                                                                                     |
+|   ExtensionFixture.pacDomains(): "*.example.com" at ExtensionContentTest.pacDomains(ExtensionContentTest.kt:18)               |                                                                                                                     |
+|     ExtensionContent.getProxyWildCards(): HashSet#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:90)              |                                                                                                                     |
+|       ExtensionContent.PROXY_WILDCARDS ➜ HashSet#1 at ExtensionContent.getProxyWildCards(ExtensionContent.java:204)           |                                                                                                                     |
+|     StringBuilder.<init>(): StringBuilder#2 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:91)                      |                                                                                                                     |
+|     domains.size(): 1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:93)                                            |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.size(HashSet.java:183)                                                                       |                                                                                                                     |
+|       map.size(): 1 at HashSet.size(HashSet.java:183)                                                                         |                                                                                                                     |
+|     domains.iterator(): KeyIterator#1 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94) [recursive call x 2 times] |                                                                                                                     |
+|       map ➜ HashMap#1 at HashSet.iterator(HashSet.java:174)                                                                   |                                                                                                                     |
+|       map.keySet(): KeySet#1 at HashSet.iterator(HashSet.java:174)                                                            |                                                                                                                     |
+|     loop(2 iterations) at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                           |                                                                                                                     |
+|       <iteration 1> at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                              |                                                                                                                     |
+|         KeyIterator#1.hasNext(): true at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                            |                                                                                                                     |
+|         KeyIterator#1.next(): "*.example.com" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                    |                                                                                                                     |
+|         builder.length(): 0 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:95)                                      |                                                                                                                     |
+|         builder.append("*.example.com"): StringBuilder#2 at ExtensionFixture.<unknown method>(ExtensionFixture.kt:96)         |                                                                                                                     |
+|       <iteration 2> at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                                              |                                                                                                                     |
+|         KeyIterator#1.hasNext(): false at ExtensionFixture.<unknown method>(ExtensionFixture.kt:94)                           |                                                                                                                     |
+|     builder.toString(): "*.example.com" at ExtensionFixture.<unknown method>(ExtensionFixture.kt:102)                         |                                                                                                                     |
+|   result: *.example.com                                                                                                       |                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ExtensionContentTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ExtensionContentTest method=classic status=FAIL millis=19001

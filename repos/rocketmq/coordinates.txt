@@ -1,0 +1,3 @@
+org.apache.rocketmq:rocketmq-common:5.5.1
+org.apache.rocketmq:rocketmq-remoting:5.5.1
+org.apache.rocketmq:rocketmq-store:5.5.1

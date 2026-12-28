@@ -1,0 +1,27 @@
+{
+  "finding": "F1",
+  "caption": "BufferingApplicationStartup with capacity 1 and an empty buffer; two threads each start and end one step at the same time.",
+  "threads": [
+    {"id": "T1", "name": "step s1"},
+    {"id": "T2", "name": "step s2"}
+  ],
+  "state": [
+    {"key": "size", "label": "estimatedSize", "kind": "value"},
+    {"key": "events", "label": "events (buffer)", "kind": "array"},
+    {"key": "capacity", "label": "capacity", "kind": "value"}
+  ],
+  "initial": {"size": 0, "events": [], "capacity": 1},
+  "steps": [
+    {"thread": "T1", "op": "start(\"s1\").end()", "action": "end() calls record(); the filter accepts the step and the size check reads the counter",
+     "src": "BufferingApplicationStartup.java:113", "reads": "estimatedSize → 0 (below the capacity 1)"},
+    {"thread": "T2", "op": "start(\"s2\").end()", "action": "record() runs the same check before thread 1 has incremented the counter",
+     "src": "BufferingApplicationStartup.java:113", "reads": "estimatedSize → 0 (below the capacity 1)"},
+    {"thread": "T2", "op": "start(\"s2\").end()", "action": "increments the counter and adds s2 to the queue",
+     "src": "BufferingApplicationStartup.java:114-115", "set": {"size": 1, "events": ["s2"]}, "result": "void"},
+    {"thread": "T1", "op": "start(\"s1\").end()", "action": "continues after its check: increments the counter and adds s1, although the buffer is full",
+     "src": "BufferingApplicationStartup.java:114-115", "set": {"size": 2, "events": ["s2", "s1"]}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "getBufferedTimeline()", "action": "copies the queue",
+     "src": "BufferingApplicationStartup.java:142", "result": "s2, s1", "mark": "bad"}
+  ],
+  "outcome": "A buffer of capacity 1 holds two steps. In either order of the two steps, the second one would find the buffer full and not be recorded, so the timeline would contain exactly one step."
+}

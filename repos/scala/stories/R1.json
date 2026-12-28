@@ -1,0 +1,34 @@
+{
+  "finding": "R1",
+  "caption": "A scala.collection.concurrent.TrieMap holding 2 → 10; T1 calls clear() while T2 calls put(2, 20).",
+  "threads": [
+    {"id": "T1", "name": "clear()"},
+    {"id": "T2", "name": "put(2, 20)"}
+  ],
+  "state": [
+    {"key": "root", "label": "map root", "kind": "value"},
+    {"key": "content", "label": "content reached from the root", "kind": "text"},
+    {"key": "d1", "label": "D1.committed", "kind": "value"},
+    {"key": "attempt", "label": "T1: clear attempt", "kind": "value"}
+  ],
+  "initial": {"root": "R1", "content": "{}", "d1": "—", "attempt": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 10)", "action": "inserts 2 → 10 into the root node R1",
+     "src": "TrieMap.scala:909-911, 801-803, 210-214", "set": {"content": "{2 → 10}"}, "result": "None"},
+    {"thread": "T1", "op": "clear()", "action": "reads R1 and its content, makes a new empty root R2 and descriptor D1 = (R1, {2 → 10}, R2), swaps the root from R1 to D1",
+     "src": "TrieMap.scala:882-883, 788-789", "set": {"root": "D1 (R1 → R2)", "d1": "false", "attempt": 1}},
+    {"thread": "T1", "op": "clear()", "action": "RDCSS_Complete: reads D1 in the root and starts to check that R1 still holds the expected content",
+     "src": "TrieMap.scala:763, 772"},
+    {"thread": "T2", "op": "put(2, 20)", "action": "finds D1 in the root and helps: R1's content is as expected, swaps the root from D1 to R2; has not yet set D1.committed",
+     "src": "TrieMap.scala:801, 754, 757, 772-774", "set": {"root": "R2", "content": "{}"}},
+    {"thread": "T1", "op": "clear()", "action": "its own swap fails, it finds R2 in the root and returns; reads D1.committed, which is still false, so clear() starts again",
+     "src": "TrieMap.scala:774, 777, 763-765, 791, 883", "reads": "D1.committed → false (T2 has not reached line 775)", "mark": "stale", "set": {"attempt": 2}},
+    {"thread": "T2", "op": "put(2, 20)", "action": "sets D1.committed (too late), inserts 2 → 20 into R2 and commits: it saw an empty map",
+     "src": "TrieMap.scala:775, 803, 212-214, 50, 67-69", "set": {"d1": "true", "content": "{2 → 20}"}, "result": "None"},
+    {"thread": "T1", "op": "clear()", "action": "second attempt: reads R2 holding 2 → 20, swaps the root to a new empty node R3 and sets the flag of its new descriptor itself",
+     "src": "TrieMap.scala:882-883, 788-791, 774-775", "reads": "R2's content → {2 → 20}", "set": {"root": "R3", "content": "{}"}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "get(2)", "action": "reads R3: the second clear erased T2's insert",
+     "src": "TrieMap.scala:903-906, 816-817", "mark": "bad", "result": "None"}
+  ],
+  "outcome": "put(2, 20) returned None, so it ran after the clear had emptied the map, yet the map ended empty. No single point for clear() explains both: the clear took effect when T2 helped it, and again in T1's second attempt."
+}

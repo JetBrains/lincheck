@@ -1,0 +1,43 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(2)    |          |
+| add(3)    |          |
+| -------------------- |
+| cancel(3) | add(4)   |
+| -------------------- |
+| state()   |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(2)    |          |
+| add(3)    |          |
+| -------------------- |
+| cancel(2) | add(4)   |
+| -------------------- |
+| state()   |          |
+| -------------------- |
+
+
+= Scenario 3 / 4 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| add(2)    |             |
+| add(3)    |             |
+| ----------------------- |
+| cancel(4) | installed() |
+| ----------------------- |
+| state()   |             |
+| ----------------------- |
+
+HUNT_RESULT class=InstallerQueueTest method=classic status=TIMEOUT millis=120000

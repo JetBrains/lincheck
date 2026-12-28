@@ -1,0 +1,12 @@
+AArch64 PureLazyPublish
+"Lazy.pure as HotSpot runs it on AArch64: the supplier allocates the table (allocation barrier DMB ISHST), stores slot 0 (STR), and PureLazy.value() stores the table to the plain field value (STR, LazyUtil.java:156); the reader loads value (LDR, LazyUtil.java:153) and slot 0 through an address dependency (value = 1 stands for the published reference)"
+{
+slot=0; value=0;
+0:X1=slot; 0:X2=value; 0:X5=7; 0:X6=1;
+1:X1=value; 1:X2=slot;
+}
+ P0             | P1                   ;
+ DMB ISHST      | LDR W3,[X1]          ;
+ STR W5,[X1]    | EOR W7,W3,W3         ;
+ STR W6,[X2]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

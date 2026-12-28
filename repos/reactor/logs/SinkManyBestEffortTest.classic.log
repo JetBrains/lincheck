@@ -1,0 +1,117 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(SinkManyBestEffortTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------ |
+|      Thread 1      |       Thread 2        |
+| ------------------------------------------ |
+| tryEmitError(): OK | subscribe(): complete |
+| ------------------------------------------ |
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------- |
+|                                        Thread 1                                        |       Thread 2        |
+| -------------------------------------------------------------------------------------------------------------- |
+| tryEmitError(): OK                                                                     |                       |
+|   SinkSupportKt.getBOOM(): RuntimeException#1                                          |                       |
+|   sink.tryEmitError(RuntimeException#1): OK [recursive call x 2 times]                 |                       |
+|     Thread.currentThread(): Thread#1                                                   |                       |
+|     tryAcquire(Thread#1): true                                                         |                       |
+|     subscribers.getAndSet(Array<DirectInner>#1): Array<DirectInner>#2                  |                       |
+|     switch                                                                             |                       |
+|                                                                                        | subscribe(): complete |
+|     error = RuntimeException#1                                                         |                       |
+|     loop(1 iterations) at SinkManyBestEffort.tryEmitError(SinkManyBestEffort.java:180) |                       |
+|     wip.decrementAndGet(): 0                                                           |                       |
+|     lockedAt.compareAndSet(Thread#1, null): true                                       |                       |
+|   OK.name(): "OK"                                                                      |                       |
+|   result: OK                                                                           |                       |
+| -------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                  Thread 1                                                                   |                                                                              Thread 2                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tryEmitError(): OK                                                                                                                          |                                                                                                                                                                    |
+|   SinkSupportKt.getBOOM(): RuntimeException#1 at SinkManyBestEffortTest.tryEmitError(SinkManyBestEffortTest.kt:14)                          |                                                                                                                                                                    |
+|   sink.tryEmitError(RuntimeException#1): OK at SinkManyBestEffortTest.tryEmitError(SinkManyBestEffortTest.kt:14) [recursive call x 2 times] |                                                                                                                                                                    |
+|     Thread.currentThread(): Thread#1 at SinkManySerialized.tryEmitError(SinkManySerialized.java:76)                                         |                                                                                                                                                                    |
+|     tryAcquire(Thread#1): true at SinkManySerialized.tryEmitError(SinkManySerialized.java:77)                                               |                                                                                                                                                                    |
+|       wip.get(): 0 at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)                                                      |                                                                                                                                                                    |
+|       wip.compareAndSet(0, 1): true at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)                                     |                                                                                                                                                                    |
+|       lockedAt.lazySet(Thread#1) at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)                                        |                                                                                                                                                                    |
+|     subscribers.getAndSet(Array<DirectInner>#1): Array<DirectInner>#2 at SinkManyBestEffort.tryEmitError(SinkManyBestEffort.java:172)       |                                                                                                                                                                    |
+|     switch                                                                                                                                  |                                                                                                                                                                    |
+|                                                                                                                                             | subscribe(): complete                                                                                                                                              |
+|                                                                                                                                             |   Recorder.<init>(0, null, 3, null): Recorder#1 at SinkManyBestEffortTest.subscribe(SinkManyBestEffortTest.kt:23) [recursive call x 2 times]                       |
+|                                                                                                                                             |     Object.<init>(): Recorder#1 at Recorder.<unknown method>(SinkSupport.kt:19)                                                                                    |
+|                                                                                                                                             |   sink.asFlux(): SinkManyBestEffort#1 at SinkManyBestEffortTest.subscribe(SinkManyBestEffortTest.kt:24) [recursive call x 2 times]                                 |
+|                                                                                                                                             |   SinkManyBestEffort#1.subscribe(Recorder#1) at SinkManyBestEffortTest.subscribe(SinkManyBestEffortTest.kt:24)                                                     |
+|                                                                                                                                             |     Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyBestEffort#1, Recorder#1): Recorder#1 at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:201) |
+|                                                                                                                                             |       ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)          |
+|                                                                                                                                             |     SinkManyBestEffort.DirectInner.<init>(Recorder#1, SinkManyBestEffort#1): DirectInner#1 at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:203)            |
+|                                                                                                                                             |       AtomicBoolean.<init>(): DirectInner#1 at SinkManyBestEffort.DirectInner.<init>(SinkManyBestEffort.java:315)                                                  |
+|                                                                                                                                             |     wrapped.onSubscribe(DirectInner#1) at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:204)                                                                |
+|                                                                                                                                             |       s.request(9223372036854775807) at Recorder.<unknown method>(SinkSupport.kt:29)                                                                               |
+|                                                                                                                                             |         Operators.validate(9223372036854775807): true at SinkManyBestEffort.DirectInner.request(SinkManyBestEffort.java:322)                                       |
+|                                                                                                                                             |         Operators.addCap(CASUpdater#1, DirectInner#1, 9223372036854775807): 0 at SinkManyBestEffort.DirectInner.request(SinkManyBestEffort.java:323)               |
+|                                                                                                                                             |           loop(1 iterations) at Operators.addCap(Operators.java:91)                                                                                                |
+|                                                                                                                                             |             <iteration 1> at Operators.addCap(Operators.java:91)                                                                                                   |
+|                                                                                                                                             |               instance.requested.get(): 0 at Operators.addCap(Operators.java:91)                                                                                   |
+|                                                                                                                                             |               Operators.addCap(0, 9223372036854775807): 9223372036854775807 at Operators.addCap(Operators.java:95)                                                 |
+|                                                                                                                                             |               instance.requested.compareAndSet(0, 9223372036854775807): true at Operators.addCap(Operators.java:96)                                                |
+|                                                                                                                                             |     p.isCancelled(): false at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:206)                                                                            |
+|                                                                                                                                             |       DirectInner#1.get(): false at SinkManyBestEffort.DirectInner.isCancelled(SinkManyBestEffort.java:335)                                                        |
+|                                                                                                                                             |     add(DirectInner#1): false at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:210)                                                                         |
+|                                                                                                                                             |       subscribers ➜ Array<DirectInner>#1 at SinkManyBestEffort.add(SinkManyBestEffort.java:234)                                                                    |
+|                                                                                                                                             |     error ➜ null at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:216)                                                                                      |
+|                                                                                                                                             |     wrapped.onComplete() at SinkManyBestEffort.subscribe(SinkManyBestEffort.java:221)                                                                              |
+|                                                                                                                                             |       MONITORENTER at Recorder.<unknown method>(SinkSupport.kt:45)                                                                                                 |
+|                                                                                                                                             |       MONITOREXIT at Recorder.<unknown method>(SinkSupport.kt:45)                                                                                                  |
+|                                                                                                                                             |   subscriber.terminal(): "complete" at SinkManyBestEffortTest.subscribe(SinkManyBestEffortTest.kt:25)                                                              |
+|                                                                                                                                             |     MONITORENTER at Recorder.<unknown method>(SinkSupport.kt:63)                                                                                                   |
+|                                                                                                                                             |     MONITOREXIT at Recorder.<unknown method>(SinkSupport.kt:63)                                                                                                    |
+|                                                                                                                                             |   result: complete                                                                                                                                                 |
+|     error = RuntimeException#1 at SinkManyBestEffort.tryEmitError(SinkManyBestEffort.java:178)                                              |                                                                                                                                                                    |
+|     loop(1 iterations) at SinkManyBestEffort.tryEmitError(SinkManyBestEffort.java:180)                                                      |                                                                                                                                                                    |
+|       <iteration 1> at SinkManyBestEffort.tryEmitError(SinkManyBestEffort.java:180)                                                         |                                                                                                                                                                    |
+|     wip.decrementAndGet(): 0 at SinkManySerialized.tryEmitError(SinkManySerialized.java:84)                                                 |                                                                                                                                                                    |
+|     lockedAt.compareAndSet(Thread#1, null): true at SinkManySerialized.tryEmitError(SinkManySerialized.java:85)                             |                                                                                                                                                                    |
+|   OK.name(): "OK" at SinkManyBestEffortTest.tryEmitError(SinkManyBestEffortTest.kt:14)                                                      |                                                                                                                                                                    |
+|   result: OK                                                                                                                                |                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at SinkManyBestEffortTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=SinkManyBestEffortTest method=classic status=FAIL millis=15468

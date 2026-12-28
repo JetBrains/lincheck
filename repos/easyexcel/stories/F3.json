@@ -1,0 +1,103 @@
+{
+ "finding": "F3",
+ "caption": "EasyExcel 4.0.3: the process-wide default write converter map holds IntegerNumberConverter under (Integer, null); two threads each create a writer that registers its own Integer converter.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "writer A"
+  },
+  {
+   "id": "T2",
+   "name": "writer B"
+  }
+ ],
+ "state": [
+  {
+   "key": "entry",
+   "label": "shared map: (Integer, null) →",
+   "kind": "value"
+  },
+  {
+   "key": "mapA",
+   "label": "writer A's converterMap",
+   "kind": "value"
+  },
+  {
+   "key": "mapB",
+   "label": "writer B's converterMap",
+   "kind": "value"
+  }
+ ],
+ "initial": {
+  "entry": "IntegerNumberConverter",
+  "mapA": "—",
+  "mapB": "—"
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "reset()",
+   "action": "the map holds the library's converter for Integer fields",
+   "src": "DefaultConverterLoader.java:131"
+  },
+  {
+   "thread": "T2",
+   "op": "writeB()",
+   "action": "writer B's workbook holder takes the default write map itself, not a copy",
+   "src": "AbstractWriteHolder.java:226",
+   "set": {
+    "mapB": "the shared map"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "writeB()",
+   "action": "puts converter B under (Integer, null), replacing IntegerNumberConverter",
+   "src": "AbstractWriteHolder.java:233",
+   "set": {
+    "entry": "converter B"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "writeB()",
+   "action": "starts to look up its converter for Integer, as a write does",
+   "src": "AbstractExcelWriteExecutor.java:313-315"
+  },
+  {
+   "thread": "T1",
+   "op": "writeA()",
+   "action": "writer A's workbook holder takes the same map",
+   "src": "AbstractWriteHolder.java:226",
+   "set": {
+    "mapA": "the shared map"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "writeA()",
+   "action": "puts converter A under the same key, replacing converter B",
+   "src": "AbstractWriteHolder.java:233",
+   "set": {
+    "entry": "converter A"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "writeA()",
+   "action": "looks up its converter and finds its own",
+   "src": "AbstractExcelWriteExecutor.java:313-315",
+   "result": "A"
+  },
+  {
+   "thread": "T2",
+   "op": "writeB()",
+   "action": "its lookup finds writer A's converter: writer B would write its Integer fields with A's converter",
+   "src": "AbstractExcelWriteExecutor.java:313-315",
+   "reads": "(Integer, null) → converter A",
+   "result": "A",
+   "mark": "bad"
+  }
+ ],
+ "outcome": "Writer B, which registered converter B, ends up with writer A's converter. In any sequential order each writer's lookup directly follows its own put; the writers interfere because both holders write into the one static map."
+}

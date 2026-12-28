@@ -1,0 +1,22 @@
+Java AssumedValuePublish-volatileValue
+
+{
+x = 0; v = 0; a = 0;
+0:X=x; 0:V=v; 0:A=a;
+1:X=x; 1:V=v; 1:A=a;
+}
+
+Thread0 {
+  X.set(42);
+  V.setVolatile(1);
+  A.setVolatile(1);
+}
+
+Thread1 {
+  int r1 = A.getVolatile();
+  int r2 = V.getVolatile();
+  int r3 = X.get();
+}
+
+exists
+(1:r1=0 /\ 1:r2=1 /\ 1:r3=0)

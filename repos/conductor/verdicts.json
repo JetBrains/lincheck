@@ -1,0 +1,111 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "The reproducer shows two threads holding the lock of one workflow id (mutual exclusion broken); at Conductor's own call sites the extra holder reads a workflow already saved as COMPLETED/TERMINATED and decide returns at once, so no direct data damage follows.",
+   "title": "LocalOnlyLock.deleteLock removes a lock that another thread holds, so two threads hold the lock of one workflow",
+   "structure": "com.netflix.conductor.core.sync.local.LocalOnlyLock",
+   "summary": "deleteLock is LOCKIDTOSEMAPHOREMAP.invalidate(lockId) (LocalOnlyLock.java:113) and does not check whether the cached ReentrantLock is held; the next acquireLock loads a new lock (lines 37, 58) and succeeds while the old holder keeps the removed one. completeWorkflow ends with releaseLock then deleteLock (WorkflowExecutorOps.java:764-765), so a decide waiting in tryLock can take the lock between the two calls and lose it to the delete; terminateWorkflow ignores the result of its acquireLock (line 798) and always releases and deletes (lines 928-930).",
+   "evidence": "classic: FindingLocalOnlyLockHolderDeleteTest fails with 'two threads hold the lock on one id: T1=again T2=holds' (T2 takes lock #1 between T1's release and the end of T1's invalidate, then T1 gets a new lock #2); FindingLocalOnlyLockDeleteTest fails with acquire(1): false, release(1), delete(1), acquire(1): true || acquire(2): true. Both re-run by the verifier with the same outcome. sc/jmm hang on tool gap G1 and are not evidence.",
+   "contract": "Lock.java:41 'Acquires a re-entrant lock on lockId, blocks for timeToTry duration before giving up'; Lock.java:70 deleteLock 'Explicitly cleanup lock resources, if releasing it wouldn't do so.' (RedisLock.deleteLock is a no-op, redis-lock/.../RedisLock.java:87-89); ExecutionLockService.java:44-47 (decides from multiple entry points and the sweeper are serialised by this lock); docs/devguide/faq.md:151 (main) on a single instance two simultaneous decides cause a task scheduled twice and 'The locking setting above resolves this case as well'; docs/devguide/running/deploy.md:327 local_only 'Single-instance development only'.",
+   "upstream": "not found; related open issues #1869 (orphaned lease job calls deleteLock on a held lock; fix PR #1898 leaves the public deleteLock unchanged, so F1 survives it) and #1938 (PostgresLockDAO, non-holder release deletes a held row; mentions the release-then-delete pair for Postgres only) - not duplicates. LocalOnlyLock and the callers unchanged in v3.34.12 and on main (fb3504f3: WorkflowExecutorOps.java:816-817, 876, 1007-1008).",
+   "repro": [
+    {
+     "class": "com.netflix.conductor.core.sync.local.FindingLocalOnlyLockHolderDeleteTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.netflix.conductor.core.sync.local.FindingLocalOnlyLockDeleteTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingLocalOnlyLockHolderDeleteTest.kt",
+    "FindingLocalOnlyLockDeleteTest.kt",
+    "LocalOnlyLockTest.kt"
+   ],
+   "logs": [
+    "com.netflix.conductor.core.sync.local.FindingLocalOnlyLockHolderDeleteTest.classic.log",
+    "com.netflix.conductor.core.sync.local.FindingLocalOnlyLockDeleteTest.classic.log",
+    "verify-logs/com.netflix.conductor.core.sync.local.FindingLocalOnlyLockHolderDeleteTest.classic.log",
+    "verify-logs/com.netflix.conductor.core.sync.local.FindingLocalOnlyLockDeleteTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "local_only is the lock of the server as shipped (server/src/main/resources/application.properties:20 at v3.33.3, v3.34.12 and main; lock enabled by default, ConductorProperties.java:77), not the code default of conductor-core, which is noop_lock (ConductorCoreConfiguration.java:61-68); the sqlite lock type also creates a LocalOnlyLock (SqliteConfiguration.java:187-191). Effect: the decide that gets in reads a workflow already saved as terminal (lines 745, 852) and decide(WorkflowModel) returns at once (lines 1330-1335, cancelling unfinished tasks of an unsuccessful workflow); read from the source, the extra holder's release leaves one lease job (line 77) scheduled that deletes the workflow's lock 60 s later, which matters only if the workflow is retried/rerun/restarted within that time. Without any race, the sweeper path (WorkflowSweeper.java:162, 180) and decide -> terminate -> terminateWorkflow hold the lock twice, so the delete removes a lock that the deleting thread still holds. sc/jmm of both tests blocked by the new tool gap G1 (the experimental change). Explanation corrected (default lock type, effect section)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "An agent event (a notification) is lost for a client that reconnects with Last-Event-ID.",
+   "title": "AgentStreamRegistry can buffer two concurrent events out of id order, and a client that resumes from its last event id loses the smaller one",
+   "structure": "org.conductoross.conductor.ai.agentspan.runtime.service.AgentStreamRegistry",
+   "summary": "send takes the event id from the execution's AtomicLong (AgentStreamRegistry.java:151-152) before it enters the buffer monitor (line 157), so two concurrent sends can append to the buffer and offer to the streams in the order 2, 1. A client that read event 2 and resumes with its last event id gets only the buffered events with a larger id (eventsSince, lines 351-359, used at line 120; SSE register lines 93-100), so event 1 is never delivered.",
+   "evidence": "classic (re-run by the verifier), sc and jmm all fail with open(); send(): 1 || send(): 2; resume(): first=2 replay=[] - every sequential order gives first=1 replay=[2;]. Classic trace: T1 takes id 1 and is paused in buffers.computeIfAbsent before the monitor, T2 sends event 2 completely, T1 then appends event 1 after it.",
+   "contract": "docs/documentation/api/agents.md:61 'Open an SSE stream of agent events. Supports Last-Event-ID reconnection.'; AgentStreamRegistry.java:34-35 'Events are buffered for reconnection replay via Last-Event-ID'; line 59 'Per-execution monotonic event ID sequence'; AgentEventStream.java:32 'Last event ID delivered to the caller'.",
+   "upstream": "not found (searched AgentStreamRegistry, Last-Event-ID, lastEventId; only #2021/#2022 on aliases); AgentStreamRegistry.java byte-identical at v3.34.12 and on main (fb3504f3).",
+   "repro": [
+    {
+     "class": "FindingAgentStreamResumeTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingAgentStreamResumeTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingAgentStreamResumeTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingAgentStreamResumeTest.kt"
+   ],
+   "logs": [
+    "FindingAgentStreamResumeTest.classic.log",
+    "FindingAgentStreamResumeTest.sc.log",
+    "FindingAgentStreamResumeTest.jmm.log",
+    "verify-logs/FindingAgentStreamResumeTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Concurrent sends for one execution come from AgentEventListener (task/workflow status listener, line 400), AgentService.java:1386, AgentHumanTask.java:83 and AgentChatCompleteTaskMapper.java:691, on the threads that change task state. The SSE path (broadcast outside the monitor, lines 167-173; replay filter in register, lines 93-100) has the same loss by reading, not run. Explanation and story checked, no change needed."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "A contended ReentrantLock.tryLock (untimed or timed) blocks under sc/jmm: the API-level lock model reads the state and, when it read 'free', waits for the lock's monitor instead of returning false, so a holder that does not unlock makes the run report a hang",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapUntimedTryLockLitmusTest.kt (also the agent's tests/ToolGapTryLockBlocksTest.kt)",
+   "log": "out/verify-logs/ToolGapUntimedTryLockLitmusTest.sc.log; out/logs/ToolGapTryLockBlocksTest.sc.log",
+   "notes": "Regression introduced by the experimental change (partial fix of L26; commit experimental build adds LockApi.kt and the TRY_LOCK branch; the experimental change is stacked on it): ManagedStrategy.processLockApiCall, branch TRY_LOCK/TRY_LOCK_TIMED (ManagedStrategy.kt:1905-1912 of the integration build) is 'if (holdCount == 0 && !isFree()) false else { acquire(1); true }' and acquire loops on the monitor. Event-structure strategy only (classic passes). the experimental change's testTryLock misses it because the contender unlocks. Blocked the sc/jmm runs of both F1 tests."
+  },
+  {
+   "title": "The scenario minimizer moves actors of other threads into the init/post part, which run on parallel thread 1's Java thread, keeping their ThreadIdGen ids; for thread-dependent operations (owned or re-entrant locks) the minimized scenario fails for that reason alone and is reported instead of the original failure",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapMinimizerThreadIdentityTest.kt",
+   "log": "out/verify-logs/ToolGapMinimizerThreadIdentityTest.classic.log",
+   "notes": "ExecutionScenarioMinimization.kt lines 53-98 (moves into init/post) and 162-165 (one parallel thread collapses into one thread); init/post run in thread 0 (line 106). ThreadIdGen documents 0 for the init part and t+1 for the post part (ParameterGenerators.kt:261-265) and the generator follows it (RandomExecutionGenerator.java:47, 85, 100), the minimizer does not; no documentation says operations must be independent of the executing thread. Reproducer: genuine race tryLock(1): true || tryLock(2): true without minimization; with minimization both actors run on Thread#1 (correct re-entrant result). Affects all checkers; seen in the agent's LocalOnlyLockTest sc/jmm report. Workaround: minimizeFailedScenario = false."
+  }
+ ]
+}

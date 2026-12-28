@@ -1,0 +1,11 @@
+X86_64 ForwardedReadIsNotVisibility
+"a volatile read of the thread's own plain write orders nothing: the write may still be in the store buffer"
+{
+[x]=0; [y]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl (y),%ebx  ;
+ movl (x),%ebx  | movl (x),%edx  ;
+ movl $1,(y)    |                ;
+locations [0:rbx; 1:rbx; 1:rdx;]
+exists (0:rbx=1 /\ 1:rbx=1 /\ 1:rdx=0)

@@ -1,0 +1,529 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "CaffeinePutGetSBCallerRuns"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-15-43-44.bin.gz"
+    Test results: "./repos/caffeine/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+(ETA: in 00:01:29; at Wed, 2026-11-18 15:45:21)
+(Sampling Rate: 229.30 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false   24,677    3.02%   Acceptable  linearizable
+   false, true  373,106   45.66%   Acceptable  linearizable
+   true, false  419,373   51.32%   Acceptable  linearizable
+    true, true       15   <0.01%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:01:17; at Wed, 2026-11-18 15:45:19)
+(Sampling Rate: 239.74 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    8,137    0.88%   Acceptable  linearizable
+   false, true  455,135   49.49%   Acceptable  linearizable
+   true, false  455,628   49.55%   Acceptable  linearizable
+    true, true      671    0.07%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:01:06; at Wed, 2026-11-18 15:45:14)
+(Sampling Rate: 261.55 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1273235224]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    3,122    0.39%   Acceptable  linearizable
+   false, true  404,831   50.17%   Acceptable  linearizable
+   true, false  397,629   49.28%   Acceptable  linearizable
+    true, true    1,349    0.17%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:01:03; at Wed, 2026-11-18 15:45:14)
+(Sampling Rate: 261.93 K/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C1
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1170115783]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    2,227    0.29%   Acceptable  linearizable
+   false, true  369,242   48.21%   Acceptable  linearizable
+   true, false  394,203   51.46%   Acceptable  linearizable
+    true, true      299    0.04%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:54; at Wed, 2026-11-18 15:45:15)
+(Sampling Rate: 255.24 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C1
+    actor2: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    6,547    0.92%   Acceptable  linearizable
+   false, true  320,632   44.86%   Acceptable  linearizable
+   true, false  387,547   54.22%   Acceptable  linearizable
+    true, true       45   <0.01%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:52; at Wed, 2026-11-18 15:45:17)
+(Sampling Rate: 247.78 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: Interpreter
+    actor2: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false   68,273    8.68%   Acceptable  linearizable
+   false, true  352,657   44.84%   Acceptable  linearizable
+   true, false  365,409   46.46%   Acceptable  linearizable
+    true, true      112    0.01%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:49; at Wed, 2026-11-18 15:45:17)
+(Sampling Rate: 247.77 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: Interpreter
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    9,135    1.15%   Acceptable  linearizable
+   false, true  416,579   52.29%   Acceptable  linearizable
+   true, false  370,658   46.52%   Acceptable  linearizable
+    true, true      319    0.04%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:45; at Wed, 2026-11-18 15:45:17)
+(Sampling Rate: 247.15 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: Interpreter
+    actor2: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    8,108    1.02%   Acceptable  linearizable
+   false, true  416,936   52.33%   Acceptable  linearizable
+   true, false  371,418   46.62%   Acceptable  linearizable
+    true, true      229    0.03%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:42; at Wed, 2026-11-18 15:45:17)
+(Sampling Rate: 245.74 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=488064]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    6,468    0.86%   Acceptable  linearizable
+   false, true  336,891   44.58%   Acceptable  linearizable
+   true, false  412,110   54.53%   Acceptable  linearizable
+    true, true      262    0.03%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:39; at Wed, 2026-11-18 15:45:18)
+(Sampling Rate: 242.19 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: Interpreter
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2082420638]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    8,082    1.03%   Acceptable  linearizable
+   false, true  405,977   51.62%   Acceptable  linearizable
+   true, false  371,950   47.29%   Acceptable  linearizable
+    true, true      442    0.06%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:33; at Wed, 2026-11-18 15:45:19)
+(Sampling Rate: 239.70 K/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C1
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    1,985    0.25%   Acceptable  linearizable
+   false, true  382,682   48.03%   Acceptable  linearizable
+   true, false  411,930   51.71%   Acceptable  linearizable
+    true, true       94    0.01%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 15:45:17)
+(Sampling Rate: 242.43 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1480220969]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    6,363    0.90%   Acceptable  linearizable
+   false, true  348,397   49.45%   Acceptable  linearizable
+   true, false  349,201   49.57%   Acceptable  linearizable
+    true, true      570    0.08%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 15:45:19)
+(Sampling Rate: 236.66 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C2
+    actor2: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    2,608    0.34%   Acceptable  linearizable
+   false, true  394,079   50.65%   Acceptable  linearizable
+   true, false  377,541   48.53%   Acceptable  linearizable
+    true, true    3,761    0.48%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 15:45:19)
+(Sampling Rate: 236.46 K/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Scheduling class:
+    actor1: package group 0, core group 0
+    actor2: package group 0, core group 1
+
+  CPU allocation: 
+    actor1: CPU #0 (package #0, core #0, thread #0)
+    actor2: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    actor1: C1
+    actor2: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT  SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    3,007    0.77%   Acceptable  linearizable
+   false, true  193,567   49.43%   Acceptable  linearizable
+   true, false  194,842   49.75%   Acceptable  linearizable
+    true, true      217    0.06%  Interesting  both reads miss the other thread's completed put: not lin...
+
+(ETA: now)
+(Sampling Rate: 235.45 K/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 232.93 K/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.CaffeinePutGetSBCallerRuns
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     397,720    1.83%   Acceptable  linearizable
+   false, true  10,588,211   48.68%   Acceptable  linearizable
+   true, false  10,756,152   49.45%   Acceptable  linearizable
+    true, true       8,385    0.04%  Interesting  both reads miss the other thread's completed put: not lin...
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/caffeine/out/jcstress/results/index.html

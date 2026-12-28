@@ -1,0 +1,180 @@
+{
+ "slug": "p3c",
+ "repo": "alibaba/p3c",
+ "source": "mixed",
+ "commit": "6c59c8c36ecd8722c712d5685b8c3822c1c8b030",
+ "artifacts": [
+  "com.alibaba.p3c:p3c-pmd:2.1.1",
+  "github:alibaba/p3c@6c59c8c36ecd8722c712d5685b8c3822c1c8b030 (read: idea-plugin, eclipse-plugin)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule",
+   "kind": "other (PMD rule with per-file state)",
+   "mechanism": "plain instance field sortedNodeAndComment written per file (MethodTooLongRule.java:61), read per method (line 128); no lock; one object shared by the IDEA plugin's threads",
+   "tested": "tests/FindingMethodTooLongSharedRuleLightTest.kt, tests/FindingMethodTooLongSharedRuleMinTest.kt, tests/FindingMethodTooLongSharedRuleTest.kt, tests/FixedMethodTooLongRulePerCallTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.inspection.AliPmdInspection / AliLocalInspectionToolProvider.ruleInfoMap",
+   "kind": "registry",
+   "mechanism": "static HashMap filled once in the companion initializer (AliLocalInspectionToolProvider.kt:70, 142); every AliPmdInspection takes its Rule object from it (AliPmdInspection.kt:53-55)",
+   "tested": "no: needs the IntelliJ platform; it is the sharing behind F1, whose consequence is tested on the rule"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.inspection.AliPmdInspectionInvoker",
+   "kind": "cache",
+   "mechanism": "companion lateinit Guava Cache<FileRule, invoker> (line 108); with ruleCacheEnable a check, synchronized(virtualFile), re-check (lines 128-137) whose re-check uses the String path instead of a FileRule key (line 131), so it never hits; plain var violations rewritten by refreshFileViolationsCache (lines 52, 146)",
+   "tested": "no: needs the IntelliJ platform (PsiFile, InspectionManager, ServiceManager in the companion initializer); the wrong re-check key only duplicates work; the VFS listener that rewrites violations runs in a write action, readers in read actions (ordered by the platform lock)"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.component.AliProjectComponent (getFileContext, FileContext)",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap<String, FileContext> with double-checked creation under a ReentrantReadWriteLock (lines 51-55, 129-149); FileContext.ruleViolations is a plain var set by the batch analysis (PmdGlobalInspectionContextImpl.kt:326) and nulled by the VFS listener (line 69)",
+   "tested": "no: needs the IntelliJ platform (Project, VirtualFile, VFS listener); creation is correct by inspection (re-check under the write lock); the ruleViolations writes and reads are ordered by the platform's write/read actions"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.pmd.SourceCodeProcessor",
+   "kind": "cache",
+   "mechanism": "two Guava caches of parsed ASTs in companion lateinit vars replaced by reInitNodeCache (lines 234-252); per-file ReentrantReadWriteLock with tryLock(50 ms) around parse-and-cache (lines 85-139); one cached AST is reused by all rules for astCacheTime",
+   "tested": "no: needs IntelliJ (Document, ServiceManager in the companion initializer) and timed tryLock; sharing one AST between concurrently running rules (symbol table, DFA and type resolution rerun on it, lines 211-217) is PMD code"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.action.PmdGlobalInspectionContextImpl",
+   "kind": "work queue",
+   "mechanism": "fork of IntelliJ's GlobalInspectionContextImpl: ArrayBlockingQueue(1000) filled by a background scan, drained by JobLauncherImpl.processQueue (lines 136, 168-174); new rule sets per file (line 314)",
+   "tested": "no: IntelliJ platform internals (progress indicators, read actions, JobLauncher)"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.vcs.AliCodeAnalysisCheckinHandler.hasViolation",
+   "kind": "other",
+   "mechanism": "AtomicBoolean/AtomicInteger used as result boxes of one modal background task (lines 166, 175)",
+   "tested": "no: one worker thread, the atomics are boxes"
+  },
+  {
+   "fqn": "com.alibaba.p3c.idea.util (withLockNotInline.kt)",
+   "kind": "lock",
+   "mechanism": "try/finally helpers over Lock and Semaphore, tryLock variants throw ProcessCanceledException",
+   "tested": "no: thin wrappers over JDK locks"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.java.rule.AbstractAliRule",
+   "kind": "lazy init",
+   "mechanism": "static ConcurrentHashMap TYPE_RESOLVER_MAP; containsKey, resolveType, put (AbstractAliRule.java:38, 55-59): check-then-act keyed by file name + identity hash",
+   "tested": "no (as a structure): static state that survives between executions; two threads can both resolve the same AST, which only repeats an idempotent type resolution; the tests seed it (see P3cSupport.kt)"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.java.util.SpiLoader",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap get, ServiceLoader, putIfAbsent, returns its own instance (lines 28-47)",
+   "tested": "no: static; its only caller is NameListConfig's static initializer (NameListConfig.java:25), run once under the class-initialization lock"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.I18nResources",
+   "kind": "lazy init",
+   "mechanism": "plain static fields currentLocale/resourceBundle, check-then-act in changeLanguage (lines 40-58); XmlResourceBundle has a non-final props field (line 93)",
+   "tested": "no: static; set at plugin start and on a language switch from the UI; the bundle is built and cached by ResourceBundle.getBundle (a ConcurrentHashMap) before the plain store, and allocations in between order its field store on HotSpot (addendum B1): no practical publication race"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.java.util.namelist.NameListConfig / NameListServiceImpl",
+   "kind": "other",
+   "mechanism": "static final fields set in static initializers",
+   "tested": "no: class initialization only"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.fix.FixClassTypeResolver",
+   "kind": "other",
+   "mechanism": "instance fields per resolver (importedClasses, importedOnDemand); static maps unmodifiable",
+   "tested": "no: a new resolver per call (AbstractAliRule.java:85), not shared"
+  },
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.AbstractXpathRule (and its 9 XPath rules)",
+   "kind": "other",
+   "mechanism": "PMD's XPathRule (lazily built query in the rule object), shared by the plugin like F1",
+   "tested": "no: the state is PMD's code, not p3c's"
+  },
+  {
+   "fqn": "com.alibaba.smartfox.eclipse.job.P3cMutex / CodeAnalysis / SmartfoxActivator.ruleSets",
+   "kind": "lock",
+   "mechanism": "Eclipse ISchedulingRule serializing the analysis jobs that use the one shared RuleSets (CodeAnalysis.kt:90, SmartfoxActivator.kt:44, 52); the quick-fix job runs the same analysis without it (QuickFixAction.kt:60-90)",
+   "tested": "no: Eclipse Jobs runtime; the unprotected quick-fix path reaches the same shared rule objects as F1 (noted in F1)"
+  },
+  {
+   "fqn": "com.alibaba.smartfox.eclipse.util.CleanUps (local class UIRunnable)",
+   "kind": "other",
+   "mechanism": "synchronized + notifyAll on completion, waiter loops on wait(500) over a plain fDone flag (lines 267-299), all accesses under the monitor",
+   "tested": "no: Eclipse file-buffer runtime and a timed Object.wait (GUIDE-RUN3 section 6); correct by inspection"
+  },
+  {
+   "fqn": "com.alibaba.smartfox.eclipse.ui.pmd.SyntaxManager",
+   "kind": "cache",
+   "mechanism": "@Synchronized get-or-load over a Hashtable (lines 16, 41-52)",
+   "tested": "no: fully synchronized, UI only"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule (one object shared by two threads, as com.alibaba.p3c.idea.inspection.AliPmdInspection uses it)",
+   "test": "tests/FindingMethodTooLongSharedRuleLightTest.kt",
+   "operations": "checkA() ‖ checkC(): rule.apply on A.java (81-line method with one comment line) and on C.java (2-line method)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "not run",
+   "verdict": "CANDIDATE",
+   "other_tests": [
+    {
+     "test": "tests/FindingMethodTooLongSharedRuleMinTest.kt",
+     "operations": "checkA() ‖ checkB() (B.java: 81 lines, no comment), type resolution skipped",
+     "classic": "FAIL",
+     "sc": "TIMEOUT",
+     "jmm": "TIMEOUT"
+    },
+    {
+     "test": "tests/FindingMethodTooLongSharedRuleTest.kt",
+     "operations": "checkA() ‖ checkB() with full type resolution on every call",
+     "classic": "FAIL",
+     "sc": "TIMEOUT",
+     "jmm": "CRASH (checker error 'Check failed' in replay, then a hang report)"
+    },
+    {
+     "test": "tests/FixedMethodTooLongRulePerCallTest.kt",
+     "operations": "checkA() ‖ checkB() with a new rule object per call (control)",
+     "classic": "PASS (500 invocations)",
+     "sc": "not run",
+     "jmm": "not run"
+    }
+   ]
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "MethodTooLongRule counts the comments of another file when the IDEA plugin's shared rule object checks two files at once: false or missed 'method too long'",
+   "structure": "com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule (shared by com.alibaba.p3c.idea.inspection.AliPmdInspection)",
+   "class": "BUG-SC",
+   "test": "tests/FindingMethodTooLongSharedRuleLightTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "not run"
+   },
+   "explanation": "MethodTooLongRule stores the comments and expressions of the file being checked in the plain instance field sortedNodeAndComment (MethodTooLongRule.java:57, written at line 61 in visit(ASTCompilationUnit)) and reads it again for every method (getCommentLineCount, line 128) to subtract comment lines before the 80-line test (line 92). The IDEA plugin passes one Rule object per rule name, taken from the static AliLocalInspectionToolProvider.ruleInfoMap (AliPmdInspection.kt:53-55, 71), to AliPmdProcessor without a lock (AliPmdInspectionInvoker.kt:123-126, 56; createSingleRuleRuleSet does not copy it, AliPmdProcessor.kt:65, RuleSetFactory.java:274-288), and IntelliJ runs local inspections of different files concurrently (GlobalInspectionContextImpl.java:448, 501; JobLauncherImpl.java:257-258). Thread 2's write at line 61 lands between thread 1's write and its read at line 128: sc and classic report checkA(): 1 (A.java's 80 counted lines reported as too long) with checkC(): 0, and classic also checkB(): 0 (B.java's 81 lines not reported) in the A/B scenario. The control with a rule object per call passes.",
+   "contract": "MethodTooLongRule.java:42-44: 'The total number of lines for a method should not be more than 80 ... (comments are not included).' PMD 6.15.0 AbstractPMDProcessor.java:59-61: rule instances 'must not be used by different threads. Each thread must create its own copy of the rules' (PmdRunnable.java:63 deep-copies per thread). IntelliJ LocalInspectionTool.java:112 (branch 183): 'Visitor created must be thread-safe since it might be called on several elements concurrently.'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue searches for MethodTooLongRule, thread safety, concurrent inspection); unchanged on master at the pinned commit; p3c-pmd 2.1.1 (2020) is the newest release",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "FindingMethodTooLongSharedRuleTest.jmm (rule apply with a full p3c+PMD type resolution per call): checker error 'Check failed' at EventStructure.inReplayPhase (addThreadFinishEvent) after 97 s, then 'The execution has hung' with the thread inside HashMap.putAll (FixClassTypeResolver.populateImports); no verdict. A replay divergence of the L20 family (partly fixed) is suspected; not reduced (budget)",
+   "effect": "crash",
+   "test": "n/a (out/logs/FindingMethodTooLongSharedRuleTest.jmm.log)"
+  },
+  {
+   "title": "sc and jmm time out at 120 s on a two-operation custom scenario whose operations run a PMD rule over a tiny AST when one operation reports a violation (MessageFormat, JavaRuleViolation, a MissingResourceException per violation): FindingMethodTooLongSharedRuleTest.sc, FindingMethodTooLongSharedRuleMinTest.sc/.jmm; with the violation only in the failing execution (LightTest) sc finishes in 80 s. Slowness of the L26 kind",
+   "effect": "hang",
+   "test": "n/a (out/logs/FindingMethodTooLongSharedRuleMinTest.{sc,jmm}.log)"
+  }
+ ]
+}

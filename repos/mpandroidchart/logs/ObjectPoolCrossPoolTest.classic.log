@@ -1,0 +1,196 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| recycle1() | recycle2() |
+| ----------------------- |
+| get1()     |            |
+| get2()     |            |
+| ----------------------- |
+
+---- FAILURE: classic(ObjectPoolCrossPoolTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| recycle1(): ok | recycle2(): ok |
+| ------------------------------- |
+| get1(): 100    |                |
+| get2(): 100    |                |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------- |
+|    Thread 1    |                                  Thread 2                                  |
+| ------------------------------------------------------------------------------------------- |
+|                | recycle2(): ok                                                             |
+|                |   pool2.recycle(Item#1)                                                    |
+|                |     MONITORENTER                                                           |
+|                |     checkNotOwned(Item#1)                                                  |
+|                |     objectsPointer ➜ 0                                                     |
+|                |     maxCapacity ➜ 4096                                                     |
+|                |     objectsPointer ➜ 0                                                     |
+|                |     objectsPointer = 1                                                     |
+|                |     objectsPointer ➜ 1                                                     |
+|                |     objects ➜ Array<Object>#1                                              |
+|                |     resizePool()                                                           |
+|                |       desiredCapacity ➜ 1                                                  |
+|                |       desiredCapacity ➜ 1                                                  |
+|                |       desiredCapacity = 2                                                  |
+|                |       desiredCapacity ➜ 2                                                  |
+|                |       loop(2 iterations) at ObjectPool.<unknown method>(ObjectPool.kt:130) |
+|                |       switch                                                               |
+| recycle1(): ok |                                                                            |
+|                |       objects = Array<Object>#2                                            |
+|                |     poolId ➜ 35                                                            |
+|                |     obj.setCurrentOwnerId$MPChartLib(35)                                   |
+|                |     objects ➜ Array<Object>#2                                              |
+|                |     objectsPointer ➜ 1                                                     |
+|                |     Array<Object>#2[1] = Item#1                                            |
+|                |     MONITOREXIT                                                            |
+|                |   result: ok                                                               |
+| ------------------------------------------------------------------------------------------- |
+| get1(): 100    |                                                                            |
+| get2(): 100    |                                                                            |
+| ------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |                                              Thread 2                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                    | recycle2(): ok                                                                                     |
+|                                                                                                    |   pool2.recycle(Item#1) at ObjectPoolCrossPoolTest.recycle2(ObjectPoolCrossPoolTest.kt:27)         |
+|                                                                                                    |     MONITORENTER at ObjectPool.recycle(ObjectPool.kt:0)                                            |
+|                                                                                                    |     checkNotOwned(Item#1) at ObjectPool.<unknown method>(ObjectPool.kt:83)                         |
+|                                                                                                    |       obj.getCurrentOwnerId$MPChartLib(): -1 at ObjectPool.<unknown method>(ObjectPool.kt:117)     |
+|                                                                                                    |         currentOwnerId ➜ -1 at ObjectPool.Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151) |
+|                                                                                                    |     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |
+|                                                                                                    |     maxCapacity ➜ 4096 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |
+|                                                                                                    |     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |
+|                                                                                                    |     objectsPointer = 1 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |
+|                                                                                                    |     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                            |
+|                                                                                                    |     objects ➜ Array<Object>#1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                     |
+|                                                                                                    |     resizePool() at ObjectPool.<unknown method>(ObjectPool.kt:87)                                  |
+|                                                                                                    |       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:127)                        |
+|                                                                                                    |       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |
+|                                                                                                    |       desiredCapacity = 2 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |
+|                                                                                                    |       desiredCapacity ➜ 2 at ObjectPool.<unknown method>(ObjectPool.kt:129)                        |
+|                                                                                                    |       loop(2 iterations) at ObjectPool.<unknown method>(ObjectPool.kt:130)                         |
+|                                                                                                    |         <iteration 1> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |
+|                                                                                                    |           objects ➜ Array<Object>#1 at ObjectPool.<unknown method>(ObjectPool.kt:131)              |
+|                                                                                                    |           Array<Object>#1[0] ➜ Item#2 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |
+|                                                                                                    |         <iteration 2> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |
+|                                                                                                    |       switch                                                                                       |
+| recycle1(): ok                                                                                     |                                                                                                    |
+|   pool1.recycle(Item#1) at ObjectPoolCrossPoolTest.recycle1(ObjectPoolCrossPoolTest.kt:21)         |                                                                                                    |
+|     MONITORENTER at ObjectPool.recycle(ObjectPool.kt:0)                                            |                                                                                                    |
+|     checkNotOwned(Item#1) at ObjectPool.<unknown method>(ObjectPool.kt:83)                         |                                                                                                    |
+|       obj.getCurrentOwnerId$MPChartLib(): -1 at ObjectPool.<unknown method>(ObjectPool.kt:117)     |                                                                                                    |
+|         currentOwnerId ➜ -1 at ObjectPool.Poolable.getCurrentOwnerId$MPChartLib(ObjectPool.kt:151) |                                                                                                    |
+|     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |                                                                                                    |
+|     maxCapacity ➜ 4096 at ObjectPool.<unknown method>(ObjectPool.kt:84)                            |                                                                                                    |
+|     objectsPointer ➜ 0 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |                                                                                                    |
+|     objectsPointer = 1 at ObjectPool.<unknown method>(ObjectPool.kt:85)                            |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:86)                            |                                                                                                    |
+|     objects ➜ Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:86)                     |                                                                                                    |
+|     resizePool() at ObjectPool.<unknown method>(ObjectPool.kt:87)                                  |                                                                                                    |
+|       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:127)                        |                                                                                                    |
+|       desiredCapacity ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |                                                                                                    |
+|       desiredCapacity = 2 at ObjectPool.<unknown method>(ObjectPool.kt:128)                        |                                                                                                    |
+|       desiredCapacity ➜ 2 at ObjectPool.<unknown method>(ObjectPool.kt:129)                        |                                                                                                    |
+|       loop(2 iterations) at ObjectPool.<unknown method>(ObjectPool.kt:130)                         |                                                                                                    |
+|         <iteration 1> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |                                                                                                    |
+|           objects ➜ Array<Object>#3 at ObjectPool.<unknown method>(ObjectPool.kt:131)              |                                                                                                    |
+|           Array<Object>#3[0] ➜ Item#3 at ObjectPool.<unknown method>(ObjectPool.kt:131)            |                                                                                                    |
+|         <iteration 2> at ObjectPool.<unknown method>(ObjectPool.kt:130)                            |                                                                                                    |
+|       objects = Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:133)                  |                                                                                                    |
+|     poolId ➜ 34 at ObjectPool.<unknown method>(ObjectPool.kt:89)                                   |                                                                                                    |
+|     obj.setCurrentOwnerId$MPChartLib(34) at ObjectPool.<unknown method>(ObjectPool.kt:89)          |                                                                                                    |
+|       currentOwnerId = 34 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |                                                                                                    |
+|     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:90)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                            |                                                                                                    |
+|     Array<Object>#4[1] = Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                   |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:91)                                   |                                                                                                    |
+|   result: ok                                                                                       |                                                                                                    |
+|                                                                                                    |       objects = Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:133)                  |
+|                                                                                                    |     poolId ➜ 35 at ObjectPool.<unknown method>(ObjectPool.kt:89)                                   |
+|                                                                                                    |     obj.setCurrentOwnerId$MPChartLib(35) at ObjectPool.<unknown method>(ObjectPool.kt:89)          |
+|                                                                                                    |       currentOwnerId = 35 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |
+|                                                                                                    |     objects ➜ Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:90)                     |
+|                                                                                                    |     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                            |
+|                                                                                                    |     Array<Object>#2[1] = Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:90)                   |
+|                                                                                                    |     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:91)                                   |
+|                                                                                                    |   result: ok                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get1(): 100                                                                                        |                                                                                                    |
+|   pool1.get(): Item#1 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)               |                                                                                                    |
+|     MONITORENTER at ObjectPool.get(ObjectPool.kt:0)                                                |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:55)                            |                                                                                                    |
+|     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:59)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                            |                                                                                                    |
+|     Array<Object>#4[1] ➜ Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                   |                                                                                                    |
+|     objects ➜ Array<Object>#4 at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:60)                            |                                                                                                    |
+|     Array<Object>#4[1] = null at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     result.setCurrentOwnerId$MPChartLib(-1) at ObjectPool.<unknown method>(ObjectPool.kt:61)       |                                                                                                    |
+|       currentOwnerId = -1 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     objectsPointer = 0 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:63)                                   |                                                                                                    |
+|   x.getId(): 100 at ObjectPoolCrossPoolTest.get1(ObjectPoolCrossPoolTest.kt:32)                    |                                                                                                    |
+|   result: 100                                                                                      |                                                                                                    |
+| get2(): 100                                                                                        |                                                                                                    |
+|   pool2.get(): Item#1 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)               |                                                                                                    |
+|     MONITORENTER at ObjectPool.get(ObjectPool.kt:0)                                                |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:55)                            |                                                                                                    |
+|     objects ➜ Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:59)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                            |                                                                                                    |
+|     Array<Object>#2[1] ➜ Item#1 at ObjectPool.<unknown method>(ObjectPool.kt:59)                   |                                                                                                    |
+|     objects ➜ Array<Object>#2 at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:60)                            |                                                                                                    |
+|     Array<Object>#2[1] = null at ObjectPool.<unknown method>(ObjectPool.kt:60)                     |                                                                                                    |
+|     result.setCurrentOwnerId$MPChartLib(-1) at ObjectPool.<unknown method>(ObjectPool.kt:61)       |                                                                                                    |
+|       currentOwnerId = -1 at ObjectPool.Poolable.setCurrentOwnerId$MPChartLib(ObjectPool.kt:151)   |                                                                                                    |
+|     objectsPointer ➜ 1 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     objectsPointer = 0 at ObjectPool.<unknown method>(ObjectPool.kt:62)                            |                                                                                                    |
+|     MONITOREXIT at ObjectPool.<unknown method>(ObjectPool.kt:63)                                   |                                                                                                    |
+|   x.getId(): 100 at ObjectPoolCrossPoolTest.get2(ObjectPoolCrossPoolTest.kt:33)                    |                                                                                                    |
+|   result: 100                                                                                      |                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ObjectPoolCrossPoolTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ObjectPoolCrossPoolTest method=classic status=FAIL millis=16574

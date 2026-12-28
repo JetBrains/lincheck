@@ -1,0 +1,27 @@
+{
+  "finding": "F3",
+  "caption": "One channel of the SkyWalking Java agent's DataCarrier with a ring of two slots and the strategy IF_POSSIBLE, empty at the start; T1 saves 2 while T2 saves 3 and then 4, and the consumer drains afterwards.",
+  "threads": [
+    {"id": "T1", "name": "producer"},
+    {"id": "T2", "name": "producer"}
+  ],
+  "state": [
+    {"key": "counter", "label": "index counter", "kind": "value"},
+    {"key": "buffer", "label": "buffer", "kind": "array"},
+    {"key": "t1slot", "label": "slot T1 will write", "kind": "value"}
+  ],
+  "initial": {"counter": 0, "buffer": [null, null], "t1slot": "-"},
+  "steps": [
+    {"thread": "T1", "op": "save(2)", "action": "getAndIncrement returns index 0; slot 0 is empty, so it looks free; T1 is paused before the write",
+     "reads": "buffer[0] → null", "src": "Buffer.java:45-46", "set": {"counter": 1, "t1slot": 0}},
+    {"thread": "T2", "op": "save(3)", "action": "the counter reaches 2, past endValue, so it is set back to 0 and the call returns 1; slot 1 is empty and T2 writes 3",
+     "src": "AtomicRangeInteger.java:43-45, Buffer.java:53", "set": {"counter": 0, "buffer": [null, "3"]}, "result": "true"},
+    {"thread": "T2", "op": "save(4)", "action": "gets index 0 again; slot 0 is still empty because T1 has not written yet, so T2 writes 4 there",
+     "reads": "buffer[0] → null", "src": "AtomicRangeInteger.java:50, Buffer.java:45-46, 53", "set": {"counter": 1, "buffer": ["4", "3"]}, "result": "true"},
+    {"thread": "T1", "op": "save(2)", "action": "resumes and writes 2 into slot 0, over the 4",
+     "src": "Buffer.java:53", "set": {"buffer": ["2", "3"], "t1slot": "-"}, "mark": "bad", "result": "true"},
+    {"thread": "after", "op": "obtain()", "action": "reads slot 0 and slot 1; element 4 is gone",
+     "reads": "buffer[0] → 2, buffer[1] → 3", "src": "Buffer.java:68-71", "mark": "bad", "result": "[2, 3]"}
+  ],
+  "outcome": "All three save calls returned true, but obtain() found only 2 and 3. Three elements cannot fit in two slots, so in any sequential order one save returns false; here a saved element was silently overwritten."
+}

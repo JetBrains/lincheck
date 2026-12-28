@@ -1,0 +1,386 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| onNext(1) | onComplete() |
+| ------------------------ |
+| events()  |              |
+| ------------------------ |
+
+= Invalid execution results =
+| -------------------------------------------------------- |
+|              Thread 1               |      Thread 2      |
+| -------------------------------------------------------- |
+| onNext(1): void                     | onComplete(): void |
+| -------------------------------------------------------- |
+| events(): next(1),complete,complete |                    |
+| -------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                  |                                  Thread 2                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onNext(1)                                                                  |                                                                             |
+|   downstream ➜ Recorder#1                                                  |                                                                             |
+|   wip ➜ AtomicInteger#1                                                    |                                                                             |
+|   container ➜ AtomicReference#1                                            |                                                                             |
+|   HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) |                                                                             |
+|     switch                                                                 |                                                                             |
+|                                                                            | onComplete()                                                                |
+|                                                                            |   downstream ➜ Recorder#1                                                   |
+|                                                                            |   wip ➜ AtomicInteger#1                                                     |
+|                                                                            |   container ➜ AtomicReference#1                                             |
+|                                                                            |   HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) |
+|                                                                            |     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1                     |
+|                                                                            |     Subscriptions.addFailure(AtomicReference#1, Exception#1): true          |
+|                                                                            |     switch                                                                  |
+|     AtomicInteger#1.compareAndSet(0, 1): false                             |                                                                             |
+|     AtomicReference#1.get(): Exception#1                                   |                                                                             |
+|     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1                    |                                                                             |
+|     subscriber.onNext(1)                                                   |                                                                             |
+|     subscriber.onComplete()                                                |                                                                             |
+|   result: void                                                             |                                                                             |
+|                                                                            |     AtomicInteger#1.getAndIncrement(): 0                                    |
+|                                                                            |     Subscriptions.terminate(AtomicReference#1): Exception#1                 |
+|                                                                            |     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1                     |
+|                                                                            |     subscriber.onComplete()                                                 |
+|                                                                            |   result: void                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events(): next(1),complete,complete                                        |                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                    Thread 1                                                                                     |                                                                                       Thread 2                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onNext(1)                                                                                                                                                                       |                                                                                                                                                                                      |
+|   downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)                                                  |                                                                                                                                                                                      |
+|   wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)                                                    |                                                                                                                                                                                      |
+|   container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)                                            |                                                                                                                                                                                      |
+|   HalfSerializer.onNext(Recorder#1, 1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17) |                                                                                                                                                                                      |
+|     switch                                                                                                                                                                      |                                                                                                                                                                                      |
+|                                                                                                                                                                                 | onComplete()                                                                                                                                                                         |
+|                                                                                                                                                                                 |   downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)                                                   |
+|                                                                                                                                                                                 |   wip ➜ AtomicInteger#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)                                                     |
+|                                                                                                                                                                                 |   container ➜ AtomicReference#1 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)                                             |
+|                                                                                                                                                                                 |   HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18) |
+|                                                                                                                                                                                 |     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:78)                                                                         |
+|                                                                                                                                                                                 |     Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)                                                              |
+|                                                                                                                                                                                 |       AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)                                                                                              |
+|                                                                                                                                                                                 |       Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.addFailure(Subscriptions.java:154)                                                                                     |
+|                                                                                                                                                                                 |       AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)                                                                                         |
+|                                                                                                                                                                                 |     switch                                                                                                                                                                           |
+|     AtomicInteger#1.compareAndSet(0, 1): false at HalfSerializer.onNext(HalfSerializer.java:31)                                                                                 |                                                                                                                                                                                      |
+|     AtomicReference#1.get(): Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)                                                                                       |                                                                                                                                                                                      |
+|     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onNext(HalfSerializer.java:41)                                                                        |                                                                                                                                                                                      |
+|     subscriber.onNext(1) at HalfSerializer.onNext(HalfSerializer.java:42)                                                                                                       |                                                                                                                                                                                      |
+|       onItem(1) at MultiSubscriber.onNext(MultiSubscriber.java:61)                                                                                                              |                                                                                                                                                                                      |
+|         onItem(1) at Recorder.<unknown method>(Support.kt:45)                                                                                                                   |                                                                                                                                                                                      |
+|           record("next(1)") at Recorder.<unknown method>(Support.kt:53)                                                                                                         |                                                                                                                                                                                      |
+|             MONITORENTER at Recorder.<unknown method>(Support.kt:58)                                                                                                            |                                                                                                                                                                                      |
+|             events ➜ "" at Recorder.<unknown method>(Support.kt:58)                                                                                                             |                                                                                                                                                                                      |
+|             events.length(): 0 at Recorder.<unknown method>(Support.kt:58)                                                                                                      |                                                                                                                                                                                      |
+|             events = "next(1)" at Recorder.<unknown method>(Support.kt:58)                                                                                                      |                                                                                                                                                                                      |
+|             Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:58)                                                                                                    |                                                                                                                                                                                      |
+|             MONITOREXIT at Recorder.<unknown method>(Support.kt:58)                                                                                                             |                                                                                                                                                                                      |
+|     subscriber.onComplete() at HalfSerializer.onNext(HalfSerializer.java:43)                                                                                                    |                                                                                                                                                                                      |
+|       onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)                                                                                                     |                                                                                                                                                                                      |
+|         record("complete") at Recorder.<unknown method>(Support.kt:55)                                                                                                          |                                                                                                                                                                                      |
+|           MONITORENTER at Recorder.<unknown method>(Support.kt:58)                                                                                                              |                                                                                                                                                                                      |
+|           events ➜ "next(1)" at Recorder.<unknown method>(Support.kt:58)                                                                                                        |                                                                                                                                                                                      |
+|           events.length(): 7 at Recorder.<unknown method>(Support.kt:58)                                                                                                        |                                                                                                                                                                                      |
+|           events ➜ "next(1)" at Recorder.<unknown method>(Support.kt:58)                                                                                                        |                                                                                                                                                                                      |
+|           events = "next(1),complete" at Recorder.<unknown method>(Support.kt:58)                                                                                               |                                                                                                                                                                                      |
+|           Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:58)                                                                                                      |                                                                                                                                                                                      |
+|           MONITOREXIT at Recorder.<unknown method>(Support.kt:58)                                                                                                               |                                                                                                                                                                                      |
+|   result: void                                                                                                                                                                  |                                                                                                                                                                                      |
+|                                                                                                                                                                                 |     AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)                                                                                        |
+|                                                                                                                                                                                 |     Subscriptions.terminate(AtomicReference#1): Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:80)                                                                     |
+|                                                                                                                                                                                 |       Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.terminate(Subscriptions.java:276)                                                                                      |
+|                                                                                                                                                                                 |       AtomicReference#1.getAndSet(Exception#2): Exception#1 at Subscriptions.terminate(Subscriptions.java:276)                                                                       |
+|                                                                                                                                                                                 |     HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:81)                                                                         |
+|                                                                                                                                                                                 |     subscriber.onComplete() at HalfSerializer.onComplete(HalfSerializer.java:84)                                                                                                     |
+|                                                                                                                                                                                 |       onCompletion() at MultiSubscriber.onComplete(MultiSubscriber.java:83)                                                                                                          |
+|                                                                                                                                                                                 |         record("complete") at Recorder.<unknown method>(Support.kt:55)                                                                                                               |
+|                                                                                                                                                                                 |           MONITORENTER at Recorder.<unknown method>(Support.kt:58)                                                                                                                   |
+|                                                                                                                                                                                 |           events ➜ "next(1),complete" at Recorder.<unknown method>(Support.kt:58)                                                                                                    |
+|                                                                                                                                                                                 |           events.length(): 16 at Recorder.<unknown method>(Support.kt:58)                                                                                                            |
+|                                                                                                                                                                                 |           events ➜ "next(1),complete" at Recorder.<unknown method>(Support.kt:58)                                                                                                    |
+|                                                                                                                                                                                 |           events = "next(1),complete,complete" at Recorder.<unknown method>(Support.kt:58)                                                                                           |
+|                                                                                                                                                                                 |           Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:58)                                                                                                           |
+|                                                                                                                                                                                 |           MONITOREXIT at Recorder.<unknown method>(Support.kt:58)                                                                                                                    |
+|                                                                                                                                                                                 |   result: void                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events(): next(1),complete,complete                                                                                                                                             |                                                                                                                                                                                      |
+|   downstream ➜ Recorder#1 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)                                                  |                                                                                                                                                                                      |
+|   downstream.log(): "next(1),complete,complete" at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)                            |                                                                                                                                                                                      |
+|     MONITORENTER at Recorder.<unknown method>(Support.kt:61)                                                                                                                    |                                                                                                                                                                                      |
+|     events ➜ "next(1),complete,complete" at Recorder.<unknown method>(Support.kt:61)                                                                                            |                                                                                                                                                                                      |
+|     MONITOREXIT at Recorder.<unknown method>(Support.kt:61)                                                                                                                     |                                                                                                                                                                                      |
+|   result: next(1),complete,complete                                                                                                                                             |                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingHalfSerializerDoubleCompletionTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start onNext(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onNext(FindingHalfSerializerDoubleCompletionTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(0, 1) at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:31)
+    rf: T1:18
+    hb: T-1:0, T1:18
+  T0:13: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:14: Read^rsp Volatile AtomicReference#4.value read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T1:15
+    hb: T-1:0, T1:18
+  T0:15: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    hb: T-1:0, T1:18
+  T0:16: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onNext(HalfSerializer.java:41)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:17: Alloc String#6("next(1)")
+    hb: T-1:0, T1:18
+  T0:18: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:19: Lock^rsp Recorder#2
+    senders: T-1:0
+    hb: T-1:0, T1:18
+  T0:20: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:21: Read^rsp Plain Recorder#2.events read=String#7("") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:22: Write Plain Recorder#2.events write=String#6("next(1)") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:23: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:24: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:25: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:26: Lock^req Recorder#2
+    hb: T-1:0, T1:18
+  T0:27: Lock^rsp Recorder#2
+    senders: T0:25
+    hb: T-1:0, T1:18
+  T0:28: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:29: Read^rsp Plain Recorder#2.events read=String#6("next(1)") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:30: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:31: Read^rsp Plain Recorder#2.events read=String#6("next(1)") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T0:22
+    hb: T-1:0, T1:18
+  T0:32: Alloc String#9("next(1),complete")
+    hb: T-1:0, T1:18
+  T0:33: Write Plain Recorder#2.events write=String#9("next(1),complete") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:34: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:18
+  T0:35: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:18
+  T0:36: Unlock Recorder#2
+    hb: T-1:0, T1:18
+  T0:37: Actor End onNext(1)
+    hb: T-1:0, T1:18
+  T0:38: ThreadFinish [0]
+    hb: T-1:0, T1:18
+  T0:39: ThreadJoin^req [1]
+    hb: T-1:0, T1:18
+  T0:40: ThreadJoin^rsp []
+    senders: T1:38
+    hb: T-1:0, T1:38
+  T0:41: Actor Start events()
+    hb: T-1:0, T1:38
+  T0:42: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    hb: T-1:0, T1:38
+  T0:43: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.events(FindingHalfSerializerDoubleCompletionTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:38
+  T0:44: Lock^req Recorder#2
+    hb: T-1:0, T1:38
+  T0:45: Lock^rsp Recorder#2
+    senders: T1:36
+    hb: T-1:0, T1:38
+  T0:46: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:61)
+    hb: T-1:0, T1:38
+  T0:47: Read^rsp Plain Recorder#2.events read=String#10("next(1),complete,complete") at hunt/mutiny/Recorder.<unknown method>(Support.kt:61)
+    rf: T1:33
+    hb: T-1:0, T1:38
+  T0:48: Unlock Recorder#2
+    hb: T-1:0, T1:38
+  T0:49: Actor End events()
+    hb: T-1:0, T1:38
+  T0:50: ThreadFinish [0]
+    hb: T-1:0, T1:38
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start onComplete()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.downstream final read=Recorder#2 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.wip final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.wip final read=AtomicInteger#3 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain FindingHalfSerializerDoubleCompletionTest#1.container final at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain FindingHalfSerializerDoubleCompletionTest#1.container final read=AtomicReference#4 at FindingHalfSerializerDoubleCompletionTest.onComplete(FindingHalfSerializerDoubleCompletionTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile AtomicReference#4.value read=null at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Write Volatile AtomicReference#4.value write=Exception#5 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:164)
+    hb: T-1:0, T0:3
+  T1:16: Read^req Volatile AtomicInteger#3.value fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Volatile AtomicInteger#3.value read=0 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Write Volatile AtomicInteger#3.value write=1 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain Subscriptions.TERMINATED final read=Exception#11 at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile AtomicReference#4.value getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile AtomicReference#4.value read=Exception#5 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T1:15
+    hb: T-1:0, T0:3
+  T1:23: Write Volatile AtomicReference#4.value write=Exception#11 getAndSet(Exception#11) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T0:3
+  T1:24: Read^req Plain HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Plain HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#5 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Lock^req Recorder#2
+    hb: T-1:0, T0:3
+  T1:27: Lock^rsp Recorder#2
+    senders: T0:36
+    hb: T-1:0, T0:36
+  T1:28: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:29: Read^rsp Plain Recorder#2.events read=String#9("next(1),complete") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:30: Read^req Plain Recorder#2.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:31: Read^rsp Plain Recorder#2.events read=String#9("next(1),complete") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T0:33
+    hb: T-1:0, T0:36
+  T1:32: Alloc String#10("next(1),complete,complete")
+    hb: T-1:0, T0:36
+  T1:33: Write Plain Recorder#2.events write=String#10("next(1),complete,complete") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:34: Read^req Plain Unit.INSTANCE final at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T0:36
+  T1:35: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:36: Unlock Recorder#2
+    hb: T-1:0, T0:36
+  T1:37: Actor End onComplete()
+    hb: T-1:0, T0:36
+  T1:38: ThreadFinish [1]
+    hb: T-1:0, T0:36
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -> T1:18
+  AtomicReference#4.value: T-1:0 -> T1:15 -> T1:23
+  FindingHalfSerializerDoubleCompletionTest#1.container: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.downstream: T0:2
+  FindingHalfSerializerDoubleCompletionTest#1.wip: T0:2
+  HalfSerializer.COMPLETION_PLACEHOLDER: T-1:0
+  Subscriptions.TERMINATED: T-1:0
+Additional coherence edges involving plain writes:
+  Recorder#2.events: T-1:0 -> T0:22, T-1:0 -> T0:33, T-1:0 -> T1:33, T0:22 -> T0:33, T0:22 -> T1:33, T0:33 -> T1:33
+
+---- FAILURE: jmm(FindingHalfSerializerDoubleCompletionTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingHalfSerializerDoubleCompletionTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingHalfSerializerDoubleCompletionTest method=jmm status=FAIL millis=12749

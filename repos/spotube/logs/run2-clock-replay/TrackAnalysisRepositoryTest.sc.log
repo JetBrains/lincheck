@@ -1,0 +1,81 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/spotube/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Irreducible CFG detected for MemoryPreferencesStore::updateData(kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 3 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| put(3)         | getIfLoaded(3) |
+| getIfLoaded(3) | getIfLoaded(2) |
+| ------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] Expected to replay event with label [0, 2381] Write(AnalysisRecord@251::analysedAtMs, 1797082309710) but got Write(AnalysisRecord@251::analysedAtMs, 1797082316925)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 2381] Write(AnalysisRecord@251::analysedAtMs, 1797082309710) but got Write(AnalysisRecord@251::analysedAtMs, 1797082316925)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1446)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:816)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:812)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:868)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1484)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:754)
+		at org.spotube.spotube.core.audioplayer.analysis.AnalysisRecord.<init>(TrackAnalysis.kt:77)
+		at org.spotube.spotube.core.audioplayer.analysis.TrackAnalysisRepository.put(TrackAnalysisRepository.kt:63)
+		at TrackAnalysisRepositoryTest.put(TrackAnalysisRepositoryTest.kt:32)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 2382] Read^req(LinkedHashMap@50::table) but got Read^req(kotlinx.coroutines.sync.SemaphoreAndMutexImpl::_availablePermits$volatile$FU)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 2382] Read^req(LinkedHashMap@50::table) but got Read^req(kotlinx.coroutines.sync.SemaphoreAndMutexImpl::_availablePermits$volatile$FU)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlinx.coroutines.sync.SemaphoreAndMutexImpl.get_availablePermits$volatile$FU(Semaphore.kt)
+		at kotlinx.coroutines.sync.SemaphoreAndMutexImpl.getAvailablePermits(Semaphore.kt:147)
+		at kotlinx.coroutines.sync.MutexImpl.isLocked(Mutex.kt:145)
+		at kotlinx.coroutines.sync.MutexImpl.unlock(Mutex.kt:209)
+		at org.spotube.spotube.core.audioplayer.analysis.TrackAnalysisRepository.put(TrackAnalysisRepository.kt:146)
+		at TrackAnalysisRepositoryTest.put(TrackAnalysisRepositoryTest.kt:32)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 2383] Read^rsp(LinkedHashMap@50::table, 125) but got ActorLabel(spanKind=End, threadId=0, actor=put(3))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 2383] Read^rsp(LinkedHashMap@50::table, 125) but got ActorLabel(spanKind=End, threadId=0, actor=put(3))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 2384] Read^req(Node[]@125[15]) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 2384] Read^req(Node[]@125[15]) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+HUNT_RESULT class=TrackAnalysisRepositoryTest method=sc status=TIMEOUT millis=120000

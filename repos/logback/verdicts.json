@@ -1,0 +1,199 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "every event logged after the attach skips the attached appender until the list changes again: log events are lost for that destination",
+   "title": "An appender attached while another thread logs is skipped by every later event (COWArrayList's refresh of its cached array races with a write)",
+   "structure": "ch.qos.logback.core.util.COWArrayList",
+   "summary": "COWArrayList.refreshCopy takes a snapshot of the list (COWArrayList.java:112) and then sets the AtomicBoolean fresh (:113). A whole write (addIfAbsent/add/remove: change, then fresh.set(false), :145-162) can run between the two, so the reader marks fresh a copy taken before the change; every later asTypedArray() trusts the flag (:102) and returns the old copy (:138) until the next write. AppenderAttachableImpl.appendLoopOnAppenders iterates that copy, so the attached appender gets no events while isAttached() reports it; no writer order can fix this.",
+   "evidence": "classic re-run FAIL (out/verify-logs/FindingAppenderAddedDuringLoggingTest.classic.log): appendLoop(): 0 || addAppender(): void, then appendLoop(): 0, isAttached(): true, one thread switch inside refreshCopy between :112 and :113; sc and jmm FAIL the same way (agent's logs)",
+   "contract": "COWArrayList.java:25-27 'A GC-free lock-free thread-safe implementation of the {@link List} interface ...'; COWArrayList.java:131-132 'If the list is modified, subsequent calls to this method will return different/modified array instances.'; AppenderAttachableImpl.java:44 'Call the <code>doAppend</code> method on all attached appenders.'; Logger.java:90 '4) AppenderAttachableImpl is thread safe'",
+   "upstream": "not found (GitHub issue/PR search COWArrayList, asTypedArray, markAsStale: 0); Rob Eden's 2017 comment 20791176 covers only the writer order (F2); refreshCopy unchanged since 32a2047a (2017), master 021059ef identical to 1.6.8; open #822 (NPE on a null array element) is a different symptom",
+   "repro": [
+    {
+     "class": "FindingAppenderAddedDuringLoggingTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingAppenderAddedDuringLoggingTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingAppenderAddedDuringLoggingTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingAppenderAddedDuringLoggingTest.kt",
+    "LogbackTestSupport.kt",
+    "COWArrayListTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingAppenderAddedDuringLoggingTest.classic.log",
+    "FindingAppenderAddedDuringLoggingTest.classic.log",
+    "FindingAppenderAddedDuringLoggingTest.sc.log",
+    "FindingAppenderAddedDuringLoggingTest.jmm.log",
+    "COWArrayListTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Kept separate from F2: F2's scenario passes with the 2017 writer order (VerifyClearFixedOrderTest), F1's test fails through addIfAbsent, which already has that order. Same race through FilterAttachableImpl (filters skipped) and AppenderAttachableImpl.detachAppender(String), by reading. Real-world trigger: configuration reload (reset clears every list, then addAppender) while threads log."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "after clear() has returned, the array every logging thread iterates keeps the removed elements until the next write: events go to detached (stopped) appenders, removed filters keep deciding",
+   "title": "COWArrayList.clear() (and set, add(int, E), remove(int), both addAll, removeAll, retainAll) marks the cached array stale before the change: the old contents stay cached",
+   "structure": "ch.qos.logback.core.util.COWArrayList",
+   "summary": "clear() calls markAsStale() (COWArrayList.java:199) before underlyingList.clear() (:200); seven other modifiers do the same (:169-195, :209-227). A reader that refreshes in between (:102, :112-113) caches the old contents and sets fresh, and nothing clears the flag after the change, so asTypedArray() returns the removed elements (:138) while size() is 0, until the next write. The class's own implementation note forbids this order; it was reported in 2017, fixed, and reintroduced in 2021.",
+   "evidence": "classic re-run FAIL (out/verify-logs/FindingCOWArrayListClearTest.classic.log): after clear(): void || asTypedArray(): [2], asTypedArray(): [2] and size(): 0; the switch falls between :199 and :200. A copy of the protocol with clear() in the 2017 order passes the same scenario (out/verify-logs/VerifyClearFixedOrderTest.classic.log). Random AAI test: appendLoop(): 2 after detachAndStopAllAppenders() (out/logs/AppenderAttachableImplTest.classic.log)",
+   "contract": "COWArrayList.java:65-67 'markAsStale() should always be invoked *after* list-modifying actions. If not, readers might get a stale array until the next write.'; COWArrayList.java:131-132 'If the list is modified, subsequent calls to this method will return different/modified array instances.'",
+   "upstream": "known in 2017 (Rob Eden, commit comment 20791176 on 32a2047a; Ceki agreed, 20794394), fixed by 7e3c7caf (first released in 1.2.0), regressed by 9ba3c69a (2021-08-21, first in 1.3.0-alpha10); 1.2.13 safe, 1.3.0, 1.6.8 and master 021059ef unsafe; no issue about the regression",
+   "repro": [
+    {
+     "class": "FindingCOWArrayListClearTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCOWArrayListClearTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCOWArrayListClearTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyClearFixedOrderTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingCOWArrayListClearTest.kt",
+    "VerifyClearFixedOrderTest.kt",
+    "AppenderAttachableImplTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingCOWArrayListClearTest.classic.log",
+    "verify-logs/VerifyClearFixedOrderTest.classic.log",
+    "FindingCOWArrayListClearTest.classic.log",
+    "FindingCOWArrayListClearTest.sc.log",
+    "FindingCOWArrayListClearTest.jmm.log",
+    "AppenderAttachableImplTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Different root cause from F1 (writer order vs. the reader's non-atomic refresh): the reorder fixes F2 but not F1. In logback only clear() of the eight methods is called on these lists (AppenderAttachableImpl.detachAndStopAllAppenders, run for every logger by LoggerContext.reset; FilterAttachableImpl.clearAllFilters); the other seven matter for other users of the public class."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "low",
+   "severity_reason": "the gate's only user in logback rate-limits status warnings (MDCBasedDiscriminator): an extra pass emits one more warning",
+   "title": "BatchedFixedIntervalInvocationGate: two concurrent calls both proceed through a batch of one",
+   "structure": "ch.qos.logback.core.util.BatchedFixedIntervalInvocationGate",
+   "summary": "isTooSoon checks the lull deadline once (BatchedFixedIntervalInvocationGate.java:143) and takes a token later (:148, :153). A caller paused in between misses the lull that another caller starts (:157 atomicNext.set, :158 remaining.set(batchSize)) and takes a token of the re-armed batch, so it proceeds inside the lull. The comment at :155-156 states that concurrent callers must not drain the new batch.",
+   "evidence": "classic re-run FAIL (out/verify-logs/FindingBatchedGateDoublePassTest.classic.log): isTooSoon(5): false || isTooSoon(5): false with batch 1, then isTooSoon(5): true; one switch between :143 and :148",
+   "contract": "BatchedFixedIntervalInvocationGate.java:24-27 'Up to N invocations may receive false (proceed) in succession. After the N-th success, the gate enters a lull of increment milliseconds during which all callers receive true (skip).'; :32-33 'Token accounting and the lull deadline use atomics so concurrent callers share one batch.'; :125-126 'During a lull (currentTime before the next open time), returns true.'",
+   "upstream": "not found (issue/PR search: 0); class added in 761821bf (2026-08-13, since 1.6.3); master identical to 1.6.8",
+   "repro": [
+    {
+     "class": "FindingBatchedGateDoublePassTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBatchedGateDoublePassTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBatchedGateDoublePassTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBatchedGateDoublePassTest.kt",
+    "BatchedFixedIntervalInvocationGateTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingBatchedGateDoublePassTest.classic.log",
+    "FindingBatchedGateDoublePassTest.classic.log",
+    "FindingBatchedGateDoublePassTest.sc.log",
+    "FindingBatchedGateDoublePassTest.jmm.log",
+    "BatchedFixedIntervalInvocationGateTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Each racing caller takes at most one extra token (a successful CAS returns at :160), so the overshoot is bounded by the number of callers between :143 and :148 when the lull starts."
+  },
+  {
+   "key": "F4",
+   "verdict": "SPEC-ONLY",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a bug on HotSpot: two loads of one address stay in order on Arm and x86",
+   "title": "Logger.callAppenders reads the plain field aai twice; under the JMM the second read can return null (NullPointerException)",
+   "structure": "ch.qos.logback.classic.Logger",
+   "summary": "Logger.addAppender (synchronized, Logger.java:222-227) stores aai with a plain write (:224); appendLoopOnAppenders (:270-276), called from callAppenders (:259) without a lock, reads it twice with plain loads (:271, :272). The checker lets the first read see the new object and the second the initial null: read-read incoherence on one plain field, allowed by JAM21 but by no hardware model.",
+   "evidence": "jmm re-run FAIL (T1:7 at :271 rf T0:29, T1:9 at :272 read=null rf T-1:0), sc re-run PASS; herd/LoggerAaiDoubleRead.java.litmus JAM21 Sometimes 1 3; herd/LoggerAaiDoubleRead.litmus AArch64 Never 0 3",
+   "contract": "Logger.java:80-84 'Thus, we can get away with *not* synchronizing on the 'aai' (check null/ read) because ... 1) the 'aai' variable is immutable once set to non-null' (the code's own assumption; holds on real hardware)",
+   "upstream": "not checked further (spec-only)",
+   "repro": [
+    {
+     "class": "LoggerAppenderPublicationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "LoggerAppenderPublicationTest",
+     "method": "sc",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "LoggerAppenderPublicationTest.kt"
+   ],
+   "logs": [
+    "verify-logs/LoggerAppenderPublicationTest.jmm.log",
+    "verify-logs/LoggerAppenderPublicationTest.sc.log",
+    "LoggerAppenderPublicationTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/LoggerAaiDoubleRead.java.litmus",
+    "herd/LoggerAaiDoubleRead.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Addendum B1.2 shape (two plain reads of one location going new -> old): JMM-SPEC-ONLY, not a checker error. x86-TSO not run (hunt-herd takes no x86 files) but keeps loads in order."
+  }
+ ]
+}

@@ -1,0 +1,234 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(10)  |          |
+| add(20)  |          |
+| ------------------- |
+| lows()   | reset()  |
+| ------------------- |
+| lows()   |          |
+| ------------------- |
+
+---- FAILURE: classic(FindingFrameStatsLowsResetTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------- |
+|        Thread 1        |   Thread 2    |
+| -------------------------------------- |
+| add(10): void          |               |
+| add(20): void          |               |
+| -------------------------------------- |
+| lows(): 50.0/50.0/50.0 | reset(): void |
+| -------------------------------------- |
+| lows(): 50.0/50.0/50.0 |               |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------- |
+|                       Thread 1                       | Thread 2 |
+| --------------------------------------------------------------- |
+| add(10)                                              |          |
+| add(20)                                              |          |
+| --------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                               |          |
+|   stats.lows(10000000000): Lows#2                    |          |
+|     Ref.ObjectRef.<init>(): ObjectRef#1              |          |
+|     MONITORENTER                                     |          |
+|     cachedLows ➜ Lows#1                              |          |
+|     Companion.getEMPTY(): Lows#1                     |          |
+|     lowsSize ➜ 2                                     |          |
+|     lowsSize ➜ 2                                     |          |
+|     Arrays.copyOf(LongArray#1, 2): LongArray#2       |          |
+|     MONITOREXIT                                      |          |
+|     ArraysKt.sort(LongArray#2)                       |          |
+|     lows$at(ObjectRef#1, 0.99): 50.0                 |          |
+|     lows$at(ObjectRef#1, 0.999): 50.0                |          |
+|     lows$at(ObjectRef#1, 0.9999): 50.0               |          |
+|     FrameStats.Lows.<init>(50.0, 50.0, 50.0): Lows#2 |          |
+|     switch                                           |          |
+|                                                      | reset()  |
+|     MONITORENTER                                     |          |
+|     cachedLows = Lows#2                              |          |
+|     cachedLowsNs = 10000000000                       |          |
+|     MONITOREXIT                                      |          |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0"  |          |
+|   result: 50.0/50.0/50.0                             |          |
+| --------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                               |          |
+| --------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                   |                                                  Thread 2                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(10)                                                                                                                                      |                                                                                                             |
+|   stats.add(10000000, 10000000000) at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                  |                                                                                                             |
+|     MONITORENTER at FrameStats.add(GameFrames.kt:0)                                                                                          |                                                                                                             |
+|     lastPresentNs ➜ 0 at FrameStats.add(GameFrames.kt:40)                                                                                    |                                                                                                             |
+|     lastFpsUpdateNs ➜ 0 at FrameStats.add(GameFrames.kt:45)                                                                                  |                                                                                                             |
+|     framesSinceUpdate ➜ 0 at FrameStats.add(GameFrames.kt:47)                                                                                |                                                                                                             |
+|     fps = 0.0 at FrameStats.add(GameFrames.kt:47)                                                                                            |                                                                                                             |
+|     framesSinceUpdate = 0 at FrameStats.add(GameFrames.kt:48)                                                                                |                                                                                                             |
+|     lastFpsUpdateNs = 10000000000 at FrameStats.add(GameFrames.kt:49)                                                                        |                                                                                                             |
+|     fpsUpdates ➜ 0 at FrameStats.add(GameFrames.kt:50)                                                                                       |                                                                                                             |
+|     fpsUpdates = 1 at FrameStats.add(GameFrames.kt:50)                                                                                       |                                                                                                             |
+|     lastPresentNs = 10000000000 at FrameStats.add(GameFrames.kt:52)                                                                          |                                                                                                             |
+|     framesSinceUpdate ➜ 0 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                             |
+|     framesSinceUpdate = 1 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                             |
+|     lowsHead ➜ 0 at FrameStats.add(GameFrames.kt:56)                                                                                         |                                                                                                             |
+|     LongArray#1[0] = 10000000 at FrameStats.add(GameFrames.kt:56)                                                                            |                                                                                                             |
+|     lowsHead ➜ 0 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                             |
+|     lowsHead = 1 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                             |
+|     lowsSize ➜ 0 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     lowsSize ➜ 0 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     lowsSize = 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     sessionStartNs ➜ 0 at FrameStats.add(GameFrames.kt:59)                                                                                   |                                                                                                             |
+|     sessionStartNs = 9990000000 at FrameStats.add(GameFrames.kt:59)                                                                          |                                                                                                             |
+|     sessionFrames ➜ 0 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                             |
+|     sessionFrames = 1 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                             |
+|     count ➜ 0 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                             |
+|     count = 1 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                             |
+|     MONITOREXIT at FrameStats.add(GameFrames.kt:68)                                                                                          |                                                                                                             |
+|   result: void                                                                                                                               |                                                                                                             |
+| add(20)                                                                                                                                      |                                                                                                             |
+|   stats.add(20000000, 10000000000) at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                  |                                                                                                             |
+|     MONITORENTER at FrameStats.add(GameFrames.kt:0)                                                                                          |                                                                                                             |
+|     lastPresentNs ➜ 10000000000 at FrameStats.add(GameFrames.kt:40)                                                                          |                                                                                                             |
+|     graphHead ➜ 0 at FrameStats.add(GameFrames.kt:41)                                                                                        |                                                                                                             |
+|     FloatArray#1[0] = 20.0 at FrameStats.add(GameFrames.kt:41)                                                                               |                                                                                                             |
+|     graphHead ➜ 0 at FrameStats.add(GameFrames.kt:42)                                                                                        |                                                                                                             |
+|     graphHead = 1 at FrameStats.add(GameFrames.kt:42)                                                                                        |                                                                                                             |
+|     graphFrames ➜ 0 at FrameStats.add(GameFrames.kt:43)                                                                                      |                                                                                                             |
+|     graphFrames = 1 at FrameStats.add(GameFrames.kt:43)                                                                                      |                                                                                                             |
+|     lastFpsUpdateNs ➜ 10000000000 at FrameStats.add(GameFrames.kt:45)                                                                        |                                                                                                             |
+|     lastPresentNs = 10000000000 at FrameStats.add(GameFrames.kt:52)                                                                          |                                                                                                             |
+|     framesSinceUpdate ➜ 1 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                             |
+|     framesSinceUpdate = 2 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                             |
+|     lowsHead ➜ 1 at FrameStats.add(GameFrames.kt:56)                                                                                         |                                                                                                             |
+|     LongArray#1[1] = 20000000 at FrameStats.add(GameFrames.kt:56)                                                                            |                                                                                                             |
+|     lowsHead ➜ 1 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                             |
+|     lowsHead = 2 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                             |
+|     lowsSize ➜ 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     lowsSize ➜ 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     lowsSize = 2 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                             |
+|     sessionStartNs ➜ 9990000000 at FrameStats.add(GameFrames.kt:59)                                                                          |                                                                                                             |
+|     sessionFrames ➜ 1 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                             |
+|     sessionFrames = 2 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                             |
+|     count ➜ 1 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                             |
+|     count = 2 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                             |
+|     MONITOREXIT at FrameStats.add(GameFrames.kt:68)                                                                                          |                                                                                                             |
+|   result: void                                                                                                                               |                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                                                                                                                       |                                                                                                             |
+|   stats.lows(10000000000): Lows#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                   |                                                                                                             |
+|     Ref.ObjectRef.<init>(): ObjectRef#1 at FrameStats.lows(GameFrames.kt:131)                                                                |                                                                                                             |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:132)                                                                                       |                                                                                                             |
+|     cachedLows ➜ Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                             |
+|     Companion.getEMPTY(): Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                       |                                                                                                             |
+|       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)                                            |                                                                                                             |
+|     lowsSize ➜ 2 at FrameStats.lows(GameFrames.kt:134)                                                                                       |                                                                                                             |
+|     lowsSize ➜ 2 at FrameStats.lows(GameFrames.kt:135)                                                                                       |                                                                                                             |
+|     Arrays.copyOf(LongArray#1, 2): LongArray#2 at FrameStats.lows(GameFrames.kt:135)                                                         |                                                                                                             |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:132)                                                                                        |                                                                                                             |
+|     ArraysKt.sort(LongArray#2) at FrameStats.lows(GameFrames.kt:137)                                                                         |                                                                                                             |
+|       Arrays.sort(LongArray#2) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)                                                |                                                                                                             |
+|     lows$at(ObjectRef#1, 0.99): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                   |                                                                                                             |
+|       MathKt.roundToInt(0.99): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                             |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                             |
+|     lows$at(ObjectRef#1, 0.999): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                  |                                                                                                             |
+|       MathKt.roundToInt(0.999): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                   |                                                                                                             |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                             |
+|     lows$at(ObjectRef#1, 0.9999): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                 |                                                                                                             |
+|       MathKt.roundToInt(0.9999): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                  |                                                                                                             |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                             |
+|     FrameStats.Lows.<init>(50.0, 50.0, 50.0): Lows#2 at FrameStats.lows(GameFrames.kt:142)                                                   |                                                                                                             |
+|       Object.<init>(): Lows#2 at FrameStats.Lows.<init>(GameFrames.kt:124)                                                                   |                                                                                                             |
+|     switch                                                                                                                                   |                                                                                                             |
+|                                                                                                                                              | reset()                                                                                                     |
+|                                                                                                                                              |   stats.reset() at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:19)    |
+|                                                                                                                                              |     MONITORENTER at FrameStats.reset(GameFrames.kt:0)                                                       |
+|                                                                                                                                              |     ArraysKt.fill(FloatArray#1, 0.0, 0, 200) at FrameStats.reset(GameFrames.kt:72)                          |
+|                                                                                                                                              |       Arrays.fill(FloatArray#1, 0, 200, 0.0) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1615) |
+|                                                                                                                                              |     graphHead = 0 at FrameStats.reset(GameFrames.kt:73)                                                     |
+|                                                                                                                                              |     graphFrames = 0 at FrameStats.reset(GameFrames.kt:74)                                                   |
+|                                                                                                                                              |     lastPresentNs = 0 at FrameStats.reset(GameFrames.kt:75)                                                 |
+|                                                                                                                                              |     lastFpsUpdateNs = 0 at FrameStats.reset(GameFrames.kt:76)                                               |
+|                                                                                                                                              |     framesSinceUpdate = 0 at FrameStats.reset(GameFrames.kt:77)                                             |
+|                                                                                                                                              |     lowsHead = 0 at FrameStats.reset(GameFrames.kt:78)                                                      |
+|                                                                                                                                              |     lowsSize = 0 at FrameStats.reset(GameFrames.kt:79)                                                      |
+|                                                                                                                                              |     Companion.getEMPTY(): Lows#1 at FrameStats.reset(GameFrames.kt:80)                                      |
+|                                                                                                                                              |       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)           |
+|                                                                                                                                              |     cachedLows = Lows#1 at FrameStats.reset(GameFrames.kt:80)                                               |
+|                                                                                                                                              |     cachedLowsNs = 0 at FrameStats.reset(GameFrames.kt:81)                                                  |
+|                                                                                                                                              |     sessionStartNs = 0 at FrameStats.reset(GameFrames.kt:82)                                                |
+|                                                                                                                                              |     sessionFrames = 0 at FrameStats.reset(GameFrames.kt:83)                                                 |
+|                                                                                                                                              |     slowHead = 0 at FrameStats.reset(GameFrames.kt:84)                                                      |
+|                                                                                                                                              |     slowSize = 0 at FrameStats.reset(GameFrames.kt:85)                                                      |
+|                                                                                                                                              |     fps = 0.0 at FrameStats.reset(GameFrames.kt:86)                                                         |
+|                                                                                                                                              |     count ➜ 2 at FrameStats.reset(GameFrames.kt:87)                                                         |
+|                                                                                                                                              |     count = 3 at FrameStats.reset(GameFrames.kt:87)                                                         |
+|                                                                                                                                              |     MONITOREXIT at FrameStats.reset(GameFrames.kt:88)                                                       |
+|                                                                                                                                              |   result: void                                                                                              |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:143)                                                                                       |                                                                                                             |
+|     cachedLows = Lows#2 at FrameStats.lows(GameFrames.kt:144)                                                                                |                                                                                                             |
+|     cachedLowsNs = 10000000000 at FrameStats.lows(GameFrames.kt:145)                                                                         |                                                                                                             |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:143)                                                                                        |                                                                                                             |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0" at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20) |                                                                                                             |
+|     $this$render.getLow1Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                         |                                                                                                             |
+|     $this$render.getLow01Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                        |                                                                                                             |
+|     $this$render.getLow001Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                       |                                                                                                             |
+|   result: 50.0/50.0/50.0                                                                                                                     |                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                                                                                                                       |                                                                                                             |
+|   stats.lows(10000000000): Lows#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                   |                                                                                                             |
+|     Ref.ObjectRef.<init>(): ObjectRef#2 at FrameStats.lows(GameFrames.kt:131)                                                                |                                                                                                             |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:132)                                                                                       |                                                                                                             |
+|     cachedLows ➜ Lows#2 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                             |
+|     Companion.getEMPTY(): Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                       |                                                                                                             |
+|       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)                                            |                                                                                                             |
+|     cachedLowsNs ➜ 10000000000 at FrameStats.lows(GameFrames.kt:133)                                                                         |                                                                                                             |
+|     cachedLows ➜ Lows#2 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                             |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:133)                                                                                        |                                                                                                             |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0" at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20) |                                                                                                             |
+|     $this$render.getLow1Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                         |                                                                                                             |
+|     $this$render.getLow01Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                        |                                                                                                             |
+|     $this$render.getLow001Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                       |                                                                                                             |
+|   result: 50.0/50.0/50.0                                                                                                                     |                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingFrameStatsLowsResetTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingFrameStatsLowsResetTest method=classic status=FAIL millis=15939

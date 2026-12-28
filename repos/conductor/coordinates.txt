@@ -1,0 +1,13 @@
+com.fasterxml.jackson.core:jackson-annotations:2.18.8
+com.fasterxml.jackson.core:jackson-core:2.18.8
+com.fasterxml.jackson.core:jackson-databind:2.18.8
+com.github.ben-manes.caffeine:caffeine:3.2.3
+org.conductoross:conductor-agentspan:3.33.3
+org.conductoross:conductor-ai:3.33.3
+org.conductoross:conductor-common:3.33.3
+org.conductoross:conductor-core:3.33.3
+org.slf4j:slf4j-api:2.0.17
+org.springframework:spring-core:6.2.18
+org.springframework:spring-jcl:6.2.18
+org.springframework:spring-web:6.2.18
+org.springframework:spring-webmvc:6.2.18

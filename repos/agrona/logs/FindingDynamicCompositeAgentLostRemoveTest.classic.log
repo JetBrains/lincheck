@@ -1,0 +1,145 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(FindingDynamicCompositeAgentLostRemoveTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| tryAdd(): true    | doWork(): 0 |
+| tryRemove(): true |             |
+| ------------------------------- |
+| doWork(): 1       |             |
+| doWork(): 1       |             |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------- |
+|     Thread 1      |                                        Thread 2                                        |
+| ---------------------------------------------------------------------------------------------------------- |
+|                   | doWork(): 0                                                                            |
+|                   |   composite.doWork(): 0                                                                |
+|                   |     addAgent.get(): null                                                               |
+|                   |     switch                                                                             |
+| tryAdd(): true    |                                                                                        |
+| tryRemove(): true |                                                                                        |
+|                   |     removeAgent.get(): OneWorkAgent#1                                                  |
+|                   |     remove(OneWorkAgent#1)                                                             |
+|                   |     agents ➜ Array<Agent>#1                                                            |
+|                   |     loop(1 iterations) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161) |
+|                   |     agentIndex = 0                                                                     |
+|                   |   result: 0                                                                            |
+| ---------------------------------------------------------------------------------------------------------- |
+| doWork(): 1       |                                                                                        |
+| doWork(): 1       |                                                                                        |
+| ---------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                           Thread 1                                                                           |                                                                             Thread 2                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                              | doWork(): 0                                                                                                                                                       |
+|                                                                                                                                                              |   composite.doWork(): 0 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)                          |
+|                                                                                                                                                              |     addAgent.get(): null at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)                                                                          |
+|                                                                                                                                                              |     switch                                                                                                                                                        |
+| tryAdd(): true                                                                                                                                               |                                                                                                                                                                   |
+|   composite.tryAdd(OneWorkAgent#1): true at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:13)    |                                                                                                                                                                   |
+|     status ➜ ACTIVE at DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:237)                                                                          |                                                                                                                                                                   |
+|     addAgent.compareAndSet(null, OneWorkAgent#1): true at DynamicCompositeAgent.tryAdd(DynamicCompositeAgent.java:242)                                       |                                                                                                                                                                   |
+|   result: true                                                                                                                                               |                                                                                                                                                                   |
+| tryRemove(): true                                                                                                                                            |                                                                                                                                                                   |
+|   composite.tryRemove(OneWorkAgent#1): true at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:14) |                                                                                                                                                                   |
+|     status ➜ ACTIVE at DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:277)                                                                       |                                                                                                                                                                   |
+|     removeAgent.compareAndSet(null, OneWorkAgent#1): true at DynamicCompositeAgent.tryRemove(DynamicCompositeAgent.java:282)                                 |                                                                                                                                                                   |
+|   result: true                                                                                                                                               |                                                                                                                                                                   |
+|                                                                                                                                                              |     removeAgent.get(): OneWorkAgent#1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)                                                             |
+|                                                                                                                                                              |     remove(OneWorkAgent#1) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:157)                                                                        |
+|                                                                                                                                                              |       removeAgent.setRelease(null) at DynamicCompositeAgent.remove(DynamicCompositeAgent.java:328)                                                                |
+|                                                                                                                                                              |       agents ➜ Array<Agent>#1 at DynamicCompositeAgent.remove(DynamicCompositeAgent.java:329)                                                                     |
+|                                                                                                                                                              |       ArrayUtil.remove(Array<Agent>#1, OneWorkAgent#1): Array<Agent>#1 at DynamicCompositeAgent.remove(DynamicCompositeAgent.java:329) [recursive call x 2 times] |
+|                                                                                                                                                              |         loop(1 iterations) at ArrayUtil.remove(ArrayUtil.java:128)                                                                                                |
+|                                                                                                                                                              |           <iteration 1> at ArrayUtil.remove(ArrayUtil.java:128)                                                                                                   |
+|                                                                                                                                                              |       agents ➜ Array<Agent>#1 at DynamicCompositeAgent.remove(DynamicCompositeAgent.java:333)                                                                     |
+|                                                                                                                                                              |       agents = Array<Agent>#1 at DynamicCompositeAgent.remove(DynamicCompositeAgent.java:340)                                                                     |
+|                                                                                                                                                              |     agents ➜ Array<Agent>#1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)                                                                       |
+|                                                                                                                                                              |     loop(1 iterations) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                            |
+|                                                                                                                                                              |       <iteration 1> at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                               |
+|                                                                                                                                                              |         agentIndex ➜ 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                            |
+|                                                                                                                                                              |     agentIndex = 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)                                                                                |
+|                                                                                                                                                              |   result: 0                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| doWork(): 1                                                                                                                                                  |                                                                                                                                                                   |
+|   composite.doWork(): 1 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)                     |                                                                                                                                                                   |
+|     addAgent.get(): OneWorkAgent#1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)                                                           |                                                                                                                                                                   |
+|     add(OneWorkAgent#1) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:151)                                                                      |                                                                                                                                                                   |
+|       addAgent.setRelease(null) at DynamicCompositeAgent.add(DynamicCompositeAgent.java:303)                                                                 |                                                                                                                                                                   |
+|       agent.onStart() at DynamicCompositeAgent.add(DynamicCompositeAgent.java:307)                                                                           |                                                                                                                                                                   |
+|       agents ➜ Array<Agent>#1 at DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)                                                                   |                                                                                                                                                                   |
+|       ArrayUtil.add(Array<Agent>#1, OneWorkAgent#1): Array<Agent>#2 at DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)                             |                                                                                                                                                                   |
+|         Arrays.copyOf(Array<Agent>#1, 1): Array<Agent>#2 at ArrayUtil.add(ArrayUtil.java:107)                                                                |                                                                                                                                                                   |
+|       agents = Array<Agent>#2 at DynamicCompositeAgent.add(DynamicCompositeAgent.java:323)                                                                   |                                                                                                                                                                   |
+|     removeAgent.get(): null at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)                                                                  |                                                                                                                                                                   |
+|     agents ➜ Array<Agent>#2 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)                                                                  |                                                                                                                                                                   |
+|     loop(2 iterations) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|       <iteration 1> at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                          |                                                                                                                                                                   |
+|         agentIndex ➜ 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|         agentIndex ➜ 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                                       |                                                                                                                                                                   |
+|         agentIndex = 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                                       |                                                                                                                                                                   |
+|         Array<Agent>#2[0] ➜ OneWorkAgent#1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                   |                                                                                                                                                                   |
+|         agent.doWork(): 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:164)                                                                    |                                                                                                                                                                   |
+|       <iteration 2> at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                          |                                                                                                                                                                   |
+|         agentIndex ➜ 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|     agentIndex = 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)                                                                           |                                                                                                                                                                   |
+|   result: 1                                                                                                                                                  |                                                                                                                                                                   |
+| doWork(): 1                                                                                                                                                  |                                                                                                                                                                   |
+|   composite.doWork(): 1 at FindingDynamicCompositeAgentLostRemoveTest.<unknown method>(FindingDynamicCompositeAgentLostRemoveTest.kt:16)                     |                                                                                                                                                                   |
+|     addAgent.get(): null at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:148)                                                                     |                                                                                                                                                                   |
+|     removeAgent.get(): null at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:154)                                                                  |                                                                                                                                                                   |
+|     agents ➜ Array<Agent>#2 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:160)                                                                  |                                                                                                                                                                   |
+|     loop(2 iterations) at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|       <iteration 1> at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                          |                                                                                                                                                                   |
+|         agentIndex ➜ 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|         agentIndex ➜ 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                                       |                                                                                                                                                                   |
+|         agentIndex = 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                                       |                                                                                                                                                                   |
+|         Array<Agent>#2[0] ➜ OneWorkAgent#1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:163)                                                   |                                                                                                                                                                   |
+|         agent.doWork(): 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:164)                                                                    |                                                                                                                                                                   |
+|       <iteration 2> at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                          |                                                                                                                                                                   |
+|         agentIndex ➜ 1 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:161)                                                                       |                                                                                                                                                                   |
+|     agentIndex = 0 at DynamicCompositeAgent.doWork(DynamicCompositeAgent.java:167)                                                                           |                                                                                                                                                                   |
+|   result: 1                                                                                                                                                  |                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at FindingDynamicCompositeAgentLostRemoveTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDynamicCompositeAgentLostRemoveTest method=classic status=FAIL millis=2241

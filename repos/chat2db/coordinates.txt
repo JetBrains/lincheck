@@ -1,0 +1,5 @@
+github:OtterMind/Chat2DB@96428d5a6598fc3a78f7fb47553f47ce4e71b02a
+jakarta.annotation:jakarta.annotation-api:2.1.1
+org.projectlombok:lombok:1.18.44
+org.slf4j:slf4j-api:2.0.17
+org.springframework:spring-context:6.2.17

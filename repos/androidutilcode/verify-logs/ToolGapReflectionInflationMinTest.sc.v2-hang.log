@@ -1,0 +1,244 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1}
+[sc] warm-up 0 (exploration call #16 inflates): ok; accessor inflated afterwards: false
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at java.base/java.util.AbstractCollection.<init>(AbstractCollection.java:68)
+		at java.base/java.util.AbstractList.<init>(AbstractList.java:78)
+		at java.base/java.util.ArrayList.<init>(ArrayList.java:168)
+		at java.base/jdk.internal.reflect.Label.<init>(Label.java:55)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.emitInvoke(MethodAccessorGenerator.java:457)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.generate(MethodAccessorGenerator.java:381)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.generateMethod(MethodAccessorGenerator.java:75)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:63)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at ToolGapReflectionInflationMinTestKt.sbWithReflectiveCall$lambda$0(ToolGapReflectionInflationMinTest.kt:68)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 11] Read^rsp(InflationTarget@2::probe, 0) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 11] Read^rsp(InflationTarget@2::probe, 0) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Expected to replay event with label [1, 11] Read^rsp(InflationTarget@2::probe, 0) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 11] Read^rsp(InflationTarget@2::probe, 0) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-10" java.lang.IllegalStateException: Expected to replay event with label [1, 11] Read^rsp(InflationTarget@2::probe, 0) but got ThreadFinish
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1}
+[sc] warm-up 11 (exploration call #5 inflates): ok; accessor inflated afterwards: false
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[ERROR] Expected to replay event with label [2, 10] Alloc(ArrayList@17) but got Read^req(InflationTarget@2::probe)
+	java.lang.IllegalStateException: Expected to replay event with label [2, 10] Alloc(ArrayList@17) but got Read^req(InflationTarget@2::probe)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at InflationTarget.hit(ToolGapReflectionInflationMinTest.kt:33)
+		at InflationTarget.hit2(ToolGapReflectionInflationMinTest.kt:38)
+		at jdk.internal.reflect.GeneratedMethodAccessor5.invoke(Unknown Source)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at ToolGapReflectionInflationMinTestKt.sbWithReflectiveCall$lambda$1(ToolGapReflectionInflationMinTest.kt:69)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1404)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at java.base/java.lang.Throwable.<init>(Throwable.java:315)
+		at java.base/java.lang.Exception.<init>(Exception.java:103)
+		at java.base/java.lang.ReflectiveOperationException.<init>(ReflectiveOperationException.java:90)
+		at java.base/java.lang.reflect.InvocationTargetException.<init>(InvocationTargetException.java:67)
+		at jdk.internal.reflect.GeneratedMethodAccessor5.invoke(Unknown Source)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at ToolGapReflectionInflationMinTestKt.sbWithReflectiveCall$lambda$1(ToolGapReflectionInflationMinTest.kt:69)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-17" java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+exhausted=false completed=1 | values={} | exceptions={java.lang.IllegalStateException: expected failure r1=0 r2=1=1}
+[sc] warm-up 12 (exploration call #4 inflates): ok; accessor inflated afterwards: true
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[ERROR] Expected to replay event with label [1, 10] Alloc(ArrayList@15) but got Read^req(InflationTarget@2::probe)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 10] Alloc(ArrayList@15) but got Read^req(InflationTarget@2::probe)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at InflationTarget.hit(ToolGapReflectionInflationMinTest.kt:33)
+		at InflationTarget.hit3(ToolGapReflectionInflationMinTest.kt:39)
+		at jdk.internal.reflect.GeneratedMethodAccessor6.invoke(Unknown Source)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at ToolGapReflectionInflationMinTestKt.sbWithReflectiveCall$lambda$0(ToolGapReflectionInflationMinTest.kt:68)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1404)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at java.base/java.lang.Throwable.<init>(Throwable.java:315)
+		at java.base/java.lang.Exception.<init>(Exception.java:103)
+		at java.base/java.lang.ReflectiveOperationException.<init>(ReflectiveOperationException.java:90)
+		at java.base/java.lang.reflect.InvocationTargetException.<init>(InvocationTargetException.java:67)
+		at jdk.internal.reflect.GeneratedMethodAccessor6.invoke(Unknown Source)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at ToolGapReflectionInflationMinTestKt.sbWithReflectiveCall$lambda$0(ToolGapReflectionInflationMinTest.kt:68)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-22" java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1885)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1093)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+HUNT_RESULT class=ToolGapReflectionInflationMinTest method=sc status=TIMEOUT millis=120000

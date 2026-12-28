@@ -1,0 +1,50 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+sc stream: exhausted=true completed=15
+values={123 ended | writer ok=15}
+exceptions={}
+
+#Total invocations   = 34         
+    #consistent      = 15    
+    #inconsistent    = 19
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 19
+    #coher.  phase   = 19
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 224.44
+#Events per event struct (avg) = 302.18
+#Events in exec graph    (max) = 263
+#Events in event struct  (max) = 394
+#Events ratio (struct / graph) = 1.346
+sc close: exhausted=true completed=37
+values={1 0 IOException | writer ok=37}
+exceptions={}
+
+#Total invocations   = 37         
+    #consistent      = 37    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 246.97
+#Events per event struct (avg) = 324.95
+#Events in exec graph    (max) = 261
+#Events in event struct  (max) = 389
+#Events ratio (struct / graph) = 1.316
+HUNT_RESULT class=DownloadStreamTest method=sc status=PASS millis=31300

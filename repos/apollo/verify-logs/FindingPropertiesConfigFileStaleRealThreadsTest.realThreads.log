@@ -1,0 +1,10 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+A: content right after the release = k=2\n; reader's getContent() = k=1\n
+A: change event = k=1\n -> k=2\n
+A: later getContent() = [k=1\n, k=1\n, k=1\n]; asProperties().k = 2
+A: after the same release again = k=1\n; after release k=3 = k=3\n
+B: reader's getContent() = k=1\n; change event = k=1\n -> k=1\n
+B: later getContent() = k=1\n; asProperties().k = 2
+HUNT_RESULT class=FindingPropertiesConfigFileStaleRealThreadsTest method=realThreads status=PASS millis=2553

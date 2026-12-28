@@ -1,0 +1,119 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field logVersion
+[WARN] Failed to get object field offset for field byteOffset
+[WARN] Failed to get object field offset for field kernelVersion
+[WARN] Failed to get object field offset for field checksum
+[WARN] Failed to get object field offset for field commitTimestamp
+[WARN] Failed to get object field offset for field consensusIndex
+[WARN] Failed to get object field offset for field appendIndex
+[WARN] Failed to get object field offset for field number
+[WARN] Failed to get object field offset for field meta
+[ERROR] Cannot get object offset of field number
+	java.lang.IllegalStateException: Cannot get object offset of field number
+		at org.jetbrains.lincheck.util.UnsafeHolderKt.getObjectFieldOffset(UnsafeHolder.kt:274)
+		at org.jetbrains.lincheck.util.UnsafeHolderKt.readFieldViaUnsafe(UnsafeHolder.kt:382)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ObjectFieldMemoryLocation.read(MemoryLocation.kt:231)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+		at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1228)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:694)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+		at org.neo4j.util.concurrent.OutOfOrderSequence$NumberWithMeta.<init>(OutOfOrderSequence.java:44)
+		at org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence.<init>(ArrayQueueOutOfOrderSequence.java:39)
+		at OutOfOrderSequenceTestsKt.staleReverseSnapshotReport(OutOfOrderSequenceTests.kt:95)
+		at FindingStaleReverseSnapshotTest.explored$lambda$3(OutOfOrderSequenceTests.kt:131)
+		at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+		at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:1583)
+	
+[ERROR] Cannot get object offset of field number
+	java.lang.IllegalStateException: Cannot get object offset of field number
+		at org.jetbrains.lincheck.util.UnsafeHolderKt.getObjectFieldOffset(UnsafeHolder.kt:274)
+		at org.jetbrains.lincheck.util.UnsafeHolderKt.readFieldViaUnsafe(UnsafeHolder.kt:382)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ObjectFieldMemoryLocation.read(MemoryLocation.kt:231)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+		at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1228)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:694)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+		at org.neo4j.util.concurrent.OutOfOrderSequence$NumberWithMeta.<init>(OutOfOrderSequence.java:44)
+		at org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence.<init>(ArrayQueueOutOfOrderSequence.java:39)
+		at OutOfOrderSequenceTestsKt.staleReverseSnapshotReport(OutOfOrderSequenceTests.kt:95)
+		at FindingStaleReverseSnapshotTest.explored$lambda$3(OutOfOrderSequenceTests.kt:131)
+		at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+		at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:1583)
+	
+==== ArrayQueueOutOfOrderSequence.reverseSnapshot, sequential, SC
+exhausted=true completed=1
+values={}
+exceptions={java.lang.IllegalStateException: Cannot get object offset of field number=1}
+
+stats: #Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 8.00
+#Events per event struct (avg) = 8.00
+#Events in exec graph    (max) = 8
+#Events in event struct  (max) = 8
+#Events ratio (struct / graph) = 1.000
+---- FAILURE: sc(FindingStaleReverseSnapshotTest)
+java.lang.IllegalStateException: exceptions: [java.lang.IllegalStateException: Cannot get object offset of field number]
+	at FindingStaleReverseSnapshotTest.explored(Unknown Source)
+	at FindingStaleReverseSnapshotTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStaleReverseSnapshotTest method=sc status=FAIL millis=1515

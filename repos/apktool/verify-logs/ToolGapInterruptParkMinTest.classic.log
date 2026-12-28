@@ -1,0 +1,5 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+== parkInterrupt under classic: passed
+== parkUnpark under classic: passed
+== awaitInterrupt under classic: passed
+HUNT_RESULT class=ToolGapInterruptParkMinTest method=classic status=PASS millis=25008

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F328 OpenAPITools/openapi-generator · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=openapi-generator">OpenAPITools/openapi-generator</a>
+  <span class="pager">
+    <a href="F278.html" id="prev" title="Previous (F278) — key ←">←&nbsp;F278</a>
+    <a href="F329.html" id="next" title="Next (F329) — key →">F329&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F328</span>StringUtils.escape: the static cache key leaves out the replacement words, so a generator gets the escaped name another generator computed with other words (Python&#x27;s Dot vs. Period)</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=sequential">Sequential logic error</a>
+    <a class="tag" href="../index.html#model=single-thread">Single thread</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/OpenAPITools/openapi-generator">OpenAPITools/openapi-generator</a> <span class="muted">★ 26,903 · Java · top 100 #83</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.openapitools:openapi-generator:7.28.0, org.openapitools:openapi-generator-core:7.28.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.openapitools.codegen.utils.StringUtils</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker NONE">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>crossGeneratorPollution<span class="tab-src">NameCacheKeyTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">NameCacheKeyTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/openapi-generator/verify-logs/NameCacheKeyTest.crossGeneratorPollution.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): Class path contains SLF4J bindings targeting slf4j-api versions 1.7.x or earlier.
+SLF4J(W): Ignoring binding found at [jar:file:./repos/openapi-generator/lib/slf4j-simple-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J(W): See https://www.slf4j.org/codes.html#ignoredBindings for an explanation.
+ok    escape(&quot;x.y&quot;, Period map) first: expected xPeriod_y, observed xPeriod_y
+ok    escape(&quot;u.v&quot;, Dot map) first: expected uDot_v, observed uDot_v
+WRONG escape(&quot;x.y&quot;, Dot map) after Period: expected xDot_y, observed xPeriod_y
+WRONG escape(&quot;u.v&quot;, Period map) after Dot: expected uPeriod_v, observed uDot_v
+ok    sanitizeName(&quot;café&quot;) unicode first: expected café, observed café
+ok    sanitizeName(&quot;naïve&quot;) ascii first: expected nave, observed nave
+WRONG sanitizeName(&quot;café&quot;) ascii after unicode: expected caf, observed café
+WRONG sanitizeName(&quot;naïve&quot;) unicode after ascii: expected naïve, observed nave
+java.lang.IllegalStateException: 4 of 8 results came from another generator&#x27;s cache entry</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/openapi-generator/tests/NameCacheKeyTest.kt</span><a class="raw" href="../../repos/openapi-generator/tests/NameCacheKeyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// openapi-generator 7.28.0 — the static name caches shared by every generator in the JVM, checked sequentially</span>
+<span class="c1">// (plain JUnit, no Lincheck: the problem needs no interleaving). GenerateBatch runs generators on a thread pool in</span>
+<span class="c1">// one JVM, and Gradle/Maven daemons keep the caches between builds, so one generator's cached names reach another.</span>
+<span class="c1">//</span>
+<span class="c1">// 1. StringUtils.escape caches by (name, replacementMap.keySet(), charactersToAllow, appendToReplacement)</span>
+<span class="c1">//    (StringUtils.java:264, EscapedNameOptions 213-249): the replacement *values* are not part of the key.</span>
+<span class="c1">//    PythonClientCodegen maps "." to "Dot" (PythonClientCodegen.java:287), every other generator to "Period"</span>
+<span class="c1">//    (DefaultCodegen.java:2258); AbstractPythonCodegen.java:1288 and AbstractDartCodegen.java:442 make the same call.</span>
+<span class="c1">// 2. DefaultCodegen.sanitizeName caches by (name, removeCharRegEx, exceptions) (DefaultCodegen.java:6984-6986) in a</span>
+<span class="c1">//    static cache, but the result also depends on the instance's allowUnicodeIdentifiers flag (line 7022).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.openapitools.codegen.DefaultCodegen</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.openapitools.codegen.utils.StringUtils</span>
+
+<span class="cm">/** Exposes a generator's special-character replacement map (a protected field of DefaultCodegen). */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">ReplacementProbe</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">DefaultCodegen</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">replacements</span><span class="p">:</span><span class="w"> </span><span class="n">MutableMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="k">get</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">specialCharReplacements</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">NameCacheKeyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">crossGeneratorPollution</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableListOf</span><span class="o">&lt;</span><span class="n">Triple</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;&gt;</span><span class="p">()</span><span class="w">   </span><span class="c1">// what, expected, observed</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ReplacementProbe</span><span class="p">().</span><span class="na">replacements</span><span class="w">                 </span><span class="c1">// "." -&gt; "Period", as Dart uses it</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">dot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ReplacementProbe</span><span class="p">().</span><span class="na">replacements</span><span class="p">.</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="o">[</span><span class="s">"."</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Dot"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// as PythonClientCodegen.processOpts</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">allow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="s">"_"</span><span class="p">)</span>
+
+<span class="w">        </span><span class="c1">// Each generator alone, on a word no one has escaped yet: the expected results.</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"escape(\"x.y\", Period map) first"</span><span class="p">,</span><span class="w"> </span><span class="s">"xPeriod_y"</span><span class="p">,</span><span class="w"> </span><span class="n">StringUtils</span><span class="p">.</span><span class="na">escape</span><span class="p">(</span><span class="s">"x.y"</span><span class="p">,</span><span class="w"> </span><span class="n">period</span><span class="p">,</span><span class="w"> </span><span class="n">allow</span><span class="p">,</span><span class="w"> </span><span class="s">"_"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"escape(\"u.v\", Dot map) first"</span><span class="p">,</span><span class="w"> </span><span class="s">"uDot_v"</span><span class="p">,</span><span class="w"> </span><span class="n">StringUtils</span><span class="p">.</span><span class="na">escape</span><span class="p">(</span><span class="s">"u.v"</span><span class="p">,</span><span class="w"> </span><span class="n">dot</span><span class="p">,</span><span class="w"> </span><span class="n">allow</span><span class="p">,</span><span class="w"> </span><span class="s">"_"</span><span class="p">))</span>
+<span class="w">        </span><span class="c1">// The same words through the other generator's map, a moment later in the same JVM.</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"escape(\"x.y\", Dot map) after Period"</span><span class="p">,</span><span class="w"> </span><span class="s">"xDot_y"</span><span class="p">,</span><span class="w"> </span><span class="n">StringUtils</span><span class="p">.</span><span class="na">escape</span><span class="p">(</span><span class="s">"x.y"</span><span class="p">,</span><span class="w"> </span><span class="n">dot</span><span class="p">,</span><span class="w"> </span><span class="n">allow</span><span class="p">,</span><span class="w"> </span><span class="s">"_"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"escape(\"u.v\", Period map) after Dot"</span><span class="p">,</span><span class="w"> </span><span class="s">"uPeriod_v"</span><span class="p">,</span><span class="w"> </span><span class="n">StringUtils</span><span class="p">.</span><span class="na">escape</span><span class="p">(</span><span class="s">"u.v"</span><span class="p">,</span><span class="w"> </span><span class="n">period</span><span class="p">,</span><span class="w"> </span><span class="n">allow</span><span class="p">,</span><span class="w"> </span><span class="s">"_"</span><span class="p">))</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">unicode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefaultCodegen</span><span class="p">().</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">allowUnicodeIdentifiers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">ascii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefaultCodegen</span><span class="p">()</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"sanitizeName(\"café\") unicode first"</span><span class="p">,</span><span class="w"> </span><span class="s">"café"</span><span class="p">,</span><span class="w"> </span><span class="n">unicode</span><span class="p">.</span><span class="na">sanitizeName</span><span class="p">(</span><span class="s">"café"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"sanitizeName(\"naïve\") ascii first"</span><span class="p">,</span><span class="w"> </span><span class="s">"nave"</span><span class="p">,</span><span class="w"> </span><span class="n">ascii</span><span class="p">.</span><span class="na">sanitizeName</span><span class="p">(</span><span class="s">"naïve"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"sanitizeName(\"café\") ascii after unicode"</span><span class="p">,</span><span class="w"> </span><span class="s">"caf"</span><span class="p">,</span><span class="w"> </span><span class="n">ascii</span><span class="p">.</span><span class="na">sanitizeName</span><span class="p">(</span><span class="s">"café"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">rows</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">Triple</span><span class="p">(</span><span class="s">"sanitizeName(\"naïve\") unicode after ascii"</span><span class="p">,</span><span class="w"> </span><span class="s">"naïve"</span><span class="p">,</span><span class="w"> </span><span class="n">unicode</span><span class="p">.</span><span class="na">sanitizeName</span><span class="p">(</span><span class="s">"naïve"</span><span class="p">))</span>
+
+<span class="w">        </span><span class="n">rows</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="n">what</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="n">observed</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"</span><span class="si">${</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">expected</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">observed</span><span class="p">)</span><span class="w"> </span><span class="s">"</span><span class="n">ok</span><span class="w">   </span><span class="s">"</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"</span><span class="n">WRONG</span><span class="s">"</span><span class="si">}</span><span class="s"> </span><span class="si">$</span><span class="n">what</span><span class="s">: expected </span><span class="si">$</span><span class="n">expected</span><span class="s">, observed </span><span class="si">$</span><span class="n">observed</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">wrong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rows</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">second</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">third</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">wrong</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"</span><span class="si">${</span><span class="n">wrong</span><span class="p">.</span><span class="na">size</span><span class="si">}</span><span class="s"> of </span><span class="si">${</span><span class="n">rows</span><span class="p">.</span><span class="na">size</span><span class="si">}</span><span class="s"> results came from another generator's cache entry"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F328</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

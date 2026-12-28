@@ -1,0 +1,106 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| isOpen()       |                |
+| ------------------------------- |
+| isOpen()       | closeBreaker() |
+| closeBreaker() | openBreaker()  |
+| ------------------------------- |
+| inc()          |                |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| inc()        |                |
+| ----------------------------- |
+| checkState() | openBreaker()  |
+| isOpen()     | closeBreaker() |
+| ----------------------------- |
+| checkState() |                |
+| ----------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| checkState()   |                |
+| ------------------------------- |
+| inc()          | openBreaker()  |
+| closeBreaker() | closeBreaker() |
+| ------------------------------- |
+| checkState()   |                |
+| ------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| isOpen()       |               |
+| ------------------------------ |
+| closeBreaker() | openBreaker() |
+| isOpen()       | inc()         |
+| ------------------------------ |
+| openBreaker()  |               |
+| ------------------------------ |
+
+
+= Scenario 5 / 8 =
+| ---------------------------- |
+|   Thread 1    |   Thread 2   |
+| ---------------------------- |
+| openBreaker() |              |
+| ---------------------------- |
+| isOpen()      | checkState() |
+| checkState()  | inc()        |
+| ---------------------------- |
+| openBreaker() |              |
+| ---------------------------- |
+
+
+= Scenario 6 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| checkState()  |               |
+| ----------------------------- |
+| openBreaker() | openBreaker() |
+| openBreaker() | openBreaker() |
+| ----------------------------- |
+| checkState()  |               |
+| ----------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| isOpen()       |          |
+| ------------------------- |
+| openBreaker()  | inc()    |
+| closeBreaker() | isOpen() |
+| ------------------------- |
+| openBreaker()  |          |
+| ------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| closeBreaker() |          |
+| ------------------------- |
+| openBreaker()  | isOpen() |
+| checkState()   | inc()    |
+| ------------------------- |
+| openBreaker()  |          |
+| ------------------------- |
+
+HUNT_RESULT class=org.apache.commons.lang3.concurrent.EventCountCircuitBreakerTest method=classic status=PASS millis=46551

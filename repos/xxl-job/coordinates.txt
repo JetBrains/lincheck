@@ -1,0 +1,10 @@
+github:xuxueli/xxl-job@693d27640be76d02ed7214ede57ce75f7f9ebb71
+com.xuxueli:xxl-job-core:3.5.0
+com.xuxueli:xxl-tool:2.5.2
+jakarta.annotation:jakarta.annotation-api:3.0.0
+jakarta.mail:jakarta.mail-api:2.1.5
+org.freemarker:freemarker:2.3.34
+org.mybatis:mybatis:3.5.19
+org.springframework:spring-context-support:7.0.9
+org.springframework:spring-context:7.0.9
+org.springframework:spring-tx:7.0.9

@@ -1,0 +1,34 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+NETTY_ENV hasUnsafe=true javaVersion=17 mpscChunked(16)=io.netty.util.internal.shaded.org.jctools.queues.MpscChunkedArrayQueue mpscUnbounded=io.netty.util.internal.shaded.org.jctools.queues.MpscUnboundedArrayQueue spsc=io.netty.util.internal.shaded.org.jctools.queues.SpscLinkedQueue
+WARMUP burstVsDrain=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+== burstVsDrain under JMM
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=451
+values={[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]=451}
+exceptions={}
+
+#Total invocations   = 513         
+    #consistent      = 451    
+    #inconsistent    = 62
+    #blocked         = 0
+#Discarded early     = 1962
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 62
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1529.11
+#Events per event struct (avg) = 1789.87
+#Events in exec graph    (max) = 1607
+#Events in event struct  (max) = 2346
+#Events ratio (struct / graph) = 1.171
+HUNT_PART burstVsDrain JMM outcomes={[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]=451} exhausted=true
+HUNT_RESULT class=MessageQueueResizeLitmusTest method=jmm status=PASS millis=58825

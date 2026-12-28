@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F03 ReactiveX/RxJava · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=rxjava">ReactiveX/RxJava</a>
+  <span class="pager">
+    <a href="F240.html" id="prev" title="Previous (F240) — key ←">←&nbsp;F240</a>
+    <a href="F88.html" id="next" title="Next (F88) — key →">F88&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F03</span><code>UnicastSubject</code> keeps a disposed observer: <code>hasObservers()</code> stays <code>true</code></h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=store-buffering">Missing StoreLoad fence</a>
+    <a class="tag" href="../index.html#model=relaxed-x86">Relaxed memory, x86</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a> <span class="muted">★ 48,148 · Java · top 100 #25</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.reactivex.rxjava3:rxjava:3.1.12</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.reactivex.rxjava3.subjects.UnicastSubject</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/rxjava/herd/UnicastSubjectStaleObserver.java.litmus">UnicastSubjectStaleObserver.java.litmus</a><a class="mono small" href="../../repos/rxjava/herd/UnicastProcessorVolatileSet.java.litmus">UnicastProcessorVolatileSet.java.litmus</a></dd><dt>jcstress</dt>
+      <dd class="files"><a class="mono small" href="../../repos/rxjava/jcstress/RxUnicastSubjectStaleObserver.java">RxUnicastSubjectStaleObserver.java</a><a class="mono small" href="../../repos/rxjava/jcstress/RxUnicastSubjectStaleObserverAligned.java">RxUnicastSubjectStaleObserverAligned.java</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingUnicastSubjectStaleObserverTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingUnicastSubjectStaleObserverTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingUnicastSubjectStaleObserverTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">UnicastSubjectDisposeLitmusTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/rxjava/FindingUnicastSubjectStaleObserverTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1'>dispose()</td></tr></tbody><tbody><tr><td class='t0'>hasObservers()</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/rxjava/logs/FindingUnicastSubjectStaleObserverTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe(): void</td><td class='t1'>dispose(): true</td></tr></tbody><tbody><tr><td class='t0'>hasObservers(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingUnicastSubjectStaleObserverTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start subscribe()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingUnicastSubjectStaleObserverTest#1.subject final at FindingUnicastSubjectStaleObserverTest.subscribe(FindingUnicastSubjectStaleObserverTest.kt:20)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingUnicastSubjectStaleObserverTest#1.subject final read=UnicastSubject#2 at FindingUnicastSubjectStaleObserverTest.subscribe(FindingUnicastSubjectStaleObserverTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Alloc #3
+    hb: T-1:0
+  T0:8: Freeze #3.FindingUnicastSubjectStaleObserverTest$subscribe$1.this$0
+    hb: T-1:0
+  T0:9: Read^req Volatile RxJavaPlugins.onObservableSubscribe at io/reactivex/rxjava3/plugins/RxJavaPlugins.onSubscribe(RxJavaPlugins.java:948)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile RxJavaPlugins.onObservableSubscribe read=null at io/reactivex/rxjava3/plugins/RxJavaPlugins.onSubscribe(RxJavaPlugins.java:948)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain UnicastSubject#2.once final at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    hb: T-1:0
+  T0:12: Read^rsp Plain UnicastSubject#2.once final read=AtomicBoolean#4 at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicBoolean#4.value at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicBoolean#4.value read=false at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain UnicastSubject#2.once final at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    hb: T-1:0
+  T0:16: Read^rsp Plain UnicastSubject#2.once final read=AtomicBoolean#4 at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicBoolean#4.value compareAndSet(false, true) at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicBoolean#4.value read=false compareAndSet(false, true) at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Volatile AtomicBoolean#4.value write=true compareAndSet(false, true) at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:285)
+    hb: T-1:0
+  T0:20: Read^req Plain UnicastSubject#2.wip final at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:286)
+    hb: T-1:0
+  T0:21: Read^rsp Plain UnicastSubject#2.wip final read=UnicastQueueDisposable#5 at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:286)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain #3.FindingUnicastSubjectStaleObserverTest$subscribe$1.this$0 final at FindingUnicastSubjectStaleObserverTest$subscribe$1.onSubscribe(FindingUnicastSubjectStaleObserverTest.kt:21)
+    hb: T-1:0
+  T0:23: Read^rsp Plain #3.FindingUnicastSubjectStaleObserverTest$subscribe$1.this$0 final read=FindingUnicastSubjectStaleObserverTest#1 at FindingUnicastSubjectStaleObserverTest$subscribe$1.onSubscribe(FindingUnicastSubjectStaleObserverTest.kt:21)
+    rf: T0:7
+    hb: T-1:0
+  T0:24: Read^req Plain FindingUnicastSubjectStaleObserverTest#1.handle final at FindingUnicastSubjectStaleObserverTest.access$getHandle$p(FindingUnicastSubjectStaleObserverTest.kt:14)
+    hb: T-1:0
+  T0:25: Read^rsp Plain FindingUnicastSubjectStaleObserverTest#1.handle final read=AtomicReference#6 at FindingUnicastSubjectStaleObserverTest.access$getHandle$p(FindingUnicastSubjectStaleObserverTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:26: Write Volatile AtomicReference#6.value write=UnicastQueueDisposable#5 at FindingUnicastSubjectStaleObserverTest$subscribe$1.onSubscribe(FindingUnicastSubjectStaleObserverTest.kt:21)
+    hb: T-1:0
+  T0:27: Read^req Plain UnicastSubject#2.downstream final at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:287)
+    hb: T-1:0
+  T0:28: Read^rsp Plain UnicastSubject#2.downstream final read=AtomicReference#7 at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:287)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Release AtomicReference#7.value write=#3 at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:287)
+    hb: T-1:0
+  T0:30: Read^req Volatile UnicastSubject#2.disposed at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:288)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile UnicastSubject#2.disposed read=false at io/reactivex/rxjava3/subjects/UnicastSubject.subscribeActual(UnicastSubject.java:288)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain UnicastSubject#2.wip final at io/reactivex/rxjava3/subjects/UnicastSubject.drain(UnicastSubject.java:453)
+    hb: T-1:0
+  T0:33: Read^rsp Plain UnicastSubject#2.wip final read=UnicastQueueDisposable#5 at io/reactivex/rxjava3/subjects/UnicastSubject.drain(UnicastSubject.java:453)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile UnicastQueueDisposable#5.value fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject.drain(UnicastSubject.java:453)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile UnicastQueueDisposable#5.value read=1 fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject.drain(UnicastSubject.java:453)
+    rf: T1:31
+    hb: T-1:0, T1:31
+  T0:36: Write Volatile UnicastQueueDisposable#5.value write=2 fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject.drain(UnicastSubject.java:453)
+    hb: T-1:0, T1:31
+  T0:37: Actor End subscribe()
+    hb: T-1:0, T1:31
+  T0:38: ThreadFinish [0]
+    hb: T-1:0, T1:31
+  T0:39: ThreadJoin^req [1]
+    hb: T-1:0, T1:31
+  T0:40: ThreadJoin^rsp []
+    senders: T1:66
+    hb: T-1:0, T1:66
+  T0:41: Actor Start hasObservers()
+    hb: T-1:0, T1:66
+  T0:42: Read^req Plain FindingUnicastSubjectStaleObserverTest#1.subject final at FindingUnicastSubjectStaleObserverTest.hasObservers(FindingUnicastSubjectStaleObserverTest.kt:34)
+    hb: T-1:0, T1:66
+  T0:43: Read^rsp Plain FindingUnicastSubjectStaleObserverTest#1.subject final read=UnicastSubject#2 at FindingUnicastSubjectStaleObserverTest.hasObservers(FindingUnicastSubjectStaleObserverTest.kt:34)
+    rf: T0:2
+    hb: T-1:0, T1:66
+  T0:44: Read^req Plain UnicastSubject#2.downstream final at io/reactivex/rxjava3/subjects/UnicastSubject.hasObservers(UnicastSubject.java:483)
+    hb: T-1:0, T1:66
+  T0:45: Read^rsp Plain UnicastSubject#2.downstream final read=AtomicReference#7 at io/reactivex/rxjava3/subjects/UnicastSubject.hasObservers(UnicastSubject.java:483)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:46: Read^req Volatile AtomicReference#7.value at io/reactivex/rxjava3/subjects/UnicastSubject.hasObservers(UnicastSubject.java:483)
+    hb: T-1:0, T1:66
+  T0:47: Read^rsp Volatile AtomicReference#7.value read=#3 at io/reactivex/rxjava3/subjects/UnicastSubject.hasObservers(UnicastSubject.java:483)
+    rf: T0:29
+    hb: T-1:0, T1:66
+  T0:48: Actor End hasObservers()
+    hb: T-1:0, T1:66
+  T0:49: ThreadFinish [0]
+    hb: T-1:0, T1:66
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start dispose()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingUnicastSubjectStaleObserverTest#1.handle final at FindingUnicastSubjectStaleObserverTest.dispose(FindingUnicastSubjectStaleObserverTest.kt:29)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingUnicastSubjectStaleObserverTest#1.handle final read=AtomicReference#6 at FindingUnicastSubjectStaleObserverTest.dispose(FindingUnicastSubjectStaleObserverTest.kt:29)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile AtomicReference#6.value at FindingUnicastSubjectStaleObserverTest.dispose(FindingUnicastSubjectStaleObserverTest.kt:29)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile AtomicReference#6.value read=UnicastQueueDisposable#5 at FindingUnicastSubjectStaleObserverTest.dispose(FindingUnicastSubjectStaleObserverTest.kt:29)
+    rf: T0:26
+    hb: T-1:0, T0:26
+  T1:7: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:539)
+    hb: T-1:0, T0:26
+  T1:8: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:539)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:9: Read^req Volatile UnicastSubject#2.disposed at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:539)
+    hb: T-1:0, T0:26
+  T1:10: Read^rsp Volatile UnicastSubject#2.disposed read=false at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:539)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:11: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:540)
+    hb: T-1:0, T0:26
+  T1:12: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:540)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:13: Write Volatile UnicastSubject#2.disposed write=true at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:540)
+    hb: T-1:0, T0:26
+  T1:14: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:542)
+    hb: T-1:0, T0:26
+  T1:15: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:542)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:16: Read^req Plain UnicastSubject#2.onTerminate final at io/reactivex/rxjava3/subjects/UnicastSubject.doTerminate(UnicastSubject.java:299)
+    hb: T-1:0, T0:26
+  T1:17: Read^rsp Plain UnicastSubject#2.onTerminate final read=AtomicReference#8 at io/reactivex/rxjava3/subjects/UnicastSubject.doTerminate(UnicastSubject.java:299)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:18: Read^req Volatile AtomicReference#8.value at io/reactivex/rxjava3/subjects/UnicastSubject.doTerminate(UnicastSubject.java:299)
+    hb: T-1:0, T0:26
+  T1:19: Read^rsp Volatile AtomicReference#8.value read=null at io/reactivex/rxjava3/subjects/UnicastSubject.doTerminate(UnicastSubject.java:299)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:20: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:544)
+    hb: T-1:0, T0:26
+  T1:21: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:544)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:22: Read^req Plain UnicastSubject#2.downstream final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:544)
+    hb: T-1:0, T0:26
+  T1:23: Read^rsp Plain UnicastSubject#2.downstream final read=AtomicReference#7 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:544)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:24: Write Release AtomicReference#7.value write=null at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:544)
+    hb: T-1:0, T0:26
+  T1:25: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    hb: T-1:0, T0:26
+  T1:26: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:27: Read^req Plain UnicastSubject#2.wip final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    hb: T-1:0, T0:26
+  T1:28: Read^rsp Plain UnicastSubject#2.wip final read=UnicastQueueDisposable#5 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:29: Read^req Volatile UnicastQueueDisposable#5.value fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    hb: T-1:0, T0:26
+  T1:30: Read^rsp Volatile UnicastQueueDisposable#5.value read=0 fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:31: Write Volatile UnicastQueueDisposable#5.value write=1 fetchAndAdd(1, Pre) at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:545)
+    hb: T-1:0, T0:26
+  T1:32: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:546)
+    hb: T-1:0, T0:26
+  T1:33: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:546)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:34: Read^req Plain UnicastSubject#2.downstream final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:546)
+    hb: T-1:0, T0:26
+  T1:35: Read^rsp Plain UnicastSubject#2.downstream final read=AtomicReference#7 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:546)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:36: Write Release AtomicReference#7.value write=null at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:546)
+    hb: T-1:0, T0:26
+  T1:37: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:547)
+    hb: T-1:0, T0:26
+  T1:38: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:547)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:39: Read^req Plain UnicastSubject#2.enableOperatorFusion at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:547)
+    hb: T-1:0, T0:26
+  T1:40: Read^rsp Plain UnicastSubject#2.enableOperatorFusion read=false at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:547)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:41: Read^req Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:548)
+    hb: T-1:0, T0:26
+  T1:42: Read^rsp Plain UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0 final read=UnicastSubject#2 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:548)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:43: Read^req Plain UnicastSubject#2.queue final at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:548)
+    hb: T-1:0, T0:26
+  T1:44: Read^rsp Plain UnicastSubject#2.queue final read=SpscLinkedArrayQueue#9 at io/reactivex/rxjava3/subjects/UnicastSubject$UnicastQueueDisposable.dispose(UnicastSubject.java:548)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:45: Read^req Plain SpscLinkedArrayQueue#9.consumerBuffer at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:139)
+    hb: T-1:0, T0:26
+  T1:46: Read^rsp Plain SpscLinkedArrayQueue#9.consumerBuffer read=AtomicReferenceArray#10 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:139)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:47: Read^req Plain SpscLinkedArrayQueue#9.consumerIndex final at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)
+    hb: T-1:0, T0:26
+  T1:48: Read^rsp Plain SpscLinkedArrayQueue#9.consumerIndex final read=AtomicLong#11 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:49: Read^req Volatile AtomicLong#11.value at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)
+    hb: T-1:0, T0:26
+  T1:50: Read^rsp Volatile AtomicLong#11.value read=0 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:51: Read^req Plain SpscLinkedArrayQueue#9.consumerMask final at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:141)
+    hb: T-1:0, T0:26
+  T1:52: Read^rsp Plain SpscLinkedArrayQueue#9.consumerMask final read=7 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:53: Read^req Volatile AtomicReferenceArray#10[0] at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvElement(SpscLinkedArrayQueue.java:266)
+    hb: T-1:0, T0:26
+  T1:54: Read^rsp Volatile AtomicReferenceArray#10[0] read=null at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvElement(SpscLinkedArrayQueue.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:55: Read^req Plain SpscLinkedArrayQueue.HAS_NEXT final at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:144)
+    hb: T-1:0, T0:26
+  T1:56: Read^rsp Plain SpscLinkedArrayQueue.HAS_NEXT final read=Object#12 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:144)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:57: Read^req Plain SpscLinkedArrayQueue#9.producerIndex final at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)
+    hb: T-1:0, T0:26
+  T1:58: Read^rsp Plain SpscLinkedArrayQueue#9.producerIndex final read=AtomicLong#13 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:59: Read^req Volatile AtomicLong#13.value at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)
+    hb: T-1:0, T0:26
+  T1:60: Read^rsp Volatile AtomicLong#13.value read=0 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:61: Read^req Plain SpscLinkedArrayQueue#9.consumerIndex final at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)
+    hb: T-1:0, T0:26
+  T1:62: Read^rsp Plain SpscLinkedArrayQueue#9.consumerIndex final read=AtomicLong#11 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:63: Read^req Volatile AtomicLong#11.value at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)
+    hb: T-1:0, T0:26
+  T1:64: Read^rsp Volatile AtomicLong#11.value read=0 at io/reactivex/rxjava3/operators/SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:65: Actor End dispose()
+    hb: T-1:0, T0:26
+  T1:66: ThreadFinish [1]
+    hb: T-1:0, T0:26
+Coherence (adjacent atomic writes, including initialization):
+  #3.FindingUnicastSubjectStaleObserverTest$subscribe$1.this$0: T0:7
+  AtomicBoolean#4.value: T-1:0 -&gt; T0:19
+  AtomicLong#11.value: T-1:0
+  AtomicLong#13.value: T-1:0
+  AtomicReference#6.value: T-1:0 -&gt; T0:26
+  AtomicReference#7.value: T-1:0 -&gt; T1:24 -&gt; T1:36 -&gt; T0:29
+  AtomicReference#8.value: T-1:0
+  AtomicReferenceArray#10[0]: T-1:0
+  FindingUnicastSubjectStaleObserverTest#1.handle: T0:2
+  FindingUnicastSubjectStaleObserverTest#1.subject: T0:2
+  RxJavaPlugins.onObservableSubscribe: T-1:0
+  SpscLinkedArrayQueue#9.consumerBuffer: T-1:0
+  SpscLinkedArrayQueue#9.consumerIndex: T-1:0
+  SpscLinkedArrayQueue#9.consumerMask: T-1:0
+  SpscLinkedArrayQueue#9.producerIndex: T-1:0
+  SpscLinkedArrayQueue.HAS_NEXT: T-1:0
+  UnicastQueueDisposable#5.UnicastSubject$UnicastQueueDisposable.this$0: T-1:0
+  UnicastQueueDisposable#5.value: T-1:0 -&gt; T1:31 -&gt; T0:36
+  UnicastSubject#2.disposed: T-1:0 -&gt; T1:13
+  UnicastSubject#2.downstream: T-1:0
+  UnicastSubject#2.enableOperatorFusion: T-1:0
+  UnicastSubject#2.onTerminate: T-1:0
+  UnicastSubject#2.once: T-1:0
+  UnicastSubject#2.queue: T-1:0
+  UnicastSubject#2.wip: T-1:0
+Additional coherence edges involving plain writes:
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/rxjava/tests/FindingUnicastSubjectStaleObserverTest.kt</span><a class="raw" href="../../repos/rxjava/tests/FindingUnicastSubjectStaleObserverTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// RxJava 3.1.12 — UnicastSubject: hasObservers() stays true (and the observer stays referenced) after the</span>
+<span class="c1">// only observer has been disposed, when dispose() races with subscribe().</span>
+<span class="c1">// subscribeActual: `downstream.lazySet(observer); if (disposed) { downstream.lazySet(null); return; } drain();`</span>
+<span class="c1">// dispose():       `disposed = true; ...; downstream.lazySet(null); if (wip.getAndIncrement() == 0) { downstream.lazySet(null); ... }`</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.core.Observer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.disposables.Disposable</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.subjects.UnicastSubject</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingUnicastSubjectStaleObserverTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UnicastSubject</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The Disposable the subject hands to its observer in onSubscribe. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">handle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Disposable</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subject</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="k">object</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nc">Observer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onSubscribe</span><span class="p">(</span><span class="n">d</span><span class="p">:</span><span class="w"> </span><span class="n">Disposable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">handle</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNext</span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onError</span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onComplete</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">})</span>
+
+<span class="w">    </span><span class="cm">/** Disposes the observer if it has received its Disposable already; returns whether it did. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">dispose</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">handle</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="n">d</span><span class="p">.</span><span class="na">dispose</span><span class="p">()</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">hasObservers</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subject</span><span class="p">.</span><span class="na">hasObservers</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// One thread subscribes, another disposes the subscription; afterwards the subject is asked for observers.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingUnicastSubjectStaleObserverTest</span><span class="o">::</span><span class="n">subscribe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingUnicastSubjectStaleObserverTest</span><span class="o">::</span><span class="n">dispose</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingUnicastSubjectStaleObserverTest</span><span class="o">::</span><span class="n">hasObservers</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/rxjava/tests/UnicastSubjectDisposeLitmusTest.kt</span><a class="raw" href="../../repos/rxjava/tests/UnicastSubjectDisposeLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// RxJava 3.1.12 — UnicastSubject: subscribe() racing with the dispose() of the Disposable handed to the</span>
+<span class="c1">// observer in onSubscribe. subscribeActual publishes the observer with `downstream.lazySet(observer)` and</span>
+<span class="c1">// only then reads the volatile `disposed` flag; dispose() sets `disposed` and clears `downstream` with lazySet.</span>
+<span class="c1">// Contract (Subject Javadoc): "All methods except the onSubscribe, onNext, onError and onComplete are</span>
+<span class="c1">// thread-safe"; hasObservers(): "Returns true if the subject has any Observers. The method is thread-safe."</span>
+<span class="c1">// Litmus: after both threads have finished, a disposed single observer must not be reported by hasObservers().</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.core.Observer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.disposables.Disposable</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.subjects.UnicastSubject</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">UnicastSubjectDisposeLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * Outcomes: "not-disposed" (the disposer ran before onSubscribe handed out the Disposable),</span>
+<span class="cm">     * "disposed, hasObservers=false" (expected), "disposed, hasObservers=true" (stale observer).</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">):</span><span class="w"> </span><span class="n">Exploration</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UnicastSubject</span><span class="p">.</span><span class="na">create</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">handle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Disposable</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">observer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">object</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nc">Observer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onSubscribe</span><span class="p">(</span><span class="n">d</span><span class="p">:</span><span class="w"> </span><span class="n">Disposable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">handle</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNext</span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onError</span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onComplete</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">disposed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">subscriber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">subject</span><span class="p">.</span><span class="na">subscribe</span><span class="p">(</span><span class="n">observer</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">disposer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">handle</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="na">dispose</span><span class="p">();</span><span class="w"> </span><span class="n">disposed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">subscriber</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">disposer</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">disposed</span><span class="p">)</span><span class="w"> </span><span class="s">"not-disposed"</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"disposed, hasObservers=</span><span class="si">${</span><span class="n">subject</span><span class="p">.</span><span class="na">hasObservers</span><span class="p">()</span><span class="si">}</span><span class="s">"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"unexpected failure"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="s">"disposed, hasObservers=true"</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"stale observer under SC"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"unexpected failure"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="s">"disposed, hasObservers=true"</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"stale observer under JMM: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="si">}</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F03</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

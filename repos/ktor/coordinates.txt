@@ -1,0 +1,3 @@
+io.ktor:ktor-events-jvm:3.6.1
+io.ktor:ktor-io-jvm:3.6.1
+io.ktor:ktor-utils-jvm:3.6.1

@@ -1,0 +1,16 @@
+AArch64 AddGatingDekkerMultiProducer-llsc
+"MultiProducerSequencer.tryNext (CAS cursor as ldaxr/stlxr, then ldar gatingSequences on the next claim) against SequenceGroups.addSequences (CAS gatingSequences as ldaxr/stlxr, then Sequence.get() of the cursor = ldr; dmb ishld)"
+{
+cursor=0; gating=0;
+0:X1=cursor; 0:X2=gating; 0:X6=1; 0:X8=1;
+1:X1=cursor; 1:X2=gating; 1:X6=1; 1:X8=1;
+}
+ P0                | P1                ;
+ LDAXR W5,[X1]     | LDAXR W5,[X2]     ;
+ CBNZ W5,Lfail0    | CBNZ W5,Lfail1    ;
+ STLXR W8,W6,[X1]  | STLXR W8,W6,[X2]  ;
+ CBNZ W8,Lfail0    | CBNZ W8,Lfail1    ;
+ LDAR W3,[X2]      | LDR W4,[X1]       ;
+ Lfail0:           | DMB ISHLD         ;
+                   | Lfail1:           ;
+exists (0:X8=0 /\ 0:X3=0 /\ 1:X8=0 /\ 1:X4=0)

@@ -1,0 +1,60 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a completion notification is delivered twice to one listener; the upstream issue's repro shows a listener that resumes a coroutine crashing with IllegalStateException: Already resumed",
+   "title": "LottieTask calls a listener twice when it is added after the worker set the result but before the main thread ran the posted notification",
+   "structure": "com.airbnb.lottie.LottieTask",
+   "summary": "On the executor's worker, setResult stores the volatile result (LottieTask.java:85) and, not being on the main looper (line 149), posts notifyListenersInternal to the main thread (line 152). A listener added in between is called at once by addListener (lines 95-97) and also added to successListeners (line 100), so the posted notifySuccessListeners calls it a second time (lines 172-174). Failure listeners (lines 121-129, 178-190) and listeners added on a background thread behave the same.",
+   "evidence": "classic re-run: control passes 2000 invocations, scenario fails with a trace matching the source (setResult 82/85, myLooper() null at 149, post at 152, then addListener 95/97/100, then the posted message: 2 calls). Real threads, no Lincheck (VerifyLottieTaskRealThreadsTest): worker joined, then addListener, then the main loop: 2 calls for success/failure listeners added on the main or a background thread; 1 call in all 8 controls. sc and jmm: exhaustive, 2 executions, {1=1, 2=1}; control 1 execution {1=1}.",
+   "contract": "\"Add a task listener. If the task has completed, the listener will be called synchronously.\" (LottieTask.java:90); \"A task will produce a single result or a single failure.\" (LottieTask.java:27); upstream PR #2470 calls the same double call a bug: \"The listener was called twice because it was called synchronously in addListener because it was already done and then because of the post, it was called again.\"",
+   "upstream": "known in part: #2449 (closed 2024-02-27) reported the double call for a task created already done on the main thread; PR #2470 (f0f24b9550, first in v6.4.0) fixed only that trigger; the worker-thread case is not reported and unchanged on master 05ea92e903 (setResult 93-99, addListener 106-114, notifyListeners 159-166)",
+   "repro": [
+    {
+     "class": "FindingLottieTaskDoubleNotificationTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingLottieTaskDoubleNotificationTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingLottieTaskDoubleNotificationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyLottieTaskRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingLottieTaskDoubleNotificationTest.kt",
+    "LottieTaskSupport.kt",
+    "VerifyLottieTaskRealThreadsTest.kt",
+    "LottieTaskListenerTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingLottieTaskDoubleNotificationTest.classic.log",
+    "verify-logs/FindingLottieTaskDoubleNotificationTest.sc.log",
+    "verify-logs/FindingLottieTaskDoubleNotificationTest.jmm.log",
+    "verify-logs/VerifyLottieTaskRealThreadsTest.realThreads.log",
+    "LottieTaskListenerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The tests replace android.os.Looper/Handler with fakes in java-src/ (GUIDE-RUN3 §3 forbids stubbing loopers whose behaviour matters). Checked against Android's API reference and AOSP Looper.java: myLooper() is null on LottieThreadFactory pool threads, getMainLooper() is one static object, post from another thread runs later on the main thread, and the loop runs one message at a time, so a message posted while the main thread runs code cannot run inside addListener. The fakes match on all four points; FIFO order is irrelevant (one message per task). The failing order (worker done, then addListener on the main thread, then the posted message) gives 2 calls with any Handler that runs a runnable posted from another thread later on the main thread. App-level path (by reading): LottieCompositionFactory.cache returns the finished in-flight task from taskCache (782-784) until the posted listener removes it (795-801), so LottieAnimationView.setComposition runs twice and replays autoPlay (LottieAnimationView.java:668-670)."
+  }
+ ],
+ "tool_gaps": []
+}

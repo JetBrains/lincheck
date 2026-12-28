@@ -1,0 +1,47 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 3 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| put(1, 10)       |          |
+| put(2, 20)       |          |
+| --------------------------- |
+| addAndGet(3, 30) | get(2)   |
+|                  | get(3)   |
+| --------------------------- |
+| get(1)           |          |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 3 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| put(1, 10) |          |
+| put(2, 20) |          |
+| put(3, 30) |          |
+| remove(1)  |          |
+| --------------------- |
+| remove(2)  | get(3)   |
+|            | get(2)   |
+| --------------------- |
+| get(3)     |          |
+| --------------------- |
+
+
+= Scenario 3 / 3 =
+| ----------------------------------- |
+|         Thread 1         | Thread 2 |
+| ----------------------------------- |
+| put(1, 10)               |          |
+| ----------------------------------- |
+| addAndGet(1, 1)          | get(1)   |
+|                          | get(1)   |
+| ----------------------------------- |
+| compareAndSet(1, 11, 12) |          |
+| ----------------------------------- |
+
+HUNT_RESULT class=ConcurrentLongLongHashMapTest method=sc status=PASS millis=118379

@@ -1,0 +1,496 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------- |
+|  Thread 1  |   Thread 2    |
+| -------------------------- |
+| request(1) | onSubscribe() |
+| -------------------------- |
+| log()      |               |
+| -------------------------- |
+
+= Invalid execution results =
+| -------------------------------------- |
+|     Thread 1     |      Thread 2       |
+| -------------------------------------- |
+| request(1): void | onSubscribe(): void |
+| -------------------------------------- |
+| log(): A=2       |                     |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------- |
+|                Thread 1                 |                                  Thread 2                                   |
+| --------------------------------------------------------------------------------------------------------------------- |
+| request(1)                              |                                                                             |
+|   switch                                |                                                                             |
+|                                         | onSubscribe()                                                               |
+|                                         |   switch                                                                    |
+|   arbiter ➜ SwitchIfEmptySubscriber#1   |                                                                             |
+|   arbiter.request(1)                    |                                                                             |
+|     switch                              |                                                                             |
+|                                         |   switch                                                                    |
+|     unbounded ➜ false                   |                                                                             |
+|     switch                              |                                                                             |
+|                                         |   arbiter ➜ SwitchIfEmptySubscriber#1                                       |
+|                                         |   switch                                                                    |
+|     wip ➜ AtomicInteger#1               |                                                                             |
+|     switch                              |                                                                             |
+|                                         |   upstreams ➜ UpstreamLog#1                                                 |
+|                                         |   upstreams.subscription(0): Upstream#3                                     |
+|                                         |     switch                                                                  |
+|     switch                              |                                                                             |
+|                                         |     switch                                                                  |
+|     wip.compareAndSet(0, 1): true       |                                                                             |
+|     requested ➜ 0                       |                                                                             |
+|     Subscriptions.add(0, 1): 1          |                                                                             |
+|     switch                              |                                                                             |
+|                                         |     log = UpstreamLog#1                                                     |
+|                                         |     switch                                                                  |
+|     requested = 1                       |                                                                             |
+|     switch                              |                                                                             |
+|                                         |     id = 0                                                                  |
+|                                         |   arbiter.onSubscribe(Upstream#3)                                           |
+|                                         |     setOrSwitchUpstream(Upstream#3)                                         |
+|                                         |       ParameterValidation.nonNullNpe(Upstream#3, "newUpstream"): Upstream#3 |
+|                                         |       switch                                                                |
+|     wip ➜ AtomicInteger#1               |                                                                             |
+|     switch                              |                                                                             |
+|                                         |       cancelled ➜ AtomicBoolean#1                                           |
+|                                         |       switch                                                                |
+|     switch                              |                                                                             |
+|                                         |       switch                                                                |
+|     wip.decrementAndGet(): 0            |                                                                             |
+|     currentUpstream ➜ AtomicReference#1 |                                                                             |
+|     switch                              |                                                                             |
+|                                         |       cancelled.get(): false                                                |
+|                                         |       wip ➜ AtomicInteger#1                                                 |
+|                                         |       wip.compareAndSet(0, 1): true                                         |
+|                                         |       currentUpstream ➜ AtomicReference#1                                   |
+|                                         |       switch                                                                |
+|     currentUpstream.get(): Upstream#3   |                                                                             |
+|     actual.request(1)                   |                                                                             |
+|   result: void                          |                                                                             |
+|                                         |       currentUpstream.getAndSet(Upstream#3): null                           |
+|                                         |       requested ➜ 1                                                         |
+|                                         |       wip ➜ AtomicInteger#1                                                 |
+|                                         |       wip.decrementAndGet(): 0                                              |
+|                                         |       newUpstream.request(1)                                                |
+|                                         |   result: void                                                              |
+| --------------------------------------------------------------------------------------------------------------------- |
+| log(): A=2                              |                                                                             |
+| --------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                               |                                                                                    Thread 2                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| request(1)                                                                                                                          |                                                                                                                                                                                |
+|   switch                                                                                                                            |                                                                                                                                                                                |
+|                                                                                                                                     | onSubscribe()                                                                                                                                                                  |
+|                                                                                                                                     |   switch                                                                                                                                                                       |
+|   arbiter ➜ SwitchIfEmptySubscriber#1 at FindingSwitchIfEmptyDoubleRequestTest.request(FindingSwitchIfEmptyDoubleRequestTest.kt:16) |                                                                                                                                                                                |
+|   arbiter.request(1) at FindingSwitchIfEmptyDoubleRequestTest.request(FindingSwitchIfEmptyDoubleRequestTest.kt:16)                  |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |   switch                                                                                                                                                                       |
+|     unbounded ➜ false at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:153)                        |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |   arbiter ➜ SwitchIfEmptySubscriber#1 at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                        |
+|                                                                                                                                     |   switch                                                                                                                                                                       |
+|     wip ➜ AtomicInteger#1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)                    |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |   upstreams ➜ UpstreamLog#1 at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                                  |
+|                                                                                                                                     |   upstreams.subscription(0): Upstream#3 at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                      |
+|                                                                                                                                     |     switch                                                                                                                                                                     |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |     switch                                                                                                                                                                     |
+|     wip.compareAndSet(0, 1): true at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)            |                                                                                                                                                                                |
+|     requested ➜ 0 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:157)                            |                                                                                                                                                                                |
+|     Subscriptions.add(0, 1): 1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:160)               |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |     log = UpstreamLog#1 at Upstream.<init>(Support.kt:96)                                                                                                                      |
+|                                                                                                                                     |     switch                                                                                                                                                                     |
+|     requested = 1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:161)                            |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |     id = 0 at Upstream.<init>(Support.kt:96)                                                                                                                                   |
+|                                                                                                                                     |   arbiter.onSubscribe(Upstream#3) at FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)                                            |
+|                                                                                                                                     |     setOrSwitchUpstream(Upstream#3) at SwitchableSubscriptionSubscriber.onSubscribe(SwitchableSubscriptionSubscriber.java:107)                                                 |
+|                                                                                                                                     |       ParameterValidation.nonNullNpe(Upstream#3, "newUpstream"): Upstream#3 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:185) |
+|                                                                                                                                     |       switch                                                                                                                                                                   |
+|     wip ➜ AtomicInteger#1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)                    |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |       cancelled ➜ AtomicBoolean#1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)                                           |
+|                                                                                                                                     |       switch                                                                                                                                                                   |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |       switch                                                                                                                                                                   |
+|     wip.decrementAndGet(): 0 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)                 |                                                                                                                                                                                |
+|     currentUpstream ➜ AtomicReference#1 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)      |                                                                                                                                                                                |
+|     switch                                                                                                                          |                                                                                                                                                                                |
+|                                                                                                                                     |       cancelled.get(): false at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)                                                |
+|                                                                                                                                     |       wip ➜ AtomicInteger#1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)                                                 |
+|                                                                                                                                     |       wip.compareAndSet(0, 1): true at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)                                         |
+|                                                                                                                                     |       currentUpstream ➜ AtomicReference#1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)                                   |
+|                                                                                                                                     |       switch                                                                                                                                                                   |
+|     currentUpstream.get(): Upstream#3 at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)        |                                                                                                                                                                                |
+|     actual.request(1) at SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:173)                        |                                                                                                                                                                                |
+|       log ➜ UpstreamLog#1 at Upstream.request(Support.kt:97)                                                                        |                                                                                                                                                                                |
+|       id ➜ 0 at Upstream.request(Support.kt:97)                                                                                     |                                                                                                                                                                                |
+|       log.request(0, 1) at Upstream.request(Support.kt:97)                                                                          |                                                                                                                                                                                |
+|         MONITORENTER at UpstreamLog.<unknown method>(Support.kt:78)                                                                 |                                                                                                                                                                                |
+|         requested ➜ LongArray#1 at UpstreamLog.<unknown method>(Support.kt:78)                                                      |                                                                                                                                                                                |
+|         LongArray#1[0] ➜ 0 at UpstreamLog.<unknown method>(Support.kt:78)                                                           |                                                                                                                                                                                |
+|         LongArray#1[0] = 1 at UpstreamLog.<unknown method>(Support.kt:78)                                                           |                                                                                                                                                                                |
+|         Unit.INSTANCE ➜ Unit at UpstreamLog.<unknown method>(Support.kt:78)                                                         |                                                                                                                                                                                |
+|         MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:78)                                                                  |                                                                                                                                                                                |
+|   result: void                                                                                                                      |                                                                                                                                                                                |
+|                                                                                                                                     |       currentUpstream.getAndSet(Upstream#3): null at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)                           |
+|                                                                                                                                     |       requested ➜ 1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:199)                                                         |
+|                                                                                                                                     |       wip ➜ AtomicInteger#1 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)                                                 |
+|                                                                                                                                     |       wip.decrementAndGet(): 0 at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)                                              |
+|                                                                                                                                     |       newUpstream.request(1) at SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:206)                                                |
+|                                                                                                                                     |         log ➜ UpstreamLog#1 at Upstream.request(Support.kt:97)                                                                                                                 |
+|                                                                                                                                     |         id ➜ 0 at Upstream.request(Support.kt:97)                                                                                                                              |
+|                                                                                                                                     |         log.request(0, 1) at Upstream.request(Support.kt:97)                                                                                                                   |
+|                                                                                                                                     |           MONITORENTER at UpstreamLog.<unknown method>(Support.kt:78)                                                                                                          |
+|                                                                                                                                     |           requested ➜ LongArray#1 at UpstreamLog.<unknown method>(Support.kt:78)                                                                                               |
+|                                                                                                                                     |           LongArray#1[0] ➜ 1 at UpstreamLog.<unknown method>(Support.kt:78)                                                                                                    |
+|                                                                                                                                     |           LongArray#1[0] = 2 at UpstreamLog.<unknown method>(Support.kt:78)                                                                                                    |
+|                                                                                                                                     |           Unit.INSTANCE ➜ Unit at UpstreamLog.<unknown method>(Support.kt:78)                                                                                                  |
+|                                                                                                                                     |           MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:78)                                                                                                           |
+|                                                                                                                                     |   result: void                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| log(): A=2                                                                                                                          |                                                                                                                                                                                |
+|   upstreams ➜ UpstreamLog#1 at FindingSwitchIfEmptyDoubleRequestTest.log(FindingSwitchIfEmptyDoubleRequestTest.kt:18)               |                                                                                                                                                                                |
+|   upstreams.log(): "A=2" at FindingSwitchIfEmptyDoubleRequestTest.log(FindingSwitchIfEmptyDoubleRequestTest.kt:18)                  |                                                                                                                                                                                |
+|     MONITORENTER at UpstreamLog.<unknown method>(Support.kt:85)                                                                     |                                                                                                                                                                                |
+|     requested ➜ LongArray#1 at UpstreamLog.<unknown method>(Support.kt:87)                                                          |                                                                                                                                                                                |
+|     loop(2 iterations) at UpstreamLog.<unknown method>(Support.kt:87)                                                               |                                                                                                                                                                                |
+|       <iteration 1> at UpstreamLog.<unknown method>(Support.kt:87)                                                                  |                                                                                                                                                                                |
+|         sb.append('A'): StringBuilder#3 at UpstreamLog.<unknown method>(Support.kt:89)                                              |                                                                                                                                                                                |
+|         StringBuilder#3.append('='): StringBuilder#3 at UpstreamLog.<unknown method>(Support.kt:89)                                 |                                                                                                                                                                                |
+|         requested ➜ LongArray#1 at UpstreamLog.<unknown method>(Support.kt:89)                                                      |                                                                                                                                                                                |
+|         LongArray#1[0] ➜ 2 at UpstreamLog.<unknown method>(Support.kt:89)                                                           |                                                                                                                                                                                |
+|         StringBuilder#3.append(2): StringBuilder#3 at UpstreamLog.<unknown method>(Support.kt:89)                                   |                                                                                                                                                                                |
+|         cancelled ➜ BooleanArray#1 at UpstreamLog.<unknown method>(Support.kt:90)                                                   |                                                                                                                                                                                |
+|         BooleanArray#1[0] ➜ false at UpstreamLog.<unknown method>(Support.kt:90)                                                    |                                                                                                                                                                                |
+|       <iteration 2> at UpstreamLog.<unknown method>(Support.kt:87)                                                                  |                                                                                                                                                                                |
+|     sb.toString(): "A=2" at UpstreamLog.<unknown method>(Support.kt:92)                                                             |                                                                                                                                                                                |
+|     MONITOREXIT at UpstreamLog.<unknown method>(Support.kt:85)                                                                      |                                                                                                                                                                                |
+|   result: A=2                                                                                                                       |                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSwitchIfEmptyDoubleRequestTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start request(1)
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingSwitchIfEmptyDoubleRequestTest#1.arbiter final at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.request(FindingSwitchIfEmptyDoubleRequestTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingSwitchIfEmptyDoubleRequestTest#1.arbiter final read=SwitchIfEmptySubscriber#2 at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.request(FindingSwitchIfEmptyDoubleRequestTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.unbounded at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:153)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.unbounded read=false at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final read=AtomicInteger#3 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:156)
+    hb: T-1:0
+  T0:14: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:157)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested read=0 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Write Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested write=1 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:161)
+    hb: T-1:0
+  T0:17: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final read=AtomicInteger#3 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)
+    rf: T0:13
+    hb: T-1:0
+  T0:21: Write Volatile AtomicInteger#3.value write=0 fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:167)
+    hb: T-1:0
+  T0:22: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.currentUpstream final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.currentUpstream final read=AtomicReference#4 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile AtomicReference#4.value at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile AtomicReference#4.value read=Upstream#5 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.request(SwitchableSubscriptionSubscriber.java:171)
+    rf: T1:23
+    hb: T-1:0, T1:23
+  T0:26: Read^req Volatile Upstream#5.log final at hunt/mutiny/Upstream.request(Support.kt:97)
+    hb: T-1:0, T1:23
+  T0:27: Read^rsp Volatile Upstream#5.log final read=UpstreamLog#6 at hunt/mutiny/Upstream.request(Support.kt:97)
+    rf: T1:8
+    hb: T-1:0, T1:23
+  T0:28: Read^req Volatile Upstream#5.id final at hunt/mutiny/Upstream.request(Support.kt:97)
+    hb: T-1:0, T1:23
+  T0:29: Read^rsp Volatile Upstream#5.id final read=0 at hunt/mutiny/Upstream.request(Support.kt:97)
+    rf: T1:9
+    hb: T-1:0, T1:23
+  T0:30: Lock^req UpstreamLog#6
+    hb: T-1:0, T1:23
+  T0:31: Lock^rsp UpstreamLog#6
+    senders: T-1:0
+    hb: T-1:0, T1:23
+  T0:32: Read^req Volatile UpstreamLog#6.requested final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T1:23
+  T0:33: Read^rsp Volatile UpstreamLog#6.requested final read=long[]#7 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:34: Read^req Volatile long[]#7[0] at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T1:23
+  T0:35: Read^rsp Volatile long[]#7[0] read=0 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:36: Write Volatile long[]#7[0] write=1 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T1:23
+  T0:37: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T1:23
+  T0:38: Read^rsp Volatile Unit.INSTANCE final read=Unit#8 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T-1:0
+    hb: T-1:0, T1:23
+  T0:39: Unlock UpstreamLog#6
+    hb: T-1:0, T1:23
+  T0:40: Actor End request(1)
+    hb: T-1:0, T1:23
+  T0:41: ThreadFinish [0]
+    hb: T-1:0, T1:23
+  T0:42: ThreadJoin^req [1]
+    hb: T-1:0, T1:23
+  T0:43: ThreadJoin^rsp []
+    senders: T1:46
+    hb: T-1:0, T1:46
+  T0:44: Actor Start log()
+    hb: T-1:0, T1:46
+  T0:45: Read^req Volatile FindingSwitchIfEmptyDoubleRequestTest#1.upstreams final at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.log(FindingSwitchIfEmptyDoubleRequestTest.kt:18)
+    hb: T-1:0, T1:46
+  T0:46: Read^rsp Volatile FindingSwitchIfEmptyDoubleRequestTest#1.upstreams final read=UpstreamLog#6 at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.log(FindingSwitchIfEmptyDoubleRequestTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:46
+  T0:47: Lock^req UpstreamLog#6
+    hb: T-1:0, T1:46
+  T0:48: Lock^rsp UpstreamLog#6
+    senders: T1:44
+    hb: T-1:0, T1:46
+  T0:49: Alloc StringBuilder#9
+    hb: T-1:0, T1:46
+  T0:50: Read^req Volatile UpstreamLog#6.requested final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:87)
+    hb: T-1:0, T1:46
+  T0:51: Read^rsp Volatile UpstreamLog#6.requested final read=long[]#7 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:87)
+    rf: T-1:0
+    hb: T-1:0, T1:46
+  T0:52: Read^req Volatile UpstreamLog#6.requested final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:89)
+    hb: T-1:0, T1:46
+  T0:53: Read^rsp Volatile UpstreamLog#6.requested final read=long[]#7 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:89)
+    rf: T-1:0
+    hb: T-1:0, T1:46
+  T0:54: Read^req Volatile long[]#7[0] at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:89)
+    hb: T-1:0, T1:46
+  T0:55: Read^rsp Volatile long[]#7[0] read=2 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:89)
+    rf: T1:41
+    hb: T-1:0, T1:46
+  T0:56: Read^req Volatile UpstreamLog#6.cancelled final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:90)
+    hb: T-1:0, T1:46
+  T0:57: Read^rsp Volatile UpstreamLog#6.cancelled final read=boolean[]#10 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:90)
+    rf: T-1:0
+    hb: T-1:0, T1:46
+  T0:58: Read^req Volatile boolean[]#10[0] at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:90)
+    hb: T-1:0, T1:46
+  T0:59: Read^rsp Volatile boolean[]#10[0] read=false at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:90)
+    rf: T-1:0
+    hb: T-1:0, T1:46
+  T0:60: Unlock UpstreamLog#6
+    hb: T-1:0, T1:46
+  T0:61: Actor End log()
+    hb: T-1:0, T1:46
+  T0:62: ThreadFinish [0]
+    hb: T-1:0, T1:46
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start onSubscribe()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingSwitchIfEmptyDoubleRequestTest#1.arbiter final at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingSwitchIfEmptyDoubleRequestTest#1.arbiter final read=SwitchIfEmptySubscriber#2 at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile FindingSwitchIfEmptyDoubleRequestTest#1.upstreams final at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile FindingSwitchIfEmptyDoubleRequestTest#1.upstreams final read=UpstreamLog#6 at io/smallrye/mutiny/operators/multi/FindingSwitchIfEmptyDoubleRequestTest.onSubscribe(FindingSwitchIfEmptyDoubleRequestTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:7: Alloc Upstream#5
+    hb: T-1:0, T0:3
+  T1:8: Write Volatile Upstream#5.log final write=UpstreamLog#6 at hunt/mutiny/Upstream.<init>(Support.kt:96)
+    hb: T-1:0, T0:3
+  T1:9: Write Volatile Upstream#5.id final write=0 at hunt/mutiny/Upstream.<init>(Support.kt:96)
+    hb: T-1:0, T0:3
+  T1:10: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.cancelled final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.cancelled final read=AtomicBoolean#11 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:12: Read^req Volatile AtomicBoolean#11.value at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Volatile AtomicBoolean#11.value read=false at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:187)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:14: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final read=AtomicInteger#3 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:18: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:192)
+    hb: T-1:0, T0:21
+  T1:19: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.currentUpstream final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)
+    hb: T-1:0, T0:21
+  T1:20: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.currentUpstream final read=AtomicReference#4 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:21: Read^req Volatile AtomicReference#4.value getAndSet(Upstream#5) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)
+    hb: T-1:0, T0:21
+  T1:22: Read^rsp Volatile AtomicReference#4.value read=null getAndSet(Upstream#5) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:23: Write Volatile AtomicReference#4.value write=Upstream#5 getAndSet(Upstream#5) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:193)
+    hb: T-1:0, T0:21
+  T1:24: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:199)
+    hb: T-1:0, T0:21
+  T1:25: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested read=1 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:199)
+    rf: T0:16
+    hb: T-1:0, T0:21
+  T1:26: Read^req Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)
+    hb: T-1:0, T0:21
+  T1:27: Read^rsp Volatile SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip final read=AtomicInteger#3 at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:28: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)
+    hb: T-1:0, T0:21
+  T1:29: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)
+    rf: T1:18
+    hb: T-1:0, T0:21
+  T1:30: Write Volatile AtomicInteger#3.value write=0 fetchAndAdd(-1, Post) at io/smallrye/mutiny/subscription/SwitchableSubscriptionSubscriber.setOrSwitchUpstream(SwitchableSubscriptionSubscriber.java:201)
+    hb: T-1:0, T0:21
+  T1:31: Read^req Volatile Upstream#5.log final at hunt/mutiny/Upstream.request(Support.kt:97)
+    hb: T-1:0, T0:21
+  T1:32: Read^rsp Volatile Upstream#5.log final read=UpstreamLog#6 at hunt/mutiny/Upstream.request(Support.kt:97)
+    rf: T1:8
+    hb: T-1:0, T0:21
+  T1:33: Read^req Volatile Upstream#5.id final at hunt/mutiny/Upstream.request(Support.kt:97)
+    hb: T-1:0, T0:21
+  T1:34: Read^rsp Volatile Upstream#5.id final read=0 at hunt/mutiny/Upstream.request(Support.kt:97)
+    rf: T1:9
+    hb: T-1:0, T0:21
+  T1:35: Lock^req UpstreamLog#6
+    hb: T-1:0, T0:21
+  T1:36: Lock^rsp UpstreamLog#6
+    senders: T0:39
+    hb: T-1:0, T0:39
+  T1:37: Read^req Volatile UpstreamLog#6.requested final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T0:39
+  T1:38: Read^rsp Volatile UpstreamLog#6.requested final read=long[]#7 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:39: Read^req Volatile long[]#7[0] at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T0:39
+  T1:40: Read^rsp Volatile long[]#7[0] read=1 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T0:36
+    hb: T-1:0, T0:39
+  T1:41: Write Volatile long[]#7[0] write=2 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T0:39
+  T1:42: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    hb: T-1:0, T0:39
+  T1:43: Read^rsp Volatile Unit.INSTANCE final read=Unit#8 at hunt/mutiny/UpstreamLog.<unknown method>(Support.kt:78)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:44: Unlock UpstreamLog#6
+    hb: T-1:0, T0:39
+  T1:45: Actor End onSubscribe()
+    hb: T-1:0, T0:39
+  T1:46: ThreadFinish [1]
+    hb: T-1:0, T0:39
+Coherence (adjacent atomic writes, including initialization):
+  AtomicBoolean#11.value: T-1:0
+  AtomicInteger#3.value: T-1:0 -> T0:13 -> T0:21 -> T1:18 -> T1:30
+  AtomicReference#4.value: T-1:0 -> T1:23
+  FindingSwitchIfEmptyDoubleRequestTest#1.arbiter: T0:2
+  FindingSwitchIfEmptyDoubleRequestTest#1.upstreams: T0:2
+  SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.cancelled: T-1:0
+  SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.currentUpstream: T-1:0
+  SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.requested: T-1:0 -> T0:16
+  SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.unbounded: T-1:0
+  SwitchIfEmptySubscriber#2.SwitchableSubscriptionSubscriber.wip: T-1:0
+  Upstream#5.id: T1:7 -> T1:9
+  Upstream#5.log: T1:7 -> T1:8
+  long[]#7[0]: T-1:0 -> T0:36 -> T1:41
+
+---- FAILURE: sc(io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=io.smallrye.mutiny.operators.multi.FindingSwitchIfEmptyDoubleRequestTest method=sc status=FAIL millis=10080

@@ -1,0 +1,23 @@
+Java EnumValuesPublish
+
+{
+n = 0; s = 0; d = 0;
+0:N=n; 0:S=s; 0:D=d;
+1:N=n; 1:S=s; 1:D=d;
+}
+
+Thread0 {
+  N.set(1);
+  S.set(2);
+  D.setVolatile(1);
+}
+
+Thread1 {
+  S.set(1);
+  D.setVolatile(1);
+  int r1 = S.get();
+  int r2 = N.get();
+}
+
+exists
+(1:r1=2 /\ 1:r2=0)

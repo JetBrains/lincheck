@@ -1,0 +1,240 @@
+{
+ "slug": "arthas",
+ "repo": "alibaba/arthas",
+ "source": "maven",
+ "commit": "f320dddd3a7041135834aa6cc208a60bf6d4b8dc",
+ "artifacts": [
+  "com.taobao.arthas:arthas-common:4.3.6",
+  "com.taobao.arthas:arthas-mcp-server:4.3.6"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.taobao.arthas.common.concurrent.ConcurrentWeakKeyHashMap",
+   "kind": "map",
+   "mechanism": "segments extending ReentrantLock; lock-free get over plain table slots with volatile count/table/valueRef and final next; weak keys",
+   "tested": "tests/ConcurrentWeakKeyHashMapTest.kt, tests/FindingWeakKeyMapReadBackTest.kt"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.protocol.server.store.InMemoryEventStore",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap of plain ArrayLists, AtomicLong ids, no lock",
+   "tested": "tests/InMemoryEventStoreTest.kt, tests/FindingEventStoreLostEventTest.kt"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.session.ArthasCommandSessionManager",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap get, create, put; task sessions under synchronized(taskSessionBindings)",
+   "tested": "tests/ArthasCommandSessionManagerTest.kt, tests/FindingCommandSessionDuplicateTest.kt"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.distribution.impl.SharingResultDistributorImpl",
+   "kind": "event bus",
+   "mechanism": "ArrayBlockingQueue + own distributor thread; consumers in a CopyOnWriteArrayList; history queue under a ReentrantLock",
+   "tested": "no: the constructor starts a thread that polls forever (lines 38-44, 70-117); addConsumer copy-then-register suspicion in RESULT.md Notes, unverified"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.distribution.impl.ResultConsumerImpl",
+   "kind": "buffer",
+   "mechanism": "ArrayBlockingQueue drop-oldest offer/poll loop; long poll under tryLock(500 ms) with timed poll and wall-clock batching; plain closed flag",
+   "tested": "no: the long poll is driven by System.currentTimeMillis and 100 ms timed polls (lines 52-107); the plain closed flag only delays a poll's exit"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.advisor.AdviceListenerManager",
+   "kind": "registry",
+   "mechanism": "static ConcurrentWeakKeyHashMap with putIfAbsent; per-loader copy-on-write lists in a ConcurrentHashMap built under synchronized; static cleanup task",
+   "tested": "no: static state, static initializer needs ArthasBootstrap's scheduler (lines 57-99); its map is tested"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.command.monitor200.MonitorAdviceListener",
+   "kind": "counter",
+   "mechanism": "CAS on AtomicReference<MonitorData> per method; Timer swaps the data out with CAS",
+   "tested": "no: package-private, needs MonitorCommand, CommandProcess and a Timer; snapshots published only through the CAS"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.util.metrics.RateCounter",
+   "kind": "counter",
+   "mechanism": "AtomicLong + AtomicLongArray reservoir with random replacement",
+   "tested": "no: approximate average-rate statistic with random sampling"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.session.impl.SessionImpl",
+   "kind": "lock",
+   "mechanism": "try-lock by CAS on an AtomicInteger; attributes in a ConcurrentHashMap",
+   "tested": "no: one CAS, nothing beyond the JDK atomic"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.session.impl.SessionManagerImpl",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap + scheduled eviction",
+   "tested": "no: starts a scheduler thread in its constructor (line 48)"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.term.impl.http.session.LRUCache",
+   "kind": "cache",
+   "mechanism": "synchronized LinkedHashMap",
+   "tested": "no: every method synchronized"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.history.impl.HistoryManagerImpl",
+   "kind": "other",
+   "mechanism": "synchronized ArrayList",
+   "tested": "no: every method synchronized"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.system.impl.ProcessImpl (+ JobImpl, JobControllerImpl)",
+   "kind": "state machine",
+   "mechanism": "synchronized + volatile status (termd process model)",
+   "tested": "no: needs terminals, sessions and command handlers"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.shell.impl.ShellServerImpl",
+   "kind": "other",
+   "mechanism": "synchronized lifecycle + AtomicInteger countdown",
+   "tested": "no: server lifecycle, needs term servers"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.command.klass100.RetransformCommand",
+   "kind": "registry",
+   "mechanism": "static volatile copy-on-write list replaced under synchronized static methods; double-checked init of a static volatile transformer",
+   "tested": "no: static state; copy-on-write under one lock"
+  },
+  {
+   "fqn": "com.taobao.arthas.core.util.matcher.RegexMatcher",
+   "kind": "lazy init",
+   "mechanism": "racy volatile cache of a compiled Pattern",
+   "tested": "no: idempotent cache"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.task.InMemoryTaskStore",
+   "kind": "state machine",
+   "mechanism": "ConcurrentSkipListMap.computeIfPresent with side effects in the remapping function; every method in CompletableFuture.supplyAsync; cleanup scheduler",
+   "tested": "no: runs on the common ForkJoinPool and starts a scheduled executor in its constructor (lines 102-108); side-effect suspicion in RESULT.md Notes, unverified"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.task.InMemoryTaskMessageQueue",
+   "kind": "queue",
+   "mechanism": "ConcurrentHashMap of ConcurrentLinkedQueues; every method async; waitForResponse polls with Thread.sleep",
+   "tested": "no: runs on the common ForkJoinPool"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.protocol.spec.McpStreamableServerSession",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMaps of streams and pending responses; AtomicReference listening stream",
+   "tested": "no: needs transports and handlers; caller of the two tested MCP classes"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.protocol.server.McpNettyServer",
+   "kind": "registry",
+   "mechanism": "duplicate-name check then add on a CopyOnWriteArrayList inside supplyAsync",
+   "tested": "no: runs on the common ForkJoinPool"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.task.ServerTaskToolHandler",
+   "kind": "registry",
+   "mechanism": "registration under synchronized(toolRegistrationLock); CopyOnWriteArrayList + ConcurrentHashMap",
+   "tested": "no: registration under one lock"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.tool.DefaultToolCallbackProvider",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking on a non-volatile array field",
+   "tested": "no: the scan reads the class path (I/O, class loading); called once at start-up (ArthasMcpServer.java:151)"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.util.KeepAliveScheduler",
+   "kind": "scheduler",
+   "mechanism": "AtomicBoolean + volatile ScheduledFuture over a ScheduledExecutorService",
+   "tested": "no: wraps a JDK scheduler"
+  },
+  {
+   "fqn": "org.apache.commons.net.telnet.TelnetInputStream",
+   "kind": "buffer",
+   "mechanism": "synchronized circular int[2049] queue with wait/notify between its reader thread and the consumer (vendored commons-net in arthas-client)",
+   "tested": "no: run() exits at once unless _start() has started the reader thread (lines 82-102, 599)"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.taobao.arthas.common.concurrent.ConcurrentWeakKeyHashMap",
+   "test": "tests/ConcurrentWeakKeyHashMapTest.kt",
+   "operations": "put/get/remove, 3 custom scenarios (ConcurrentWeakKeyHashMapTest; checker results below). Same file, ConcurrentWeakKeyHashMapRandomTest: put/putIfAbsent/replace/get/containsKey/remove, 5 random x 400: classic PASS, sc TIMEOUT, jmm TIMEOUT",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.protocol.server.store.InMemoryEventStore",
+   "test": "tests/InMemoryEventStoreTest.kt",
+   "operations": "storeEvent (store), stored ids (events, reflective read), removeSessionEvents; 6 random x 500",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.taobao.arthas.mcp.server.session.ArthasCommandSessionManager",
+   "test": "tests/ArthasCommandSessionManagerTest.kt",
+   "operations": "getCommandSession (request), closeCommandSession (close), open Arthas sessions of a fake CommandExecutor; 6 random x 500",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "InMemoryEventStore: two events stored at the same time for one MCP session both get an id, but the session's plain ArrayList keeps only one",
+   "structure": "com.taobao.arthas.mcp.server.protocol.server.store.InMemoryEventStore",
+   "class": "BUG-SC",
+   "test": "tests/FindingEventStoreLostEventTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "storeEvent appends to sessionEvents.computeIfAbsent(sessionId, k -> new ArrayList<>()) without a lock (InMemoryEventStore.java:66). ArrayList.add reads size (JDK 17 ArrayList.java:467), stores elementData[s] (455), then size = s + 1 (456); in the classic trace thread 1 stores event 2 into slot 1 and is preempted before the size store, thread 2 reads size 1 and overwrites slot 1 with event 3: store(): 1; store(): 2 || store(): 3; events(): 2: [1, 3]. The random test also shows ArrayIndexOutOfBoundsException from storeEvent on a new session (classic) and a NullPointerException at line 71 when removeSessionEvents runs between lines 66 and 70 (sc).",
+   "contract": "No thread-safety statement; evident from the ConcurrentHashMap and AtomicLong (InMemoryEventStore.java:28-38) and from the callers: one store per MCP session (DefaultMcpStreamableServerSessionFactory.java:64) written by every outbound request and notification of any stream of the session (McpStreamableServerSession.java:369-370, 411-412), progress notifications sent from the threads running tools (arthas-core StreamableToolUtils.java:313-321). Purpose: 'Supports event persistence and stream resumability for MCP Streamable HTTP protocol' (EventStore.java:10).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub search 'InMemoryEventStore', 'storeEvent' in alibaba/arthas: nothing); unchanged on master since 1712ecec (2025-12-08)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ArthasCommandSessionManager: two concurrent first requests of an MCP session both create an Arthas session; the second put overwrites the first binding and that Arthas session is never closed",
+   "structure": "com.taobao.arthas.mcp.server.session.ArthasCommandSessionManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingCommandSessionDuplicateTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getCommandSession does sessionBindings.get (ArthasCommandSessionManager.java:101), createCommandSession (104, which calls commandExecutor.createSession at 82) and sessionBindings.put (105): no putIfAbsent/computeIfAbsent. Two threads both see null, both create, the second put replaces the first binding: request(): a2 || request(): a1, then close() closes a1 only (157-163) and openSessions() = 1. The expired-binding path (107-120) has the same get-then-put.",
+   "contract": "'Manager for MCP-to-Command session bindings. Handles the lifecycle of command sessions associated with MCP sessions.' (ArthasCommandSessionManager.java:15-16); one manager per MCP session (McpStreamableServerSession.java:85), asked for every request and notification (182, 223, 459), which arrive as separate HTTP POSTs on a multi-threaded Netty worker group (arthas-core ArthasBootstrap.java:458). Each Arthas session owns a distributor thread (CommandExecutorImpl.java:291, SharingResultDistributorImpl.java:41-43) until inactivity eviction (SessionManagerImpl.java:142-169).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (class added and reworked in PRs #3096, #3106, #3140, #3182, none mentions it); unchanged on master (518238a3, 2026-06-09)",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "ConcurrentWeakKeyHashMap: get(3) returns the re-put value 2 and the next get(3) returns null (two plain loads of one table slot going backwards)",
+   "structure": "com.taobao.arthas.common.concurrent.ConcurrentWeakKeyHashMap",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/FindingWeakKeyMapReadBackTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "Keys 2 and 3 share bin 1. remove(3) stores the remaining chain with a plain slot store (ConcurrentWeakKeyHashMap.java:601) and count = 1 (volatile, 602); put(3,2) builds the entry (volatile valueRef, line 198), stores it with a plain slot store (488) and count = 2 (489). The first get(3) reads count 1, loads the slot (339) and sees the new entry, valueRef 2 (371); the second get(3) reads count 1, loads the slot again and gets the older chain (reads-from line 601), so null. Read-read incoherence on a plain location; the valueRef synchronization only covers the constructor, which precedes the slot store.",
+   "contract": "'An alternative weak-key ConcurrentMap which is similar to ConcurrentHashMap' (ConcurrentWeakKeyHashMap.java:43-48); violated only in the relaxed model's execution",
+   "herd": "herd/WeakKeyMapGetReadBack.java.litmus: JAM21 Sometimes; herd/WeakKeyMapGetReadBack.litmus: Arm Never",
+   "upstream": "not checked (not a bug); file unchanged since 58b53813 (2021)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": []
+}

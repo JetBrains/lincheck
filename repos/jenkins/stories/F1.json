@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "An empty KeyedDataStorage (in Jenkins: FingerprintMap) whose key is not on disk; T1 calls get(key) while T2 calls getOrCreate(key), then get(key) runs alone.",
+  "threads": [
+    {"id": "T1", "name": "get"},
+    {"id": "T2", "name": "getOrCreate"}
+  ],
+  "state": [
+    {"key": "core", "label": "cache entry for the key", "kind": "text"},
+    {"key": "l1", "label": "T1's placeholder L1", "kind": "text"},
+    {"key": "l2", "label": "T2's placeholder L2", "kind": "text"},
+    {"key": "disk", "label": "key on disk", "kind": "value"},
+    {"key": "objects", "label": "objects in memory", "kind": "text"}
+  ],
+  "initial": {"core": "none", "l1": "-", "l2": "-", "disk": "no", "objects": "none"},
+  "steps": [
+    {"thread": "T1", "op": "get(key)", "action": "finds no entry and installs its placeholder L1",
+     "src": "KeyedDataStorage.java:132, 152-153", "reads": "core → none", "set": {"core": "L1", "l1": "loading"}},
+    {"thread": "T1", "op": "get(key)", "action": "load() finds nothing on disk; hands null to waiters through L1; about to remove the entry",
+     "src": "KeyedDataStorage.java:161, 173", "set": {"l1": "done: null"}},
+    {"thread": "T2", "op": "getOrCreate(key)", "action": "finds L1 and reads its value null; wants to create, so replaces L1 with its own placeholder L2",
+     "src": "KeyedDataStorage.java:132, 145, 153", "reads": "L1 → null", "set": {"core": "L2", "l2": "loading"}},
+    {"thread": "T2", "op": "getOrCreate(key)", "action": "load() returns null, create() makes object #1 and saves it to disk",
+     "src": "KeyedDataStorage.java:161-163", "set": {"disk": "yes", "objects": "#1"}},
+    {"thread": "T2", "op": "getOrCreate(key)", "action": "hands #1 to waiters through L2 and caches a SoftReference to #1",
+     "src": "KeyedDataStorage.java:173, 178", "set": {"l2": "done: #1", "core": "SoftReference → #1"}, "result": "#1"},
+    {"thread": "T1", "op": "get(key)", "action": "resumes and removes the entry for the key without checking that it is still L1: T2's cached #1 is dropped",
+     "src": "KeyedDataStorage.java:180", "set": {"core": "none"}, "mark": "bad", "result": "null"},
+    {"thread": "after", "op": "get(key)", "action": "finds no entry, installs a placeholder and calls load(); the key is on disk, so a second object is made",
+     "src": "KeyedDataStorage.java:132, 153, 161", "set": {"core": "SoftReference → #2", "objects": "#1, #2"}, "mark": "bad", "result": "#2"}
+  ],
+  "outcome": "getOrCreate returned object #1, and the later get returned a different object #2 for the same key. In any order of the three calls the later get returns #1: two objects for one key break the class's promise of only one data object in memory per key."
+}

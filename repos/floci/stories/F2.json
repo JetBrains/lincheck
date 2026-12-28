@@ -1,0 +1,45 @@
+{
+  "finding": "F2",
+  "caption": "PerKeyContainerPool with container c-a running for key a; T1 runs stopAll(), T2 runs the first ensureReady(\"b\").",
+  "threads": [
+    {"id": "T1", "name": "stopAll"},
+    {"id": "T2", "name": "first use of b"}
+  ],
+  "state": [
+    {"key": "generation", "label": "generation", "kind": "value"},
+    {"key": "containers", "label": "containers (map)", "kind": "text"},
+    {"key": "running", "label": "running containers", "kind": "text"},
+    {"key": "sweep", "label": "slots walked by stopAll", "kind": "text"},
+    {"key": "startedGen", "label": "T2 startedGeneration", "kind": "value"}
+  ],
+  "initial": {"generation": 0, "containers": "{}", "running": "none", "sweep": "-", "startedGen": "-"},
+  "steps": [
+    {"thread": "init", "op": "ensureReady(\"a\")", "action": "reads generation 0, starts c-a, puts a into the map, sees generation 0 again",
+     "src": "PerKeyContainerPool.java:170-185", "set": {"containers": "{a → c-a}", "running": "c-a"}, "result": "\"http://a\""},
+    {"thread": "T1", "op": "stopAll()", "action": "bumps the generation",
+     "src": "PerKeyContainerPool.java:262", "set": {"generation": 1}},
+    {"thread": "T1", "op": "stopAll()", "action": "no retired containers; forEach walks the map: slot 1 holds a, it stops c-a",
+     "src": "PerKeyContainerPool.java:263-279", "set": {"running": "none", "sweep": "0-1"}},
+    {"thread": "T1", "op": "stopAll()", "action": "the walk passes the empty slots 2 to 10, then T1 pauses",
+     "src": "PerKeyContainerPool.java:277", "set": {"sweep": "0-10"}},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "no container for b: takes the start lock of b",
+     "src": "PerKeyContainerPool.java:140-149"},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "reads the generation after stopAll's bump",
+     "src": "PerKeyContainerPool.java:170", "reads": "generation → 1", "set": {"startedGen": 1}},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "not refused: starts container c-b",
+     "src": "PerKeyContainerPool.java:171-175", "set": {"running": "c-b"}},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "puts b into the map, in slot 2, which the walk has already passed",
+     "src": "PerKeyContainerPool.java:184", "set": {"containers": "{a → c-a, b → c-b}"}},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "reads the generation again: still 1, equal to startedGeneration, so no reset is noticed",
+     "src": "PerKeyContainerPool.java:185", "reads": "generation → 1", "mark": "bad"},
+    {"thread": "T2", "op": "ensureReady(\"b\")", "action": "waits for the container's health (stub) and returns its URL",
+     "src": "PerKeyContainerPool.java:196-197", "result": "\"http://b\""},
+    {"thread": "T1", "op": "stopAll()", "action": "the walk passes the empty slots 11 to 15",
+     "src": "PerKeyContainerPool.java:277", "set": {"sweep": "0-15"}},
+    {"thread": "T1", "op": "stopAll()", "action": "containers.clear() removes a and also b",
+     "src": "PerKeyContainerPool.java:284", "set": {"containers": "{}"}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "leaked()", "action": "c-b was started, never stopped, and isTracked(\"b\") is false",
+     "src": "PerKeyContainerPool.java:208-209", "result": "1"}
+  ],
+  "outcome": "stopAll() returned and ensureReady(\"b\") returned its URL, yet container c-b runs and the pool no longer knows it, so nothing can stop it. If stopAll() ran first, b would be started afterwards and tracked; if ensureReady(\"b\") ran first, stopAll() would stop it."
+}

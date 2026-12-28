@@ -1,0 +1,5 @@
+github:topjohnwu/Magisk@5ac1a11142c4211d371b08edf2a60d67650d0adc
+# app/core/src/main/java/com/topjohnwu/magisk/core/repository/DBConfig.kt -> kotlin-src/ (unmodified)
+# app/core/src/main/java/com/topjohnwu/magisk/core/utils/RootUtils.kt -> kotlin-src/ (unmodified)
+# no Maven dependencies fetched: kotlinx-coroutines-core 1.7.3 and kotlin-stdlib 2.2.0 come from the Lincheck classpath (Magisk builds with Kotlin 2.4.20)
+# stubs and fakes for Android, androidx, libsu 6.0.0, Timber 5.0.1 and Magisk classes: java-src/, kotlin-src/ (listed in RESULT.md)

@@ -1,0 +1,102 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| ----------------------------------------------- |
+|        Thread 1        |        Thread 2        |
+| ----------------------------------------------- |
+| markRetained(0)        |                        |
+| isStronglyReachable(0) |                        |
+| ----------------------------------------------- |
+| isStronglyReachable(0) | isStronglyReachable(1) |
+| clearAll()             | markRetained(1)        |
+| ----------------------------------------------- |
+| clearAll()             |                        |
+| ----------------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| ----------------------------------------------- |
+|        Thread 1        |        Thread 2        |
+| ----------------------------------------------- |
+| tick()                 |                        |
+| tick()                 |                        |
+| ----------------------------------------------- |
+| clearAll()             | isRetained(0)          |
+| isRetained(0)          | isStronglyReachable(0) |
+| ----------------------------------------------- |
+| isStronglyReachable(1) |                        |
+| ----------------------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------------------- |
+|        Thread 1        |  Thread 2  |
+| ----------------------------------- |
+| clearAll()             |            |
+| isStronglyReachable(0) |            |
+| ----------------------------------- |
+| clearAll()             | watch(0)   |
+| tick()                 | clearAll() |
+| ----------------------------------- |
+| isRetained(0)          |            |
+| ----------------------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| markRetained(0) |          |
+| notifications() |          |
+| -------------------------- |
+| clearAll()      | tick()   |
+| tick()          | watch(0) |
+| -------------------------- |
+| clearAll()      |          |
+| -------------------------- |
+
+
+= Scenario 5 / 8 =
+| ---------------------------------------- |
+|        Thread 1        |    Thread 2     |
+| ---------------------------------------- |
+| markRetained(0)        |                 |
+| markRetained(0)        |                 |
+| ---------------------------------------- |
+| tick()                 | clearAll()      |
+| clearTrackedBefore(0)  | markRetained(0) |
+| ---------------------------------------- |
+| isStronglyReachable(0) |                 |
+| ---------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------------- |
+|        Thread 1        | Thread 2 |
+| --------------------------------- |
+| isStronglyReachable(0) |          |
+| isStronglyReachable(0) |          |
+| --------------------------------- |
+| tick()                 | watch(1) |
+| markRetained(0)        | watch(0) |
+| --------------------------------- |
+| markRetained(0)        |          |
+| --------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ---------------------------------------------- |
+|        Thread 1        |       Thread 2        |
+| ---------------------------------------------- |
+| clearTrackedBefore(1)  |                       |
+| clearTrackedBefore(0)  |                       |
+| ---------------------------------------------- |
+| isStronglyReachable(0) | clearTrackedBefore(0) |
+| watch(0)               | clearAll()            |
+| ---------------------------------------------- |
+| watch(0)               |                       |
+| ---------------------------------------------- |
+
+HUNT_RESULT class=RetainedObjectTrackerTest method=jmm status=TIMEOUT millis=120000

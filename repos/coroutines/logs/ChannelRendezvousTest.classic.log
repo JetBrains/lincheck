@@ -1,0 +1,44 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_WARMUP tryReceive=null close=true tryReceive=closed
+HUNT_STRESS cancelled send() vs tryReceive: 2000 runs on real threads, outcomes={got=-1 undelivered=1 coroutine=2 failures=0=1887, got=7 undelivered=0 coroutine=1 failures=0=113}
+HUNT_STRESS suspended hasNext(): trySend vs close: 2000 runs on real threads, outcomes={sent=1 received=7 coroutine=1 closed=1 failures=0=1974, sent=2 received=-2 coroutine=1 closed=1 failures=0=26}
+HUNT_STRESS suspended receive(): two trySend: 2000 runs on real threads, outcomes={sent=01 received=8 coroutine=1 failures=0=13, sent=10 received=7 coroutine=1 failures=0=1987}
+HUNT_STRESS rendezvous hasNext()/next() vs trySend: 2000 runs on real threads, outcomes={sent=1 received=7 coroutine=1 failures=0=1914, sent=0 received=-1 coroutine=0 failures=0=86}
+HUNT_STRESS rendezvous receive() vs trySend: 2000 runs on real threads, outcomes={sent=1 received=7 coroutine=1 failures=0=1736, sent=0 received=-1 coroutine=0 failures=0=264}
+HUNT_STRESS rendezvous send() vs tryReceive: 2000 runs on real threads, outcomes={got=-1 coroutine=0 failures=0=94, got=7 coroutine=1 failures=0=1906}
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| send(1)  | receive() |
+| -------------------- |
+
+
+= Iteration 2 / 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| send(1)  | receive() |
+| send(2)  | receive() |
+| -------------------- |
+
+
+= Iteration 3 / 4 =
+| ----------------------- |
+| Thread 1 |   Thread 2   |
+| ----------------------- |
+| send(1)  | receive()    |
+| close()  | tryReceive() |
+| ----------------------- |
+
+
+= Iteration 4 / 4 =
+| ------------------------------- |
+| Thread 1 | Thread 2  | Thread 3 |
+| ------------------------------- |
+| send(1)  | receive() | close()  |
+| ------------------------------- |
+
+HUNT_RESULT class=ChannelRendezvousTest method=classic status=PASS millis=10642

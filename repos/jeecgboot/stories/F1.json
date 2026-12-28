@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "ThreadLocalDataHelper with an empty store; T1 serves a Vue 3 request (X-Version: v3) and T2 a Vue 2 request (no version) to the same @DynamicTable(\"sys_role_index\") endpoint.",
+  "threads": [
+    {"id": "T1", "name": "Vue 3 request"},
+    {"id": "T2", "name": "Vue 2 request"}
+  ],
+  "state": [
+    {"key": "map", "label": "static DATA_MAP", "kind": "text"},
+    {"key": "tl1", "label": "T1's REQUEST_DATA", "kind": "value"},
+    {"key": "tl2", "label": "T2's REQUEST_DATA", "kind": "value"},
+    {"key": "table1", "label": "T1's table", "kind": "value"},
+    {"key": "table2", "label": "T2's table", "kind": "value"}
+  ],
+  "initial": {"map": "empty", "tl1": "null", "tl2": "null", "table1": "-", "table2": "-"},
+  "steps": [
+    {"thread": "T1", "op": "request(v3)", "action": "the aspect stores the version and the table name; put puts them into the static map and points T1's ThreadLocal at it",
+     "src": "ThreadLocalDataHelper.java:31-33", "set": {"map": "X-Version → v3, DYNAMIC_TABLE_NAME → sys_role_index", "tl1": "DATA_MAP"}},
+    {"thread": "T1", "op": "request(v3)", "action": "the mapper runs; the table-name handler starts to read DYNAMIC_TABLE_NAME from the map",
+     "src": "MybatisPlusSaasConfig.java:146, ThreadLocalDataHelper.java:44-46"},
+    {"thread": "T2", "op": "request(none)", "action": "the empty version is not stored; the table name is stored again, and T2's ThreadLocal now points at the same map",
+     "src": "ThreadLocalDataHelper.java:31-33", "set": {"tl2": "DATA_MAP"}},
+    {"thread": "T2", "op": "request(none)", "action": "the handler finds its table name, then reads the version: T1's v3",
+     "src": "MybatisPlusSaasConfig.java:146-153", "reads": "X-Version → v3 (stored by T1)", "mark": "bad", "set": {"table2": "sys_role_index_v3"}},
+    {"thread": "T2", "op": "request(none)", "action": "the aspect clears the store: the shared map is emptied and T2's ThreadLocal removed",
+     "src": "ThreadLocalDataHelper.java:57-58", "set": {"map": "empty", "tl2": "null"}, "result": "sys_role_index_v3"},
+    {"thread": "T1", "op": "request(v3)", "action": "T1's read of DYNAMIC_TABLE_NAME completes on the emptied map and returns null, so the handler keeps the plain table name",
+     "src": "ThreadLocalDataHelper.java:46, MybatisPlusSaasConfig.java:156", "reads": "DYNAMIC_TABLE_NAME → null (cleared by T2)", "mark": "bad", "set": {"table1": "sys_role_index"}},
+    {"thread": "T1", "op": "request(v3)", "action": "the aspect clears the store", "src": "ThreadLocalDataHelper.java:57-58",
+     "set": {"tl1": "null"}, "result": "sys_role_index"}
+  ],
+  "outcome": "The Vue 3 request queried sys_role_index and the Vue 2 request sys_role_index_v3. Run one after the other, in either order, the Vue 3 request always gets sys_role_index_v3 and the Vue 2 request sys_role_index: the two requests read and cleared each other's entries in the one static map."
+}

@@ -1,0 +1,27 @@
+{
+  "finding": "F4",
+  "caption": "A MaximumAllowableTagsMeterFilter that allows one value of the tag uri, with no value seen yet; two threads ask it about meters with uri=/u2 and uri=/u3.",
+  "threads": [
+    {"id": "T1", "name": "meter uri=/u2"},
+    {"id": "T2", "name": "meter uri=/u3"}
+  ],
+  "state": [
+    {"key": "keys", "label": "observedTagValues (keys stored)", "kind": "array"},
+    {"key": "count", "label": "observedTagValues.size()", "kind": "value"},
+    {"key": "max", "label": "maximumTagValues", "kind": "value"}
+  ],
+  "initial": {"keys": [], "count": 0, "max": 1},
+  "steps": [
+    {"thread": "T2", "op": "accept(uri=/u3)", "action": "the value is new and the set is empty, so the cap is not reached",
+     "src": "MaximumAllowableTagsMeterFilter.java:89-90", "reads": "contains(/u3) → false, size() → 0"},
+    {"thread": "T2", "op": "accept(uri=/u3)", "action": "add(/u3) stores the key; the set's element count is not updated yet",
+     "src": "MaximumAllowableTagsMeterFilter.java:93", "set": {"keys": ["/u3"]}},
+    {"thread": "T1", "op": "accept(uri=/u2)", "action": "the value is new and size() still says 0, below the cap of 1",
+     "src": "MaximumAllowableTagsMeterFilter.java:89-90", "reads": "contains(/u2) → false, size() → 0", "mark": "stale"},
+    {"thread": "T1", "op": "accept(uri=/u2)", "action": "adds /u2 and accepts the meter",
+     "src": "MaximumAllowableTagsMeterFilter.java:93-95", "set": {"keys": ["/u3", "/u2"], "count": 1}, "result": "NEUTRAL"},
+    {"thread": "T2", "op": "accept(uri=/u3)", "action": "add(/u3) finishes the count update and the meter is accepted",
+     "src": "MaximumAllowableTagsMeterFilter.java:93-95", "set": {"count": 2}, "mark": "bad", "result": "NEUTRAL"}
+  ],
+  "outcome": "Two tag values passed a cap of one. In either order, the second accept() would find one value already seen and return DENY."
+}

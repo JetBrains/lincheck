@@ -1,0 +1,41 @@
+{
+  "finding": "F1",
+  "caption": "ExtensionContent with one installed, enabled extension \"sniffer\" (pattern ^dl\\.example\\.com/.*\\.zip$ in slot 4 of the 16-slot table of SNIFF_REGEXS, domain *.example.com); an API thread rebuilds the derived sets while the MITM proxy thread handles a request for dl.example.com/file.zip.",
+  "threads": [
+    {"id": "T1", "name": "API thread: refresh()"},
+    {"id": "T2", "name": "proxy thread: SniffIntercept"}
+  ],
+  "state": [
+    {"key": "lock", "label": "ExtensionContent class lock", "kind": "value"},
+    {"key": "wildcards", "label": "PROXY_WILDCARDS", "kind": "text"},
+    {"key": "regexs", "label": "SNIFF_REGEXS table", "kind": "text"},
+    {"key": "scan", "label": "T2 scan of the table", "kind": "value"},
+    {"key": "match", "label": "T2 matchFlag", "kind": "value"}
+  ],
+  "initial": {"lock": "free", "wildcards": "{ *.example.com }", "regexs": "size 1, pattern in slot 4", "scan": "-", "match": "-"},
+  "steps": [
+    {"thread": "init", "op": "load()", "action": "reads the extension from disk and builds the list and both sets",
+     "src": "ExtensionContent.java:31-69"},
+    {"thread": "T1", "op": "refresh()", "action": "enters the synchronized refresh() and takes the class lock",
+     "src": "ExtensionContent.java:136", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "refresh()", "action": "clears the PAC domain set in place",
+     "src": "ExtensionContent.java:140", "set": {"wildcards": "{ }"}},
+    {"thread": "T1", "op": "refresh()", "action": "starts to clear the sniff pattern set: HashMap.clear sets the size to 0 and empties slots 0 to 8",
+     "src": "ExtensionContent.java:145", "set": {"regexs": "size 0, slots 0-8 empty, slots 9-15 not yet cleared"}},
+    {"thread": "T2", "op": "sniff()", "action": "gets the live set through getSniffRegexs(), without the lock, and starts anyMatch over it",
+     "src": "SniffIntercept.java:45, 49; ExtensionContent.java:208", "reads": "SNIFF_REGEXS → the same HashSet; size → 0, table of 16 slots"},
+    {"thread": "T2", "op": "sniff()", "action": "scans slots 0 to 8: all empty, including slot 4",
+     "src": "SniffIntercept.java:49", "reads": "slots 0-8 → null", "set": {"scan": "slots 0-8 done"}, "mark": "stale"},
+    {"thread": "T1", "op": "refresh()", "action": "empties slots 9 to 15, then adds the extension's domain again",
+     "src": "ExtensionContent.java:145, 153", "set": {"regexs": "size 0, all slots empty", "wildcards": "{ *.example.com }"}},
+    {"thread": "T1", "op": "refresh()", "action": "puts the pattern back into slot 4 and leaves the lock",
+     "src": "ExtensionContent.java:159, 165", "set": {"regexs": "size 1, pattern in slot 4", "lock": "free"}},
+    {"thread": "T2", "op": "sniff()", "action": "scans slots 9 to 15: all empty; anyMatch returns false",
+     "src": "SniffIntercept.java:49", "reads": "slots 9-15 → null", "set": {"scan": "slots 0-15 done", "match": "false"}, "mark": "bad"},
+    {"thread": "T2", "op": "sniff()", "action": "hands the original request on: the download is not sniffed",
+     "src": "SniffIntercept.java:51-53", "result": "passed", "mark": "bad"},
+    {"thread": "after", "op": "sniff()", "action": "finds the pattern in slot 4 and hands an HttpRequestInfo copy on for the download dialog",
+     "src": "SniffIntercept.java:49, 60", "set": {"scan": "pattern found in slot 4", "match": "true"}, "result": "sniffed"}
+  ],
+  "outcome": "The request for dl.example.com/file.zip passed through unsniffed although the extension that sniffs it was installed and enabled before and after refresh(): the proxy thread passed slot 4 after clear() had emptied it and before refresh() put the pattern back. In every sequential order the request is sniffed."
+}

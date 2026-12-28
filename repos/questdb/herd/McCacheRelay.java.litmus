@@ -1,0 +1,30 @@
+Java McCacheRelay
+
+{
+d = 0; f = 0; c = 0; v = 0;
+0:D=d; 0:F=f;
+1:F=f; 1:C=c;
+2:C=c; 2:V=v; 2:D=d;
+}
+
+Thread0 {
+  D.set(1);
+  F.setRelease(1);
+}
+
+Thread1 {
+  int f = F.getVolatile();
+  if (f == 1) {
+    C.setRelease(1);
+  }
+}
+
+Thread2 {
+  int c = C.get();
+  int v0 = V.getVolatile();
+  int e = V.compareAndExchange(0, 1);
+  int d = D.get();
+}
+
+exists
+(1:f=1 /\ 2:c=1 /\ 2:d=0)

@@ -1,0 +1,254 @@
+{
+ "slug": "librepods",
+ "repo": "librepods-org/librepods",
+ "source": "upstream",
+ "commit": "89356c08cea3db0b6b54792d9329d09a87cc85fa",
+ "artifacts": [
+  "github:librepods-org/librepods@89356c08cea3db0b6b54792d9329d09a87cc85fa"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.AACPManager",
+   "kind": "registry",
+   "mechanism": "plain ArrayList of control-command statuses + plain LinkedHashMap of plain ArrayLists of listeners, written and iterated by the AACP reader coroutine and the main thread, no lock (data.ControlCommandRepository is its UI facade)",
+   "tested": "tests/AACPManagerTest.kt, tests/FindingAACPReceiveSendTest.kt, tests/FindingAACPReceiveObserveTest.kt"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2 (requests and responses)",
+   "kind": "other",
+   "mechanism": "synchronized(output) around each request write; one LinkedBlockingQueue per response opcode in a ConcurrentHashMap, filled by a reader thread, drained by a timed poll",
+   "tested": "tests/ATTConcurrentReadsTest.kt"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2 (characteristicList)",
+   "kind": "cache",
+   "mechanism": "plain public LinkedHashMap written before the request is sent, read by getCharacteristic",
+   "tested": "tests/ATTConcurrentWritesTest.kt"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2 (reader lifecycle) + BluetoothConnectionManager",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean readerRunning + plain readerThread; the reader reads the plain static field BluetoothConnectionManager.attSocket once at start",
+   "tested": "tests/ATTReaderStartTest.kt"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.services.AirPodsService (logPacket / inMemoryLogs)",
+   "kind": "buffer",
+   "mechanism": "synchronized bounded LinkedHashSet, then a write-behind read-modify-write of a SharedPreferences string set in a new Dispatchers.IO coroutine",
+   "tested": "no: private method of an Android Service; needs SharedPreferences"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.services.AirPodsService (connectToSocket guard, AACP reader loop)",
+   "kind": "other",
+   "mechanism": "check-then-act on the static aacpSocket, runBlocking + withTimeout connect, reader coroutine on Dispatchers.IO",
+   "tested": "no: Android service and Bluetooth sockets; the state the loop shares is AACPManager's, tested"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.BluetoothConnectionManager",
+   "kind": "registry",
+   "mechanism": "Kotlin object with two plain var socket fields shared by the service threads, both readers and the UI",
+   "tested": "tests/ATTReaderStartTest.kt (as part of the ATT reader start)"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.GestureDetector",
+   "kind": "state machine",
+   "mechanism": "plain isRunning/detectionJob flags, Collections.synchronizedList buffers, CopyOnWriteArrayList peaks, Dispatchers.Default polling coroutine",
+   "tested": "no: needs the running service's context and GestureFeedback (SoundPool); wall-clock heuristic with no exact contract"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.GestureFeedback",
+   "kind": "other",
+   "mechanism": "AtomicBoolean soundsLoaded + plain timing fields",
+   "tested": "no: Android SoundPool/AudioManager"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.HeadTracking",
+   "kind": "other",
+   "mechanism": "Kotlin object with a plain calibration list and flags",
+   "tested": "no: confined to the AACP reader coroutine (reset() has no caller)"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.MediaController",
+   "kind": "state machine",
+   "mechanism": "Kotlin object with plain flags changed from AudioPlaybackCallback and the service; Handler(mainLooper)",
+   "tested": "no: Android AudioManager, SharedPreferences"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.BLEManager",
+   "kind": "registry",
+   "mechanism": "plain maps and sets updated from ScanCallback and a main-looper cleanup Runnable",
+   "tested": "no: Android BLE scanner; runs on the main looper"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.LogCollector",
+   "kind": "other",
+   "mechanism": "plain isCollecting/logProcess around a logcat/root process",
+   "tested": "no: needs a root shell"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.presentation.viewmodel.AirPodsViewModel",
+   "kind": "other",
+   "mechanism": "MutableStateFlow updates; one viewModelScope.launch(Dispatchers.IO) per ATT write",
+   "tested": "no: AndroidX ViewModel; its ATT/AACP calls are covered by the tests above"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.billing.PlayBillingProvider / FOSSBillingProvider / BillingManager",
+   "kind": "other",
+   "mechanism": "MutableStateFlow, Play Billing callbacks",
+   "tested": "no: Google Play Billing / Android"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.XposedServiceHolder / XposedState",
+   "kind": "other",
+   "mechanism": "Kotlin objects with plain fields set at start-up",
+   "tested": "no: trivial holders"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.utils.KotlinModule",
+   "kind": "other",
+   "mechanism": "Xposed hook callbacks inside com.android.bluetooth, Handler(mainLooper)",
+   "tested": "no: runs in another process under Xposed"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.AACPManager",
+   "test": "tests/AACPManagerTest.kt",
+   "operations": "receive(v) [reader] || send(v) / observe() / mode() [ui], through ControlCommandRepository; 2 custom + 6 random scenarios",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE",
+   "note": "classic: receive(3) || observe() -> receive(3) throws ConcurrentModificationException (F1); sc/jmm TIMEOUT (G2)"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.AACPManager",
+   "test": "tests/FindingAACPReceiveSendTest.kt",
+   "operations": "receive(3) || send(4); post mode()",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.AACPManager",
+   "test": "tests/FindingAACPReceiveObserveTest.kt",
+   "operations": "init observe(); receive(3) || observe(); post mode()",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "test": "tests/ATTConcurrentReadsTest.kt",
+   "operations": "litmus: readCharacteristic(TRANSPARENCY) || readCharacteristic(HEARING_AID), real reader thread, fake AirPods ATT server",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE",
+   "note": "classic shows the swap (F2); sc/jmm report 'Concurrent test has hung' after one execution of ~11,000 events (G2), not evidence"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "test": "tests/ATTConcurrentWritesTest.kt",
+   "operations": "litmus: writeCharacteristic(TRANSPARENCY, 02) || writeCharacteristic(TRANSPARENCY, 03)",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "test": "tests/ATTReaderStartTest.kt",
+   "operations": "litmus: attSocket = null; startReader(); attSocket = socket (order of AirPodsService.connectToSocket)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "AACPManager: a control command reported by the AirPods while the main thread changes a setting or registers a listener throws ConcurrentModificationException (app crash on the main thread; reader loop ends and the app reports a disconnect)",
+   "structure": "me.kavishdevar.librepods.bluetooth.AACPManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingAACPReceiveSendTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "setControlCommandStatusValue (AACPManager.kt:214-229) walks the plain ArrayList controlCommandStatusList with find (line 211, called at 217) and the setting's plain listener ArrayList with forEach (221-223), and appends with add (224); fields at lines 179-182. The reader coroutine runs it from receivePacket (431; AirPodsService.kt:2792), the main thread from sendControlCommand (311; ControlCommandRepository.kt:39) and appends listeners in registerControlCommandListener (273). Classic trace: the main thread's find iterator is created on [EAR], the reader's whole receive(3) appends LISTENING_MODE=03, the iterator's next() throws ConcurrentModificationException out of send(4); FindingAACPReceiveObserveTest: the reader's forEach throws while observe() appends a listener. Line 311 is outside sendPacket's try (1141-1175), so the main thread crashes; in the reader, AirPodsService.kt:2807-2815 broadcasts AIRPODS_DISCONNECTED and ends the read loop.",
+   "contract": "none documented (class KDoc AACPManager.kt:30-34 describes only the protocol); evident contract: the class is shared by the AACP reader coroutine and the UI, so a packet arriving while the user changes a setting must not throw; the author already wraps one list walk in try/catch (lines 441-451)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known, not fixed: PR #453 (closed unmerged 2026-09-12) 'Convert AACP collections to CopyOnWriteArrayList/ConcurrentHashMap to prevent ConcurrentModificationException'; main = pinned commit still has plain collections",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ATTManagerv2: two concurrent readCharacteristic calls for different handles can return (and cache) each other's values",
+   "structure": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "class": "BUG-SC",
+   "test": "tests/ATTConcurrentReadsTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (hung, tool)",
+    "jmm": "FAIL (hung, tool)"
+   },
+   "explanation": "readCharacteristic writes its request under synchronized(output) (ATTManager.kt:93-96) and then takes the next element of the single queue for opcode 0x0B (waitForResponse, 99, 202-210); the reader thread enqueues every response by opcode (176-177); ATT read responses carry no handle. Classic trace: main writes 0A 18 00 and waits; the reader queues 0B 11; thread 2 writes 0A 2A 00, polls first and takes 0B 11; main gets 0B 22: TRANSPARENCY=22 HEARING_AID=11, both cached (106). On a JVM the second poller can take the non-fair takeLock before the signalled first one.",
+   "contract": "none documented; evident: readCharacteristic(handle) returns that characteristic's value; the output lock shows concurrent callers are expected, but only the writes are serialised",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found for the Android client; the Rust client's stale-response variant has open PR #929",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "ATTManagerv2: two overlapping writeCharacteristic calls for one handle leave the cache and the AirPods with different values",
+   "structure": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "class": "BUG-SC",
+   "test": "tests/ATTConcurrentWritesTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "not run",
+    "jmm": "not run"
+   },
+   "explanation": "writeCharacteristic(handle, data) stores the value in the plain LinkedHashMap cache (ATTManager.kt:115) and only then sends it under synchronized(output) (116, 124-127); no lock covers both. Classic trace: main caches 02, thread 2 caches 03 and sends 03, main sends 02: cache=03 device=02. getCharacteristic answers from the cache (81-86) and AirPodsViewModel.loadATT fills the screens from it (665-679); the app starts one Dispatchers.IO coroutine per write (AirPodsViewModel.kt:643-663), the loud-sound-reduction switch on every tap (HearingProtectionScreen.kt:91-95).",
+   "contract": "none documented; evident contract of a write-through cache: after the writes finish it holds what the device holds",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  },
+  {
+   "key": "F4",
+   "title": "ATTManagerv2: the ATT reader thread can read BluetoothConnectionManager.attSocket before AirPodsService publishes it, and then stops for good (no ATT response or notification is read on that connection)",
+   "structure": "me.kavishdevar.librepods.bluetooth.ATTManagerv2",
+   "class": "BUG-SC",
+   "test": "tests/ATTReaderStartTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "runReaderLoop reads the plain static field BluetoothConnectionManager.attSocket once (ATTManager.kt:154; BluetoothConnectionManager.kt:29) and returns if it is null (155-157, finally at 60). AirPodsService.connectToSocket calls startReader (AirPodsService.kt:2666) before storing the socket (2673); the field is null before the first connection and after each disconnect (701, 2882). All three checkers find the reader reading null (sc/jmm: rf = the main thread's null write); nothing restarts it, so requests wait 2 s (ATTManager.kt:205) and fail; the reads at AirPodsService.kt:2667-2669 return null at ATTManager.kt:89.",
+   "contract": "none documented; evident intent: the reader started for a connection reads that connection's socket",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known, not fixed: PR #787 (closed unmerged 2026-12-02, base main) 'Publish the ATT socket before starting its reader'",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (family of easyexcel G1 / L31's hashCodeDeterministic): enum keys put into a HashMap in the test constructor are not found inside the run (hashCode of pre-existing identity-hashed objects is 0 in analysed code); the constructor-registered listener of AACPManager was invisible in AACPManagerTest and FindingAACPReceiveSendTest; worked around in FindingAACPReceiveObserveTest by registering in the initial part",
+   "effect": "silent change of the initial state (no false failure here)",
+   "test": "n/a (root cause reproduced by repos/easyexcel/tests/ToolGapPreexistingKeyHashTest.kt)"
+  },
+  {
+   "title": "G2 (family of L26): sc/jmm cannot explore LibrePods' packet handling: AACPManager receivePacket/sendPacket (log strings built with String.format/HexFormat/joinToString) TIMEOUT at 120 s; ATTManagerv2 request round trip reported 'Concurrent test has hung' after one execution of ~11,000 events, no thread dump; the timed LinkedBlockingQueue.poll alone is fine (ToolGapTimedPollTest jmm PASS, exhaustive)",
+   "effect": "hang",
+   "test": "tests/ATTConcurrentReadsTest.kt (sc/jmm), tests/ToolGapTimedPollTest.kt (probe, PASS)"
+  }
+ ]
+}

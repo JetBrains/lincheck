@@ -1,0 +1,181 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+untimed wait() (control): PASS
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+wait(1000): FAIL
+
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                    Main Thread                    |                                                     Thread 1                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(1) |                                                                                                                   |
+|   Object.<init>(): Object#1                       |                                                                                                                   |
+|   DoneBox.<init>(): DoneBox#1                     |                                                                                                                   |
+|   Thread.<init>(Lambda#1): Thread#1               |                                                                                                                   |
+|   Thread#1.start()                                |                                                                                                                   |
+|   switch                                          |                                                                                                                   |
+|                                                   | run()                                                                                                             |
+|                                                   |   MONITORENTER                                                                                                    |
+|                                                   |   System.nanoTime(): 1337                                                                                         |
+|                                                   |   loop(5001 iterations) at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26) |
+|                                                   |     <iterations 1-9>                                                                                              |
+|                                                   |     <iteration 10>                                                                                                |
+|                                                   |       switch (reason: active lock detected)                                                                       |
+|   MONITORENTER                                    |                                                                                                                   |
+|   switch (reason: lock is already acquired)       |                                                                                                                   |
+|                                                   |       $box.getDone(): false                                                                                       |
+|                                                   |       WAIT                                                                                                        |
+|                                                   |     <iterations 11-5000>                                                                                          |
+|                                                   |     <iteration 5001>                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Main Thread                                                          |                                                       Thread 1                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(1) at ToolGapTimedWaitMinTest.<unknown method>(ToolGapTimedWaitMinTest.kt:54) |                                                                                                                       |
+|   Object.<init>(): Object#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:21)                 |                                                                                                                       |
+|   DoneBox.<init>(): DoneBox#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:22)               |                                                                                                                       |
+|     Object.<init>(): DoneBox#1 at DoneBox.<init>(ToolGapTimedWaitMinTest.kt:16)                                              |                                                                                                                       |
+|   Thread.<init>(Lambda#1): Thread#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:23)         |                                                                                                                       |
+|   Thread#1.start() at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:33)                          |                                                                                                                       |
+|   switch                                                                                                                     |                                                                                                                       |
+|                                                                                                                              | run()                                                                                                                 |
+|                                                                                                                              |   MONITORENTER at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:24)              |
+|                                                                                                                              |   System.nanoTime(): 1337 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:25)   |
+|                                                                                                                              |   loop(5001 iterations) at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)     |
+|                                                                                                                              |     <iterations 1-9> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)        |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26) |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:28)                  |
+|                                                                                                                              |     <iteration 10> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)          |
+|                                                                                                                              |       switch (reason: active lock detected)                                                                           |
+|   MONITORENTER at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:34)                              |                                                                                                                       |
+|   switch (reason: lock is already acquired)                                                                                  |                                                                                                                       |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26) |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:28)                  |
+|                                                                                                                              |     <iterations 11-5000> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)    |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26) |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:28)                  |
+|                                                                                                                              |     <iteration 5001> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+wait(remaining) with a nanoTime deadline: FAIL
+
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                    Main Thread                    |                                                     Thread 1                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(2) |                                                                                                                   |
+|   Object.<init>(): Object#1                       |                                                                                                                   |
+|   DoneBox.<init>(): DoneBox#1                     |                                                                                                                   |
+|   Thread.<init>(Lambda#1): Thread#1               |                                                                                                                   |
+|   Thread#1.start()                                |                                                                                                                   |
+|   switch                                          |                                                                                                                   |
+|                                                   | run()                                                                                                             |
+|                                                   |   MONITORENTER                                                                                                    |
+|                                                   |   System.nanoTime(): 1337                                                                                         |
+|                                                   |   loop(5001 iterations) at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26) |
+|                                                   |     <iterations 1-9>                                                                                              |
+|                                                   |     <iteration 10>                                                                                                |
+|                                                   |       switch (reason: active lock detected)                                                                       |
+|   MONITORENTER                                    |                                                                                                                   |
+|   switch (reason: lock is already acquired)       |                                                                                                                   |
+|                                                   |       $box.getDone(): false                                                                                       |
+|                                                   |       System.nanoTime(): 1337                                                                                     |
+|                                                   |       Math.max(1, 86400000): 86400000                                                                             |
+|                                                   |       WAIT                                                                                                        |
+|                                                   |     <iterations 11-5000>                                                                                          |
+|                                                   |     <iteration 5001>                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Main Thread                                                          |                                                            Thread 1                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(2) at ToolGapTimedWaitMinTest.<unknown method>(ToolGapTimedWaitMinTest.kt:54) |                                                                                                                                 |
+|   Object.<init>(): Object#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:21)                 |                                                                                                                                 |
+|   DoneBox.<init>(): DoneBox#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:22)               |                                                                                                                                 |
+|     Object.<init>(): DoneBox#1 at DoneBox.<init>(ToolGapTimedWaitMinTest.kt:16)                                              |                                                                                                                                 |
+|   Thread.<init>(Lambda#1): Thread#1 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:23)         |                                                                                                                                 |
+|   Thread#1.start() at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:33)                          |                                                                                                                                 |
+|   switch                                                                                                                     |                                                                                                                                 |
+|                                                                                                                              | run()                                                                                                                           |
+|                                                                                                                              |   MONITORENTER at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:24)                        |
+|                                                                                                                              |   System.nanoTime(): 1337 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:25)             |
+|                                                                                                                              |   loop(5001 iterations) at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)               |
+|                                                                                                                              |     <iterations 1-9> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)                  |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)           |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                          |
+|                                                                                                                              |       System.nanoTime(): 1337 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)         |
+|                                                                                                                              |       Math.max(1, 86400000): 86400000 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29) |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)                            |
+|                                                                                                                              |     <iteration 10> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)                    |
+|                                                                                                                              |       switch (reason: active lock detected)                                                                                     |
+|   MONITORENTER at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind(ToolGapTimedWaitMinTest.kt:34)                              |                                                                                                                                 |
+|   switch (reason: lock is already acquired)                                                                                  |                                                                                                                                 |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)           |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                          |
+|                                                                                                                              |       System.nanoTime(): 1337 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)         |
+|                                                                                                                              |       Math.max(1, 86400000): 86400000 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29) |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)                            |
+|                                                                                                                              |     <iterations 11-5000> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)              |
+|                                                                                                                              |       $box.getDone(): false at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)           |
+|                                                                                                                              |         done ➜ false at DoneBox.getDone(ToolGapTimedWaitMinTest.kt:17)                                                          |
+|                                                                                                                              |       System.nanoTime(): 1337 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)         |
+|                                                                                                                              |       Math.max(1, 86400000): 86400000 at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29) |
+|                                                                                                                              |       WAIT at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:29)                            |
+|                                                                                                                              |     <iteration 5001> at ToolGapTimedWaitMinTestKt.timedWaitHandoffKind$lambda$1(ToolGapTimedWaitMinTest.kt:26)                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+---- FAILURE: classic(ToolGapTimedWaitMinTest)
+java.lang.AssertionError: timed waits reported as failures: [wait(1000), wait(remaining) with a nanoTime deadline]
+	at ToolGapTimedWaitMinTest.report(ToolGapTimedWaitMinTest.kt:48)
+	at ToolGapTimedWaitMinTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapTimedWaitMinTest method=classic status=FAIL millis=17279

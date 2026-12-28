@@ -1,0 +1,996 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| isBanned(0) |          |
+| ---------------------- |
+| isBanned(0) | tick()   |
+| ---------------------- |
+| isBanned(0) |          |
+| ---------------------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| isBanned(0): false |              |
+| --------------------------------- |
+| isBanned(0): true  | tick(): void |
+| --------------------------------- |
+| isBanned(0): false |              |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------- |
+|      Thread 1      | Thread 2 |
+| ----------------------------- |
+| isBanned(0): false |          |
+| ----------------------------- |
+| isBanned(0): true  |          |
+|                    | tick()   |
+| ----------------------------- |
+| isBanned(0): false |          |
+| ----------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                      |                                                           Thread 2                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isBanned(0): false                                                                                                |                                                                                                                               |
+|   tracker ➜ DoSTracker#1 at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   SupportKt.host(0): "a" at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   tracker.isBanned("a"): false at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24) |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:65)                                       |                                                                                                                               |
+|     MONITORENTER at DoSTracker.isBanned(DoSTracker.java:65)                                                       |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:66)                                       |                                                                                                                               |
+|     numRecentAccesses.get("a"): null at DoSTracker.isBanned(DoSTracker.java:66)                                   |                                                                                                                               |
+|       getNode("a"): null at LinkedHashMap.get(LinkedHashMap.java:441)                                             |                                                                                                                               |
+|         table ➜ null at HashMap.getNode(HashMap.java:567)                                                         |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:68)                                       |                                                                                                                               |
+|     numRecentAccesses.put("a", AtomicInteger#1): null at DoSTracker.isBanned(DoSTracker.java:68)                  |                                                                                                                               |
+|       HashMap.hash("a"): 97 at HashMap.put(HashMap.java:610)                                                      |                                                                                                                               |
+|       putVal(97, "a", AtomicInteger#1, false, true): null at HashMap.put(HashMap.java:610)                        |                                                                                                                               |
+|         table ➜ null at HashMap.putVal(HashMap.java:626)                                                          |                                                                                                                               |
+|         resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                               |                                                                                                                               |
+|           table ➜ null at HashMap.resize(HashMap.java:676)                                                        |                                                                                                                               |
+|           threshold ➜ 128 at HashMap.resize(HashMap.java:678)                                                     |                                                                                                                               |
+|           loadFactor ➜ 0.75 at HashMap.resize(HashMap.java:696)                                                   |                                                                                                                               |
+|           threshold = 96 at HashMap.resize(HashMap.java:700)                                                      |                                                                                                                               |
+|           table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                               |                                                                                                                               |
+|         Array<Node>#1[97] ➜ null at HashMap.putVal(HashMap.java:628)                                              |                                                                                                                               |
+|         newNode(97, "a", AtomicInteger#1, null): Entry#1 at HashMap.putVal(HashMap.java:629)                      |                                                                                                                               |
+|           hash = 97 at HashMap.Node.<init>(HashMap.java:288)                                                      |                                                                                                                               |
+|           key = "a" at HashMap.Node.<init>(HashMap.java:289)                                                      |                                                                                                                               |
+|           value = AtomicInteger#1 at HashMap.Node.<init>(HashMap.java:290)                                        |                                                                                                                               |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                    |                                                                                                                               |
+|           linkNodeLast(Entry#1) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                  |                                                                                                                               |
+|             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                     |                                                                                                                               |
+|             tail = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                  |                                                                                                                               |
+|             head = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                  |                                                                                                                               |
+|         Array<Node>#1[97] = Entry#1 at HashMap.putVal(HashMap.java:629)                                           |                                                                                                                               |
+|         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                          |                                                                                                                               |
+|         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                          |                                                                                                                               |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                              |                                                                                                                               |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                              |                                                                                                                               |
+|         threshold ➜ 96 at HashMap.putVal(HashMap.java:660)                                                        |                                                                                                                               |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                              |                                                                                                                               |
+|           head ➜ Entry#1 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                              |                                                                                                                               |
+|           removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)           |                                                                                                                               |
+|             size(): 1 at LRUMap.removeEldestEntry(LRUMap.java:39)                                                 |                                                                                                                               |
+|               size ➜ 1 at HashMap.size(HashMap.java:525)                                                          |                                                                                                                               |
+|             maxSize ➜ 100 at LRUMap.removeEldestEntry(LRUMap.java:39)                                             |                                                                                                                               |
+|     MONITOREXIT at DoSTracker.isBanned(DoSTracker.java:69)                                                        |                                                                                                                               |
+|   result: false                                                                                                   |                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isBanned(0): true                                                                                                 |                                                                                                                               |
+|   tracker ➜ DoSTracker#1 at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   SupportKt.host(0): "a" at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   tracker.isBanned("a"): true at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)  |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:65)                                       |                                                                                                                               |
+|     MONITORENTER at DoSTracker.isBanned(DoSTracker.java:65)                                                       |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:66)                                       |                                                                                                                               |
+|     numRecentAccesses.get("a"): AtomicInteger#1 at DoSTracker.isBanned(DoSTracker.java:66)                        |                                                                                                                               |
+|       getNode("a"): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)                                          |                                                                                                                               |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                |                                                                                                                               |
+|         HashMap.hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                |                                                                                                                               |
+|         Array<Node>#1[97] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                          |                                                                                                                               |
+|         first.hash ➜ 97 at HashMap.getNode(HashMap.java:569)                                                      |                                                                                                                               |
+|         first.key ➜ "a" at HashMap.getNode(HashMap.java:569)                                                      |                                                                                                                               |
+|       accessOrder ➜ true at LinkedHashMap.get(LinkedHashMap.java:443)                                             |                                                                                                                               |
+|       afterNodeAccess(Entry#1) at LinkedHashMap.get(LinkedHashMap.java:444)                                       |                                                                                                                               |
+|         accessOrder ➜ true at LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)                               |                                                                                                                               |
+|         tail ➜ Entry#1 at LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)                                   |                                                                                                                               |
+|       e.value ➜ AtomicInteger#1 at LinkedHashMap.get(LinkedHashMap.java:445)                                      |                                                                                                                               |
+|     MONITOREXIT at DoSTracker.isBanned(DoSTracker.java:71)                                                        |                                                                                                                               |
+|     AtomicInteger#1.incrementAndGet(): 2 at DoSTracker.isBanned(DoSTracker.java:72)                               |                                                                                                                               |
+|     maxAccessesPerTime ➜ 1 at DoSTracker.isBanned(DoSTracker.java:72)                                             |                                                                                                                               |
+|   result: true                                                                                                    |                                                                                                                               |
+|                                                                                                                   | tick()                                                                                                                        |
+|                                                                                                                   |   task ➜ TrackerTask#1 at FindingDoSTrackerLostAccessTest.tick(FindingDoSTrackerLostAccessTest.kt:25)                         |
+|                                                                                                                   |   task.run() at FindingDoSTrackerLostAccessTest.tick(FindingDoSTrackerLostAccessTest.kt:25)                                   |
+|                                                                                                                   |     this$0 ➜ DoSTracker#1 at DoSTracker.TrackerTask.run(DoSTracker.java:91)                                                   |
+|                                                                                                                   |     DoSTracker.access$100(DoSTracker#1): 1 at DoSTracker.TrackerTask.run(DoSTracker.java:91)                                  |
+|                                                                                                                   |       x0.maxAccessesPerTime ➜ 1 at DoSTracker.access$100(DoSTracker.java:33)                                                  |
+|                                                                                                                   |     this$0 ➜ DoSTracker#1 at DoSTracker.TrackerTask.run(DoSTracker.java:94)                                                   |
+|                                                                                                                   |     DoSTracker.access$200(DoSTracker#1): LRUMap#1 at DoSTracker.TrackerTask.run(DoSTracker.java:94)                           |
+|                                                                                                                   |       x0.numRecentAccesses ➜ LRUMap#1 at DoSTracker.access$200(DoSTracker.java:33)                                            |
+|                                                                                                                   |     MONITORENTER at DoSTracker.TrackerTask.run(DoSTracker.java:94)                                                            |
+|                                                                                                                   |     this$0 ➜ DoSTracker#1 at DoSTracker.TrackerTask.run(DoSTracker.java:95)                                                   |
+|                                                                                                                   |     DoSTracker.access$200(DoSTracker#1): LRUMap#1 at DoSTracker.TrackerTask.run(DoSTracker.java:95)                           |
+|                                                                                                                   |       x0.numRecentAccesses ➜ LRUMap#1 at DoSTracker.access$200(DoSTracker.java:33)                                            |
+|                                                                                                                   |     LRUMap#1.size(): 1 at DoSTracker.TrackerTask.run(DoSTracker.java:95)                                                      |
+|                                                                                                                   |       size ➜ 1 at HashMap.size(HashMap.java:525)                                                                              |
+|                                                                                                                   |     this$0 ➜ DoSTracker#1 at DoSTracker.TrackerTask.run(DoSTracker.java:96)                                                   |
+|                                                                                                                   |     DoSTracker.access$200(DoSTracker#1): LRUMap#1 at DoSTracker.TrackerTask.run(DoSTracker.java:96)                           |
+|                                                                                                                   |       x0.numRecentAccesses ➜ LRUMap#1 at DoSTracker.access$200(DoSTracker.java:33)                                            |
+|                                                                                                                   |     LRUMap#1.entrySet(): LinkedEntrySet#1 at DoSTracker.TrackerTask.run(DoSTracker.java:96)                                   |
+|                                                                                                                   |       entrySet ➜ null at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                                       |
+|                                                                                                                   |       entrySet = LinkedEntrySet#1 at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                           |
+|                                                                                                                   |     LinkedEntrySet#1.iterator(): LinkedEntryIterator#1 at DoSTracker.TrackerTask.run(DoSTracker.java:96)                      |
+|                                                                                                                   |       this$0 ➜ LRUMap#1 at LinkedHashMap.LinkedEntrySet.iterator(LinkedHashMap.java:681)                                      |
+|                                                                                                                   |       head ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                       |
+|                                                                                                                   |       next = Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                       |
+|                                                                                                                   |       modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                                         |
+|                                                                                                                   |       expectedModCount = 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                                 |
+|                                                                                                                   |       current = null at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:746)                                       |
+|                                                                                                                   |     loop(2 iterations) at DoSTracker.TrackerTask.run(DoSTracker.java:97)                                                      |
+|                                                                                                                   |       <iteration 1> at DoSTracker.TrackerTask.run(DoSTracker.java:97)                                                         |
+|                                                                                                                   |         accessIt.hasNext(): true at DoSTracker.TrackerTask.run(DoSTracker.java:97)                                            |
+|                                                                                                                   |           next ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.hasNext(LinkedHashMap.java:750)                                  |
+|                                                                                                                   |         accessIt.next(): Entry#1 at DoSTracker.TrackerTask.run(DoSTracker.java:98)                                            |
+|                                                                                                                   |           next(): Entry#1 at LinkedHashMap.LinkedEntryIterator.next(LinkedHashMap.java:786)                                   |
+|                                                                                                                   |             nextNode(): Entry#1 at LinkedHashMap.LinkedEntryIterator.next(LinkedHashMap.java:788)                             |
+|                                                                                                                   |               next ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:754)                             |
+|                                                                                                                   |               this$0 ➜ LRUMap#1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:755)                          |
+|                                                                                                                   |               modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:755)                               |
+|                                                                                                                   |               expectedModCount ➜ 1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:755)                       |
+|                                                                                                                   |               current = Entry#1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:759)                          |
+|                                                                                                                   |               e.after ➜ null at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:760)                             |
+|                                                                                                                   |               next = null at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:760)                                |
+|                                                                                                                   |         entry.getValue(): AtomicInteger#1 at DoSTracker.TrackerTask.run(DoSTracker.java:99)                                   |
+|                                                                                                                   |           value ➜ AtomicInteger#1 at HashMap.Node.getValue(HashMap.java:295)                                                  |
+|                                                                                                                   |         AtomicInteger#1.get(): 1 at DoSTracker.TrackerTask.run(DoSTracker.java:100)                                           |
+|                                                                                                                   |         accessIt.remove() at DoSTracker.TrackerTask.run(DoSTracker.java:103)                                                  |
+|                                                                                                                   |           current ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:765)                                |
+|                                                                                                                   |           this$0 ➜ LRUMap#1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:768)                                |
+|                                                                                                                   |           modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:768)                                     |
+|                                                                                                                   |           expectedModCount ➜ 1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:768)                             |
+|                                                                                                                   |           current = null at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:770)                                   |
+|                                                                                                                   |           this$0 ➜ LRUMap#1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:771)                                |
+|                                                                                                                   |           p.hash ➜ 97 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:771)                                      |
+|                                                                                                                   |           p.key ➜ "a" at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:771)                                      |
+|                                                                                                                   |           removeNode(97, "a", null, false, false): Entry#1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:771) |
+|                                                                                                                   |             table ➜ Array<Node>#1 at HashMap.removeNode(HashMap.java:814)                                                     |
+|                                                                                                                   |             Array<Node>#1[97] ➜ Entry#1 at HashMap.removeNode(HashMap.java:814)                                               |
+|                                                                                                                   |             p.hash ➜ 97 at HashMap.removeNode(HashMap.java:817)                                                               |
+|                                                                                                                   |             p.key ➜ "a" at HashMap.removeNode(HashMap.java:817)                                                               |
+|                                                                                                                   |             node.next ➜ null at HashMap.removeNode(HashMap.java:840)                                                          |
+|                                                                                                                   |             Array<Node>#1[97] = null at HashMap.removeNode(HashMap.java:840)                                                  |
+|                                                                                                                   |             modCount ➜ 1 at HashMap.removeNode(HashMap.java:843)                                                              |
+|                                                                                                                   |             modCount = 2 at HashMap.removeNode(HashMap.java:843)                                                              |
+|                                                                                                                   |             size ➜ 1 at HashMap.removeNode(HashMap.java:844)                                                                  |
+|                                                                                                                   |             size = 0 at HashMap.removeNode(HashMap.java:844)                                                                  |
+|                                                                                                                   |             afterNodeRemoval(Entry#1) at HashMap.removeNode(HashMap.java:845)                                                 |
+|                                                                                                                   |               p.before ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                       |
+|                                                                                                                   |               p.after ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                        |
+|                                                                                                                   |               p.after = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                        |
+|                                                                                                                   |               p.before = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                       |
+|                                                                                                                   |               head = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:289)                                           |
+|                                                                                                                   |               tail = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:293)                                           |
+|                                                                                                                   |           this$0 ➜ LRUMap#1 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:772)                                |
+|                                                                                                                   |           modCount ➜ 2 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:772)                                     |
+|                                                                                                                   |           expectedModCount = 2 at LinkedHashMap.LinkedHashIterator.remove(LinkedHashMap.java:772)                             |
+|                                                                                                                   |         Math.max(1, 1): 1 at DoSTracker.TrackerTask.run(DoSTracker.java:104)                                                  |
+|                                                                                                                   |       <iteration 2> at DoSTracker.TrackerTask.run(DoSTracker.java:97)                                                         |
+|                                                                                                                   |         accessIt.hasNext(): false at DoSTracker.TrackerTask.run(DoSTracker.java:97)                                           |
+|                                                                                                                   |           next ➜ null at LinkedHashMap.LinkedHashIterator.hasNext(LinkedHashMap.java:750)                                     |
+|                                                                                                                   |     MONITOREXIT at DoSTracker.TrackerTask.run(DoSTracker.java:112)                                                            |
+|                                                                                                                   |     DoSTracker.access$300(): Logger#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                                      |
+|                                                                                                                   |       DoSTracker.log ➜ Logger#1 at DoSTracker.access$300(DoSTracker.java:33)                                                  |
+|                                                                                                                   |     name ➜ "test" at DoSTracker.TrackerTask.run(DoSTracker.java:113)                                                          |
+|                                                                                                                   |     StringBuilder#1.append("test"): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                        |
+|                                                                                                                   |     StringBuilder#1.append(": "): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                          |
+|                                                                                                                   |     StringBuilder#1.append(1): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                             |
+|                                                                                                                   |     StringBuilder#1.append(" of "): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                        |
+|                                                                                                                   |     StringBuilder#1.append(1): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                             |
+|                                                                                                                   |     StringBuilder#1.append(" cleared"): StringBuilder#1 at DoSTracker.TrackerTask.run(DoSTracker.java:113)                    |
+|                                                                                                                   |     StringBuilder#1.toString(): "test: 1 of 1 cleared" at DoSTracker.TrackerTask.run(DoSTracker.java:113)                     |
+|                                                                                                                   |     Logger#1.info("test: 1 of 1 cleared") at DoSTracker.TrackerTask.run(DoSTracker.java:113)                                  |
+|                                                                                                                   |       Level.INFO ➜ Level#1 at Logger.info(Logger.java:1803)                                                                   |
+|                                                                                                                   |       log(Level#1, "test: 1 of 1 cleared") at Logger.info(Logger.java:1803)                                                   |
+|                                                                                                                   |         isLoggable(Level#1): false at Logger.log(Logger.java:1026)                                                            |
+|                                                                                                                   |           config ➜ ConfigurationData#1 at Logger.isLoggable(Logger.java:2033)                                                 |
+|                                                                                                                   |           config.levelValue ➜ 2147483647 at Logger.isLoggable(Logger.java:2033)                                               |
+|                                                                                                                   |           level.intValue(): 800 at Logger.isLoggable(Logger.java:2034)                                                        |
+|                                                                                                                   |             value ➜ 800 at Level.intValue(Level.java:433)                                                                     |
+|                                                                                                                   |     maxLoad ➜ null at DoSTracker.TrackerTask.run(DoSTracker.java:115)                                                         |
+|                                                                                                                   |   result: void                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isBanned(0): false                                                                                                |                                                                                                                               |
+|   tracker ➜ DoSTracker#1 at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   SupportKt.host(0): "a" at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)       |                                                                                                                               |
+|   tracker.isBanned("a"): false at FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24) |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:65)                                       |                                                                                                                               |
+|     MONITORENTER at DoSTracker.isBanned(DoSTracker.java:65)                                                       |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:66)                                       |                                                                                                                               |
+|     numRecentAccesses.get("a"): null at DoSTracker.isBanned(DoSTracker.java:66)                                   |                                                                                                                               |
+|       getNode("a"): null at LinkedHashMap.get(LinkedHashMap.java:441)                                             |                                                                                                                               |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                |                                                                                                                               |
+|         HashMap.hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                                |                                                                                                                               |
+|         Array<Node>#1[97] ➜ null at HashMap.getNode(HashMap.java:568)                                             |                                                                                                                               |
+|     numRecentAccesses ➜ LRUMap#1 at DoSTracker.isBanned(DoSTracker.java:68)                                       |                                                                                                                               |
+|     numRecentAccesses.put("a", AtomicInteger#2): null at DoSTracker.isBanned(DoSTracker.java:68)                  |                                                                                                                               |
+|       HashMap.hash("a"): 97 at HashMap.put(HashMap.java:610)                                                      |                                                                                                                               |
+|       putVal(97, "a", AtomicInteger#2, false, true): null at HashMap.put(HashMap.java:610)                        |                                                                                                                               |
+|         table ➜ Array<Node>#1 at HashMap.putVal(HashMap.java:626)                                                 |                                                                                                                               |
+|         Array<Node>#1[97] ➜ null at HashMap.putVal(HashMap.java:628)                                              |                                                                                                                               |
+|         newNode(97, "a", AtomicInteger#2, null): Entry#2 at HashMap.putVal(HashMap.java:629)                      |                                                                                                                               |
+|           hash = 97 at HashMap.Node.<init>(HashMap.java:288)                                                      |                                                                                                                               |
+|           key = "a" at HashMap.Node.<init>(HashMap.java:289)                                                      |                                                                                                                               |
+|           value = AtomicInteger#2 at HashMap.Node.<init>(HashMap.java:290)                                        |                                                                                                                               |
+|           next = null at HashMap.Node.<init>(HashMap.java:291)                                                    |                                                                                                                               |
+|           linkNodeLast(Entry#2) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                  |                                                                                                                               |
+|             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                     |                                                                                                                               |
+|             tail = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                  |                                                                                                                               |
+|             head = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                  |                                                                                                                               |
+|         Array<Node>#1[97] = Entry#2 at HashMap.putVal(HashMap.java:629)                                           |                                                                                                                               |
+|         modCount ➜ 2 at HashMap.putVal(HashMap.java:659)                                                          |                                                                                                                               |
+|         modCount = 3 at HashMap.putVal(HashMap.java:659)                                                          |                                                                                                                               |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                              |                                                                                                                               |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                              |                                                                                                                               |
+|         threshold ➜ 96 at HashMap.putVal(HashMap.java:660)                                                        |                                                                                                                               |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                              |                                                                                                                               |
+|           head ➜ Entry#2 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                              |                                                                                                                               |
+|           removeEldestEntry(Entry#2): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)           |                                                                                                                               |
+|             size(): 1 at LRUMap.removeEldestEntry(LRUMap.java:39)                                                 |                                                                                                                               |
+|               size ➜ 1 at HashMap.size(HashMap.java:525)                                                          |                                                                                                                               |
+|             maxSize ➜ 100 at LRUMap.removeEldestEntry(LRUMap.java:39)                                             |                                                                                                                               |
+|     MONITOREXIT at DoSTracker.isBanned(DoSTracker.java:69)                                                        |                                                                                                                               |
+|   result: false                                                                                                   |                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDoSTrackerLostAccessTest#1
+    hb: T-1:0
+  T0:3: Alloc CapturingTimer#2
+    hb: T-1:0
+  T0:4: Alloc DoSTracker#3
+    hb: T-1:0
+  T0:5: Alloc TrackerTask#4
+    hb: T-1:0
+  T0:6: Alloc LRUMap#5
+    hb: T-1:0
+  T0:7: Alloc Object#6
+    hb: T-1:0
+  T0:8: Actor Start isBanned(0)
+    hb: T-1:0
+  T0:9: Read^req Plain FindingDoSTrackerLostAccessTest#1.tracker final at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingDoSTrackerLostAccessTest#1.tracker final read=DoSTracker#3 at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    hb: T-1:0
+  T0:12: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:13: Lock^req LRUMap#5
+    hb: T-1:0
+  T0:14: Lock^rsp LRUMap#5
+    senders: T0:6
+    hb: T-1:0
+  T0:15: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    hb: T-1:0
+  T0:16: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    rf: T0:4
+    hb: T-1:0
+  T0:17: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:18: Read^rsp Plain LRUMap#5.HashMap.table read=null at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:6
+    hb: T-1:0
+  T0:19: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:68)
+    hb: T-1:0
+  T0:20: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:68)
+    rf: T0:4
+    hb: T-1:0
+  T0:21: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:22: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:23: Read^rsp Plain LRUMap#5.HashMap.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:6
+    hb: T-1:0
+  T0:24: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:25: Read^rsp Plain LRUMap#5.HashMap.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:6
+    hb: T-1:0
+  T0:26: Read^req Plain LRUMap#5.HashMap.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:27: Read^rsp Plain LRUMap#5.HashMap.threshold read=128 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:6
+    hb: T-1:0
+  T0:28: Read^req Plain LRUMap#5.HashMap.loadFactor final at java/util/HashMap.resize(HashMap.java:696)
+    hb: T-1:0
+  T0:29: Read^rsp Plain LRUMap#5.HashMap.loadFactor final read=Float#8(0.75) at java/util/HashMap.resize(HashMap.java:696)
+    rf: T0:6
+    hb: T-1:0
+  T0:30: Write Plain LRUMap#5.HashMap.threshold write=96 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:31: Alloc Node[]#9
+    hb: T-1:0
+  T0:32: Write Plain LRUMap#5.HashMap.table write=Node[]#9 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:33: Read^req Plain Node[]#9[97] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Node[]#9[97] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:31
+    hb: T-1:0
+  T0:35: Alloc Entry#10
+    hb: T-1:0
+  T0:36: Write Plain Entry#10.HashMap$Node.hash final write=97 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:37: Write Plain Entry#10.HashMap$Node.key final write=String#11("a") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:38: Write Plain Entry#10.HashMap$Node.value write=AtomicInteger#7 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:39: Write Plain Entry#10.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:40: Freeze Entry#10.HashMap$Node.hash, Entry#10.HashMap$Node.key
+    hb: T-1:0
+  T0:41: Read^req Plain LRUMap#5.LinkedHashMap.tail at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    hb: T-1:0
+  T0:42: Read^rsp Plain LRUMap#5.LinkedHashMap.tail read=null at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    rf: T0:6
+    hb: T-1:0
+  T0:43: Write Plain LRUMap#5.LinkedHashMap.tail write=Entry#10 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)
+    hb: T-1:0
+  T0:44: Write Plain LRUMap#5.LinkedHashMap.head write=Entry#10 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)
+    hb: T-1:0
+  T0:45: Write Plain Node[]#9[97] write=Entry#10 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:46: Read^req Plain LRUMap#5.HashMap.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:47: Read^rsp Plain LRUMap#5.HashMap.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:6
+    hb: T-1:0
+  T0:48: Write Plain LRUMap#5.HashMap.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:49: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:50: Read^rsp Plain LRUMap#5.HashMap.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:6
+    hb: T-1:0
+  T0:51: Write Plain LRUMap#5.HashMap.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:52: Read^req Plain LRUMap#5.HashMap.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:53: Read^rsp Plain LRUMap#5.HashMap.threshold read=96 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0
+  T0:54: Read^req Plain LRUMap#5.LinkedHashMap.head at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    hb: T-1:0
+  T0:55: Read^rsp Plain LRUMap#5.LinkedHashMap.head read=Entry#10 at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    rf: T0:44
+    hb: T-1:0
+  T0:56: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0
+  T0:57: Read^rsp Plain LRUMap#5.HashMap.size read=1 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:51
+    hb: T-1:0
+  T0:58: Read^req Plain LRUMap#5.maxSize final at com/google/zxing/web/LRUMap.removeEldestEntry(LRUMap.java:39)
+    hb: T-1:0
+  T0:59: Read^rsp Plain LRUMap#5.maxSize final read=100 at com/google/zxing/web/LRUMap.removeEldestEntry(LRUMap.java:39)
+    rf: T0:6
+    hb: T-1:0
+  T0:60: Unlock LRUMap#5
+    hb: T-1:0
+  T0:61: Actor End isBanned(0)
+    hb: T-1:0
+  T0:62: ThreadFinish [0]
+    hb: T-1:0
+  T0:63: ThreadFork [1]
+    hb: T-1:0
+  T0:64: Actor Start isBanned(0)
+    hb: T-1:0
+  T0:65: Read^req Plain FindingDoSTrackerLostAccessTest#1.tracker final at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    hb: T-1:0
+  T0:66: Read^rsp Plain FindingDoSTrackerLostAccessTest#1.tracker final read=DoSTracker#3 at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:67: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    hb: T-1:0
+  T0:68: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:69: Lock^req LRUMap#5
+    hb: T-1:0
+  T0:70: Lock^rsp LRUMap#5
+    senders: T0:60
+    hb: T-1:0
+  T0:71: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    hb: T-1:0
+  T0:72: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    rf: T0:4
+    hb: T-1:0
+  T0:73: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:74: Read^rsp Plain LRUMap#5.HashMap.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0
+  T0:75: Read^req Plain Node[]#9[97] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:76: Read^rsp Plain Node[]#9[97] read=Entry#10 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:45
+    hb: T-1:0
+  T0:77: Read^req Plain Entry#10.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:78: Read^rsp Plain Entry#10.HashMap$Node.hash final read=97 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:36
+    hb: T-1:0
+  T0:79: Read^req Plain Entry#10.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:80: Read^rsp Plain Entry#10.HashMap$Node.key final read=String#11("a") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:37
+    hb: T-1:0
+  T0:81: Read^req Plain LRUMap#5.LinkedHashMap.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:82: Read^rsp Plain LRUMap#5.LinkedHashMap.accessOrder final read=true at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T0:6
+    hb: T-1:0
+  T0:83: Read^req Plain LRUMap#5.LinkedHashMap.accessOrder final at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    hb: T-1:0
+  T0:84: Read^rsp Plain LRUMap#5.LinkedHashMap.accessOrder final read=true at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    rf: T0:6
+    hb: T-1:0
+  T0:85: Read^req Plain LRUMap#5.LinkedHashMap.tail at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    hb: T-1:0
+  T0:86: Read^rsp Plain LRUMap#5.LinkedHashMap.tail read=Entry#10 at java/util/LinkedHashMap.afterNodeAccess(LinkedHashMap.java:308)
+    rf: T0:43
+    hb: T-1:0
+  T0:87: Read^req Plain Entry#10.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:88: Read^rsp Plain Entry#10.HashMap$Node.value read=AtomicInteger#7 at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T0:38
+    hb: T-1:0
+  T0:89: Unlock LRUMap#5
+    hb: T-1:0
+  T0:90: Read^req Volatile AtomicInteger#7.value fetchAndAdd(1, Post) at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:72)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile AtomicInteger#7.value read=1 fetchAndAdd(1, Post) at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:72)
+    rf: T0:21
+    hb: T-1:0
+  T0:92: Write Volatile AtomicInteger#7.value write=2 fetchAndAdd(1, Post) at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:72)
+    hb: T-1:0
+  T0:93: Read^req Volatile DoSTracker#3.maxAccessesPerTime at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:72)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile DoSTracker#3.maxAccessesPerTime read=1 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:72)
+    rf: T0:4
+    hb: T-1:0
+  T0:95: Actor End isBanned(0)
+    hb: T-1:0
+  T0:96: ThreadFinish [0]
+    hb: T-1:0
+  T0:97: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:98: ThreadJoin^rsp []
+    senders: T1:127
+    hb: T-1:0, T1:127
+  T0:99: Actor Start isBanned(0)
+    hb: T-1:0, T1:127
+  T0:100: Read^req Plain FindingDoSTrackerLostAccessTest#1.tracker final at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    hb: T-1:0, T1:127
+  T0:101: Read^rsp Plain FindingDoSTrackerLostAccessTest#1.tracker final read=DoSTracker#3 at com/google/zxing/web/FindingDoSTrackerLostAccessTest.isBanned(FindingDoSTrackerLostAccessTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T1:127
+  T0:102: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    hb: T-1:0, T1:127
+  T0:103: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:65)
+    rf: T0:4
+    hb: T-1:0, T1:127
+  T0:104: Lock^req LRUMap#5
+    hb: T-1:0, T1:127
+  T0:105: Lock^rsp LRUMap#5
+    senders: T1:110
+    hb: T-1:0, T1:127
+  T0:106: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    hb: T-1:0, T1:127
+  T0:107: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:66)
+    rf: T0:4
+    hb: T-1:0, T1:127
+  T0:108: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T1:127
+  T0:109: Read^rsp Plain LRUMap#5.HashMap.table read=Node[]#9 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:32
+    hb: T-1:0, T1:127
+  T0:110: Read^req Plain Node[]#9[97] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T1:127
+  T0:111: Read^rsp Plain Node[]#9[97] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T1:88
+    hb: T-1:0, T1:127
+  T0:112: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:68)
+    hb: T-1:0, T1:127
+  T0:113: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.isBanned(DoSTracker.java:68)
+    rf: T0:4
+    hb: T-1:0, T1:127
+  T0:114: Alloc AtomicInteger#12
+    hb: T-1:0, T1:127
+  T0:115: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0, T1:127
+  T0:116: Read^rsp Plain LRUMap#5.HashMap.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:32
+    hb: T-1:0, T1:127
+  T0:117: Read^req Plain Node[]#9[97] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0, T1:127
+  T0:118: Read^rsp Plain Node[]#9[97] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T1:88
+    hb: T-1:0, T1:127
+  T0:119: Alloc Entry#13
+    hb: T-1:0, T1:127
+  T0:120: Write Plain Entry#13.HashMap$Node.hash final write=97 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0, T1:127
+  T0:121: Write Plain Entry#13.HashMap$Node.key final write=String#11("a") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0, T1:127
+  T0:122: Write Plain Entry#13.HashMap$Node.value write=AtomicInteger#12 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0, T1:127
+  T0:123: Write Plain Entry#13.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0, T1:127
+  T0:124: Freeze Entry#13.HashMap$Node.hash, Entry#13.HashMap$Node.key
+    hb: T-1:0, T1:127
+  T0:125: Read^req Plain LRUMap#5.LinkedHashMap.tail at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    hb: T-1:0, T1:127
+  T0:126: Read^rsp Plain LRUMap#5.LinkedHashMap.tail read=null at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)
+    rf: T1:102
+    hb: T-1:0, T1:127
+  T0:127: Write Plain LRUMap#5.LinkedHashMap.tail write=Entry#13 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)
+    hb: T-1:0, T1:127
+  T0:128: Write Plain LRUMap#5.LinkedHashMap.head write=Entry#13 at java/util/LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)
+    hb: T-1:0, T1:127
+  T0:129: Write Plain Node[]#9[97] write=Entry#13 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0, T1:127
+  T0:130: Read^req Plain LRUMap#5.HashMap.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0, T1:127
+  T0:131: Read^rsp Plain LRUMap#5.HashMap.modCount read=2 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T1:91
+    hb: T-1:0, T1:127
+  T0:132: Write Plain LRUMap#5.HashMap.modCount write=3 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0, T1:127
+  T0:133: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0, T1:127
+  T0:134: Read^rsp Plain LRUMap#5.HashMap.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T1:94
+    hb: T-1:0, T1:127
+  T0:135: Write Plain LRUMap#5.HashMap.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0, T1:127
+  T0:136: Read^req Plain LRUMap#5.HashMap.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0, T1:127
+  T0:137: Read^rsp Plain LRUMap#5.HashMap.threshold read=96 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:30
+    hb: T-1:0, T1:127
+  T0:138: Read^req Plain LRUMap#5.LinkedHashMap.head at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    hb: T-1:0, T1:127
+  T0:139: Read^rsp Plain LRUMap#5.LinkedHashMap.head read=Entry#13 at java/util/LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)
+    rf: T0:128
+    hb: T-1:0, T1:127
+  T0:140: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T1:127
+  T0:141: Read^rsp Plain LRUMap#5.HashMap.size read=1 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:135
+    hb: T-1:0, T1:127
+  T0:142: Read^req Plain LRUMap#5.maxSize final at com/google/zxing/web/LRUMap.removeEldestEntry(LRUMap.java:39)
+    hb: T-1:0, T1:127
+  T0:143: Read^rsp Plain LRUMap#5.maxSize final read=100 at com/google/zxing/web/LRUMap.removeEldestEntry(LRUMap.java:39)
+    rf: T0:6
+    hb: T-1:0, T1:127
+  T0:144: Unlock LRUMap#5
+    hb: T-1:0, T1:127
+  T0:145: Actor End isBanned(0)
+    hb: T-1:0, T1:127
+  T0:146: ThreadFinish [0]
+    hb: T-1:0, T1:127
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:63
+    hb: T-1:0, T0:63
+  T1:2: Actor Start tick()
+    hb: T-1:0, T0:63
+  T1:3: Read^req Plain FindingDoSTrackerLostAccessTest#1.task final at com/google/zxing/web/FindingDoSTrackerLostAccessTest.tick(FindingDoSTrackerLostAccessTest.kt:25)
+    hb: T-1:0, T0:63
+  T1:4: Read^rsp Plain FindingDoSTrackerLostAccessTest#1.task final read=TrackerTask#4 at com/google/zxing/web/FindingDoSTrackerLostAccessTest.tick(FindingDoSTrackerLostAccessTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T0:63
+  T1:5: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:91)
+    hb: T-1:0, T0:63
+  T1:6: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final read=DoSTracker#3 at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:91)
+    rf: T0:5
+    hb: T-1:0, T0:63
+  T1:7: Read^req Volatile DoSTracker#3.maxAccessesPerTime at com/google/zxing/web/DoSTracker.access$100(DoSTracker.java:33)
+    hb: T-1:0, T0:63
+  T1:8: Read^rsp Volatile DoSTracker#3.maxAccessesPerTime read=1 at com/google/zxing/web/DoSTracker.access$100(DoSTracker.java:33)
+    rf: T0:4
+    hb: T-1:0, T0:63
+  T1:9: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:94)
+    hb: T-1:0, T0:63
+  T1:10: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final read=DoSTracker#3 at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:94)
+    rf: T0:5
+    hb: T-1:0, T0:63
+  T1:11: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    hb: T-1:0, T0:63
+  T1:12: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    rf: T0:4
+    hb: T-1:0, T0:63
+  T1:13: Lock^req LRUMap#5
+    hb: T-1:0, T0:63
+  T1:14: Lock^rsp LRUMap#5
+    senders: T0:89
+    hb: T-1:0, T0:89
+  T1:15: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:95)
+    hb: T-1:0, T0:89
+  T1:16: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final read=DoSTracker#3 at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:95)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:17: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    hb: T-1:0, T0:89
+  T1:18: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    rf: T0:4
+    hb: T-1:0, T0:89
+  T1:19: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T0:89
+  T1:20: Read^rsp Plain LRUMap#5.HashMap.size read=1 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:51
+    hb: T-1:0, T0:89
+  T1:21: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:96)
+    hb: T-1:0, T0:89
+  T1:22: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.this$0 final read=DoSTracker#3 at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:96)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:23: Read^req Plain DoSTracker#3.numRecentAccesses final at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    hb: T-1:0, T0:89
+  T1:24: Read^rsp Plain DoSTracker#3.numRecentAccesses final read=LRUMap#5 at com/google/zxing/web/DoSTracker.access$200(DoSTracker.java:33)
+    rf: T0:4
+    hb: T-1:0, T0:89
+  T1:25: Read^req Plain LRUMap#5.HashMap.entrySet at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    hb: T-1:0, T0:89
+  T1:26: Read^rsp Plain LRUMap#5.HashMap.entrySet read=null at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    rf: T0:6
+    hb: T-1:0, T0:89
+  T1:27: Alloc LinkedEntrySet#14
+    hb: T-1:0, T0:89
+  T1:28: Write Plain LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0 final write=LRUMap#5 at java/util/LinkedHashMap$LinkedEntrySet.<init>(LinkedHashMap.java:677)
+    hb: T-1:0, T0:89
+  T1:29: Freeze LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0
+    hb: T-1:0, T0:89
+  T1:30: Write Plain LRUMap#5.HashMap.entrySet write=LinkedEntrySet#14 at java/util/LinkedHashMap.entrySet(LinkedHashMap.java:674)
+    hb: T-1:0, T0:89
+  T1:31: Read^req Plain LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0 final at java/util/LinkedHashMap$LinkedEntrySet.iterator(LinkedHashMap.java:681)
+    hb: T-1:0, T0:89
+  T1:32: Read^rsp Plain LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0 final read=LRUMap#5 at java/util/LinkedHashMap$LinkedEntrySet.iterator(LinkedHashMap.java:681)
+    rf: T1:28
+    hb: T-1:0, T0:89
+  T1:33: Alloc LinkedEntryIterator#15
+    hb: T-1:0, T0:89
+  T1:34: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedEntryIterator.this$0 final write=LRUMap#5 at java/util/LinkedHashMap$LinkedEntryIterator.<init>(LinkedHashMap.java:786)
+    hb: T-1:0, T0:89
+  T1:35: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final write=LRUMap#5 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:743)
+    hb: T-1:0, T0:89
+  T1:36: Read^req Plain LRUMap#5.LinkedHashMap.head at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    hb: T-1:0, T0:89
+  T1:37: Read^rsp Plain LRUMap#5.LinkedHashMap.head read=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    rf: T0:44
+    hb: T-1:0, T0:89
+  T1:38: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next write=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:744)
+    hb: T-1:0, T0:89
+  T1:39: Read^req Plain LRUMap#5.HashMap.modCount at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    hb: T-1:0, T0:89
+  T1:40: Read^rsp Plain LRUMap#5.HashMap.modCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    rf: T0:48
+    hb: T-1:0, T0:89
+  T1:41: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount write=1 at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:745)
+    hb: T-1:0, T0:89
+  T1:42: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current write=null at java/util/LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap.java:746)
+    hb: T-1:0, T0:89
+  T1:43: Freeze LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0
+    hb: T-1:0, T0:89
+  T1:44: Freeze LinkedEntryIterator#15.LinkedHashMap$LinkedEntryIterator.this$0
+    hb: T-1:0, T0:89
+  T1:45: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    hb: T-1:0, T0:89
+  T1:46: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next read=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    rf: T1:38
+    hb: T-1:0, T0:89
+  T1:47: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:754)
+    hb: T-1:0, T0:89
+  T1:48: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next read=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:754)
+    rf: T1:38
+    hb: T-1:0, T0:89
+  T1:49: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    hb: T-1:0, T0:89
+  T1:50: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final read=LRUMap#5 at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    rf: T1:35
+    hb: T-1:0, T0:89
+  T1:51: Read^req Plain LRUMap#5.HashMap.modCount at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    hb: T-1:0, T0:89
+  T1:52: Read^rsp Plain LRUMap#5.HashMap.modCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    rf: T0:48
+    hb: T-1:0, T0:89
+  T1:53: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    hb: T-1:0, T0:89
+  T1:54: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:755)
+    rf: T1:41
+    hb: T-1:0, T0:89
+  T1:55: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current write=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:759)
+    hb: T-1:0, T0:89
+  T1:56: Read^req Plain Entry#10.LinkedHashMap$Entry.after at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:760)
+    hb: T-1:0, T0:89
+  T1:57: Read^rsp Plain Entry#10.LinkedHashMap$Entry.after read=null at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:760)
+    rf: T0:35
+    hb: T-1:0, T0:89
+  T1:58: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next write=null at java/util/LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:760)
+    hb: T-1:0, T0:89
+  T1:59: Read^req Plain Entry#10.HashMap$Node.value at java/util/HashMap$Node.getValue(HashMap.java:295)
+    hb: T-1:0, T0:89
+  T1:60: Read^rsp Plain Entry#10.HashMap$Node.value read=AtomicInteger#7 at java/util/HashMap$Node.getValue(HashMap.java:295)
+    rf: T0:38
+    hb: T-1:0, T0:89
+  T1:61: Read^req Volatile AtomicInteger#7.value at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:100)
+    hb: T-1:0, T0:89
+  T1:62: Read^rsp Volatile AtomicInteger#7.value read=1 at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:100)
+    rf: T0:21
+    hb: T-1:0, T0:89
+  T1:63: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:765)
+    hb: T-1:0, T0:89
+  T1:64: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current read=Entry#10 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:765)
+    rf: T1:55
+    hb: T-1:0, T0:89
+  T1:65: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    hb: T-1:0, T0:89
+  T1:66: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final read=LRUMap#5 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    rf: T1:35
+    hb: T-1:0, T0:89
+  T1:67: Read^req Plain LRUMap#5.HashMap.modCount at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    hb: T-1:0, T0:89
+  T1:68: Read^rsp Plain LRUMap#5.HashMap.modCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    rf: T0:48
+    hb: T-1:0, T0:89
+  T1:69: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    hb: T-1:0, T0:89
+  T1:70: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount read=1 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:768)
+    rf: T1:41
+    hb: T-1:0, T0:89
+  T1:71: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current write=null at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:770)
+    hb: T-1:0, T0:89
+  T1:72: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    hb: T-1:0, T0:89
+  T1:73: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final read=LRUMap#5 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    rf: T1:35
+    hb: T-1:0, T0:89
+  T1:74: Read^req Plain Entry#10.HashMap$Node.hash final at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    hb: T-1:0, T0:89
+  T1:75: Read^rsp Plain Entry#10.HashMap$Node.hash final read=97 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    rf: T0:36
+    hb: T-1:0, T0:89
+  T1:76: Read^req Plain Entry#10.HashMap$Node.key final at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    hb: T-1:0, T0:89
+  T1:77: Read^rsp Plain Entry#10.HashMap$Node.key final read=String#11("a") at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:771)
+    rf: T0:37
+    hb: T-1:0, T0:89
+  T1:78: Read^req Plain LRUMap#5.HashMap.table at java/util/HashMap.removeNode(HashMap.java:814)
+    hb: T-1:0, T0:89
+  T1:79: Read^rsp Plain LRUMap#5.HashMap.table read=Node[]#9 at java/util/HashMap.removeNode(HashMap.java:814)
+    rf: T0:32
+    hb: T-1:0, T0:89
+  T1:80: Read^req Plain Node[]#9[97] at java/util/HashMap.removeNode(HashMap.java:814)
+    hb: T-1:0, T0:89
+  T1:81: Read^rsp Plain Node[]#9[97] read=Entry#10 at java/util/HashMap.removeNode(HashMap.java:814)
+    rf: T0:45
+    hb: T-1:0, T0:89
+  T1:82: Read^req Plain Entry#10.HashMap$Node.hash final at java/util/HashMap.removeNode(HashMap.java:817)
+    hb: T-1:0, T0:89
+  T1:83: Read^rsp Plain Entry#10.HashMap$Node.hash final read=97 at java/util/HashMap.removeNode(HashMap.java:817)
+    rf: T0:36
+    hb: T-1:0, T0:89
+  T1:84: Read^req Plain Entry#10.HashMap$Node.key final at java/util/HashMap.removeNode(HashMap.java:817)
+    hb: T-1:0, T0:89
+  T1:85: Read^rsp Plain Entry#10.HashMap$Node.key final read=String#11("a") at java/util/HashMap.removeNode(HashMap.java:817)
+    rf: T0:37
+    hb: T-1:0, T0:89
+  T1:86: Read^req Plain Entry#10.HashMap$Node.next at java/util/HashMap.removeNode(HashMap.java:840)
+    hb: T-1:0, T0:89
+  T1:87: Read^rsp Plain Entry#10.HashMap$Node.next read=null at java/util/HashMap.removeNode(HashMap.java:840)
+    rf: T0:39
+    hb: T-1:0, T0:89
+  T1:88: Write Plain Node[]#9[97] write=null at java/util/HashMap.removeNode(HashMap.java:840)
+    hb: T-1:0, T0:89
+  T1:89: Read^req Plain LRUMap#5.HashMap.modCount at java/util/HashMap.removeNode(HashMap.java:843)
+    hb: T-1:0, T0:89
+  T1:90: Read^rsp Plain LRUMap#5.HashMap.modCount read=1 at java/util/HashMap.removeNode(HashMap.java:843)
+    rf: T0:48
+    hb: T-1:0, T0:89
+  T1:91: Write Plain LRUMap#5.HashMap.modCount write=2 at java/util/HashMap.removeNode(HashMap.java:843)
+    hb: T-1:0, T0:89
+  T1:92: Read^req Plain LRUMap#5.HashMap.size at java/util/HashMap.removeNode(HashMap.java:844)
+    hb: T-1:0, T0:89
+  T1:93: Read^rsp Plain LRUMap#5.HashMap.size read=1 at java/util/HashMap.removeNode(HashMap.java:844)
+    rf: T0:51
+    hb: T-1:0, T0:89
+  T1:94: Write Plain LRUMap#5.HashMap.size write=0 at java/util/HashMap.removeNode(HashMap.java:844)
+    hb: T-1:0, T0:89
+  T1:95: Read^req Plain Entry#10.LinkedHashMap$Entry.before at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    hb: T-1:0, T0:89
+  T1:96: Read^rsp Plain Entry#10.LinkedHashMap$Entry.before read=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    rf: T0:35
+    hb: T-1:0, T0:89
+  T1:97: Read^req Plain Entry#10.LinkedHashMap$Entry.after at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    hb: T-1:0, T0:89
+  T1:98: Read^rsp Plain Entry#10.LinkedHashMap$Entry.after read=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)
+    rf: T0:35
+    hb: T-1:0, T0:89
+  T1:99: Write Plain Entry#10.LinkedHashMap$Entry.after write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)
+    hb: T-1:0, T0:89
+  T1:100: Write Plain Entry#10.LinkedHashMap$Entry.before write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)
+    hb: T-1:0, T0:89
+  T1:101: Write Plain LRUMap#5.LinkedHashMap.head write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:289)
+    hb: T-1:0, T0:89
+  T1:102: Write Plain LRUMap#5.LinkedHashMap.tail write=null at java/util/LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:293)
+    hb: T-1:0, T0:89
+  T1:103: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:772)
+    hb: T-1:0, T0:89
+  T1:104: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0 final read=LRUMap#5 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:772)
+    rf: T1:35
+    hb: T-1:0, T0:89
+  T1:105: Read^req Plain LRUMap#5.HashMap.modCount at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:772)
+    hb: T-1:0, T0:89
+  T1:106: Read^rsp Plain LRUMap#5.HashMap.modCount read=2 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:772)
+    rf: T1:91
+    hb: T-1:0, T0:89
+  T1:107: Write Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount write=2 at java/util/LinkedHashMap$LinkedHashIterator.remove(LinkedHashMap.java:772)
+    hb: T-1:0, T0:89
+  T1:108: Read^req Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    hb: T-1:0, T0:89
+  T1:109: Read^rsp Plain LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next read=null at java/util/LinkedHashMap$LinkedHashIterator.hasNext(LinkedHashMap.java:750)
+    rf: T1:58
+    hb: T-1:0, T0:89
+  T1:110: Unlock LRUMap#5
+    hb: T-1:0, T0:89
+  T1:111: Read^req Plain DoSTracker.log final at com/google/zxing/web/DoSTracker.access$300(DoSTracker.java:33)
+    hb: T-1:0, T0:89
+  T1:112: Read^rsp Plain DoSTracker.log final read=Logger#16 at com/google/zxing/web/DoSTracker.access$300(DoSTracker.java:33)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:113: Alloc StringBuilder#17
+    hb: T-1:0, T0:89
+  T1:114: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.name final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:113)
+    hb: T-1:0, T0:89
+  T1:115: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.name final read=String#18("test") at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:113)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:116: Read^req Plain Level.INFO final at java/util/logging/Logger.info(Logger.java:1803)
+    hb: T-1:0, T0:89
+  T1:117: Read^rsp Plain Level.INFO final read=Level#19 at java/util/logging/Logger.info(Logger.java:1803)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:118: Read^req Volatile Logger#16.config at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0, T0:89
+  T1:119: Read^rsp Volatile Logger#16.config read=ConfigurationData#20 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:120: Read^req Volatile ConfigurationData#20.Logger$ConfigurationData.levelValue at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0, T0:89
+  T1:121: Read^rsp Volatile ConfigurationData#20.Logger$ConfigurationData.levelValue read=2147483647 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:122: Read^req Plain Level#19.value final at java/util/logging/Level.intValue(Level.java:433)
+    hb: T-1:0, T0:89
+  T1:123: Read^rsp Plain Level#19.value final read=800 at java/util/logging/Level.intValue(Level.java:433)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:124: Read^req Plain TrackerTask#4.DoSTracker$TrackerTask.maxLoad final at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:115)
+    hb: T-1:0, T0:89
+  T1:125: Read^rsp Plain TrackerTask#4.DoSTracker$TrackerTask.maxLoad final read=null at com/google/zxing/web/DoSTracker$TrackerTask.run(DoSTracker.java:115)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:126: Actor End tick()
+    hb: T-1:0, T0:89
+  T1:127: ThreadFinish [1]
+    hb: T-1:0, T0:89
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#7.value: T0:21 -> T0:92
+  DoSTracker#3.maxAccessesPerTime: T0:4
+  DoSTracker#3.numRecentAccesses: T0:4
+  Entry#10.HashMap$Node.hash: T0:35
+  Entry#10.HashMap$Node.key: T0:35
+  Entry#10.HashMap$Node.next: T0:35
+  Entry#10.HashMap$Node.value: T0:35
+  Entry#10.LinkedHashMap$Entry.after: T0:35
+  FindingDoSTrackerLostAccessTest#1.task: T0:2
+  FindingDoSTrackerLostAccessTest#1.tracker: T0:2
+  LRUMap#5.HashMap.entrySet: T0:6
+  LRUMap#5.HashMap.loadFactor: T0:6
+  LRUMap#5.HashMap.modCount: T0:6
+  LRUMap#5.HashMap.size: T0:6
+  LRUMap#5.HashMap.table: T0:6
+  LRUMap#5.HashMap.threshold: T0:6
+  LRUMap#5.LinkedHashMap.accessOrder: T0:6
+  LRUMap#5.LinkedHashMap.head: T0:6
+  LRUMap#5.LinkedHashMap.tail: T0:6
+  LRUMap#5.maxSize: T0:6
+  LinkedEntryIterator#15.LinkedHashMap$LinkedEntryIterator.this$0: T1:33
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current: T1:33
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount: T1:33
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next: T1:33
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0: T1:33
+  LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0: T1:27
+  Node[]#9[97]: T0:31
+  TrackerTask#4.DoSTracker$TrackerTask.this$0: T0:5
+Additional coherence edges involving plain writes:
+  Entry#10.HashMap$Node.hash: T0:35 -> T0:36
+  Entry#10.HashMap$Node.key: T0:35 -> T0:37
+  Entry#10.HashMap$Node.next: T0:35 -> T0:39
+  Entry#10.HashMap$Node.value: T0:35 -> T0:38
+  Entry#10.LinkedHashMap$Entry.after: T0:35 -> T1:99
+  Entry#10.LinkedHashMap$Entry.before: T0:35 -> T1:100
+  Entry#13.HashMap$Node.hash: T0:119 -> T0:120
+  Entry#13.HashMap$Node.key: T0:119 -> T0:121
+  Entry#13.HashMap$Node.next: T0:119 -> T0:123
+  Entry#13.HashMap$Node.value: T0:119 -> T0:122
+  LRUMap#5.HashMap.entrySet: T0:6 -> T1:30
+  LRUMap#5.HashMap.modCount: T0:6 -> T0:48, T0:6 -> T0:132, T0:6 -> T1:91, T0:48 -> T0:132, T0:48 -> T1:91, T1:91 -> T0:132
+  LRUMap#5.HashMap.size: T0:6 -> T0:51, T0:6 -> T0:135, T0:6 -> T1:94, T0:51 -> T0:135, T0:51 -> T1:94, T1:94 -> T0:135
+  LRUMap#5.HashMap.table: T0:6 -> T0:32
+  LRUMap#5.HashMap.threshold: T0:6 -> T0:30
+  LRUMap#5.LinkedHashMap.head: T0:6 -> T0:44, T0:6 -> T0:128, T0:6 -> T1:101, T0:44 -> T0:128, T0:44 -> T1:101, T1:101 -> T0:128
+  LRUMap#5.LinkedHashMap.tail: T0:6 -> T0:43, T0:6 -> T0:127, T0:6 -> T1:102, T0:43 -> T0:127, T0:43 -> T1:102, T1:102 -> T0:127
+  LinkedEntryIterator#15.LinkedHashMap$LinkedEntryIterator.this$0: T1:33 -> T1:34
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.current: T1:33 -> T1:42, T1:33 -> T1:55, T1:33 -> T1:71, T1:42 -> T1:55, T1:42 -> T1:71, T1:55 -> T1:71
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.expectedModCount: T1:33 -> T1:41, T1:33 -> T1:107, T1:41 -> T1:107
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.next: T1:33 -> T1:38, T1:33 -> T1:58, T1:38 -> T1:58
+  LinkedEntryIterator#15.LinkedHashMap$LinkedHashIterator.this$0: T1:33 -> T1:35
+  LinkedEntrySet#14.LinkedHashMap$LinkedEntrySet.this$0: T1:27 -> T1:28
+  Node[]#9[97]: T0:31 -> T0:45, T0:31 -> T0:129, T0:31 -> T1:88, T0:45 -> T0:129, T0:45 -> T1:88, T1:88 -> T0:129
+
+---- FAILURE: jmm(com.google.zxing.web.FindingDoSTrackerLostAccessTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.google.zxing.web.FindingDoSTrackerLostAccessTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.google.zxing.web.FindingDoSTrackerLostAccessTest method=jmm status=FAIL millis=34339

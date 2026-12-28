@@ -1,0 +1,66 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(1)    | reserve(1) |
+| setSession(1) | snapshot() |
+| -------------------------- |
+| snapshot()    |            |
+| -------------------------- |
+
+
+= Scenario 2 / 6 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(2)    |            |
+| setSession(2) |            |
+| -------------------------- |
+| reserve(1)    | drain()    |
+| release(2)    | reserve(2) |
+| -------------------------- |
+| snapshot()    |            |
+| -------------------------- |
+
+
+= Scenario 3 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| reserve(1)    |               |
+| ----------------------------- |
+| release(1)    | snapshot()    |
+| drain()       | setSession(1) |
+| ----------------------------- |
+| setSession(2) |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| release(1)    |               |
+| ----------------------------- |
+| setSession(2) | setSession(1) |
+| release(2)    | giveBack(1)   |
+| ----------------------------- |
+| setSession(1) |               |
+| ----------------------------- |
+
+
+= Scenario 5 / 6 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(2)    |            |
+| -------------------------- |
+| giveBack(2)   | release(1) |
+| setSession(2) | snapshot() |
+| -------------------------- |
+| setSession(2) |            |
+| -------------------------- |
+
+HUNT_RESULT class=LocalGridModelTest method=classic status=TIMEOUT millis=120000

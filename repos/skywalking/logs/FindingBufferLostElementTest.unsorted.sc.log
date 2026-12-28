@@ -1,0 +1,411 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|     Thread 1     |   Thread 2    |
+| -------------------------------- |
+| save(1): true    | save(2): true |
+|                  | save(3): true |
+| -------------------------------- |
+| obtain(): [3, 2] |               |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBufferLostElementTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start save(1)
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingBufferLostElementTest#1.buffer final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingBufferLostElementTest#1.buffer final read=Buffer#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile Buffer#2.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile Buffer#2.index read=AtomicRangeInteger#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicIntegerArray#4[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicIntegerArray#4[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Volatile AtomicIntegerArray#4[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile Object[]#5[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Write Volatile Object[]#5[0] write=Integer#6(1) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0
+  T0:25: Actor End save(1)
+    hb: T-1:0
+  T0:26: ThreadFinish [0]
+    hb: T-1:0
+  T0:27: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:28: ThreadJoin^rsp []
+    senders: T1:53
+    hb: T-1:0, T1:53
+  T0:29: Actor Start obtain()
+    hb: T-1:0, T1:53
+  T0:30: Alloc ArrayList#7
+    hb: T-1:0, T1:53
+  T0:31: Write Volatile ArrayList#7.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:53
+  T0:32: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:53
+  T0:33: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#8 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:34: Write Volatile ArrayList#7.elementData write=Object[]#8 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:53
+  T0:35: Read^req Volatile FindingBufferLostElementTest#1.buffer final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:12)
+    hb: T-1:0, T1:53
+  T0:36: Read^rsp Volatile FindingBufferLostElementTest#1.buffer final read=Buffer#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:12)
+    rf: T0:2
+    hb: T-1:0, T1:53
+  T0:37: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    hb: T-1:0, T1:53
+  T0:38: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:64)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:39: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:53
+  T0:40: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:41: Read^req Volatile Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:53
+  T0:42: Read^rsp Volatile Object[]#5[0] read=Integer#9(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T1:51
+    hb: T-1:0, T1:53
+  T0:43: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:53
+  T0:44: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:45: Read^req Volatile Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:53
+  T0:46: Read^rsp Volatile Object[]#5[0] read=Integer#9(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T1:51
+    hb: T-1:0, T1:53
+  T0:47: Read^req Volatile ArrayList#7.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:53
+  T0:48: Read^rsp Volatile ArrayList#7.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:31
+    hb: T-1:0, T1:53
+  T0:49: Write Volatile ArrayList#7.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:53
+  T0:50: Read^req Volatile ArrayList#7.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:53
+  T0:51: Read^rsp Volatile ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:34
+    hb: T-1:0, T1:53
+  T0:52: Read^req Volatile ArrayList#7.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:53
+  T0:53: Read^rsp Volatile ArrayList#7.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:30
+    hb: T-1:0, T1:53
+  T0:54: Read^req Volatile ArrayList#7.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:53
+  T0:55: Read^rsp Volatile ArrayList#7.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:30
+    hb: T-1:0, T1:53
+  T0:56: Read^req Volatile ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:53
+  T0:57: Read^rsp Volatile ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:34
+    hb: T-1:0, T1:53
+  T0:58: Read^req Volatile ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:53
+  T0:59: Read^rsp Volatile ArrayList#7.elementData read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:34
+    hb: T-1:0, T1:53
+  T0:60: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:53
+  T0:61: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#8 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:62: Alloc Object[]#10
+    hb: T-1:0, T1:53
+  T0:63: Write Volatile ArrayList#7.elementData write=Object[]#10 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:53
+  T0:64: Write Volatile Object[]#10[0] write=Integer#9(3) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:53
+  T0:65: Write Volatile ArrayList#7.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:53
+  T0:66: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:53
+  T0:67: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:68: Write Volatile Object[]#5[0] write=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:53
+  T0:69: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:53
+  T0:70: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:71: Read^req Volatile Object[]#5[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    hb: T-1:0, T1:53
+  T0:72: Read^rsp Volatile Object[]#5[1] read=Integer#11(2) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:69)
+    rf: T1:29
+    hb: T-1:0, T1:53
+  T0:73: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:53
+  T0:74: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:75: Read^req Volatile Object[]#5[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    hb: T-1:0, T1:53
+  T0:76: Read^rsp Volatile Object[]#5[1] read=Integer#11(2) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:70)
+    rf: T1:29
+    hb: T-1:0, T1:53
+  T0:77: Read^req Volatile ArrayList#7.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:53
+  T0:78: Read^rsp Volatile ArrayList#7.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:49
+    hb: T-1:0, T1:53
+  T0:79: Write Volatile ArrayList#7.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:53
+  T0:80: Read^req Volatile ArrayList#7.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:53
+  T0:81: Read^rsp Volatile ArrayList#7.elementData read=Object[]#10 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:63
+    hb: T-1:0, T1:53
+  T0:82: Read^req Volatile ArrayList#7.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:53
+  T0:83: Read^rsp Volatile ArrayList#7.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:65
+    hb: T-1:0, T1:53
+  T0:84: Write Volatile Object[]#10[1] write=Integer#11(2) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:53
+  T0:85: Write Volatile ArrayList#7.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:53
+  T0:86: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:53
+  T0:87: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:53
+  T0:88: Write Volatile Object[]#5[1] write=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.obtain(Buffer.java:71)
+    hb: T-1:0, T1:53
+  T0:89: Actor End obtain()
+    hb: T-1:0, T1:53
+  T0:90: ThreadFinish [0]
+    hb: T-1:0, T1:53
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start save(2)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingBufferLostElementTest#1.buffer final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingBufferLostElementTest#1.buffer final read=Buffer#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile Buffer#2.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile Buffer#2.index read=AtomicRangeInteger#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile AtomicIntegerArray#4[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile AtomicIntegerArray#4[15] read=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T0:13
+    hb: T-1:0, T0:13
+  T1:11: Write Volatile AtomicIntegerArray#4[15] write=2 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:12: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:13: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:14: Read^req Volatile AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:15: Read^rsp Volatile AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:16: Read^req Volatile AtomicRangeInteger#3.startValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:17: Read^rsp Volatile AtomicRangeInteger#3.startValue read=0 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:18: Read^req Volatile AtomicIntegerArray#4[15] compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:19: Read^rsp Volatile AtomicIntegerArray#4[15] read=2 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T1:11
+    hb: T-1:0, T0:13
+  T1:20: Write Volatile AtomicIntegerArray#4[15] write=0 compareAndSet(2, 0) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:21: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    hb: T-1:0, T0:13
+  T1:22: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:23: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:13
+  T1:24: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:25: Read^req Volatile Object[]#5[1] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:13
+  T1:26: Read^rsp Volatile Object[]#5[1] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:27: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:13
+  T1:28: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:29: Write Volatile Object[]#5[1] write=Integer#11(2) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:13
+  T1:30: Actor End save(2)
+    hb: T-1:0, T0:13
+  T1:31: Actor Start save(3)
+    hb: T-1:0, T0:13
+  T1:32: Read^req Volatile FindingBufferLostElementTest#1.buffer final at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    hb: T-1:0, T0:13
+  T1:33: Read^rsp Volatile FindingBufferLostElementTest#1.buffer final read=Buffer#2 at FindingBufferLostElementTest.<unknown method>(FindingBufferLostElementTest.kt:11)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:34: Read^req Volatile Buffer#2.index at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    hb: T-1:0, T0:13
+  T1:35: Read^rsp Volatile Buffer#2.index read=AtomicRangeInteger#3 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:36: Read^req Volatile AtomicRangeInteger#3.values at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:37: Read^rsp Volatile AtomicRangeInteger#3.values read=AtomicIntegerArray#4 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:38: Read^req Volatile AtomicIntegerArray#4[15] fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:39: Read^rsp Volatile AtomicIntegerArray#4[15] read=0 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    rf: T1:20
+    hb: T-1:0, T0:13
+  T1:40: Write Volatile AtomicIntegerArray#4[15] write=1 fetchAndAdd(1, Post) at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)
+    hb: T-1:0, T0:13
+  T1:41: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    hb: T-1:0, T0:13
+  T1:42: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:43: Read^req Volatile AtomicRangeInteger#3.endValue at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    hb: T-1:0, T0:13
+  T1:44: Read^rsp Volatile AtomicRangeInteger#3.endValue read=1 at org/apache/skywalking/apm/commons/datacarrier/common/AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:48)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:45: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:13
+  T1:46: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:47: Read^req Volatile Object[]#5[0] at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    hb: T-1:0, T0:13
+  T1:48: Read^rsp Volatile Object[]#5[0] read=null at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:49: Read^req Volatile Buffer#2.buffer final at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:13
+  T1:50: Read^rsp Volatile Buffer#2.buffer final read=Object[]#5 at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T1:51: Write Volatile Object[]#5[0] write=Integer#9(3) at org/apache/skywalking/apm/commons/datacarrier/buffer/Buffer.save(Buffer.java:53)
+    hb: T-1:0, T0:13
+  T1:52: Actor End save(3)
+    hb: T-1:0, T0:13
+  T1:53: ThreadFinish [1]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#7.AbstractList.modCount: T0:30 -> T0:31 -> T0:49 -> T0:79
+  ArrayList#7.elementData: T0:30 -> T0:34 -> T0:63
+  ArrayList#7.size: T0:30 -> T0:65 -> T0:85
+  AtomicIntegerArray#4[15]: T-1:0 -> T0:13 -> T1:11 -> T1:20 -> T1:40
+  AtomicRangeInteger#3.endValue: T-1:0
+  AtomicRangeInteger#3.startValue: T-1:0
+  AtomicRangeInteger#3.values: T-1:0
+  Buffer#2.buffer: T-1:0
+  Buffer#2.index: T-1:0
+  FindingBufferLostElementTest#1.buffer: T0:2
+  Object[]#10[0]: T0:62 -> T0:64
+  Object[]#10[1]: T0:62 -> T0:84
+  Object[]#5[0]: T-1:0 -> T0:24 -> T1:51 -> T0:68
+  Object[]#5[1]: T-1:0 -> T1:29 -> T0:88
+
+---- FAILURE: sc(FindingBufferLostElementTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingBufferLostElementTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBufferLostElementTest method=sc status=FAIL millis=1956

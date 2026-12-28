@@ -1,0 +1,11 @@
+org.infinispan:infinispan-api:16.0.15
+org.infinispan:infinispan-commons:16.0.15
+org.infinispan:infinispan-core:16.0.15
+org.jboss.logging:jboss-logging:3.6.3.Final
+org.keycloak:keycloak-adapter-spi:26.8.2
+org.keycloak:keycloak-authz-policy-common:26.8.2
+org.keycloak:keycloak-common:26.8.2
+org.keycloak:keycloak-core:26.8.2
+org.keycloak:keycloak-model-infinispan:26.8.2
+org.keycloak:keycloak-server-spi-private:26.8.2
+org.keycloak:keycloak-server-spi:26.8.2

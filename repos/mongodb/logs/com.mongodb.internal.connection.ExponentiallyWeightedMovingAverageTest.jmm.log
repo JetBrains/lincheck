@@ -1,0 +1,114 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| getAverage() |              |
+| --------------------------- |
+| reset()      | getAverage() |
+| getAverage() | reset()      |
+| getAverage() | reset()      |
+| --------------------------- |
+| addSample(2) |              |
+| --------------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| addSample(2) |              |
+| --------------------------- |
+| addSample(2) | addSample(3) |
+| getAverage() | addSample(2) |
+| reset()      | addSample(1) |
+| --------------------------- |
+| getAverage() |              |
+| --------------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| getAverage() |              |
+| --------------------------- |
+| addSample(2) | getAverage() |
+| addSample(2) | reset()      |
+| addSample(2) | getAverage() |
+| --------------------------- |
+| addSample(3) |              |
+| --------------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| reset()      |              |
+| --------------------------- |
+| reset()      | reset()      |
+| reset()      | getAverage() |
+| getAverage() | addSample(2) |
+| --------------------------- |
+| getAverage() |              |
+| --------------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| reset()      |              |
+| --------------------------- |
+| reset()      | getAverage() |
+| addSample(3) | getAverage() |
+| reset()      | reset()      |
+| --------------------------- |
+| getAverage() |              |
+| --------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| addSample(2) |              |
+| --------------------------- |
+| addSample(2) | getAverage() |
+| addSample(2) | reset()      |
+| addSample(2) | reset()      |
+| --------------------------- |
+| addSample(2) |              |
+| --------------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| reset()      |              |
+| --------------------------- |
+| getAverage() | reset()      |
+| addSample(2) | getAverage() |
+| getAverage() | getAverage() |
+| --------------------------- |
+| reset()      |              |
+| --------------------------- |
+
+
+= Scenario 8 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| addSample(2) |              |
+| --------------------------- |
+| addSample(2) | addSample(2) |
+| reset()      | addSample(3) |
+| getAverage() | addSample(2) |
+| --------------------------- |
+| reset()      |              |
+| --------------------------- |
+
+HUNT_RESULT class=com.mongodb.internal.connection.ExponentiallyWeightedMovingAverageTest method=jmm status=PASS millis=22488

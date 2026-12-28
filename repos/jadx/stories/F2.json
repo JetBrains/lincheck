@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "BufferCodeCache over a back cache (the disk cache in jadx-gui) that holds version v0 of class p.C2; the in-memory map is empty. One thread reads the class while another removes it.",
+  "threads": [
+    {"id": "T1", "name": "reader"},
+    {"id": "T2", "name": "remover"}
+  ],
+  "state": [
+    {"key": "front", "label": "in-memory map[p.C2]", "kind": "value"},
+    {"key": "fifo", "label": "FIFO list", "kind": "array"},
+    {"key": "back", "label": "back cache[p.C2]", "kind": "value"}
+  ],
+  "initial": {"front": null, "fifo": [], "back": "v0"},
+  "steps": [
+    {"thread": "T2", "op": "remove(2)", "action": "removes p.C2 from the in-memory map, which does not have it",
+     "src": "BufferCodeCache.java:74"},
+    {"thread": "T1", "op": "get(2)", "action": "misses the in-memory map",
+     "src": "BufferCodeCache.java:52", "reads": "map[p.C2] → null"},
+    {"thread": "T1", "op": "get(2)", "action": "reads the back cache, which still has v0",
+     "src": "BufferCodeCache.java:56", "reads": "back[p.C2] → v0"},
+    {"thread": "T1", "op": "get(2)", "action": "copies v0 into the in-memory map and appends p.C2 to the list",
+     "src": "BufferCodeCache.java:58, 28-29", "set": {"front": "v0", "fifo": ["p.C2"]}, "result": "v0"},
+    {"thread": "T2", "op": "remove(2)", "action": "removes p.C2 from the back cache; remove returns",
+     "src": "BufferCodeCache.java:75", "set": {"back": null}, "mark": "bad"},
+    {"thread": "after", "op": "get(2)", "action": "finds v0 in the in-memory map and returns it",
+     "src": "BufferCodeCache.java:52-54", "reads": "map[p.C2] → v0", "result": "v0"}
+  ],
+  "outcome": "The last get returns v0 although remove(2) finished before it started. If the first get came before the remove, the remove dropped v0; if it came after, it returned EMPTY. Either way the last get must return EMPTY."
+}

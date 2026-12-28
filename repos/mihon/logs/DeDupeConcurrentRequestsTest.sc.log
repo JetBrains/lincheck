@@ -1,0 +1,51 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for eu.kanade.tachiyomi.data.coil.DeDupeConcurrentRequests::apply(java.lang.Object, kotlin.jvm.functions.Function1, kotlin.coroutines.Continuation): java.lang.Object
+sc fail: exhausted=true completed=73
+values={E v2 runs=2 overlap=false=73}
+exceptions={}
+
+#Total invocations   = 73         
+    #consistent      = 73    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 22
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 558.55
+#Events per event struct (avg) = 696.85
+#Events in exec graph    (max) = 586
+#Events in event struct  (max) = 785
+#Events ratio (struct / graph) = 1.248
+sc ok: exhausted=true completed=73
+values={v1 v2 runs=2 overlap=false=73}
+exceptions={}
+
+#Total invocations   = 73         
+    #consistent      = 73    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 22
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 436.23
+#Events per event struct (avg) = 568.60
+#Events in exec graph    (max) = 459
+#Events in event struct  (max) = 645
+#Events ratio (struct / graph) = 1.303
+HUNT_RESULT class=DeDupeConcurrentRequestsTest method=sc status=PASS millis=110575

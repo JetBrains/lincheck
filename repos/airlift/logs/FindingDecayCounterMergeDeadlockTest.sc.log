@@ -1,0 +1,453 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| addA(1)       |               |
+| addB(1)       |               |
+| ----------------------------- |
+| mergeBIntoA() | mergeAIntoB() |
+| ----------------------------- |
+| countA()      |               |
+| countB()      |               |
+| ----------------------------- |
+
+= The execution has hung =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| addA(1): void         |                       |
+| addB(1): void         |                       |
+| --------------------------------------------- |
+| mergeBIntoA(): <hung> | mergeAIntoB(): <hung> |
+| --------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                Thread 1                                                                 |                                                                Thread 2                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addA(1)                                                                                                                                 |                                                                                                                                         |
+| addB(1)                                                                                                                                 |                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mergeBIntoA(): <hung>                                                                                                                   |                                                                                                                                         |
+|   switch                                                                                                                                |                                                                                                                                         |
+|                                                                                                                                         | mergeAIntoB(): <hung>                                                                                                                   |
+|                                                                                                                                         |   switch                                                                                                                                |
+|   a ➜ DecayCounter#1                                                                                                                    |                                                                                                                                         |
+|   switch                                                                                                                                |                                                                                                                                         |
+|                                                                                                                                         |   switch                                                                                                                                |
+|   b ➜ DecayCounter#2                                                                                                                    |                                                                                                                                         |
+|   a.merge(DecayCounter#2)                                                                                                               |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |   b ➜ DecayCounter#2                                                                                                                    |
+|                                                                                                                                         |   switch                                                                                                                                |
+|     MONITORENTER                                                                                                                        |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |   a ➜ DecayCounter#1                                                                                                                    |
+|                                                                                                                                         |   b.merge(DecayCounter#1)                                                                                                               |
+|                                                                                                                                         |     switch                                                                                                                              |
+|     decayCounter.alpha ➜ 0.016666666666666666                                                                                           |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |     MONITORENTER                                                                                                                        |
+|                                                                                                                                         |     switch                                                                                                                              |
+|     alpha ➜ 0.016666666666666666                                                                                                        |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |     decayCounter.alpha ➜ 0.016666666666666666                                                                                           |
+|                                                                                                                                         |     switch                                                                                                                              |
+|     alpha ➜ 0.016666666666666666                                                                                                        |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |     alpha ➜ 0.016666666666666666                                                                                                        |
+|                                                                                                                                         |     switch                                                                                                                              |
+|     decayCounter.alpha ➜ 0.016666666666666666                                                                                           |                                                                                                                                         |
+|     Preconditions.checkArgument(true, "Expected decayCounter to have alpha %s, but was %s", 0.016666666666666666, 0.016666666666666666) |                                                                                                                                         |
+|     switch                                                                                                                              |                                                                                                                                         |
+|                                                                                                                                         |     alpha ➜ 0.016666666666666666                                                                                                        |
+|                                                                                                                                         |     switch                                                                                                                              |
+|     MONITORENTER                                                                                                                        |                                                                                                                                         |
+|     switch (reason: lock is already acquired)                                                                                           |                                                                                                                                         |
+|                                                                                                                                         |     decayCounter.alpha ➜ 0.016666666666666666                                                                                           |
+|                                                                                                                                         |     Preconditions.checkArgument(true, "Expected decayCounter to have alpha %s, but was %s", 0.016666666666666666, 0.016666666666666666) |
+|                                                                                                                                         |     MONITORENTER                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                      Thread 1                                                                                       |                                                                                      Thread 2                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addA(1)                                                                                                                                                                             |                                                                                                                                                                                     |
+|   a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)                                                                       |                                                                                                                                                                                     |
+|   a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)                                                                                 |                                                                                                                                                                                     |
+|     MONITORENTER at DecayCounter.add(DecayCounter.java:0)                                                                                                                           |                                                                                                                                                                                     |
+|     getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)                                                                                                                 |                                                                                                                                                                                     |
+|       TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                    |                                                                                                                                                                                     |
+|       ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                               |                                                                                                                                                                                     |
+|       ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                                      |                                                                                                                                                                                     |
+|         nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)                                                                                                                    |                                                                                                                                                                                     |
+|         nanos.get(): 0 at ManualTicker.read(Support.kt:10)                                                                                                                          |                                                                                                                                                                                     |
+|       NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                           |                                                                                                                                                                                     |
+|         scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)                                                                                                                          |                                                                                                                                                                                     |
+|         secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)                                                                                                              |                                                                                                                                                                                     |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)                                                                                                                 |                                                                                                                                                                                     |
+|     count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                           |                                                                                                                                                                                     |
+|     alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)                                                                                                          |                                                                                                                                                                                     |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                 |                                                                                                                                                                                     |
+|     ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)                                                                              |                                                                                                                                                                                     |
+|       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                                                                       |                                                                                                                                                                                     |
+|     count = 1.0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                           |                                                                                                                                                                                     |
+|     MONITOREXIT at DecayCounter.add(DecayCounter.java:67)                                                                                                                           |                                                                                                                                                                                     |
+|   result: void                                                                                                                                                                      |                                                                                                                                                                                     |
+| addB(1)                                                                                                                                                                             |                                                                                                                                                                                     |
+|   b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)                                                                       |                                                                                                                                                                                     |
+|   b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)                                                                                 |                                                                                                                                                                                     |
+|     MONITORENTER at DecayCounter.add(DecayCounter.java:0)                                                                                                                           |                                                                                                                                                                                     |
+|     getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)                                                                                                                 |                                                                                                                                                                                     |
+|       TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                    |                                                                                                                                                                                     |
+|       ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                               |                                                                                                                                                                                     |
+|       ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                                      |                                                                                                                                                                                     |
+|         nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)                                                                                                                    |                                                                                                                                                                                     |
+|         nanos.get(): 0 at ManualTicker.read(Support.kt:10)                                                                                                                          |                                                                                                                                                                                     |
+|       NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                                                           |                                                                                                                                                                                     |
+|         scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)                                                                                                                          |                                                                                                                                                                                     |
+|         secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)                                                                                                              |                                                                                                                                                                                     |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)                                                                                                                 |                                                                                                                                                                                     |
+|     count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                           |                                                                                                                                                                                     |
+|     alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)                                                                                                          |                                                                                                                                                                                     |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                 |                                                                                                                                                                                     |
+|     ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)                                                                              |                                                                                                                                                                                     |
+|       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                                                                       |                                                                                                                                                                                     |
+|     count = 1.0 at DecayCounter.add(DecayCounter.java:66)                                                                                                                           |                                                                                                                                                                                     |
+|     MONITOREXIT at DecayCounter.add(DecayCounter.java:67)                                                                                                                           |                                                                                                                                                                                     |
+|   result: void                                                                                                                                                                      |                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mergeBIntoA(): <hung>                                                                                                                                                               |                                                                                                                                                                                     |
+|   switch                                                                                                                                                                            |                                                                                                                                                                                     |
+|                                                                                                                                                                                     | mergeAIntoB(): <hung>                                                                                                                                                               |
+|                                                                                                                                                                                     |   switch                                                                                                                                                                            |
+|   a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)                                                                |                                                                                                                                                                                     |
+|   switch                                                                                                                                                                            |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |   switch                                                                                                                                                                            |
+|   b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)                                                                |                                                                                                                                                                                     |
+|   a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)                                                           |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |   b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)                                                                |
+|                                                                                                                                                                                     |   switch                                                                                                                                                                            |
+|     MONITORENTER at DecayCounter.merge(DecayCounter.java:0)                                                                                                                         |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |   a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)                                                                |
+|                                                                                                                                                                                     |   b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)                                                           |
+|                                                                                                                                                                                     |     switch                                                                                                                                                                          |
+|     decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                           |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |     MONITORENTER at DecayCounter.merge(DecayCounter.java:0)                                                                                                                         |
+|                                                                                                                                                                                     |     switch                                                                                                                                                                          |
+|     alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                                        |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |     decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                           |
+|                                                                                                                                                                                     |     switch                                                                                                                                                                          |
+|     alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                                        |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |     alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                                        |
+|                                                                                                                                                                                     |     switch                                                                                                                                                                          |
+|     decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                           |                                                                                                                                                                                     |
+|     Preconditions.checkArgument(true, "Expected decayCounter to have alpha %s, but was %s", 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72) |                                                                                                                                                                                     |
+|     switch                                                                                                                                                                          |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |     alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                                        |
+|                                                                                                                                                                                     |     switch                                                                                                                                                                          |
+|     MONITORENTER at DecayCounter.merge(DecayCounter.java:74)                                                                                                                        |                                                                                                                                                                                     |
+|     switch (reason: lock is already acquired)                                                                                                                                       |                                                                                                                                                                                     |
+|                                                                                                                                                                                     |     decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)                                                                                           |
+|                                                                                                                                                                                     |     Preconditions.checkArgument(true, "Expected decayCounter to have alpha %s, but was %s", 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72) |
+|                                                                                                                                                                                     |     MONITORENTER at DecayCounter.merge(DecayCounter.java:74)                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDecayCounterMergeDeadlockTest#1
+    hb: T-1:0
+  T0:3: Actor Start addA(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:7: Lock^rsp DecayCounter#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile DecayCounter#2.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile DecayCounter#2.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile DecayCounter#2.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile DecayCounter#2.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile DecayCounter#2.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:29: Unlock DecayCounter#2
+    hb: T-1:0
+  T0:30: Actor End addA(1)
+    hb: T-1:0
+  T0:31: Actor Start addB(1)
+    hb: T-1:0
+  T0:32: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Lock^req DecayCounter#9
+    hb: T-1:0
+  T0:35: Lock^rsp DecayCounter#9
+    senders: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile DecayCounter#9.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile DecayCounter#9.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile DecayCounter#9.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile DecayCounter#9.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Volatile DecayCounter#9.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:57: Unlock DecayCounter#9
+    hb: T-1:0
+  T0:58: Actor End addB(1)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start mergeBIntoA()
+    hb: T-1:0
+  T0:62: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:66: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:67: Lock^rsp DecayCounter#2
+    senders: T0:29
+    hb: T-1:0
+  T0:68: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Lock^req DecayCounter#9
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start mergeAIntoB()
+    hb: T-1:0, T0:60
+  T1:3: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:7: Lock^req DecayCounter#9
+    hb: T-1:0, T0:60
+  T1:8: Lock^rsp DecayCounter#9
+    senders: T0:57
+    hb: T-1:0, T0:60
+  T1:9: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:11: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:13: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:14: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:15: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:16: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:17: Lock^req DecayCounter#2
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#5.value: T-1:0
+  DecayCounter#2.alpha: T-1:0
+  DecayCounter#2.count: T-1:0 -> T0:28
+  DecayCounter#2.landmarkInSeconds: T-1:0
+  DecayCounter#2.ticker: T-1:0
+  DecayCounter#9.alpha: T-1:0
+  DecayCounter#9.count: T-1:0 -> T0:56
+  DecayCounter#9.landmarkInSeconds: T-1:0
+  DecayCounter#9.ticker: T-1:0
+  FindingDecayCounterMergeDeadlockTest#1.a: T0:2
+  FindingDecayCounterMergeDeadlockTest#1.b: T0:2
+  ManualTicker#4.nanos: T-1:0
+  TimeUnit#3.scale: T-1:0
+  TimeUnit#3.secRatio: T-1:0
+  TimeUnit.NANOSECONDS: T-1:0
+
+---- FAILURE: sc(FindingDecayCounterMergeDeadlockTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingDecayCounterMergeDeadlockTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDecayCounterMergeDeadlockTest method=sc status=FAIL millis=10796

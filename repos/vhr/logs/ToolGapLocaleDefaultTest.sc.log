@@ -1,0 +1,285 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| mockResponse() | mockResponse() |
+| ------------------------------- |
+
+= Invalid execution results =
+| ----------------------------------------------------------------------------------- |
+|               Thread 1                |                  Thread 2                   |
+| ----------------------------------------------------------------------------------- |
+| mockResponse(): ClassCastException #1 | mockResponse(): ClassCastException #2 [1,0] |
+| ----------------------------------------------------------------------------------- |
+
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------- |
+|               Thread 1                |               Thread 2                |
+| ----------------------------------------------------------------------------- |
+| mockResponse(): ClassCastException #1 |                                       |
+|                                       | mockResponse(): ClassCastException #2 |
+| ----------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ClassCastException: class java.util.ArrayList cannot be cast to class java.util.Locale (java.util.ArrayList and java.util.Locale are in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:131)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:86)
+	at org.springframework.util.LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:76)
+	at org.springframework.mock.web.MockHttpServletResponse.<init>(MockHttpServletResponse.java:121)
+	at ToolGapLocaleDefaultTest.mockResponse(ToolGapLocaleDefaultTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+#2: java.lang.ClassCastException: class java.util.ArrayList cannot be cast to class java.util.Locale (java.util.ArrayList and java.util.Locale are in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at org.springframework.mock.web.MockHttpServletResponse.<init>(MockHttpServletResponse.java:112)
+	at ToolGapLocaleDefaultTest.mockResponse(ToolGapLocaleDefaultTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                      |                                                   Thread 2                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mockResponse(): ClassCastException #1                                                                             |                                                                                                              |
+|   outputStreamAccessAllowed = true at MockHttpServletResponse.<init>(MockHttpServletResponse.java:83)             |                                                                                                              |
+|   writerAccessAllowed = true at MockHttpServletResponse.<init>(MockHttpServletResponse.java:85)                   |                                                                                                              |
+|   defaultCharacterEncoding = "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:87)      |                                                                                                              |
+|   defaultCharacterEncoding ➜ "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)      |                                                                                                              |
+|   characterEncoding = "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)             |                                                                                                              |
+|   characterEncodingSet = false at MockHttpServletResponse.<init>(MockHttpServletResponse.java:96)                 |                                                                                                              |
+|   content = ByteArrayOutputStream#1 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:98)            |                                                                                                              |
+|   contentLength = 0 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:104)                           |                                                                                                              |
+|   bufferSize = 4096 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:108)                           |                                                                                                              |
+|   Locale.defaultLocale ➜ null at Locale.getDefault(Locale.java:924)                                               |                                                                                                              |
+|   locale = null at MockHttpServletResponse.<init>(MockHttpServletResponse.java:112)                               |                                                                                                              |
+|   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                      |                                                                                                              |
+|   ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)           |                                                                                                              |
+|   elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                           |                                                                                                              |
+|   cookies = ArrayList#1 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:119)                       |                                                                                                              |
+|   loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                           |                                                                                                              |
+|   HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                                |                                                                                                              |
+|   threshold = 16 at HashMap.<init>(HashMap.java:451)                                                              |                                                                                                              |
+|   accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:349)                                             |                                                                                                              |
+|   targetMap = LinkedCaseInsensitiveMap$1 at LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:115)    |                                                                                                              |
+|   CollectionUtils.newHashMap(12): HashMap#1 at LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:130) |                                                                                                              |
+|     CollectionUtils.computeInitialCapacity(12): 16 at CollectionUtils.newHashMap(CollectionUtils.java:97)         |                                                                                                              |
+|       Math.ceil(16.0): 16.0 at CollectionUtils.computeInitialCapacity(CollectionUtils.java:144)                   |                                                                                                              |
+|     loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                         |                                                                                                              |
+|     HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                              |                                                                                                              |
+|     threshold = 16 at HashMap.<init>(HashMap.java:451)                                                            |                                                                                                              |
+|   caseInsensitiveKeys = HashMap#1 at LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:130)           |                                                                                                              |
+|   result: ClassCastException #1                                                                                   |                                                                                                              |
+|                                                                                                                   | mockResponse(): ClassCastException #2                                                                        |
+|                                                                                                                   |   outputStreamAccessAllowed = true at MockHttpServletResponse.<init>(MockHttpServletResponse.java:83)        |
+|                                                                                                                   |   writerAccessAllowed = true at MockHttpServletResponse.<init>(MockHttpServletResponse.java:85)              |
+|                                                                                                                   |   defaultCharacterEncoding = "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:87) |
+|                                                                                                                   |   defaultCharacterEncoding ➜ "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:89) |
+|                                                                                                                   |   characterEncoding = "ISO-8859-1" at MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)        |
+|                                                                                                                   |   characterEncodingSet = false at MockHttpServletResponse.<init>(MockHttpServletResponse.java:96)            |
+|                                                                                                                   |   content = ByteArrayOutputStream#2 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:98)       |
+|                                                                                                                   |   contentLength = 0 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:104)                      |
+|                                                                                                                   |   bufferSize = 4096 at MockHttpServletResponse.<init>(MockHttpServletResponse.java:108)                      |
+|                                                                                                                   |   result: ClassCastException #2                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapLocaleDefaultTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start mockResponse()
+    hb: T-1:0
+  T0:5: Alloc MockHttpServletResponse#2
+    hb: T-1:0
+  T0:6: Write Plain (as Volatile) MockHttpServletResponse#2.outputStreamAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:83)
+    hb: T-1:0
+  T0:7: Write Plain (as Volatile) MockHttpServletResponse#2.writerAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:85)
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) MockHttpServletResponse#2.defaultCharacterEncoding write=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:87)
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) MockHttpServletResponse#2.defaultCharacterEncoding at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) MockHttpServletResponse#2.defaultCharacterEncoding read=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    rf: T0:8
+    hb: T-1:0
+  T0:11: Write Plain (as Volatile) MockHttpServletResponse#2.characterEncoding write=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) MockHttpServletResponse#2.characterEncodingSet write=false at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:96)
+    hb: T-1:0
+  T0:13: Alloc ByteArrayOutputStream#4
+    hb: T-1:0
+  T0:14: Write Plain (as Volatile) MockHttpServletResponse#2.content final write=ByteArrayOutputStream#4 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:98)
+    hb: T-1:0
+  T0:15: Write Plain (as Volatile) MockHttpServletResponse#2.contentLength write=0 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:104)
+    hb: T-1:0
+  T0:16: Write Plain (as Volatile) MockHttpServletResponse#2.bufferSize write=4096 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:108)
+    hb: T-1:0
+  T0:17: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile Locale.defaultLocale read=ArrayList#5 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Plain (as Volatile) MockHttpServletResponse#2.locale write=null at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:112)
+    hb: T-1:0
+  T0:20: Alloc ArrayList#5
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) ArrayList#5.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#6 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Write Plain (as Volatile) ArrayList#5.elementData write=Object[]#6 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:25: Write Plain (as Volatile) MockHttpServletResponse#2.cookies final write=ArrayList#5 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:119)
+    hb: T-1:0
+  T0:26: Alloc LinkedCaseInsensitiveMap#7
+    hb: T-1:0
+  T0:27: Alloc #8
+    hb: T-1:0
+  T0:28: Write Plain (as Volatile) #8.LinkedCaseInsensitiveMap$1.this$0 final write=LinkedCaseInsensitiveMap#7 at org/springframework/util/LinkedCaseInsensitiveMap$1.<init>(LinkedCaseInsensitiveMap.java:116)
+    hb: T-1:0
+  T0:29: Write Plain (as Volatile) #8.HashMap.loadFactor final write=Float#9(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:30: Write Plain (as Volatile) #8.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:31: Write Plain (as Volatile) #8.LinkedHashMap.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:349)
+    hb: T-1:0
+  T0:32: Write Plain (as Volatile) LinkedCaseInsensitiveMap#7.targetMap final write=#8 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:115)
+    hb: T-1:0
+  T0:33: Alloc HashMap#10
+    hb: T-1:0
+  T0:34: Write Plain (as Volatile) HashMap#10.loadFactor final write=Float#9(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:35: Write Plain (as Volatile) HashMap#10.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:36: Write Plain (as Volatile) LinkedCaseInsensitiveMap#7.caseInsensitiveKeys final write=HashMap#10 at org/springframework/util/LinkedCaseInsensitiveMap.<init>(LinkedCaseInsensitiveMap.java:130)
+    hb: T-1:0
+  T0:37: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile Locale.defaultLocale read=ArrayList#5 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Actor End mockResponse()
+    hb: T-1:0
+  T0:40: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start mockResponse()
+    hb: T-1:0, T0:3
+  T1:3: Alloc MockHttpServletResponse#11
+    hb: T-1:0, T0:3
+  T1:4: Write Plain (as Volatile) MockHttpServletResponse#11.outputStreamAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:83)
+    hb: T-1:0, T0:3
+  T1:5: Write Plain (as Volatile) MockHttpServletResponse#11.writerAccessAllowed write=true at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:85)
+    hb: T-1:0, T0:3
+  T1:6: Write Plain (as Volatile) MockHttpServletResponse#11.defaultCharacterEncoding write=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:87)
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain (as Volatile) MockHttpServletResponse#11.defaultCharacterEncoding at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain (as Volatile) MockHttpServletResponse#11.defaultCharacterEncoding read=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    rf: T1:6
+    hb: T-1:0, T0:3
+  T1:9: Write Plain (as Volatile) MockHttpServletResponse#11.characterEncoding write=String#3("ISO-8859-1") at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:89)
+    hb: T-1:0, T0:3
+  T1:10: Write Plain (as Volatile) MockHttpServletResponse#11.characterEncodingSet write=false at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:96)
+    hb: T-1:0, T0:3
+  T1:11: Alloc ByteArrayOutputStream#12
+    hb: T-1:0, T0:3
+  T1:12: Write Plain (as Volatile) MockHttpServletResponse#11.content final write=ByteArrayOutputStream#12 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:98)
+    hb: T-1:0, T0:3
+  T1:13: Write Plain (as Volatile) MockHttpServletResponse#11.contentLength write=0 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:104)
+    hb: T-1:0, T0:3
+  T1:14: Write Plain (as Volatile) MockHttpServletResponse#11.bufferSize write=4096 at org/springframework/mock/web/MockHttpServletResponse.<init>(MockHttpServletResponse.java:108)
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile Locale.defaultLocale read=ArrayList#5 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Actor End mockResponse()
+    hb: T-1:0, T0:3
+  T1:18: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  #8.HashMap.loadFactor: T0:27 -> T0:29
+  #8.HashMap.threshold: T0:27 -> T0:30
+  #8.LinkedCaseInsensitiveMap$1.this$0: T0:27 -> T0:28
+  #8.LinkedHashMap.accessOrder: T0:27 -> T0:31
+  ArrayList#5.AbstractList.modCount: T0:20 -> T0:21
+  ArrayList#5.elementData: T0:20 -> T0:24
+  HashMap#10.loadFactor: T0:33 -> T0:34
+  HashMap#10.threshold: T0:33 -> T0:35
+  LinkedCaseInsensitiveMap#7.caseInsensitiveKeys: T0:26 -> T0:36
+  LinkedCaseInsensitiveMap#7.targetMap: T0:26 -> T0:32
+  MockHttpServletResponse#11.bufferSize: T1:3 -> T1:14
+  MockHttpServletResponse#11.characterEncoding: T1:3 -> T1:9
+  MockHttpServletResponse#11.characterEncodingSet: T1:3 -> T1:10
+  MockHttpServletResponse#11.content: T1:3 -> T1:12
+  MockHttpServletResponse#11.contentLength: T1:3 -> T1:13
+  MockHttpServletResponse#11.defaultCharacterEncoding: T1:3 -> T1:6
+  MockHttpServletResponse#11.outputStreamAccessAllowed: T1:3 -> T1:4
+  MockHttpServletResponse#11.writerAccessAllowed: T1:3 -> T1:5
+  MockHttpServletResponse#2.bufferSize: T0:5 -> T0:16
+  MockHttpServletResponse#2.characterEncoding: T0:5 -> T0:11
+  MockHttpServletResponse#2.characterEncodingSet: T0:5 -> T0:12
+  MockHttpServletResponse#2.content: T0:5 -> T0:14
+  MockHttpServletResponse#2.contentLength: T0:5 -> T0:15
+  MockHttpServletResponse#2.cookies: T0:5 -> T0:25
+  MockHttpServletResponse#2.defaultCharacterEncoding: T0:5 -> T0:8
+  MockHttpServletResponse#2.locale: T0:5 -> T0:19
+  MockHttpServletResponse#2.outputStreamAccessAllowed: T0:5 -> T0:6
+  MockHttpServletResponse#2.writerAccessAllowed: T0:5 -> T0:7
+
+---- FAILURE: sc(ToolGapLocaleDefaultTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapLocaleDefaultTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapLocaleDefaultTest method=sc status=FAIL millis=18073

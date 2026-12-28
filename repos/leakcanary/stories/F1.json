@@ -1,0 +1,38 @@
+{
+  "finding": "F1",
+  "caption": "ReferenceQueueRetainedObjectTracker (LeakCanary 3.0-alpha-9) with one tracked object, watched at uptime 0 and marked retained; T1 clears everything tracked at or before uptime 0 while T2 asks isRetained, then isStronglyReachable, about the object.",
+  "threads": [
+    {"id": "T1", "name": "clearer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "entry", "label": "watchedObjects[K]", "kind": "value"},
+    {"key": "retained", "label": "R.retainedUptimeMillis", "kind": "value"},
+    {"key": "toRemove", "label": "T1's weakRefsToRemove", "kind": "value"},
+    {"key": "binLock", "label": "lock of K's map bin", "kind": "value"},
+    {"key": "notified", "label": "listener calls", "kind": "value"}
+  ],
+  "initial": {"entry": "(none)", "retained": "-", "toRemove": "-", "binLock": "free", "notified": 0},
+  "steps": [
+    {"thread": "init", "op": "watch(0)", "action": "creates the KeyedWeakReference R (watched at uptime 0, not retained) and stores it under a new key K",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:88-100", "set": {"entry": "R", "retained": -1}},
+    {"thread": "init", "op": "markRetained(0)", "action": "finds R in the map, stamps it retained at uptime 0 and calls the listener",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:139-142", "set": {"retained": 0, "notified": 1}, "result": "true"},
+    {"thread": "T2", "op": "isRetained(0)", "action": "looks K up in the map and finds R",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:112", "reads": "watchedObjects[K] → R"},
+    {"thread": "T1", "op": "clearTrackedBefore(0)", "action": "copies the entries watched at or before uptime 0 into a new map",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:123-124", "reads": "R.watchUptimeMillis → 0", "set": {"toRemove": "{K → R}"}},
+    {"thread": "T1", "op": "clearTrackedBefore(0)", "action": "clears R, which also resets its retained mark; R is still in watchedObjects",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:125, KeyedWeakReference.kt:51", "set": {"retained": -1}},
+    {"thread": "T1", "op": "clearTrackedBefore(0)", "action": "starts removing K: ConcurrentHashMap.remove locks K's bin but has not unlinked the entry yet",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:126", "set": {"binLock": "held by T1"}},
+    {"thread": "T2", "op": "isRetained(0)", "action": "reads R's retained mark",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:113", "reads": "R.retainedUptimeMillis → -1", "result": "false"},
+    {"thread": "T2", "op": "isStronglyReachable(0)", "action": "looks K up again; the lookup takes no lock and still finds R, so the object counts as tracked",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:105-106", "reads": "watchedObjects[K] → R", "result": "true", "mark": "bad"},
+    {"thread": "T1", "op": "clearTrackedBefore(0)", "action": "unlinks K from watchedObjects and releases the bin lock; the clear is complete",
+     "src": "ReferenceQueueRetainedObjectTracker.kt:126", "set": {"entry": "(none)", "binLock": "free"}},
+    {"thread": "after", "op": "notifications()", "action": "reads the listener counter", "result": "1"}
+  ],
+  "outcome": "T2 saw the object not retained and then still tracked. Before the clear it is retained and tracked; after it, it is neither. Seeing 'not retained' places T2 after the clear, where isStronglyReachable must be false, so no order of the operations explains the two answers."
+}

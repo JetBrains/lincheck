@@ -1,0 +1,189 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the lookup that follows awaitLoadSync() throws (UninitializedPropertyAccessException; NullPointerException in the R8 release build)",
+   "title": "PackageCache.awaitLoadSync() returns before the cache is loaded when another thread is in register(); the lookup that follows throws",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "summary": "awaitLoadSync() checks registerd (PackageCache.kt:74), calls register() and returns (:75-76), assuming register() loads the cache. When the start-up coroutine's registerd.getAndSet(true) lands between that check and the reader's own getAndSet (:28), the reader's register() returns at once and awaitLoadSync() returns with packageMap unset; the latch (:78-82) is skipped.",
+   "evidence": "classic re-run FAIL 18.7 s, the agent's interleaving (T1 reads packageMap null :71 and registerd false :74; T2 getAndSet false :28; T1 getAndSet true :28; getPackageMap() throws :68/:21); sc and jmm (agent) FAIL the same way",
+   "contract": "no documentation; evident from the name awaitLoadSync and the latch branch's comment '// just await' (PackageCache.kt:80)",
+   "upstream": "not reported in MatsuriDayo/NekoBoxForAndroid (archived 2026-02-09; release 1.4.2 is the tested commit); fixed in the fork hawkff/NekoBox PR #114 (merged 2026-07-03: awaitLoadSync re-checks packageMap after register() and waits on the latch)",
+   "repro": [
+    {
+     "class": "FindingPackageCacheEarlyReturnTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingPackageCacheEarlyReturnTest.kt",
+    "NekoBoxSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPackageCacheEarlyReturnTest.classic.log",
+    "FindingPackageCacheEarlyReturnTest.classic.log",
+    "FindingPackageCacheEarlyReturnTest.sc.log",
+    "FindingPackageCacheEarlyReturnTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-XX:CompileCommand=quiet -XX:CompileCommand=exclude,io/nekohasekai/sagernet/utils/PackageCache*.* -XX:CompileCommand=dontinline,io/nekohasekai/sagernet/utils/PackageCache*.*",
+   "lincheck_issues": [],
+   "notes": "In the app the reader is the configuration build on the main thread of :bg (BaseService.kt:359,365 -> ConfigBuilder.kt:485,495) racing the start-up coroutine on Dispatchers.Default (SagerNet.kt:75-78) when the service starts with its process; the exception is caught (BaseService.kt:385, 'service failed'), so the VPN does not start; no crash. The core's packageNameByUid finds uidMap empty and answers 'unknown uid' (error dropped by the core). NativeInterface.uidByPackageName, used by the test, has no caller in libcore; its body is the same two calls as ConfigBuilder's. The agent's statement that PR #114 does not cover this branch is wrong: its diff fixes it."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "packageNameByUid throws 'unknown uid' for an installed app during a package change",
+   "title": "A package change empties PackageCache.uidMap in place while the core resolves a uid: packageNameByUid fails with 'unknown uid' for an installed app",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "summary": "reload(), run by the package receiver on the main thread, stores the new packageMap (PackageCache.kt:59) and then clears and refills the shared plain HashMap uidMap in place (:60-64). The core's packageNameByUid returns from awaitLoadSync() because packageMap is set (:71-72), reads uidMap[uid] with no lock (NativeInterface.kt:57) between the clear and the refill, and throws error(\"unknown uid\") (:62).",
+   "evidence": "classic re-run FAIL 18.2 s: the switch comes inside HashMap.clear after slot 2 is emptied; HashMap.get(10002) -> null -> IllegalStateException 'unknown uid 10002'; sc and jmm (agent) FAIL the same way",
+   "contract": "no documentation; evident: error(\"unknown uid $uid\") (NativeInterface.kt:62) is meant for uids of no installed app, and pkg.a stays installed",
+   "upstream": "not reported in MatsuriDayo/NekoBoxForAndroid (archived; release 1.4.2 is the tested commit); fixed in the fork hawkff/NekoBox PR #114 (uidMap built in a local and stored in a @Volatile field)",
+   "repro": [
+    {
+     "class": "FindingPackageCacheReloadTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingPackageCacheReloadTest.kt",
+    "NekoBoxSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPackageCacheReloadTest.classic.log",
+    "FindingPackageCacheReloadTest.classic.log",
+    "FindingPackageCacheReloadTest.sc.log",
+    "FindingPackageCacheReloadTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-XX:CompileCommand=quiet -XX:CompileCommand=exclude,io/nekohasekai/sagernet/utils/PackageCache*.* -XX:CompileCommand=dontinline,io/nekohasekai/sagernet/utils/PackageCache*.*",
+   "lincheck_issues": [],
+   "notes": "The core calls packageNameByUid from its own threads for every connection whose owner it looks up (libcore/platform_box.go:122-147) and drops the error (line 145): the connection gets an empty package name (package_name rules, logs); no crash. NekoBox's per-app rules use user_id lists built from packageMap, not this lookup. Severity follows the reproducer (the lookup throws); the in-app consequence is modest."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "traffic statistics only: the proxy speed is counted twice and a profile's traffic is attributed wrongly; routing is unaffected",
+   "title": "Two overlapping TrafficLooper.selectMain calls leave two profiles tagged 'proxy' and lose a profile's own outbound tag",
+   "structure": "io.nekohasekai.sagernet.bg.proto.TrafficLooper",
+   "summary": "selectMain reads the plain selectorNowId (TrafficLooper.kt:59), restores the old item (:62-63), saves the new item's tag in selectorNowFakeTag (:75), writes selectorNowId (:76) and tags the new item proxy (:78-79), with no lock. Two selector callbacks run it in separate Dispatchers.Default coroutines; when they overlap both take the same old profile, the second overwrites the saved tag of the first, and that profile keeps 'proxy' and stays counted.",
+   "evidence": "classic re-run FAIL 6.1 s (select(3) || select(4); reselect(3) returns 'proxy'); sc and jmm (agent) FAIL the same way",
+   "contract": "no documentation; evident from the code: the old item gets its own tag back (tag = selectorNowFakeTag, TrafficLooper.kt:62), so only the selected profile carries TAG_PROXY",
+   "upstream": "not found; unchanged in the fork hawkff/NekoBox after PR #114",
+   "repro": [
+    {
+     "class": "FindingTrafficLooperLostSelectTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTrafficLooperLostSelectTest.kt",
+    "NekoBoxSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTrafficLooperLostSelectTest.classic.log",
+    "FindingTrafficLooperLostSelectTest.classic.log",
+    "FindingTrafficLooperLostSelectTest.sc.log",
+    "FindingTrafficLooperLostSelectTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Overlap is possible: every selection (app: reload broadcast -> selectOutbound, BaseService.kt:180-189; core web panel) reaches selector_OnProxySelected, which launches a Dispatchers.Default coroutine doing a Room lookup and then selectMain (NativeInterface.kt:91-97, Asyncs.kt:13-14); the loop's first pass calls selectMain on another Default coroutine (ProxyInstance.kt:52-55, TrafficLooper.kt:124-126). The looper only queries counters by tag (TrafficUpdater.kt:32-33) and writes statistics; the core's selector routes."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a lookup of an installed package returns nothing (uid 0); in the app a per-app routing rule can be built without that app",
+   "title": "PackageCache.packageMap is published with a plain static write: a reader can see the new map without its last entry and miss an installed package",
+   "structure": "io.nekohasekai.sagernet.utils.PackageCache",
+   "summary": "reload() fills a new LinkedHashMap and stores it in the plain static lateinit field packageMap (PackageCache.kt:59, setter :21); readers check the field (:71) and look up through it (:68) with plain loads. Nothing orders the slot store of the last entry (HashMap.putVal) before the store of packageMap, so a reader on arm64 can see the new map with that slot still empty and answer 0 / null for an installed package.",
+   "evidence": "jmm re-run FAIL (same graph: value of pkg.b's entry read from its allocation), sc re-run PASS (4 executions, exhausted), classicShort PASS (2000 interleavings); herd7: JAM21 Sometimes (volatile control Never); Arm: ART optimizing code Sometimes, ART interpreter Never, ART volatile control Never, HotSpot C1/C2 Sometimes, HotSpot interpreter Never; x86-TSO Never",
+   "contract": "no documentation; evident: PackageCache[packageName] ?: 0 (NativeInterface.kt:67) and PackageCache[it]?.takeIf { uid -> uid >= 1000 } (ConfigBuilder.kt:495) map an installed package to its uid",
+   "upstream": "not found; still present in the fork hawkff/NekoBox after PR #114 (packageMap stays a plain lateinit var)",
+   "repro": [
+    {
+     "class": "FindingPackageCacheMapPublicationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingPackageCacheMapPublicationTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingPackageCacheMapPublicationTest",
+     "method": "classicShort",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingPackageCacheMapPublicationTest.kt",
+    "NekoBoxSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPackageCacheMapPublicationTest.jmm.log",
+    "verify-logs/FindingPackageCacheMapPublicationTest.sc.log",
+    "verify-logs/FindingPackageCacheMapPublicationTest.classicShort.log",
+    "FindingPackageCacheMapPublicationTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/PackageMapPublish.java.litmus",
+    "herd/PackageMapPublish-volatile.java.litmus",
+    "herd/PackageMapPublish-compiled.litmus",
+    "herd/PackageMapPublish-interp.litmus",
+    "herd/PackageMapPublish-art-opt.litmus",
+    "herd/PackageMapPublish-art-interp.litmus",
+    "herd/PackageMapPublish-art-volatile.litmus",
+    "herd/PackageMapPublish.x86-litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-XX:CompileCommand=quiet -XX:CompileCommand=exclude,io/nekohasekai/sagernet/utils/PackageCache*.* -XX:CompileCommand=dontinline,io/nekohasekai/sagernet/utils/PackageCache*.*",
+   "lincheck_issues": [],
+   "notes": "The checker's exact graph (entry visible, its value null) is ruled out on HotSpot and ART by the constructor barrier of HashMap.Node (final hash/key; ART: instruction_builder.cc BuildReturn, dex_compilation_unit.cc RequiresConstructorBarrier); the same answer comes from the slot read empty, which herd allows for ART's optimizing code (plain STRs, no allocation between the two stores; HashMap.putVal, LinkedHashMap.afterNodeInsertion and ArrayList$Itr.hasNext are hot in ART's boot-image profile; R8 strips the setter's checkNotNullParameter, proguard-rules.pro:18). Only an interpreted void method between the two stores (nterp dmb ishst at return-void) would forbid it. App path: the tested pair (receiver vs uidByPackageName) does not occur in the app (uidByPackageName has no caller in libcore; ConfigBuilder runs on the main thread like the receiver); the first publication does: start-up coroutine on Dispatchers.Default (SagerNet.kt:75-78) vs the main-thread configuration build, which returns from awaitLoadSync at :72 without the latch once it sees the field set. Not reproducible on x86; no Arm hardware run."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: runBlocking inside an operation (PackageCache.awaitLoadSync's latch wait) makes sc diverge on replay ('Expected to replay event with label [1, 165] Read^req(CombinedContext@155::element) but got Read^req(CombinedContext@238::element)')",
+   "defect": "L19",
+   "genuine": true,
+   "test": "n/a (magisk tests/ToolGapRunBlockingMinTest.kt is the reproducer)",
+   "log": "FindingPackageCacheEarlyReturnTest.sc.run2-fresh-mutex.log",
+   "notes": "confirm only: the GUIDE-RUN3 §6 runBlocking pitfall, the part of L19 left open by the experimental change; the final F1 test reaches the bug before the latch"
+  },
+  {
+   "title": "G2: the restore of static state between invocations leaves a static kotlinx Mutex half-restored (permits and queue indices back to their first-seen values, a PERMIT left in cell 0 of the head segment): the next invocation takes the stale permit, the releaser throws 'unexpected: <TAKEN>' and unlock() is reported hung under classic",
+   "defect": "L20",
+   "genuine": true,
+   "test": "tests/ToolGapStaticMutexRestoreTest.kt (agent), tests/ToolGapStaticStateRestoreDiagTest.kt (verifier diagnostic)",
+   "log": "verify-logs/ToolGapStaticMutexRestoreTest.classic.log, verify-logs/ToolGapStaticStateRestoreDiagTest.classic.log",
+   "notes": "Re-run: static variants FAIL, per-instance control PASS (2000). Diagnostic: static holders with a plain index plus an AtomicReferenceArray or a plain array are restored in full (index 0, all cells null, PASS); the static Mutex after the failing run reads _availablePermits=0, enqIdx=0, deqIdx=0, acquirers[0]=<PERMIT>, a state no execution reaches (a PERMIT in cell 0 needs deqIdx>=1). SnapshotTracker.restoreValues mixes values from different moments. L20's catalogued cases are event-structure replay errors; this one is classic. Already listed for nekobox under L20 in review/lincheck-issues-run3.md."
+  }
+ ]
+}

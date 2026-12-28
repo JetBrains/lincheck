@@ -1,0 +1,121 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| restart()    |          |
+| ----------------------- |
+| progress(11) | cancel() |
+| progress(11) | state()  |
+| ----------------------- |
+| state()      |          |
+| ----------------------- |
+
+[WARN] Failed to retransform classes in batch of size 5, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:974)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1331)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at androidx.compose.runtime.snapshots.SnapshotKt.currentSnapshot(Snapshot.kt:1235)
+		at androidx.compose.runtime.snapshots.Snapshot$Companion.getCurrent(Snapshot.kt:292)
+		at androidx.compose.runtime.snapshots.SnapshotKt.readable(Snapshot.kt:2072)
+		at androidx.compose.runtime.snapshots.SnapshotStateMap.getReadable$runtime(SnapshotStateMap.kt:111)
+		at androidx.compose.runtime.snapshots.SnapshotStateMap.get(SnapshotStateMap.kt:76)
+		at com.junkfood.seal.download.DownloaderV2Impl.getState(DownloaderV2.kt:189)
+		at com.junkfood.seal.download.DownloaderV2Impl.getDownloadState(DownloaderV2.kt:195)
+		at com.junkfood.seal.download.DownloaderV2Impl.restartImpl(DownloaderV2.kt:380)
+		at com.junkfood.seal.download.DownloaderV2Impl.restart(DownloaderV2.kt:185)
+		at DownloaderV2Test.restart(DownloaderV2Test.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+= The execution has hung, see the thread dump =
+| --------------------------------------------------- |
+|             Thread 1             |     Thread 2     |
+| --------------------------------------------------- |
+| restart(): IllegalStateException |                  |
+| --------------------------------------------------- |
+| progress(11): void               | cancel(): <hung> |
+| progress(11): void               |                  |
+| --------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Thread-Lincheck-DownloaderV2Test-0:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Unknown Source)
+Thread-Lincheck-DownloaderV2Test-1:
+	java.util.ArrayList$Itr.next(ArrayList.java:975)
+	sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+	androidx.compose.runtime.snapshots.SnapshotStateMap.attemptUpdate(SnapshotStateMap.kt:565)
+	androidx.compose.runtime.snapshots.SnapshotStateMap.access$attemptUpdate(SnapshotStateMap.kt:34)
+	androidx.compose.runtime.snapshots.SnapshotStateMap.put(SnapshotStateMap.kt:449)
+	com.junkfood.seal.download.DownloaderV2Impl.setDownloadState(DownloaderV2.kt:198)
+	com.junkfood.seal.download.DownloaderV2Impl.cancelImpl(DownloaderV2.kt:360)
+	com.junkfood.seal.download.DownloaderV2Impl.cancel(DownloaderV2.kt:182)
+	DownloaderV2Test.cancel(DownloaderV2Test.kt:20)
+	java.lang.Thread.run(Unknown Source)
+
+---- FAILURE: sc(DownloaderV2Test)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at DownloaderV2Test.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=DownloaderV2Test method=sc status=FAIL millis=69041

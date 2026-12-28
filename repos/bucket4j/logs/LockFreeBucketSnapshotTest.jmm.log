@@ -1,0 +1,10 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------------- |
+|   Thread 1    |      Thread 2       |
+| ----------------------------------- |
+| tryConsume(2) | snapshotAvailable() |
+| ----------------------------------- |
+
+HUNT_RESULT class=LockFreeBucketSnapshotTest method=jmm status=PASS millis=5380

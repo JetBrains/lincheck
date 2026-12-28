@@ -1,0 +1,2 @@
+org.elasticsearch:elasticsearch-core:9.5.6
+org.elasticsearch:elasticsearch:9.5.6

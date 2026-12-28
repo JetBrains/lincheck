@@ -1,0 +1,2 @@
+io.github.skylot:jadx-core:1.5.6
+io.github.skylot:jadx-gui:1.5.6

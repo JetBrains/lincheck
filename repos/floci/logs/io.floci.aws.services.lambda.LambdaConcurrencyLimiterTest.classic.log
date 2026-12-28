@@ -1,0 +1,213 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------------------------- |
+|      Thread 1      |     Thread 2     |
+| ------------------------------------- |
+| invokeUnreserved() | reserveOther(1)  |
+| invokeUnreserved() | invokeReserved() |
+| ------------------------------------- |
+| invokeUnreserved() |                  |
+| invokeReserved()   |                  |
+| ------------------------------------- |
+
+
+= Scenario 2 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| invokeUnreserved() |                    |
+| --------------------------------------- |
+| invokeUnreserved() | invokeUnreserved() |
+| clearOther()       | clearOther()       |
+| --------------------------------------- |
+| clearOther()       |                    |
+| --------------------------------------- |
+
+
+= Scenario 3 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| invokeReserved()   |                    |
+| --------------------------------------- |
+| invokeUnreserved() | invokeUnreserved() |
+| invokeReserved()   | invokeReserved()   |
+| --------------------------------------- |
+| reserveOther(1)    |                    |
+| --------------------------------------- |
+
+
+= Scenario 4 / 9 =
+| ------------------------------------- |
+|      Thread 1      |     Thread 2     |
+| ------------------------------------- |
+| invokeUnreserved() |                  |
+| ------------------------------------- |
+| invokeReserved()   | clearOther()     |
+| reserveOther(1)    | invokeReserved() |
+| ------------------------------------- |
+| invokeReserved()   |                  |
+| ------------------------------------- |
+
+
+= Scenario 5 / 9 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| clearOther()       |                 |
+| ------------------------------------ |
+| reserveOther(1)    | clearOther()    |
+| invokeUnreserved() | reserveOther(2) |
+| ------------------------------------ |
+| clearOther()       |                 |
+| ------------------------------------ |
+
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+
+= Scenario 6 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| invokeUnreserved() |                    |
+| --------------------------------------- |
+| invokeReserved()   | clearOther()       |
+| clearOther()       | invokeUnreserved() |
+| --------------------------------------- |
+| reserveOther(1)    |                    |
+| --------------------------------------- |
+
+[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree
+
+= Scenario 7 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| clearOther()       |                    |
+| --------------------------------------- |
+| invokeReserved()   | invokeReserved()   |
+| invokeUnreserved() | invokeUnreserved() |
+| --------------------------------------- |
+| invokeReserved()   |                    |
+| --------------------------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| clearOther()       |                 |
+| ------------------------------------ |
+| invokeUnreserved() | clearOther()    |
+| reserveOther(2)    | reserveOther(1) |
+| ------------------------------------ |
+| invokeUnreserved() |                 |
+| ------------------------------------ |
+
+
+= Scenario 9 / 9 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| invokeReserved()   |                 |
+| ------------------------------------ |
+| invokeUnreserved() | clearOther()    |
+| invokeReserved()   | reserveOther(1) |
+| ------------------------------------ |
+| clearOther()       |                 |
+| ------------------------------------ |
+
+
+= No failure found: 9 scenarios, 4500 invocations (fewest in one scenario: 500); exploration exhausted in 0 of 9 scenarios =
+HUNT_RESULT class=io.floci.aws.services.lambda.LambdaConcurrencyLimiterTest method=classic status=PASS millis=71504

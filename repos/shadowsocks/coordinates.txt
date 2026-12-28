@@ -1,0 +1,5 @@
+github:shadowsocks/shadowsocks-android@ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56
+# Compiled from upstream sources (kotlin-src/, unmodified) with the stubs under java-src/ and kotlin-src/stubs/.
+# No Maven artifact fetched: the only library code the tested files run is kotlinx.coroutines' Channel(1) constructor
+# (LocalSocketListener.kt:45), taken from the Lincheck classpath (kotlinx-coroutines-core 1.7.3; the app pins 1.10.2).
+# Not used: com.jakewharton.timber:timber:5.0.1 (AAR, stubbed), org.jetbrains.kotlin.plugin.parcelize (stubbed).

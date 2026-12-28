@@ -1,0 +1,34 @@
+{
+  "finding": "F3",
+  "caption": "ExecutorRouteLFU with no use counts for job 2 and one executor e1; two trigger-pool threads route job 2 at the same time.",
+  "threads": [
+    {"id": "T1", "name": "trigger thread 1"},
+    {"id": "T2", "name": "trigger thread 2"}
+  ],
+  "state": [
+    {"key": "jobMap", "label": "jobLfuMap[2]", "kind": "value"},
+    {"key": "bucket", "label": "HashMap H: entries in the table", "kind": "text"},
+    {"key": "size", "label": "H.size", "kind": "value"},
+    {"key": "copy", "label": "T2's list copy", "kind": "array"}
+  ],
+  "initial": {"jobMap": "null", "bucket": "(no table)", "size": 0, "copy": []},
+  "steps": [
+    {"thread": "T1", "op": "route(2, [e1])", "action": "finds no map for job 2, creates HashMap H and stores it with putIfAbsent",
+     "src": "ExecutorRouteLFU.java:38-41", "set": {"jobMap": "H"}},
+    {"thread": "T1", "op": "route(2, [e1])", "action": "does not find e1 and calls put(e1, 0): creates the table and links the entry into its bucket; size is not incremented yet",
+     "src": "ExecutorRouteLFU.java:46-47", "set": {"bucket": "e1 → 0"}},
+    {"thread": "T2", "op": "route(2, [e1])", "action": "gets T1's map H",
+     "src": "ExecutorRouteLFU.java:38", "reads": "jobLfuMap.get(2) → H"},
+    {"thread": "T2", "op": "route(2, [e1])", "action": "finds e1 with count 0, so it puts nothing",
+     "src": "ExecutorRouteLFU.java:46", "reads": "containsKey(e1) → true, get(e1) → 0"},
+    {"thread": "T2", "op": "route(2, [e1])", "action": "walks the keys: the iterator starts only when size > 0, so it returns no key",
+     "src": "ExecutorRouteLFU.java:52", "reads": "size → 0"},
+    {"thread": "T2", "op": "route(2, [e1])", "action": "copies the entries into a list sized by size(): the list is empty",
+     "src": "ExecutorRouteLFU.java:64", "reads": "size → 0", "set": {"copy": []}},
+    {"thread": "T2", "op": "route(2, [e1])", "action": "takes element 0 of the empty list",
+     "src": "ExecutorRouteLFU.java:67", "result": "IndexOutOfBoundsException", "mark": "bad"},
+    {"thread": "T1", "op": "route(2, [e1])", "action": "finishes put (size becomes 1), copies [e1], counts it and returns e1",
+     "src": "ExecutorRouteLFU.java:47, 64-70", "set": {"size": 1, "bucket": "e1 → 1"}, "result": "e1"}
+  ],
+  "outcome": "One route() threw IndexOutOfBoundsException, although the map held e1 and each call alone returns e1. The second thread saw the entry in the table but the size of the map before the first thread's put had counted it."
+}

@@ -1,0 +1,8 @@
+github:Blankj/AndroidUtilCode@7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809
+# lib/utilcode/src/main/java/com/blankj/utilcode/util/ThreadUtils.java and BusUtils.java copied unmodified into
+# java-src/ and compiled with bin/hunt-javac (no Maven dependency: everything else they use is java.*).
+# Stubs under java-src/ (not upstream code): android.util.Log (no-op logger), android.os.Handler and android.os.Looper
+# (compile-only, every member throws; reached only by ThreadUtils' static initializer, which the tests never run),
+# androidx.annotation.NonNull/Nullable/CallSuper/IntRange (annotations).
+# The same two files are byte-identical in the newest release, com.blankj:utilcodex:1.31.1 (Maven Central, 2022-10-14):
+# https://repo1.maven.org/maven2/com/blankj/utilcodex/1.31.1/utilcodex-1.31.1-sources.jar

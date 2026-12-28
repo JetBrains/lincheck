@@ -1,0 +1,132 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "a pending trigger accepted by the time ring is silently lost: the job's run never happens, with no log row, no retry and no misfire handling; the ConcurrentModificationException variant loses every job of the beat",
+   "title": "JobScheduleHelper time ring: a job that the schedule thread pushes while the ring thread takes out the same second is never triggered, or the beat throws ConcurrentModificationException and drops every job it collected",
+   "structure": "com.xxl.job.admin.business.scheduler.thread.JobScheduleHelper",
+   "summary": "pushTimeRing, called only by the schedule thread (JobScheduleHelper.java:119, 134), gets the second's ArrayList with ringData.computeIfAbsent (304-306) and adds the job afterwards with a plain add (309); the ring thread removes the list (221) and copies it with stream().distinct().toList() (224). If the remove and copy fall between computeIfAbsent and the end of add, the job goes into a list that is no longer in the map and no beat ever triggers it; if the add overlaps the copy, the copy throws ConcurrentModificationException, the catch (245) only logs, and every job of the beat is dropped. The job's next trigger time is advanced right after the push (123, 138) and written to the database (148-153), so the run is not retried.",
+   "evidence": "classic model checker on real memory, re-run by the verifier: verify-logs/FindingTimeRingLostTriggerTest.classic.log FAIL: push(3); push(2) || beat(10): [3]; beat(11): [] (trace: computeIfAbsent -> ArrayList#1, add: modCount 1 -> 2, size -> 1, switch, beat(10) removes and copies [3], then the element store and size = 2 into the removed list). Sequentially [3, 2]/[] or [3]/[2]. verify-logs/TimeRingTest.classic.log FAIL: push(2); beat(11): error: ConcurrentModificationException || push(2) (the add falls between the spliterator's getFence and its final modCount check). The agent's sc and jmm runs of both tests fail too.",
+   "contract": "doc/XXL-JOB官方文档.md:2947 (v3.3.0 release notes): '调度时间轮组件强化，保障不重不漏：…时间轮转动时校验临近刻度，避免极端情况下遗漏刻度' (the time ring guarantees neither repeats nor misses); JobScheduleHelper.java:220 comment '避免调度遗漏' (avoid missing a schedule)",
+   "upstream": "known and rejected: issue #2877 (2022; closed by the maintainer 2025-11-19, 'cannot reproduce, new code optimised'), issue #3527 and PR #3528 (2024; maintainer 2025-08-23: 'ringThread 单线程运行…并不存在并发 remove和get'), PRs #2892, #3372, #3373 (closed by their authors) and #3607 (closed by the maintainer 2025-11-19); #3388 (two pushers, get-then-put) is a different race, fixed by computeIfAbsent; unchanged on master",
+   "repro": [
+    {
+     "class": "FindingTimeRingLostTriggerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTimeRingLostTriggerTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTimeRingLostTriggerTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "TimeRingTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTimeRingLostTriggerTest.kt",
+    "TimeRingTest.kt",
+    "XxlJobSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTimeRingLostTriggerTest.classic.log",
+    "verify-logs/TimeRingTest.classic.log",
+    "FindingTimeRingLostTriggerTest.sc.log",
+    "FindingTimeRingLostTriggerTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The ring thread's loop body (lines 214-249, inside start()'s anonymous Runnable) is copied into ringBeat (tests/XxlJobSupport.kt); checked line by line against the 3.5.0 source (3bebfc1609, identical to the pinned 693d276 and to master): faithful, Stream.toList() is the JDK method, only the trigger calls and log lines on local lists are left out. The push side is the library's private pushTimeRing called through a MethodHandle. The racing threads are the schedule thread (pusher, the only caller of pushTimeRing) and the ring thread (taker); manual, API, misfire, retry and child-job triggers go straight to the trigger pool and never touch ringData. Upstream rejected the reports with the argument that only one thread touches the ring, which is wrong: pusher and taker are two threads with no lock between them. A duplicate of known-but-rejected reports; still a bug."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the core routing operation throws: that trigger is lost, its log row stays 'in progress' (trigger_code 0, handle_code 0) for good, with no retry and no alarm",
+   "title": "ExecutorRouteLRU: two triggers of one job routed at the same time make route() throw ConcurrentModificationException; the trigger is lost and its log row stays in progress",
+   "structure": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLRU",
+   "summary": "The single router of ExecutorRouteStrategyEnum.LEAST_RECENTLY_USED (ExecutorRouteStrategyEnum.java:17) keeps one access-ordered LinkedHashMap per job (ExecutorRouteLRU.java:47) in a static ConcurrentHashMap (28) and reads, walks and changes it without a lock. With access order, the get at line 72 moves the entry to the tail and increments modCount, so another trigger-pool thread walking keySet() at line 59 for the same job throws ConcurrentModificationException. The exception leaves JobTrigger.processTrigger (JobTrigger.java:181), is only logged (JobTriggerPoolHelper.java:124-125), and the log row saved at JobTrigger.java:152 is selected by neither findFailJobLogIds nor findLostJobIds (XxlJobLogMapper.xml:233-260).",
+   "evidence": "classic model checker on real memory, re-run by the verifier: verify-logs/FindingRouteLruTest.classic.log FAIL: route(): ok; route(): ok || route(): ConcurrentModificationException; route(): ok (trace: T2's key iterator checks modCount 3, switch, T1's whole route does get(e2) -> order e1, e2, modCount 4, T2 steps to e1.after = e2 and its next next() throws). Same interleaving as the agent's log. The agent's sc run fails the same way; its jmm run timed out at 120 s (a classic failure suffices for an interleaving bug).",
+   "contract": "no Javadoc on threading; evident concurrent use: one router instance (ExecutorRouteStrategyEnum.java:17) for all trigger-pool threads (JobTriggerPoolHelper.java:30-31, 49-50, 115-123); doc/XXL-JOB官方文档.md:1588 '调度采用线程池方式实现' and :1591 'XXL-JOB调度模块默认采用并行机制，在多线程调度的情况下…'; documented strategy :1168 'LEAST_RECENTLY_USED（最近最久未使用）：最久未使用的机器优先被选举'; putIfAbsent (ExecutorRouteLRU.java:48) for concurrent first calls; the same kind of race in ExecutorRouteRound was fixed upstream (PR #1883, merged 2020-08-11)",
+   "upstream": "not found (issue/PR search: ExecutorRouteLRU, ExecutorRouteLFU, jobLRUMap, jobLfuMap, LRU, LFU, ConcurrentModificationException, IndexOutOfBoundsException); unchanged on master",
+   "repro": [
+    {
+     "class": "FindingRouteLruTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRouteLruTest",
+     "method": "sc",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRouteLruTest.kt",
+    "XxlJobSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRouteLruTest.classic.log",
+    "FindingRouteLruTest.sc.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Every trigger source (ring thread, direct trigger, misfire, manual/API, retry, child job) submits to the fast/slow trigger pools (10 core threads each), and route() runs there, so two pool threads route the same job when two of its triggers are dequeued together. The router state is static; the test resets it in its constructor and the trace shows the reset state; no leftover state can make route() throw sequentially. jmm TIMEOUT at 120 s, not re-run. Separate from F3 (different class, mechanism, exception and fix site; same root pattern)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the core routing operation throws: that trigger is lost, its log row stays 'in progress' for good, with no retry and no alarm",
+   "title": "ExecutorRouteLFU: the first two triggers of a job routed at the same time make route() throw IndexOutOfBoundsException; the trigger is lost and its log row stays in progress",
+   "structure": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLFU",
+   "summary": "The single router of LEAST_FREQUENTLY_USED (ExecutorRouteStrategyEnum.java:16) keeps one plain HashMap of use counts per job (ExecutorRouteLFU.java:40) in a static ConcurrentHashMap (26), shared after putIfAbsent (41) without a lock. While one thread's put (47) has linked the entry but not yet incremented size, a second thread finds the entry with containsKey/get (46) and puts nothing, its keySet walk (52) and new ArrayList<>(entrySet()) (64) see size 0, and get(0) (67) throws IndexOutOfBoundsException. Same consequence as F2: the trigger is lost and its log row stays in progress.",
+   "evidence": "classic model checker on real memory, re-run by the verifier: verify-logs/FindingRouteLfuTest.classic.log FAIL: route(): ok || route(): IndexOutOfBoundsException; route(): ok (trace: T1 in HashMap.putVal after Array<Node>#1[12] = Node#1 and before modCount = 1 / size = 1, switch, T2's whole route throws). Same interleaving as the agent's log. The agent's jmm failure (NullPointerException at line 68) comes from a backwards pair of plain reads of Node.value (T1:65 reads 1, T1:465 reads null), addendum B1.2, not evidence; its sc run timed out at 120 s (a classic failure suffices for an interleaving bug).",
+   "contract": "no Javadoc on threading; evident concurrent use as F2 (one router instance for all trigger-pool threads; doc/XXL-JOB官方文档.md:1588 and :1591); documented strategy :1167 'LEAST_FREQUENTLY_USED（最不经常使用）：使用频率最低的机器优先被选举'; putIfAbsent commented '避免重复覆盖' (ExecutorRouteLFU.java:41) for concurrent first calls of one job; PR #1883 (merged) fixed the same kind of race in ExecutorRouteRound",
+   "upstream": "not found (issue/PR search: ExecutorRouteLRU, ExecutorRouteLFU, jobLRUMap, jobLfuMap, LRU, LFU, ConcurrentModificationException, IndexOutOfBoundsException); unchanged on master",
+   "repro": [
+    {
+     "class": "FindingRouteLfuTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRouteLfuTest.kt",
+    "XxlJobSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRouteLfuTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Needs the first two routings of a job (a new job, or the first after the daily clear at lines 32-35) to overlap; later overlaps only lose count increments (line 68), not tested. With one executor new Random().nextInt(1) is always 0, so the scenario is deterministic. A separate finding from F2 (different class, structure, mechanism, exception and fix site); the lead may group the two router findings into one upstream report. sc TIMEOUT at 120 s, not re-run; the jmm NPE is a spec-only execution and must not be cited."
+  }
+ ],
+ "tool_gaps": []
+}

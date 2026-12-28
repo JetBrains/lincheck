@@ -1,0 +1,297 @@
+{
+ "slug": "keycloak",
+ "repo": "keycloak/keycloak",
+ "artifacts": [
+  "org.keycloak:keycloak-adapter-spi:26.8.2",
+  "org.keycloak:keycloak-model-infinispan:26.8.2",
+  "org.keycloak:keycloak-authz-policy-common:26.8.2"
+ ],
+ "jdk": 17,
+ "source": "maven",
+ "commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+ "inventory": [
+  {
+   "fqn": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "kind": "registry",
+   "mechanism": "four ConcurrentHashMaps + Collections.synchronizedSet per principal, check-then-act removal",
+   "tested": "tests/SessionIdMapperTest.kt, tests/FindingSessionIdMapperLostPrincipalTest.kt, tests/FindingSessionIdMapperIterationTest.kt"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.changes.sessions.AbstractLastSessionRefreshStore (+ PersisterLastSessionRefreshStore)",
+   "kind": "buffer",
+   "mechanism": "volatile reference to a ConcurrentHashMap, swapped under synchronized, written outside the lock",
+   "tested": "tests/LastSessionRefreshStoreTest.kt, tests/FindingRefreshStoreLostUpdateTest.kt"
+  },
+  {
+   "fqn": "org.keycloak.models.cache.infinispan.RealmCacheManager",
+   "kind": "lock",
+   "mechanism": "ConcurrentHashMap of ReentrantLock created by computeIfAbsent, removed by the holder (computeSerialized)",
+   "tested": "tests/FindingRealmComputeSerializedTest.kt"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.changes.SerializeExecutionsByKey",
+   "kind": "lock",
+   "mechanism": "the same code as RealmCacheManager.computeSerialized",
+   "tested": "no: identical code to the tested computeSerialized, Javadoc says best-effort, no callers in the repository"
+  },
+  {
+   "fqn": "org.keycloak.authorization.policy.provider.js.ScriptCache",
+   "kind": "cache",
+   "mechanism": "Collections.synchronizedMap(LinkedHashMap) LRU + AtomicBoolean spin lock (CAS + parkNanos, lazySet(false) release)",
+   "tested": "tests/ScriptCacheTest.kt, tests/ScriptCacheSmallTest.kt"
+  },
+  {
+   "fqn": "org.keycloak.models.cache.infinispan.CacheManager (+ UpdateCounter)",
+   "kind": "cache",
+   "mechanism": "AtomicLong revision counter + Infinispan revision cache with AdvancedCache.lock and batching",
+   "tested": "no: needs Infinispan caches with locking and batching (embedded cache manager and its threads)"
+  },
+  {
+   "fqn": "org.keycloak.keys.infinispan.InfinispanPublicKeyStorageProvider",
+   "kind": "cache",
+   "mechanism": "shared ConcurrentHashMap of FutureTask (in-flight loads) + Infinispan cache + Time",
+   "tested": "no: needs an Infinispan Cache and a KeycloakSession; a second load is re-checked inside the task"
+  },
+  {
+   "fqn": "org.keycloak.crl.infinispan.InfinispanCrlStorageProviderFactory",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of FutureTask + double-checked cache init",
+   "tested": "no: same pattern as the public key storage, Infinispan cache"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.InfinispanSingleUseObjectProviderFactory",
+   "kind": "state machine",
+   "mechanism": "volatile flags, ReentrantLock around reloadPending, synchronized reload, DCL initialisation",
+   "tested": "no: driven by Infinispan view/topology listeners and an executor"
+  },
+  {
+   "fqn": "org.keycloak.cluster.infinispan.InfinispanClusterProvider (+ TaskCallback)",
+   "kind": "future",
+   "mechanism": "ConcurrentHashMap of callbacks, two CountDownLatches, volatile future, Infinispan putIfAbsent lock entry",
+   "tested": "no: needs a clustered Infinispan work cache and its listeners"
+  },
+  {
+   "fqn": "org.keycloak.cluster.infinispan.remote.RemoteInfinispanNotificationManager",
+   "kind": "listeners",
+   "mechanism": "ConcurrentMultivaluedHashMap of listeners + ConcurrentHashMap of callbacks",
+   "tested": "no: Hot Rod remote cache"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.SessionAffinityService",
+   "kind": "other",
+   "mechanism": "volatile topology + AtomicReferenceFieldUpdater.updateAndGet keeping the newest topology",
+   "tested": "no: Infinispan ConsistentHash/KeyPartitioner; documented best-effort, monotone update"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.expiration.BaseExpirationTask",
+   "kind": "scheduler",
+   "mechanism": "AtomicReference of the current task, CAS reschedule chain on CompletableFuture",
+   "tested": "no: creates its own single-thread executor; a reschedule after stop() is possible by reading but ends in a rejected task"
+  },
+  {
+   "fqn": "org.keycloak.services.DefaultComponentFactoryProviderFactory",
+   "kind": "cache",
+   "mechanism": "AtomicReference<ConcurrentHashMap> swapped on full invalidation, computeIfAbsent + per-id invalidation",
+   "tested": "no: needs KeycloakSessionFactory, Config and component-model fakes; over the budget"
+  },
+  {
+   "fqn": "org.keycloak.models.cache.infinispan.DefaultLazyLoader",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking on a volatile field",
+   "tested": "no: correct by reading; needs a KeycloakSession"
+  },
+  {
+   "fqn": "org.keycloak.models.delegate.ClientModelLazyDelegate",
+   "kind": "lazy init",
+   "mechanism": "AtomicMarkableReference CAS",
+   "tested": "no: the supplier may run twice, nothing promises otherwise"
+  },
+  {
+   "fqn": "org.keycloak.common.util.ConcurrentMultivaluedHashMap",
+   "kind": "map",
+   "mechanism": "ConcurrentHashMap + CopyOnWriteArrayList values, compute-based getList",
+   "tested": "no: delegates to JDK collections; add is not atomic against a removal of the key, but no Javadoc and no caller removes keys concurrently"
+  },
+  {
+   "fqn": "org.keycloak.common.util.Time",
+   "kind": "other",
+   "mechanism": "static volatile offset",
+   "tested": "no: static and trivial"
+  },
+  {
+   "fqn": "org.keycloak.services.managers.DefaultBlockingBruteForceProtector",
+   "kind": "registry",
+   "mechanism": "synchronizedMap(LinkedHashMap) of thread names, computeIfAbsent/computeIfPresent, transaction callbacks",
+   "tested": "no: keyed by thread names, needs a KeycloakSession transaction manager"
+  },
+  {
+   "fqn": "org.keycloak.email.TokenAuthEmailAuthenticator",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap token store + per-realm lock objects with synchronized and re-check",
+   "tested": "no: HTTP token endpoint and vault; per-realm lock pattern guarded by a re-check of the token store"
+  },
+  {
+   "fqn": "org.keycloak.protocol.oid4vc.issuance.signing.vcdm.JsonLdContextDocumentLoader",
+   "kind": "cache",
+   "mechanism": "synchronized LRU LinkedHashMap + ConcurrentHashMap of in-flight CompletableFuture",
+   "tested": "no: needs an Apache HttpClient fake and the JSON-LD parser; the owner re-checks the cache, correct by reading"
+  },
+  {
+   "fqn": "org.keycloak.adapters.saml.rotation.SamlDescriptorPublicKeyLocator",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMaps + volatile last request time + synchronized clear-and-refill",
+   "tested": "no: HTTP download, SAML parsing, wall clock"
+  },
+  {
+   "fqn": "org.keycloak.policy.DenylistPasswordPolicyProviderFactory (+ FileBasedPasswordDenylist)",
+   "kind": "lazy init",
+   "mechanism": "DCL on volatile fields, synchronized reload",
+   "tested": "no: file system and wall clock"
+  },
+  {
+   "fqn": "org.keycloak.crypto.hash.BlockChunkManager",
+   "kind": "pool",
+   "mechanism": "ConcurrentLinkedDeque of SoftReference chunks",
+   "tested": "no: soft references (GC); each lease is used by one thread"
+  },
+  {
+   "fqn": "org.keycloak.admin.client.token.TokenManager",
+   "kind": "state machine",
+   "mechanism": "synchronized methods; grantToken() returns currentToken read outside the lock",
+   "tested": "no: needs a JAX-RS client and the static RESTEasy client provider (keycloak-admin-client, newest release 26.0.13); grantToken() racing logout() could return null (not tested)"
+  },
+  {
+   "fqn": "org.keycloak.quarkus.runtime.httpclient.VertxHttpClientProvider.ChunkedInputStream",
+   "kind": "buffer",
+   "mechanism": "LinkedBlockingQueue + volatile error/ended flags",
+   "tested": "no: Vert.x response types; error written before the queue add, correct by reading"
+  },
+  {
+   "fqn": "org.keycloak.theme.freemarker.DefaultFreeMarkerProviderFactory, org.keycloak.encoding.GzipResourceEncodingProviderFactory, org.keycloak.credential.WebAuthnCredentialProviderFactory, org.keycloak.common.crypto.CryptoIntegration, org.keycloak.quarkus.runtime.logging.KeycloakLogFilter",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking on volatile fields",
+   "tested": "no: correct by reading; static or file-system state"
+  },
+  {
+   "fqn": "org.keycloak.jgroups.certificates.CertificateReloadManager, org.keycloak.jgroups.protocol.KEYCLOAK_JDBC_PING2",
+   "kind": "scheduler",
+   "mechanism": "ReentrantLock + scheduled reloads; volatile health state",
+   "tested": "no: JGroups and database"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "test": "tests/SessionIdMapperTest.kt, tests/FindingSessionIdMapperLostPrincipalTest.kt, tests/FindingSessionIdMapperIterationTest.kt",
+   "operations": "map, removeSession, getUserSessions, hasSession, getSessionFromSSO (random, all three FAIL: transient empty set, F2's root cause); custom: map(1); removeSession(1) || map(2); getUserSessions(), removeSession(2) (F1); map(1); getUserSessions() || map(2) (F2)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.keycloak.models.sessions.infinispan.changes.sessions.AbstractLastSessionRefreshStore",
+   "test": "tests/FindingRefreshStoreLostUpdateTest.kt, tests/LastSessionRefreshStoreTest.kt",
+   "operations": "custom: refresh(2) || refresh(3); tick(), written() (all three FAIL, F3); random refresh/tick with @Validate: TIMEOUT under all three (classic passed 2 of 8 scenarios)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.keycloak.models.cache.infinispan.RealmCacheManager",
+   "test": "tests/FindingRealmComputeSerializedTest.kt",
+   "operations": "computeSerialized: compute(), compute() || compute() on one realm id",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.keycloak.authorization.policy.provider.js.ScriptCache",
+   "test": "tests/ScriptCacheTest.kt, tests/ScriptCacheSmallTest.kt",
+   "operations": "get (computeIfAbsent), remove; random: classic PASS (8000 invocations), sc and jmm TIMEOUT; custom get(1) || get(2); get(3): jmm PASS (161 executions, exhausted), sc and classic not run",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "InMemorySessionIdMapper: a login during the removal of another session of the same principal drops the new session from the principal's set (getUserSessions returns null, later removeSession throws NPE)",
+   "structure": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "class": "BUG-SC",
+   "test": "tests/FindingSessionIdMapperLostPrincipalTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "removeSession removes the session from the principal's synchronized set (InMemorySessionIdMapper.java:105), sees it empty (106) and then removes the set from principalToSession (107); map fetched the same set (82) and adds the new session (90) and sessionToPrincipal (91) in between. The classic trace switches between lines 106 and 107. Result: s2 -> alice in sessionToPrincipal but no set for alice: getUserSessions(alice) = null (expected [s2]) and removeSession(s2) throws NullPointerException at line 105. Plain check-then-act over two ConcurrentHashMap operations.",
+   "contract": "SessionIdMapper.getUserSessions: 'Returns set of HTTP session IDs for the given principal.' (SessionIdMapper.java:40-44); map: 'Establishes mapping between user session ID, principal and HTTP session ID.' (53-59). One shared instance per deployment; ElytronSamlSessionStore.logoutByPrincipal (pinned commit, lines 97-108) logs out exactly the sessions getUserSessions returns, for a SAML LogoutRequest without session index (WebBrowserSsoAuthenticationHandler.java:69-70): s2 survives the IdP logout.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (no report of the race); open PR #55521 (not merged, for issue #55263 about shared session indexes) makes every method synchronized, which would remove it",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "InMemorySessionIdMapper.getUserSessions iterates the principal's Collections.synchronizedSet without its lock and throws ConcurrentModificationException during a concurrent login",
+   "structure": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "class": "BUG-SC",
+   "test": "tests/FindingSessionIdMapperIterationTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getUserSessions copies the set with copy.addAll(lookup) (InMemorySessionIdMapper.java:60); AbstractCollection.addAll iterates the synchronized set (created at line 84) through its unsynchronized iterator(). A concurrent map adds to the set with the synchronized add (line 90) after the iterator was created; next() sees the changed modCount and throws ConcurrentModificationException (HashMap.java:1597). map(1); getUserSessions() || map(2) gives ConcurrentModificationException instead of [s1] or [s1,s2].",
+   "contract": "Collections.synchronizedSet Javadoc: 'It is imperative that the user manually synchronize on the returned set when iterating over it ... Failure to follow this advice may result in non-deterministic behavior.' SessionIdMapper.getUserSessions: 'Returns set of HTTP session IDs for the given principal.' (SessionIdMapper.java:40-44); the SAML logout by principal (ElytronSamlSessionStore.java:98 at the pinned commit) fails with the exception.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; open PR #55521 (not merged) makes getUserSessions synchronized, which would remove it",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "AbstractLastSessionRefreshStore (PersisterLastSessionRefreshStore): a session refresh recorded during a flush lands in the batch being written and is never written to the database",
+   "structure": "org.keycloak.models.sessions.infinispan.changes.sessions.AbstractLastSessionRefreshStore",
+   "class": "BUG-SC",
+   "test": "tests/FindingRefreshStoreLostUpdateTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "putLastSessionRefresh reads the volatile batch field and puts into the ConcurrentHashMap it got (AbstractLastSessionRefreshStore.java:48) without the store's lock; the flush swaps in a new map under synchronized (prepareSendingMessage, 71-77) and writes the old one outside the lock (61). In the classic trace thread 2 reads batch A, thread 1 puts s2, swaps A for B and starts writing A, thread 2's put of s3 lands in A behind the writer and its own flush check sees the empty B. refresh(2) || refresh(3); tick(); written() = [s2], expected [s2, s3]. Same swap for the production triggers (100 pending refreshes, or the 5 s timer task after 60 s).",
+   "contract": "PersisterLastSessionRefreshStore Javadoc: 'The store is supposed to do periodic bulk update of lastSessionRefresh times of all userSessions, which were refreshed during some period of time. The updates are sent to UserSessionPersisterProvider (DB)' (PersisterLastSessionRefreshStore.java:35-36); SessionTimeoutHelper.PERIODIC_TASK_INTERVAL_SECONDS: 'Interval specifies maximum time, for which the \"userSession.lastSessionRefresh\" may contain stale value' (60 s, SessionTimeoutHelper.java:26-32). Caller: UserSessionAdapter.setLastSessionRefresh for offline sessions with persistent user sessions disabled (UserSessionAdapter.java:226-229).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; volatile sessions are deprecated in 26.8, open issue #56051 plans to remove PersisterLastSessionRefreshStore (#52122 tracks the removal of volatile sessions)",
+   "confidence": "high"
+  },
+  {
+   "key": "F4",
+   "title": "RealmCacheManager.computeSerialized lets two computations of the same realm run at the same time although its Javadoc promises only one",
+   "structure": "org.keycloak.models.cache.infinispan.RealmCacheManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingRealmComputeSerializedTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "computeSerialized gets the per-id ReentrantLock with computeIfAbsent (RealmCacheManager.java:141), locks it (143), re-inserts it with putIfAbsent (145), computes (150), unlocks (152) and removes it (153). Thread 2's computeIfAbsent installs L1 and is preempted; thread 1 locks L1, computes, unlocks and removes L1, then its second call creates L2 and computes; thread 2 locks the orphaned L1, gets L2 from putIfAbsent, logs 'Concurrent execution detected' at debug (146-148) and computes anyway: compute() = 2 (two computations running).",
+   "contract": "'Compute a cached realm and ensure that this happens only once with the current Keycloak instance. Use this to avoid concurrent preparations of a realm in parallel threads.' (RealmCacheManager.java:131-137). Against: the identical SerializeExecutionsByKey calls the same code 'best-effort' (SerializeExecutionsByKey.java:25-29), the code logs the case, and the effect is a duplicate database load (cache-stampede protection, upstream #21521/#22988), not a wrong result.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "A clock read in the test-class constructor sees the real time, the same read inside an operation sees Lincheck's constant 1337 ms (DeterministicTimeMethodDescriptor.kt:21): a class that compares a constructor-time timestamp with an operation-time one misbehaves (AbstractLastSessionRefreshStore.lastRun vs Time.currentTime(): the timer never flushed, out/logs/v1/)",
+   "effect": "false failure",
+   "test": "tests/ToolGapClockInConstructorTest.kt"
+  }
+ ]
+}

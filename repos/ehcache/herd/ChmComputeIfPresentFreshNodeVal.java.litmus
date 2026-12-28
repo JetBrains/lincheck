@@ -1,0 +1,26 @@
+Java ChmComputeIfPresentFreshNodeVal
+
+{
+tbl = 0; sc = 0; slot = 0; lk = 0; val = 0;
+0:TBL=tbl; 0:SC=sc; 0:SLOT=slot; 0:LK=lk; 0:VAL=val;
+1:TBL=tbl; 1:SLOT=slot; 1:VAL=val;
+}
+
+Thread0 {
+  TBL.setVolatile(1);
+  SC.setVolatile(1);
+  int f = SLOT.get();
+  int l = LK.compareAndExchangeAcquire(0, 1);
+  int g = SLOT.get();
+  int v = VAL.getVolatile();
+}
+
+Thread1 {
+  int t = TBL.getVolatile();
+  int r = SLOT.compareAndExchange(0, 2);
+  VAL.setVolatile(3);
+  SLOT.setVolatile(1);
+}
+
+exists
+(1:t=1 /\ 1:r=0 /\ 0:f=1 /\ 0:l=0 /\ 0:g=1 /\ 0:v=0)

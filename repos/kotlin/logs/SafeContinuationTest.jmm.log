@@ -1,0 +1,52 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| getOrThrow()  | resume(2) |
+| ------------------------- |
+| delegateSaw() |           |
+| ------------------------- |
+
+
+= Scenario 2 / 4 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| getOrThrow()  | resume(2) |
+|               | resume(3) |
+| ------------------------- |
+| delegateSaw() |           |
+| ------------------------- |
+
+
+= Scenario 3 / 4 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| resume(2)     | resume(3) |
+| ------------------------- |
+| getOrThrow()  |           |
+| delegateSaw() |           |
+| ------------------------- |
+
+
+= Scenario 4 / 4 =
+| ------------------------------------- |
+|   Thread 1    | Thread 2  | Thread 3  |
+| ------------------------------------- |
+| getOrThrow()  | resume(2) | resume(3) |
+| ------------------------------------- |
+| delegateSaw() |           |           |
+| ------------------------------------- |
+
+
+= No failure found: 4 scenarios, 49 invocations (fewest in one scenario: 4); exploration exhausted in 4 of 4 scenarios =
+HUNT_RESULT class=SafeContinuationTest method=jmm status=PASS millis=9049

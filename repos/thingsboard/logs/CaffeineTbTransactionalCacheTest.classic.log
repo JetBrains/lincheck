@@ -1,0 +1,85 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| read()    |           |
+| --------------------- |
+| update(1) | read()    |
+| read()    | update(1) |
+| --------------------- |
+| read()    |           |
+| --------------------- |
+
+
+= Scenario 2 / 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| update(1) |          |
+| -------------------- |
+| cached()  | cached() |
+| cached()  | cached() |
+| -------------------- |
+| read()    |          |
+| -------------------- |
+
+
+= Scenario 3 / 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| cached()  |          |
+| -------------------- |
+| update(2) | cached() |
+| read()    | read()   |
+| -------------------- |
+| cached()  |          |
+| -------------------- |
+
+
+= Scenario 4 / 6 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| read()   |           |
+| -------------------- |
+| cached() | update(1) |
+| cached() | read()    |
+| -------------------- |
+| cached() |           |
+| -------------------- |
+
+
+= Scenario 5 / 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| update(2) |           |
+| --------------------- |
+| update(1) | update(2) |
+| update(1) | read()    |
+| --------------------- |
+| read()    |           |
+| --------------------- |
+
+
+= Scenario 6 / 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| cached()  |           |
+| --------------------- |
+| read()    | update(1) |
+| update(1) | read()    |
+| --------------------- |
+| cached()  |           |
+| --------------------- |
+
+
+= No failure found: 6 scenarios, 2400 invocations (fewest in one scenario: 400); exploration exhausted in 0 of 6 scenarios =
+HUNT_RESULT class=CaffeineTbTransactionalCacheTest method=classic status=PASS millis=112652

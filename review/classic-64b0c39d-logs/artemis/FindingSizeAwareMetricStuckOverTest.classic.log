@@ -1,0 +1,145 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add()     | remove() |
+| -------------------- |
+| isOver()  |          |
+| getSize() |          |
+| -------------------- |
+
+---- FAILURE: classic(FindingSizeAwareMetricStuckOverTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| add(): 1       | remove(): 0 |
+| ---------------------------- |
+| isOver(): true |             |
+| getSize(): 0   |             |
+| ---------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------- |
+|                     Thread 1                      |  Thread 2   |
+| --------------------------------------------------------------- |
+| add(): 1                                          |             |
+|   metric.addSize(1): 1 [recursive call x 3 times] |             |
+|     changeFlag(-1, 1): true                       |             |
+|     onSizeCallback ➜ null                         |             |
+|     size.addAndGet(1): 1                          |             |
+|     elements.incrementAndGet(): 1                 |             |
+|     checkOver(1, 1)                               |             |
+|       isOverSize(1): true                         |             |
+|         isSizeEnabled(): true                     |             |
+|           switch                                  |             |
+|                                                   | remove(): 0 |
+|           maxSize ➜ 1                             |             |
+|         maxSize ➜ 1                               |             |
+|       changeFlag(1, 2): true                      |             |
+|       maxSize ➜ 1                                 |             |
+|       over()                                      |             |
+|       changeFlag(2, 3): true                      |             |
+|       isOverElements(1): false                    |             |
+|   result: 1                                       |             |
+| --------------------------------------------------------------- |
+| isOver(): true                                    |             |
+| getSize(): 0                                      |             |
+| --------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                Thread 1                                                                 |                                                                  Thread 2                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(): 1                                                                                                                                |                                                                                                                                             |
+|   metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times] |                                                                                                                                             |
+|     changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)                                                        |                                                                                                                                             |
+|       flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)                                           |                                                                                                                                             |
+|     onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)                                                          |                                                                                                                                             |
+|     size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)                                                           |                                                                                                                                             |
+|     elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)                                                  |                                                                                                                                             |
+|     checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)                                                                |                                                                                                                                             |
+|       isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)                                                        |                                                                                                                                             |
+|         isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)                                                   |                                                                                                                                             |
+|           switch                                                                                                                        |                                                                                                                                             |
+|                                                                                                                                         | remove(): 0                                                                                                                                 |
+|                                                                                                                                         |   metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times] |
+|                                                                                                                                         |     changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)                                                           |
+|                                                                                                                                         |       flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)                                              |
+|                                                                                                                                         |     onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)                                                              |
+|                                                                                                                                         |     size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)                                                              |
+|                                                                                                                                         |     elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)                                                      |
+|                                                                                                                                         |     checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)                                                                   |
+|                                                                                                                                         |       isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)                                                          |
+|                                                                                                                                         |         isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)                                                      |
+|                                                                                                                                         |           maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)                                                            |
+|                                                                                                                                         |         lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)                                                          |
+|                                                                                                                                         |       changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)                                                       |
+|                                                                                                                                         |         flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)                                             |
+|                                                                                                                                         |       isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)                                                     |
+|                                                                                                                                         |         isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)                                             |
+|                                                                                                                                         |           maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)                                                    |
+|                                                                                                                                         |   result: 0                                                                                                                                 |
+|           maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)                                                        |                                                                                                                                             |
+|         maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)                                                             |                                                                                                                                             |
+|       changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)                                                     |                                                                                                                                             |
+|         flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)                                          |                                                                                                                                             |
+|       maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)                                                                |                                                                                                                                             |
+|       over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)                                                                     |                                                                                                                                             |
+|         overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)                                                           |                                                                                                                                             |
+|       changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)                                                     |                                                                                                                                             |
+|         flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)                                          |                                                                                                                                             |
+|       isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)                                                   |                                                                                                                                             |
+|         isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)                                          |                                                                                                                                             |
+|           maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)                                                |                                                                                                                                             |
+|   result: 1                                                                                                                             |                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isOver(): true                                                                                                                          |                                                                                                                                             |
+|   metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)                        |                                                                                                                                             |
+|     flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)                                                                         |                                                                                                                                             |
+|   result: true                                                                                                                          |                                                                                                                                             |
+| getSize(): 0                                                                                                                            |                                                                                                                                             |
+|   metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)                         |                                                                                                                                             |
+|     size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)                                                                        |                                                                                                                                             |
+|   result: 0                                                                                                                             |                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingSizeAwareMetricStuckOverTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSizeAwareMetricStuckOverTest method=classic status=FAIL millis=10471

@@ -1,0 +1,18 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/spotube/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar
+warm-up: A=limited B=limited in 493 ms
+warm-up: A=limited B=limited in 20 ms
+warm-up: A=limited B=limited in 14 ms
+warm-up request path: request(NullPointerException)
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Irreducible CFG detected for MemoryPreferencesStore::updateData(kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_CLASSIC 104 of 2000 invocations ran the program, in 98593 ms
+HUNT_CLASSIC firstRequests: 104 programs explored (the rest skipped when the budget ran out)
+HUNT_RESULT class=GitHubClientRateLimitLoadTest method=classic status=PASS millis=100581

@@ -1,0 +1,115 @@
+{
+ "finding": "F3",
+ "caption": "A unique SingleValueIndex inside a DefaultIndices, empty; T1 inserts n1 and T2 inserts n2, both with key k1.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "insert(n1, k1)"
+  },
+  {
+   "id": "T2",
+   "name": "insert(n2, k1)"
+  }
+ ],
+ "state": [
+  {
+   "key": "k1",
+   "label": "index: k1 →",
+   "kind": "value"
+  },
+  {
+   "key": "S2",
+   "label": "T2's new set S2",
+   "kind": "value"
+  },
+  {
+   "key": "S1",
+   "label": "set S1",
+   "kind": "value"
+  },
+  {
+   "key": "inv",
+   "label": "invertedIndex",
+   "kind": "text"
+  }
+ ],
+ "initial": {
+  "k1": "absent",
+  "S2": "-",
+  "S1": "-",
+  "inv": ""
+ },
+ "steps": [
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "takes n2's lock; prepare checks that k1 is free",
+   "src": "SingleValueIndex.java:429-434",
+   "reads": "index.get(k1) → null"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "addKey: compute(k1) finds no node; the function creates S2 = {n2}; switched out before doPut",
+   "src": "ConcurrentSkipListMap.java:1518-1519; SingleValueIndex.java:545-548",
+   "set": {
+    "S2": "{n2}"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "insert(n1, k1)",
+   "action": "takes n1's lock (a different lock); prepare checks that k1 is free",
+   "src": "DefaultIndices.java:59-66; SingleValueIndex.java:429-434",
+   "reads": "index.get(k1) → null",
+   "mark": "stale"
+  },
+  {
+   "thread": "T1",
+   "op": "insert(n1, k1)",
+   "action": "commit: compute(k1) creates S1 = {n1} and puts it; records n1 → k1",
+   "src": "SingleValueIndex.java:544-553; ConcurrentSkipListMap.java:1521",
+   "set": {
+    "k1": "S1",
+    "S1": "{n1}",
+    "inv": "n1 → k1"
+   },
+   "result": "ok"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "doPut finds k1 present and fails; compute loops and now finds S1",
+   "src": "ConcurrentSkipListMap.java:1521, 1518, 1524",
+   "reads": "k1 → S1"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "the function adds n2 to S1; v.add returns true, so the duplicate check does not fire; the CAS succeeds",
+   "src": "SingleValueIndex.java:548-549; ConcurrentSkipListMap.java:1526",
+   "set": {
+    "S1": "{n1, n2}"
+   },
+   "mark": "bad"
+  },
+  {
+   "thread": "T2",
+   "op": "insert(n2, k1)",
+   "action": "records n2 → k1",
+   "src": "SingleValueIndex.java:553",
+   "set": {
+    "inv": "n1 → k1, n2 → k1"
+   },
+   "result": "ok"
+  },
+  {
+   "thread": "after",
+   "op": "equal(k1)",
+   "action": "reads S1",
+   "src": "SingleValueIndex.java:57-60",
+   "result": "[n1, n2]"
+  }
+ ],
+ "outcome": "Both inserts returned normally and the unique key k1 lists two names. In either sequential order the second insert throws DuplicateKeyException."
+}

@@ -1,0 +1,20 @@
+Java NbsiNewReadBackwardsNoRmw
+
+{
+nw = 0; dn = 0;
+0:NEW=nw;
+1:NEW=nw; 1:DN=dn;
+}
+
+Thread0 {
+  int a = NEW.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int r1 = NEW.get();
+  int d = DN.getVolatile();
+  int r2 = NEW.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

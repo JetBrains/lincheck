@@ -1,0 +1,3 @@
+org.springframework.boot:spring-boot-actuator:4.2.0
+org.springframework.boot:spring-boot-micrometer-metrics:4.2.0
+org.springframework.boot:spring-boot:4.2.0

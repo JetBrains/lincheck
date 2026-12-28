@@ -1,0 +1,674 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getArrayAccessMemoryLocation(MemoryLocation.kt:69)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1353)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.Map.ofEntries(Map.java:1663)
+	at java.base/java.time.ZoneId.<clinit>(ZoneId.java:225)
+	at java.base/java.time.Clock$SystemClock.<clinit>(Clock.java:588)
+	at java.base/java.time.Clock.systemDefaultZone(Clock.java:185)
+	at java.base/java.time.ZonedDateTime.now(ZonedDateTime.java:201)
+	at io.github.resilience4j.bulkhead.event.AbstractBulkheadEvent.<init>(AbstractBulkheadEvent.java:30)
+	at io.github.resilience4j.bulkhead.event.BulkheadOnCallPermittedEvent.<init>(BulkheadOnCallPermittedEvent.java:27)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.tryAcquirePermission(SemaphoreBulkhead.java:149)
+	at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+= Invalid execution results =
+| --------------------------------------------------------------- |
+|     Thread 1     |                   Thread 2                   |
+| --------------------------------------------------------------- |
+| register(): void | tryAcquire(): ExceptionInInitializerError #1 |
+|                  | tryAcquire(): NoClassDefFoundError #2        |
+| --------------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.ExceptionInInitializerError: null
+	at java.base/java.time.Clock$SystemClock.<clinit>(Clock.java:588)
+	at java.base/java.time.Clock.systemDefaultZone(Clock.java:185)
+	at java.base/java.time.ZonedDateTime.now(ZonedDateTime.java:201)
+	at io.github.resilience4j.bulkhead.event.AbstractBulkheadEvent.<init>(AbstractBulkheadEvent.java:30)
+	at io.github.resilience4j.bulkhead.event.BulkheadOnCallPermittedEvent.<init>(BulkheadOnCallPermittedEvent.java:27)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.tryAcquirePermission(SemaphoreBulkhead.java:149)
+	at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+#2: java.lang.NoClassDefFoundError: Could not initialize class java.time.Clock$SystemClock
+	at java.base/java.time.Clock.systemDefaultZone(Clock.java:185)
+	at java.base/java.time.ZonedDateTime.now(ZonedDateTime.java:201)
+	at io.github.resilience4j.bulkhead.event.AbstractBulkheadEvent.<init>(Unknown Source)
+	at io.github.resilience4j.bulkhead.event.BulkheadOnCallPermittedEvent.<init>(Unknown Source)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.lambda$tryAcquirePermission$0(Unknown Source)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.publishBulkheadEvent(Unknown Source)
+	at io.github.resilience4j.bulkhead.internal.SemaphoreBulkhead.tryAcquirePermission(Unknown Source)
+	at FindingBulkheadEventFlagTest.tryAcquire(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBulkheadEventFlagTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start register()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingBulkheadEventFlagTest#1.bulkhead final at FindingBulkheadEventFlagTest.register(FindingBulkheadEventFlagTest.kt:23)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingBulkheadEventFlagTest#1.bulkhead final read=SemaphoreBulkhead#2 at FindingBulkheadEventFlagTest.register(FindingBulkheadEventFlagTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile SemaphoreBulkhead#2.eventProcessor final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.getEventPublisher(SemaphoreBulkhead.java:226)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile SemaphoreBulkhead#2.eventProcessor final read=BulkheadEventProcessor#3 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.getEventPublisher(SemaphoreBulkhead.java:226)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Alloc #4
+    hb: T-1:0
+  T0:10: Read^req Volatile BulkheadEventProcessor#3.EventProcessor.lock final at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:85)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile BulkheadEventProcessor#3.EventProcessor.lock final read=ReentrantLock#5 at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile ReentrantLock#5.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile ReentrantLock#5.sync final read=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:21: Write Volatile NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#8 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:22: Read^req Volatile BulkheadEventProcessor#3.EventProcessor.onEventConsumers final at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:88)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile BulkheadEventProcessor#3.EventProcessor.onEventConsumers final read=CopyOnWriteArraySet#9 at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile CopyOnWriteArraySet#9.al final at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile CopyOnWriteArraySet#9.al final read=CopyOnWriteArrayList#10 at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile CopyOnWriteArrayList#10.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile CopyOnWriteArrayList#10.array read=Object[]#11 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile CopyOnWriteArrayList#10.lock final at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile CopyOnWriteArrayList#10.lock final read=Object#12 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Lock^req Object#12
+    hb: T-1:0
+  T0:31: Lock^rsp Object#12
+    senders: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile CopyOnWriteArrayList#10.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile CopyOnWriteArrayList#10.array read=Object[]#11 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc Object[]#13
+    hb: T-1:0
+  T0:35: Write Volatile Object[]#13[0] write=#4 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:611)
+    hb: T-1:0
+  T0:36: Write Volatile CopyOnWriteArrayList#10.array write=Object[]#13 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:37: Unlock Object#12
+    hb: T-1:0
+  T0:38: Write Volatile BulkheadEventProcessor#3.EventProcessor.consumerRegistered write=true at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:89)
+    hb: T-1:0
+  T0:39: Read^req Volatile BulkheadEventProcessor#3.EventProcessor.lock final at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:91)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile BulkheadEventProcessor#3.EventProcessor.lock final read=ReentrantLock#5 at io/github/resilience4j/core/EventProcessor.onEvent(EventProcessor.java:91)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile ReentrantLock#5.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile ReentrantLock#5.sync final read=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:20
+    hb: T-1:0
+  T0:45: Read^req Volatile NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#8 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:21
+    hb: T-1:0
+  T0:47: Write Volatile NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:48: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:49: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Actor End register()
+    hb: T-1:0
+  T0:52: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start tryAcquire()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingBulkheadEventFlagTest#1.delivered final at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingBulkheadEventFlagTest#1.delivered final read=AtomicInteger#14 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile AtomicInteger#14.value at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile AtomicInteger#14.value read=0 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile FindingBulkheadEventFlagTest#1.bulkhead final at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile FindingBulkheadEventFlagTest#1.bulkhead final read=SemaphoreBulkhead#2 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile SemaphoreBulkhead#2.config at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:238)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile SemaphoreBulkhead#2.config read=BulkheadConfig#15 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile BulkheadConfig#15.maxWaitDuration final at io/github/resilience4j/bulkhead/BulkheadConfig.getMaxWaitDuration(BulkheadConfig.java:83)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile BulkheadConfig#15.maxWaitDuration final read=Duration#16 at io/github/resilience4j/bulkhead/BulkheadConfig.getMaxWaitDuration(BulkheadConfig.java:83)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile SemaphoreBulkhead#2.semaphore final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile SemaphoreBulkhead#2.semaphore final read=Semaphore#17 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile TimeUnit.MILLISECONDS final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#18 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile Semaphore#17.sync final at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:415)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile Semaphore#17.sync final read=FairSync#19 at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:415)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile TimeUnit#18.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile TimeUnit#18.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile TimeUnit#18.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile TimeUnit#18.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.state read=2 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:29: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.state compareAndSet(2, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.state read=2 compareAndSet(2, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:33: Write Volatile FairSync#19.AbstractQueuedSynchronizer.state write=1 compareAndSet(2, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:34: Alloc SemaphoreBulkhead$$Lambda$190#20
+    hb: T-1:0, T0:3
+  T1:35: Read^req Volatile SemaphoreBulkhead#2.eventProcessor final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:249)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Volatile SemaphoreBulkhead#2.eventProcessor final read=BulkheadEventProcessor#3 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:249)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:37: Read^req Volatile BulkheadEventProcessor#3.EventProcessor.consumerRegistered at io/github/resilience4j/core/EventProcessor.hasConsumers(EventProcessor.java:36)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Volatile BulkheadEventProcessor#3.EventProcessor.consumerRegistered read=true at io/github/resilience4j/core/EventProcessor.hasConsumers(EventProcessor.java:36)
+    rf: T0:38
+    hb: T-1:0, T0:38
+  T1:39: Read^req Volatile SemaphoreBulkhead#2.eventProcessor final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+    hb: T-1:0, T0:38
+  T1:40: Read^rsp Volatile SemaphoreBulkhead#2.eventProcessor final read=BulkheadEventProcessor#3 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:41: Read^req Volatile SemaphoreBulkhead#2.name final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+    hb: T-1:0, T0:38
+  T1:42: Read^rsp Volatile SemaphoreBulkhead#2.name final read=String#21("test") at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:43: Alloc BulkheadOnCallPermittedEvent#22
+    hb: T-1:0, T0:38
+  T1:44: Write Volatile BulkheadOnCallPermittedEvent#22.AbstractBulkheadEvent.bulkheadName final write=String#21("test") at io/github/resilience4j/bulkhead/event/AbstractBulkheadEvent.<init>(AbstractBulkheadEvent.java:29)
+    hb: T-1:0, T0:38
+  T1:45: Alloc KeyValueHolder#23
+    hb: T-1:0, T0:38
+  T1:46: Write Volatile KeyValueHolder#23.key final write=String#24("ACT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:47: Write Volatile KeyValueHolder#23.value final write=String#25("Australia/Darwin") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:48: Alloc KeyValueHolder#26
+    hb: T-1:0, T0:38
+  T1:49: Write Volatile KeyValueHolder#26.key final write=String#27("AET") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:50: Write Volatile KeyValueHolder#26.value final write=String#28("Australia/Sydney") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:51: Alloc KeyValueHolder#29
+    hb: T-1:0, T0:38
+  T1:52: Write Volatile KeyValueHolder#29.key final write=String#30("AGT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:53: Write Volatile KeyValueHolder#29.value final write=String#31("America/Argentina/Buenos_Aires") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:54: Alloc KeyValueHolder#32
+    hb: T-1:0, T0:38
+  T1:55: Write Volatile KeyValueHolder#32.key final write=String#33("ART") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:56: Write Volatile KeyValueHolder#32.value final write=String#34("Africa/Cairo") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:57: Alloc KeyValueHolder#35
+    hb: T-1:0, T0:38
+  T1:58: Write Volatile KeyValueHolder#35.key final write=String#36("AST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:59: Write Volatile KeyValueHolder#35.value final write=String#37("America/Anchorage") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:60: Alloc KeyValueHolder#38
+    hb: T-1:0, T0:38
+  T1:61: Write Volatile KeyValueHolder#38.key final write=String#39("BET") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:62: Write Volatile KeyValueHolder#38.value final write=String#40("America/Sao_Paulo") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:63: Alloc KeyValueHolder#41
+    hb: T-1:0, T0:38
+  T1:64: Write Volatile KeyValueHolder#41.key final write=String#42("BST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:65: Write Volatile KeyValueHolder#41.value final write=String#43("Asia/Dhaka") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:66: Alloc KeyValueHolder#44
+    hb: T-1:0, T0:38
+  T1:67: Write Volatile KeyValueHolder#44.key final write=String#45("CAT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:68: Write Volatile KeyValueHolder#44.value final write=String#46("Africa/Harare") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:69: Alloc KeyValueHolder#47
+    hb: T-1:0, T0:38
+  T1:70: Write Volatile KeyValueHolder#47.key final write=String#48("CNT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:71: Write Volatile KeyValueHolder#47.value final write=String#49("America/St_Johns") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:72: Alloc KeyValueHolder#50
+    hb: T-1:0, T0:38
+  T1:73: Write Volatile KeyValueHolder#50.key final write=String#51("CST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:74: Write Volatile KeyValueHolder#50.value final write=String#52("America/Chicago") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:75: Alloc KeyValueHolder#53
+    hb: T-1:0, T0:38
+  T1:76: Write Volatile KeyValueHolder#53.key final write=String#54("CTT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:77: Write Volatile KeyValueHolder#53.value final write=String#55("Asia/Shanghai") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:78: Alloc KeyValueHolder#56
+    hb: T-1:0, T0:38
+  T1:79: Write Volatile KeyValueHolder#56.key final write=String#57("EAT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:80: Write Volatile KeyValueHolder#56.value final write=String#58("Africa/Addis_Ababa") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:81: Alloc KeyValueHolder#59
+    hb: T-1:0, T0:38
+  T1:82: Write Volatile KeyValueHolder#59.key final write=String#60("ECT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:83: Write Volatile KeyValueHolder#59.value final write=String#61("Europe/Paris") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:84: Alloc KeyValueHolder#62
+    hb: T-1:0, T0:38
+  T1:85: Write Volatile KeyValueHolder#62.key final write=String#63("IET") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:86: Write Volatile KeyValueHolder#62.value final write=String#64("America/Indiana/Indianapolis") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:87: Alloc KeyValueHolder#65
+    hb: T-1:0, T0:38
+  T1:88: Write Volatile KeyValueHolder#65.key final write=String#66("IST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:89: Write Volatile KeyValueHolder#65.value final write=String#67("Asia/Kolkata") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:90: Alloc KeyValueHolder#68
+    hb: T-1:0, T0:38
+  T1:91: Write Volatile KeyValueHolder#68.key final write=String#69("JST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:92: Write Volatile KeyValueHolder#68.value final write=String#70("Asia/Tokyo") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:93: Alloc KeyValueHolder#71
+    hb: T-1:0, T0:38
+  T1:94: Write Volatile KeyValueHolder#71.key final write=String#72("MIT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:95: Write Volatile KeyValueHolder#71.value final write=String#73("Pacific/Apia") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:96: Alloc KeyValueHolder#74
+    hb: T-1:0, T0:38
+  T1:97: Write Volatile KeyValueHolder#74.key final write=String#75("NET") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:98: Write Volatile KeyValueHolder#74.value final write=String#76("Asia/Yerevan") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:99: Alloc KeyValueHolder#77
+    hb: T-1:0, T0:38
+  T1:100: Write Volatile KeyValueHolder#77.key final write=String#78("NST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:101: Write Volatile KeyValueHolder#77.value final write=String#79("Pacific/Auckland") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:102: Alloc KeyValueHolder#80
+    hb: T-1:0, T0:38
+  T1:103: Write Volatile KeyValueHolder#80.key final write=String#81("PLT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:104: Write Volatile KeyValueHolder#80.value final write=String#82("Asia/Karachi") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:105: Alloc KeyValueHolder#83
+    hb: T-1:0, T0:38
+  T1:106: Write Volatile KeyValueHolder#83.key final write=String#84("PNT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:107: Write Volatile KeyValueHolder#83.value final write=String#85("America/Phoenix") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:108: Alloc KeyValueHolder#86
+    hb: T-1:0, T0:38
+  T1:109: Write Volatile KeyValueHolder#86.key final write=String#87("PRT") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:110: Write Volatile KeyValueHolder#86.value final write=String#88("America/Puerto_Rico") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:111: Alloc KeyValueHolder#89
+    hb: T-1:0, T0:38
+  T1:112: Write Volatile KeyValueHolder#89.key final write=String#90("PST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:113: Write Volatile KeyValueHolder#89.value final write=String#91("America/Los_Angeles") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:114: Alloc KeyValueHolder#92
+    hb: T-1:0, T0:38
+  T1:115: Write Volatile KeyValueHolder#92.key final write=String#93("SST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:116: Write Volatile KeyValueHolder#92.value final write=String#94("Pacific/Guadalcanal") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:117: Alloc KeyValueHolder#95
+    hb: T-1:0, T0:38
+  T1:118: Write Volatile KeyValueHolder#95.key final write=String#96("VST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:119: Write Volatile KeyValueHolder#95.value final write=String#97("Asia/Ho_Chi_Minh") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:120: Alloc KeyValueHolder#98
+    hb: T-1:0, T0:38
+  T1:121: Write Volatile KeyValueHolder#98.key final write=String#99("EST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:122: Write Volatile KeyValueHolder#98.value final write=String#100("-05:00") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:123: Alloc KeyValueHolder#101
+    hb: T-1:0, T0:38
+  T1:124: Write Volatile KeyValueHolder#101.key final write=String#102("MST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:125: Write Volatile KeyValueHolder#101.value final write=String#103("-07:00") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:126: Alloc KeyValueHolder#104
+    hb: T-1:0, T0:38
+  T1:127: Write Volatile KeyValueHolder#104.key final write=String#105("HST") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:61)
+    hb: T-1:0, T0:38
+  T1:128: Write Volatile KeyValueHolder#104.value final write=String#106("-10:00") at java/util/KeyValueHolder.<init>(KeyValueHolder.java:62)
+    hb: T-1:0, T0:38
+  T1:129: Alloc Object[]#107
+    hb: T-1:0, T0:38
+  T1:130: Actor End tryAcquire()
+    hb: T-1:0, T0:38
+  T1:131: Actor Start tryAcquire()
+    hb: T-1:0, T0:38
+  T1:132: Read^req Volatile FindingBulkheadEventFlagTest#1.delivered final at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    hb: T-1:0, T0:38
+  T1:133: Read^rsp Volatile FindingBulkheadEventFlagTest#1.delivered final read=AtomicInteger#14 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T0:38
+  T1:134: Read^req Volatile AtomicInteger#14.value at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    hb: T-1:0, T0:38
+  T1:135: Read^rsp Volatile AtomicInteger#14.value read=0 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:136: Read^req Volatile FindingBulkheadEventFlagTest#1.bulkhead final at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+    hb: T-1:0, T0:38
+  T1:137: Read^rsp Volatile FindingBulkheadEventFlagTest#1.bulkhead final read=SemaphoreBulkhead#2 at FindingBulkheadEventFlagTest.tryAcquire(FindingBulkheadEventFlagTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T0:38
+  T1:138: Read^req Volatile SemaphoreBulkhead#2.config at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:238)
+    hb: T-1:0, T0:38
+  T1:139: Read^rsp Volatile SemaphoreBulkhead#2.config read=BulkheadConfig#15 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:140: Read^req Volatile BulkheadConfig#15.maxWaitDuration final at io/github/resilience4j/bulkhead/BulkheadConfig.getMaxWaitDuration(BulkheadConfig.java:83)
+    hb: T-1:0, T0:38
+  T1:141: Read^rsp Volatile BulkheadConfig#15.maxWaitDuration final read=Duration#16 at io/github/resilience4j/bulkhead/BulkheadConfig.getMaxWaitDuration(BulkheadConfig.java:83)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:142: Read^req Volatile SemaphoreBulkhead#2.semaphore final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    hb: T-1:0, T0:38
+  T1:143: Read^rsp Volatile SemaphoreBulkhead#2.semaphore final read=Semaphore#17 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:144: Read^req Volatile TimeUnit.MILLISECONDS final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    hb: T-1:0, T0:38
+  T1:145: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#18 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.tryEnterBulkhead(SemaphoreBulkhead.java:241)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:146: Read^req Volatile Semaphore#17.sync final at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:415)
+    hb: T-1:0, T0:38
+  T1:147: Read^rsp Volatile Semaphore#17.sync final read=FairSync#19 at java/util/concurrent/Semaphore.tryAcquire(Semaphore.java:415)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:148: Read^req Volatile TimeUnit#18.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0, T0:38
+  T1:149: Read^rsp Volatile TimeUnit#18.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:150: Read^req Volatile TimeUnit#18.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0, T0:38
+  T1:151: Read^rsp Volatile TimeUnit#18.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:152: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    hb: T-1:0, T0:38
+  T1:153: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.hasQueuedPredecessors(AbstractQueuedSynchronizer.java:1234)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:154: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:38
+  T1:155: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:33
+    hb: T-1:0, T0:38
+  T1:156: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:38
+  T1:157: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:158: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:38
+  T1:159: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:160: Read^req Volatile FairSync#19.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:38
+  T1:161: Read^rsp Volatile FairSync#19.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:33
+    hb: T-1:0, T0:38
+  T1:162: Write Volatile FairSync#19.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:38
+  T1:163: Alloc SemaphoreBulkhead$$Lambda$190#108
+    hb: T-1:0, T0:38
+  T1:164: Read^req Volatile SemaphoreBulkhead#2.eventProcessor final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:249)
+    hb: T-1:0, T0:38
+  T1:165: Read^rsp Volatile SemaphoreBulkhead#2.eventProcessor final read=BulkheadEventProcessor#3 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:249)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:166: Read^req Volatile BulkheadEventProcessor#3.EventProcessor.consumerRegistered at io/github/resilience4j/core/EventProcessor.hasConsumers(EventProcessor.java:36)
+    hb: T-1:0, T0:38
+  T1:167: Read^rsp Volatile BulkheadEventProcessor#3.EventProcessor.consumerRegistered read=true at io/github/resilience4j/core/EventProcessor.hasConsumers(EventProcessor.java:36)
+    rf: T0:38
+    hb: T-1:0, T0:38
+  T1:168: Read^req Volatile SemaphoreBulkhead#2.eventProcessor final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+    hb: T-1:0, T0:38
+  T1:169: Read^rsp Volatile SemaphoreBulkhead#2.eventProcessor final read=BulkheadEventProcessor#3 at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.publishBulkheadEvent(SemaphoreBulkhead.java:250)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:170: Read^req Volatile SemaphoreBulkhead#2.name final at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+    hb: T-1:0, T0:38
+  T1:171: Read^rsp Volatile SemaphoreBulkhead#2.name final read=String#21("test") at io/github/resilience4j/bulkhead/internal/SemaphoreBulkhead.lambda$tryAcquirePermission$0(SemaphoreBulkhead.java:150)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:172: Alloc BulkheadOnCallPermittedEvent#109
+    hb: T-1:0, T0:38
+  T1:173: Write Volatile BulkheadOnCallPermittedEvent#109.AbstractBulkheadEvent.bulkheadName final write=String#21("test") at io/github/resilience4j/bulkhead/event/AbstractBulkheadEvent.<init>(AbstractBulkheadEvent.java:29)
+    hb: T-1:0, T0:38
+  T1:174: Actor End tryAcquire()
+    hb: T-1:0, T0:38
+  T1:175: ThreadFinish [1]
+    hb: T-1:0, T0:38
+Coherence (adjacent atomic writes, including initialization):
+  BulkheadEventProcessor#3.EventProcessor.consumerRegistered: T-1:0 -> T0:38
+  BulkheadOnCallPermittedEvent#109.AbstractBulkheadEvent.bulkheadName: T1:172 -> T1:173
+  BulkheadOnCallPermittedEvent#22.AbstractBulkheadEvent.bulkheadName: T1:43 -> T1:44
+  CopyOnWriteArrayList#10.array: T-1:0 -> T0:36
+  FairSync#19.AbstractQueuedSynchronizer.state: T-1:0 -> T1:33 -> T1:162
+  KeyValueHolder#101.key: T1:123 -> T1:124
+  KeyValueHolder#101.value: T1:123 -> T1:125
+  KeyValueHolder#104.key: T1:126 -> T1:127
+  KeyValueHolder#104.value: T1:126 -> T1:128
+  KeyValueHolder#23.key: T1:45 -> T1:46
+  KeyValueHolder#23.value: T1:45 -> T1:47
+  KeyValueHolder#26.key: T1:48 -> T1:49
+  KeyValueHolder#26.value: T1:48 -> T1:50
+  KeyValueHolder#29.key: T1:51 -> T1:52
+  KeyValueHolder#29.value: T1:51 -> T1:53
+  KeyValueHolder#32.key: T1:54 -> T1:55
+  KeyValueHolder#32.value: T1:54 -> T1:56
+  KeyValueHolder#35.key: T1:57 -> T1:58
+  KeyValueHolder#35.value: T1:57 -> T1:59
+  KeyValueHolder#38.key: T1:60 -> T1:61
+  KeyValueHolder#38.value: T1:60 -> T1:62
+  KeyValueHolder#41.key: T1:63 -> T1:64
+  KeyValueHolder#41.value: T1:63 -> T1:65
+  KeyValueHolder#44.key: T1:66 -> T1:67
+  KeyValueHolder#44.value: T1:66 -> T1:68
+  KeyValueHolder#47.key: T1:69 -> T1:70
+  KeyValueHolder#47.value: T1:69 -> T1:71
+  KeyValueHolder#50.key: T1:72 -> T1:73
+  KeyValueHolder#50.value: T1:72 -> T1:74
+  KeyValueHolder#53.key: T1:75 -> T1:76
+  KeyValueHolder#53.value: T1:75 -> T1:77
+  KeyValueHolder#56.key: T1:78 -> T1:79
+  KeyValueHolder#56.value: T1:78 -> T1:80
+  KeyValueHolder#59.key: T1:81 -> T1:82
+  KeyValueHolder#59.value: T1:81 -> T1:83
+  KeyValueHolder#62.key: T1:84 -> T1:85
+  KeyValueHolder#62.value: T1:84 -> T1:86
+  KeyValueHolder#65.key: T1:87 -> T1:88
+  KeyValueHolder#65.value: T1:87 -> T1:89
+  KeyValueHolder#68.key: T1:90 -> T1:91
+  KeyValueHolder#68.value: T1:90 -> T1:92
+  KeyValueHolder#71.key: T1:93 -> T1:94
+  KeyValueHolder#71.value: T1:93 -> T1:95
+  KeyValueHolder#74.key: T1:96 -> T1:97
+  KeyValueHolder#74.value: T1:96 -> T1:98
+  KeyValueHolder#77.key: T1:99 -> T1:100
+  KeyValueHolder#77.value: T1:99 -> T1:101
+  KeyValueHolder#80.key: T1:102 -> T1:103
+  KeyValueHolder#80.value: T1:102 -> T1:104
+  KeyValueHolder#83.key: T1:105 -> T1:106
+  KeyValueHolder#83.value: T1:105 -> T1:107
+  KeyValueHolder#86.key: T1:108 -> T1:109
+  KeyValueHolder#86.value: T1:108 -> T1:110
+  KeyValueHolder#89.key: T1:111 -> T1:112
+  KeyValueHolder#89.value: T1:111 -> T1:113
+  KeyValueHolder#92.key: T1:114 -> T1:115
+  KeyValueHolder#92.value: T1:114 -> T1:116
+  KeyValueHolder#95.key: T1:117 -> T1:118
+  KeyValueHolder#95.value: T1:117 -> T1:119
+  KeyValueHolder#98.key: T1:120 -> T1:121
+  KeyValueHolder#98.value: T1:120 -> T1:122
+  NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:21 -> T0:47
+  NonfairSync#6.AbstractQueuedSynchronizer.state: T-1:0 -> T0:20 -> T0:48
+  Object[]#13[0]: T0:34 -> T0:35
+
+---- FAILURE: scWithoutWarmUp(FindingBulkheadEventFlagTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingBulkheadEventFlagTest.scWithoutWarmUp(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBulkheadEventFlagTest method=scWithoutWarmUp status=FAIL millis=6410

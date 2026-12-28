@@ -1,0 +1,793 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| readByte(1) | readByte(1) |
+| ------------------------- |
+| readByte(0) |             |
+| ------------------------- |
+
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| readByte(1): 50 | readByte(1): 0 |
+| -------------------------------- |
+| readByte(0): 52 |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| readByte(1): 50 |                |
+|                 | readByte(1): 0 |
+| -------------------------------- |
+| readByte(0): 52 |                |
+| -------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                     Thread 1                                                                                                                     |                                                                                                                    Thread 2                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| readByte(1): 50                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|   s ➜ TruffleString#1 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|   TruffleString$Encoding.UTF_8 ➜ UTF_8 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                      |                                                                                                                                                                                                                                                 |
+|   s.readByteUncached(1, UTF_8): 50 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                          |                                                                                                                                                                                                                                                 |
+|     TruffleString.ReadByteNode.getUncached(): Uncached#1 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                               |                                                                                                                                                                                                                                                 |
+|       TruffleStringFactory.ReadByteNodeGen.getUncached(): Uncached#1 at TruffleString.ReadByteNode.getUncached(TruffleString.java:3796)                                                                                                          |                                                                                                                                                                                                                                                 |
+|         TruffleStringFactory$ReadByteNodeGen.UNCACHED ➜ Uncached#1 at TruffleStringFactory.ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)                                                                                           |                                                                                                                                                                                                                                                 |
+|     Uncached#1.execute(TruffleString#1, 1, UTF_8): 50 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                                  |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       doRead(TruffleString#1, 1, UTF_8, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1): 50 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349) |                                                                                                                                                                                                                                                 |
+|         a.checkEncoding(UTF_8) at TruffleString.ReadByteNode.doRead(TruffleString.java:3749)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|           isCompatibleToIntl(UTF_8): true at AbstractTruffleString.checkEncoding(AbstractTruffleString.java:429) [recursive call x 2 times]                                                                                                      |                                                                                                                                                                                                                                                 |
+|             expectedEncoding.id ➜ 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|             expectedEncoding.maxCompatibleCodeRange ➜ 1 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                              |                                                                                                                                                                                                                                                 |
+|             encoding(): 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                            |                                                                                                                                                                                                                                                 |
+|               encoding ➜ 3 at AbstractTruffleString.encoding(AbstractTruffleString.java:334)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|             codeRange(): 0 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                           |                                                                                                                                                                                                                                                 |
+|               codeRange ➜ 0 at AbstractTruffleString.codeRange(AbstractTruffleString.java:352)                                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|             isCodeRangeCompatibleTo(0, 1): true at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                      |                                                                                                                                                                                                                                                 |
+|               AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS ➜ false at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                        |                                                                                                                                                                                                                                                 |
+|               TSCodeRange.isMoreRestrictiveAndNativeEndian(0, 1): true at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                          |                                                                                                                                                                                                                                                 |
+|                 TSCodeRange.ordinal(1): 1 at TSCodeRange.isMoreRestrictiveAndNativeEndian(TSCodeRange.java:281)                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|         a.data(): LazyLong#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3750)                                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|           data ➜ LazyLong#1 at AbstractTruffleString.data(AbstractTruffleString.java:289)                                                                                                                                                        |                                                                                                                                                                                                                                                 |
+|         managedProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3754)                                                                                                                          |                                                                                                                                                                                                                                                 |
+|           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                      |                                                                                                                                                                                                                                                 |
+|         nativeProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3757)                                                                                                                           |                                                                                                                                                                                                                                                 |
+|           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                      |                                                                                                                                                                                                                                                 |
+|         a.materializeLazy(Uncached#1, LazyLong#1): ByteArray#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3761)                                                                                                                     |                                                                                                                                                                                                                                                 |
+|           lazyLong.bytes ➜ null at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)                                                                                                                                        |                                                                                                                                                                                                                                                 |
+|           lazyLong.value ➜ 42 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)                                                                                                                                          |                                                                                                                                                                                                                                                 |
+|           length(): 2 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)                                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|             length ➜ 2 at AbstractTruffleString.length(AbstractTruffleString.java:327)                                                                                                                                                           |                                                                                                                                                                                                                                                 |
+|           NumberConversion.longToString(42, 2): ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)                                                                                                            |                                                                                                                                                                                                                                                 |
+|             NumberConversion.writeLongToBytesIntl(42, 2, ByteArray#1, 0) at NumberConversion.longToString(NumberConversion.java:264)                                                                                                             |                                                                                                                                                                                                                                                 |
+|               loop(1 iterations) at NumberConversion.writeLongToBytesIntl(NumberConversion.java:384)                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|                 <iteration 1> at NumberConversion.writeLongToBytesIntl(NumberConversion.java:384)                                                                                                                                                |                                                                                                                                                                                                                                                 |
+|               loop(1 iterations) at NumberConversion.writeLongToBytesIntl(NumberConversion.java:394)                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|                 <iteration 1> at NumberConversion.writeLongToBytesIntl(NumberConversion.java:394)                                                                                                                                                |                                                                                                                                                                                                                                                 |
+|               NumberConversion.writeDigitPairToByteArray(ByteArray#1, 0, 0, 42) at NumberConversion.writeLongToBytesIntl(NumberConversion.java:406)                                                                                              |                                                                                                                                                                                                                                                 |
+|                 NumberConversion.digitPair(42): '㈴' at NumberConversion.writeDigitPairToByteArray(NumberConversion.java:488)                                                                                                                     |                                                                                                                                                                                                                                                 |
+|                   NumberConversion.$assertionsDisabled ➜ true at NumberConversion.digitPair(NumberConversion.java:466)                                                                                                                           |                                                                                                                                                                                                                                                 |
+|                   NumberConversion.DIGIT_PAIRS ➜ "〰㄰㈰㌰㐰㔰㘰㜰㠰㤰〱ㄱ㈱㌱㐱㔱㘱㜱㠱㤱〲ㄲ㈲㌲㐲㔲㘲㜲㠲㤲〳ㄳ㈳㌳㐳㔳㘳㜳㠳㤳〴ㄴ㈴㌴㐴㔴㘴㜴㠴㤴〵ㄵ㈵㌵㐵㔵㘵㜵㠵㤵〶ㄶ㈶㌶㐶㔶㘶㜶㠶㤶〷ㄷ㈷㌷㐷㔷㘷㜷㠷㤷〸ㄸ㈸㌸㐸㔸㘸㜸㠸㤸〹ㄹ㈹㌹㐹㔹㘹㜹㠹㤹" at NumberConversion.digitPair(NumberConversion.java:467)                                 |                                                                                                                                                                                                                                                 |
+|                 NumberConversion.digitPairHi('㈴'): 52 at NumberConversion.writeDigitPairToByteArray(NumberConversion.java:489)                                                                                                                   |                                                                                                                                                                                                                                                 |
+|                 TStringOps.writeToByteArray(ByteArray#1, 0, 0, 52) at NumberConversion.writeDigitPairToByteArray(NumberConversion.java:489)                                                                                                      |                                                                                                                                                                                                                                                 |
+|                   ByteArray#1[0] = 52 at TStringOps.writeToByteArray(TStringOps.java:89)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|                 NumberConversion.digitPairLo('㈴'): 50 at NumberConversion.writeDigitPairToByteArray(NumberConversion.java:490)                                                                                                                   |                                                                                                                                                                                                                                                 |
+|                 TStringOps.writeToByteArray(ByteArray#1, 0, 1, 50) at NumberConversion.writeDigitPairToByteArray(NumberConversion.java:490)                                                                                                      |                                                                                                                                                                                                                                                 |
+|                   ByteArray#1[1] = 50 at TStringOps.writeToByteArray(TStringOps.java:89)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|           lazyLong.setBytes(TruffleString#1, ByteArray#1) at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)                                                                                                              |                                                                                                                                                                                                                                                 |
+|             a.offset(): 0 at AbstractTruffleString.LazyLong.setBytes(AbstractTruffleString.java:1492)                                                                                                                                            |                                                                                                                                                                                                                                                 |
+|               offset ➜ 0 at AbstractTruffleString.offset(AbstractTruffleString.java:305)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|             a.length(): 2 at AbstractTruffleString.LazyLong.setBytes(AbstractTruffleString.java:1492)                                                                                                                                            |                                                                                                                                                                                                                                                 |
+|               length ➜ 2 at AbstractTruffleString.length(AbstractTruffleString.java:327)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|             bytes = ByteArray#1 at AbstractTruffleString.LazyLong.setBytes(AbstractTruffleString.java:1495)                                                                                                                                      |                                                                                                                                                                                                                                                 |
+|           lazyLong.bytes ➜ ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)                                                                                                                                 |                                                                                                                                                                                                                                                 |
+|         TStringUnsafe.byteArrayBaseOffset(): 16 at TruffleString.ReadByteNode.doRead(TruffleString.java:3762)                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|           Unsafe.ARRAY_BYTE_BASE_OFFSET ➜ 16 at TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)                                                                                                                                        |                                                                                                                                                                                                                                                 |
+|         a.offset(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3764)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           offset ➜ 0 at AbstractTruffleString.offset(AbstractTruffleString.java:305)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         a.length(): 2 at TruffleString.ReadByteNode.doRead(TruffleString.java:3765)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           length ➜ 2 at AbstractTruffleString.length(AbstractTruffleString.java:327)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         a.stride(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3766)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           stride ➜ 0 at AbstractTruffleString.stride(AbstractTruffleString.java:341)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         TruffleString$Encoding.UTF_16 ➜ UTF_16LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3767)                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|         TruffleString$Encoding.UTF_32 ➜ UTF_32LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3769)                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|         AbstractTruffleString.boundsCheckByteIndex(2, 0, 1) at TruffleString.ReadByteNode.doRead(TruffleString.java:3772)                                                                                                                        |                                                                                                                                                                                                                                                 |
+|           AbstractTruffleString.boundsCheckI(1, 2) at AbstractTruffleString.boundsCheckByteIndex(AbstractTruffleString.java:490)                                                                                                                 |                                                                                                                                                                                                                                                 |
+|             AbstractTruffleString.$assertionsDisabled ➜ true at AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)                                                                                                               |                                                                                                                                                                                                                                                 |
+|         TStringOps.readS0(ByteArray#1, 16, 2, 1): 50 at TruffleString.ReadByteNode.doRead(TruffleString.java:3773)                                                                                                                               |                                                                                                                                                                                                                                                 |
+|           TStringOps.$assertionsDisabled ➜ true at TStringOps.readS0(TStringOps.java:96)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|           TStringUnsafe.getByte(ByteArray#1, 17): 50 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|             TStringUnsafe.UNSAFE ➜ Unsafe#1 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|             array[1].getByte(): 50 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           TStringOps.uInt(50): 50 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|         Reference.reachabilityFence(LazyLong#1) at TruffleString.ReadByteNode.doRead(TruffleString.java:3776)                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|   result: 50                                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|                                                                                                                                                                                                                                                  | readByte(1): 0                                                                                                                                                                                                                                  |
+|                                                                                                                                                                                                                                                  |   s ➜ TruffleString#1 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                                      |
+|                                                                                                                                                                                                                                                  |   TruffleString$Encoding.UTF_8 ➜ UTF_8 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                     |
+|                                                                                                                                                                                                                                                  |   s.readByteUncached(1, UTF_8): 0 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                          |
+|                                                                                                                                                                                                                                                  |     TruffleString.ReadByteNode.getUncached(): Uncached#1 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                              |
+|                                                                                                                                                                                                                                                  |       TruffleStringFactory.ReadByteNodeGen.getUncached(): Uncached#1 at TruffleString.ReadByteNode.getUncached(TruffleString.java:3796)                                                                                                         |
+|                                                                                                                                                                                                                                                  |         TruffleStringFactory$ReadByteNodeGen.UNCACHED ➜ Uncached#1 at TruffleStringFactory.ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)                                                                                          |
+|                                                                                                                                                                                                                                                  |     Uncached#1.execute(TruffleString#1, 1, UTF_8): 0 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                                  |
+|                                                                                                                                                                                                                                                  |       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                 |
+|                                                                                                                                                                                                                                                  |         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                   |
+|                                                                                                                                                                                                                                                  |       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                 |
+|                                                                                                                                                                                                                                                  |         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                   |
+|                                                                                                                                                                                                                                                  |       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                 |
+|                                                                                                                                                                                                                                                  |         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                   |
+|                                                                                                                                                                                                                                                  |       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                 |
+|                                                                                                                                                                                                                                                  |         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                   |
+|                                                                                                                                                                                                                                                  |       doRead(TruffleString#1, 1, UTF_8, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1): 0 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349) |
+|                                                                                                                                                                                                                                                  |         a.checkEncoding(UTF_8) at TruffleString.ReadByteNode.doRead(TruffleString.java:3749)                                                                                                                                                    |
+|                                                                                                                                                                                                                                                  |           isCompatibleToIntl(UTF_8): true at AbstractTruffleString.checkEncoding(AbstractTruffleString.java:429) [recursive call x 2 times]                                                                                                     |
+|                                                                                                                                                                                                                                                  |             expectedEncoding.id ➜ 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                                                 |
+|                                                                                                                                                                                                                                                  |             expectedEncoding.maxCompatibleCodeRange ➜ 1 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                             |
+|                                                                                                                                                                                                                                                  |             encoding(): 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                           |
+|                                                                                                                                                                                                                                                  |               encoding ➜ 3 at AbstractTruffleString.encoding(AbstractTruffleString.java:334)                                                                                                                                                    |
+|                                                                                                                                                                                                                                                  |             codeRange(): 0 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                          |
+|                                                                                                                                                                                                                                                  |               codeRange ➜ 0 at AbstractTruffleString.codeRange(AbstractTruffleString.java:352)                                                                                                                                                  |
+|                                                                                                                                                                                                                                                  |             isCodeRangeCompatibleTo(0, 1): true at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                     |
+|                                                                                                                                                                                                                                                  |               AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS ➜ false at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                       |
+|                                                                                                                                                                                                                                                  |               TSCodeRange.isMoreRestrictiveAndNativeEndian(0, 1): true at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                         |
+|                                                                                                                                                                                                                                                  |                 TSCodeRange.ordinal(1): 1 at TSCodeRange.isMoreRestrictiveAndNativeEndian(TSCodeRange.java:281)                                                                                                                                 |
+|                                                                                                                                                                                                                                                  |         a.data(): LazyLong#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3750)                                                                                                                                                      |
+|                                                                                                                                                                                                                                                  |           data ➜ LazyLong#1 at AbstractTruffleString.data(AbstractTruffleString.java:289)                                                                                                                                                       |
+|                                                                                                                                                                                                                                                  |         managedProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3754)                                                                                                                         |
+|                                                                                                                                                                                                                                                  |           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                     |
+|                                                                                                                                                                                                                                                  |         nativeProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3757)                                                                                                                          |
+|                                                                                                                                                                                                                                                  |           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                     |
+|                                                                                                                                                                                                                                                  |         a.materializeLazy(Uncached#1, LazyLong#1): ByteArray#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3761)                                                                                                                    |
+|                                                                                                                                                                                                                                                  |           lazyLong.bytes ➜ ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)                                                                                                                                |
+|                                                                                                                                                                                                                                                  |           lazyLong.bytes ➜ ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)                                                                                                                                |
+|                                                                                                                                                                                                                                                  |         TStringUnsafe.byteArrayBaseOffset(): 16 at TruffleString.ReadByteNode.doRead(TruffleString.java:3762)                                                                                                                                   |
+|                                                                                                                                                                                                                                                  |           Unsafe.ARRAY_BYTE_BASE_OFFSET ➜ 16 at TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)                                                                                                                                       |
+|                                                                                                                                                                                                                                                  |         a.offset(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3764)                                                                                                                                                             |
+|                                                                                                                                                                                                                                                  |           offset ➜ 0 at AbstractTruffleString.offset(AbstractTruffleString.java:305)                                                                                                                                                            |
+|                                                                                                                                                                                                                                                  |         a.length(): 2 at TruffleString.ReadByteNode.doRead(TruffleString.java:3765)                                                                                                                                                             |
+|                                                                                                                                                                                                                                                  |           length ➜ 2 at AbstractTruffleString.length(AbstractTruffleString.java:327)                                                                                                                                                            |
+|                                                                                                                                                                                                                                                  |         a.stride(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3766)                                                                                                                                                             |
+|                                                                                                                                                                                                                                                  |           stride ➜ 0 at AbstractTruffleString.stride(AbstractTruffleString.java:341)                                                                                                                                                            |
+|                                                                                                                                                                                                                                                  |         TruffleString$Encoding.UTF_16 ➜ UTF_16LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3767)                                                                                                                                  |
+|                                                                                                                                                                                                                                                  |         TruffleString$Encoding.UTF_32 ➜ UTF_32LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3769)                                                                                                                                  |
+|                                                                                                                                                                                                                                                  |         AbstractTruffleString.boundsCheckByteIndex(2, 0, 1) at TruffleString.ReadByteNode.doRead(TruffleString.java:3772)                                                                                                                       |
+|                                                                                                                                                                                                                                                  |           AbstractTruffleString.boundsCheckI(1, 2) at AbstractTruffleString.boundsCheckByteIndex(AbstractTruffleString.java:490)                                                                                                                |
+|                                                                                                                                                                                                                                                  |             AbstractTruffleString.$assertionsDisabled ➜ true at AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)                                                                                                              |
+|                                                                                                                                                                                                                                                  |         TStringOps.readS0(ByteArray#1, 16, 2, 1): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3773)                                                                                                                               |
+|                                                                                                                                                                                                                                                  |           TStringOps.$assertionsDisabled ➜ true at TStringOps.readS0(TStringOps.java:96)                                                                                                                                                        |
+|                                                                                                                                                                                                                                                  |           TStringUnsafe.getByte(ByteArray#1, 17): 0 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                    |
+|                                                                                                                                                                                                                                                  |             TStringUnsafe.UNSAFE ➜ Unsafe#1 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                    |
+|                                                                                                                                                                                                                                                  |             array[1].getByte(): 0 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                              |
+|                                                                                                                                                                                                                                                  |           TStringOps.uInt(0): 0 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                                        |
+|                                                                                                                                                                                                                                                  |         Reference.reachabilityFence(LazyLong#1) at TruffleString.ReadByteNode.doRead(TruffleString.java:3776)                                                                                                                                   |
+|                                                                                                                                                                                                                                                  |   result: 0                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| readByte(0): 52                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|   s ➜ TruffleString#1 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|   TruffleString$Encoding.UTF_8 ➜ UTF_8 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                      |                                                                                                                                                                                                                                                 |
+|   s.readByteUncached(0, UTF_8): 52 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)                                                                                                                          |                                                                                                                                                                                                                                                 |
+|     TruffleString.ReadByteNode.getUncached(): Uncached#1 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                               |                                                                                                                                                                                                                                                 |
+|       TruffleStringFactory.ReadByteNodeGen.getUncached(): Uncached#1 at TruffleString.ReadByteNode.getUncached(TruffleString.java:3796)                                                                                                          |                                                                                                                                                                                                                                                 |
+|         TruffleStringFactory$ReadByteNodeGen.UNCACHED ➜ Uncached#1 at TruffleStringFactory.ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)                                                                                           |                                                                                                                                                                                                                                                 |
+|     Uncached#1.execute(TruffleString#1, 0, UTF_8): 52 at AbstractTruffleString.readByteUncached(AbstractTruffleString.java:742)                                                                                                                  |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       InlinedConditionProfile.getUncached(): InlinedConditionProfile#1 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349)                                                                                  |                                                                                                                                                                                                                                                 |
+|         InlinedConditionProfile.DISABLED ➜ InlinedConditionProfile#1 at InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)                                                                                                    |                                                                                                                                                                                                                                                 |
+|       doRead(TruffleString#1, 0, UTF_8, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1, InlinedConditionProfile#1): 52 at TruffleStringFactory.ReadByteNodeGen.Uncached.execute(TruffleStringFactory.java:2349) |                                                                                                                                                                                                                                                 |
+|         a.checkEncoding(UTF_8) at TruffleString.ReadByteNode.doRead(TruffleString.java:3749)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|           isCompatibleToIntl(UTF_8): true at AbstractTruffleString.checkEncoding(AbstractTruffleString.java:429) [recursive call x 2 times]                                                                                                      |                                                                                                                                                                                                                                                 |
+|             expectedEncoding.id ➜ 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|             expectedEncoding.maxCompatibleCodeRange ➜ 1 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)                                                                                                              |                                                                                                                                                                                                                                                 |
+|             encoding(): 3 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                            |                                                                                                                                                                                                                                                 |
+|               encoding ➜ 3 at AbstractTruffleString.encoding(AbstractTruffleString.java:334)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|             codeRange(): 0 at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                                           |                                                                                                                                                                                                                                                 |
+|               codeRange ➜ 0 at AbstractTruffleString.codeRange(AbstractTruffleString.java:352)                                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|             isCodeRangeCompatibleTo(0, 1): true at AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:273)                                                                                                                      |                                                                                                                                                                                                                                                 |
+|               AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS ➜ false at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                        |                                                                                                                                                                                                                                                 |
+|               TSCodeRange.isMoreRestrictiveAndNativeEndian(0, 1): true at AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)                                                                                          |                                                                                                                                                                                                                                                 |
+|                 TSCodeRange.ordinal(1): 1 at TSCodeRange.isMoreRestrictiveAndNativeEndian(TSCodeRange.java:281)                                                                                                                                  |                                                                                                                                                                                                                                                 |
+|         a.data(): LazyLong#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3750)                                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|           data ➜ LazyLong#1 at AbstractTruffleString.data(AbstractTruffleString.java:289)                                                                                                                                                        |                                                                                                                                                                                                                                                 |
+|         managedProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3754)                                                                                                                          |                                                                                                                                                                                                                                                 |
+|           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                      |                                                                                                                                                                                                                                                 |
+|         nativeProfileA.profile(Uncached#1, false): false at TruffleString.ReadByteNode.doRead(TruffleString.java:3757)                                                                                                                           |                                                                                                                                                                                                                                                 |
+|           state ➜ null at InlinedConditionProfile.profile(InlinedConditionProfile.java:100)                                                                                                                                                      |                                                                                                                                                                                                                                                 |
+|         a.materializeLazy(Uncached#1, LazyLong#1): ByteArray#1 at TruffleString.ReadByteNode.doRead(TruffleString.java:3761)                                                                                                                     |                                                                                                                                                                                                                                                 |
+|           lazyLong.bytes ➜ ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)                                                                                                                                 |                                                                                                                                                                                                                                                 |
+|           lazyLong.bytes ➜ ByteArray#1 at AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)                                                                                                                                 |                                                                                                                                                                                                                                                 |
+|         TStringUnsafe.byteArrayBaseOffset(): 16 at TruffleString.ReadByteNode.doRead(TruffleString.java:3762)                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|           Unsafe.ARRAY_BYTE_BASE_OFFSET ➜ 16 at TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)                                                                                                                                        |                                                                                                                                                                                                                                                 |
+|         a.offset(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3764)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           offset ➜ 0 at AbstractTruffleString.offset(AbstractTruffleString.java:305)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         a.length(): 2 at TruffleString.ReadByteNode.doRead(TruffleString.java:3765)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           length ➜ 2 at AbstractTruffleString.length(AbstractTruffleString.java:327)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         a.stride(): 0 at TruffleString.ReadByteNode.doRead(TruffleString.java:3766)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           stride ➜ 0 at AbstractTruffleString.stride(AbstractTruffleString.java:341)                                                                                                                                                             |                                                                                                                                                                                                                                                 |
+|         TruffleString$Encoding.UTF_16 ➜ UTF_16LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3767)                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|         TruffleString$Encoding.UTF_32 ➜ UTF_32LE at TruffleString.ReadByteNode.doRead(TruffleString.java:3769)                                                                                                                                   |                                                                                                                                                                                                                                                 |
+|         AbstractTruffleString.boundsCheckByteIndex(2, 0, 0) at TruffleString.ReadByteNode.doRead(TruffleString.java:3772)                                                                                                                        |                                                                                                                                                                                                                                                 |
+|           AbstractTruffleString.boundsCheckI(0, 2) at AbstractTruffleString.boundsCheckByteIndex(AbstractTruffleString.java:490)                                                                                                                 |                                                                                                                                                                                                                                                 |
+|             AbstractTruffleString.$assertionsDisabled ➜ true at AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)                                                                                                               |                                                                                                                                                                                                                                                 |
+|         TStringOps.readS0(ByteArray#1, 16, 2, 0): 52 at TruffleString.ReadByteNode.doRead(TruffleString.java:3773)                                                                                                                               |                                                                                                                                                                                                                                                 |
+|           TStringOps.$assertionsDisabled ➜ true at TStringOps.readS0(TStringOps.java:96)                                                                                                                                                         |                                                                                                                                                                                                                                                 |
+|           TStringUnsafe.getByte(ByteArray#1, 16): 52 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|             TStringUnsafe.UNSAFE ➜ Unsafe#1 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+|             array[0].getByte(): 52 at TStringUnsafe.getByte(TStringUnsafe.java:198)                                                                                                                                                              |                                                                                                                                                                                                                                                 |
+|           TStringOps.uInt(52): 52 at TStringOps.readS0(TStringOps.java:97)                                                                                                                                                                       |                                                                                                                                                                                                                                                 |
+|         Reference.reachabilityFence(LazyLong#1) at TruffleString.ReadByteNode.doRead(TruffleString.java:3776)                                                                                                                                    |                                                                                                                                                                                                                                                 |
+|   result: 52                                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingTruffleStringLazyLongTest#1
+    hb: T-1:0
+  T0:3: Alloc TruffleString#2
+    hb: T-1:0
+  T0:4: Alloc LazyLong#3
+    hb: T-1:0
+  T0:5: ThreadFork [1]
+    hb: T-1:0
+  T0:6: Actor Start readByte(1)
+    hb: T-1:0
+  T0:7: Read^req Plain FindingTruffleStringLazyLongTest#1.s final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingTruffleStringLazyLongTest#1.s final read=TruffleString#2 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain TruffleString$Encoding.UTF_8 final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0
+  T0:10: Read^rsp Plain TruffleString$Encoding.UTF_8 final read=Encoding#4 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    hb: T-1:0
+  T0:12: Read^rsp Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final read=Uncached#5 at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0
+  T0:14: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0
+  T0:16: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0
+  T0:18: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0
+  T0:20: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain Encoding#4.TruffleString$Encoding.id final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Encoding#4.TruffleString$Encoding.id final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final read=1 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain TruffleString#2.AbstractTruffleString.encoding final at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    hb: T-1:0
+  T0:26: Read^rsp Plain TruffleString#2.AbstractTruffleString.encoding final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    rf: T0:3
+    hb: T-1:0
+  T0:27: Read^req Plain TruffleString#2.AbstractTruffleString.codeRange at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    hb: T-1:0
+  T0:28: Read^rsp Plain TruffleString#2.AbstractTruffleString.codeRange read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    rf: T0:3
+    hb: T-1:0
+  T0:29: Read^req Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    hb: T-1:0
+  T0:30: Read^rsp Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final read=false at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain TruffleString#2.AbstractTruffleString.data at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    hb: T-1:0
+  T0:32: Read^rsp Plain TruffleString#2.AbstractTruffleString.data read=LazyLong#3 at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    rf: T0:3
+    hb: T-1:0
+  T0:33: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0
+  T0:34: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0
+  T0:36: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    hb: T-1:0
+  T0:38: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=null at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    rf: T0:4
+    hb: T-1:0
+  T0:39: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.value final at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)
+    hb: T-1:0
+  T0:40: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.value final read=42 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1386)
+    rf: T0:4
+    hb: T-1:0
+  T0:41: Read^req Plain TruffleString#2.AbstractTruffleString.length final at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    hb: T-1:0
+  T0:42: Read^rsp Plain TruffleString#2.AbstractTruffleString.length final read=2 at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    rf: T0:3
+    hb: T-1:0
+  T0:43: Alloc byte[]#7
+    hb: T-1:0
+  T0:44: Read^req Plain NumberConversion.$assertionsDisabled final at com/oracle/truffle/api/strings/NumberConversion.digitPair(NumberConversion.java:466)
+    hb: T-1:0
+  T0:45: Read^rsp Plain NumberConversion.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/NumberConversion.digitPair(NumberConversion.java:466)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain NumberConversion.DIGIT_PAIRS final at com/oracle/truffle/api/strings/NumberConversion.digitPair(NumberConversion.java:467)
+    hb: T-1:0
+  T0:47: Read^rsp Plain NumberConversion.DIGIT_PAIRS final read=String#8("〰㄰㈰㌰㐰㔰㘰㜰㠰㤰〱ㄱ㈱㌱㐱㔱㘱㜱㠱㤱〲ㄲ㈲㌲㐲㔲㘲㜲㠲㤲〳ㄳ㈳㌳㐳㔳㘳㜳㠳㤳〴ㄴ㈴㌴㐴㔴㘴㜴㠴㤴〵ㄵ㈵㌵㐵㔵㘵㜵㠵㤵〶ㄶ㈶㌶㐶㔶㘶㜶㠶㤶〷ㄷ㈷㌷㐷㔷㘷㜷㠷㤷〸ㄸ㈸㌸㐸㔸㘸㜸㠸㤸〹ㄹ㈹㌹㐹㔹㘹㜹㠹㤹") at com/oracle/truffle/api/strings/NumberConversion.digitPair(NumberConversion.java:467)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Write Plain byte[]#7[0] write=52 at com/oracle/truffle/api/strings/TStringOps.writeToByteArray(TStringOps.java:89)
+    hb: T-1:0
+  T0:49: Write Plain byte[]#7[1] write=50 at com/oracle/truffle/api/strings/TStringOps.writeToByteArray(TStringOps.java:89)
+    hb: T-1:0
+  T0:50: Read^req Plain TruffleString#2.AbstractTruffleString.offset final at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    hb: T-1:0
+  T0:51: Read^rsp Plain TruffleString#2.AbstractTruffleString.offset final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    rf: T0:3
+    hb: T-1:0
+  T0:52: Read^req Plain TruffleString#2.AbstractTruffleString.length final at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    hb: T-1:0
+  T0:53: Read^rsp Plain TruffleString#2.AbstractTruffleString.length final read=2 at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    rf: T0:3
+    hb: T-1:0
+  T0:54: Write Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes write=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString$LazyLong.setBytes(AbstractTruffleString.java:1495)
+    hb: T-1:0
+  T0:55: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    hb: T-1:0
+  T0:56: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    rf: T0:54
+    hb: T-1:0
+  T0:57: Read^req Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    hb: T-1:0
+  T0:58: Read^rsp Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final read=16 at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain TruffleString#2.AbstractTruffleString.offset final at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    hb: T-1:0
+  T0:60: Read^rsp Plain TruffleString#2.AbstractTruffleString.offset final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    rf: T0:3
+    hb: T-1:0
+  T0:61: Read^req Plain TruffleString#2.AbstractTruffleString.length final at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    hb: T-1:0
+  T0:62: Read^rsp Plain TruffleString#2.AbstractTruffleString.length final read=2 at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    rf: T0:3
+    hb: T-1:0
+  T0:63: Read^req Plain TruffleString#2.AbstractTruffleString.stride final at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    hb: T-1:0
+  T0:64: Read^rsp Plain TruffleString#2.AbstractTruffleString.stride final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    rf: T0:3
+    hb: T-1:0
+  T0:65: Read^req Plain TruffleString$Encoding.UTF_16 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    hb: T-1:0
+  T0:66: Read^rsp Plain TruffleString$Encoding.UTF_16 final read=Encoding#9 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Plain TruffleString$Encoding.UTF_32 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    hb: T-1:0
+  T0:68: Read^rsp Plain TruffleString$Encoding.UTF_32 final read=Encoding#10 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain AbstractTruffleString.$assertionsDisabled final at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    hb: T-1:0
+  T0:70: Read^rsp Plain AbstractTruffleString.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain TStringOps.$assertionsDisabled final at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    hb: T-1:0
+  T0:72: Read^rsp Plain TStringOps.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Plain TStringUnsafe.UNSAFE final at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0
+  T0:74: Read^rsp Plain TStringUnsafe.UNSAFE final read=Unsafe#11 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain byte[]#7[1] at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0
+  T0:76: Read^rsp Plain byte[]#7[1] read=50 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T0:49
+    hb: T-1:0
+  T0:77: Actor End readByte(1)
+    hb: T-1:0
+  T0:78: ThreadFinish [0]
+    hb: T-1:0
+  T0:79: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:80: ThreadJoin^rsp []
+    senders: T1:58
+    hb: T-1:0, T1:58
+  T0:81: Actor Start readByte(0)
+    hb: T-1:0, T1:58
+  T0:82: Read^req Plain FindingTruffleStringLazyLongTest#1.s final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0, T1:58
+  T0:83: Read^rsp Plain FindingTruffleStringLazyLongTest#1.s final read=TruffleString#2 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:58
+  T0:84: Read^req Plain TruffleString$Encoding.UTF_8 final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0, T1:58
+  T0:85: Read^rsp Plain TruffleString$Encoding.UTF_8 final read=Encoding#4 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:86: Read^req Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    hb: T-1:0, T1:58
+  T0:87: Read^rsp Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final read=Uncached#5 at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:88: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T1:58
+  T0:89: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:90: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T1:58
+  T0:91: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:92: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T1:58
+  T0:93: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:94: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T1:58
+  T0:95: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:96: Read^req Plain Encoding#4.TruffleString$Encoding.id final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0, T1:58
+  T0:97: Read^rsp Plain Encoding#4.TruffleString$Encoding.id final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:98: Read^req Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0, T1:58
+  T0:99: Read^rsp Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final read=1 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:100: Read^req Plain TruffleString#2.AbstractTruffleString.encoding final at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    hb: T-1:0, T1:58
+  T0:101: Read^rsp Plain TruffleString#2.AbstractTruffleString.encoding final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:102: Read^req Plain TruffleString#2.AbstractTruffleString.codeRange at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    hb: T-1:0, T1:58
+  T0:103: Read^rsp Plain TruffleString#2.AbstractTruffleString.codeRange read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:104: Read^req Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    hb: T-1:0, T1:58
+  T0:105: Read^rsp Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final read=false at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:106: Read^req Plain TruffleString#2.AbstractTruffleString.data at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    hb: T-1:0, T1:58
+  T0:107: Read^rsp Plain TruffleString#2.AbstractTruffleString.data read=LazyLong#3 at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:108: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0, T1:58
+  T0:109: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:110: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0, T1:58
+  T0:111: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:112: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    hb: T-1:0, T1:58
+  T0:113: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    rf: T0:54
+    hb: T-1:0, T1:58
+  T0:114: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    hb: T-1:0, T1:58
+  T0:115: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    rf: T0:54
+    hb: T-1:0, T1:58
+  T0:116: Read^req Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    hb: T-1:0, T1:58
+  T0:117: Read^rsp Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final read=16 at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:118: Read^req Plain TruffleString#2.AbstractTruffleString.offset final at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    hb: T-1:0, T1:58
+  T0:119: Read^rsp Plain TruffleString#2.AbstractTruffleString.offset final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:120: Read^req Plain TruffleString#2.AbstractTruffleString.length final at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    hb: T-1:0, T1:58
+  T0:121: Read^rsp Plain TruffleString#2.AbstractTruffleString.length final read=2 at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:122: Read^req Plain TruffleString#2.AbstractTruffleString.stride final at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    hb: T-1:0, T1:58
+  T0:123: Read^rsp Plain TruffleString#2.AbstractTruffleString.stride final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    rf: T0:3
+    hb: T-1:0, T1:58
+  T0:124: Read^req Plain TruffleString$Encoding.UTF_16 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    hb: T-1:0, T1:58
+  T0:125: Read^rsp Plain TruffleString$Encoding.UTF_16 final read=Encoding#9 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:126: Read^req Plain TruffleString$Encoding.UTF_32 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    hb: T-1:0, T1:58
+  T0:127: Read^rsp Plain TruffleString$Encoding.UTF_32 final read=Encoding#10 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:128: Read^req Plain AbstractTruffleString.$assertionsDisabled final at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    hb: T-1:0, T1:58
+  T0:129: Read^rsp Plain AbstractTruffleString.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:130: Read^req Plain TStringOps.$assertionsDisabled final at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    hb: T-1:0, T1:58
+  T0:131: Read^rsp Plain TStringOps.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:132: Read^req Plain TStringUnsafe.UNSAFE final at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0, T1:58
+  T0:133: Read^rsp Plain TStringUnsafe.UNSAFE final read=Unsafe#11 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T-1:0
+    hb: T-1:0, T1:58
+  T0:134: Read^req Plain byte[]#7[0] at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0, T1:58
+  T0:135: Read^rsp Plain byte[]#7[0] read=52 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T0:48
+    hb: T-1:0, T1:58
+  T0:136: Actor End readByte(0)
+    hb: T-1:0, T1:58
+  T0:137: ThreadFinish [0]
+    hb: T-1:0, T1:58
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:5
+    hb: T-1:0, T0:5
+  T1:2: Actor Start readByte(1)
+    hb: T-1:0, T0:5
+  T1:3: Read^req Plain FindingTruffleStringLazyLongTest#1.s final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0, T0:5
+  T1:4: Read^rsp Plain FindingTruffleStringLazyLongTest#1.s final read=TruffleString#2 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:5
+  T1:5: Read^req Plain TruffleString$Encoding.UTF_8 final at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    hb: T-1:0, T0:5
+  T1:6: Read^rsp Plain TruffleString$Encoding.UTF_8 final read=Encoding#4 at FindingTruffleStringLazyLongTest.readByte(FindingTruffleStringLazyLongTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:7: Read^req Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    hb: T-1:0, T0:5
+  T1:8: Read^rsp Plain TruffleStringFactory$ReadByteNodeGen.UNCACHED final read=Uncached#5 at com/oracle/truffle/api/strings/TruffleStringFactory$ReadByteNodeGen.getUncached(TruffleStringFactory.java:2339)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:9: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T0:5
+  T1:10: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:11: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T0:5
+  T1:12: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:13: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T0:5
+  T1:14: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:15: Read^req Plain InlinedConditionProfile.DISABLED final at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    hb: T-1:0, T0:5
+  T1:16: Read^rsp Plain InlinedConditionProfile.DISABLED final read=InlinedConditionProfile#6 at com/oracle/truffle/api/profiles/InlinedConditionProfile.getUncached(InlinedConditionProfile.java:222)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:17: Read^req Plain Encoding#4.TruffleString$Encoding.id final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0, T0:5
+  T1:18: Read^rsp Plain Encoding#4.TruffleString$Encoding.id final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:19: Read^req Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    hb: T-1:0, T0:5
+  T1:20: Read^rsp Plain Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange final read=1 at com/oracle/truffle/api/strings/AbstractTruffleString.isCompatibleToIntl(AbstractTruffleString.java:268)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:21: Read^req Plain TruffleString#2.AbstractTruffleString.encoding final at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    hb: T-1:0, T0:5
+  T1:22: Read^rsp Plain TruffleString#2.AbstractTruffleString.encoding final read=3 at com/oracle/truffle/api/strings/AbstractTruffleString.encoding(AbstractTruffleString.java:334)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:23: Read^req Plain TruffleString#2.AbstractTruffleString.codeRange at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    hb: T-1:0, T0:5
+  T1:24: Read^rsp Plain TruffleString#2.AbstractTruffleString.codeRange read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.codeRange(AbstractTruffleString.java:352)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:25: Read^req Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    hb: T-1:0, T0:5
+  T1:26: Read^rsp Plain AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS final read=false at com/oracle/truffle/api/strings/AbstractTruffleString.isCodeRangeCompatibleTo(AbstractTruffleString.java:281)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:27: Read^req Plain TruffleString#2.AbstractTruffleString.data at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    hb: T-1:0, T0:5
+  T1:28: Read^rsp Plain TruffleString#2.AbstractTruffleString.data read=LazyLong#3 at com/oracle/truffle/api/strings/AbstractTruffleString.data(AbstractTruffleString.java:289)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:29: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0, T0:5
+  T1:30: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:31: Read^req Plain InlinedConditionProfile#6.state final at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    hb: T-1:0, T0:5
+  T1:32: Read^rsp Plain InlinedConditionProfile#6.state final read=null at com/oracle/truffle/api/profiles/InlinedConditionProfile.profile(InlinedConditionProfile.java:100)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:33: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    hb: T-1:0, T0:5
+  T1:34: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1385)
+    rf: T0:54
+    hb: T-1:0, T0:5
+  T1:35: Read^req Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    hb: T-1:0, T0:5
+  T1:36: Read^rsp Plain LazyLong#3.AbstractTruffleString$LazyLong.bytes read=byte[]#7 at com/oracle/truffle/api/strings/AbstractTruffleString.materializeLazy(AbstractTruffleString.java:1388)
+    rf: T0:54
+    hb: T-1:0, T0:5
+  T1:37: Read^req Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    hb: T-1:0, T0:5
+  T1:38: Read^rsp Plain Unsafe.ARRAY_BYTE_BASE_OFFSET final read=16 at com/oracle/truffle/api/strings/TStringUnsafe.byteArrayBaseOffset(TStringUnsafe.java:129)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:39: Read^req Plain TruffleString#2.AbstractTruffleString.offset final at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    hb: T-1:0, T0:5
+  T1:40: Read^rsp Plain TruffleString#2.AbstractTruffleString.offset final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.offset(AbstractTruffleString.java:305)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:41: Read^req Plain TruffleString#2.AbstractTruffleString.length final at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    hb: T-1:0, T0:5
+  T1:42: Read^rsp Plain TruffleString#2.AbstractTruffleString.length final read=2 at com/oracle/truffle/api/strings/AbstractTruffleString.length(AbstractTruffleString.java:327)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:43: Read^req Plain TruffleString#2.AbstractTruffleString.stride final at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    hb: T-1:0, T0:5
+  T1:44: Read^rsp Plain TruffleString#2.AbstractTruffleString.stride final read=0 at com/oracle/truffle/api/strings/AbstractTruffleString.stride(AbstractTruffleString.java:341)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:45: Read^req Plain TruffleString$Encoding.UTF_16 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    hb: T-1:0, T0:5
+  T1:46: Read^rsp Plain TruffleString$Encoding.UTF_16 final read=Encoding#9 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3767)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:47: Read^req Plain TruffleString$Encoding.UTF_32 final at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    hb: T-1:0, T0:5
+  T1:48: Read^rsp Plain TruffleString$Encoding.UTF_32 final read=Encoding#10 at com/oracle/truffle/api/strings/TruffleString$ReadByteNode.doRead(TruffleString.java:3769)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:49: Read^req Plain AbstractTruffleString.$assertionsDisabled final at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    hb: T-1:0, T0:5
+  T1:50: Read^rsp Plain AbstractTruffleString.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/AbstractTruffleString.boundsCheckI(AbstractTruffleString.java:520)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:51: Read^req Plain TStringOps.$assertionsDisabled final at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    hb: T-1:0, T0:5
+  T1:52: Read^rsp Plain TStringOps.$assertionsDisabled final read=true at com/oracle/truffle/api/strings/TStringOps.readS0(TStringOps.java:96)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:53: Read^req Plain TStringUnsafe.UNSAFE final at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0, T0:5
+  T1:54: Read^rsp Plain TStringUnsafe.UNSAFE final read=Unsafe#11 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T-1:0
+    hb: T-1:0, T0:5
+  T1:55: Read^req Plain byte[]#7[1] at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    hb: T-1:0, T0:5
+  T1:56: Read^rsp Plain byte[]#7[1] read=0 at com/oracle/truffle/api/strings/TStringUnsafe.getByte(TStringUnsafe.java:198)
+    rf: T0:43
+    hb: T-1:0, T0:5
+  T1:57: Actor End readByte(1)
+    hb: T-1:0, T0:5
+  T1:58: ThreadFinish [1]
+    hb: T-1:0, T0:5
+Coherence (adjacent atomic writes, including initialization):
+  AbstractTruffleString.$assertionsDisabled: T-1:0
+  AbstractTruffleString.DEBUG_STRICT_ENCODING_CHECKS: T-1:0
+  Encoding#4.TruffleString$Encoding.id: T-1:0
+  Encoding#4.TruffleString$Encoding.maxCompatibleCodeRange: T-1:0
+  FindingTruffleStringLazyLongTest#1.s: T0:2
+  InlinedConditionProfile#6.state: T-1:0
+  InlinedConditionProfile.DISABLED: T-1:0
+  LazyLong#3.AbstractTruffleString$LazyLong.bytes: T0:4
+  LazyLong#3.AbstractTruffleString$LazyLong.value: T0:4
+  NumberConversion.$assertionsDisabled: T-1:0
+  NumberConversion.DIGIT_PAIRS: T-1:0
+  TStringOps.$assertionsDisabled: T-1:0
+  TStringUnsafe.UNSAFE: T-1:0
+  TruffleString#2.AbstractTruffleString.codeRange: T0:3
+  TruffleString#2.AbstractTruffleString.data: T0:3
+  TruffleString#2.AbstractTruffleString.encoding: T0:3
+  TruffleString#2.AbstractTruffleString.length: T0:3
+  TruffleString#2.AbstractTruffleString.offset: T0:3
+  TruffleString#2.AbstractTruffleString.stride: T0:3
+  TruffleString$Encoding.UTF_16: T-1:0
+  TruffleString$Encoding.UTF_32: T-1:0
+  TruffleString$Encoding.UTF_8: T-1:0
+  TruffleStringFactory$ReadByteNodeGen.UNCACHED: T-1:0
+  Unsafe.ARRAY_BYTE_BASE_OFFSET: T-1:0
+  byte[]#7[0]: T0:43
+  byte[]#7[1]: T0:43
+Additional coherence edges involving plain writes:
+  LazyLong#3.AbstractTruffleString$LazyLong.bytes: T0:4 -> T0:54
+  byte[]#7[0]: T0:43 -> T0:48
+  byte[]#7[1]: T0:43 -> T0:49
+
+---- FAILURE: jmm(FindingTruffleStringLazyLongTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingTruffleStringLazyLongTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTruffleStringLazyLongTest method=jmm status=FAIL millis=10150

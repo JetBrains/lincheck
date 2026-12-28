@@ -1,0 +1,66 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field number
+[WARN] Failed to get object field offset for field meta
+[WARN] Failed to get object field offset for field highestGapFree
+[WARN] Failed to get object field offset for field highestEverSeen
+[WARN] Failed to get object field offset for field missingIds
+[WARN] Failed to get object field offset for field logVersion
+[WARN] Failed to get object field offset for field byteOffset
+[WARN] Failed to get object field offset for field kernelVersion
+[WARN] Failed to get object field offset for field checksum
+[WARN] Failed to get object field offset for field commitTimestamp
+[WARN] Failed to get object field offset for field consensusIndex
+[WARN] Failed to get object field offset for field appendIndex
+
+= Scenario 1 / 4 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| offer(1)   | offer(2) |
+| get()      | get()    |
+| --------------------- |
+| get()      |          |
+| everSeen() |          |
+| --------------------- |
+
+
+= Scenario 2 / 4 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| offer(2)  | offer(1)  |
+| reverse() | reverse() |
+| --------------------- |
+| reverse() |           |
+| --------------------- |
+
+
+= Scenario 3 / 4 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| offer(3)  |           |
+| --------------------- |
+| offer(1)  | offer(2)  |
+| gapFree() | gapFree() |
+| --------------------- |
+| gapFree() |           |
+| reverse() |           |
+| --------------------- |
+
+
+= Scenario 4 / 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| reverse() | offer(1) |
+| reverse() | offer(2) |
+| -------------------- |
+| reverse() |          |
+| -------------------- |
+
+HUNT_RESULT class=OutOfOrderSequenceTest method=sc status=PASS millis=14328

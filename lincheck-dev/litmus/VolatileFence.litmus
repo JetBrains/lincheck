@@ -1,0 +1,13 @@
+AArch64 VolatileFence
+"MixedAccessMemoryModelTests.VolatileFence / JmtMemoryModelTests.Test_sb_quasi_fence: the values of the volatile reads are unused, so HotSpot emits nothing for them"
+{
+x=0; y=0; flag=0;
+0:X1=x; 0:X2=y; 0:X3=flag; 0:X4=1; 0:X5=42; 0:X6=77;
+1:X1=x; 1:X2=y; 1:X3=flag; 1:X4=1; 1:X5=43; 1:X6=77;
+}
+ P0            | P1            ;
+ STR W4,[X1]   | STR W4,[X2]   ;
+ STLR W5,[X3]  | STLR W5,[X3]  ;
+ LDR W6,[X2]   | LDR W6,[X1]   ;
+locations [0:X6; 1:X6;]
+exists (0:X6=0 /\ 1:X6=0)

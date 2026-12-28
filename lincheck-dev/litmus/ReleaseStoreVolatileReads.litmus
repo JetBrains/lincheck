@@ -1,0 +1,14 @@
+AArch64 ReleaseStoreVolatileReads
+"the same without the CAS: nothing pushes the release store"
+{
+bin=0; val=0; tbl=0;
+0:X1=bin; 0:X2=val; 0:X3=tbl; 0:X4=7; 0:X5=77; 0:X6=77;
+1:X1=bin; 1:X2=val; 1:X3=tbl; 1:X4=5; 1:X5=77; 1:X6=77;
+}
+ P0            | P1            ;
+ DMB ISH       | STLR W4,[X2]  ;
+ STR W4,[X1]   | LDAR W5,[X3]  ;
+ LDAR W5,[X3]  | LDAR W6,[X1]  ;
+ LDAR W6,[X2]  |               ;
+locations [0:X5; 0:X6; 1:X5; 1:X6;]
+exists (0:X6=0 /\ 1:X6=0)

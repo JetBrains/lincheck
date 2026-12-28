@@ -1,0 +1,74 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| putIfAbsent(3, 3) |                   |
+| putIfAbsent(3, 1) |                   |
+| ------------------------------------- |
+| put(3, 1)         | putIfAbsent(4, 1) |
+| replace(3, 1)     | putIfAbsent(2, 3) |
+| ------------------------------------- |
+| get(3)            |                   |
+| ------------------------------------- |
+
+
+= Scenario 2 / 5 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| put(3, 2)     |           |
+| replace(4, 1) |           |
+| ------------------------- |
+| remove(4)     | put(2, 1) |
+| replace(4, 2) | get(4)    |
+| ------------------------- |
+| put(4, 2)     |           |
+| ------------------------- |
+
+
+= Scenario 3 / 5 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| put(4, 1)      |           |
+| containsKey(4) |           |
+| -------------------------- |
+| replace(4, 3)  | put(4, 1) |
+| containsKey(4) | put(3, 2) |
+| -------------------------- |
+| get(3)         |           |
+| -------------------------- |
+
+
+= Scenario 4 / 5 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| remove(3)      |               |
+| replace(3, 3)  |               |
+| ------------------------------ |
+| remove(3)      | get(4)        |
+| put(3, 2)      | replace(2, 1) |
+| ------------------------------ |
+| containsKey(2) |               |
+| ------------------------------ |
+
+
+= Scenario 5 / 5 =
+| ----------------------------- |
+|     Thread 1      | Thread 2  |
+| ----------------------------- |
+| remove(3)         |           |
+| put(3, 1)         |           |
+| ----------------------------- |
+| remove(3)         | get(3)    |
+| replace(3, 1)     | put(3, 3) |
+| ----------------------------- |
+| putIfAbsent(3, 3) |           |
+| ----------------------------- |
+
+
+= No failure found: 5 scenarios, 2000 invocations (fewest in one scenario: 400); exploration exhausted in 0 of 5 scenarios =
+HUNT_RESULT class=ConcurrentWeakKeyHashMapRandomTest method=classic status=PASS millis=39650

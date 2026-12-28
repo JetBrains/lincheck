@@ -1,0 +1,394 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| die(2)   |          |
+| find(2)  |          |
+| ------------------- |
+| die(2)   | die(3)   |
+| find(3)  | die(2)   |
+| ------------------- |
+| find(2)  |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| attach(3) |           |
+| attach(2) |           |
+| --------------------- |
+| attach(3) | attach(2) |
+| die(2)    | attach(3) |
+| --------------------- |
+| find(3)   |           |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| attach(2) |           |
+| die(3)    |           |
+| --------------------- |
+| die(3)    | attach(3) |
+| die(2)    | attach(3) |
+| --------------------- |
+| find(3)   |           |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| attach(2) |          |
+| die(2)    |          |
+| -------------------- |
+| attach(2) | find(2)  |
+| find(2)   | find(2)  |
+| -------------------- |
+| find(2)   |          |
+| -------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | die(2)   |
+| find(2)   | find(2)  |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | die(2)   |
+| find(2)   |          |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| find(2)   |          |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| find(2)   |
+| die(3)    |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| find(2)   |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| find(2)   |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| --------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| die(2)   |
+| die(2)   |
+| find(2)  |
+| -------- |
+
+
+= Scenario 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 10 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| attach(3) |
+| --------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| die(2)   |
+| find(2)  |
+| -------- |
+
+
+= Scenario 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| find(2)  |
+| -------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+| find(2)   |
+| --------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| find(2)   |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| find(2)   |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+| find(2)   |
+| --------- |
+
+---- FAILURE: classic(ClientManagerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------- |
+|    Thread 1     |                  Thread 2                   |
+| ------------------------------------------------------------- |
+| attach(3): true | find(2): ConcurrentModificationException #1 |
+| ------------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------- |
+|    Thread 1     |                                 Thread 2                                  |
+| ------------------------------------------------------------------------------------------- |
+|                 | find(2): ConcurrentModificationException #1                               |
+|                 |   manager.findClient(10123, 2): threw ConcurrentModificationException     |
+|                 |     clientRecords.iterator(): Itr#1                                       |
+|                 |     loop(1 iterations) at ClientManager.findClient(ClientManager.java:41) |
+|                 |       <iteration 1>                                                       |
+|                 |         Itr#1.hasNext(): true                                             |
+|                 |           switch                                                          |
+| attach(3): true |                                                                           |
+|                 |           size ➜ 1                                                        |
+|                 |         Itr#1.next(): threw ConcurrentModificationException               |
+|                 |   result: ConcurrentModificationException #1                              |
+| ------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.ConcurrentModificationException: null
+	at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:967)
+	at rikka.shizuku.server.ClientManager.findClient(ClientManager.java:41)
+	at ClientManagerTest.find(ClientManagerTest.kt:32)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                             |                                                                           Thread 2                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                 | find(2): ConcurrentModificationException #1                                                                                                                   |
+|                                                                                                                                 |   manager.findClient(10123, 2): threw ConcurrentModificationException at ClientManagerTest.find(ClientManagerTest.kt:32)                                      |
+|                                                                                                                                 |     clientRecords.iterator(): Itr#1 at ClientManager.findClient(ClientManager.java:41)                                                                        |
+|                                                                                                                                 |       c.iterator(): Itr#1 at Collections.SynchronizedCollection.iterator(Collections.java:2101)                                                               |
+|                                                                                                                                 |         ArrayList.Itr.<init>(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:947)                                                                    |
+|                                                                                                                                 |           Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:959)                                                                                  |
+|                                                                                                                                 |           modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                            |
+|                                                                                                                                 |     loop(1 iterations) at ClientManager.findClient(ClientManager.java:41)                                                                                     |
+|                                                                                                                                 |       <iteration 1> at ClientManager.findClient(ClientManager.java:41)                                                                                        |
+|                                                                                                                                 |         Itr#1.hasNext(): true at ClientManager.findClient(ClientManager.java:41)                                                                              |
+|                                                                                                                                 |           switch                                                                                                                                              |
+| attach(3): true                                                                                                                 |                                                                                                                                                               |
+|   Array<FakeClientApp>#1[3] ➜ FakeClientApp#1 at ClientManagerTest.attach(ClientManagerTest.kt:26)                              |                                                                                                                                                               |
+|   manager.addClient(10123, 3, FakeClientApp#1, "app", 13): ClientRecord#1 at ClientManagerTest.attach(ClientManagerTest.kt:26)  |                                                                                                                                                               |
+|     ClientRecord.<init>(10123, 3, FakeClientApp#1, "app", 13): ClientRecord#1 at ClientManager.addClient(ClientManager.java:66) |                                                                                                                                                               |
+|       Object.<init>(): ClientRecord#1 at ClientRecord.<init>(ClientRecord.java:21)                                              |                                                                                                                                                               |
+|     configManager.find(10123): null at ClientManager.addClient(ClientManager.java:68)                                           |                                                                                                                                                               |
+|     client.asBinder(): DyingBinder#1 at ClientManager.addClient(ClientManager.java:73)                                          |                                                                                                                                                               |
+|     binder.linkToDeath(Lambda#1, 0) at ClientManager.addClient(ClientManager.java:76)                                           |                                                                                                                                                               |
+|       MONITORENTER at DyingBinder.linkToDeath(ShizukuSupport.kt:105)                                                            |                                                                                                                                                               |
+|       dead ➜ false at DyingBinder.linkToDeath(ShizukuSupport.kt:106)                                                            |                                                                                                                                                               |
+|       recipients.add(Lambda#1): true at DyingBinder.linkToDeath(ShizukuSupport.kt:107) [recursive call x 2 times]               |                                                                                                                                                               |
+|         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                       |                                                                                                                                                               |
+|         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                       |                                                                                                                                                               |
+|         elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                      |                                                                                                                                                               |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                           |                                                                                                                                                               |
+|         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                 |                                                                                                                                                               |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                        |                                                                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                   |                                                                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                   |                                                                                                                                                               |
+|           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                             |                                                                                                                                                               |
+|           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                   |                                                                                                                                                               |
+|         Array<Object>#2[0] = Lambda#1 at ArrayList.add(ArrayList.java:455)                                                      |                                                                                                                                                               |
+|         size = 1 at ArrayList.add(ArrayList.java:456)                                                                           |                                                                                                                                                               |
+|       MONITOREXIT at DyingBinder.linkToDeath(ShizukuSupport.kt:105)                                                             |                                                                                                                                                               |
+|     clientRecords.add(ClientRecord#1): true at ClientManager.addClient(ClientManager.java:82)                                   |                                                                                                                                                               |
+|       MONITORENTER at Collections.SynchronizedCollection.add(Collections.java:2105)                                             |                                                                                                                                                               |
+|       c.add(ClientRecord#1): true at Collections.SynchronizedCollection.add(Collections.java:2105)                              |                                                                                                                                                               |
+|         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                       |                                                                                                                                                               |
+|         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                       |                                                                                                                                                               |
+|         elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                      |                                                                                                                                                               |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                           |                                                                                                                                                               |
+|         add(ClientRecord#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                            |                                                                                                                                                               |
+|           grow(): Array<Object>#3 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                               |                                                                                                                                                               |
+|             size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                      |                                                                                                                                                               |
+|             elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                 |                                                                                                                                                               |
+|             elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                 |                                                                                                                                                               |
+|             Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                           |                                                                                                                                                               |
+|             elementData = Array<Object>#3 at ArrayList.grow(ArrayList.java:239)                                                 |                                                                                                                                                               |
+|           Array<Object>#3[0] = ClientRecord#1 at ArrayList.add(ArrayList.java:455)                                              |                                                                                                                                                               |
+|           size = 1 at ArrayList.add(ArrayList.java:456)                                                                         |                                                                                                                                                               |
+|       MONITOREXIT at Collections.SynchronizedCollection.add(Collections.java:2105)                                              |                                                                                                                                                               |
+|   result: true                                                                                                                  |                                                                                                                                                               |
+|                                                                                                                                 |           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                               |
+|                                                                                                                                 |         Itr#1.next(): threw ConcurrentModificationException at ClientManager.findClient(ClientManager.java:41)                                                |
+|                                                                                                                                 |           checkForComodification(): threw ConcurrentModificationException at ArrayList.Itr.next(ArrayList.java:967)                                           |
+|                                                                                                                                 |             modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                         |
+|                                                                                                                                 |             ConcurrentModificationException.<init>(): ConcurrentModificationException#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1013)          |
+|                                                                                                                                 |               RuntimeException.<init>(): ConcurrentModificationException#1 at ConcurrentModificationException.<init>(ConcurrentModificationException.java:78) |
+|                                                                                                                                 |   result: ConcurrentModificationException #1                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ClientManagerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ClientManagerTest method=classic status=FAIL millis=96561

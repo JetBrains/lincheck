@@ -1,0 +1,275 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| get()           |          |
+| -------------------------- |
+| reset()         | reset()  |
+| isInitialized() | reset()  |
+| -------------------------- |
+| get()           |          |
+| -------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| isInitialized() |                 |
+| --------------------------------- |
+| reset()         | isInitialized() |
+| reset()         | get()           |
+| --------------------------------- |
+| reset()         |                 |
+| --------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| isInitialized() |                 |
+| --------------------------------- |
+| reset()         | isInitialized() |
+| reset()         |                 |
+| --------------------------------- |
+| reset()         |                 |
+| --------------------------------- |
+
+
+= Scenario 2 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| isInitialized() |          |
+| -------------------------- |
+| reset()         | get()    |
+| reset()         |          |
+| -------------------------- |
+| reset()         |          |
+| -------------------------- |
+
+
+= Scenario 3 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| isInitialized() |
+| reset()         |
+| reset()         |
+| reset()         |
+| --------------- |
+
+
+= Scenario 4 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| isInitialized() |          |
+| -------------------------- |
+| reset()         | get()    |
+| reset()         |          |
+| -------------------------- |
+
+
+= Scenario 5 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| isInitialized() |
+| reset()         |
+| reset()         |
+| --------------- |
+
+
+= Scenario 6 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| isInitialized() |          |
+| -------------------------- |
+| reset()         | get()    |
+| -------------------------- |
+
+
+= Scenario 7 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| isInitialized() |
+| reset()         |
+| --------------- |
+
+
+= Scenario 8 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| isInitialized() |
+| get()           |
+| --------------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| reset()  | get()    |
+| ------------------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| reset()  |
+| -------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| reset()  |
+| -------- |
+| get()    |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+| reset()  |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+| reset()  |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| reset()  |
+| -------- |
+| get()    |
+| -------- |
+
+---- FAILURE: classic(ResettableLazyTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------------- |
+|   Thread 1    |           Thread 2           |
+| -------------------------------------------- |
+| reset(): void | get(): ClassCastException #1 |
+| -------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------- |
+| Thread 1 |                               Thread 2                                |
+| -------------------------------------------------------------------------------- |
+|          | get(): ClassCastException #1                                          |
+|          |   getValue(): threw ClassCastException                                |
+|          |     Array<KProperty>#1[0] ➜ KProperty1Impl#1                          |
+|          |     holder.getValue(ResettableLazyTest#1, KProperty1Impl#1): Object#1 |
+|          |       value ➜ Object#1                                                |
+|          |       MONITORENTER                                                    |
+|          |       value ➜ Object#1                                                |
+|          |       initializer.invoke(): 1                                         |
+|          |       value = 1                                                       |
+|          |       MONITOREXIT                                                     |
+|          |       switch                                                          |
+| reset()  |                                                                       |
+|          |       value ➜ Object#1                                                |
+|          |   result: ClassCastException #1                                       |
+| -------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader 'bootstrap')
+	at ResettableLazyTest.getValue(ResettableLazyTest.kt:15)
+	at ResettableLazyTest.get(ResettableLazyTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                Thread 1                                |                                                            Thread 2                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                        | get(): ClassCastException #1                                                                                                   |
+|                                                                        |   getValue(): threw ClassCastException at ResettableLazyTest.get(ResettableLazyTest.kt:17)                                     |
+|                                                                        |     Array<KProperty>#1[0] ➜ KProperty1Impl#1 at ResettableLazyTest.getValue(ResettableLazyTest.kt:15)                          |
+|                                                                        |     holder.getValue(ResettableLazyTest#1, KProperty1Impl#1): Object#1 at ResettableLazyTest.getValue(ResettableLazyTest.kt:15) |
+|                                                                        |       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)                                                        |
+|                                                                        |       MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)                                                            |
+|                                                                        |       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)                                                        |
+|                                                                        |       initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                 |
+|                                                                        |         created ➜ 0 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)                                            |
+|                                                                        |         created = 1 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)                                            |
+|                                                                        |         created ➜ 1 at ResettableLazyTest.holder$lambda$0(ResettableLazyTest.kt:14)                                            |
+|                                                                        |       value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                               |
+|                                                                        |       MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)                                                             |
+|                                                                        |       switch                                                                                                                   |
+| reset()                                                                |                                                                                                                                |
+|   holder.reset() at ResettableLazyTest.reset(ResettableLazyTest.kt:18) |                                                                                                                                |
+|     value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)     |                                                                                                                                |
+|   result: void                                                         |                                                                                                                                |
+|                                                                        |       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)                                                        |
+|                                                                        |   result: ClassCastException #1                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ResettableLazyTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ResettableLazyTest method=classic status=FAIL millis=9985

@@ -1,0 +1,1473 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| addImmediately(2) | advance(10)       |
+|                   | addImmediately(2) |
+| ------------------------------------- |
+| entries()         |                   |
+| ------------------------------------- |
+
+= Invalid execution results =
+| ------------------------------------------------- |
+|        Thread 1         |        Thread 2         |
+| ------------------------------------------------- |
+| addImmediately(2): true | advance(10): void       |
+|                         | addImmediately(2): true |
+| ------------------------------------------------- |
+| entries(): 2            |                         |
+| ------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------- |
+|                    Thread 1                    |              Thread 2              |
+| ----------------------------------------------------------------------------------- |
+| addImmediately(2): true                        |                                    |
+|   queue ➜ DefaultQueue#1                       |                                    |
+|   queue.addImmediately("r2"): true             |                                    |
+|     log ➜ NOPLogger#1                          |                                    |
+|     minDelay ➜ Duration#1                      |                                    |
+|     nowSupplier ➜ ManualClock#1                |                                    |
+|     entry = "r2"                               |                                    |
+|     nowSupplier.get(): Instant#1               |                                    |
+|     retryAfter.toMillis(): 0                   |                                    |
+|     Instant#1.plusMillis(0): Instant#1         |                                    |
+|     readyAt = Instant#1                        |                                    |
+|     nowSupplier = ManualClock#1                |                                    |
+|     retryAfter = Duration#1                    |                                    |
+|     add(DelayedEntry#1): true                  |                                    |
+|       lock ➜ ReentrantLock#1                   |                                    |
+|       lock.lock()                              |                                    |
+|         switch                                 |                                    |
+|                                                | advance(10)                        |
+|                                                | addImmediately(2): true            |
+|                                                |   queue ➜ DefaultQueue#1           |
+|                                                |   queue.addImmediately("r2"): true |
+|                                                |   switch                           |
+|         switch                                 |                                    |
+|                                                |   result: true                     |
+|       isDisposed(): false                      |                                    |
+|       log ➜ NOPLogger#1                        |                                    |
+|       entry.getEntry(): "r2"                   |                                    |
+|       entry.getRetryAfter(): Duration#1        |                                    |
+|       entry.getRetryAfter(): Duration#1        |                                    |
+|       minDelay ➜ Duration#1                    |                                    |
+|       minDelay.compareTo(Duration#1): 0        |                                    |
+|       dirty ➜ HashSet#2                        |                                    |
+|       entry.getEntry(): "r2"                   |                                    |
+|       dirty.contains("r2"): true               |                                    |
+|       findOldEntry(DelayedEntry#1): Optional#1 |                                    |
+|       oldEntry.isEmpty(): false                |                                    |
+|       oldEntry.get(): DelayedEntry#2           |                                    |
+|       DelayedEntry#2.getReadyAt(): Instant#3   |                                    |
+|       entry.getReadyAt(): Instant#1            |                                    |
+|       readyAt.isBefore(Instant#3): true        |                                    |
+|       dirty ➜ HashSet#2                        |                                    |
+|       entry.getEntry(): "r2"                   |                                    |
+|       dirty.add("r2"): false                   |                                    |
+|       processing ➜ HashSet#1                   |                                    |
+|       entry.getEntry(): "r2"                   |                                    |
+|       processing.contains("r2"): false         |                                    |
+|       queue ➜ DelayQueue#1                     |                                    |
+|       queue.add(DelayedEntry#1): true          |                                    |
+|       log ➜ NOPLogger#1                        |                                    |
+|       entry.getEntry(): "r2"                   |                                    |
+|       entry.getRetryAfter(): Duration#1        |                                    |
+|       lock ➜ ReentrantLock#1                   |                                    |
+|       lock.unlock()                            |                                    |
+|   result: true                                 |                                    |
+| ----------------------------------------------------------------------------------- |
+| entries(): 2                                   |                                    |
+| ----------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                      Thread 2                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addImmediately(2): true                                                                                                                  |                                                                                                                    |
+|   queue ➜ DefaultQueue#1 at FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)                                      |                                                                                                                    |
+|   queue.addImmediately("r2"): true at FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)                            |                                                                                                                    |
+|     log ➜ NOPLogger#1 at DefaultQueue.addImmediately(DefaultQueue.java:46)                                                               |                                                                                                                    |
+|     minDelay ➜ Duration#1 at DefaultQueue.addImmediately(DefaultQueue.java:47)                                                           |                                                                                                                    |
+|     nowSupplier ➜ ManualClock#1 at DefaultQueue.addImmediately(DefaultQueue.java:47)                                                     |                                                                                                                    |
+|     entry = "r2" at RequestQueue.DelayedEntry.<init>(RequestQueue.java:36)                                                               |                                                                                                                    |
+|     nowSupplier.get(): Instant#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                                               |                                                                                                                    |
+|       get(): Instant#1 at ManualClock.get(HaloQueueSupport.kt:12)                                                                        |                                                                                                                    |
+|         millis ➜ AtomicLong#1 at ManualClock.get(HaloQueueSupport.kt:14)                                                                 |                                                                                                                    |
+|         millis.get(): 1000 at ManualClock.get(HaloQueueSupport.kt:14)                                                                    |                                                                                                                    |
+|         Instant.ofEpochMilli(1000): Instant#1 at ManualClock.get(HaloQueueSupport.kt:14)                                                 |                                                                                                                    |
+|     retryAfter.toMillis(): 0 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                                                   |                                                                                                                    |
+|     Instant#1.plusMillis(0): Instant#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                                         |                                                                                                                    |
+|     readyAt = Instant#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                                                        |                                                                                                                    |
+|     nowSupplier = ManualClock#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:38)                                                |                                                                                                                    |
+|     retryAfter = Duration#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:39)                                                    |                                                                                                                    |
+|     add(DelayedEntry#1): true at DefaultQueue.addImmediately(DefaultQueue.java:48)                                                       |                                                                                                                    |
+|       lock ➜ ReentrantLock#1 at DefaultQueue.add(DefaultQueue.java:53)                                                                   |                                                                                                                    |
+|       lock.lock() at DefaultQueue.add(DefaultQueue.java:53)                                                                              |                                                                                                                    |
+|         switch                                                                                                                           |                                                                                                                    |
+|                                                                                                                                          | advance(10)                                                                                                        |
+|                                                                                                                                          |   clock ➜ ManualClock#1 at FindingQueueAddClockTest.advance(FindingQueueAddClockTest.kt:19)                        |
+|                                                                                                                                          |   clock.advance(10) at FindingQueueAddClockTest.advance(FindingQueueAddClockTest.kt:19)                            |
+|                                                                                                                                          |     millis ➜ AtomicLong#1 at ManualClock.advance(HaloQueueSupport.kt:16)                                           |
+|                                                                                                                                          |     millis.addAndGet(10): 1010 at ManualClock.advance(HaloQueueSupport.kt:16)                                      |
+|                                                                                                                                          |   result: void                                                                                                     |
+|                                                                                                                                          | addImmediately(2): true                                                                                            |
+|                                                                                                                                          |   queue ➜ DefaultQueue#1 at FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)                |
+|                                                                                                                                          |   queue.addImmediately("r2"): true at FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)      |
+|                                                                                                                                          |     log ➜ NOPLogger#1 at DefaultQueue.addImmediately(DefaultQueue.java:46)                                         |
+|                                                                                                                                          |     minDelay ➜ Duration#1 at DefaultQueue.addImmediately(DefaultQueue.java:47)                                     |
+|                                                                                                                                          |     nowSupplier ➜ ManualClock#1 at DefaultQueue.addImmediately(DefaultQueue.java:47)                               |
+|                                                                                                                                          |     entry = "r2" at RequestQueue.DelayedEntry.<init>(RequestQueue.java:36)                                         |
+|                                                                                                                                          |     nowSupplier.get(): Instant#3 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                         |
+|                                                                                                                                          |       get(): Instant#3 at ManualClock.get(HaloQueueSupport.kt:12)                                                  |
+|                                                                                                                                          |         millis ➜ AtomicLong#1 at ManualClock.get(HaloQueueSupport.kt:14)                                           |
+|                                                                                                                                          |         millis.get(): 1010 at ManualClock.get(HaloQueueSupport.kt:14)                                              |
+|                                                                                                                                          |         Instant.ofEpochMilli(1010): Instant#3 at ManualClock.get(HaloQueueSupport.kt:14)                           |
+|                                                                                                                                          |     retryAfter.toMillis(): 0 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                             |
+|                                                                                                                                          |     Instant#3.plusMillis(0): Instant#3 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                   |
+|                                                                                                                                          |     readyAt = Instant#3 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:37)                                  |
+|                                                                                                                                          |     nowSupplier = ManualClock#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:38)                          |
+|                                                                                                                                          |     retryAfter = Duration#1 at RequestQueue.DelayedEntry.<init>(RequestQueue.java:39)                              |
+|                                                                                                                                          |     add(DelayedEntry#2): true at DefaultQueue.addImmediately(DefaultQueue.java:48)                                 |
+|                                                                                                                                          |       lock ➜ ReentrantLock#1 at DefaultQueue.add(DefaultQueue.java:53)                                             |
+|                                                                                                                                          |       lock.lock() at DefaultQueue.add(DefaultQueue.java:53)                                                        |
+|                                                                                                                                          |       isDisposed(): false at DefaultQueue.add(DefaultQueue.java:55)                                                |
+|                                                                                                                                          |         disposed ➜ false at DefaultQueue.isDisposed(DefaultQueue.java:149)                                         |
+|                                                                                                                                          |       log ➜ NOPLogger#1 at DefaultQueue.add(DefaultQueue.java:58)                                                  |
+|                                                                                                                                          |       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:58)                                             |
+|                                                                                                                                          |         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                   |
+|                                                                                                                                          |       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:58)                                  |
+|                                                                                                                                          |         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                   |
+|                                                                                                                                          |       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:59)                                  |
+|                                                                                                                                          |         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                   |
+|                                                                                                                                          |       minDelay ➜ Duration#1 at DefaultQueue.add(DefaultQueue.java:59)                                              |
+|                                                                                                                                          |       minDelay.compareTo(Duration#1): 0 at DefaultQueue.add(DefaultQueue.java:59)                                  |
+|                                                                                                                                          |       dirty ➜ HashSet#2 at DefaultQueue.add(DefaultQueue.java:67)                                                  |
+|                                                                                                                                          |       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:67)                                             |
+|                                                                                                                                          |         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                   |
+|                                                                                                                                          |       dirty.contains("r2"): false at DefaultQueue.add(DefaultQueue.java:67)                                        |
+|                                                                                                                                          |         map ➜ HashMap#2 at HashSet.contains(HashSet.java:213)                                                      |
+|                                                                                                                                          |         map.containsKey("r2"): false at HashSet.contains(HashSet.java:213)                                         |
+|                                                                                                                                          |           getNode("r2"): null at HashMap.containsKey(HashMap.java:602)                                             |
+|                                                                                                                                          |             table ➜ null at HashMap.getNode(HashMap.java:575)                                                      |
+|                                                                                                                                          |       dirty ➜ HashSet#2 at DefaultQueue.add(DefaultQueue.java:78)                                                  |
+|                                                                                                                                          |       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:78)                                             |
+|                                                                                                                                          |         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                   |
+|                                                                                                                                          |       dirty.add("r2"): true at DefaultQueue.add(DefaultQueue.java:78)                                              |
+|                                                                                                                                          |         map ➜ HashMap#2 at HashSet.add(HashSet.java:229)                                                           |
+|                                                                                                                                          |         PRESENT ➜ Object#1 at HashSet.add(HashSet.java:229)                                                        |
+|                                                                                                                                          |         map.put("r2", Object#1): null at HashSet.add(HashSet.java:229)                                             |
+|                                                                                                                                          |           hash("r2"): 3584 at HashMap.put(HashMap.java:618)                                                        |
+|                                                                                                                                          |           putVal(3584, "r2", Object#1, false, true): null at HashMap.put(HashMap.java:618)                         |
+|                                                                                                                                          |             table ➜ null at HashMap.putVal(HashMap.java:634)                                                       |
+|                                                                                                                                          |             resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:635)                                            |
+|                                                                                                                                          |               table ➜ null at HashMap.resize(HashMap.java:684)                                                     |
+|                                                                                                                                          |               threshold ➜ 0 at HashMap.resize(HashMap.java:686)                                                    |
+|                                                                                                                                          |               threshold = 12 at HashMap.resize(HashMap.java:708)                                                   |
+|                                                                                                                                          |               table = Array<Node>#1 at HashMap.resize(HashMap.java:711)                                            |
+|                                                                                                                                          |             Array<Node>#1[0] ➜ null at HashMap.putVal(HashMap.java:636)                                            |
+|                                                                                                                                          |             newNode(3584, "r2", Object#1, null): Node#1 at HashMap.putVal(HashMap.java:637)                        |
+|                                                                                                                                          |               hash = 3584 at HashMap.Node.<init>(HashMap.java:288)                                                 |
+|                                                                                                                                          |               key = "r2" at HashMap.Node.<init>(HashMap.java:289)                                                  |
+|                                                                                                                                          |               value = Object#1 at HashMap.Node.<init>(HashMap.java:290)                                            |
+|                                                                                                                                          |               next = null at HashMap.Node.<init>(HashMap.java:291)                                                 |
+|                                                                                                                                          |             Array<Node>#1[0] = Node#1 at HashMap.putVal(HashMap.java:637)                                          |
+|                                                                                                                                          |             modCount ➜ 0 at HashMap.putVal(HashMap.java:667)                                                       |
+|                                                                                                                                          |             modCount = 1 at HashMap.putVal(HashMap.java:667)                                                       |
+|                                                                                                                                          |             size ➜ 0 at HashMap.putVal(HashMap.java:668)                                                           |
+|                                                                                                                                          |             size = 1 at HashMap.putVal(HashMap.java:668)                                                           |
+|                                                                                                                                          |             threshold ➜ 12 at HashMap.putVal(HashMap.java:668)                                                     |
+|                                                                                                                                          |             afterNodeInsertion(true) at HashMap.putVal(HashMap.java:670)                                           |
+|                                                                                                                                          |       processing ➜ HashSet#1 at DefaultQueue.add(DefaultQueue.java:79)                                             |
+|                                                                                                                                          |       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:79)                                             |
+|                                                                                                                                          |         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                   |
+|                                                                                                                                          |       processing.contains("r2"): false at DefaultQueue.add(DefaultQueue.java:79)                                   |
+|                                                                                                                                          |         map ➜ HashMap#1 at HashSet.contains(HashSet.java:213)                                                      |
+|                                                                                                                                          |         map.containsKey("r2"): false at HashSet.contains(HashSet.java:213)                                         |
+|                                                                                                                                          |           getNode("r2"): null at HashMap.containsKey(HashMap.java:602)                                             |
+|                                                                                                                                          |             table ➜ null at HashMap.getNode(HashMap.java:575)                                                      |
+|                                                                                                                                          |       queue ➜ DelayQueue#1 at DefaultQueue.add(DefaultQueue.java:83)                                               |
+|                                                                                                                                          |       queue.add(DelayedEntry#2): true at DefaultQueue.add(DefaultQueue.java:83)                                    |
+|                                                                                                                                          |         offer(DelayedEntry#2): true at DelayQueue.add(DelayQueue.java:156)                                         |
+|                                                                                                                                          |           lock ➜ ReentrantLock#2 at DelayQueue.offer(DelayQueue.java:167)                                          |
+|                                                                                                                                          |           lock.lock() at DelayQueue.offer(DelayQueue.java:168)                                                     |
+|                                                                                                                                          |           q ➜ PriorityQueue#1 at DelayQueue.offer(DelayQueue.java:170)                                             |
+|                                                                                                                                          |           q.offer(DelayedEntry#2): true at DelayQueue.offer(DelayQueue.java:170)                                   |
+|                                                                                                                                          |             modCount ➜ 0 at PriorityQueue.offer(PriorityQueue.java:326)                                            |
+|                                                                                                                                          |             modCount = 1 at PriorityQueue.offer(PriorityQueue.java:326)                                            |
+|                                                                                                                                          |             size ➜ 0 at PriorityQueue.offer(PriorityQueue.java:327)                                                |
+|                                                                                                                                          |             queue ➜ Array<Object>#1 at PriorityQueue.offer(PriorityQueue.java:328)                                 |
+|                                                                                                                                          |             siftUp(0, DelayedEntry#2) at PriorityQueue.offer(PriorityQueue.java:330)                               |
+|                                                                                                                                          |               comparator ➜ null at PriorityQueue.siftUp(PriorityQueue.java:636)                                    |
+|                                                                                                                                          |               queue ➜ Array<Object>#1 at PriorityQueue.siftUp(PriorityQueue.java:639)                              |
+|                                                                                                                                          |               siftUpComparable(0, DelayedEntry#2, Array<Object>#1) at PriorityQueue.siftUp(PriorityQueue.java:639) |
+|                                                                                                                                          |                 loop(1 iterations) at PriorityQueue.siftUpComparable(PriorityQueue.java:644)                       |
+|                                                                                                                                          |                   <iteration 1> at PriorityQueue.siftUpComparable(PriorityQueue.java:644)                          |
+|                                                                                                                                          |                 Array<Object>#1[0] = DelayedEntry#2 at PriorityQueue.siftUpComparable(PriorityQueue.java:652)      |
+|                                                                                                                                          |             size = 1 at PriorityQueue.offer(PriorityQueue.java:331)                                                |
+|                                                                                                                                          |           q ➜ PriorityQueue#1 at DelayQueue.offer(DelayQueue.java:171)                                             |
+|                                                                                                                                          |           q.peek(): DelayedEntry#2 at DelayQueue.offer(DelayQueue.java:171)                                        |
+|                                                                                                                                          |             queue ➜ Array<Object>#1 at PriorityQueue.peek(PriorityQueue.java:336)                                  |
+|                                                                                                                                          |             Array<Object>#1[0] ➜ DelayedEntry#2 at PriorityQueue.peek(PriorityQueue.java:336)                      |
+|                                                                                                                                          |           leader = null at DelayQueue.offer(DelayQueue.java:172)                                                   |
+|                                                                                                                                          |           available ➜ ConditionObject#1 at DelayQueue.offer(DelayQueue.java:173)                                   |
+|                                                                                                                                          |           available.signal() at DelayQueue.offer(DelayQueue.java:173)                                              |
+|                                                                                                                                          |           lock.unlock() at DelayQueue.offer(DelayQueue.java:177)                                                   |
+|                                                                                                                                          |       log ➜ NOPLogger#1 at DefaultQueue.add(DefaultQueue.java:84)                                                  |
+|                                                                                                                                          |       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:84)                                             |
+|                                                                                                                                          |         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                   |
+|                                                                                                                                          |       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:84)                                  |
+|                                                                                                                                          |         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                   |
+|                                                                                                                                          |       lock ➜ ReentrantLock#1 at DefaultQueue.add(DefaultQueue.java:87)                                             |
+|                                                                                                                                          |       lock.unlock() at DefaultQueue.add(DefaultQueue.java:87)                                                      |
+|                                                                                                                                          |   switch                                                                                                           |
+|         switch                                                                                                                           |                                                                                                                    |
+|                                                                                                                                          |   result: true                                                                                                     |
+|       isDisposed(): false at DefaultQueue.add(DefaultQueue.java:55)                                                                      |                                                                                                                    |
+|         disposed ➜ false at DefaultQueue.isDisposed(DefaultQueue.java:149)                                                               |                                                                                                                    |
+|       log ➜ NOPLogger#1 at DefaultQueue.add(DefaultQueue.java:58)                                                                        |                                                                                                                    |
+|       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:58)                                                                   |                                                                                                                    |
+|         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                                         |                                                                                                                    |
+|       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:58)                                                        |                                                                                                                    |
+|         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                                         |                                                                                                                    |
+|       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:59)                                                        |                                                                                                                    |
+|         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                                         |                                                                                                                    |
+|       minDelay ➜ Duration#1 at DefaultQueue.add(DefaultQueue.java:59)                                                                    |                                                                                                                    |
+|       minDelay.compareTo(Duration#1): 0 at DefaultQueue.add(DefaultQueue.java:59)                                                        |                                                                                                                    |
+|       dirty ➜ HashSet#2 at DefaultQueue.add(DefaultQueue.java:67)                                                                        |                                                                                                                    |
+|       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:67)                                                                   |                                                                                                                    |
+|         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                                         |                                                                                                                    |
+|       dirty.contains("r2"): true at DefaultQueue.add(DefaultQueue.java:67)                                                               |                                                                                                                    |
+|         map ➜ HashMap#2 at HashSet.contains(HashSet.java:213)                                                                            |                                                                                                                    |
+|         map.containsKey("r2"): true at HashSet.contains(HashSet.java:213)                                                                |                                                                                                                    |
+|           getNode("r2"): Node#1 at HashMap.containsKey(HashMap.java:602)                                                                 |                                                                                                                    |
+|             table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:575)                                                                   |                                                                                                                    |
+|             hash("r2"): 3584 at HashMap.getNode(HashMap.java:576)                                                                        |                                                                                                                    |
+|             Array<Node>#1[0] ➜ Node#1 at HashMap.getNode(HashMap.java:576)                                                               |                                                                                                                    |
+|             first.hash ➜ 3584 at HashMap.getNode(HashMap.java:577)                                                                       |                                                                                                                    |
+|             first.key ➜ "r2" at HashMap.getNode(HashMap.java:577)                                                                        |                                                                                                                    |
+|       findOldEntry(DelayedEntry#1): Optional#1 at DefaultQueue.add(DefaultQueue.java:68)                                                 |                                                                                                                    |
+|         queue ➜ DelayQueue#1 at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                                         |                                                                                                                    |
+|         queue.iterator(): Itr#1 at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                                      |                                                                                                                    |
+|           toArray(): Array<Object>#2 at DelayQueue.iterator(DelayQueue.java:540)                                                         |                                                                                                                    |
+|             lock ➜ ReentrantLock#2 at DelayQueue.toArray(DelayQueue.java:443)                                                            |                                                                                                                    |
+|             lock.lock() at DelayQueue.toArray(DelayQueue.java:444)                                                                       |                                                                                                                    |
+|             q ➜ PriorityQueue#1 at DelayQueue.toArray(DelayQueue.java:446)                                                               |                                                                                                                    |
+|             q.toArray(): Array<Object>#2 at DelayQueue.toArray(DelayQueue.java:446)                                                      |                                                                                                                    |
+|               queue ➜ Array<Object>#1 at PriorityQueue.toArray(PriorityQueue.java:411)                                                   |                                                                                                                    |
+|               size ➜ 1 at PriorityQueue.toArray(PriorityQueue.java:411)                                                                  |                                                                                                                    |
+|               Arrays.copyOf(Array<Object>#1, 1): Array<Object>#2 at PriorityQueue.toArray(PriorityQueue.java:411)                        |                                                                                                                    |
+|             lock.unlock() at DelayQueue.toArray(DelayQueue.java:448)                                                                     |                                                                                                                    |
+|           lastRet = -1 at DelayQueue.Itr.<init>(DelayQueue.java:552)                                                                     |                                                                                                                    |
+|           array = Array<Object>#2 at DelayQueue.Itr.<init>(DelayQueue.java:553)                                                          |                                                                                                                    |
+|         loop(1 iterations) at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                                           |                                                                                                                    |
+|           <iteration 1> at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                                              |                                                                                                                    |
+|             Itr#1.hasNext(): true at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                                    |                                                                                                                    |
+|               cursor ➜ 0 at DelayQueue.Itr.hasNext(DelayQueue.java:557)                                                                  |                                                                                                                    |
+|               array ➜ Array<Object>#2 at DelayQueue.Itr.hasNext(DelayQueue.java:557)                                                     |                                                                                                                    |
+|             Itr#1.next(): DelayedEntry#2 at DefaultQueue.findOldEntry(DefaultQueue.java:153)                                             |                                                                                                                    |
+|               next(): DelayedEntry#2 at DelayQueue.Itr.next(DelayQueue.java:546)                                                         |                                                                                                                    |
+|                 cursor ➜ 0 at DelayQueue.Itr.next(DelayQueue.java:562)                                                                   |                                                                                                                    |
+|                 array ➜ Array<Object>#2 at DelayQueue.Itr.next(DelayQueue.java:562)                                                      |                                                                                                                    |
+|                 array ➜ Array<Object>#2 at DelayQueue.Itr.next(DelayQueue.java:564)                                                      |                                                                                                                    |
+|                 cursor ➜ 0 at DelayQueue.Itr.next(DelayQueue.java:564)                                                                   |                                                                                                                    |
+|                 cursor = 1 at DelayQueue.Itr.next(DelayQueue.java:564)                                                                   |                                                                                                                    |
+|                 lastRet = 0 at DelayQueue.Itr.next(DelayQueue.java:564)                                                                  |                                                                                                                    |
+|                 Array<Object>#2[0] ➜ DelayedEntry#2 at DelayQueue.Itr.next(DelayQueue.java:564)                                          |                                                                                                                    |
+|             element.equals(DelayedEntry#1): true at DefaultQueue.findOldEntry(DefaultQueue.java:154)                                     |                                                                                                                    |
+|               getClass(): DelayedEntry.class at RequestQueue.DelayedEntry.equals(RequestQueue.java:77)                                   |                                                                                                                    |
+|               o.getClass(): DelayedEntry.class at RequestQueue.DelayedEntry.equals(RequestQueue.java:77)                                 |                                                                                                                    |
+|               entry ➜ "r2" at RequestQueue.DelayedEntry.equals(RequestQueue.java:81)                                                     |                                                                                                                    |
+|               that.entry ➜ "r2" at RequestQueue.DelayedEntry.equals(RequestQueue.java:81)                                                |                                                                                                                    |
+|         Optional.of(DelayedEntry#2): Optional#1 at DefaultQueue.findOldEntry(DefaultQueue.java:155)                                      |                                                                                                                    |
+|           value = DelayedEntry#2 at Optional.<init>(Optional.java:100)                                                                   |                                                                                                                    |
+|       oldEntry.isEmpty(): false at DefaultQueue.add(DefaultQueue.java:69)                                                                |                                                                                                                    |
+|         value ➜ DelayedEntry#2 at Optional.isEmpty(Optional.java:165)                                                                    |                                                                                                                    |
+|       oldEntry.get(): DelayedEntry#2 at DefaultQueue.add(DefaultQueue.java:72)                                                           |                                                                                                                    |
+|         value ➜ DelayedEntry#2 at Optional.get(Optional.java:142)                                                                        |                                                                                                                    |
+|         value ➜ DelayedEntry#2 at Optional.get(Optional.java:145)                                                                        |                                                                                                                    |
+|       DelayedEntry#2.getReadyAt(): Instant#3 at DefaultQueue.add(DefaultQueue.java:72)                                                   |                                                                                                                    |
+|         readyAt ➜ Instant#3 at RequestQueue.DelayedEntry.getReadyAt(RequestQueue.java:60)                                                |                                                                                                                    |
+|       entry.getReadyAt(): Instant#1 at DefaultQueue.add(DefaultQueue.java:73)                                                            |                                                                                                                    |
+|         readyAt ➜ Instant#1 at RequestQueue.DelayedEntry.getReadyAt(RequestQueue.java:60)                                                |                                                                                                                    |
+|       readyAt.isBefore(Instant#3): true at DefaultQueue.add(DefaultQueue.java:74)                                                        |                                                                                                                    |
+|       dirty ➜ HashSet#2 at DefaultQueue.add(DefaultQueue.java:78)                                                                        |                                                                                                                    |
+|       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:78)                                                                   |                                                                                                                    |
+|         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                                         |                                                                                                                    |
+|       dirty.add("r2"): false at DefaultQueue.add(DefaultQueue.java:78)                                                                   |                                                                                                                    |
+|         map ➜ HashMap#2 at HashSet.add(HashSet.java:229)                                                                                 |                                                                                                                    |
+|         PRESENT ➜ Object#1 at HashSet.add(HashSet.java:229)                                                                              |                                                                                                                    |
+|         map.put("r2", Object#1): Object#1 at HashSet.add(HashSet.java:229)                                                               |                                                                                                                    |
+|           hash("r2"): 3584 at HashMap.put(HashMap.java:618)                                                                              |                                                                                                                    |
+|           putVal(3584, "r2", Object#1, false, true): Object#1 at HashMap.put(HashMap.java:618)                                           |                                                                                                                    |
+|             table ➜ Array<Node>#1 at HashMap.putVal(HashMap.java:634)                                                                    |                                                                                                                    |
+|             Array<Node>#1[0] ➜ Node#1 at HashMap.putVal(HashMap.java:636)                                                                |                                                                                                                    |
+|             p.hash ➜ 3584 at HashMap.putVal(HashMap.java:640)                                                                            |                                                                                                                    |
+|             p.key ➜ "r2" at HashMap.putVal(HashMap.java:640)                                                                             |                                                                                                                    |
+|             e.value ➜ Object#1 at HashMap.putVal(HashMap.java:660)                                                                       |                                                                                                                    |
+|             e.value = Object#1 at HashMap.putVal(HashMap.java:662)                                                                       |                                                                                                                    |
+|             afterNodeAccess(Node#1) at HashMap.putVal(HashMap.java:663)                                                                  |                                                                                                                    |
+|       processing ➜ HashSet#1 at DefaultQueue.add(DefaultQueue.java:79)                                                                   |                                                                                                                    |
+|       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:79)                                                                   |                                                                                                                    |
+|         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                                         |                                                                                                                    |
+|       processing.contains("r2"): false at DefaultQueue.add(DefaultQueue.java:79)                                                         |                                                                                                                    |
+|         map ➜ HashMap#1 at HashSet.contains(HashSet.java:213)                                                                            |                                                                                                                    |
+|         map.containsKey("r2"): false at HashSet.contains(HashSet.java:213)                                                               |                                                                                                                    |
+|           getNode("r2"): null at HashMap.containsKey(HashMap.java:602)                                                                   |                                                                                                                    |
+|             table ➜ null at HashMap.getNode(HashMap.java:575)                                                                            |                                                                                                                    |
+|       queue ➜ DelayQueue#1 at DefaultQueue.add(DefaultQueue.java:83)                                                                     |                                                                                                                    |
+|       queue.add(DelayedEntry#1): true at DefaultQueue.add(DefaultQueue.java:83)                                                          |                                                                                                                    |
+|         offer(DelayedEntry#1): true at DelayQueue.add(DelayQueue.java:156)                                                               |                                                                                                                    |
+|           lock ➜ ReentrantLock#2 at DelayQueue.offer(DelayQueue.java:167)                                                                |                                                                                                                    |
+|           lock.lock() at DelayQueue.offer(DelayQueue.java:168)                                                                           |                                                                                                                    |
+|           q ➜ PriorityQueue#1 at DelayQueue.offer(DelayQueue.java:170)                                                                   |                                                                                                                    |
+|           q.offer(DelayedEntry#1): true at DelayQueue.offer(DelayQueue.java:170)                                                         |                                                                                                                    |
+|             modCount ➜ 1 at PriorityQueue.offer(PriorityQueue.java:326)                                                                  |                                                                                                                    |
+|             modCount = 2 at PriorityQueue.offer(PriorityQueue.java:326)                                                                  |                                                                                                                    |
+|             size ➜ 1 at PriorityQueue.offer(PriorityQueue.java:327)                                                                      |                                                                                                                    |
+|             queue ➜ Array<Object>#1 at PriorityQueue.offer(PriorityQueue.java:328)                                                       |                                                                                                                    |
+|             siftUp(1, DelayedEntry#1) at PriorityQueue.offer(PriorityQueue.java:330)                                                     |                                                                                                                    |
+|               comparator ➜ null at PriorityQueue.siftUp(PriorityQueue.java:636)                                                          |                                                                                                                    |
+|               queue ➜ Array<Object>#1 at PriorityQueue.siftUp(PriorityQueue.java:639)                                                    |                                                                                                                    |
+|               siftUpComparable(1, DelayedEntry#1, Array<Object>#1) at PriorityQueue.siftUp(PriorityQueue.java:639)                       |                                                                                                                    |
+|                 loop(2 iterations) at PriorityQueue.siftUpComparable(PriorityQueue.java:644)                                             |                                                                                                                    |
+|                   <iteration 1> at PriorityQueue.siftUpComparable(PriorityQueue.java:644)                                                |                                                                                                                    |
+|                     Array<Object>#1[0] ➜ DelayedEntry#2 at PriorityQueue.siftUpComparable(PriorityQueue.java:646)                        |                                                                                                                    |
+|                     key.compareTo(DelayedEntry#2): -1 at PriorityQueue.siftUpComparable(PriorityQueue.java:647)                          |                                                                                                                    |
+|                       compareTo(DelayedEntry#2): -1 at RequestQueue.DelayedEntry.compareTo(RequestQueue.java:25)                         |                                                                                                                    |
+|                         TimeUnit.MILLISECONDS ➜ MILLISECONDS at RequestQueue.DelayedEntry.compareTo(RequestQueue.java:65)                |                                                                                                                    |
+|                         getDelay(MILLISECONDS): -10 at RequestQueue.DelayedEntry.compareTo(RequestQueue.java:65)                         |                                                                                                                    |
+|                           nowSupplier ➜ ManualClock#1 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                        |                                                                                                                    |
+|                           nowSupplier.get(): Instant#5 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                       |                                                                                                                    |
+|                             get(): Instant#5 at ManualClock.get(HaloQueueSupport.kt:12)                                                  |                                                                                                                    |
+|                               millis ➜ AtomicLong#1 at ManualClock.get(HaloQueueSupport.kt:14)                                           |                                                                                                                    |
+|                               millis.get(): 1010 at ManualClock.get(HaloQueueSupport.kt:14)                                              |                                                                                                                    |
+|                               Instant.ofEpochMilli(1010): Instant#5 at ManualClock.get(HaloQueueSupport.kt:14)                           |                                                                                                                    |
+|                           readyAt ➜ Instant#1 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                                |                                                                                                                    |
+|                           Duration.between(Instant#5, Instant#1): Duration#2 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51) |                                                                                                                    |
+|                           unit.convert(Duration#2): -10 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:52)                      |                                                                                                                    |
+|                             duration.getSeconds(): -1 at TimeUnit.convert(TimeUnit.java:218)                                             |                                                                                                                    |
+|                             duration.getNano(): 990000000 at TimeUnit.convert(TimeUnit.java:219)                                         |                                                                                                                    |
+|                             NANOSECONDS ➜ NANOSECONDS at TimeUnit.convert(TimeUnit.java:227)                                             |                                                                                                                    |
+|                             scale ➜ 1000000 at TimeUnit.convert(TimeUnit.java:229)                                                       |                                                                                                                    |
+|                             secRatio ➜ 1000 at TimeUnit.convert(TimeUnit.java:235)                                                       |                                                                                                                    |
+|                             maxSecs ➜ 9223372036854775 at TimeUnit.convert(TimeUnit.java:236)                                            |                                                                                                                    |
+|                             maxSecs ➜ 9223372036854775 at TimeUnit.convert(TimeUnit.java:236)                                            |                                                                                                                    |
+|                         TimeUnit.MILLISECONDS ➜ MILLISECONDS at RequestQueue.DelayedEntry.compareTo(RequestQueue.java:65)                |                                                                                                                    |
+|                         o.getDelay(MILLISECONDS): 0 at RequestQueue.DelayedEntry.compareTo(RequestQueue.java:65)                         |                                                                                                                    |
+|                           nowSupplier ➜ ManualClock#1 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                        |                                                                                                                    |
+|                           nowSupplier.get(): Instant#6 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                       |                                                                                                                    |
+|                             get(): Instant#6 at ManualClock.get(HaloQueueSupport.kt:12)                                                  |                                                                                                                    |
+|                               millis ➜ AtomicLong#1 at ManualClock.get(HaloQueueSupport.kt:14)                                           |                                                                                                                    |
+|                               millis.get(): 1010 at ManualClock.get(HaloQueueSupport.kt:14)                                              |                                                                                                                    |
+|                               Instant.ofEpochMilli(1010): Instant#6 at ManualClock.get(HaloQueueSupport.kt:14)                           |                                                                                                                    |
+|                           readyAt ➜ Instant#3 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51)                                |                                                                                                                    |
+|                           Duration.between(Instant#6, Instant#3): Duration#1 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:51) |                                                                                                                    |
+|                           unit.convert(Duration#1): 0 at RequestQueue.DelayedEntry.getDelay(RequestQueue.java:52)                        |                                                                                                                    |
+|                             duration.getSeconds(): 0 at TimeUnit.convert(TimeUnit.java:218)                                              |                                                                                                                    |
+|                             duration.getNano(): 0 at TimeUnit.convert(TimeUnit.java:219)                                                 |                                                                                                                    |
+|                             NANOSECONDS ➜ NANOSECONDS at TimeUnit.convert(TimeUnit.java:227)                                             |                                                                                                                    |
+|                             scale ➜ 1000000 at TimeUnit.convert(TimeUnit.java:229)                                                       |                                                                                                                    |
+|                             secRatio ➜ 1000 at TimeUnit.convert(TimeUnit.java:235)                                                       |                                                                                                                    |
+|                             maxSecs ➜ 9223372036854775 at TimeUnit.convert(TimeUnit.java:236)                                            |                                                                                                                    |
+|                             maxSecs ➜ 9223372036854775 at TimeUnit.convert(TimeUnit.java:236)                                            |                                                                                                                    |
+|                     Array<Object>#1[1] = DelayedEntry#2 at PriorityQueue.siftUpComparable(PriorityQueue.java:649)                        |                                                                                                                    |
+|                   <iteration 2> at PriorityQueue.siftUpComparable(PriorityQueue.java:644)                                                |                                                                                                                    |
+|                 Array<Object>#1[0] = DelayedEntry#1 at PriorityQueue.siftUpComparable(PriorityQueue.java:652)                            |                                                                                                                    |
+|             size = 2 at PriorityQueue.offer(PriorityQueue.java:331)                                                                      |                                                                                                                    |
+|           q ➜ PriorityQueue#1 at DelayQueue.offer(DelayQueue.java:171)                                                                   |                                                                                                                    |
+|           q.peek(): DelayedEntry#1 at DelayQueue.offer(DelayQueue.java:171)                                                              |                                                                                                                    |
+|             queue ➜ Array<Object>#1 at PriorityQueue.peek(PriorityQueue.java:336)                                                        |                                                                                                                    |
+|             Array<Object>#1[0] ➜ DelayedEntry#1 at PriorityQueue.peek(PriorityQueue.java:336)                                            |                                                                                                                    |
+|           leader = null at DelayQueue.offer(DelayQueue.java:172)                                                                         |                                                                                                                    |
+|           available ➜ ConditionObject#1 at DelayQueue.offer(DelayQueue.java:173)                                                         |                                                                                                                    |
+|           available.signal() at DelayQueue.offer(DelayQueue.java:173)                                                                    |                                                                                                                    |
+|           lock.unlock() at DelayQueue.offer(DelayQueue.java:177)                                                                         |                                                                                                                    |
+|       log ➜ NOPLogger#1 at DefaultQueue.add(DefaultQueue.java:84)                                                                        |                                                                                                                    |
+|       entry.getEntry(): "r2" at DefaultQueue.add(DefaultQueue.java:84)                                                                   |                                                                                                                    |
+|         entry ➜ "r2" at RequestQueue.DelayedEntry.getEntry(RequestQueue.java:69)                                                         |                                                                                                                    |
+|       entry.getRetryAfter(): Duration#1 at DefaultQueue.add(DefaultQueue.java:84)                                                        |                                                                                                                    |
+|         retryAfter ➜ Duration#1 at RequestQueue.DelayedEntry.getRetryAfter(RequestQueue.java:56)                                         |                                                                                                                    |
+|       lock ➜ ReentrantLock#1 at DefaultQueue.add(DefaultQueue.java:87)                                                                   |                                                                                                                    |
+|       lock.unlock() at DefaultQueue.add(DefaultQueue.java:87)                                                                            |                                                                                                                    |
+|   result: true                                                                                                                           |                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| entries(): 2                                                                                                                             |                                                                                                                    |
+|   queue ➜ DefaultQueue#1 at FindingQueueAddClockTest.entries(FindingQueueAddClockTest.kt:22)                                             |                                                                                                                    |
+|   queue.size(): 2 at FindingQueueAddClockTest.entries(FindingQueueAddClockTest.kt:22)                                                    |                                                                                                                    |
+|     queue ➜ DelayQueue#1 at DefaultQueue.size(DefaultQueue.java:126)                                                                     |                                                                                                                    |
+|     queue.size(): 2 at DefaultQueue.size(DefaultQueue.java:126)                                                                          |                                                                                                                    |
+|       lock ➜ ReentrantLock#2 at DelayQueue.size(DelayQueue.java:354)                                                                     |                                                                                                                    |
+|       lock.lock() at DelayQueue.size(DelayQueue.java:355)                                                                                |                                                                                                                    |
+|       q ➜ PriorityQueue#1 at DelayQueue.size(DelayQueue.java:357)                                                                        |                                                                                                                    |
+|       q.size(): 2 at DelayQueue.size(DelayQueue.java:357)                                                                                |                                                                                                                    |
+|         size ➜ 2 at PriorityQueue.size(PriorityQueue.java:556)                                                                           |                                                                                                                    |
+|       lock.unlock() at DelayQueue.size(DelayQueue.java:359)                                                                              |                                                                                                                    |
+|   result: 2                                                                                                                              |                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingQueueAddClockTest#1
+    hb: T-1:0
+  T0:3: Alloc ManualClock#2
+    hb: T-1:0
+  T0:4: Alloc DefaultQueue#3
+    hb: T-1:0
+  T0:5: Alloc AtomicLong#4
+    hb: T-1:0
+  T0:6: Alloc ReentrantLock#5
+    hb: T-1:0
+  T0:7: Alloc DelayQueue#6
+    hb: T-1:0
+  T0:8: Alloc Duration#7
+    hb: T-1:0
+  T0:9: Alloc HashSet#8
+    hb: T-1:0
+  T0:10: Alloc HashSet#9
+    hb: T-1:0
+  T0:11: Alloc NonfairSync#10
+    hb: T-1:0
+  T0:12: Alloc ReentrantLock#11
+    hb: T-1:0
+  T0:13: Alloc PriorityQueue#12
+    hb: T-1:0
+  T0:14: Alloc ConditionObject#13
+    hb: T-1:0
+  T0:15: Alloc HashMap#14
+    hb: T-1:0
+  T0:16: Alloc HashMap#15
+    hb: T-1:0
+  T0:17: Alloc NonfairSync#16
+    hb: T-1:0
+  T0:18: Alloc Object[]#17
+    hb: T-1:0
+  T0:19: ThreadFork [1]
+    hb: T-1:0
+  T0:20: Actor Start addImmediately(2)
+    hb: T-1:0
+  T0:21: Read^req Plain FindingQueueAddClockTest#1.queue final at run/halo/app/extension/controller/FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)
+    hb: T-1:0
+  T0:22: Read^rsp Plain FindingQueueAddClockTest#1.queue final read=DefaultQueue#3 at run/halo/app/extension/controller/FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:23: Alloc String#18("r2")
+    hb: T-1:0
+  T0:24: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:46)
+    hb: T-1:0
+  T0:25: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:46)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain DefaultQueue#3.minDelay final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    hb: T-1:0
+  T0:27: Read^rsp Plain DefaultQueue#3.minDelay final read=Duration#7 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Read^req Plain DefaultQueue#3.nowSupplier final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    hb: T-1:0
+  T0:29: Read^rsp Plain DefaultQueue#3.nowSupplier final read=ManualClock#2 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    rf: T0:4
+    hb: T-1:0
+  T0:30: Alloc DelayedEntry#20
+    hb: T-1:0
+  T0:31: Write Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final write=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:36)
+    hb: T-1:0
+  T0:32: Read^req Plain ManualClock#2.millis final at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ManualClock#2.millis final read=AtomicLong#4 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T0:3
+    hb: T-1:0
+  T0:34: Read^req Volatile AtomicLong#4.value at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile AtomicLong#4.value read=1000 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T0:5
+    hb: T-1:0
+  T0:36: Write Plain DelayedEntry#20.RequestQueue$DelayedEntry.readyAt final write=Instant#21 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:37)
+    hb: T-1:0
+  T0:37: Write Plain DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier final write=ManualClock#2 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:38)
+    hb: T-1:0
+  T0:38: Write Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final write=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:39)
+    hb: T-1:0
+  T0:39: Freeze DelayedEntry#20.RequestQueue$DelayedEntry.entry, DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier, DelayedEntry#20.RequestQueue$DelayedEntry.readyAt, DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter
+    hb: T-1:0
+  T0:40: Read^req Plain DefaultQueue#3.lock final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    hb: T-1:0
+  T0:41: Read^rsp Plain DefaultQueue#3.lock final read=ReentrantLock#5 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    rf: T0:4
+    hb: T-1:0
+  T0:42: Lock^req NonfairSync#10
+    hb: T-1:0
+  T0:43: Lock^rsp NonfairSync#10
+    senders: T1:141
+    hb: T-1:0, T1:141
+  T0:44: Write Volatile NonfairSync#10.AbstractQueuedSynchronizer.state write=1 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    hb: T-1:0, T1:141
+  T0:45: Read^req Volatile DefaultQueue#3.disposed at run/halo/app/extension/controller/DefaultQueue.isDisposed(DefaultQueue.java:149)
+    hb: T-1:0, T1:141
+  T0:46: Read^rsp Volatile DefaultQueue#3.disposed read=false at run/halo/app/extension/controller/DefaultQueue.isDisposed(DefaultQueue.java:149)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:47: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:58)
+    hb: T-1:0, T1:141
+  T0:48: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:49: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T1:141
+  T0:50: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:51: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T1:141
+  T0:52: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T0:38
+    hb: T-1:0, T1:141
+  T0:53: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T1:141
+  T0:54: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T0:38
+    hb: T-1:0, T1:141
+  T0:55: Read^req Plain DefaultQueue#3.minDelay final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:59)
+    hb: T-1:0, T1:141
+  T0:56: Read^rsp Plain DefaultQueue#3.minDelay final read=Duration#7 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:59)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:57: Read^req Plain DefaultQueue#3.dirty final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:67)
+    hb: T-1:0, T1:141
+  T0:58: Read^rsp Plain DefaultQueue#3.dirty final read=HashSet#9 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:67)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:59: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T1:141
+  T0:60: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:61: Read^req Plain HashSet#9.map at java/util/HashSet.contains(HashSet.java:213)
+    hb: T-1:0, T1:141
+  T0:62: Read^rsp Plain HashSet#9.map read=HashMap#15 at java/util/HashSet.contains(HashSet.java:213)
+    rf: T0:10
+    hb: T-1:0, T1:141
+  T0:63: Read^req Plain HashMap#15.table at java/util/HashMap.getNode(HashMap.java:575)
+    hb: T-1:0, T1:141
+  T0:64: Read^rsp Plain HashMap#15.table read=Node[]#22 at java/util/HashMap.getNode(HashMap.java:575)
+    rf: T1:72
+    hb: T-1:0, T1:141
+  T0:65: Read^req Plain Node[]#22[0] at java/util/HashMap.getNode(HashMap.java:576)
+    hb: T-1:0, T1:141
+  T0:66: Read^rsp Plain Node[]#22[0] read=Node#23 at java/util/HashMap.getNode(HashMap.java:576)
+    rf: T1:81
+    hb: T-1:0, T1:141
+  T0:67: Read^req Plain Node#23.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:577)
+    hb: T-1:0, T1:141
+  T0:68: Read^rsp Plain Node#23.HashMap$Node.hash final read=3584 at java/util/HashMap.getNode(HashMap.java:577)
+    rf: T1:76
+    hb: T-1:0, T1:141
+  T0:69: Read^req Plain Node#23.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:577)
+    hb: T-1:0, T1:141
+  T0:70: Read^rsp Plain Node#23.HashMap$Node.key final read=String#18("r2") at java/util/HashMap.getNode(HashMap.java:577)
+    rf: T1:77
+    hb: T-1:0, T1:141
+  T0:71: Read^req Plain DefaultQueue#3.queue final at run/halo/app/extension/controller/DefaultQueue.findOldEntry(DefaultQueue.java:153)
+    hb: T-1:0, T1:141
+  T0:72: Read^rsp Plain DefaultQueue#3.queue final read=DelayQueue#6 at run/halo/app/extension/controller/DefaultQueue.findOldEntry(DefaultQueue.java:153)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:73: Read^req Plain DelayQueue#6.lock final at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:443)
+    hb: T-1:0, T1:141
+  T0:74: Read^rsp Plain DelayQueue#6.lock final read=ReentrantLock#11 at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:443)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:75: Lock^req NonfairSync#16
+    hb: T-1:0, T1:141
+  T0:76: Lock^rsp NonfairSync#16
+    senders: T1:131
+    hb: T-1:0, T1:141
+  T0:77: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:444)
+    hb: T-1:0, T1:141
+  T0:78: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:446)
+    hb: T-1:0, T1:141
+  T0:79: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:446)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:80: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.toArray(PriorityQueue.java:411)
+    hb: T-1:0, T1:141
+  T0:81: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.toArray(PriorityQueue.java:411)
+    rf: T0:13
+    hb: T-1:0, T1:141
+  T0:82: Read^req Plain PriorityQueue#12.size at java/util/PriorityQueue.toArray(PriorityQueue.java:411)
+    hb: T-1:0, T1:141
+  T0:83: Read^rsp Plain PriorityQueue#12.size read=1 at java/util/PriorityQueue.toArray(PriorityQueue.java:411)
+    rf: T1:119
+    hb: T-1:0, T1:141
+  T0:84: Alloc Object[]#24
+    hb: T-1:0, T1:141
+  T0:85: Read^req Plain Object[]#17[0]
+    hb: T-1:0, T1:141
+  T0:86: Read^rsp Plain Object[]#17[0] read=DelayedEntry#25
+    rf: T1:118
+    hb: T-1:0, T1:141
+  T0:87: Write Plain Object[]#24[0] write=DelayedEntry#25
+    hb: T-1:0, T1:141
+  T0:88: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/DelayQueue.toArray(DelayQueue.java:448)
+    hb: T-1:0, T1:141
+  T0:89: Unlock NonfairSync#16
+    hb: T-1:0, T1:141
+  T0:90: Alloc Itr#26
+    hb: T-1:0, T1:141
+  T0:91: Write Plain Itr#26.DelayQueue$Itr.this$0 final write=DelayQueue#6 at java/util/concurrent/DelayQueue$Itr.<init>(DelayQueue.java:551)
+    hb: T-1:0, T1:141
+  T0:92: Write Plain Itr#26.DelayQueue$Itr.lastRet write=-1 at java/util/concurrent/DelayQueue$Itr.<init>(DelayQueue.java:552)
+    hb: T-1:0, T1:141
+  T0:93: Write Plain Itr#26.DelayQueue$Itr.array final write=Object[]#24 at java/util/concurrent/DelayQueue$Itr.<init>(DelayQueue.java:553)
+    hb: T-1:0, T1:141
+  T0:94: Freeze Itr#26.DelayQueue$Itr.array, Itr#26.DelayQueue$Itr.this$0
+    hb: T-1:0, T1:141
+  T0:95: Read^req Plain Itr#26.DelayQueue$Itr.cursor at java/util/concurrent/DelayQueue$Itr.hasNext(DelayQueue.java:557)
+    hb: T-1:0, T1:141
+  T0:96: Read^rsp Plain Itr#26.DelayQueue$Itr.cursor read=0 at java/util/concurrent/DelayQueue$Itr.hasNext(DelayQueue.java:557)
+    rf: T0:90
+    hb: T-1:0, T1:141
+  T0:97: Read^req Plain Itr#26.DelayQueue$Itr.array final at java/util/concurrent/DelayQueue$Itr.hasNext(DelayQueue.java:557)
+    hb: T-1:0, T1:141
+  T0:98: Read^rsp Plain Itr#26.DelayQueue$Itr.array final read=Object[]#24 at java/util/concurrent/DelayQueue$Itr.hasNext(DelayQueue.java:557)
+    rf: T0:93
+    hb: T-1:0, T1:141
+  T0:99: Read^req Plain Itr#26.DelayQueue$Itr.cursor at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:562)
+    hb: T-1:0, T1:141
+  T0:100: Read^rsp Plain Itr#26.DelayQueue$Itr.cursor read=0 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:562)
+    rf: T0:90
+    hb: T-1:0, T1:141
+  T0:101: Read^req Plain Itr#26.DelayQueue$Itr.array final at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:562)
+    hb: T-1:0, T1:141
+  T0:102: Read^rsp Plain Itr#26.DelayQueue$Itr.array final read=Object[]#24 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:562)
+    rf: T0:93
+    hb: T-1:0, T1:141
+  T0:103: Read^req Plain Itr#26.DelayQueue$Itr.array final at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    hb: T-1:0, T1:141
+  T0:104: Read^rsp Plain Itr#26.DelayQueue$Itr.array final read=Object[]#24 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    rf: T0:93
+    hb: T-1:0, T1:141
+  T0:105: Read^req Plain Itr#26.DelayQueue$Itr.cursor at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    hb: T-1:0, T1:141
+  T0:106: Read^rsp Plain Itr#26.DelayQueue$Itr.cursor read=0 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    rf: T0:90
+    hb: T-1:0, T1:141
+  T0:107: Write Plain Itr#26.DelayQueue$Itr.cursor write=1 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    hb: T-1:0, T1:141
+  T0:108: Write Plain Itr#26.DelayQueue$Itr.lastRet write=0 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    hb: T-1:0, T1:141
+  T0:109: Read^req Plain Object[]#24[0] at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    hb: T-1:0, T1:141
+  T0:110: Read^rsp Plain Object[]#24[0] read=DelayedEntry#25 at java/util/concurrent/DelayQueue$Itr.next(DelayQueue.java:564)
+    rf: T0:87
+    hb: T-1:0, T1:141
+  T0:111: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.equals(RequestQueue.java:81)
+    hb: T-1:0, T1:141
+  T0:112: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.equals(RequestQueue.java:81)
+    rf: T1:22
+    hb: T-1:0, T1:141
+  T0:113: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.equals(RequestQueue.java:81)
+    hb: T-1:0, T1:141
+  T0:114: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.equals(RequestQueue.java:81)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:115: Alloc Optional#27
+    hb: T-1:0, T1:141
+  T0:116: Write Plain Optional#27.value final write=DelayedEntry#25 at java/util/Optional.<init>(Optional.java:100)
+    hb: T-1:0, T1:141
+  T0:117: Freeze Optional#27.value
+    hb: T-1:0, T1:141
+  T0:118: Read^req Plain Optional#27.value final at java/util/Optional.isEmpty(Optional.java:165)
+    hb: T-1:0, T1:141
+  T0:119: Read^rsp Plain Optional#27.value final read=DelayedEntry#25 at java/util/Optional.isEmpty(Optional.java:165)
+    rf: T0:116
+    hb: T-1:0, T1:141
+  T0:120: Read^req Plain Optional#27.value final at java/util/Optional.get(Optional.java:142)
+    hb: T-1:0, T1:141
+  T0:121: Read^rsp Plain Optional#27.value final read=DelayedEntry#25 at java/util/Optional.get(Optional.java:142)
+    rf: T0:116
+    hb: T-1:0, T1:141
+  T0:122: Read^req Plain Optional#27.value final at java/util/Optional.get(Optional.java:145)
+    hb: T-1:0, T1:141
+  T0:123: Read^rsp Plain Optional#27.value final read=DelayedEntry#25 at java/util/Optional.get(Optional.java:145)
+    rf: T0:116
+    hb: T-1:0, T1:141
+  T0:124: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.readyAt final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getReadyAt(RequestQueue.java:60)
+    hb: T-1:0, T1:141
+  T0:125: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.readyAt final read=Instant#28 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getReadyAt(RequestQueue.java:60)
+    rf: T1:27
+    hb: T-1:0, T1:141
+  T0:126: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.readyAt final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getReadyAt(RequestQueue.java:60)
+    hb: T-1:0, T1:141
+  T0:127: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.readyAt final read=Instant#21 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getReadyAt(RequestQueue.java:60)
+    rf: T0:36
+    hb: T-1:0, T1:141
+  T0:128: Read^req Plain DefaultQueue#3.dirty final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:78)
+    hb: T-1:0, T1:141
+  T0:129: Read^rsp Plain DefaultQueue#3.dirty final read=HashSet#9 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:78)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:130: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T1:141
+  T0:131: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:132: Read^req Plain HashSet#9.map at java/util/HashSet.add(HashSet.java:229)
+    hb: T-1:0, T1:141
+  T0:133: Read^rsp Plain HashSet#9.map read=HashMap#15 at java/util/HashSet.add(HashSet.java:229)
+    rf: T0:10
+    hb: T-1:0, T1:141
+  T0:134: Read^req Plain HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:229)
+    hb: T-1:0, T1:141
+  T0:135: Read^rsp Plain HashSet.PRESENT final read=Object#29 at java/util/HashSet.add(HashSet.java:229)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:136: Read^req Plain HashMap#15.table at java/util/HashMap.putVal(HashMap.java:634)
+    hb: T-1:0, T1:141
+  T0:137: Read^rsp Plain HashMap#15.table read=Node[]#22 at java/util/HashMap.putVal(HashMap.java:634)
+    rf: T1:72
+    hb: T-1:0, T1:141
+  T0:138: Read^req Plain Node[]#22[0] at java/util/HashMap.putVal(HashMap.java:636)
+    hb: T-1:0, T1:141
+  T0:139: Read^rsp Plain Node[]#22[0] read=Node#23 at java/util/HashMap.putVal(HashMap.java:636)
+    rf: T1:81
+    hb: T-1:0, T1:141
+  T0:140: Read^req Plain Node#23.HashMap$Node.hash final at java/util/HashMap.putVal(HashMap.java:640)
+    hb: T-1:0, T1:141
+  T0:141: Read^rsp Plain Node#23.HashMap$Node.hash final read=3584 at java/util/HashMap.putVal(HashMap.java:640)
+    rf: T1:76
+    hb: T-1:0, T1:141
+  T0:142: Read^req Plain Node#23.HashMap$Node.key final at java/util/HashMap.putVal(HashMap.java:640)
+    hb: T-1:0, T1:141
+  T0:143: Read^rsp Plain Node#23.HashMap$Node.key final read=String#18("r2") at java/util/HashMap.putVal(HashMap.java:640)
+    rf: T1:77
+    hb: T-1:0, T1:141
+  T0:144: Read^req Plain Node#23.HashMap$Node.value at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0, T1:141
+  T0:145: Read^rsp Plain Node#23.HashMap$Node.value read=Object#29 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T1:78
+    hb: T-1:0, T1:141
+  T0:146: Write Plain Node#23.HashMap$Node.value write=Object#29 at java/util/HashMap.putVal(HashMap.java:662)
+    hb: T-1:0, T1:141
+  T0:147: Read^req Plain DefaultQueue#3.processing final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:79)
+    hb: T-1:0, T1:141
+  T0:148: Read^rsp Plain DefaultQueue#3.processing final read=HashSet#8 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:79)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:149: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T1:141
+  T0:150: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:151: Read^req Plain HashSet#8.map at java/util/HashSet.contains(HashSet.java:213)
+    hb: T-1:0, T1:141
+  T0:152: Read^rsp Plain HashSet#8.map read=HashMap#14 at java/util/HashSet.contains(HashSet.java:213)
+    rf: T0:9
+    hb: T-1:0, T1:141
+  T0:153: Read^req Plain HashMap#14.table at java/util/HashMap.getNode(HashMap.java:575)
+    hb: T-1:0, T1:141
+  T0:154: Read^rsp Plain HashMap#14.table read=null at java/util/HashMap.getNode(HashMap.java:575)
+    rf: T0:15
+    hb: T-1:0, T1:141
+  T0:155: Read^req Plain DefaultQueue#3.queue final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:83)
+    hb: T-1:0, T1:141
+  T0:156: Read^rsp Plain DefaultQueue#3.queue final read=DelayQueue#6 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:83)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:157: Read^req Plain DelayQueue#6.lock final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:167)
+    hb: T-1:0, T1:141
+  T0:158: Read^rsp Plain DelayQueue#6.lock final read=ReentrantLock#11 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:167)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:159: Lock^req NonfairSync#16
+    hb: T-1:0, T1:141
+  T0:160: Lock^rsp NonfairSync#16
+    senders: T0:89
+    hb: T-1:0, T1:141
+  T0:161: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:168)
+    hb: T-1:0, T1:141
+  T0:162: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:170)
+    hb: T-1:0, T1:141
+  T0:163: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:170)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:164: Read^req Plain PriorityQueue#12.modCount at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    hb: T-1:0, T1:141
+  T0:165: Read^rsp Plain PriorityQueue#12.modCount read=1 at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    rf: T1:109
+    hb: T-1:0, T1:141
+  T0:166: Write Plain PriorityQueue#12.modCount write=2 at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    hb: T-1:0, T1:141
+  T0:167: Read^req Plain PriorityQueue#12.size at java/util/PriorityQueue.offer(PriorityQueue.java:327)
+    hb: T-1:0, T1:141
+  T0:168: Read^rsp Plain PriorityQueue#12.size read=1 at java/util/PriorityQueue.offer(PriorityQueue.java:327)
+    rf: T1:119
+    hb: T-1:0, T1:141
+  T0:169: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.offer(PriorityQueue.java:328)
+    hb: T-1:0, T1:141
+  T0:170: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.offer(PriorityQueue.java:328)
+    rf: T0:13
+    hb: T-1:0, T1:141
+  T0:171: Read^req Plain PriorityQueue#12.comparator final at java/util/PriorityQueue.siftUp(PriorityQueue.java:636)
+    hb: T-1:0, T1:141
+  T0:172: Read^rsp Plain PriorityQueue#12.comparator final read=null at java/util/PriorityQueue.siftUp(PriorityQueue.java:636)
+    rf: T0:13
+    hb: T-1:0, T1:141
+  T0:173: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.siftUp(PriorityQueue.java:639)
+    hb: T-1:0, T1:141
+  T0:174: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.siftUp(PriorityQueue.java:639)
+    rf: T0:13
+    hb: T-1:0, T1:141
+  T0:175: Read^req Plain Object[]#17[0] at java/util/PriorityQueue.siftUpComparable(PriorityQueue.java:646)
+    hb: T-1:0, T1:141
+  T0:176: Read^rsp Plain Object[]#17[0] read=DelayedEntry#25 at java/util/PriorityQueue.siftUpComparable(PriorityQueue.java:646)
+    rf: T1:118
+    hb: T-1:0, T1:141
+  T0:177: Read^req Plain TimeUnit.MILLISECONDS final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.compareTo(RequestQueue.java:65)
+    hb: T-1:0, T1:141
+  T0:178: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#30 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.compareTo(RequestQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:179: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    hb: T-1:0, T1:141
+  T0:180: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier final read=ManualClock#2 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    rf: T0:37
+    hb: T-1:0, T1:141
+  T0:181: Read^req Plain ManualClock#2.millis final at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T1:141
+  T0:182: Read^rsp Plain ManualClock#2.millis final read=AtomicLong#4 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T0:3
+    hb: T-1:0, T1:141
+  T0:183: Read^req Volatile AtomicLong#4.value at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T1:141
+  T0:184: Read^rsp Volatile AtomicLong#4.value read=1010 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T1:9
+    hb: T-1:0, T1:141
+  T0:185: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.readyAt final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    hb: T-1:0, T1:141
+  T0:186: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.readyAt final read=Instant#21 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    rf: T0:36
+    hb: T-1:0, T1:141
+  T0:187: Read^req Plain TimeUnit.NANOSECONDS final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:227)
+    hb: T-1:0, T1:141
+  T0:188: Read^rsp Plain TimeUnit.NANOSECONDS final read=TimeUnit#31 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:227)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:189: Read^req Plain TimeUnit#30.scale final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:229)
+    hb: T-1:0, T1:141
+  T0:190: Read^rsp Plain TimeUnit#30.scale final read=1000000 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:229)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:191: Read^req Plain TimeUnit#30.secRatio final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:235)
+    hb: T-1:0, T1:141
+  T0:192: Read^rsp Plain TimeUnit#30.secRatio final read=1000 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:235)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:193: Read^req Plain TimeUnit#30.maxSecs final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    hb: T-1:0, T1:141
+  T0:194: Read^rsp Plain TimeUnit#30.maxSecs final read=9223372036854775 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:195: Read^req Plain TimeUnit#30.maxSecs final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    hb: T-1:0, T1:141
+  T0:196: Read^rsp Plain TimeUnit#30.maxSecs final read=9223372036854775 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:197: Read^req Plain TimeUnit.MILLISECONDS final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.compareTo(RequestQueue.java:65)
+    hb: T-1:0, T1:141
+  T0:198: Read^rsp Plain TimeUnit.MILLISECONDS final read=TimeUnit#30 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.compareTo(RequestQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:199: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    hb: T-1:0, T1:141
+  T0:200: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier final read=ManualClock#2 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    rf: T1:28
+    hb: T-1:0, T1:141
+  T0:201: Read^req Plain ManualClock#2.millis final at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T1:141
+  T0:202: Read^rsp Plain ManualClock#2.millis final read=AtomicLong#4 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T0:3
+    hb: T-1:0, T1:141
+  T0:203: Read^req Volatile AtomicLong#4.value at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T1:141
+  T0:204: Read^rsp Volatile AtomicLong#4.value read=1010 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T1:9
+    hb: T-1:0, T1:141
+  T0:205: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.readyAt final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    hb: T-1:0, T1:141
+  T0:206: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.readyAt final read=Instant#28 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getDelay(RequestQueue.java:51)
+    rf: T1:27
+    hb: T-1:0, T1:141
+  T0:207: Read^req Plain TimeUnit.NANOSECONDS final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:227)
+    hb: T-1:0, T1:141
+  T0:208: Read^rsp Plain TimeUnit.NANOSECONDS final read=TimeUnit#31 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:227)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:209: Read^req Plain TimeUnit#30.scale final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:229)
+    hb: T-1:0, T1:141
+  T0:210: Read^rsp Plain TimeUnit#30.scale final read=1000000 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:229)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:211: Read^req Plain TimeUnit#30.secRatio final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:235)
+    hb: T-1:0, T1:141
+  T0:212: Read^rsp Plain TimeUnit#30.secRatio final read=1000 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:235)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:213: Read^req Plain TimeUnit#30.maxSecs final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    hb: T-1:0, T1:141
+  T0:214: Read^rsp Plain TimeUnit#30.maxSecs final read=9223372036854775 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:215: Read^req Plain TimeUnit#30.maxSecs final at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    hb: T-1:0, T1:141
+  T0:216: Read^rsp Plain TimeUnit#30.maxSecs final read=9223372036854775 at java/util/concurrent/TimeUnit.convert(TimeUnit.java:236)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:217: Write Plain Object[]#17[1] write=DelayedEntry#25 at java/util/PriorityQueue.siftUpComparable(PriorityQueue.java:649)
+    hb: T-1:0, T1:141
+  T0:218: Write Plain Object[]#17[0] write=DelayedEntry#20 at java/util/PriorityQueue.siftUpComparable(PriorityQueue.java:652)
+    hb: T-1:0, T1:141
+  T0:219: Write Plain PriorityQueue#12.size write=2 at java/util/PriorityQueue.offer(PriorityQueue.java:331)
+    hb: T-1:0, T1:141
+  T0:220: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:171)
+    hb: T-1:0, T1:141
+  T0:221: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:171)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:222: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    hb: T-1:0, T1:141
+  T0:223: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    rf: T0:13
+    hb: T-1:0, T1:141
+  T0:224: Read^req Plain Object[]#17[0] at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    hb: T-1:0, T1:141
+  T0:225: Read^rsp Plain Object[]#17[0] read=DelayedEntry#20 at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    rf: T0:218
+    hb: T-1:0, T1:141
+  T0:226: Write Plain DelayQueue#6.leader write=null at java/util/concurrent/DelayQueue.offer(DelayQueue.java:172)
+    hb: T-1:0, T1:141
+  T0:227: Read^req Plain DelayQueue#6.available final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:173)
+    hb: T-1:0, T1:141
+  T0:228: Read^rsp Plain DelayQueue#6.available final read=ConditionObject#13 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:173)
+    rf: T0:7
+    hb: T-1:0, T1:141
+  T0:229: Notify NonfairSync#16
+    hb: T-1:0, T1:141
+  T0:230: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:177)
+    hb: T-1:0, T1:141
+  T0:231: Unlock NonfairSync#16
+    hb: T-1:0, T1:141
+  T0:232: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:84)
+    hb: T-1:0, T1:141
+  T0:233: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T1:141
+  T0:234: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T1:141
+  T0:235: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T0:31
+    hb: T-1:0, T1:141
+  T0:236: Read^req Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T1:141
+  T0:237: Read^rsp Plain DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T0:38
+    hb: T-1:0, T1:141
+  T0:238: Read^req Plain DefaultQueue#3.lock final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    hb: T-1:0, T1:141
+  T0:239: Read^rsp Plain DefaultQueue#3.lock final read=ReentrantLock#5 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    rf: T0:4
+    hb: T-1:0, T1:141
+  T0:240: Write Volatile NonfairSync#10.AbstractQueuedSynchronizer.state write=0 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    hb: T-1:0, T1:141
+  T0:241: Unlock NonfairSync#10
+    hb: T-1:0, T1:141
+  T0:242: Actor End addImmediately(2)
+    hb: T-1:0, T1:141
+  T0:243: ThreadFinish [0]
+    hb: T-1:0, T1:141
+  T0:244: ThreadJoin^req [1]
+    hb: T-1:0, T1:141
+  T0:245: ThreadJoin^rsp []
+    senders: T1:143
+    hb: T-1:0, T1:143
+  T0:246: Actor Start entries()
+    hb: T-1:0, T1:143
+  T0:247: Read^req Plain FindingQueueAddClockTest#1.queue final at run/halo/app/extension/controller/FindingQueueAddClockTest.entries(FindingQueueAddClockTest.kt:22)
+    hb: T-1:0, T1:143
+  T0:248: Read^rsp Plain FindingQueueAddClockTest#1.queue final read=DefaultQueue#3 at run/halo/app/extension/controller/FindingQueueAddClockTest.entries(FindingQueueAddClockTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T1:143
+  T0:249: Read^req Plain DefaultQueue#3.queue final at run/halo/app/extension/controller/DefaultQueue.size(DefaultQueue.java:126)
+    hb: T-1:0, T1:143
+  T0:250: Read^rsp Plain DefaultQueue#3.queue final read=DelayQueue#6 at run/halo/app/extension/controller/DefaultQueue.size(DefaultQueue.java:126)
+    rf: T0:4
+    hb: T-1:0, T1:143
+  T0:251: Read^req Plain DelayQueue#6.lock final at java/util/concurrent/DelayQueue.size(DelayQueue.java:354)
+    hb: T-1:0, T1:143
+  T0:252: Read^rsp Plain DelayQueue#6.lock final read=ReentrantLock#11 at java/util/concurrent/DelayQueue.size(DelayQueue.java:354)
+    rf: T0:7
+    hb: T-1:0, T1:143
+  T0:253: Lock^req NonfairSync#16
+    hb: T-1:0, T1:143
+  T0:254: Lock^rsp NonfairSync#16
+    senders: T0:231
+    hb: T-1:0, T1:143
+  T0:255: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/DelayQueue.size(DelayQueue.java:355)
+    hb: T-1:0, T1:143
+  T0:256: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.size(DelayQueue.java:357)
+    hb: T-1:0, T1:143
+  T0:257: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.size(DelayQueue.java:357)
+    rf: T0:7
+    hb: T-1:0, T1:143
+  T0:258: Read^req Plain PriorityQueue#12.size at java/util/PriorityQueue.size(PriorityQueue.java:556)
+    hb: T-1:0, T1:143
+  T0:259: Read^rsp Plain PriorityQueue#12.size read=2 at java/util/PriorityQueue.size(PriorityQueue.java:556)
+    rf: T0:219
+    hb: T-1:0, T1:143
+  T0:260: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/DelayQueue.size(DelayQueue.java:359)
+    hb: T-1:0, T1:143
+  T0:261: Unlock NonfairSync#16
+    hb: T-1:0, T1:143
+  T0:262: Actor End entries()
+    hb: T-1:0, T1:143
+  T0:263: ThreadFinish [0]
+    hb: T-1:0, T1:143
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:19
+    hb: T-1:0, T0:19
+  T1:2: Actor Start advance(10)
+    hb: T-1:0, T0:19
+  T1:3: Read^req Plain FindingQueueAddClockTest#1.clock final at run/halo/app/extension/controller/FindingQueueAddClockTest.advance(FindingQueueAddClockTest.kt:19)
+    hb: T-1:0, T0:19
+  T1:4: Read^rsp Plain FindingQueueAddClockTest#1.clock final read=ManualClock#2 at run/halo/app/extension/controller/FindingQueueAddClockTest.advance(FindingQueueAddClockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:19
+  T1:5: Read^req Plain ManualClock#2.millis final at run/halo/app/extension/controller/ManualClock.advance(HaloQueueSupport.kt:16)
+    hb: T-1:0, T0:19
+  T1:6: Read^rsp Plain ManualClock#2.millis final read=AtomicLong#4 at run/halo/app/extension/controller/ManualClock.advance(HaloQueueSupport.kt:16)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:7: Read^req Volatile AtomicLong#4.value fetchAndAdd(10, Post) at run/halo/app/extension/controller/ManualClock.advance(HaloQueueSupport.kt:16)
+    hb: T-1:0, T0:19
+  T1:8: Read^rsp Volatile AtomicLong#4.value read=1000 fetchAndAdd(10, Post) at run/halo/app/extension/controller/ManualClock.advance(HaloQueueSupport.kt:16)
+    rf: T0:5
+    hb: T-1:0, T0:19
+  T1:9: Write Volatile AtomicLong#4.value write=1010 fetchAndAdd(10, Post) at run/halo/app/extension/controller/ManualClock.advance(HaloQueueSupport.kt:16)
+    hb: T-1:0, T0:19
+  T1:10: Actor End advance(10)
+    hb: T-1:0, T0:19
+  T1:11: Actor Start addImmediately(2)
+    hb: T-1:0, T0:19
+  T1:12: Read^req Plain FindingQueueAddClockTest#1.queue final at run/halo/app/extension/controller/FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)
+    hb: T-1:0, T0:19
+  T1:13: Read^rsp Plain FindingQueueAddClockTest#1.queue final read=DefaultQueue#3 at run/halo/app/extension/controller/FindingQueueAddClockTest.addImmediately(FindingQueueAddClockTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:19
+  T1:14: Alloc String#32("r2")
+    hb: T-1:0, T0:19
+  T1:15: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:46)
+    hb: T-1:0, T0:19
+  T1:16: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:17: Read^req Plain DefaultQueue#3.minDelay final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    hb: T-1:0, T0:19
+  T1:18: Read^rsp Plain DefaultQueue#3.minDelay final read=Duration#7 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:19: Read^req Plain DefaultQueue#3.nowSupplier final at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    hb: T-1:0, T0:19
+  T1:20: Read^rsp Plain DefaultQueue#3.nowSupplier final read=ManualClock#2 at run/halo/app/extension/controller/DefaultQueue.addImmediately(DefaultQueue.java:47)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:21: Alloc DelayedEntry#25
+    hb: T-1:0, T0:19
+  T1:22: Write Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final write=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:36)
+    hb: T-1:0, T0:19
+  T1:23: Read^req Plain ManualClock#2.millis final at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T0:19
+  T1:24: Read^rsp Plain ManualClock#2.millis final read=AtomicLong#4 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T0:3
+    hb: T-1:0, T0:19
+  T1:25: Read^req Volatile AtomicLong#4.value at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    hb: T-1:0, T0:19
+  T1:26: Read^rsp Volatile AtomicLong#4.value read=1010 at run/halo/app/extension/controller/ManualClock.get(HaloQueueSupport.kt:14)
+    rf: T1:9
+    hb: T-1:0, T0:19
+  T1:27: Write Plain DelayedEntry#25.RequestQueue$DelayedEntry.readyAt final write=Instant#28 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:37)
+    hb: T-1:0, T0:19
+  T1:28: Write Plain DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier final write=ManualClock#2 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:38)
+    hb: T-1:0, T0:19
+  T1:29: Write Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final write=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.<init>(RequestQueue.java:39)
+    hb: T-1:0, T0:19
+  T1:30: Freeze DelayedEntry#25.RequestQueue$DelayedEntry.entry, DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier, DelayedEntry#25.RequestQueue$DelayedEntry.readyAt, DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter
+    hb: T-1:0, T0:19
+  T1:31: Read^req Plain DefaultQueue#3.lock final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    hb: T-1:0, T0:19
+  T1:32: Read^rsp Plain DefaultQueue#3.lock final read=ReentrantLock#5 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:33: Lock^req NonfairSync#10
+    hb: T-1:0, T0:19
+  T1:34: Lock^rsp NonfairSync#10
+    senders: T0:11
+    hb: T-1:0, T0:19
+  T1:35: Write Volatile NonfairSync#10.AbstractQueuedSynchronizer.state write=1 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:53)
+    hb: T-1:0, T0:19
+  T1:36: Read^req Volatile DefaultQueue#3.disposed at run/halo/app/extension/controller/DefaultQueue.isDisposed(DefaultQueue.java:149)
+    hb: T-1:0, T0:19
+  T1:37: Read^rsp Volatile DefaultQueue#3.disposed read=false at run/halo/app/extension/controller/DefaultQueue.isDisposed(DefaultQueue.java:149)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:38: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:58)
+    hb: T-1:0, T0:19
+  T1:39: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:40: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T0:19
+  T1:41: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T1:22
+    hb: T-1:0, T0:19
+  T1:42: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T0:19
+  T1:43: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T1:29
+    hb: T-1:0, T0:19
+  T1:44: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T0:19
+  T1:45: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T1:29
+    hb: T-1:0, T0:19
+  T1:46: Read^req Plain DefaultQueue#3.minDelay final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:59)
+    hb: T-1:0, T0:19
+  T1:47: Read^rsp Plain DefaultQueue#3.minDelay final read=Duration#7 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:59)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:48: Read^req Plain DefaultQueue#3.dirty final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:67)
+    hb: T-1:0, T0:19
+  T1:49: Read^rsp Plain DefaultQueue#3.dirty final read=HashSet#9 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:67)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:50: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T0:19
+  T1:51: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T1:22
+    hb: T-1:0, T0:19
+  T1:52: Read^req Plain HashSet#9.map at java/util/HashSet.contains(HashSet.java:213)
+    hb: T-1:0, T0:19
+  T1:53: Read^rsp Plain HashSet#9.map read=HashMap#15 at java/util/HashSet.contains(HashSet.java:213)
+    rf: T0:10
+    hb: T-1:0, T0:19
+  T1:54: Read^req Plain HashMap#15.table at java/util/HashMap.getNode(HashMap.java:575)
+    hb: T-1:0, T0:19
+  T1:55: Read^rsp Plain HashMap#15.table read=null at java/util/HashMap.getNode(HashMap.java:575)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:56: Read^req Plain DefaultQueue#3.dirty final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:78)
+    hb: T-1:0, T0:19
+  T1:57: Read^rsp Plain DefaultQueue#3.dirty final read=HashSet#9 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:78)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:58: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T0:19
+  T1:59: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T1:22
+    hb: T-1:0, T0:19
+  T1:60: Read^req Plain HashSet#9.map at java/util/HashSet.add(HashSet.java:229)
+    hb: T-1:0, T0:19
+  T1:61: Read^rsp Plain HashSet#9.map read=HashMap#15 at java/util/HashSet.add(HashSet.java:229)
+    rf: T0:10
+    hb: T-1:0, T0:19
+  T1:62: Read^req Plain HashSet.PRESENT final at java/util/HashSet.add(HashSet.java:229)
+    hb: T-1:0, T0:19
+  T1:63: Read^rsp Plain HashSet.PRESENT final read=Object#29 at java/util/HashSet.add(HashSet.java:229)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:64: Read^req Plain HashMap#15.table at java/util/HashMap.putVal(HashMap.java:634)
+    hb: T-1:0, T0:19
+  T1:65: Read^rsp Plain HashMap#15.table read=null at java/util/HashMap.putVal(HashMap.java:634)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:66: Read^req Plain HashMap#15.table at java/util/HashMap.resize(HashMap.java:684)
+    hb: T-1:0, T0:19
+  T1:67: Read^rsp Plain HashMap#15.table read=null at java/util/HashMap.resize(HashMap.java:684)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:68: Read^req Plain HashMap#15.threshold at java/util/HashMap.resize(HashMap.java:686)
+    hb: T-1:0, T0:19
+  T1:69: Read^rsp Plain HashMap#15.threshold read=0 at java/util/HashMap.resize(HashMap.java:686)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:70: Write Plain HashMap#15.threshold write=12 at java/util/HashMap.resize(HashMap.java:708)
+    hb: T-1:0, T0:19
+  T1:71: Alloc Node[]#22
+    hb: T-1:0, T0:19
+  T1:72: Write Plain HashMap#15.table write=Node[]#22 at java/util/HashMap.resize(HashMap.java:711)
+    hb: T-1:0, T0:19
+  T1:73: Read^req Plain Node[]#22[0] at java/util/HashMap.putVal(HashMap.java:636)
+    hb: T-1:0, T0:19
+  T1:74: Read^rsp Plain Node[]#22[0] read=null at java/util/HashMap.putVal(HashMap.java:636)
+    rf: T1:71
+    hb: T-1:0, T0:19
+  T1:75: Alloc Node#23
+    hb: T-1:0, T0:19
+  T1:76: Write Plain Node#23.HashMap$Node.hash final write=3584 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0, T0:19
+  T1:77: Write Plain Node#23.HashMap$Node.key final write=String#18("r2") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0, T0:19
+  T1:78: Write Plain Node#23.HashMap$Node.value write=Object#29 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0, T0:19
+  T1:79: Write Plain Node#23.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0, T0:19
+  T1:80: Freeze Node#23.HashMap$Node.hash, Node#23.HashMap$Node.key
+    hb: T-1:0, T0:19
+  T1:81: Write Plain Node[]#22[0] write=Node#23 at java/util/HashMap.putVal(HashMap.java:637)
+    hb: T-1:0, T0:19
+  T1:82: Read^req Plain HashMap#15.modCount at java/util/HashMap.putVal(HashMap.java:667)
+    hb: T-1:0, T0:19
+  T1:83: Read^rsp Plain HashMap#15.modCount read=0 at java/util/HashMap.putVal(HashMap.java:667)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:84: Write Plain HashMap#15.modCount write=1 at java/util/HashMap.putVal(HashMap.java:667)
+    hb: T-1:0, T0:19
+  T1:85: Read^req Plain HashMap#15.size at java/util/HashMap.putVal(HashMap.java:668)
+    hb: T-1:0, T0:19
+  T1:86: Read^rsp Plain HashMap#15.size read=0 at java/util/HashMap.putVal(HashMap.java:668)
+    rf: T0:16
+    hb: T-1:0, T0:19
+  T1:87: Write Plain HashMap#15.size write=1 at java/util/HashMap.putVal(HashMap.java:668)
+    hb: T-1:0, T0:19
+  T1:88: Read^req Plain HashMap#15.threshold at java/util/HashMap.putVal(HashMap.java:668)
+    hb: T-1:0, T0:19
+  T1:89: Read^rsp Plain HashMap#15.threshold read=12 at java/util/HashMap.putVal(HashMap.java:668)
+    rf: T1:70
+    hb: T-1:0, T0:19
+  T1:90: Read^req Plain DefaultQueue#3.processing final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:79)
+    hb: T-1:0, T0:19
+  T1:91: Read^rsp Plain DefaultQueue#3.processing final read=HashSet#8 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:79)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:92: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T0:19
+  T1:93: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T1:22
+    hb: T-1:0, T0:19
+  T1:94: Read^req Plain HashSet#8.map at java/util/HashSet.contains(HashSet.java:213)
+    hb: T-1:0, T0:19
+  T1:95: Read^rsp Plain HashSet#8.map read=HashMap#14 at java/util/HashSet.contains(HashSet.java:213)
+    rf: T0:9
+    hb: T-1:0, T0:19
+  T1:96: Read^req Plain HashMap#14.table at java/util/HashMap.getNode(HashMap.java:575)
+    hb: T-1:0, T0:19
+  T1:97: Read^rsp Plain HashMap#14.table read=null at java/util/HashMap.getNode(HashMap.java:575)
+    rf: T0:15
+    hb: T-1:0, T0:19
+  T1:98: Read^req Plain DefaultQueue#3.queue final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:83)
+    hb: T-1:0, T0:19
+  T1:99: Read^rsp Plain DefaultQueue#3.queue final read=DelayQueue#6 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:83)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:100: Read^req Plain DelayQueue#6.lock final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:167)
+    hb: T-1:0, T0:19
+  T1:101: Read^rsp Plain DelayQueue#6.lock final read=ReentrantLock#11 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:167)
+    rf: T0:7
+    hb: T-1:0, T0:19
+  T1:102: Lock^req NonfairSync#16
+    hb: T-1:0, T0:19
+  T1:103: Lock^rsp NonfairSync#16
+    senders: T0:17
+    hb: T-1:0, T0:19
+  T1:104: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:168)
+    hb: T-1:0, T0:19
+  T1:105: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:170)
+    hb: T-1:0, T0:19
+  T1:106: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:170)
+    rf: T0:7
+    hb: T-1:0, T0:19
+  T1:107: Read^req Plain PriorityQueue#12.modCount at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    hb: T-1:0, T0:19
+  T1:108: Read^rsp Plain PriorityQueue#12.modCount read=0 at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:109: Write Plain PriorityQueue#12.modCount write=1 at java/util/PriorityQueue.offer(PriorityQueue.java:326)
+    hb: T-1:0, T0:19
+  T1:110: Read^req Plain PriorityQueue#12.size at java/util/PriorityQueue.offer(PriorityQueue.java:327)
+    hb: T-1:0, T0:19
+  T1:111: Read^rsp Plain PriorityQueue#12.size read=0 at java/util/PriorityQueue.offer(PriorityQueue.java:327)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:112: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.offer(PriorityQueue.java:328)
+    hb: T-1:0, T0:19
+  T1:113: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.offer(PriorityQueue.java:328)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:114: Read^req Plain PriorityQueue#12.comparator final at java/util/PriorityQueue.siftUp(PriorityQueue.java:636)
+    hb: T-1:0, T0:19
+  T1:115: Read^rsp Plain PriorityQueue#12.comparator final read=null at java/util/PriorityQueue.siftUp(PriorityQueue.java:636)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:116: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.siftUp(PriorityQueue.java:639)
+    hb: T-1:0, T0:19
+  T1:117: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.siftUp(PriorityQueue.java:639)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:118: Write Plain Object[]#17[0] write=DelayedEntry#25 at java/util/PriorityQueue.siftUpComparable(PriorityQueue.java:652)
+    hb: T-1:0, T0:19
+  T1:119: Write Plain PriorityQueue#12.size write=1 at java/util/PriorityQueue.offer(PriorityQueue.java:331)
+    hb: T-1:0, T0:19
+  T1:120: Read^req Plain DelayQueue#6.q final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:171)
+    hb: T-1:0, T0:19
+  T1:121: Read^rsp Plain DelayQueue#6.q final read=PriorityQueue#12 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:171)
+    rf: T0:7
+    hb: T-1:0, T0:19
+  T1:122: Read^req Plain PriorityQueue#12.queue at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    hb: T-1:0, T0:19
+  T1:123: Read^rsp Plain PriorityQueue#12.queue read=Object[]#17 at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    rf: T0:13
+    hb: T-1:0, T0:19
+  T1:124: Read^req Plain Object[]#17[0] at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    hb: T-1:0, T0:19
+  T1:125: Read^rsp Plain Object[]#17[0] read=DelayedEntry#25 at java/util/PriorityQueue.peek(PriorityQueue.java:336)
+    rf: T1:118
+    hb: T-1:0, T0:19
+  T1:126: Write Plain DelayQueue#6.leader write=null at java/util/concurrent/DelayQueue.offer(DelayQueue.java:172)
+    hb: T-1:0, T0:19
+  T1:127: Read^req Plain DelayQueue#6.available final at java/util/concurrent/DelayQueue.offer(DelayQueue.java:173)
+    hb: T-1:0, T0:19
+  T1:128: Read^rsp Plain DelayQueue#6.available final read=ConditionObject#13 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:173)
+    rf: T0:7
+    hb: T-1:0, T0:19
+  T1:129: Notify NonfairSync#16
+    hb: T-1:0, T0:19
+  T1:130: Write Volatile NonfairSync#16.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/DelayQueue.offer(DelayQueue.java:177)
+    hb: T-1:0, T0:19
+  T1:131: Unlock NonfairSync#16
+    hb: T-1:0, T0:19
+  T1:132: Read^req Plain DefaultQueue.log final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:84)
+    hb: T-1:0, T0:19
+  T1:133: Read^rsp Plain DefaultQueue.log final read=NOPLogger#19 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:134: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    hb: T-1:0, T0:19
+  T1:135: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.entry final read=String#18("r2") at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getEntry(RequestQueue.java:69)
+    rf: T1:22
+    hb: T-1:0, T0:19
+  T1:136: Read^req Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    hb: T-1:0, T0:19
+  T1:137: Read^rsp Plain DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter final read=Duration#7 at run/halo/app/extension/controller/RequestQueue$DelayedEntry.getRetryAfter(RequestQueue.java:56)
+    rf: T1:29
+    hb: T-1:0, T0:19
+  T1:138: Read^req Plain DefaultQueue#3.lock final at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    hb: T-1:0, T0:19
+  T1:139: Read^rsp Plain DefaultQueue#3.lock final read=ReentrantLock#5 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    rf: T0:4
+    hb: T-1:0, T0:19
+  T1:140: Write Volatile NonfairSync#10.AbstractQueuedSynchronizer.state write=0 at run/halo/app/extension/controller/DefaultQueue.add(DefaultQueue.java:87)
+    hb: T-1:0, T0:19
+  T1:141: Unlock NonfairSync#10
+    hb: T-1:0, T0:19
+  T1:142: Actor End addImmediately(2)
+    hb: T-1:0, T0:19
+  T1:143: ThreadFinish [1]
+    hb: T-1:0, T0:19
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#4.value: T0:5 -> T1:9
+  DefaultQueue#3.lock: T0:4
+  DefaultQueue#3.minDelay: T0:4
+  DefaultQueue#3.nowSupplier: T0:4
+  DefaultQueue.log: T-1:0
+  DelayedEntry#20.RequestQueue$DelayedEntry.entry: T0:30
+  DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier: T0:30
+  DelayedEntry#20.RequestQueue$DelayedEntry.readyAt: T0:30
+  DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter: T0:30
+  DelayedEntry#25.RequestQueue$DelayedEntry.entry: T1:21
+  DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier: T1:21
+  DelayedEntry#25.RequestQueue$DelayedEntry.readyAt: T1:21
+  DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter: T1:21
+  FindingQueueAddClockTest#1.clock: T0:2
+  FindingQueueAddClockTest#1.queue: T0:2
+  ManualClock#2.millis: T0:3
+  NonfairSync#10.AbstractQueuedSynchronizer.state: T0:11 -> T1:35 -> T1:140 -> T0:44 -> T0:240
+  NonfairSync#16.AbstractQueuedSynchronizer.state: T0:17 -> T1:104 -> T1:130 -> T0:77 -> T0:88 -> T0:161 -> T0:230 -> T0:255 -> T0:260
+Additional coherence edges involving plain writes:
+  DelayQueue#6.leader: T0:7 -> T0:226, T0:7 -> T1:126, T1:126 -> T0:226
+  DelayedEntry#20.RequestQueue$DelayedEntry.entry: T0:30 -> T0:31
+  DelayedEntry#20.RequestQueue$DelayedEntry.nowSupplier: T0:30 -> T0:37
+  DelayedEntry#20.RequestQueue$DelayedEntry.readyAt: T0:30 -> T0:36
+  DelayedEntry#20.RequestQueue$DelayedEntry.retryAfter: T0:30 -> T0:38
+  DelayedEntry#25.RequestQueue$DelayedEntry.entry: T1:21 -> T1:22
+  DelayedEntry#25.RequestQueue$DelayedEntry.nowSupplier: T1:21 -> T1:28
+  DelayedEntry#25.RequestQueue$DelayedEntry.readyAt: T1:21 -> T1:27
+  DelayedEntry#25.RequestQueue$DelayedEntry.retryAfter: T1:21 -> T1:29
+  HashMap#15.modCount: T0:16 -> T1:84
+  HashMap#15.size: T0:16 -> T1:87
+  HashMap#15.table: T0:16 -> T1:72
+  HashMap#15.threshold: T0:16 -> T1:70
+  Itr#26.DelayQueue$Itr.array: T0:90 -> T0:93
+  Itr#26.DelayQueue$Itr.cursor: T0:90 -> T0:107
+  Itr#26.DelayQueue$Itr.lastRet: T0:90 -> T0:92, T0:90 -> T0:108, T0:92 -> T0:108
+  Itr#26.DelayQueue$Itr.this$0: T0:90 -> T0:91
+  Node#23.HashMap$Node.hash: T1:75 -> T1:76
+  Node#23.HashMap$Node.key: T1:75 -> T1:77
+  Node#23.HashMap$Node.next: T1:75 -> T1:79
+  Node#23.HashMap$Node.value: T1:75 -> T0:146, T1:75 -> T1:78, T1:78 -> T0:146
+  Node[]#22[0]: T1:71 -> T1:81
+  Object[]#17[0]: T0:18 -> T0:218, T0:18 -> T1:118, T1:118 -> T0:218
+  Object[]#17[1]: T0:18 -> T0:217
+  Object[]#24[0]: T0:84 -> T0:87
+  Optional#27.value: T0:115 -> T0:116
+  PriorityQueue#12.modCount: T0:13 -> T0:166, T0:13 -> T1:109, T1:109 -> T0:166
+  PriorityQueue#12.size: T0:13 -> T0:219, T0:13 -> T1:119, T1:119 -> T0:219
+
+---- FAILURE: jmm(run.halo.app.extension.controller.FindingQueueAddClockTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at run.halo.app.extension.controller.FindingQueueAddClockTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=run.halo.app.extension.controller.FindingQueueAddClockTest method=jmm status=FAIL millis=28924

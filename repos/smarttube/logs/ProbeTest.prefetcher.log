@@ -1,0 +1,56 @@
+START sc throwInThread 20
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+END sc throwInThread 20 12180 ms: exhausted=true completed=1
+values={caught=1}
+exceptions={}
+
+START classic throwInThread 20
+[WARN] Failed to get object field offset for field arg$1
+END classic throwInThread 20 3318 ms: kotlin.Unit
+START classic handoff 20
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+END classic handoff 20 4845 ms: kotlin.Unit
+START classic error 20
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+END classic error 20 3557 ms: kotlin.Unit
+START sc error 20
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+END sc error 20 21246 ms: exhausted=false completed=14
+values={9=14}
+exceptions={}
+
+START sc burst 20
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+END sc burst 20 11220 ms: exhausted=false completed=14
+values={9|B=14}
+exceptions={}
+
+START jmm handoff 100
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+END jmm handoff 100 36112 ms: exhausted=false completed=74
+values={123=74}
+exceptions={}
+
+HUNT_RESULT class=ProbeTest method=prefetcher status=PASS millis=93107

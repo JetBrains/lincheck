@@ -1,0 +1,32 @@
+{
+  "finding": "F1",
+  "caption": "app.jobs/should-write? on a fresh throttle registry (atom {}); two heartbeats of the same job at the same instant, with the one-second interval of heartbeat.",
+  "threads": [
+    {"id": "T1", "name": "heartbeat A"},
+    {"id": "T2", "name": "heartbeat B"}
+  ],
+  "state": [
+    {"key": "atom", "label": "heartbeats (atom)", "kind": "text"},
+    {"key": "d1", "label": "T1 decision (volatile)", "kind": "value"},
+    {"key": "d2", "label": "T2 decision (volatile)", "kind": "value"},
+    {"key": "t2map", "label": "T2 attempt: map read / result", "kind": "text"}
+  ],
+  "initial": {"atom": "{}", "d1": "-", "d2": "-", "t2map": "-"},
+  "steps": [
+    {"thread": "T2", "op": "should-write?", "action": "creates its decision flag and calls swap!; Atom.swap reads the current map",
+     "src": "jobs.clj:852-853, Atom.java:36", "reads": "heartbeats → {}", "set": {"d2": false, "t2map": "read {}"}},
+    {"thread": "T2", "op": "should-write?", "action": "the update function finds no entry for the job, takes the write branch: sets the flag and builds a new map, not stored yet",
+     "src": "jobs.clj:863, 869-870", "set": {"d2": true, "t2map": "{} → {job now}"}},
+    {"thread": "T1", "op": "should-write?", "action": "runs completely: its update function also sees {}, sets T1's flag and its compare-and-set stores {job now}",
+     "src": "jobs.clj:852-871, Atom.java:36-39", "set": {"d1": true, "atom": "{job now}"}, "result": "true"},
+    {"thread": "T2", "op": "should-write?", "action": "the compare-and-set of {} fails: the atom holds T1's map; the attempt is thrown away, the flag is not",
+     "src": "Atom.java:39", "mark": "stale", "set": {"t2map": "discarded"}},
+    {"thread": "T2", "op": "should-write?", "action": "Atom.swap runs the update function again on T1's map: the entry is 0 ms old, below 1000 ms, so it takes the skip branch and returns the map unchanged",
+     "src": "jobs.clj:864-867, Atom.java:36-37", "reads": "heartbeats → {job now}", "set": {"t2map": "{job now} → {job now}"}},
+    {"thread": "T2", "op": "should-write?", "action": "the compare-and-set succeeds; should-write? returns the flag, still true from the discarded attempt",
+     "src": "Atom.java:39, jobs.clj:871", "mark": "bad", "result": "true"},
+    {"thread": "after", "op": "should-write?", "action": "finds the entry from 0 ms ago and returns false",
+     "src": "jobs.clj:864-867", "result": "false"}
+  ],
+  "outcome": "Both concurrent heartbeats were told to write, so touch-job ran twice within the interval. In any sequential order the second call sees the first one's entry, 0 ms old, and returns false."
+}

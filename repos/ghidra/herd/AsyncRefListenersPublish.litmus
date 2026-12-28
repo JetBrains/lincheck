@@ -1,0 +1,13 @@
+AArch64 AsyncRefListenersPublish
+"AsyncReference.removeChangeListener compiled by C2 (corrected by the verifier: C2 only; C1 and the interpreter are Never, see AsyncRefListenersPublish-c1.litmus and -interp.litmus): new ArrayList<>(listeners) allocates the list and, in toArray, a new array (each escaping allocation ends with DMB ISHST), then the ArrayList constructor stores elementData (ArrayList.java:190, JDK 17.0.21); no barrier at the constructor exit because ArrayList writes no final field (parse1.cpp:1000-1004 of jdk17u); copy.remove() stores nothing for an absent listener; C2 eliminates the nested synchronized(this) (EliminateNestedLocks) or, if not, its fast_lock makes a failing CASAL, a load with acquire semantics only (aarch64.ad:3840-3841, AsyncRefListenersPublish-c2lock.litmus); then the plain store listeners = copy (AsyncReference.java:293). addChangeListener loads listeners without the monitor (AsyncReference.java:277) and, through an address dependency, the list's elementData (ArrayList.toArray, ArrayList.java:369). elem = 1 stands for elementData = EMPTY_ELEMENTDATA, listeners = 1 for the reference to the new list."
+{
+elem=0; listeners=0;
+0:X1=elem; 0:X2=listeners;
+1:X1=elem; 1:X2=listeners;
+0:X5=1;
+}
+ P0             | P1                   ;
+ DMB ISHST      | LDR W3,[X2]          ;
+ STR W5,[X1]    | EOR W7,W3,W3         ;
+ STR W5,[X2]    | LDR W4,[X1,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

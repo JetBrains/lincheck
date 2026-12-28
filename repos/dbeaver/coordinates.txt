@@ -1,0 +1,4 @@
+github:dbeaver/dbeaver@aec078132e7c71b0e418f5cf448165eb40e22764
+github:dbeaver/dbeaver-common@3705a50aea29a3e2c76e7245e3321c207e482cf6
+com.github.mwiede:jsch:2.28.9
+org.eclipse.platform:org.eclipse.equinox.common:3.21.100

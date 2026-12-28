@@ -1,0 +1,19 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| first()  | first()  |
+| ------------------- |
+
+
+= Scenario 2 / 2 =
+| -------------------------- |
+| Thread 1 |    Thread 2     |
+| -------------------------- |
+| first()  | isInitialized() |
+|          | first()         |
+| -------------------------- |
+
+HUNT_RESULT class=SafeLazyPublicationTest method=classic status=PASS millis=77936

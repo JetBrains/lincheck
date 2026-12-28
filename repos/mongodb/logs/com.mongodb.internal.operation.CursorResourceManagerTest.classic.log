@@ -1,0 +1,25 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| operation() | close()  |
+| operation() |          |
+| ---------------------- |
+| closes()    |          |
+| ---------------------- |
+
+
+= Scenario 2 / 2 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| operation() | close()  |
+| close()     |          |
+| ---------------------- |
+| operation() |          |
+| closes()    |          |
+| ---------------------- |
+
+HUNT_RESULT class=com.mongodb.internal.operation.CursorResourceManagerTest method=classic status=PASS millis=43756

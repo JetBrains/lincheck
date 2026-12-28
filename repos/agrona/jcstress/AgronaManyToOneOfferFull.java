@@ -1,0 +1,33 @@
+package hunt;
+
+import org.agrona.concurrent.ManyToOneConcurrentArrayQueue;
+import org.openjdk.jcstress.annotations.*;
+import org.openjdk.jcstress.infra.results.ZZ_Result;
+
+/**
+ * ManyToOneConcurrentArrayQueue(capacity 2) holding one element.
+ * Consumer: poll(); poll().  Producer: offer(); offer().
+ * r1 = "second poll saw an empty queue", r2 = "second offer saw a full queue".
+ * Both true has no sequential explanation: the queue cannot be empty for a poll that follows a completed poll
+ * and full for an offer that follows a completed offer of the same two-operation threads.
+ */
+@JCStressTest
+@Outcome(id = "true, true", expect = Expect.ACCEPTABLE_INTERESTING, desc = "poll()==null and offer()==false: not linearizable")
+@Outcome(expect = Expect.ACCEPTABLE, desc = "linearizable")
+@State
+public class AgronaManyToOneOfferFull {
+    private final ManyToOneConcurrentArrayQueue<Integer> q = new ManyToOneConcurrentArrayQueue<>(2);
+    { q.offer(0); }
+
+    @Actor
+    public void consumer(ZZ_Result r) {
+        q.poll();
+        r.r1 = q.poll() == null;
+    }
+
+    @Actor
+    public void producer(ZZ_Result r) {
+        q.offer(1);
+        r.r2 = !q.offer(2);
+    }
+}

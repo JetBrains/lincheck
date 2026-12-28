@@ -1,0 +1,352 @@
+VERIFY put(g,2,1); size()=1; remove(g,2)=1; size()=1 (pairs left: {})
+VERIFY put(g,2,1); size()=1; clear(g); size()=1 (pairs left: {})
+VERIFY put(g,2,1); size()=1; clear(); size()=1, isEmpty()=false (groups left: [])
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 1) |
+| size()    |
+| remove(2) |
+| size()    |
+| --------- |
+
+---- FAILURE: classic(VerifyGroupedMapStaleSizeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| put(2, 1): null |
+| size(): 1       |
+| remove(2): 1    |
+| size(): 1       |
+| --------------- |
+
+The following interleaving leads to the error:
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| put(2, 1): null |
+| size(): 1       |
+| remove(2): 1    |
+| size(): 1       |
+| --------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 1): null                                                                                                                                          |
+|   map.put("g", "2", "1"): null at VerifyGroupedMapStaleSizeTest.put(VerifyGroupedMapStaleSizeTest.kt:25)                                                 |
+|     StrUtil.nullToEmpty("g"): "g" at GroupedMap.put(GroupedMap.java:91)                                                                                  |
+|       CharSequenceUtil.nullToDefault("g", ""): "g" at CharSequenceUtil.nullToEmpty(CharSequenceUtil.java:271)                                            |
+|     writeLock.lock() at GroupedMap.put(GroupedMap.java:92)                                                                                               |
+|       sync.acquire(1) at ReentrantReadWriteLock.WriteLock.lock(ReentrantReadWriteLock.java:959)                                                          |
+|         tryAcquire(1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:937)                                                   |
+|           Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:394)                                    |
+|           getState(): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:395)                                                       |
+|             state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:396)                    |
+|           writerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:407)                                          |
+|           compareAndSetState(0, 1): true at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:408)                                      |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:410)                                   |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |
+|     computeIfAbsent("g", Lambda#1): LinkedHashMap#1 at GroupedMap.put(GroupedMap.java:94)                                                                |
+|       HashMap.hash("g"): 103 at HashMap.computeIfAbsent(HashMap.java:1191)                                                                               |
+|       size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)                                                                                             |
+|       threshold ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)                                                                                        |
+|       table ➜ null at HashMap.computeIfAbsent(HashMap.java:1196)                                                                                         |
+|       resize(): Array<Node>#1 at HashMap.computeIfAbsent(HashMap.java:1198)                                                                              |
+|         table ➜ null at HashMap.resize(HashMap.java:676)                                                                                                 |
+|         threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                                |
+|         threshold = 12 at HashMap.resize(HashMap.java:700)                                                                                               |
+|         table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                                                                        |
+|       Array<Node>#1[7] ➜ null at HashMap.computeIfAbsent(HashMap.java:1199)                                                                              |
+|       modCount ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1219)                                                                                         |
+|       mappingFunction.apply("g"): LinkedHashMap#1 at HashMap.computeIfAbsent(HashMap.java:1220)                                                          |
+|         LinkedHashMap.<init>(): LinkedHashMap#1 at GroupedMap.lambda$put$0(GroupedMap.java:94)                                                           |
+|           HashMap.<init>(): LinkedHashMap#1 at LinkedHashMap.<init>(LinkedHashMap.java:369)                                                              |
+|             AbstractMap.<init>(): LinkedHashMap#1 at HashMap.<init>(HashMap.java:469)                                                                    |
+|               Object.<init>(): LinkedHashMap#1 at AbstractMap.<init>(AbstractMap.java:73)                                                                |
+|       modCount ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1221)                                                                                         |
+|       newNode(103, "g", LinkedHashMap#1, null): Entry#1 at HashMap.computeIfAbsent(HashMap.java:1232)                                                    |
+|         LinkedHashMap.Entry.<init>(103, "g", LinkedHashMap#1, null): Entry#1 at LinkedHashMap.newNode(LinkedHashMap.java:257)                            |
+|           HashMap$Node.<init>(103, "g", LinkedHashMap#1, null): Entry#1 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)                            |
+|             Object.<init>(): Entry#1 at HashMap.Node.<init>(HashMap.java:287)                                                                            |
+|         linkNodeLast(Entry#1) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                                                           |
+|           tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                                              |
+|           tail = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                                                           |
+|           head = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                                                           |
+|       Array<Node>#1[7] = Entry#1 at HashMap.computeIfAbsent(HashMap.java:1232)                                                                           |
+|       modCount = 1 at HashMap.computeIfAbsent(HashMap.java:1236)                                                                                         |
+|       size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1237)                                                                                             |
+|       size = 1 at HashMap.computeIfAbsent(HashMap.java:1237)                                                                                             |
+|       afterNodeInsertion(true) at HashMap.computeIfAbsent(HashMap.java:1238)                                                                             |
+|         head ➜ Entry#1 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                                       |
+|         removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                    |
+|     size = -1 at GroupedMap.put(GroupedMap.java:95)                                                                                                      |
+|     valueMap.put("2", "1"): null at GroupedMap.put(GroupedMap.java:96)                                                                                   |
+|       HashMap.hash("2"): 50 at HashMap.put(HashMap.java:610)                                                                                             |
+|       putVal(50, "2", "1", false, true): null at HashMap.put(HashMap.java:610)                                                                           |
+|         table ➜ null at HashMap.putVal(HashMap.java:626)                                                                                                 |
+|         resize(): Array<Node>#2 at HashMap.putVal(HashMap.java:627)                                                                                      |
+|           table ➜ null at HashMap.resize(HashMap.java:676)                                                                                               |
+|           threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                              |
+|           threshold = 12 at HashMap.resize(HashMap.java:700)                                                                                             |
+|           table = Array<Node>#2 at HashMap.resize(HashMap.java:703)                                                                                      |
+|         Array<Node>#2[2] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                      |
+|         newNode(50, "2", "1", null): Entry#2 at HashMap.putVal(HashMap.java:629)                                                                         |
+|           LinkedHashMap.Entry.<init>(50, "2", "1", null): Entry#2 at LinkedHashMap.newNode(LinkedHashMap.java:257)                                       |
+|             HashMap$Node.<init>(50, "2", "1", null): Entry#2 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)                                       |
+|               Object.<init>(): Entry#2 at HashMap.Node.<init>(HashMap.java:287)                                                                          |
+|           linkNodeLast(Entry#2) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                                                         |
+|             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                                            |
+|             tail = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                                                         |
+|             head = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                                                         |
+|         Array<Node>#2[2] = Entry#2 at HashMap.putVal(HashMap.java:629)                                                                                   |
+|         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                                                 |
+|         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                                                 |
+|         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                     |
+|         size = 1 at HashMap.putVal(HashMap.java:660)                                                                                                     |
+|         threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                               |
+|         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                     |
+|           head ➜ Entry#2 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                                     |
+|           removeEldestEntry(Entry#2): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                  |
+|     writeLock.unlock() at GroupedMap.put(GroupedMap.java:98)                                                                                             |
+|       sync.release(1): true at ReentrantReadWriteLock.WriteLock.unlock(ReentrantReadWriteLock.java:1147)                                                 |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                  |
+|           isHeldExclusively(): true at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:371)                                           |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                        |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                           |
+|           getState(): 1 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:373)                                                       |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:374)                    |
+|           setExclusiveOwnerThread(null) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:376)                                       |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|           setState(0) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:377)                                                         |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                        |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                          |
+|   result: null                                                                                                                                           |
+| size(): 1                                                                                                                                                |
+|   map.size(): 1 at VerifyGroupedMapStaleSizeTest.size(VerifyGroupedMapStaleSizeTest.kt:27)                                                               |
+|     writeLock.lock() at GroupedMap.size(GroupedMap.java:68)                                                                                              |
+|       sync.acquire(1) at ReentrantReadWriteLock.WriteLock.lock(ReentrantReadWriteLock.java:959)                                                          |
+|         tryAcquire(1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:937)                                                   |
+|           Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:394)                                    |
+|           getState(): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:395)                                                       |
+|             state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:396)                    |
+|           writerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:407)                                          |
+|           compareAndSetState(0, 1): true at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:408)                                      |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:410)                                   |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |
+|     size ➜ -1 at GroupedMap.size(GroupedMap.java:70)                                                                                                     |
+|     size = 0 at GroupedMap.size(GroupedMap.java:71)                                                                                                      |
+|     values(): LinkedValues#1 at GroupedMap.size(GroupedMap.java:72)                                                                                      |
+|       values ➜ null at LinkedHashMap.values(LinkedHashMap.java:614)                                                                                      |
+|       LinkedHashMap.LinkedValues.<init>(GroupedMap#1): LinkedValues#1 at LinkedHashMap.values(LinkedHashMap.java:616)                                    |
+|         AbstractCollection.<init>(): LinkedValues#1 at LinkedHashMap.LinkedValues.<init>(LinkedHashMap.java:622)                                         |
+|           Object.<init>(): LinkedValues#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                       |
+|       values = LinkedValues#1 at LinkedHashMap.values(LinkedHashMap.java:617)                                                                            |
+|     values.iterator(): LinkedValueIterator#1 at GroupedMap.size(GroupedMap.java:72)                                                                      |
+|       LinkedHashMap.LinkedValueIterator.<init>(GroupedMap#1): LinkedValueIterator#1 at LinkedHashMap.LinkedValues.iterator(LinkedHashMap.java:626)       |
+|         LinkedHashMap$LinkedHashIterator.<init>(GroupedMap#1): LinkedValueIterator#1 at LinkedHashMap.LinkedValueIterator.<init>(LinkedHashMap.java:781) |
+|           Object.<init>(): LinkedValueIterator#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:743)                                      |
+|           head ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                                              |
+|           modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                                                                |
+|     loop(2 iterations) at GroupedMap.size(GroupedMap.java:72)                                                                                            |
+|       <iteration 1> at GroupedMap.size(GroupedMap.java:72)                                                                                               |
+|         LinkedValueIterator#1.hasNext(): true at GroupedMap.size(GroupedMap.java:72)                                                                     |
+|         LinkedValueIterator#1.next(): LinkedHashMap#1 at GroupedMap.size(GroupedMap.java:72)                                                             |
+|           nextNode(): Entry#1 at LinkedHashMap.LinkedValueIterator.next(LinkedHashMap.java:783)                                                          |
+|             modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:755)                                                            |
+|             e.after ➜ null at LinkedHashMap.LinkedHashIterator.nextNode(LinkedHashMap.java:760)                                                          |
+|           current.value ➜ LinkedHashMap#1 at LinkedHashMap.LinkedValueIterator.next(LinkedHashMap.java:783)                                              |
+|         size ➜ 0 at GroupedMap.size(GroupedMap.java:73)                                                                                                  |
+|         value.size(): 1 at GroupedMap.size(GroupedMap.java:73)                                                                                           |
+|           size ➜ 1 at HashMap.size(HashMap.java:525)                                                                                                     |
+|         size = 1 at GroupedMap.size(GroupedMap.java:73)                                                                                                  |
+|       <iteration 2> at GroupedMap.size(GroupedMap.java:72)                                                                                               |
+|         LinkedValueIterator#1.hasNext(): false at GroupedMap.size(GroupedMap.java:72)                                                                    |
+|     writeLock.unlock() at GroupedMap.size(GroupedMap.java:77)                                                                                            |
+|       sync.release(1): true at ReentrantReadWriteLock.WriteLock.unlock(ReentrantReadWriteLock.java:1147)                                                 |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                  |
+|           isHeldExclusively(): true at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:371)                                           |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                        |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                           |
+|           getState(): 1 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:373)                                                       |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:374)                    |
+|           setExclusiveOwnerThread(null) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:376)                                       |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|           setState(0) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:377)                                                         |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                        |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                          |
+|     size ➜ 1 at GroupedMap.size(GroupedMap.java:79)                                                                                                      |
+|   result: 1                                                                                                                                              |
+| remove(2): 1                                                                                                                                             |
+|   map.remove("g", "2"): "1" at VerifyGroupedMapStaleSizeTest.remove(VerifyGroupedMapStaleSizeTest.kt:26)                                                 |
+|     StrUtil.nullToEmpty("g"): "g" at GroupedMap.remove(GroupedMap.java:124)                                                                              |
+|       CharSequenceUtil.nullToDefault("g", ""): "g" at CharSequenceUtil.nullToEmpty(CharSequenceUtil.java:271)                                            |
+|     writeLock.lock() at GroupedMap.remove(GroupedMap.java:125)                                                                                           |
+|       sync.acquire(1) at ReentrantReadWriteLock.WriteLock.lock(ReentrantReadWriteLock.java:959)                                                          |
+|         tryAcquire(1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:937)                                                   |
+|           Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:394)                                    |
+|           getState(): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:395)                                                       |
+|             state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:396)                    |
+|           writerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:407)                                          |
+|           compareAndSetState(0, 1): true at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:408)                                      |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:410)                                   |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |
+|     get("g"): LinkedHashMap#1 at GroupedMap.remove(GroupedMap.java:127)                                                                                  |
+|       readLock.lock() at GroupedMap.get(GroupedMap.java:53)                                                                                              |
+|         sync.acquireShared(1) at ReentrantReadWriteLock.ReadLock.lock(ReentrantReadWriteLock.java:738)                                                   |
+|           tryAcquireShared(1): 1 at AbstractQueuedSynchronizer.acquireShared(AbstractQueuedSynchronizer.java:1026)                                       |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:469)                            |
+|             getState(): 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:470)                                               |
+|               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                      |
+|             ReentrantReadWriteLock.Sync.exclusiveCount(1): 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:471)            |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:472)                         |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |
+|             ReentrantReadWriteLock.Sync.sharedCount(1): 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:474)               |
+|             readerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:475)                                  |
+|               apparentlyFirstQueuedIsExclusive(): false at ReentrantReadWriteLock.NonfairSync.readerShouldBlock(ReentrantReadWriteLock.java:693)         |
+|                 head ➜ null at AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)                         |
+|             compareAndSetState(1, 65537): true at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:477)                          |
+|               state.compareAndSetInt(1, 65537): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)               |
+|             firstReader = Thread#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:479)                                      |
+|             firstReaderHoldCount = 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:480)                                    |
+|       get("g"): LinkedHashMap#1 at GroupedMap.get(GroupedMap.java:55)                                                                                    |
+|         getNode("g"): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)                                                                               |
+|           table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                     |
+|           HashMap.hash("g"): 103 at HashMap.getNode(HashMap.java:568)                                                                                    |
+|           Array<Node>#1[7] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                                                                |
+|         e.value ➜ LinkedHashMap#1 at LinkedHashMap.get(LinkedHashMap.java:445)                                                                           |
+|       readLock.unlock() at GroupedMap.get(GroupedMap.java:57)                                                                                            |
+|         sync.releaseShared(1): false at ReentrantReadWriteLock.ReadLock.unlock(ReentrantReadWriteLock.java:897)                                          |
+|           tryReleaseShared(1): false at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                                   |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:416)                            |
+|             firstReader ➜ Thread#1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)                                      |
+|             firstReaderHoldCount ➜ 1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)                                    |
+|             firstReader = null at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:420)                                          |
+|             loop(1 iterations) at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                          |
+|               <iteration 1> at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                             |
+|                 getState(): 65537 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                       |
+|                   state ➜ 65537 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                              |
+|                 compareAndSetState(65537, 1): true at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:439)                      |
+|                   state.compareAndSetInt(65537, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)           |
+|     MapUtil.isNotEmpty(LinkedHashMap#1): true at GroupedMap.remove(GroupedMap.java:128)                                                                  |
+|       map.isEmpty(): false at MapUtil.isNotEmpty(MapUtil.java:51)                                                                                        |
+|         size ➜ 1 at HashMap.isEmpty(HashMap.java:534)                                                                                                    |
+|     valueMap.remove("2"): "1" at GroupedMap.remove(GroupedMap.java:129)                                                                                  |
+|       HashMap.hash("2"): 50 at HashMap.remove(HashMap.java:797)                                                                                          |
+|       removeNode(50, "2", null, false, true): Entry#2 at HashMap.remove(HashMap.java:797)                                                                |
+|         table ➜ Array<Node>#2 at HashMap.removeNode(HashMap.java:814)                                                                                    |
+|         Array<Node>#2[2] ➜ Entry#2 at HashMap.removeNode(HashMap.java:814)                                                                               |
+|         key.equals("2"): true at HashMap.removeNode(HashMap.java:818)                                                                                    |
+|         node.next ➜ null at HashMap.removeNode(HashMap.java:840)                                                                                         |
+|         Array<Node>#2[2] = null at HashMap.removeNode(HashMap.java:840)                                                                                  |
+|         modCount ➜ 1 at HashMap.removeNode(HashMap.java:843)                                                                                             |
+|         modCount = 2 at HashMap.removeNode(HashMap.java:843)                                                                                             |
+|         size ➜ 1 at HashMap.removeNode(HashMap.java:844)                                                                                                 |
+|         size = 0 at HashMap.removeNode(HashMap.java:844)                                                                                                 |
+|         afterNodeRemoval(Entry#2) at HashMap.removeNode(HashMap.java:845)                                                                                |
+|           p.before ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                                                      |
+|           p.after ➜ null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:286)                                                                       |
+|           p.after = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                                                       |
+|           p.before = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:287)                                                                      |
+|           head = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:289)                                                                          |
+|           tail = null at LinkedHashMap.afterNodeRemoval(LinkedHashMap.java:293)                                                                          |
+|       e.value ➜ "1" at HashMap.remove(HashMap.java:798)                                                                                                  |
+|     writeLock.unlock() at GroupedMap.remove(GroupedMap.java:132)                                                                                         |
+|       sync.release(1): true at ReentrantReadWriteLock.WriteLock.unlock(ReentrantReadWriteLock.java:1147)                                                 |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                  |
+|           isHeldExclusively(): true at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:371)                                           |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                        |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                           |
+|           getState(): 1 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:373)                                                       |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:374)                    |
+|           setExclusiveOwnerThread(null) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:376)                                       |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|           setState(0) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:377)                                                         |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                        |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                          |
+|   result: 1                                                                                                                                              |
+| size(): 1                                                                                                                                                |
+|   map.size(): 1 at VerifyGroupedMapStaleSizeTest.size(VerifyGroupedMapStaleSizeTest.kt:27)                                                               |
+|     writeLock.lock() at GroupedMap.size(GroupedMap.java:68)                                                                                              |
+|       sync.acquire(1) at ReentrantReadWriteLock.WriteLock.lock(ReentrantReadWriteLock.java:959)                                                          |
+|         tryAcquire(1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:937)                                                   |
+|           Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:394)                                    |
+|           getState(): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:395)                                                       |
+|             state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:396)                    |
+|           writerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:407)                                          |
+|           compareAndSetState(0, 1): true at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:408)                                      |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                     |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantReadWriteLock.Sync.tryAcquire(ReentrantReadWriteLock.java:410)                                   |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                  |
+|     size ➜ 1 at GroupedMap.size(GroupedMap.java:70)                                                                                                      |
+|     writeLock.unlock() at GroupedMap.size(GroupedMap.java:77)                                                                                            |
+|       sync.release(1): true at ReentrantReadWriteLock.WriteLock.unlock(ReentrantReadWriteLock.java:1147)                                                 |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                  |
+|           isHeldExclusively(): true at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:371)                                           |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                        |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                |
+|             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.isHeldExclusively(ReentrantReadWriteLock.java:619)                           |
+|           getState(): 1 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:373)                                                       |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |
+|           ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:374)                    |
+|           setExclusiveOwnerThread(null) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:376)                                       |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|           setState(0) at ReentrantReadWriteLock.Sync.tryRelease(ReentrantReadWriteLock.java:377)                                                         |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                        |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                          |
+|     size ➜ 1 at GroupedMap.size(GroupedMap.java:79)                                                                                                      |
+|   result: 1                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at VerifyGroupedMapStaleSizeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifyGroupedMapStaleSizeTest method=classic status=FAIL millis=23455

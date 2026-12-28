@@ -1,0 +1,2 @@
+com.squareup.retrofit2:adapter-rxjava:3.0.0
+com.squareup.retrofit2:retrofit:3.0.0

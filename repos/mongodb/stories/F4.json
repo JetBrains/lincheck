@@ -1,0 +1,30 @@
+{
+  "finding": "F4",
+  "caption": "RoundTripTimeSampler with a full window of 10 samples of 20; T1 adds 7 while T2 resets the sampler.",
+  "threads": [
+    {"id": "T1", "name": "adder (RTT thread)"},
+    {"id": "T2", "name": "resetter (server monitor)"}
+  ],
+  "state": [
+    {"key": "samples", "label": "samples (oldest first)", "kind": "text"},
+    {"key": "size", "label": "number of samples", "kind": "value"},
+    {"key": "average", "label": "average", "kind": "value"},
+    {"key": "s1", "label": "T1: size it read", "kind": "value"}
+  ],
+  "initial": {"samples": "(empty)", "size": 0, "average": "empty", "s1": "—"},
+  "steps": [
+    {"thread": "init", "op": "fill(5); fill(5)", "action": "adds ten samples of 20",
+     "src": "RoundTripTimeSampler.java:33-36", "set": {"samples": "20 ×10", "size": 10, "average": 20}},
+    {"thread": "T1", "op": "addSample(7)", "action": "reads the size: the window is full",
+     "src": "RoundTripTimeSampler.java:57", "reads": "size() → 10", "set": {"s1": 10}},
+    {"thread": "T1", "op": "addSample(7)", "action": "calls removeFirst(): pollFirst finds the first node",
+     "src": "RoundTripTimeSampler.java:58"},
+    {"thread": "T2", "op": "reset()", "action": "resets the average and clears the deque",
+     "src": "RoundTripTimeSampler.java:29-30, 64", "set": {"samples": "(empty)", "size": 0, "average": "empty"}, "result": "void"},
+    {"thread": "T1", "op": "addSample(7)", "action": "pollFirst finds the item gone and no other node: removeFirst throws; the average is not updated",
+     "src": "RoundTripTimeSampler.java:58, 34", "result": "NoSuchElementException", "mark": "bad"},
+    {"thread": "after", "op": "getMin()", "action": "fewer than 2 samples: reports 0",
+     "src": "RoundTripTimeSampler.java:69", "result": "0"}
+  ],
+  "outcome": "addSample(7) threw NoSuchElementException. In either sequential order it returns normally: before the reset it removes the oldest of 10 samples, after the reset it adds to an empty window."
+}

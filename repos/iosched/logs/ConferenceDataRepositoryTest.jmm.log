@@ -1,0 +1,109 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.SharedFlowImpl::collect$suspendImpl(kotlinx.coroutines.flow.SharedFlowImpl, kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| searchIndex() |               |
+| ----------------------------- |
+| refresh()     | offline()     |
+| searchIndex() | searchIndex() |
+| ----------------------------- |
+| refresh()     |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| version() |           |
+| --------------------- |
+| offline() | offline() |
+| offline() | offline() |
+| --------------------- |
+| refresh() |           |
+| --------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| searchIndex() |           |
+| ------------------------- |
+| offline()     | offline() |
+| searchIndex() | refresh() |
+| ------------------------- |
+| offline()     |           |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| offline()     |           |
+| ------------------------- |
+| searchIndex() | refresh() |
+| version()     | version() |
+| ------------------------- |
+| offline()     |           |
+| ------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| version()     |           |
+| ------------------------- |
+| searchIndex() | version() |
+| refresh()     | offline() |
+| ------------------------- |
+| offline()     |           |
+| ------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| refresh() |           |
+| --------------------- |
+| offline() | refresh() |
+| offline() | version() |
+| --------------------- |
+| refresh() |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| refresh()     |           |
+| ------------------------- |
+| refresh()     | version() |
+| searchIndex() | version() |
+| ------------------------- |
+| version()     |           |
+| ------------------------- |
+
+
+= Scenario 8 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| version() |           |
+| --------------------- |
+| refresh() | version() |
+| offline() | offline() |
+| --------------------- |
+| offline() |           |
+| --------------------- |
+
+
+= No failure found: 8 scenarios, 38 invocations (fewest in one scenario: 3); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=ConferenceDataRepositoryTest method=jmm status=PASS millis=54458

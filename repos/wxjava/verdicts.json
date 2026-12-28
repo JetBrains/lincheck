@@ -1,0 +1,228 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the documented 'refresh only once' guarantee is broken: one extra token request per waiting thread against the 2000/day quota, and the earlier token is superseded (WeChat keeps it valid 5 more minutes); both returned tokens are valid",
+   "title": "WxMpService.getAccessToken: a thread that waited for the refresh lock sends a second token request (regression of upstream commit 8cf85933f0, v4.7.0)",
+   "structure": "me.chanjar.weixin.mp.api.impl.BaseWxMpServiceImpl",
+   "summary": "getAccessToken (BaseWxMpServiceImpl.java:260-293) checks the expiry (line 270) before lock.tryLock(100 ms) (line 273) and leaves the loop as soon as the lock is held, so it fetches (line 283) without re-reading the cache. A thread that waited in tryLock while another thread refreshed sends a second token request and returns a different token. Every mp service class inherits the method.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingMpAccessTokenDoubleRefreshTest.classic.log): mp-2 | mp-1, fetches()=2, a genuine interleaving (T2 checks, locks, fetches mp-1; T1 checks twice and parks in tryLock; T2 stores and unlocks; T1 acquires and fetches mp-2). Agent's sc FAIL too (jmm TIMEOUT, L26). Real threads (realThreads): two token requests in 40 of 40 rounds, with a 20 ms and a 150 ms (> tryLock timeout) fake request.",
+   "contract": "WxMpService.java:79-81: '获取access_token，本方法线程安全. … 且在多线程同时刷新时只刷新一次，避免超出2000次/日的调用次数上限' (thread-safe; when several threads refresh at the same time it refreshes only once, to stay below 2000 calls per day)",
+   "upstream": "not reported; regression: commit 8cf85933f0 (2024-03-13, ':art: 调整加锁与获取缓存的顺序', not in v4.6.0, first in tag v4.7.0) moved tryLock after the check, undoing the fix of #1293 (2019, '3.6.0正式版本已修复'; also #1222, and #1554 for miniapp); present in 4.8.7.B and on develop (head d9bd1bc = tested code); miniapp keeps the safe order (BaseWxMaServiceImpl.java:269-270)",
+   "repro": [
+    {
+     "class": "FindingMpAccessTokenDoubleRefreshTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMpAccessTokenDoubleRefreshTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMpAccessTokenDoubleRefreshTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "TIMEOUT",
+    "realThreads": "FAIL"
+   },
+   "tests": [
+    "FindingMpAccessTokenDoubleRefreshTest.kt",
+    "WxFakes.kt",
+    "VerifyFakes.kt"
+   ],
+   "logs": [
+    "FindingMpAccessTokenDoubleRefreshTest.classic.log",
+    "FindingMpAccessTokenDoubleRefreshTest.sc.log",
+    "verify-logs/FindingMpAccessTokenDoubleRefreshTest.classic.log",
+    "verify-logs/FindingMpAccessTokenDoubleRefreshTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "L26"
+   ],
+   "notes": "Impact grounded in WeChat's documentation (https://developers.weixin.qq.com/doc/oplatform/developers/dev/AccessToken): '重复获取将导致上次获取的 access_token 失效' and '公众平台后台会保证在 5 分钟内，新老 access_token 都可用'; the maintainer quoted the same in #1554. Separate finding from F2 (other artifact, file, fix site and history). realThreads was added to the agent's test class by the verifier; it uses SlowTokenHttpClient from tests/VerifyFakes.kt. jmm TIMEOUT is L26 (lock-heavy code slow under the experimental strategy)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the documented 'refresh only once' guarantee is broken: one extra gettoken request per waiting thread, which WeChat Work rate-limits; the tokens returned are usable",
+   "title": "WxCpServiceApacheHttpClientImpl.getAccessToken (the cp-multi starter's default service): every thread that saw the token expired requests a new one, because nothing inside the synchronized block re-checks the cache",
+   "structure": "me.chanjar.weixin.cp.api.impl.WxCpServiceApacheHttpClientImpl",
+   "summary": "getAccessToken (WxCpServiceApacheHttpClientImpl.java:47-76) checks the expiry at line 48, outside synchronized (globalAccessTokenRefreshLock) (line 52), and the block fetches (line 63) and stores (line 70) without looking at the cache. Threads that saw the old token expired enter the block one after another and each sends a token request. The OkHttp, Jodd and HttpComponents services and the suite-token method of the cp third-party-app services (including the default WxCpTpServiceImpl) have the same code.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingCpAccessTokenDoubleRefreshTest.classic.log): cp-2 | cp-1, fetches()=2, a genuine interleaving (T2: check, MONITORENTER, request cp-1; T1: check, blocks on the monitor; T2: store, MONITOREXIT; T1: request cp-2). Agent's sc and jmm FAIL the same way.",
+   "contract": "WxCpService.java:47-48: '获取access_token，本方法线程安全 且在多线程同时刷新时只刷新一次，避免超出2000次/日的调用次数上限'",
+   "upstream": "not reported; regression of 2019: commit 8ef459c964 (2019-03-03, '#943 优化…获取accessToken关于lock的逻辑，缩小锁的范围', not in v3.3.0, first in v3.4.0) removed the re-check inside synchronized; mp/miniapp got theirs back (#1293, #1554), cp did not; present in 4.8.7.B and on develop d9bd1bc",
+   "repro": [
+    {
+     "class": "FindingCpAccessTokenDoubleRefreshTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCpAccessTokenDoubleRefreshTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCpAccessTokenDoubleRefreshTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingCpAccessTokenDoubleRefreshTest.kt",
+    "WxFakes.kt"
+   ],
+   "logs": [
+    "FindingCpAccessTokenDoubleRefreshTest.classic.log",
+    "FindingCpAccessTokenDoubleRefreshTest.sc.log",
+    "FindingCpAccessTokenDoubleRefreshTest.jmm.log",
+    "verify-logs/FindingCpAccessTokenDoubleRefreshTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Separate finding from F1: weixin-java-cp vs weixin-java-mp, other file and fix site, other mechanism (no check inside synchronized vs check moved before tryLock) and history (2019 vs 2024). Affected by reading, not run (mention, do not count separately): WxCpServiceOkHttpImpl.getAccessToken (45-79), WxCpServiceJoddHttpImpl (43-66), WxCpServiceHttpComponentsImpl (48-77); getSuiteAccessToken of WxCpTpServiceApacheHttpClientImpl (49-83) and its OkHttp/Jodd/HttpComponents twins, inherited by the default WxCpTpServiceImpl (line 11), contract WxCpTpService.java:48-49. The cp-multi starter's default httpClientType is HTTP_CLIENT (WxCpMultiProperties.java:55), which builds this class (AbstractWxCpConfiguration.java:101-103); the plain WxCpServiceImpl re-checks after its lock (line 44) and is correct. WeChat Work's gettoken doc (https://developer.work.weixin.qq.com/document/path/91039): '不能频繁调用gettoken接口，否则会受到频率拦截'; it does not say a second fetch invalidates the first token, so the two different tokens are the fake's behaviour."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an attribute stored through the session returned by getSession is lost (lost update): a concurrent handler's put replaces the session, and one handler keeps working on a session that is no longer in the manager",
+   "title": "StandardSessionManager.getSession: two concurrent handlers of one user each create a session, the later put replaces the earlier one, and that session's attributes are lost",
+   "structure": "me.chanjar.weixin.common.session.StandardSessionManager",
+   "summary": "getSession (StandardSessionManager.java:84-112) looks the id up (line 90, ConcurrentHashMap.get at line 132) and, if absent, creates a session (line 104) whose setId (line 157) calls manager.add (StandardSession.java:296), which stores it with a plain put (StandardSessionManager.java:202). Two handlers of one user both miss, both create, and the later put replaces the earlier session; attributes stored in it are gone.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingSessionDoubleCreateTest.classic.log): attributes() = [b], a genuine interleaving (T2 misses, creates S1, is switched out inside its put; T1 misses, creates and stores S2, sets a; T2's put returns S2 and replaces it, T2 sets b in S1). Real threads (realThreads, spin-barrier start): an attribute lost in 19,210 of 20,000 rounds ([a, b] 790, [a] 12,272, [b] 6,938). Agent's sc/jmm TIMEOUT (L26), not used.",
+   "contract": "WxSessionManager.java:9: '获取某个sessionId对应的session,如果sessionId没有对应的session，则新建一个并返回。' (get the id's session; create one only if it has none). Evident concurrent use: WxMpMessageRouter creates one manager (line 80) and passes it to every handler (lines 262, 268); rules are async by default (WxMpMessageRouterRule.java:20) and run on a 100-thread pool (WxMpMessageRouter.java:56, 77, 255-266).",
+   "upstream": "not found (searched StandardSessionManager, WxSessionManager, getSession, session 并发); present in 4.8.7.B and on develop d9bd1bc",
+   "repro": [
+    {
+     "class": "FindingSessionDoubleCreateTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSessionDoubleCreateTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT",
+    "realThreads": "FAIL"
+   },
+   "tests": [
+    "FindingSessionDoubleCreateTest.kt",
+    "WxFakes.kt"
+   ],
+   "logs": [
+    "FindingSessionDoubleCreateTest.classic.log",
+    "verify-logs/FindingSessionDoubleCreateTest.classic.log",
+    "verify-logs/FindingSessionDoubleCreateTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "L26"
+   ],
+   "notes": "The class has no thread-safety Javadoc of its own; the contract is the interface sentence plus the router's own concurrent use. Correction to RESULT.md/WxFakes.kt: the cleaner thread does not only count; processExpires calls isValid() (line 246), which expires and removes sessions idle for 30 min (StandardSession.java:176-177, 238); suppressing it (reflection on backgroundProcessStarted, before the scenario) does not affect the race. Critical ('data lost') could be argued; high chosen because the store is an in-memory conversation cache. realThreads was added to the agent's test class by the verifier."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "getComponentAccessToken, the read every component API call starts with, returns null (or the expired token during a refresh) instead of the stored token; transient",
+   "title": "WxOpenComponentServiceImpl.getComponentAccessToken over the default WxOpenInMemoryConfigStorage can return null (or the old token) while another thread stores the new one: token and expiry time are plain fields read without the lock",
+   "structure": "me.chanjar.weixin.open.api.impl.WxOpenInMemoryConfigStorage",
+   "summary": "The refresh, under the component lock, writes the plain fields componentAccessToken and then componentExpiresTime (WxOpenInMemoryConfigStorage.java:133-134; fields at 35-36); the unlocked fast path of getComponentAccessToken (WxOpenComponentServiceImpl.java:173-174) reads the expiry time (line 88) and then the token. With no happens-before between them a reader can see the new expiry time and the old token (null on the first fetch). Message passing over plain fields: allowed by the JMM and on Arm, not on x86.",
+   "evidence": "classic PASS (agent, 2,000 invocations) and sc PASS (re-run: 5 invocations, exhausted); jmm FAIL, re-run (verify-logs/FindingOpenComponentTokenStaleTest.jmm.log): T1:10 reads componentExpiresTime=7001337 from T0:2917 (line 134), T1:12 reads componentAccessToken=null from the allocation T0:5, not T0:2916 (line 133). scCoverage (explore SC with a storage counting locked-path threads): exhausted, 6 executions, 2 with one thread on the fast path after the other's refresh, all returning component-1, so the small sc pass is a genuine exhaustion. herd7: JAM21 Sometimes; AArch64 STR;STR || LDR;CBZ;LDR Sometimes (also with DMB ISH between the stores); x86-TSO Never.",
+   "contract": "WxOpenConfigStorage.java:197-203: '应该是线程安全的' (should be thread-safe) on updateComponentAccessToken(String componentAccessToken, int expiresInSeconds); evident too: the in-memory storage is the open starter's default (WxOpenInMemoryConfigStorageConfiguration.java:16-19, matchIfMissing = true; WxOpenProperties.java:68), the service's locked double-checked refresh is written for concurrent callers, and WxMpDefaultConfigImpl declares the same fields volatile (lines 33, 35)",
+   "upstream": "not found (searched WxOpenInMemoryConfigStorage, componentAccessToken; #1300 is about the error path, #1560 about the storage's lock); present in 4.8.7.B and on develop d9bd1bc",
+   "repro": [
+    {
+     "class": "FindingOpenComponentTokenStaleTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingOpenComponentTokenStaleTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingOpenComponentTokenStaleTest",
+     "method": "classic",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingOpenComponentTokenStaleTest",
+     "method": "scCoverage",
+     "expect": "PASS"
+    }
+   ],
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL",
+    "scCoverage": "PASS"
+   },
+   "tests": [
+    "FindingOpenComponentTokenStaleTest.kt",
+    "WxFakes.kt",
+    "VerifyFakes.kt"
+   ],
+   "logs": [
+    "FindingOpenComponentTokenStaleTest.jmm.log",
+    "FindingOpenComponentTokenStaleTest.sc.log",
+    "FindingOpenComponentTokenStaleTest.classic.log",
+    "verify-logs/FindingOpenComponentTokenStaleTest.jmm.log",
+    "verify-logs/FindingOpenComponentTokenStaleTest.sc.log",
+    "verify-logs/FindingOpenComponentTokenStaleTest.scCoverage.log"
+   ],
+   "litmus": [
+    "herd/OpenComponentTokenMp.java.litmus",
+    "herd/OpenComponentTokenMp.litmus",
+    "herd/OpenComponentTokenMp-g1.litmus",
+    "herd/OpenComponentTokenMp.x86-litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Structure changed from WxOpenComponentServiceImpl (agent) to WxOpenInMemoryConfigStorage: the plain fields and the documented contract are the storage's; the service's unlocked fast path is correct over a thread-safe storage. The agent reported the contract as evident only; the interface's '应该是线程安全的' on the update method makes it documented (the update itself runs under the lock, the readers do not). No addendum-B1/B3 artefact: two threads, reads in library code, no CAS/volatile between the reader's loads, no fence, lock pre-created in the test constructor. No allocation between the two stores (line 134 computes a long), so the allocation barrier does not apply; the Arm outcome needs only the reader's load-load reordering. Not observable on x86 hardware unless the JIT reorders the loads; no jcstress run (not store buffering). The per-app Token objects of the same storage (updateToken 177-179 vs getTokenString 156-160) have the same shape, not run. scCoverage was added to the agent's test class by the verifier; it uses CountingOpenService from tests/VerifyFakes.kt."
+  }
+ ],
+ "tool_gaps": []
+}

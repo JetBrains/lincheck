@@ -1,0 +1,32 @@
+# Produced by ./setup.sh and by the scripts; never committed.
+# (No trailing slashes: the entries may be symbolic links.)
+/tools
+/lincheck-src
+/lincheck-libs*
+/harness/build
+/harness/lib
+/harness/compile-only
+/jcstress
+/herd/herdtools7*
+/logs
+/repos/*/lib
+/repos/*/lib-first
+/repos/*/sources
+/repos/*/out
+__pycache__/
+/repos/*/fetch-commands.txt
+/gradle-stub/infra-stub/.gradle
+/gradle-stub/infra-stub/build
+/scratch
+# Second run: upstream sources, documents and issue data that the agents fetched with GET requests
+# (the notes cite their URLs), and the JDK sources they copied.
+/repos/*/upstream
+/repos/*/upstream-dl
+/repos/*/verify-downloads
+/repos/*/verify-src
+/repos/*/verify-upstream
+/repos/*/scratch-*
+/repos/micrometer/scratch/*
+!/repos/micrometer/scratch/dis.py
+/harness/build-*
+/repos/*/upstream-files.txt

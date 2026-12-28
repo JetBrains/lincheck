@@ -1,0 +1,13 @@
+AArch64 PeekNull-casal
+"Agrona ManyToManyConcurrentArrayQueue: poll = CAS(head) then plain store of null to the slot; peek = volatile load of head, plain load of the slot, volatile re-load of head"
+{
+head=0; elem=1;
+0:X1=head; 0:X2=elem;
+1:X1=head; 1:X2=elem;
+0:X5=0; 0:X6=1;
+}
+ P0                  | P1              ;
+ CASAL W5,W6,[X1]    | LDAR W3,[X1]    ;
+ MOV W7,#0           | LDR W4,[X2]     ;
+ STR W7,[X2]         | LDAR W8,[X1]    ;
+exists (1:X3=0 /\ 1:X4=0 /\ 1:X8=0)

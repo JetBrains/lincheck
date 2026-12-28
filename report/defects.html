@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lincheck defects · Lincheck bug hunt</title>
+<link rel="stylesheet" href="static/style.css">
+<link rel="stylesheet" href="static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="index.html">Bugs</a>
+    <a href="defects.html" aria-current="page">Lincheck defects</a>
+    <a href="rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="">
+
+<section class="toolbar static">
+  <div class="row">
+    <input type="search" class="table-filter" data-table="defects" placeholder="Search defects" aria-label="Search defects">
+    <div class="chips" data-table="defects" data-col="status">
+      <button data-v="open">open</button><button data-v="partly fixed">partly fixed</button><button data-v="fixed">fixed</button>
+    </div>
+    <div class="chips" data-table="defects" data-col="kind">
+      <button data-v="tool">tool</button><button data-v="model">model</button><button data-v="false-negative">false negative</button>
+    </div>
+    <span class="count" data-count="defects"></span>
+  </div>
+</section>
+<div class="card table-card">
+<table class="grid" id="defects">
+  <thead><tr><th>Id</th><th>Defect</th><th>Kind</th><th>Status</th><th>Fix</th><th class="num" title="Bugs and rejected reports that met it">Met in</th></tr></thead>
+  <tbody>
+  
+  
+  <tr id="L01" data-status="fixed" data-kind="tool">
+    <td class="mono">L01</td>
+    <td><code>sun.misc.Unsafe.putOrderedInt/Long/Object</code> are not modelled<div class="muted small">jctools, agrona, akka, quasar, netty (shaded JCTools)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/bc676d655e5295d0d542d658a364f5c4f0b2a7d9">bc676d65</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L02" data-status="fixed" data-kind="tool">
+    <td class="mono">L02</td>
+    <td><code>getAndUpdate</code>, <code>updateAndGet</code>, <code>getAndAccumulate</code>, <code>accumulateAndGet</code> of JDK atomics are not modelled<div class="muted small">resilience4j, kafka, rxjava, metrics and most libraries built on atomics</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/97734d6ae9864090e75f82979bcdc876214cd3f1">97734d6a</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L03" data-status="fixed" data-kind="tool">
+    <td class="mono">L03</td>
+    <td><code>jdk.internal.misc.Unsafe.getAndBitwise*</code> loops are not modelled (JDK 17 <code>Condition.await</code>)<div class="muted small">every structure that uses <code>Condition</code> on JDK 17</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/10bcde4ef0e200ec0847823a3912eee1c117d974">10bcde4e</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L04" data-status="fixed" data-kind="tool">
+    <td class="mono">L04</td>
+    <td><code>java.util.Arrays.fill</code> writes are invisible<div class="muted small">disruptor, eclipse-collections, hdrhistogram</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/7157eb730823ebcdcac199242348ee054d56eebe">7157eb73</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L05" data-status="fixed" data-kind="tool">
+    <td class="mono">L05</td>
+    <td><code>VarHandle.storeStoreFence/loadLoadFence</code> and the <code>Unsafe</code> fences are not modelled<div class="muted small">pulsar, caffeine, and every StampedLock user</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/a5c12aff68a033bbc7b95af1e4b38bd1001e063e">a5c12aff</a></td>
+    <td class="num small">2 rejected</td>
+  </tr>
+  
+  
+  <tr id="L06" data-status="fixed" data-kind="tool">
+    <td class="mono">L06</td>
+    <td>The managed strategy calls <code>equals</code> of the receiver of every analysed method call<div class="muted small">clojure, eclipse-collections</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/56800db2752b0a1556a45c18a3b042d1c98e7f0b">56800db2</a> <a href="https://github.com/JetBrains/lincheck/commit/8894e8e4e9e825202c74199845942a54208a4d1b">8894e8e4</a></td>
+    <td class="num small">2 rejected</td>
+  </tr>
+  
+  
+  <tr id="L07" data-status="fixed" data-kind="tool">
+    <td class="mono">L07</td>
+    <td>An out-of-bounds array access in tested code crashes the experimental checker<div class="muted small">pulsar</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/cba944e0cb20a29573ad40a031e657c9d9d33ccd">cba944e0</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L08" data-status="fixed" data-kind="tool">
+    <td class="mono">L08</td>
+    <td><code>Object.clone()</code> of a non-array object is unknown to the object tracker<div class="muted small">pulsar</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/3e349d093182afa13fb78f8f5e25c3e723482bbc">3e349d09</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L09" data-status="fixed" data-kind="tool">
+    <td class="mono">L09</td>
+    <td>Fields of Java <code>record</code> classes cannot be accessed in tested code<div class="muted small">pulsar, neo4j</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/1d5d6e0d794a4d4d9964188ad564c874425195e2">1d5d6e0d</a></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L10" data-status="open" data-kind="model">
+    <td class="mono">L10</td>
+    <td>A read does not make its source write visible to later events; fences do not order plain accesses<div class="muted small">cassandra, skywalking, disruptor, hystrix, jdk (LongAdder), tomcat (BaseModelMBean, re-run); groovy, high-scale-lib, micrometer, aws-sdk (second run)</div></td>
+    <td><span class="pill plain">model</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 bug, 10 rejected</td>
+  </tr>
+  
+  
+  <tr id="L11" data-status="open" data-kind="model">
+    <td class="mono">L11</td>
+    <td>Volatile accesses do not order the weaker accesses around them<div class="muted small">jdk (ConcurrentHashMap), hystrix; conversant, ehcache, micrometer (second run)</div></td>
+    <td><span class="pill plain">model</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">6 rejected</td>
+  </tr>
+  
+  
+  <tr id="L12" data-status="fixed" data-kind="tool">
+    <td class="mono">L12</td>
+    <td><code>VarHandle.getAndBitwise*</code> is not modelled<div class="muted small">probe only</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/0c6b3842b7b82224e1c03acb6cbcdf78b34923ea">0c6b3842</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L13" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L13</td>
+    <td>Reflective field writes and <code>MethodHandle</code> writes are not modelled<div class="muted small">probe only</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/9baa689e4ac76294ab4889452dd7d1912d2ba864">9baa689e</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L14" data-status="open" data-kind="tool">
+    <td class="mono">L14</td>
+    <td>Blocking <code>take</code>/<code>put</code> of JDK blocking queues do not terminate<div class="muted small">probe only</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L15" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L15</td>
+    <td>Objects allocated in code the checker does not instrument change identity on replay<div class="muted small">resilience4j, spring, guava; httpcore5, commons-pool, aws-sdk (second run); seata (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/6a7ce7c9c104c552c4f0b0c25b53b600c5eb9fc4">6a7ce7c9</a></td>
+    <td class="num small">2 bugs</td>
+  </tr>
+  
+  
+  <tr id="L16" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L16</td>
+    <td>Objects the checker has not registered: <code>Enum.values()[i]</code>, objects captured by a lambda created before the execution, JDK class initialisers running in tested code<div class="muted small">resilience4j, guava, spring, caffeine; clhm, spectator, vavr, commons-pool, lucene, aws-sdk (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/6a7ce7c9c104c552c4f0b0c25b53b600c5eb9fc4">6a7ce7c9</a></td>
+    <td class="num small">1 bug</td>
+  </tr>
+  
+  
+  <tr id="L17" data-status="fixed" data-kind="tool">
+    <td class="mono">L17</td>
+    <td><code>Unsafe.unpark(Object)</code> makes the instrumentation emit unverifiable bytecode<div class="muted small">agrona</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/5afd50fa96cbdf0200b846e4a11b2c9a51010971">5afd50fa</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L18" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L18</td>
+    <td>Value type mismatches (a <code>long</code> written into a <code>byte[]</code>, <code>VarHandle.set(longField, int)</code>)<div class="muted small">agrona, caffeine</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/887a7b44ec6fbaf5ed814d4c5e62548a72542994">887a7b44</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L19" data-status="open" data-kind="tool">
+    <td class="mono">L19</td>
+    <td><code>suspend</code> operations and <code>startCoroutine</code> under the experimental strategy<div class="muted small">coroutines; v2rayng, magisk, revanced-manager, nekobox (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 bug</td>
+  </tr>
+  
+  
+  <tr id="L20" data-status="open" data-kind="tool">
+    <td class="mono">L20</td>
+    <td>Static state survives from one explored execution to the next<div class="muted small">tomcat, druid, skywalking, hikaricp; twitter-util, clhm, prometheus, hbase, micrometer, aws-sdk (second run); p3c, eventbus, androidutilcode, seal, nekobox (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">2 bugs</td>
+  </tr>
+  
+  
+  <tr id="L21" data-status="open" data-kind="false-negative">
+    <td class="mono">L21</td>
+    <td>Field stores before the super-constructor call, <code>Arrays.copyOf</code>, and <code>Reference.referent</code> are invisible<div class="muted small">scala, rxjava, spring; concurrency-limits (second run); fastjson (third run)</div></td>
+    <td><span class="pill plain">false-negative</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 bug, 1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L22" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L22</td>
+    <td>An <code>AtomicInteger</code> subclass that declares its own <code>get(int)</code><div class="muted small">rxjava; jetty (second run: <code>AtomicBiInteger</code>, an <code>AtomicLong</code> subclass with <code>compareAndSet(long, int, int)</code>)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/112e3f0dd85637e247da9bd02a461ce2febd4094">112e3f0d</a></td>
+    <td class="num small">2 rejected</td>
+  </tr>
+  
+  
+  <tr id="L23" data-status="open" data-kind="false-negative">
+    <td class="mono">L23</td>
+    <td>Results are verified against the causal order of operations, not the real-time order<div class="muted small">cassandra, rxjava; apollo (third run)</div></td>
+    <td><span class="pill plain">false-negative</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L24" data-status="open" data-kind="false-negative">
+    <td class="mono">L24</td>
+    <td>Classic strategy: no switch point inside the function-update methods of atomics; loop bound<div class="muted small">resilience4j, kafka, clojure, hystrix, sentinel; ratis, airlift, prometheus, opentelemetry, mongodb (second run); shizuku, mall, floci, signal, flink, seata, lsposed, gson (third run)</div></td>
+    <td><span class="pill plain">false-negative</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">3 bugs, 1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L25" data-status="partly fixed" data-kind="tool">
+    <td class="mono">L25</td>
+    <td>JDK 21: capturing lambdas inside JDK classes; a named <code>Thread</code> subclass joined in tested code; exceptions built by the JDK inside tested code<div class="muted small">neo4j, ktor; ehcache (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-partly-fixed">partly fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/2ac2ccf979cd46f5fa261e16b1afde7382c2c9f3">2ac2ccf9</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L26" data-status="open" data-kind="performance">
+    <td class="mono">L26</td>
+    <td>Lock-based code and CAS retry loops are slow under the experimental strategy<div class="muted small">nine repositories in the first run; 18 in the second (cache2k, micronaut, clhm, ignite, jackson-databind, concurrent-trees, ehcache, armeria, servicetalk, prometheus, vavr, opentelemetry, ratis, parseq, commons-pool, mongodb, lucene, aws-sdk); 36 repositories in the third run (ghidra, mall, dbeaver, spotube, metabase, jeecgboot, okhttp, gkd, spark, retrofit, ruoyi-vue-pro, halo, keycloak, glide, floci, seal, librepods, p3c, hutool, mindustry, leakcanary, apollo, signal, canal, chat2db, openapi-generator, bazel, mihon, lsposed, libgdx, eventbus, iosched, selenium, gson, komi-store, conductor); also thingsboard, eladmin, opik (not yet verified)</div></td>
+    <td><span class="pill plain">performance</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">7 bugs, 2 rejected</td>
+  </tr>
+  
+  
+  <tr id="L27" data-status="open" data-kind="report">
+    <td class="mono">L27</td>
+    <td>Reports: plain accesses labelled <code>Volatile</code> under SC, no line numbers, no exploration statistics on a pass<div class="muted small">reactor, spring, rxjava, quasar</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L28" data-status="fixed" data-kind="tool">
+    <td class="mono">L28</td>
+    <td><code>Lincheck.runConcurrentTest</code> cannot select the memory model<div class="muted small">harness</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-fixed">fixed</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/lincheck/commit/592d1e0c3ea92166bbf6405145a42cc0a9518b1d">592d1e0c</a></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L29" data-status="open" data-kind="report">
+    <td class="mono">L29</td>
+    <td>Collecting the trace of a failing execution of the experimental checker can fail with replay errors<div class="muted small">zio (re-run of F18 on Lincheck 64b0c39d); cache2k, spectator (second run); libgdx, androidutilcode, seal, seata (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">2 bugs, 1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L30" data-status="open" data-kind="tool">
+    <td class="mono">L30</td>
+    <td>An out-of-bounds index on an atomic array crashes the experimental checker<div class="muted small">hdrhistogram (re-run on Lincheck 64b0c39d)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L31" data-status="open" data-kind="tool">
+    <td class="mono">L31</td>
+    <td>A value-based <code>hashCode()</code> of 1 becomes 0 for objects created during the run<div class="muted small">xodus, clhm (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L32" data-status="open" data-kind="tool">
+    <td class="mono">L32</td>
+    <td>A finite loop of more than 50 iterations is reported as a hang<div class="muted small">jackson-databind, cache2k, clhm, micrometer (second run); tomcat (first run, its T4); selenium, libgdx, openapi-generator (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L33" data-status="open" data-kind="tool">
+    <td class="mono">L33</td>
+    <td>A class first used inside an execution is instrumented there, and a large one is reported as a hang<div class="muted small">okio, cache2k (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L34" data-status="open" data-kind="tool">
+    <td class="mono">L34</td>
+    <td>Under the experimental checker a timed park waits for an unpark: <code>parkNanos</code> is reported as a deadlock<div class="muted small">commons-lang (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L35" data-status="open" data-kind="tool">
+    <td class="mono">L35</td>
+    <td>Under the experimental checker a <code>@Validate</code> function of a scenario without a post part runs concurrently with the parallel part<div class="muted small">parseq, lucene (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L36" data-status="open" data-kind="tool">
+    <td class="mono">L36</td>
+    <td>Under the experimental checker a call whose return type the caller cannot access throws <code>IllegalAccessError</code><div class="muted small">prometheus, ehcache (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L37" data-status="open" data-kind="tool">
+    <td class="mono">L37</td>
+    <td>Code that reads <code>IdentityHashMap.NULL_KEY</code> crashes every checker at the end of the invocation<div class="muted small">micrometer (second run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L38" data-status="open" data-kind="tool">
+    <td class="mono">L38</td>
+    <td>An identity-based <code>hashCode()</code> is 0 in analysed code, but real outside it<div class="muted small">penpot, easyexcel, librepods, mindustry, eventbus, gson (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">1 rejected</td>
+  </tr>
+  
+  
+  <tr id="L39" data-status="open" data-kind="tool">
+    <td class="mono">L39</td>
+    <td>A method with unreachable code makes the instrumentation give up on its whole class<div class="muted small">penpot, metabase, logseq, leakcanary (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L40" data-status="open" data-kind="tool">
+    <td class="mono">L40</td>
+    <td>Classes of a retransformation batch that fails stay uninstrumented, but are recorded as instrumented<div class="muted small">okhttp, seal (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L41" data-status="open" data-kind="tool">
+    <td class="mono">L41</td>
+    <td>A non-local <code>return</code> out of an inlined function with <code>try/finally</code> makes the instrumented class fail verification<div class="muted small">magisk, okhttp, seal (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L42" data-status="open" data-kind="tool">
+    <td class="mono">L42</td>
+    <td>A timed <code>Object.wait(t)</code> or <code>Thread.join(t)</code> returns at once without releasing the monitor<div class="muted small">gkd, spark (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L43" data-status="open" data-kind="tool">
+    <td class="mono">L43</td>
+    <td><code>kotlin.*</code> outside collections, ranges, random and coroutines is not instrumented, though <code>lazy {}</code> synchronises there<div class="muted small">kotlin (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small">2 rejected</td>
+  </tr>
+  
+  
+  <tr id="L44" data-status="open" data-kind="tool">
+    <td class="mono">L44</td>
+    <td>Classic checker: a class reached only through instance fields of an object that exists before the run is never instrumented<div class="muted small">metabase, logseq, nacos (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L45" data-status="open" data-kind="tool">
+    <td class="mono">L45</td>
+    <td>Under the experimental checker the initial value of a field of an object created before the run can name another object<div class="muted small">easyexcel, spring-cloud-alibaba, vhr, openapi-generator, ghidra (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L46" data-status="open" data-kind="tool">
+    <td class="mono">L46</td>
+    <td>Under the experimental checker a wait can be woken by a notify its own thread issued before waiting<div class="muted small">canal, termux (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L47" data-status="open" data-kind="tool">
+    <td class="mono">L47</td>
+    <td>Under the experimental checker a clock read in uninstrumented JDK code breaks the replay<div class="muted small">spotube, spring-cloud-alibaba, selenium, komi-store (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L48" data-status="open" data-kind="tool">
+    <td class="mono">L48</td>
+    <td>Under the experimental checker <code>Thread.interrupt()</code> does not wake a parked or waiting thread<div class="muted small">apktool (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L49" data-status="open" data-kind="tool">
+    <td class="mono">L49</td>
+    <td>A test thread that outlives the invocation timeout crashes the checker with a <code>ConcurrentModificationException</code><div class="muted small">okhttp, zxing, leakcanary, jeecgboot, apollo (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L50" data-status="open" data-kind="tool">
+    <td class="mono">L50</td>
+    <td>A <code>hashCode()</code> that calls <code>super.hashCode()</code> recurses until <code>StackOverflowError</code><div class="muted small">glide, canal (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L51" data-status="open" data-kind="tool">
+    <td class="mono">L51</td>
+    <td>A byte-array view <code>VarHandle</code> crashes every checker<div class="muted small">selenium (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L52" data-status="open" data-kind="tool">
+    <td class="mono">L52</td>
+    <td>Every <code>java.security.Principal</code> method is taken for a file operation<div class="muted small">vhr (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L53" data-status="open" data-kind="tool">
+    <td class="mono">L53</td>
+    <td>A class that Lincheck cannot find by name crashes the checkers at its first static field read<div class="muted small">penpot, logseq (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L54" data-status="open" data-kind="tool">
+    <td class="mono">L54</td>
+    <td>Under the experimental checker an atomicfu runtime object crashes the checker<div class="muted small">animeko (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L55" data-status="open" data-kind="tool">
+    <td class="mono">L55</td>
+    <td>Under the experimental checker a thread start can fail with an internal <code>NullPointerException</code><div class="muted small">micrometer (second run); metabase, spark, seata, eladmin (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L56" data-status="open" data-kind="tool">
+    <td class="mono">L56</td>
+    <td>A blocking operation of the sequential specification hangs the result verification<div class="muted small">nacos (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L57" data-status="open" data-kind="tool">
+    <td class="mono">L57</td>
+    <td>Classic checker: a thread can block on the JVM monitor of a synchronized method whose holder the checker has suspended<div class="muted small">canal (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L58" data-status="open" data-kind="tool">
+    <td class="mono">L58</td>
+    <td>A method whose instrumented code exceeds 64 KB leaves its whole class uninstrumented<div class="muted small">penpot, metabase, logseq, retrofit (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L59" data-status="open" data-kind="tool">
+    <td class="mono">L59</td>
+    <td>Lazy instrumentation loads enclosing classes the program never loads<div class="muted small">glide (third run)</div></td>
+    <td><span class="pill plain">tool</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L60" data-status="open" data-kind="report">
+    <td class="mono">L60</td>
+    <td>The scenario minimizer moves operations of the parallel threads into the init and post parts, which run on another thread<div class="muted small">conductor (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L61" data-status="open" data-kind="report">
+    <td class="mono">L61</td>
+    <td>The classic trace drops the events of the middle calls of a folded chain of same-named calls<div class="muted small">hutool (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L62" data-status="open" data-kind="report">
+    <td class="mono">L62</td>
+    <td>A launched coroutine that stays suspended hides the other threads from the classic trace<div class="muted small">animeko (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L63" data-status="open" data-kind="report">
+    <td class="mono">L63</td>
+    <td>A timeout of the lambda entry point is reported without its thread dump<div class="muted small">gkd (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L64" data-status="open" data-kind="report">
+    <td class="mono">L64</td>
+    <td>The <code>sc</code> interleaving table can contradict the coherence order of the execution<div class="muted small">mihon (third run)</div></td>
+    <td><span class="pill plain">report</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L65" data-status="open" data-kind="performance">
+    <td class="mono">L65</td>
+    <td>The experimental checker instruments the whole object graph of every value it reads, inside the execution<div class="muted small">penpot, metabase (third run)</div></td>
+    <td><span class="pill plain">performance</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L66" data-status="open" data-kind="performance">
+    <td class="mono">L66</td>
+    <td>The first read of a static <code>java.util</code> collection snapshots its whole graph in quadratic time<div class="muted small">zxing (third run)</div></td>
+    <td><span class="pill plain">performance</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L67" data-status="open" data-kind="false-negative">
+    <td class="mono">L67</td>
+    <td>Classic checker: the await-loop analysis takes a scanning loop for a busy-wait<div class="muted small">mall (third run)</div></td>
+    <td><span class="pill plain">false-negative</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  
+  <tr id="L68" data-status="open" data-kind="false-negative">
+    <td class="mono">L68</td>
+    <td>The experimental checker can report &quot;exploration exhausted&quot; without an execution it finds with the threads swapped<div class="muted small">mall (third run)</div></td>
+    <td><span class="pill plain">false-negative</span></td>
+    <td><span class="status st-open">open</span></td>
+    <td class="small"></td>
+    <td class="num small"></td>
+  </tr>
+  
+  </tbody>
+</table>
+</div>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="static/tables.js"></script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------ |
+|   Thread 1   |    Thread 2     |
+| ------------------------------ |
+| add(1): true |                 |
+| ------------------------------ |
+| add(2): true | isEmpty(): true |
+| poll(): 1    |                 |
+| ------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc BoundedNodeQueueIsEmptyTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile BoundedNodeQueueIsEmptyTest#1.q final at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile BoundedNodeQueueIsEmptyTest#1.q final read=IntBoundedNodeQueue#2 at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile AbstractBoundedNodeQueue.enqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile AbstractBoundedNodeQueue.enqOffset final read=16 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#4 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile Node#4.AbstractBoundedNodeQueue$Node.count at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Node#4.AbstractBoundedNodeQueue$Node.count read=0 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AbstractBoundedNodeQueue.deqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AbstractBoundedNodeQueue.deqOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#4 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile Node#4.AbstractBoundedNodeQueue$Node.count at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile Node#4.AbstractBoundedNodeQueue$Node.count read=0 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue.capacity final at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue.capacity final read=2 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Alloc Node#5
+    hb: T-1:0
+  T0:25: Write Volatile Node#5.AbstractBoundedNodeQueue$Node.value write=Integer#6(1) at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:98)
+    hb: T-1:0
+  T0:26: Write Volatile Node#5.AbstractBoundedNodeQueue$Node.count write=1 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:101)
+    hb: T-1:0
+  T0:27: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile AbstractBoundedNodeQueue.enqOffset final at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile AbstractBoundedNodeQueue.enqOffset final read=16 at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#4 compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly write=Node#5 compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:34: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile AbstractBoundedNodeQueue$Node.nextOffset final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile AbstractBoundedNodeQueue$Node.nextOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Write Volatile Node#4.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=Node#5 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:39: Actor End add(1)
+    hb: T-1:0
+  T0:40: ThreadFinish [0]
+    hb: T-1:0
+  T0:41: ThreadFork [1]
+    hb: T-1:0
+  T0:42: Actor Start add(2)
+    hb: T-1:0
+  T0:43: Read^req Volatile BoundedNodeQueueIsEmptyTest#1.q final at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile BoundedNodeQueueIsEmptyTest#1.q final read=IntBoundedNodeQueue#2 at BoundedNodeQueueIsEmptyTest.add(BoundedNodeQueueIsEmptyTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:45: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile AbstractBoundedNodeQueue.enqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile AbstractBoundedNodeQueue.enqOffset final read=16 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#5 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T0:33
+    hb: T-1:0
+  T0:51: Read^req Volatile Node#5.AbstractBoundedNodeQueue$Node.count at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile Node#5.AbstractBoundedNodeQueue$Node.count read=1 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:92)
+    rf: T0:26
+    hb: T-1:0
+  T0:53: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile AbstractBoundedNodeQueue.deqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile AbstractBoundedNodeQueue.deqOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#4 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile Node#4.AbstractBoundedNodeQueue$Node.count at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile Node#4.AbstractBoundedNodeQueue$Node.count read=0 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue.capacity final at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue.capacity final read=2 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Alloc Node#7
+    hb: T-1:0
+  T0:64: Write Volatile Node#7.AbstractBoundedNodeQueue$Node.value write=Integer#8(2) at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:98)
+    hb: T-1:0
+  T0:65: Write Volatile Node#7.AbstractBoundedNodeQueue$Node.count write=2 at akka/dispatch/AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:101)
+    hb: T-1:0
+  T0:66: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile AbstractBoundedNodeQueue.enqOffset final at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile AbstractBoundedNodeQueue.enqOffset final read=16 at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly compareAndSet(Node#5, Node#7) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#5 compareAndSet(Node#5, Node#7) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    rf: T0:33
+    hb: T-1:0
+  T0:72: Write Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly write=Node#7 compareAndSet(Node#5, Node#7) at akka/dispatch/AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:48)
+    hb: T-1:0
+  T0:73: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Volatile AbstractBoundedNodeQueue$Node.nextOffset final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile AbstractBoundedNodeQueue$Node.nextOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Write Volatile Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=Node#7 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:78: Actor End add(2)
+    hb: T-1:0
+  T0:79: Actor Start poll()
+    hb: T-1:0
+  T0:80: Read^req Volatile BoundedNodeQueueIsEmptyTest#1.q final at BoundedNodeQueueIsEmptyTest.poll(BoundedNodeQueueIsEmptyTest.kt:14)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile BoundedNodeQueueIsEmptyTest#1.q final read=IntBoundedNodeQueue#2 at BoundedNodeQueueIsEmptyTest.poll(BoundedNodeQueueIsEmptyTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:82: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Volatile AbstractBoundedNodeQueue.deqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile AbstractBoundedNodeQueue.deqOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#4 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Volatile AbstractBoundedNodeQueue$Node.nextOffset final at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile AbstractBoundedNodeQueue$Node.nextOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Volatile Node#4.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile Node#4.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly read=Node#5 at akka/dispatch/AbstractBoundedNodeQueue$Node.next(AbstractBoundedNodeQueue.java:196)
+    rf: T0:38
+    hb: T-1:0
+  T0:94: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile AbstractBoundedNodeQueue.deqOffset final at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile AbstractBoundedNodeQueue.deqOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#4 compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Write Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly write=Node#5 compareAndSet(Node#4, Node#5) at akka/dispatch/AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:61)
+    hb: T-1:0
+  T0:101: Read^req Volatile Node#5.AbstractBoundedNodeQueue$Node.value at akka/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:168)
+    hb: T-1:0
+  T0:102: Read^rsp Volatile Node#5.AbstractBoundedNodeQueue$Node.value read=Integer#6(1) at akka/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:168)
+    rf: T0:25
+    hb: T-1:0
+  T0:103: Write Volatile Node#4.AbstractBoundedNodeQueue$Node.value write=Integer#6(1) at akka/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:168)
+    hb: T-1:0
+  T0:104: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:105: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:106: Read^req Volatile AbstractBoundedNodeQueue$Node.nextOffset final at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:107: Read^rsp Volatile AbstractBoundedNodeQueue$Node.nextOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Write Volatile Node#4.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly write=null at akka/dispatch/AbstractBoundedNodeQueue$Node.setNext(AbstractBoundedNodeQueue.java:200)
+    hb: T-1:0
+  T0:109: Write Volatile Node#5.AbstractBoundedNodeQueue$Node.value write=null at akka/dispatch/AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:170)
+    hb: T-1:0
+  T0:110: Read^req Volatile Node#4.AbstractBoundedNodeQueue$Node.value at akka/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:155)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile Node#4.AbstractBoundedNodeQueue$Node.value read=Integer#6(1) at akka/dispatch/AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:155)
+    rf: T0:103
+    hb: T-1:0
+  T0:112: Actor End poll()
+    hb: T-1:0
+  T0:113: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:41
+    hb: T-1:0, T0:41
+  T1:2: Actor Start isEmpty()
+    hb: T-1:0, T0:41
+  T1:3: Read^req Volatile BoundedNodeQueueIsEmptyTest#1.q final at BoundedNodeQueueIsEmptyTest.isEmpty(BoundedNodeQueueIsEmptyTest.kt:15)
+    hb: T-1:0, T0:41
+  T1:4: Read^rsp Volatile BoundedNodeQueueIsEmptyTest#1.q final read=IntBoundedNodeQueue#2 at BoundedNodeQueueIsEmptyTest.isEmpty(BoundedNodeQueueIsEmptyTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:41
+  T1:5: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0, T0:41
+  T1:6: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:41
+  T1:7: Read^req Volatile AbstractBoundedNodeQueue.enqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0, T0:41
+  T1:8: Read^rsp Volatile AbstractBoundedNodeQueue.enqOffset final read=16 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T-1:0
+    hb: T-1:0, T0:41
+  T1:9: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    hb: T-1:0, T0:41
+  T1:10: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly read=Node#5 at akka/dispatch/AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:44)
+    rf: T0:33
+    hb: T-1:0, T0:41
+  T1:11: Read^req Volatile Unsafe.instance final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0, T0:41
+  T1:12: Read^rsp Volatile Unsafe.instance final read=Unsafe#3 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0, T0:41
+  T1:13: Read^req Volatile AbstractBoundedNodeQueue.deqOffset final at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0, T0:41
+  T1:14: Read^rsp Volatile AbstractBoundedNodeQueue.deqOffset final read=20 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T-1:0
+    hb: T-1:0, T0:41
+  T1:15: Read^req Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    hb: T-1:0, T0:41
+  T1:16: Read^rsp Volatile IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly read=Node#5 at akka/dispatch/AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:57)
+    rf: T0:100
+    hb: T-1:0, T0:100
+  T1:17: Actor End isEmpty()
+    hb: T-1:0, T0:100
+  T1:18: ThreadFinish [1]
+    hb: T-1:0, T0:100
+Coherence (adjacent atomic writes, including initialization):
+  AbstractBoundedNodeQueue$Node.nextOffset: T-1:0
+  AbstractBoundedNodeQueue.deqOffset: T-1:0
+  AbstractBoundedNodeQueue.enqOffset: T-1:0
+  BoundedNodeQueueIsEmptyTest#1.q: T0:2
+  IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._deqDoNotCallMeDirectly: T-1:0 -> T0:100
+  IntBoundedNodeQueue#2.AbstractBoundedNodeQueue._enqDoNotCallMeDirectly: T-1:0 -> T0:33 -> T0:72
+  IntBoundedNodeQueue#2.AbstractBoundedNodeQueue.capacity: T-1:0
+  Node#4.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly: T-1:0 -> T0:38 -> T0:108
+  Node#4.AbstractBoundedNodeQueue$Node.count: T-1:0
+  Node#4.AbstractBoundedNodeQueue$Node.value: T-1:0 -> T0:103
+  Node#5.AbstractBoundedNodeQueue$Node._nextDoNotCallMeDirectly: T0:24 -> T0:77
+  Node#5.AbstractBoundedNodeQueue$Node.count: T0:24 -> T0:26
+  Node#5.AbstractBoundedNodeQueue$Node.value: T0:24 -> T0:25 -> T0:109
+  Node#7.AbstractBoundedNodeQueue$Node.count: T0:63 -> T0:65
+  Node#7.AbstractBoundedNodeQueue$Node.value: T0:63 -> T0:64
+  Unsafe.instance: T-1:0
+
+---- FAILURE: sc(BoundedNodeQueueIsEmptyTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at BoundedNodeQueueIsEmptyTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BoundedNodeQueueIsEmptyTest method=sc status=FAIL millis=3068

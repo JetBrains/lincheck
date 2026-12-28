@@ -1,0 +1,30 @@
+{
+  "finding": "F2",
+  "caption": "Two airlift DecayCounters a and b with the same α, each holding count 1; T1 merges b into a while T2 merges a into b.",
+  "threads": [
+    {"id": "T1", "name": "a.merge(b)"},
+    {"id": "T2", "name": "b.merge(a)"}
+  ],
+  "state": [
+    {"key": "lockA", "label": "a's lock held by", "kind": "value"},
+    {"key": "lockB", "label": "b's lock held by", "kind": "value"},
+    {"key": "waitT1", "label": "T1 waits for", "kind": "value"},
+    {"key": "waitT2", "label": "T2 waits for", "kind": "value"}
+  ],
+  "initial": {"lockA": "nobody", "lockB": "nobody", "waitT1": "—", "waitT2": "—"},
+  "steps": [
+    {"thread": "init", "op": "addA(1), addB(1)", "action": "each counter gets count 1; both locks are free afterwards",
+     "src": "DecayCounter.java:59-67"},
+    {"thread": "T2", "op": "mergeAIntoB()", "action": "b.merge(a) is a synchronized method: it takes b's lock on entry and checks the alphas",
+     "src": "DecayCounter.java:69-72", "set": {"lockB": "T2"}},
+    {"thread": "T1", "op": "mergeBIntoA()", "action": "a.merge(b) takes a's lock on entry and checks the alphas",
+     "src": "DecayCounter.java:69-72", "set": {"lockA": "T1"}},
+    {"thread": "T1", "op": "mergeBIntoA()", "action": "enters synchronized (decayCounter), i.e. asks for b's lock, which T2 holds",
+     "src": "DecayCounter.java:74", "set": {"waitT1": "b's lock"}},
+    {"thread": "T2", "op": "mergeAIntoB()", "action": "enters synchronized (decayCounter), i.e. asks for a's lock, which T1 holds",
+     "src": "DecayCounter.java:74", "set": {"waitT2": "a's lock"}, "mark": "bad"},
+    {"thread": "after", "op": "", "action": "each thread waits for the lock the other one holds: neither merge returns",
+     "result": "deadlock"}
+  ],
+  "outcome": "Both merge calls hang. In any sequential order both return, and the counters end with 2 and 3. Here merge takes this counter's lock and then the other's, and the two calls take them in opposite orders."
+}

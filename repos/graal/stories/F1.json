@@ -1,0 +1,37 @@
+{
+  "finding": "F1",
+  "caption": "TruffleString \"42\" created with fromLong(42, UTF_8, lazy = true): its data is a LazyLong whose bytes field is null. Two threads call readByte(1) at the same time.",
+  "threads": [
+    {"id": "T1", "name": "reader 1 (materializes)"},
+    {"id": "T2", "name": "reader 2"}
+  ],
+  "state": [
+    {"key": "bytes", "label": "LazyLong.bytes", "kind": "value"},
+    {"key": "arr", "label": "array A as T2 sees it", "kind": "array"},
+    {"key": "sb1", "label": "T1 stores not yet visible to T2", "kind": "pending"}
+  ],
+  "initial": {"bytes": "null", "arr": [], "sb1": []},
+  "steps": [
+    {"thread": "init", "op": "fromLong(42, lazy)", "action": "creates the string with a LazyLong; the digits are not computed",
+     "src": "TruffleString.java:230"},
+    {"thread": "T1", "op": "readByte(1)", "action": "reads the bytes field to see whether the digits exist",
+     "src": "AbstractTruffleString.java:1385", "reads": "bytes → null"},
+    {"thread": "T1", "op": "readByte(1)", "action": "longToString allocates a new array A of two zero bytes",
+     "src": "NumberConversion.java:263", "set": {"arr": [0, 0]}},
+    {"thread": "T1", "op": "readByte(1)", "action": "writes the digits '4' and '2' into A with plain stores; T2 cannot see them yet",
+     "src": "TStringOps.java:89", "set": {"sb1": ["A[0] = 52", "A[1] = 50"]}},
+    {"thread": "T1", "op": "readByte(1)", "action": "setBytes stores A in the plain field bytes; this store becomes visible first",
+     "src": "AbstractTruffleString.java:1495", "set": {"bytes": "A"}},
+    {"thread": "T1", "op": "readByte(1)", "action": "reads bytes again and its own byte A[1]",
+     "src": "AbstractTruffleString.java:1388", "reads": "bytes → A, A[1] → 50", "result": "50"},
+    {"thread": "T2", "op": "readByte(1)", "action": "reads bytes: the array exists, so it skips materialization",
+     "src": "AbstractTruffleString.java:1385, 1388", "reads": "bytes → A"},
+    {"thread": "T2", "op": "readByte(1)", "action": "reads byte 1 of A; T1's digit stores are not visible yet",
+     "src": "TStringUnsafe.java:198", "reads": "A[1] → 0", "mark": "bad", "result": "0"},
+    {"thread": "T1", "op": "", "action": "T1's digit stores become visible, too late for T2",
+     "set": {"arr": [52, 50], "sb1": []}},
+    {"thread": "after", "op": "readByte(0)", "action": "reads byte 0 of A", "src": "TStringUnsafe.java:198",
+     "reads": "A[0] → 52", "result": "52"}
+  ],
+  "outcome": "T2's readByte(1) returned 0, a byte that the string \"42\" never contains. In every interleaving the digits are written before the array is published, so a reader that finds the array reads 50."
+}

@@ -1,0 +1,24 @@
+Java LruLostDrain
+
+{
+l = 0; s = 0; q = 0;
+0:L=l; 0:S=s; 0:Q=q;
+1:L=l; 1:S=s; 1:Q=q;
+}
+
+Thread0 {
+  L.setVolatile(1);
+  S.setRelease(1);
+  int q = Q.getVolatile();
+  int x = S.compareAndExchange(1, 0);
+  L.setVolatile(0);
+}
+
+Thread1 {
+  Q.setVolatile(1);
+  S.setRelease(2);
+  int l = L.getVolatile();
+}
+
+exists
+(0:q=0 /\ 0:x=1 /\ 1:l=1 /\ s=0)

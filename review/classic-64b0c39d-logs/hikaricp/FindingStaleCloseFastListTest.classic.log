@@ -1,0 +1,207 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| closeAgain() | session() |
+| ------------------------ |
+
+---- FAILURE: classic(FindingStaleCloseFastListTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------------------------- |
+|      Thread 1      |                   Thread 2                   |
+| ----------------------------------------------------------------- |
+| closeAgain(): void | session(): ArrayIndexOutOfBoundsException #1 |
+| ----------------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------- |
+|   Thread 1   |                                       Thread 2                                        |
+| ---------------------------------------------------------------------------------------------------- |
+|              | session(): ArrayIndexOutOfBoundsException #1                                          |
+|              |   pool.getConnection(): HikariProxyConnection#1                                       |
+|              |   c.createStatement(): HikariProxyStatement#1                                         |
+|              |   s.close(): threw ArrayIndexOutOfBoundsException                                     |
+|              |     MONITORENTER                                                                      |
+|              |     MONITOREXIT                                                                       |
+|              |     connection.untrackStatement(RawStatement#1): threw ArrayIndexOutOfBoundsException |
+|              |       MONITORENTER                                                                    |
+|              |       openStatements.remove(RawStatement#1): threw ArrayIndexOutOfBoundsException     |
+|              |         size ➜ 1                                                                      |
+|              |         loop(1 iterations) at FastList.remove(FastList.java:132)                      |
+|              |         size ➜ 1                                                                      |
+|              |         elementData ➜ Array<Statement>#1                                              |
+|              |         switch                                                                        |
+| closeAgain() |                                                                                       |
+|              |         size ➜ 0                                                                      |
+|              |         size = -1                                                                     |
+|              |       MONITOREXIT                                                                     |
+|              |   result: ArrayIndexOutOfBoundsException #1                                           |
+| ---------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 16
+	at com.zaxxer.hikari.util.FastList.remove(FastList.java:138)
+	at com.zaxxer.hikari.pool.ProxyConnection.untrackStatement(ProxyConnection.java:190)
+	at com.zaxxer.hikari.pool.ProxyStatement.close(ProxyStatement.java:73)
+	at FindingStaleCloseFastListTest.session(FindingStaleCloseFastListTest.kt:38)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                             Thread 1                                             |                                                                                            Thread 2                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                  | session(): ArrayIndexOutOfBoundsException #1                                                                                                                                                    |
+|                                                                                                  |   pool.getConnection(): HikariProxyConnection#1 at FindingStaleCloseFastListTest.session(FindingStaleCloseFastListTest.kt:36)                                                                   |
+|                                                                                                  |     isClosed(): false at HikariDataSource.getConnection(HikariDataSource.java:94)                                                                                                               |
+|                                                                                                  |       isShutdown.get(): false at HikariDataSource.isClosed(HikariDataSource.java:367)                                                                                                           |
+|                                                                                                  |     fastPathPool.getConnection(): HikariProxyConnection#1 at HikariDataSource.getConnection(HikariDataSource.java:99) [recursive call x 2 times]                                                |
+|                                                                                                  |       connectionTimeout ➜ 30000 at HikariPool.getConnection(HikariPool.java:142)                                                                                                                |
+|                                                                                                  |       suspendResumeLock.acquire() at HikariPool.getConnection(HikariPool.java:154)                                                                                                              |
+|                                                                                                  |       ClockSource.currentTime(): 1337 at HikariPool.getConnection(HikariPool.java:155)                                                                                                          |
+|                                                                                                  |         CLOCK.currentTime0(): 1337 at ClockSource.currentTime(ClockSource.java:46)                                                                                                              |
+|                                                                                                  |           System.nanoTime(): 1337 at ClockSource.NanosecondClockSource.currentTime0(ClockSource.java:275)                                                                                       |
+|                                                                                                  |       loop(1 iterations) at HikariPool.getConnection(HikariPool.java:160)                                                                                                                       |
+|                                                                                                  |         <iteration 1> at HikariPool.getConnection(HikariPool.java:160)                                                                                                                          |
+|                                                                                                  |           connectionBag.borrow(30000, MILLISECONDS): PoolEntry#1 at HikariPool.getConnection(HikariPool.java:160)                                                                               |
+|                                                                                                  |             threadLocalList.get(): FastList#1 at ConcurrentBag.borrow(ConcurrentBag.java:164)                                                                                                   |
+|                                                                                                  |               FastList.<init>(IConcurrentBagEntry.class, 16): FastList#1 at ConcurrentBag.lambda$new$0(ConcurrentBag.java:148)                                                                  |
+|                                                                                                  |                 Object.<init>(): FastList#1 at FastList.<init>(FastList.java:66)                                                                                                                |
+|                                                                                                  |                 Array.newInstance(IConcurrentBagEntry.class, 16): Array<IConcurrentBagEntry>#1 at FastList.<init>(FastList.java:67)                                                             |
+|                                                                                                  |             list.size(): 0 at ConcurrentBag.borrow(ConcurrentBag.java:165)                                                                                                                      |
+|                                                                                                  |             loop(1 iterations) at ConcurrentBag.borrow(ConcurrentBag.java:165)                                                                                                                  |
+|                                                                                                  |               <iteration 1> at ConcurrentBag.borrow(ConcurrentBag.java:165)                                                                                                                     |
+|                                                                                                  |             waiters.incrementAndGet(): 1 at ConcurrentBag.borrow(ConcurrentBag.java:175)                                                                                                        |
+|                                                                                                  |             sharedList.iterator(): COWIterator#1 at ConcurrentBag.borrow(ConcurrentBag.java:177)                                                                                                |
+|                                                                                                  |               getArray(): Array<Object>#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                                                                                      |
+|                                                                                                  |                 array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                                                         |
+|                                                                                                  |               CopyOnWriteArrayList.COWIterator.<init>(Array<Object>#1, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                                       |
+|                                                                                                  |                 Object.<init>(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.<init>(CopyOnWriteArrayList.java:1083)                                                                       |
+|                                                                                                  |             loop(1 iterations) at ConcurrentBag.borrow(ConcurrentBag.java:177)                                                                                                                  |
+|                                                                                                  |               <iteration 1> at ConcurrentBag.borrow(ConcurrentBag.java:177)                                                                                                                     |
+|                                                                                                  |                 COWIterator#1.hasNext(): true at ConcurrentBag.borrow(ConcurrentBag.java:177)                                                                                                   |
+|                                                                                                  |                 COWIterator#1.next(): PoolEntry#1 at ConcurrentBag.borrow(ConcurrentBag.java:177)                                                                                               |
+|                                                                                                  |                   hasNext(): true at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1098)                                                                                      |
+|                                                                                                  |                   Array<Object>#1[0] ➜ PoolEntry#1 at CopyOnWriteArrayList.COWIterator.next(CopyOnWriteArrayList.java:1100)                                                                     |
+|                                                                                                  |                 bagEntry.compareAndSet(0, 1): true at ConcurrentBag.borrow(ConcurrentBag.java:178)                                                                                              |
+|                                                                                                  |                   state.compareAndSet(0, 1): true at PoolEntry.compareAndSet(PoolEntry.java:165)                                                                                                |
+|                                                                                                  |             waiters.decrementAndGet(): 0 at ConcurrentBag.borrow(ConcurrentBag.java:203)                                                                                                        |
+|                                                                                                  |           ClockSource.currentTime(): 1337 at HikariPool.getConnection(HikariPool.java:165)                                                                                                      |
+|                                                                                                  |             CLOCK.currentTime0(): 1337 at ClockSource.currentTime(ClockSource.java:46)                                                                                                          |
+|                                                                                                  |               System.nanoTime(): 1337 at ClockSource.NanosecondClockSource.currentTime0(ClockSource.java:275)                                                                                   |
+|                                                                                                  |           poolEntry.isMarkedEvicted(): false at HikariPool.getConnection(HikariPool.java:166)                                                                                                   |
+|                                                                                                  |             evict ➜ false at PoolEntry.isMarkedEvicted(PoolEntry.java:116)                                                                                                                      |
+|                                                                                                  |           poolEntry.lastAccessed ➜ 1729873120176 at HikariPool.getConnection(HikariPool.java:166)                                                                                               |
+|                                                                                                  |           ClockSource.elapsedMillis(1729873120176, 1337): -1729873 at HikariPool.getConnection(HikariPool.java:166)                                                                             |
+|                                                                                                  |             CLOCK.elapsedMillis0(1729873120176, 1337): -1729873 at ClockSource.elapsedMillis(ClockSource.java:99)                                                                               |
+|                                                                                                  |               NANOSECONDS.toMillis(-1729873118839): -1729873 at ClockSource.NanosecondClockSource.elapsedMillis0(ClockSource.java:299)                                                          |
+|                                                                                                  |       metricsTracker ➜ NopMetricsTrackerDelegate#1 at HikariPool.getConnection(HikariPool.java:171)                                                                                             |
+|                                                                                                  |       metricsTracker.recordBorrowStats(PoolEntry#1, 1337) at HikariPool.getConnection(HikariPool.java:171)                                                                                      |
+|                                                                                                  |       leakTaskFactory.schedule(PoolEntry#1): ProxyLeakTask$1 at HikariPool.getConnection(HikariPool.java:179)                                                                                   |
+|                                                                                                  |         leakDetectionThreshold ➜ 0 at ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)                                                                                               |
+|                                                                                                  |       poolEntry.createProxyConnection(ProxyLeakTask$1): HikariProxyConnection#1 at HikariPool.getConnection(HikariPool.java:179)                                                                |
+|                                                                                                  |         connection ➜ RawConnection#1 at PoolEntry.createProxyConnection(PoolEntry.java:101)                                                                                                     |
+|                                                                                                  |         ProxyFactory.getProxyConnection(PoolEntry#1, RawConnection#1, FastList#2, ProxyLeakTask$1, false, true): HikariProxyConnection#1 at PoolEntry.createProxyConnection(PoolEntry.java:101) |
+|                                                                                                  |           HikariProxyConnection.<init>(PoolEntry#1, RawConnection#1, FastList#2, ProxyLeakTask$1, false, true): HikariProxyConnection#1 at ProxyFactory.getProxyConnection(ProxyFactory.java:0) |
+|                                                                                                  |             Object#1.<init>(PoolEntry#1, RawConnection#1, FastList#2, ProxyLeakTask$1, false, true): HikariProxyConnection#1 at HikariProxyConnection.<init>(HikariProxyConnection.java:0)      |
+|                                                                                                  |               Object.<init>(): HikariProxyConnection#1 at ProxyConnection.<init>(ProxyConnection.java:91)                                                                                       |
+|                                                                                                  |       suspendResumeLock.release() at HikariPool.getConnection(HikariPool.java:191)                                                                                                              |
+|                                                                                                  |   c.createStatement(): HikariProxyStatement#1 at FindingStaleCloseFastListTest.session(FindingStaleCloseFastListTest.kt:37)                                                                     |
+|                                                                                                  |     createStatement(): HikariProxyStatement#1 at HikariProxyConnection.createStatement(HikariProxyConnection.java:0)                                                                            |
+|                                                                                                  |       delegate.createStatement(): RawStatement#1 at ProxyConnection.createStatement(ProxyConnection.java:285)                                                                                   |
+|                                                                                                  |         created ➜ 1 at RawConnection.createStatement(HuntStubs.kt:59)                                                                                                                           |
+|                                                                                                  |         created = 2 at RawConnection.createStatement(HuntStubs.kt:59)                                                                                                                           |
+|                                                                                                  |         Array<RawStatement>#1[1] ➜ RawStatement#1 at RawConnection.createStatement(HuntStubs.kt:59)                                                                                             |
+|                                                                                                  |       trackStatement(RawStatement#1): RawStatement#1 at ProxyConnection.createStatement(ProxyConnection.java:285)                                                                               |
+|                                                                                                  |         MONITORENTER at ProxyConnection.trackStatement(ProxyConnection.java:0)                                                                                                                  |
+|                                                                                                  |         openStatements.add(RawStatement#1): true at ProxyConnection.trackStatement(ProxyConnection.java:207)                                                                                    |
+|                                                                                                  |           size ➜ 0 at FastList.add(FastList.java:79)                                                                                                                                            |
+|                                                                                                  |           elementData ➜ Array<Statement>#1 at FastList.add(FastList.java:79)                                                                                                                    |
+|                                                                                                  |           elementData ➜ Array<Statement>#1 at FastList.add(FastList.java:80)                                                                                                                    |
+|                                                                                                  |           size ➜ 0 at FastList.add(FastList.java:80)                                                                                                                                            |
+|                                                                                                  |           size = 1 at FastList.add(FastList.java:80)                                                                                                                                            |
+|                                                                                                  |           Array<Statement>#1[0] = RawStatement#1 at FastList.add(FastList.java:80)                                                                                                              |
+|                                                                                                  |         MONITOREXIT at ProxyConnection.trackStatement(ProxyConnection.java:209)                                                                                                                 |
+|                                                                                                  |       ProxyFactory.getProxyStatement(HikariProxyConnection#1, RawStatement#1): HikariProxyStatement#1 at ProxyConnection.createStatement(ProxyConnection.java:285)                              |
+|                                                                                                  |         HikariProxyStatement.<init>(HikariProxyConnection#1, RawStatement#1): HikariProxyStatement#1 at ProxyFactory.getProxyStatement(ProxyFactory.java:0)                                     |
+|                                                                                                  |           Object#1.<init>(HikariProxyConnection#1, RawStatement#1): HikariProxyStatement#1 at HikariProxyStatement.<init>(HikariProxyStatement.java:0)                                          |
+|                                                                                                  |             Object.<init>(): HikariProxyStatement#1 at ProxyStatement.<init>(ProxyStatement.java:39)                                                                                            |
+|                                                                                                  |   s.close(): threw ArrayIndexOutOfBoundsException at FindingStaleCloseFastListTest.session(FindingStaleCloseFastListTest.kt:38)                                                                 |
+|                                                                                                  |     MONITORENTER at ProxyStatement.close(ProxyStatement.java:65)                                                                                                                                |
+|                                                                                                  |     MONITOREXIT at ProxyStatement.close(ProxyStatement.java:71)                                                                                                                                 |
+|                                                                                                  |     connection.untrackStatement(RawStatement#1): threw ArrayIndexOutOfBoundsException at ProxyStatement.close(ProxyStatement.java:73)                                                           |
+|                                                                                                  |       MONITORENTER at ProxyConnection.untrackStatement(ProxyConnection.java:0)                                                                                                                  |
+|                                                                                                  |       openStatements.remove(RawStatement#1): threw ArrayIndexOutOfBoundsException at ProxyConnection.untrackStatement(ProxyConnection.java:190)                                                 |
+|                                                                                                  |         size ➜ 1 at FastList.remove(FastList.java:132)                                                                                                                                          |
+|                                                                                                  |         loop(1 iterations) at FastList.remove(FastList.java:132)                                                                                                                                |
+|                                                                                                  |           <iteration 1> at FastList.remove(FastList.java:132)                                                                                                                                   |
+|                                                                                                  |             elementData ➜ Array<Statement>#1 at FastList.remove(FastList.java:133)                                                                                                              |
+|                                                                                                  |             Array<Statement>#1[0] ➜ RawStatement#1 at FastList.remove(FastList.java:133)                                                                                                        |
+|                                                                                                  |         size ➜ 1 at FastList.remove(FastList.java:134)                                                                                                                                          |
+|                                                                                                  |         elementData ➜ Array<Statement>#1 at FastList.remove(FastList.java:138)                                                                                                                  |
+|                                                                                                  |         switch                                                                                                                                                                                  |
+| closeAgain()                                                                                     |                                                                                                                                                                                                 |
+|   stale.close() at FindingStaleCloseFastListTest.closeAgain(FindingStaleCloseFastListTest.kt:32) |                                                                                                                                                                                                 |
+|     closeStatements() at ProxyConnection.close(ProxyConnection.java:243)                         |                                                                                                                                                                                                 |
+|       MONITORENTER at ProxyConnection.closeStatements(ProxyConnection.java:0)                    |                                                                                                                                                                                                 |
+|       openStatements.size(): 1 at ProxyConnection.closeStatements(ProxyConnection.java:215)      |                                                                                                                                                                                                 |
+|         size ➜ 1 at FastList.size(FastList.java:167)                                             |                                                                                                                                                                                                 |
+|       loop(1 iterations) at ProxyConnection.closeStatements(ProxyConnection.java:217)            |                                                                                                                                                                                                 |
+|         <iteration 1> at ProxyConnection.closeStatements(ProxyConnection.java:217)               |                                                                                                                                                                                                 |
+|           delegate ➜ $Proxy16#1 at ProxyConnection.closeStatements(ProxyConnection.java:217)     |                                                                                                                                                                                                 |
+|       openStatements.clear() at ProxyConnection.closeStatements(ProxyConnection.java:230)        |                                                                                                                                                                                                 |
+|         loop(2 iterations) at FastList.clear(FastList.java:152)                                  |                                                                                                                                                                                                 |
+|           <iteration 1> at FastList.clear(FastList.java:152)                                     |                                                                                                                                                                                                 |
+|             size ➜ 1 at FastList.clear(FastList.java:152)                                        |                                                                                                                                                                                                 |
+|             elementData ➜ Array<Statement>#1 at FastList.clear(FastList.java:153)                |                                                                                                                                                                                                 |
+|             Array<Statement>#1[0] = null at FastList.clear(FastList.java:153)                    |                                                                                                                                                                                                 |
+|           <iteration 2> at FastList.clear(FastList.java:152)                                     |                                                                                                                                                                                                 |
+|             size ➜ 1 at FastList.clear(FastList.java:152)                                        |                                                                                                                                                                                                 |
+|         size = 0 at FastList.clear(FastList.java:156)                                            |                                                                                                                                                                                                 |
+|       MONITOREXIT at ProxyConnection.closeStatements(ProxyConnection.java:232)                   |                                                                                                                                                                                                 |
+|     delegate ➜ $Proxy16#1 at ProxyConnection.close(ProxyConnection.java:245)                     |                                                                                                                                                                                                 |
+|   result: void                                                                                   |                                                                                                                                                                                                 |
+|                                                                                                  |         size ➜ 0 at FastList.remove(FastList.java:138)                                                                                                                                          |
+|                                                                                                  |         size = -1 at FastList.remove(FastList.java:138)                                                                                                                                         |
+|                                                                                                  |       MONITOREXIT at ProxyConnection.untrackStatement(ProxyConnection.java:191)                                                                                                                 |
+|                                                                                                  |   result: ArrayIndexOutOfBoundsException #1                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingStaleCloseFastListTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStaleCloseFastListTest method=classic status=FAIL millis=20939

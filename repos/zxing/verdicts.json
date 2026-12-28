@@ -1,0 +1,108 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "by design: no period lets more than maxAccessesPerTime accesses of a source through; only the carry-over of a refused access's penalty is lost",
+      "title": "DoSTracker: an access that races with the end of a period is refused, but its count goes to a counter the timer task has just removed, so the refusal is not carried into the next period",
+      "structure": "com.google.zxing.web.DoSTracker",
+      "summary": "isBanned() fetches the client's AtomicInteger under the map's lock and increments it after the lock (DoSTracker.java:65-72); TrackerTask removes counters at or below the limit under the same lock (lines 94-103). A request between lines 71 and 72 while the task runs increments a detached counter: it is refused, but the next period starts from zero instead of carrying the excess (line 108). An allowed racing access is linearizable before the task, so the documented per-period limit always holds.",
+      "evidence": "classic re-run FAIL (verify-logs): isBanned(a): false; isBanned(a): true || tick(); isBanned(a): false, the trace switches to tick() between MONITOREXIT (line 71) and incrementAndGet (line 72); every sequential order gives true for the last call",
+      "contract": "'maxAccessesPerTime maximum number of accesses allowed from one source per accessTimeMS' (DoSTracker.java:43) and 'tracks a number of actions that happen per time and can flag when an action has happened too frequently recently' (lines 28-32): not violated; the carry-over of excess counts is only an implementation comment (line 107)",
+      "upstream": "not found (no issue mentions DoSTracker; PRs #1311, #1296 unrelated); DoSTracker.java identical on master",
+      "repro": [
+        {
+          "class": "com.google.zxing.web.FindingDoSTrackerLostAccessTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "web/FindingDoSTrackerLostAccessTest.kt",
+        "web/DoSTrackerTest.kt",
+        "web/Support.kt"
+      ],
+      "logs": [
+        "verify-logs/com.google.zxing.web.FindingDoSTrackerLostAccessTest.classic.log",
+        "com.google.zxing.web.FindingDoSTrackerLostAccessTest.classic.log",
+        "com.google.zxing.web.FindingDoSTrackerLostAccessTest.sc.log",
+        "com.google.zxing.web.FindingDoSTrackerLostAccessTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Real, honestly tested behaviour (all three checkers, plain interleaving) of the zxing.org web application's DoS guard, but it breaks no documented guarantee; the agent itself noted that no exact count is promised. explanations/F1.md and stories/F1.json describe it correctly but as a bug: drop them or relabel."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "QRCodeWriter.encode with QR_COMPACT (and the Data Matrix / PDF417 compact encodes) throws IllegalStateException for valid input when two threads encode at the same time",
+      "title": "ECIEncoderSet (3.5.0-3.5.4) drives shared static JDK CharsetEncoders through the stateful canEncode(CharSequence): concurrent QR_COMPACT / DATA_MATRIX_COMPACT / PDF417_AUTO_ECI encodes of non-Latin-1 text throw IllegalStateException",
+      "structure": "com.google.zxing.common.ECIEncoderSet",
+      "summary": "ECIEncoderSet keeps one static list of JDK CharsetEncoders (ECIEncoderSet.java:43-74) and every instance stores the shared encoder its input needs (lines 107-111, 131-135). canEncode(char, int) calls encoder.canEncode(\"\" + c) (lines 181-185), which runs a reset/encode/flush/reset cycle on the encoder's state field (JDK 17 Charset-X-Coder.java.template:904-923); two threads on one encoder throw IllegalStateException. The compact QR, Data Matrix and PDF417 encoders call it for every character (MinimalEncoder.java:224, 230; MinimalECIInput.java:250, 257), so threads that share no object of their own fail.",
+      "evidence": "real threads, JDK 17.0.21, 8 CPUs (verifier re-run): 1 thread x 400,000 probes and x 20,000 QR_COMPACT encodes: 0 failures; 4 threads with their own objects: 11,669 of 400,000 probes and 18,602 of 20,000 QR encodes threw IllegalStateException ('Current state = CODING_END, new state = CODING', 'RESET -> FLUSHED'); the agent's run: 21,686 and 19,268. Master's ECIEncoderSet (renamed copy): 0 of 400,000 (agent's stressFixed; verifier's -ea run). Lincheck classic: CRASH (tool gap G1); with a 120 s timeout a false PASS (G2: java.nio.charset not instrumented)",
+      "contract": "No ZXing document restricts writers to one thread; the evident contract is that independent objects do not interfere: 'This class is thread-safe but not reentrant. Each thread must allocate its own object.' (FinderPatternFinder.java:38, MultiFinderPatternFinder.java:39, AlignmentPatternFinder.java:36); zxingorg's ChartServlet encodes with a new QRCodeWriter per request thread (ChartServlet.java:91); the maintainer removed an earlier shared-static race of concurrent QR encodes (PR #129 / commit 391e85ea, 2014). The hidden sharing breaks the JDK's contract: 'Instances of this class are not safe for use by multiple concurrent threads.' (CharsetEncoder, Charset-X-Coder.java.template:123-124)",
+      "upstream": "fixed on master by #2193 (merged 2026-12-05, c89b958f4c6e, incidental: canEncode(char, int) now uses the stateless canEncode(char)); not in any release (newest 3.5.4, 2025-11-11, also Maven Central latest); no issue. Master still fails with -ea: encode(char, int) asserts encoder.canEncode(\"\" + c) (master line 207), called by MinimalECIInput.java:301, 330",
+      "repro": [
+        {
+          "class": "com.google.zxing.common.FindingEciSharedEncoderTest",
+          "method": "stress",
+          "expect": "FAIL"
+        },
+        {
+          "class": "com.google.zxing.common.FindingEciSharedEncoderTest",
+          "method": "stressFixed",
+          "expect": "PASS"
+        },
+        {
+          "class": "com.google.zxing.common.VerifyEciMasterAssertTest",
+          "method": "masterUnderEa",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "common/FindingEciSharedEncoderTest.kt",
+        "common/VerifyEciMasterAssertTest.kt"
+      ],
+      "logs": [
+        "verify-logs/com.google.zxing.common.FindingEciSharedEncoderTest.stress.log",
+        "com.google.zxing.common.FindingEciSharedEncoderTest.stress.log",
+        "com.google.zxing.common.FindingEciSharedEncoderTest.stressFixed.log",
+        "verify-logs/com.google.zxing.common.VerifyEciMasterAssertTest.masterUnderEa.log",
+        "verify-logs/com.google.zxing.common.FindingEciSharedEncoderTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Shown with real threads, not Lincheck: classic CRASHes with tool gap G1 and, with a longer timeout, passes falsely because java.nio.charset is not instrumented (G2). checkers.classic = CRASH (tool). VerifyEciMasterAssertTest needs HUNT_JVM_ARGS=\"-ea\" (it fails because master's encode(char, int) still races under assertions; without -ea master is fixed). The Data Matrix and PDF417 writers were not run; they reach the same method (MinimalECIInput.java:250, 257). Explanation and story corrected (JDK line numbers, re-run counts, master -ea gap, release status)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: after an invocation timeout, ManagedStrategy.runInvocation restores the memory snapshot (finally block, ManagedStrategy.kt:247-251) while a test thread that outlived the timeout is still recording it: ConcurrentModificationException in SnapshotTracker.restoreValues (SnapshotTracker.kt:132, inlined frame 335) instead of a timeout report, under every checker. Trigger here: the first read of a static java.util collection tracks its whole reachable graph with a quadratic per-cell duplicate scan (SnapshotTracker.kt:184) run through the instrumented ArrayList iterator, so ZXing's first invocation (the JDK encoder tables behind ECIEncoderSet.ENCODERS) takes over 30 s",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapTimeoutSnapshotRestoreTest.kt (reduction, no ZXing code); tests/common/ToolGapEciFirstInvocationProfileTest.kt (profile of the slow first invocation); original: tests/common/FindingEciSharedEncoderTest.kt classic/sc/jmm",
+      "log": "verify-logs/ToolGapTimeoutSnapshotRestoreTest.classic.log",
+      "notes": "Reduction: one read of a static ArrayList(100_000) with invocationTimeoutMs = 1000 -> the same stack under classic (verify-logs/ToolGapTimeoutSnapshotRestoreTest.classic.log) and sc (.sc.log) in about 10 s; jmm not run. The runner returns on timeout without stopping the test threads (ExecutionScenarioRunner.kt:346-347; ManagedStrategy.kt:252-254 'some threads can still manipulate the current strategy'); the restore iterates the node list (SnapshotTracker.kt:237-238) the test thread keeps appending to (line 189); the restore itself adds no nodes. Same root cause as jeecgboot G2 (checker code on shared checker state after a timeout; there the event-structure consistency check, WritesBeforeOrder.compute), and very likely the okhttp verifier's unreduced CME in SnapshotTracker.restoreValues. Profile of the ECI first invocation (120 s timeout, verify-logs/com.google.zxing.common.ToolGapEciFirstInvocationProfileTest.profile.log): 116 s, >= 395 of 455 samples in trackSingleArrayCell / traverseObjectGraph from beforeReadField at ECIEncoderSet.java:107 (the ENCODERS read), 129 of them in Injections hooks called from ArrayList$Itr.next inside the scan. The quadratic scan is a second, performance defect (new; differs from L26/L33). Related catalogued: L33, L26, L37 (another restoreValues crash)."
+    },
+    {
+      "title": "G2: java.nio.charset.* and sun.nio.cs.* are not instrumented (TransformationProfile.kt:364-374, 383-387: of java.* only java.util.*, Thread and Throwable; no sun.*), so a race inside a shared JDK CharsetEncoder is one atomic step and passes every checker (ToolGapSharedEncoderSnapshotOneTest: classic PASS, exhausted after 142 invocations) although real threads throw (F2)",
+      "defect": "new",
+      "genuine": false,
+      "test": "tests/ToolGapSharedEncoderSnapshotTest.kt (ToolGapSharedEncoderSnapshotOneTest)",
+      "log": "ToolGapSharedEncoderSnapshotOneTest.classic.log",
+      "notes": "Design limit of the instrumentation scope ('It is fine to inject the Lincheck analysis only into the java.util.* ones', TransformationProfile.kt:362-363), not a defect; recorded because it gives a false PASS for races inside uninstrumented JDK classes. Not re-run by the verifier."
+    }
+  ]
+}

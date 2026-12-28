@@ -1,0 +1,796 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| pollFirst() |             |
+| ------------------------- |
+| addLast(1)  | addFirst(1) |
+| pollFirst() | pollFirst() |
+| ------------------------- |
+| addLast(1)  |             |
+| ------------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| pollLast()   |              |
+| --------------------------- |
+| addFirst(1)  | addFirst(-1) |
+| addFirst(-1) | addFirst(2)  |
+| --------------------------- |
+| addLast(0)   |              |
+| --------------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------------- |
+|   Thread 1   |  Thread 2   |
+| -------------------------- |
+| pollFirst()  |             |
+| -------------------------- |
+| addFirst(0)  | addFirst(0) |
+| pollFirst()  | addLast(1)  |
+| -------------------------- |
+| addFirst(-1) |             |
+| -------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addFirst(0) |            |
+| ------------------------ |
+| pollFirst() | addLast(0) |
+| pollLast()  | pollLast() |
+| ------------------------ |
+| addFirst(0) |            |
+| ------------------------ |
+
+
+= Scenario 5 / 8 =
+| -------------------------- |
+|   Thread 1   |  Thread 2   |
+| -------------------------- |
+| pollLast()   |             |
+| -------------------------- |
+| pollFirst()  | pollLast()  |
+| addLast(0)   | addFirst(1) |
+| -------------------------- |
+| addFirst(-1) |             |
+| -------------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addLast(1)  |             |
+| ------------------------- |
+| addFirst(1) | addLast(-1) |
+| addFirst(2) | pollLast()  |
+| ------------------------- |
+| addLast(2)  |             |
+| ------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| ------------------------ |
+| addLast(0)  | pollLast() |
+| pollFirst() | pollLast() |
+| ------------------------ |
+| pollLast()  |            |
+| ------------------------ |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| ------------------------ |
+| addLast(0)  | pollLast() |
+| pollFirst() |            |
+| ------------------------ |
+| pollLast()  |            |
+| ------------------------ |
+
+
+= Scenario 2 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| addLast(0)  |
+| pollFirst() |
+| pollLast()  |
+| ----------- |
+
+
+= Scenario 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| ------------------------ |
+| addLast(0)  | pollLast() |
+| pollFirst() |            |
+| ------------------------ |
+
+
+= Scenario 4 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 5 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| addLast(0) |            |
+| ----------------------- |
+| addLast(0) | pollLast() |
+| ----------------------- |
+
+
+= Scenario 6 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| ------------------------ |
+| pollFirst() | pollLast() |
+| ------------------------ |
+
+
+= Scenario 7 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  | pollLast() |
+| pollFirst() |            |
+| ------------------------ |
+
+
+= Scenario 8 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| addLast(0) |
+| addLast(0) |
+| ---------- |
+
+
+= Scenario 9 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 10 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 11 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| addLast(0) |
+| addLast(0) |
+| ---------- |
+
+
+= Scenario 12 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| addLast(0) |
+| pollLast() |
+| ---------- |
+
+
+= Scenario 13 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| addLast(0) | pollLast() |
+| ----------------------- |
+
+
+= Scenario 14 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 15 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| addLast(0) |
+| pollLast() |
+| ---------- |
+
+
+= Scenario 16 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| pollFirst() | pollLast() |
+| ------------------------ |
+
+
+= Scenario 17 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 18 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| addLast(0) | pollLast() |
+| ----------------------- |
+
+
+= Scenario 19 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| pollFirst() | pollLast() |
+| ------------------------ |
+
+
+= Scenario 20 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| addLast(0)  |            |
+| ------------------------ |
+| pollFirst() | pollLast() |
+| ------------------------ |
+
+
+= Scenario 21 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| pollLast()  |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+
+
+= Scenario 22 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| addLast(0)  |            |
+| ------------------------ |
+| addLast(0)  | pollLast() |
+| ------------------------ |
+| pollFirst() |            |
+| ------------------------ |
+
+
+= Scenario 23 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| addLast(0)  |
+| ----------- |
+| addLast(0)  |
+| pollFirst() |
+| ----------- |
+| pollLast()  |
+| ----------- |
+
+= Invalid execution results =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| addLast(0): void |                  |
+| ----------------------------------- |
+| addLast(0): void | pollLast(): null |
+| pollFirst(): 0   |                  |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |                                              Thread 2                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(0)                                                                                         |                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(0)                                                                                         |                                                                                                    |
+|   deque ➜ FastConcurrentDirectDeque#1                                                              |                                                                                                    |
+|   deque.addLast(0)                                                                                 |                                                                                                    |
+|     linkLast(0): Node#86                                                                           |                                                                                                    |
+|       newNode(0): Node#86                                                                          |                                                                                                    |
+|       loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347) |                                                                                                    |
+|       TAIL ➜ FieldInstanceReadWrite#4                                                              |                                                                                                    |
+|       switch                                                                                       |                                                                                                    |
+|                                                                                                    | pollLast(): null                                                                                   |
+|                                                                                                    |   deque ➜ FastConcurrentDirectDeque#1                                                              |
+|                                                                                                    |   deque.pollLast(): null                                                                           |
+|                                                                                                    |     last(): Node#85                                                                                |
+|                                                                                                    |       loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)     |
+|                                                                                                    |         <iteration 1>                                                                              |
+|                                                                                                    |           tail ➜ Node#2                                                                            |
+|                                                                                                    |           loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733) |
+|                                                                                                    |           TAIL ➜ FieldInstanceReadWrite#4                                                          |
+|                                                                                                    |           switch                                                                                   |
+|       tail.weakCompareAndSet(Node#2, Node#86): false                                               |                                                                                                    |
+|   result: void                                                                                     |                                                                                                    |
+| pollFirst(): 0                                                                                     |                                                                                                    |
+|                                                                                                    |           tail.compareAndSet(Node#2, Node#85): true                                                |
+|                                                                                                    |     loop(3 iterations) at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)   |
+|                                                                                                    |   result: null                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                  Thread 1                                                                  |                                                         Thread 2                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(0)                                                                                                                                 |                                                                                                                           |
+|   deque ➜ FastConcurrentDirectDeque#1 at DirectDequeTest.addLast(DirectDequeTest.kt:19)                                                    |                                                                                                                           |
+|   deque.addLast(0) at DirectDequeTest.addLast(DirectDequeTest.kt:19)                                                                       |                                                                                                                           |
+|     linkLast(0): Node#85 at FastConcurrentDirectDeque.addLast(FastConcurrentDirectDeque.java:835)                                          |                                                                                                                           |
+|       newNode(0): Node#85 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:343)                                        |                                                                                                                           |
+|         FastConcurrentDirectDeque.ITEM ➜ FieldInstanceReadWrite#1 at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303) |                                                                                                                           |
+|         node.item.set(0) at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)                                          |                                                                                                                           |
+|       loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                         |                                                                                                                           |
+|         <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                            |                                                                                                                           |
+|           tail ➜ Node#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                          |                                                                                                                           |
+|           loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                     |                                                                                                                           |
+|             <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                        |                                                                                                                           |
+|               p.next ➜ null at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                      |                                                                                                                           |
+|               p.prev ➜ null at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)                                      |                                                                                                                           |
+|               PREV ➜ FieldInstanceReadWrite#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)                    |                                                                                                                           |
+|               newNode.prev.set(Node#2) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)                           |                                                                                                                           |
+|               NEXT ➜ FieldInstanceReadWrite#3 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)                    |                                                                                                                           |
+|               p.next.compareAndSet(null, Node#85): true at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)          |                                                                                                                           |
+|   result: void                                                                                                                             |                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(0)                                                                                                                                 |                                                                                                                           |
+|   deque ➜ FastConcurrentDirectDeque#1 at DirectDequeTest.addLast(DirectDequeTest.kt:19)                                                    |                                                                                                                           |
+|   deque.addLast(0) at DirectDequeTest.addLast(DirectDequeTest.kt:19)                                                                       |                                                                                                                           |
+|     linkLast(0): Node#86 at FastConcurrentDirectDeque.addLast(FastConcurrentDirectDeque.java:835)                                          |                                                                                                                           |
+|       newNode(0): Node#86 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:343)                                        |                                                                                                                           |
+|         FastConcurrentDirectDeque.ITEM ➜ FieldInstanceReadWrite#1 at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303) |                                                                                                                           |
+|         node.item.set(0) at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)                                          |                                                                                                                           |
+|       loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                         |                                                                                                                           |
+|         <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                            |                                                                                                                           |
+|           tail ➜ Node#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                          |                                                                                                                           |
+|           loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                     |                                                                                                                           |
+|             <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                        |                                                                                                                           |
+|               p.next ➜ Node#85 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                   |                                                                                                                           |
+|               q.next ➜ null at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                      |                                                                                                                           |
+|               p.prev ➜ Node#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)                                    |                                                                                                                           |
+|               PREV ➜ FieldInstanceReadWrite#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)                    |                                                                                                                           |
+|               newNode.prev.set(Node#85) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)                          |                                                                                                                           |
+|               NEXT ➜ FieldInstanceReadWrite#3 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)                    |                                                                                                                           |
+|               p.next.compareAndSet(null, Node#86): true at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)          |                                                                                                                           |
+|       TAIL ➜ FieldInstanceReadWrite#4 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)                            |                                                                                                                           |
+|       switch                                                                                                                               |                                                                                                                           |
+|                                                                                                                                            | pollLast(): null                                                                                                          |
+|                                                                                                                                            |   deque ➜ FastConcurrentDirectDeque#1 at DirectDequeTest.pollLast(DirectDequeTest.kt:21)                                  |
+|                                                                                                                                            |   deque.pollLast(): null at DirectDequeTest.pollLast(DirectDequeTest.kt:21)                                               |
+|                                                                                                                                            |     last(): Node#85 at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                             |
+|                                                                                                                                            |       loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                            |
+|                                                                                                                                            |         <iteration 1> at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                               |
+|                                                                                                                                            |           tail ➜ Node#2 at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                             |
+|                                                                                                                                            |           loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                        |
+|                                                                                                                                            |             <iteration 1> at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                           |
+|                                                                                                                                            |               p.next ➜ Node#85 at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                      |
+|                                                                                                                                            |               q.next ➜ null at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                         |
+|                                                                                                                                            |           TAIL ➜ FieldInstanceReadWrite#4 at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:738)           |
+|                                                                                                                                            |           switch                                                                                                          |
+|       tail.weakCompareAndSet(Node#2, Node#86): false at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)             |                                                                                                                           |
+|   result: void                                                                                                                             |                                                                                                                           |
+| pollFirst(): 0                                                                                                                             |                                                                                                                           |
+|   deque ➜ FastConcurrentDirectDeque#1 at DirectDequeTest.pollFirst(DirectDequeTest.kt:20)                                                  |                                                                                                                           |
+|   deque.pollFirst(): 0 at DirectDequeTest.pollFirst(DirectDequeTest.kt:20)                                                                 |                                                                                                                           |
+|     first(): Node#2 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                             |                                                                                                                           |
+|       loop(1 iterations) at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                            |                                                                                                                           |
+|         <iteration 1> at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                               |                                                                                                                           |
+|           head ➜ Node#2 at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                             |                                                                                                                           |
+|           loop(1 iterations) at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                        |                                                                                                                           |
+|             <iteration 1> at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                           |                                                                                                                           |
+|               p.prev ➜ null at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                         |                                                                                                                           |
+|     loop(2 iterations) at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                          |                                                                                                                           |
+|       <iteration 1> at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                             |                                                                                                                           |
+|         p.item ➜ null at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)                                           |                                                                                                                           |
+|         succ(Node#2): Node#85 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                   |                                                                                                                           |
+|           p.next ➜ Node#85 at FastConcurrentDirectDeque.succ(FastConcurrentDirectDeque.java:683)                                           |                                                                                                                           |
+|       <iteration 2> at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                             |                                                                                                                           |
+|         p.item ➜ 0 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)                                              |                                                                                                                           |
+|         ITEM ➜ FieldInstanceReadWrite#1 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)                         |                                                                                                                           |
+|         p.item.compareAndSet(0, null): true at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:918)                     |                                                                                                                           |
+|     unlink(Node#85) at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:919)                                             |                                                                                                                           |
+|       x.prev ➜ Node#2 at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:382)                                              |                                                                                                                           |
+|       x.next ➜ Node#86 at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:383)                                             |                                                                                                                           |
+|       loop(1 iterations) at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:414)                                           |                                                                                                                           |
+|         <iteration 1> at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:414)                                              |                                                                                                                           |
+|           p.item ➜ null at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:414)                                            |                                                                                                                           |
+|           p.prev ➜ null at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:419)                                            |                                                                                                                           |
+|       p.next ➜ Node#85 at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:421)                                             |                                                                                                                           |
+|       loop(1 iterations) at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:435)                                           |                                                                                                                           |
+|         <iteration 1> at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:435)                                              |                                                                                                                           |
+|           p.item ➜ 0 at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:435)                                               |                                                                                                                           |
+|   result: 0                                                                                                                                |                                                                                                                           |
+|                                                                                                                                            |           tail.compareAndSet(Node#2, Node#85): true at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:741) |
+|                                                                                                                                            |     loop(3 iterations) at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                          |
+|                                                                                                                                            |       <iteration 1> at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                             |
+|                                                                                                                                            |         p.item ➜ null at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)                           |
+|                                                                                                                                            |         pred(Node#85): Node#2 at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                   |
+|                                                                                                                                            |           p.prev ➜ Node#2 at FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)                           |
+|                                                                                                                                            |       <iteration 2> at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                             |
+|                                                                                                                                            |         p.item ➜ null at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)                           |
+|                                                                                                                                            |         pred(Node#2): null at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                      |
+|                                                                                                                                            |           p.prev ➜ null at FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)                             |
+|                                                                                                                                            |       <iteration 3> at FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:927)                             |
+|                                                                                                                                            |   result: null                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc DirectDequeTest#1
+    hb: T-1:0
+  T0:3: Actor Start addLast(0)
+    hb: T-1:0
+  T0:4: Read^req Plain DirectDequeTest#1.deque final at DirectDequeTest.addLast(DirectDequeTest.kt:19)
+    hb: T-1:0
+  T0:5: Read^rsp Plain DirectDequeTest#1.deque final read=FastConcurrentDirectDeque#2 at DirectDequeTest.addLast(DirectDequeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Alloc Node#3
+    hb: T-1:0
+  T0:7: Read^req Plain FastConcurrentDirectDeque.ITEM final at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FastConcurrentDirectDeque.ITEM final read=FieldInstanceReadWrite#4 at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Write Plain Node#3.FastConcurrentDirectDeque$Node.item write=Integer#5(0) at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    hb: T-1:0
+  T0:10: Read^req Volatile FastConcurrentDirectDeque#2.tail at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile FastConcurrentDirectDeque#2.tail read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=null at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.prev read=null at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain FastConcurrentDirectDeque.PREV final at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    hb: T-1:0
+  T0:17: Read^rsp Plain FastConcurrentDirectDeque.PREV final read=FieldInstanceReadWrite#7 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain Node#3.FastConcurrentDirectDeque$Node.prev write=Node#6 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    hb: T-1:0
+  T0:19: Read^req Plain FastConcurrentDirectDeque.NEXT final at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:20: Read^rsp Plain FastConcurrentDirectDeque.NEXT final read=FieldInstanceReadWrite#8 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next compareAndSet(null, Node#3) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=null compareAndSet(null, Node#3) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile Node#6.FastConcurrentDirectDeque$Node.next write=Node#3 compareAndSet(null, Node#3) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:24: Actor End addLast(0)
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadFork [1]
+    hb: T-1:0
+  T0:27: Actor Start addLast(0)
+    hb: T-1:0
+  T0:28: Read^req Plain DirectDequeTest#1.deque final at DirectDequeTest.addLast(DirectDequeTest.kt:19)
+    hb: T-1:0
+  T0:29: Read^rsp Plain DirectDequeTest#1.deque final read=FastConcurrentDirectDeque#2 at DirectDequeTest.addLast(DirectDequeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Alloc Node#9
+    hb: T-1:0
+  T0:31: Read^req Plain FastConcurrentDirectDeque.ITEM final at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FastConcurrentDirectDeque.ITEM final read=FieldInstanceReadWrite#4 at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Plain Node#9.FastConcurrentDirectDeque$Node.item write=Integer#5(0) at io/undertow/util/FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)
+    hb: T-1:0
+  T0:34: Read^req Volatile FastConcurrentDirectDeque#2.tail at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile FastConcurrentDirectDeque#2.tail read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=Node#3 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    rf: T0:23
+    hb: T-1:0
+  T0:38: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.next read=null at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)
+    rf: T0:6
+    hb: T-1:0
+  T0:40: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.prev read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)
+    rf: T0:18
+    hb: T-1:0
+  T0:42: Read^req Plain FastConcurrentDirectDeque.PREV final at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    hb: T-1:0
+  T0:43: Read^rsp Plain FastConcurrentDirectDeque.PREV final read=FieldInstanceReadWrite#7 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Write Plain Node#9.FastConcurrentDirectDeque$Node.prev write=Node#3 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)
+    hb: T-1:0
+  T0:45: Read^req Plain FastConcurrentDirectDeque.NEXT final at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:46: Read^rsp Plain FastConcurrentDirectDeque.NEXT final read=FieldInstanceReadWrite#8 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.next compareAndSet(null, Node#9) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.next read=null compareAndSet(null, Node#9) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    rf: T0:6
+    hb: T-1:0
+  T0:49: Write Volatile Node#3.FastConcurrentDirectDeque$Node.next write=Node#9 compareAndSet(null, Node#9) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)
+    hb: T-1:0
+  T0:50: Read^req Plain FastConcurrentDirectDeque.TAIL final at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)
+    hb: T-1:0
+  T0:51: Read^rsp Plain FastConcurrentDirectDeque.TAIL final read=FieldInstanceReadWrite#10 at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile FastConcurrentDirectDeque#2.tail compareAndSet(Node#6, Node#9) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile FastConcurrentDirectDeque#2.tail read=Node#3 compareAndSet(Node#6, Node#9) at io/undertow/util/FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:363)
+    rf: T1:15
+    hb: T-1:0, T1:15
+  T0:54: Actor End addLast(0)
+    hb: T-1:0, T1:15
+  T0:55: Actor Start pollFirst()
+    hb: T-1:0, T1:15
+  T0:56: Read^req Plain DirectDequeTest#1.deque final at DirectDequeTest.pollFirst(DirectDequeTest.kt:20)
+    hb: T-1:0, T1:15
+  T0:57: Read^rsp Plain DirectDequeTest#1.deque final read=FastConcurrentDirectDeque#2 at DirectDequeTest.pollFirst(DirectDequeTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:15
+  T0:58: Read^req Volatile FastConcurrentDirectDeque#2.head at io/undertow/util/FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)
+    hb: T-1:0, T1:15
+  T0:59: Read^rsp Volatile FastConcurrentDirectDeque#2.head read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:60: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)
+    hb: T-1:0, T1:15
+  T0:61: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.prev read=null at io/undertow/util/FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:62: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    hb: T-1:0, T1:15
+  T0:63: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.item read=null at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:64: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.succ(FastConcurrentDirectDeque.java:683)
+    hb: T-1:0, T1:15
+  T0:65: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=Node#3 at io/undertow/util/FastConcurrentDirectDeque.succ(FastConcurrentDirectDeque.java:683)
+    rf: T0:23
+    hb: T-1:0, T1:15
+  T0:66: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    hb: T-1:0, T1:15
+  T0:67: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.item read=Integer#5(0) at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    rf: T0:9
+    hb: T-1:0, T1:15
+  T0:68: Read^req Plain FastConcurrentDirectDeque.ITEM final at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    hb: T-1:0, T1:15
+  T0:69: Read^rsp Plain FastConcurrentDirectDeque.ITEM final read=FieldInstanceReadWrite#4 at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:70: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.item compareAndSet(Integer#5(0), null) at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:918)
+    hb: T-1:0, T1:15
+  T0:71: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.item read=Integer#5(0) compareAndSet(Integer#5(0), null) at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:918)
+    rf: T0:9
+    hb: T-1:0, T1:15
+  T0:72: Write Volatile Node#3.FastConcurrentDirectDeque$Node.item write=null compareAndSet(Integer#5(0), null) at io/undertow/util/FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:918)
+    hb: T-1:0, T1:15
+  T0:73: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:382)
+    hb: T-1:0, T1:15
+  T0:74: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.prev read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:382)
+    rf: T0:18
+    hb: T-1:0, T1:15
+  T0:75: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:383)
+    hb: T-1:0, T1:15
+  T0:76: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.next read=Node#9 at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:383)
+    rf: T0:49
+    hb: T-1:0, T1:15
+  T0:77: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:414)
+    hb: T-1:0, T1:15
+  T0:78: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.item read=null at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:414)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:79: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:419)
+    hb: T-1:0, T1:15
+  T0:80: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.prev read=null at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:419)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:81: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:421)
+    hb: T-1:0, T1:15
+  T0:82: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=Node#3 at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:421)
+    rf: T0:23
+    hb: T-1:0, T1:15
+  T0:83: Read^req Volatile Node#9.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:435)
+    hb: T-1:0, T1:15
+  T0:84: Read^rsp Volatile Node#9.FastConcurrentDirectDeque$Node.item read=Integer#5(0) at io/undertow/util/FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:435)
+    rf: T0:33
+    hb: T-1:0, T1:15
+  T0:85: Actor End pollFirst()
+    hb: T-1:0, T1:15
+  T0:86: ThreadFinish [0]
+    hb: T-1:0, T1:15
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:26
+    hb: T-1:0, T0:26
+  T1:2: Actor Start pollLast()
+    hb: T-1:0, T0:26
+  T1:3: Read^req Plain DirectDequeTest#1.deque final at DirectDequeTest.pollLast(DirectDequeTest.kt:21)
+    hb: T-1:0, T0:26
+  T1:4: Read^rsp Plain DirectDequeTest#1.deque final read=FastConcurrentDirectDeque#2 at DirectDequeTest.pollLast(DirectDequeTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:26
+  T1:5: Read^req Volatile FastConcurrentDirectDeque#2.tail at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)
+    hb: T-1:0, T0:26
+  T1:6: Read^rsp Volatile FastConcurrentDirectDeque#2.tail read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:7: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)
+    hb: T-1:0, T0:26
+  T1:8: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.next read=Node#3 at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)
+    rf: T0:23
+    hb: T-1:0, T0:26
+  T1:9: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.next at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)
+    hb: T-1:0, T0:26
+  T1:10: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.next read=null at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)
+    rf: T0:6
+    hb: T-1:0, T0:26
+  T1:11: Read^req Plain FastConcurrentDirectDeque.TAIL final at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:738)
+    hb: T-1:0, T0:26
+  T1:12: Read^rsp Plain FastConcurrentDirectDeque.TAIL final read=FieldInstanceReadWrite#10 at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:738)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:13: Read^req Volatile FastConcurrentDirectDeque#2.tail compareAndSet(Node#6, Node#3) at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:741)
+    hb: T-1:0, T0:26
+  T1:14: Read^rsp Volatile FastConcurrentDirectDeque#2.tail read=Node#6 compareAndSet(Node#6, Node#3) at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:741)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:15: Write Volatile FastConcurrentDirectDeque#2.tail write=Node#3 compareAndSet(Node#6, Node#3) at io/undertow/util/FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:741)
+    hb: T-1:0, T0:26
+  T1:16: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)
+    hb: T-1:0, T0:26
+  T1:17: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.item read=null at io/undertow/util/FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)
+    rf: T0:72
+    hb: T-1:0, T0:72
+  T1:18: Read^req Volatile Node#3.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)
+    hb: T-1:0, T0:72
+  T1:19: Read^rsp Volatile Node#3.FastConcurrentDirectDeque$Node.prev read=Node#6 at io/undertow/util/FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)
+    rf: T0:18
+    hb: T-1:0, T0:72
+  T1:20: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.item at io/undertow/util/FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)
+    hb: T-1:0, T0:72
+  T1:21: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.item read=null at io/undertow/util/FastConcurrentDirectDeque.pollLast(FastConcurrentDirectDeque.java:929)
+    rf: T-1:0
+    hb: T-1:0, T0:72
+  T1:22: Read^req Volatile Node#6.FastConcurrentDirectDeque$Node.prev at io/undertow/util/FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)
+    hb: T-1:0, T0:72
+  T1:23: Read^rsp Volatile Node#6.FastConcurrentDirectDeque$Node.prev read=null at io/undertow/util/FastConcurrentDirectDeque.pred(FastConcurrentDirectDeque.java:694)
+    rf: T-1:0
+    hb: T-1:0, T0:72
+  T1:24: Actor End pollLast()
+    hb: T-1:0, T0:72
+  T1:25: ThreadFinish [1]
+    hb: T-1:0, T0:72
+Coherence (adjacent atomic writes, including initialization):
+  DirectDequeTest#1.deque: T0:2
+  FastConcurrentDirectDeque#2.tail: T-1:0 -> T1:15
+  FastConcurrentDirectDeque.ITEM: T-1:0
+  FastConcurrentDirectDeque.NEXT: T-1:0
+  FastConcurrentDirectDeque.PREV: T-1:0
+  FastConcurrentDirectDeque.TAIL: T-1:0
+  Node#3.FastConcurrentDirectDeque$Node.item: T0:6 -> T0:72
+  Node#3.FastConcurrentDirectDeque$Node.next: T0:6 -> T0:49
+  Node#3.FastConcurrentDirectDeque$Node.prev: T0:6
+  Node#6.FastConcurrentDirectDeque$Node.next: T-1:0 -> T0:23
+  Node#6.FastConcurrentDirectDeque$Node.prev: T-1:0
+  Node#9.FastConcurrentDirectDeque$Node.item: T0:30
+  Node#9.FastConcurrentDirectDeque$Node.prev: T0:30
+Additional coherence edges involving plain writes:
+  Node#3.FastConcurrentDirectDeque$Node.item: T0:6 -> T0:9, T0:9 -> T0:72
+  Node#3.FastConcurrentDirectDeque$Node.prev: T0:6 -> T0:18
+  Node#9.FastConcurrentDirectDeque$Node.item: T0:30 -> T0:33
+  Node#9.FastConcurrentDirectDeque$Node.prev: T0:30 -> T0:44
+
+---- FAILURE: jmm(DirectDequeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at DirectDequeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=DirectDequeTest method=jmm status=FAIL millis=62033

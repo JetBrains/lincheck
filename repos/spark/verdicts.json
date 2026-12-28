@@ -1,0 +1,179 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "checkers": {
+    "classic": "FAIL (verifier re-run)",
+    "sc": "FAIL (tool: internal NPE / hang, not evidence)",
+    "jmm": "FAIL"
+   },
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "lockForReading, a core operation, returns Some (a read lock) for a removed block instead of None, and the lock stays in the task's bookkeeping",
+   "title": "BlockInfoManager.lockForReading racing with removeBlock returns a read lock on the removed block",
+   "structure": "org.apache.spark.storage.BlockInfoManager",
+   "summary": "acquireLock looks the block's wrapper up in the ConcurrentHashMap (BlockInfoManager.scala:300) and only then takes the wrapper's striped lock (line 304), without re-checking that the wrapper is still mapped. removeBlock, holding that lock, unmaps the wrapper (line 642) and resets the orphaned BlockInfo to unlocked (lines 646-647); a reader that looked the wrapper up before the unmapping gets the lock afterwards, sees NO_WRITER and takes a read lock on the orphan (lines 356-359), returning Some instead of None.",
+   "evidence": "classic model checker FAIL, re-run by the verifier: lockNewBlockForWriting(0): true | removeBlock(0) || lockForReading(1): true | taskLockCount(1): 1, blocks(): 0; the trace switches inside ConcurrentHashMap.remove before the cleared bin is stored, task 1's get still returns the wrapper, task 1 blocks on the striped lock and takes the read lock after the reset. Every sequential order gives None. jmm FAIL with the same results (agent).",
+   "contract": "\"@return None if the block did not exist or was removed (in which case no lock is held), or Some(BlockInfo) (in which case the block is locked for reading).\" (BlockInfoManager.scala:347-348); \"This class is thread-safe.\" (line 163); Spark's own BlockInfoManagerSuite test \"removing a block causes blocked callers to receive None\" (master BlockInfoManagerSuite.scala:346-366, Thread.sleep(300) hack at line 360)",
+   "upstream": "not found (JIRA text searches for BlockInfoManager/lockForReading/removeBlock race/acquireLock, GitHub PR searches); BlockInfoManager.scala at master HEAD 4f8c9d9087d1 (2026-12-12) and branch-4.3 is identical to v4.3.0; look-up-then-lock since SPARK-37356 (apache/spark#34632, Spark 3.3)",
+   "repro": [
+    {
+     "class": "FindingBlockInfoRemovedBlockReadLockTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBlockInfoRemovedBlockReadLockTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBlockInfoRemovedBlockReadLockTest.kt",
+    "SparkSupport.kt"
+   ],
+   "logs": [
+    "FindingBlockInfoRemovedBlockReadLockTest.classic.log",
+    "verify-logs/FindingBlockInfoRemovedBlockReadLockTest.classic.log",
+    "FindingBlockInfoRemovedBlockReadLockTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "sc does not reach the bug: the agent's run hit an internal NPE at thread start (G2), the verifier's re-run hung inside Lincheck's Injections.lock; neither is evidence. lockForWriting shares acquireLock (write lock on a removed block, from the code). Consequences from the code, not run: BlockManager.getLocalValues then fails in handleLocalReadFailure/unlock with 'block does not exist' (BlockInfoManager.scala:325-327, 448), releaseAllLocksForTask throws (line 560); if the block id is put again, the stale reader's unlock clears another task's write lock (unlock does not check the holder, lines 449-454). The random BlockInfoManagerTest.classic found the same race on its own."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "checkers": {
+    "classic": "FAIL (verifier re-run)",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a notification is lost: the completion listeners (which free task resources) never run",
+   "title": "TaskContextImpl (4.3.0): task completion racing with a kill whose interrupt listener throws never runs the completion listeners (in the other order, the failure listeners)",
+   "structure": "org.apache.spark.TaskContextImpl",
+   "summary": "invokeListeners lets one thread at a time run listeners and makes any other thread return at once (TaskContextImpl.scala:349-352); the registered thread drains only the stack it was called for (lines 361-374). A kill whose interrupt listener throws runs the failure listeners through markTaskFailed (lines 438-447, 200-205) and takes the slot; the task thread's markTaskCompleted (line 237) then returns at line 352, and nobody runs the completion listeners. In the mirror order the failure listeners are dropped.",
+   "evidence": "classic model checker FAIL, re-run by the verifier: markTaskCompleted(): void || markInterrupted(): void | listenersRun(): C=0 F=1 I=1 (every sequential order gives C=1 F=1 I=1); the trace shows the kill thread registered while running F and the task thread's invokeListeners returning at line 352. sc and jmm found the mirror order C=1 F=0 (agent).",
+   "contract": "\"This will be called in all situations - success, failure, or cancellation.\" (TaskContext.scala:118, addTaskCompletionListener); \"Adds a listener to be executed on task failure\" (line 168); interrupt listener exceptions \"will mark the task as failed\" (line 199)",
+   "upstream": "known and fixed on master only: SPARK-60222 (Resolved/Fixed 2026-10-31, Affects 4.3.0 and 4.4.0, Fix Version 4.4.0), apache/spark#59663 committed by the merge script as ff82f3a67e16df106ec15a970910950a35cf3112 on master; not in v4.3.0 (newest release; no v4.3.1/v4.4 tags) and not backported to branch-4.3 (HEAD 2026-12-12 still has the old invokeListeners)",
+   "repro": [
+    {
+     "class": "FindingTaskContextCompletionSkippedTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskContextCompletionSkippedTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskContextCompletionSkippedTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTaskContextCompletionSkippedTest.kt",
+    "SparkSupport.kt"
+   ],
+   "logs": [
+    "FindingTaskContextCompletionSkippedTest.classic.log",
+    "verify-logs/FindingTaskContextCompletionSkippedTest.classic.log",
+    "FindingTaskContextCompletionSkippedTest.sc.log",
+    "FindingTaskContextCompletionSkippedTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Known upstream: the PR description names exactly this case (kill thread running failure listeners because an interrupt listener threw). Real bug of the newest release, already fixed on master for the unreleased 4.4.0. The master version could not be checked on this scenario: its handover wait is a timed Object.wait loop, which hits tool gap G1 (TaskContextFixedTest classic FAIL with a false livelock, sc/jmm TIMEOUT)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "checkers": {
+    "classic": "FAIL (verifier re-run; overlap-only test FAIL too)",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the documented mutual exclusion of listeners is broken: two completion listeners run at the same time and the failure listener is skipped; in another interleaving a listener's failure goes to an unrelated thread and the task succeeds",
+   "title": "TaskContextImpl (4.3.0): a completion listener added from another thread while the task completes takes over the listeners: two completion listeners run at once and the failure listener is skipped, or the failing listener's exception goes to that thread and the task succeeds",
+   "structure": "org.apache.spark.TaskContextImpl",
+   "summary": "markTaskCompleted sets completed (TaskContextImpl.scala:225) and claims the listener slot in a separate synchronized block (lines 237, 349-358), and a failing listener makes the registered thread clear the slot without the lock (line 415) and re-claim it only if free (lines 420-424) while it keeps popping the completion stack (line 374). A thread that adds a completion listener in either window (lines 126-138) claims the slot and runs completion listeners itself: either it runs the task's failing listener and gets its exception while markTaskCompleted returns normally, or both threads run completion listeners concurrently and markTaskFailed, finding the slot taken, skips the failure listeners.",
+   "evidence": "classic model checker FAIL, re-run by the verifier: markTaskCompleted(): void || addTaskCompletionListener(): TaskCompletionListenerException (every sequential order: markTaskCompleted throws, add returns normally). Verifier's FindingTaskContextListenerOverlapTest (exceptions swallowed, post reports only the overlap flag) classic FAIL: overlap(): true; the trace shows the task thread running C0 while the other thread is inside C2 (active count 2) and markTaskFailed returning at line 352 without running F. sc and jmm reported overlap=true on the agent's test.",
+   "contract": "\"Listeners are guaranteed to execute sequentially.\" (TaskContext.scala:124); \"Exceptions thrown by the listener will result in failure of the task.\" (TaskContext.scala:128)",
+   "upstream": "known and fixed on master only: SPARK-60222 (Resolved/Fixed 2026-10-31, Affects 4.3.0 and 4.4.0, Fix Version 4.4.0), apache/spark#59663 committed by the merge script as ff82f3a67e16df106ec15a970910950a35cf3112 on master; not in v4.3.0 (newest release; no v4.3.1/v4.4 tags) and not backported to branch-4.3 (HEAD 2026-12-12 still has the old invokeListeners); the PR's tests 'a listener added from another thread as completion starts does not take over the listeners' and 'a failing listener does not let another thread take over the listeners' cover both windows",
+   "repro": [
+    {
+     "class": "FindingTaskContextFailureListenerLostTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskContextListenerOverlapTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskContextFailureListenerLostTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskContextFailureListenerLostTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTaskContextFailureListenerLostTest.kt",
+    "FindingTaskContextListenerOverlapTest.kt",
+    "SparkSupport.kt"
+   ],
+   "logs": [
+    "FindingTaskContextFailureListenerLostTest.classic.log",
+    "verify-logs/FindingTaskContextFailureListenerLostTest.classic.log",
+    "verify-logs/FindingTaskContextListenerOverlapTest.classic.log",
+    "FindingTaskContextFailureListenerLostTest.sc.log",
+    "FindingTaskContextFailureListenerLostTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Severity is critical only if listener serialisation counts as mutual exclusion; otherwise high. That the task then reports success follows from the code (Task.run returns runTaskWithListeners' result, nothing checks isFailed), not run. The master version passes the agent's scenario (TaskContextFixedLateListenerTest classic 5000 invocations, sc exhausted after 56; compiled from scala-src with class verification off, see RESULT.md Notes)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "A timed Object.wait(t) returns at once without releasing the monitor, so a guarded wait loop inside synchronized is reported as a livelock under classic, sc and jmm; the constant System.nanoTime() of the agent's deadline loop plays no part",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapTimedWaitMinTest.kt (agent's tests/ToolGapTimedWaitDeadlineTest.kt)",
+   "log": "out/verify-logs/ToolGapTimedWaitMinTest.classic.log, out/verify-logs/ToolGapTimedWaitMinTest.sc.log",
+   "notes": "Same defect as gkd's G1 (repos/gkd/tests/ToolGapTimedWaitTest.kt): untimed control PASS (sc exhausted, 2 executions), wait(1000) without any clock and wait(remaining) with a nanoTime deadline both livelock with the notifier stuck at MONITORENTER. Cause: wait(J)V/wait(JI)V become Injections.waitWithTimeout (MonitorTransformers.kt:264-313) and ManagedStrategy.wait starts with 'if (withTimeout) return // timeouts occur instantly' (ManagedStrategy.kt:1226), shared by both strategies; the modelled monitor is never released. Not L34 (timed park). Blocks checking master TaskContextImpl.awaitListenerInvocationHandover (master lines 444-459)."
+  },
+  {
+   "title": "sc internal NullPointerException in ExecutionImpl.add (Execution.kt:198) from EventStructure.addThreadStartEvent (EventStructure.kt:1369), then 'The execution has hung'",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/FindingBlockInfoRemovedBlockReadLockTest.kt (sc)",
+   "log": "out/logs/FindingBlockInfoRemovedBlockReadLockTest.sc.log, out/verify-logs/FindingBlockInfoRemovedBlockReadLockTest.sc.log",
+   "notes": "Not reduced: the verifier's re-run did not show the NPE but hung with test thread 0 inside Lincheck's Injections.lock (LinkedHashMap.getOrDefault) under ConcurrentHashMap.computeIfPresent (BlockInfoManager.scala:227), so it is not deterministic. An internal NPE is a checker defect whatever the test does; not in data/lincheck-issues.json; metabase met the same NPE (repos/metabase/RESULT.md:188-194). Does not affect F1 (classic and jmm reach the bug)."
+  }
+ ]
+}

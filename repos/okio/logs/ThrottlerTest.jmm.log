@@ -1,0 +1,30 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| probe()          |                  |
+| ----------------------------------- |
+| probe()          | probe()          |
+| configureLarge() | configureLarge() |
+| ----------------------------------- |
+| configureLarge() |                  |
+| ----------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| configureSmall() |                  |
+| ----------------------------------- |
+| probe()          | probe()          |
+| configureSmall() | configureSmall() |
+| ----------------------------------- |
+| setRate(1)       |                  |
+| ----------------------------------- |
+
+HUNT_RESULT class=ThrottlerTest method=jmm status=TIMEOUT millis=120000

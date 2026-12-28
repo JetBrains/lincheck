@@ -1,0 +1,130 @@
+{
+  "finding": "F1",
+  "caption": "DynamicSecurityMetadataSource with its rules loaded (one resource, /** → 1:r1); thread T1 runs a request while thread T2 updates resource 1.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "request"
+    },
+    {
+      "id": "T2",
+      "name": "POST /resource/update/1"
+    }
+  ],
+  "state": [
+    {
+      "key": "field",
+      "label": "static configAttributeMap",
+      "kind": "value"
+    },
+    {
+      "key": "map",
+      "label": "contents of the loaded maps",
+      "kind": "text"
+    },
+    {
+      "key": "db",
+      "label": "resource 1 in the database",
+      "kind": "value"
+    },
+    {
+      "key": "t1",
+      "label": "T1's local view",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "field": "null",
+    "map": "-",
+    "db": "r1",
+    "t1": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "request()",
+      "action": "finds the field null and loads the rules from the database into a new map M0",
+      "src": "DynamicSecurityMetadataSource.java:44, 26",
+      "set": {
+        "field": "M0",
+        "map": "M0: /** → 1:r1"
+      },
+      "result": "[1:r1]"
+    },
+    {
+      "thread": "T2",
+      "op": "update",
+      "action": "the authorization check of the update request reads the field and starts to walk M0",
+      "src": "DynamicSecurityMetadataSource.java:44, 47",
+      "reads": "configAttributeMap → M0"
+    },
+    {
+      "thread": "T1",
+      "op": "request()",
+      "action": "checks the field: not null, so no reload; reads the field again and walks M0",
+      "src": "DynamicSecurityMetadataSource.java:44, 47",
+      "reads": "configAttributeMap → M0 (twice)",
+      "set": {
+        "t1": "iterating M0"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "request()",
+      "action": "the iterator returns /**, which matches /brand/list; the rule is fetched next",
+      "src": "DynamicSecurityMetadataSource.java:50-51",
+      "set": {
+        "t1": "matched /**"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "update",
+      "action": "the check finds 1:r1 and lets the update through; the controller renames resource 1",
+      "src": "UmsResourceController.java:48",
+      "set": {
+        "db": "r3"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "update",
+      "action": "clearDataSource() empties M0",
+      "src": "DynamicSecurityMetadataSource.java:30",
+      "set": {
+        "map": "M0: empty"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "update",
+      "action": "clearDataSource() sets the field to null; the update returns success",
+      "src": "DynamicSecurityMetadataSource.java:31",
+      "set": {
+        "field": "null"
+      },
+      "result": "ok"
+    },
+    {
+      "thread": "T1",
+      "op": "request()",
+      "action": "reads the field a third time to fetch the rule and calls get on null",
+      "src": "DynamicSecurityMetadataSource.java:52",
+      "reads": "configAttributeMap → null",
+      "mark": "bad",
+      "result": "NullPointerException"
+    },
+    {
+      "thread": "after",
+      "op": "request()",
+      "action": "finds the field null and reloads the rules",
+      "src": "DynamicSecurityMetadataSource.java:44, 26",
+      "set": {
+        "field": "M1",
+        "map": "M0: empty; M1: /** → 1:r3"
+      },
+      "result": "[1:r3]"
+    }
+  ],
+  "outcome": "The request in T1 threw NullPointerException; run alone, before or after the update, it returns [1:r1] or [1:r3]. It checked the field for null once and read it again after the clear had set it to null."
+}

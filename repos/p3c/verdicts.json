@@ -1,0 +1,83 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "one inspection run shows a false 'method too long' warning on a compliant method or misses one on an 81-line method; advisory output, nothing stored or changed, the next inspection of the file is right (a query wrong for a while)",
+   "title": "The p3c IntelliJ plugin runs one MethodTooLongRule object on several files at once: the rule counts another file's comments and gives a false or missed 'method too long' warning",
+   "structure": "com.alibaba.p3c.pmd.lang.java.rule.other.MethodTooLongRule (shared by com.alibaba.p3c.idea.inspection.AliPmdInspection)",
+   "summary": "MethodTooLongRule keeps the current file's comments and expressions in the plain field sortedNodeAndComment (MethodTooLongRule.java:57), written when a file starts (line 61) and read for every method (line 128) to subtract comment lines from the 80-line limit (line 92). The IDEA plugin takes one Rule object per rule name from the static AliLocalInspectionToolProvider.ruleInfoMap (AliPmdInspection.kt:53-55) and applies it, without a copy or a lock under the default settings, to every file (AliPmdInspectionInvoker.kt:123-126, AliPmdProcessor.kt:65), while IntelliJ inspects different files in parallel (Inspect Code, and the highlighting daemon for side-by-side editors). A second file's write at line 61 between the first file's write and read makes the first file count the other file's comments: an 80-line method is reported, or an 81-line one is missed.",
+   "evidence": "Verifier's classic re-runs on the unmodified rule, all FAIL with concrete interleavings: LightTest checkA(): 1 | checkC(): 0 (T1 stores TreeMap#1 at line 61, switch, T2 stores TreeMap#2 and finishes, T1 reads TreeMap#2 at line 128 and reports at line 93); MinTest and the full-type-resolution test (no seeded key looked up) checkA(): 0 | checkB(): 0 (B.java's thread reads A.java's map). Sequential results A=0, B=1, C=0 are checked before every run. Agent's LightTest.sc FAIL with the same results; control with a new rule object per call PASS (classic, 500 invocations).",
+   "contract": "MethodTooLongRule.java:41-44: 'The total number of lines for a method should not be more than 80. Note: The total number of lines, including the method signature, closing brace, codes, blank lines, line breaks and any invisible lines, should not be more than 80 (comments are not included).' The protocol the plugin breaks: PMD 6.15.0 AbstractPMDProcessor.java:58-60, rule instances 'must not be used by different threads. Each thread must create its own copy of the rules.'; IntelliJ LocalInspectionTool.java:129 (branch 183): 'Visitor created must be thread-safe since it might be called on several elements concurrently.'",
+   "upstream": "not found (searches: MethodTooLongRule 0, 'thread safe' 0, '总行数' unrelated); related but different: #744 (closed 2020, inconsistent results of repeated scans of one file with the plugin's own action, fixed in plugin 2.1.0 by fresh rule sets for that action, commit b9adb32). Unchanged on master 6c59c8c and in the newest Marketplace release 2.1.1 (2021-07-30), which bundles p3c-pmd 2.1.0 with a byte-identical MethodTooLongRule.class",
+   "repro": [
+    {
+     "class": "FindingMethodTooLongSharedRuleLightTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMethodTooLongSharedRuleMinTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMethodTooLongSharedRuleTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMethodTooLongSharedRuleLightTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FixedMethodTooLongRulePerCallTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingMethodTooLongSharedRuleLightTest.kt",
+    "FindingMethodTooLongSharedRuleMinTest.kt",
+    "FindingMethodTooLongSharedRuleTest.kt",
+    "FixedMethodTooLongRulePerCallTest.kt",
+    "P3cSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingMethodTooLongSharedRuleLightTest.classic.log",
+    "verify-logs/FindingMethodTooLongSharedRuleMinTest.classic.log",
+    "verify-logs/FindingMethodTooLongSharedRuleTest.classic.log",
+    "FindingMethodTooLongSharedRuleLightTest.sc.log",
+    "FixedMethodTooLongRulePerCallTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The defect is the IDEA plugin's sharing of one PMD rule object (the rule's per-file field is legal under PMD's one-copy-per-thread protocol); it is shown on the unmodified rule and traced, not run, in the plugin and IntelliJ 2018.3 sources (GlobalInspectionContextImpl.java:448/464/501, JobLauncherImpl.java:330-331, PassExecutorService.java:153-164/194-195/352). The plugin's own 'Alibaba Coding Guidelines Analyze' action escapes (fresh rule sets per file, PmdGlobalInspectionContextImpl.kt:314). Eclipse: the quick-fix job re-analyses with the shared RuleSets outside P3cMutex (QuickFixAction.kt:60-91), a narrower path. The tests seed TYPE_RESOLVER_MAP keys '<file>-0' by reflection to compensate Lincheck's identity hashCode 0 (easyexcel G1 / penpot G3); it cannot change the outcome: the rule never reads types, type resolution would only widen the window (it runs between line 61 and line 128), and the unseeded 'n/a' test fails the same way. Checkers of LightTest: classic FAIL, sc FAIL (agent), jmm not run; sc/jmm of the A||B tests TIMEOUT (L26). Severity: high is arguable if the rule's verdict is counted as a core operation."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "jmm with a full p3c/PMD type resolution in the operations (FindingMethodTooLongSharedRuleTest): 'Check failed' at EventStructure.inReplayPhase <- addThreadFinishEvent, then a hang report",
+   "defect": "L20",
+   "genuine": true,
+   "test": "tests/FindingMethodTooLongSharedRuleTest.kt (method jmm)",
+   "log": "FindingMethodTooLongSharedRuleTest.jmm.log",
+   "notes": "Seen once in the agent's run (97 s, first build). Not reflection inflation: no Method.invoke / Constructor.newInstance on the analysed path (constant-pool scan of p3c-pmd 2.1.1, pmd-java and pmd-core 6.15.0; operations are called directly by TestThreadExecution1), and the verifier's re-runs with -Dsun.reflect.inflationThreshold=2147483647 (verify-logs/no-inflation/FindingMethodTooLongSharedRuleTest.jmm.log) and without it (verify-logs/FindingMethodTooLongSharedRuleTest.jmm.log) behave alike: no 'Check failed', both end in an L26 hang report after 75 s and 99 s. The internal check failing is the checker's fault; the cause is unproven, static state carried between executions (L20, open: PMDASMClassLoader singleton, JUL, ClassLoader lock maps) is the plausible family. Not reduced (did not reproduce)."
+  },
+  {
+   "title": "sc/jmm TIMEOUT and false 'The execution has hung' reports when the operations run a PMD rule that reports a violation (MessageFormat, a MissingResourceException per message lookup, type resolution)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingMethodTooLongSharedRuleMinTest.kt, tests/FindingMethodTooLongSharedRuleTest.kt",
+   "log": "verify-logs/FindingMethodTooLongSharedRuleTest.jmm.log",
+   "notes": "Agent: MinTest sc/jmm and full-resolution sc TIMEOUT at 120 s. Verifier: both jmm runs report a hang while the tested thread is inside Lincheck's own bookkeeping (EventStructure.canAppendLockResponse -> ExtendedExecutionImpl.reset -> EventIndexing.getLocations for the Throwable.fillInStackTrace monitor; Injections.afterObjectConstructor in HashMap.putAll); classic finishes the same scenarios in 12-25 s."
+  }
+ ]
+}

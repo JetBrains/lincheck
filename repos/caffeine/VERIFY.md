@@ -1,0 +1,14 @@
+# Lead verification — ben-manes/caffeine 3.3.1
+
+Checked on 2026-11-18 against the agent's `RESULT.md`, the tests, the logs, the sources and the upstream tracker.
+
+| Agent finding | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 `BoundedLocalCache`: `put` and `getIfPresent` on two entries are not linearizable | Confirmed as BUG-JMM-SB, with a condition on hardware: the value store is a release store inside `synchronized (entry)`, and the design relies on "the memory barrier when the synchronized mutex is unlocked" (maintainer, issue #1820 — quote checked). The JMM gives no such barrier between two different monitors. On x86 HotSpot's unlock is a locked instruction, *except* when the monitor is biased to the thread — the default locking mode of JDK 11–14, which Caffeine 3 supports. | Lead's own jcstress test `CaffeinePutGetSBCallerRuns` in a documented configuration (`executor(Runnable::run)`, nothing dropped, each thread writes its own key): **8,385 of 10,617,274 samples in the 14 configurations with `-XX:+UseBiasedLocking`, 0 of 11,133,194 in the 14 without** (JDK 17.0.21, x86-64). Arm model, HotSpot's JDK 17 code: `herd/PutGetSb-biased.litmus` Sometimes, `PutGetSb-stacklock-llsc.litmus` and `PutGetSb-stacklock-casl.litmus` Never; JAM21: `PutGetSb.java.litmus`. Contract: `Cache` says "thread-safe", not "linearizable"; the maintainer describes the cache as "built on top of ConcurrentHashMap and acts only to bound it" (#1939 — quote checked), and a `ConcurrentHashMap` does not have this outcome. |
+| F2 `MpscGrowableArrayQueue.offer` reports "full" although completed `poll`s made room | Confirmed real (jcstress log: 1,973,634 of 130,585,108 samples, 1.51%); not counted as a bug of Caffeine: the class is package-private, and its only caller treats `false` as "run maintenance now". Goes into the queue family table. | jcstress log; `BoundedLocalCache.afterWrite`. |
+| C1 `StripedBuffer` may publish a ring buffer before its write counter | Not verified by anyone (code reading only; the litmus test cannot run because of T2). Listed under unverified candidates. | — |
+| T1 `VarHandle.storeStoreFence` / `loadLoadFence` are not modelled | Confirmed from the Lincheck sources: neither name occurs in `lincheck-patched/` outside tests (`grep`), while `fullFence`, `releaseFence`, `acquireFence` are handled. | `ToolGapStoreStoreFenceTest` logs (`sc` PASS, `jmm` FAIL). |
+| T2 `VarHandle.set(long field, int value)` → `ClassCastException` in the checker | Accepted as reported; rests on one observation whose log the agent deleted. | — |
+| T3 object reachable only through a lambda-captured variable → `NullPointerException` in `getAtomicAccessMemoryLocation` | Accepted as reported. | — |
+
+Lead run (2026-11-18): `FindingBoundedCacheStoreBufferingTest` `classic` PASS (35 s).

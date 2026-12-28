@@ -1,0 +1,537 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | get()    |
+| ------------------- |
+| calls()  |          |
+| ------------------- |
+
+
+= Scenario 2 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | peek()   |
+|          | peek()   |
+| ------------------- |
+
+
+= Scenario 3 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| calls()  |          |
+| ------------------- |
+| peek()   | peek()   |
+| get()    | peek()   |
+| ------------------- |
+| calls()  |          |
+| ------------------- |
+
+
+= Scenario 4 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| peek()   | get()    |
+| peek()   | calls()  |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 5 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| calls()  | get()    |
+| calls()  | get()    |
+| ------------------- |
+| calls()  |          |
+| ------------------- |
+
+
+= Scenario 6 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| get()    | peek()   |
+| get()    | get()    |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 7 / 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| calls()  | get()    |
+| peek()   | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| calls()  | get()    |
+| peek()   |          |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| -------- |
+| Thread 1 |
+| -------- |
+| peek()   |
+| calls()  |
+| peek()   |
+| get()    |
+| -------- |
+
+
+= Scenario 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| calls()  | get()    |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 4 =
+| -------- |
+| Thread 1 |
+| -------- |
+| peek()   |
+| calls()  |
+| peek()   |
+| -------- |
+
+
+= Scenario 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| calls()  | get()    |
+| ------------------- |
+
+
+= Scenario 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| peek()   | get()    |
+| ------------------- |
+
+
+= Scenario 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| calls()  | get()    |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| calls()  |
+| peek()   |
+| -------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| calls()  | get()    |
+| ------------------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   | get()    |
+| ------------------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| calls()  |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| peek()   |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| calls()  |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| peek()   |
+| -------- |
+
+
+= Scenario 16 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+
+
+= Scenario 17 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| calls()  |          |
+| ------------------- |
+| peek()   | get()    |
+| ------------------- |
+
+
+= Scenario 18 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get()    |
+| -------- |
+| calls()  |
+| peek()   |
+| -------- |
+
+
+= Scenario 19 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| calls()  | get()    |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 20 =
+| -------- |
+| Thread 1 |
+| -------- |
+| calls()  |
+| peek()   |
+| -------- |
+| get()    |
+| -------- |
+
+= Invalid execution results =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| calls(): 1 | get(): 1 |
+| peek(): -1 |          |
+| --------------------- |
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------- |
+|         Thread 1          |                        Thread 2                        |
+| ---------------------------------------------------------------------------------- |
+| calls(): 1                |                                                        |
+|   calls ➜ AtomicInteger#1 |                                                        |
+|   switch                  |                                                        |
+|                           | get(): 1                                               |
+|                           |   lazy ➜ Lazy#1                                        |
+|                           |   lazy.get(): Box#1                                    |
+|                           |     value ➜ null                                       |
+|                           |     lock ➜ Object#1                                    |
+|                           |     MONITORENTER                                       |
+|                           |     value ➜ null                                       |
+|                           |     supplier ➜ lazy$1                                  |
+|                           |     supplier.get(): Box#1                              |
+|                           |       get(): Box#1                                     |
+|                           |         this$0 ➜ LazyTest#1                            |
+|                           |         LazyTest.getCalls(LazyTest#1): AtomicInteger#1 |
+|                           |         switch                                         |
+|   calls.get(): 1          |                                                        |
+|   result: 1               |                                                        |
+| peek(): -1                |                                                        |
+|                           |         AtomicInteger#1.incrementAndGet(): 1           |
+|                           |         box.setValue(1)                                |
+|                           |     value = Box#1                                      |
+|                           |     MONITOREXIT                                        |
+|                           |     value ➜ Box#1                                      |
+|                           |   Box#1.getValue(): 1                                  |
+|                           |   result: 1                                            |
+| ---------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                Thread 1                                 |                                           Thread 2                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| calls(): 1                                                              |                                                                                               |
+|   calls ➜ AtomicInteger#1 at LazyTest.calls(LazyTest.kt:39)             |                                                                                               |
+|   switch                                                                |                                                                                               |
+|                                                                         | get(): 1                                                                                      |
+|                                                                         |   lazy ➜ Lazy#1 at LazyTest.get(LazyTest.kt:30)                                               |
+|                                                                         |   lazy.get(): Box#1 at LazyTest.get(LazyTest.kt:30)                                           |
+|                                                                         |     value ➜ null at Lazy.get(Lazy.java:40)                                                    |
+|                                                                         |     lock ➜ Object#1 at Lazy.get(Lazy.java:41)                                                 |
+|                                                                         |     MONITORENTER at Lazy.get(Lazy.java:41)                                                    |
+|                                                                         |     value ➜ null at Lazy.get(Lazy.java:42)                                                    |
+|                                                                         |     supplier ➜ lazy$1 at Lazy.get(Lazy.java:44)                                               |
+|                                                                         |     supplier.get(): Box#1 at Lazy.get(Lazy.java:44)                                           |
+|                                                                         |       get(): Box#1 at LazyTest$lazy$1.get(LazyTest.kt:21)                                     |
+|                                                                         |         this$0 ➜ LazyTest#1 at LazyTest$lazy$1.get(LazyTest.kt:24)                            |
+|                                                                         |         LazyTest.getCalls(LazyTest#1): AtomicInteger#1 at LazyTest$lazy$1.get(LazyTest.kt:24) |
+|                                                                         |           calls ➜ AtomicInteger#1 at LazyTest.access$getCalls$p(LazyTest.kt:19)               |
+|                                                                         |         switch                                                                                |
+|   calls.get(): 1 at LazyTest.calls(LazyTest.kt:39)                      |                                                                                               |
+|   result: 1                                                             |                                                                                               |
+| peek(): -1                                                              |                                                                                               |
+|   lazy ➜ Lazy#1 at LazyTest.peek(LazyTest.kt:34)                        |                                                                                               |
+|   lazy.getIfInitialized(): Optional#1 at LazyTest.peek(LazyTest.kt:34)  |                                                                                               |
+|     value ➜ null at Lazy.getIfInitialized(Lazy.java:36)                 |                                                                                               |
+|     Optional.empty(): Optional#1 at Lazy.getIfInitialized(Lazy.java:36) |                                                                                               |
+|       Optional.EMPTY ➜ Optional#1 at Optional.empty(Optional.java:88)   |                                                                                               |
+|   box.isPresent(): false at LazyTest.peek(LazyTest.kt:35)               |                                                                                               |
+|     value ➜ null at Optional.isPresent(Optional.java:154)               |                                                                                               |
+|   result: -1                                                            |                                                                                               |
+|                                                                         |         AtomicInteger#1.incrementAndGet(): 1 at LazyTest$lazy$1.get(LazyTest.kt:24)           |
+|                                                                         |         box.setValue(1) at LazyTest$lazy$1.get(LazyTest.kt:24)                                |
+|                                                                         |           value = 1 at Box.setValue(LazyTest.kt:16)                                           |
+|                                                                         |     value = Box#1 at Lazy.get(Lazy.java:44)                                                   |
+|                                                                         |     MONITOREXIT at Lazy.get(Lazy.java:51)                                                     |
+|                                                                         |     value ➜ Box#1 at Lazy.get(Lazy.java:53)                                                   |
+|                                                                         |   Box#1.getValue(): 1 at LazyTest.get(LazyTest.kt:30)                                         |
+|                                                                         |     value ➜ 1 at Box.getValue(LazyTest.kt:16)                                                 |
+|                                                                         |   result: 1                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LazyTest#1
+    hb: T-1:0
+  T0:3: Alloc AtomicInteger#2
+    hb: T-1:0
+  T0:4: Alloc Lazy#3
+    hb: T-1:0
+  T0:5: Alloc Object#4
+    hb: T-1:0
+  T0:6: Alloc #5
+    hb: T-1:0
+  T0:7: ThreadFork [1]
+    hb: T-1:0
+  T0:8: Actor Start calls()
+    hb: T-1:0
+  T0:9: Read^req Plain LazyTest#1.calls final at LazyTest.calls(LazyTest.kt:39)
+    hb: T-1:0
+  T0:10: Read^rsp Plain LazyTest#1.calls final read=AtomicInteger#2 at LazyTest.calls(LazyTest.kt:39)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#2.value at LazyTest.calls(LazyTest.kt:39)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#2.value read=1 at LazyTest.calls(LazyTest.kt:39)
+    rf: T1:22
+    hb: T-1:0, T1:22
+  T0:13: Actor End calls()
+    hb: T-1:0, T1:22
+  T0:14: Actor Start peek()
+    hb: T-1:0, T1:22
+  T0:15: Read^req Plain LazyTest#1.lazy final at LazyTest.peek(LazyTest.kt:34)
+    hb: T-1:0, T1:22
+  T0:16: Read^rsp Plain LazyTest#1.lazy final read=Lazy#3 at LazyTest.peek(LazyTest.kt:34)
+    rf: T0:2
+    hb: T-1:0, T1:22
+  T0:17: Read^req Volatile Lazy#3.value at org/openqa/selenium/concurrent/Lazy.getIfInitialized(Lazy.java:36)
+    hb: T-1:0, T1:22
+  T0:18: Read^rsp Volatile Lazy#3.value read=null at org/openqa/selenium/concurrent/Lazy.getIfInitialized(Lazy.java:36)
+    rf: T0:4
+    hb: T-1:0, T1:22
+  T0:19: Read^req Plain Optional.EMPTY final at java/util/Optional.empty(Optional.java:88)
+    hb: T-1:0, T1:22
+  T0:20: Read^rsp Plain Optional.EMPTY final read=Optional#6 at java/util/Optional.empty(Optional.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:22
+  T0:21: Read^req Plain Optional#6.value final at java/util/Optional.isPresent(Optional.java:154)
+    hb: T-1:0, T1:22
+  T0:22: Read^rsp Plain Optional#6.value final read=null at java/util/Optional.isPresent(Optional.java:154)
+    rf: T-1:0
+    hb: T-1:0, T1:22
+  T0:23: Actor End peek()
+    hb: T-1:0, T1:22
+  T0:24: ThreadFinish [0]
+    hb: T-1:0, T1:22
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:7
+    hb: T-1:0, T0:7
+  T1:2: Actor Start get()
+    hb: T-1:0, T0:7
+  T1:3: Read^req Plain LazyTest#1.lazy final at LazyTest.get(LazyTest.kt:30)
+    hb: T-1:0, T0:7
+  T1:4: Read^rsp Plain LazyTest#1.lazy final read=Lazy#3 at LazyTest.get(LazyTest.kt:30)
+    rf: T0:2
+    hb: T-1:0, T0:7
+  T1:5: Read^req Volatile Lazy#3.value at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:40)
+    hb: T-1:0, T0:7
+  T1:6: Read^rsp Volatile Lazy#3.value read=null at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:40)
+    rf: T0:4
+    hb: T-1:0, T0:7
+  T1:7: Read^req Plain Lazy#3.lock final at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:41)
+    hb: T-1:0, T0:7
+  T1:8: Read^rsp Plain Lazy#3.lock final read=Object#4 at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:41)
+    rf: T0:4
+    hb: T-1:0, T0:7
+  T1:9: Lock^req Object#4
+    hb: T-1:0, T0:7
+  T1:10: Lock^rsp Object#4
+    senders: T0:5
+    hb: T-1:0, T0:7
+  T1:11: Read^req Volatile Lazy#3.value at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:42)
+    hb: T-1:0, T0:7
+  T1:12: Read^rsp Volatile Lazy#3.value read=null at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:42)
+    rf: T0:4
+    hb: T-1:0, T0:7
+  T1:13: Read^req Plain Lazy#3.supplier final at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:44)
+    hb: T-1:0, T0:7
+  T1:14: Read^rsp Plain Lazy#3.supplier final read=#5 at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:44)
+    rf: T0:4
+    hb: T-1:0, T0:7
+  T1:15: Alloc Box#7
+    hb: T-1:0, T0:7
+  T1:16: Read^req Plain #5.LazyTest$lazy$1.this$0 final at LazyTest$lazy$1.get(LazyTest.kt:24)
+    hb: T-1:0, T0:7
+  T1:17: Read^rsp Plain #5.LazyTest$lazy$1.this$0 final read=LazyTest#1 at LazyTest$lazy$1.get(LazyTest.kt:24)
+    rf: T0:6
+    hb: T-1:0, T0:7
+  T1:18: Read^req Plain LazyTest#1.calls final at LazyTest.access$getCalls$p(LazyTest.kt:19)
+    hb: T-1:0, T0:7
+  T1:19: Read^rsp Plain LazyTest#1.calls final read=AtomicInteger#2 at LazyTest.access$getCalls$p(LazyTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:7
+  T1:20: Read^req Volatile AtomicInteger#2.value fetchAndAdd(1, Post) at LazyTest$lazy$1.get(LazyTest.kt:24)
+    hb: T-1:0, T0:7
+  T1:21: Read^rsp Volatile AtomicInteger#2.value read=0 fetchAndAdd(1, Post) at LazyTest$lazy$1.get(LazyTest.kt:24)
+    rf: T0:3
+    hb: T-1:0, T0:7
+  T1:22: Write Volatile AtomicInteger#2.value write=1 fetchAndAdd(1, Post) at LazyTest$lazy$1.get(LazyTest.kt:24)
+    hb: T-1:0, T0:7
+  T1:23: Write Plain Box#7.value write=1 at Box.setValue(LazyTest.kt:16)
+    hb: T-1:0, T0:7
+  T1:24: Write Volatile Lazy#3.value write=Box#7 at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:44)
+    hb: T-1:0, T0:7
+  T1:25: Unlock Object#4
+    hb: T-1:0, T0:7
+  T1:26: Read^req Volatile Lazy#3.value at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:53)
+    hb: T-1:0, T0:7
+  T1:27: Read^rsp Volatile Lazy#3.value read=Box#7 at org/openqa/selenium/concurrent/Lazy.get(Lazy.java:53)
+    rf: T1:24
+    hb: T-1:0, T0:7
+  T1:28: Read^req Plain Box#7.value at Box.getValue(LazyTest.kt:16)
+    hb: T-1:0, T0:7
+  T1:29: Read^rsp Plain Box#7.value read=1 at Box.getValue(LazyTest.kt:16)
+    rf: T1:23
+    hb: T-1:0, T0:7
+  T1:30: Actor End get()
+    hb: T-1:0, T0:7
+  T1:31: ThreadFinish [1]
+    hb: T-1:0, T0:7
+Coherence (adjacent atomic writes, including initialization):
+  #5.LazyTest$lazy$1.this$0: T0:6
+  AtomicInteger#2.value: T0:3 -> T1:22
+  Lazy#3.lock: T0:4
+  Lazy#3.supplier: T0:4
+  Lazy#3.value: T0:4 -> T1:24
+  LazyTest#1.calls: T0:2
+  LazyTest#1.lazy: T0:2
+Additional coherence edges involving plain writes:
+  Box#7.value: T1:15 -> T1:23
+
+---- FAILURE: jmm(LazyTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at LazyTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LazyTest method=jmm status=FAIL millis=10816

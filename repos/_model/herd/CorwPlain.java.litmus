@@ -1,0 +1,30 @@
+Java CorwPlain
+
+{
+x = 0; f = 0; g = 0;
+0:X=x; 0:G=g;
+1:X=x; 1:F=f;
+2:X=x; 2:F=f; 2:G=g;
+}
+
+Thread0 {
+  X.set(1);
+  G.setVolatile(1);
+}
+
+Thread1 {
+  int r = X.get();
+  if (r == 1) {
+    X.set(2);
+    F.setVolatile(1);
+  }
+}
+
+Thread2 {
+  int g = G.getVolatile();
+  int f = F.getVolatile();
+  int x = X.get();
+}
+
+exists
+(1:r=1 /\ 2:g=1 /\ 2:f=1 /\ 2:x=1)

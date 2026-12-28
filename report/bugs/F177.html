@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F177 NationalSecurityAgency/ghidra · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=ghidra">NationalSecurityAgency/ghidra</a>
+  <span class="pager">
+    
+    <a href="F221.html" id="next" title="Next (F221) — key →">F221&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F177</span>AsyncReference.addChangeListener throws NullPointerException next to a concurrent removeChangeListener (C2-compiled code on Arm)</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/NationalSecurityAgency/ghidra">NationalSecurityAgency/ghidra</a> <span class="muted">★ 102,815 · Java · top 100 #1</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:NationalSecurityAgency/ghidra@89a3e1f6f0cf3749f0e894f9dd4cce771955dde7</dd>
+      <dt>Class</dt>
+      <dd class="mono small">ghidra.async.AsyncReference</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish.java.litmus">AsyncRefListenersPublish.java.litmus</a><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish.litmus">AsyncRefListenersPublish.litmus</a><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish-c2lock.litmus">AsyncRefListenersPublish-c2lock.litmus</a><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish-c1.litmus">AsyncRefListenersPublish-c1.litmus</a><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish-interp.litmus">AsyncRefListenersPublish-interp.litmus</a><a class="mono small" href="../../repos/ghidra/herd/AsyncRefListenersPublish.x86-litmus">AsyncRefListenersPublish.x86-litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingAsyncReferenceNpeTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingAsyncReferenceNpeTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">AsyncReferenceTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingAsyncReferenceNpeTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">AsyncReferenceTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ghidra/logs/FindingAsyncReferenceNpeTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(1)</td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1'>removeListener(1): void</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[1] ➜ Lambda#3</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#3)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#3): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;Object.getClass()&quot; because &quot;original&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[1] ➜ Lambda#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#3) at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1 at AsyncReference.removeChangeListener(AsyncReference.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#4 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Arrays.copyOf(Array&lt;Object&gt;#4, 0): Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#3): false at AsyncReference.removeChangeListener(AsyncReference.java:291)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#3 at ArrayList.remove(ArrayList.java:614)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.remove(ArrayList.java:615)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:292)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3 at AsyncReference.removeChangeListener(AsyncReference.java:293)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ null at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(null, 0): threw NullPointerException at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:294)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:295)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAsyncReferenceNpeTest#1
+    hb: T-1:0
+  T0:3: Alloc AsyncReference#2
+    hb: T-1:0
+  T0:4: Alloc TriConsumer[]#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc HashMap#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc AsyncReference$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc AsyncReferenceTestKt$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncReferenceTestKt$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Object[]#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start addListener(0)
+    hb: T-1:0
+  T0:14: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:17: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Plain TriConsumer[]#3[0] at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T1:30
+    hb: T-1:0
+  T0:22: Alloc ArrayList#12
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#12.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#11.elementData read=null at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:13
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:20
+    hb: T-1:0
+  T0:28: Actor End addListener(0)
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start removeListener(1)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:7: Read^req Plain TriConsumer[]#3[1] at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Plain TriConsumer[]#3[1] read=AsyncReferenceTestKt$$Lambda#9 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:9: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:10: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:11: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    hb: T-1:0, T0:12
+  T1:12: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#4 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    rf: T0:3
+    hb: T-1:0, T0:12
+  T1:13: Alloc ArrayList#11
+    hb: T-1:0, T0:12
+  T1:14: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T0:12
+  T1:15: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:16: Read^rsp Plain ArrayList#4.elementData read=Object[]#10 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:17: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:18: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:19: Alloc Object[]#13
+    hb: T-1:0, T0:12
+  T1:20: Write Plain ArrayList#11.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0, T0:12
+  T1:21: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:22: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:12
+  T1:23: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.remove(ArrayList.java:614)
+    hb: T-1:0, T0:12
+  T1:25: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.remove(ArrayList.java:614)
+    rf: T1:23
+    hb: T-1:0, T0:12
+  T1:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.remove(ArrayList.java:615)
+    hb: T-1:0, T0:12
+  T1:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.remove(ArrayList.java:615)
+    rf: T1:20
+    hb: T-1:0, T0:12
+  T1:28: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:29: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:30: Write Plain AsyncReference#2.listeners write=ArrayList#11 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:293)
+    hb: T-1:0, T0:12
+  T1:31: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:32: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:33: Actor End removeListener(1)
+    hb: T-1:0, T0:12
+  T1:34: ThreadFinish [1]
+    hb: T-1:0, T0:12
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#11.AbstractList.modCount: T1:13
+  ArrayList#11.elementData: T1:13
+  ArrayList#11.size: T1:13
+  ArrayList#12.AbstractList.modCount: T0:22
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AsyncReference#2.listeners: T0:3
+  FindingAsyncReferenceNpeTest#1.listeners: T0:2
+  FindingAsyncReferenceNpeTest#1.ref: T0:2
+  TriConsumer[]#3[0]: T0:4
+  TriConsumer[]#3[1]: T0:4
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T1:13 -&gt; T1:14
+  ArrayList#11.elementData: T1:13 -&gt; T1:23
+  ArrayList#11.size: T1:13 -&gt; T1:20
+  ArrayList#12.AbstractList.modCount: T0:22 -&gt; T0:23
+  AsyncReference#2.listeners: T0:3 -&gt; T1:30
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ghidra/verify-logs/FindingAsyncReferenceNpeTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(1)</td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1'>removeListener(1): void</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[1] ➜ Lambda#3</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#3)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#3): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;Object.getClass()&quot; because &quot;original&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[1] ➜ Lambda#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#3) at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1 at AsyncReference.removeChangeListener(AsyncReference.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#4 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Arrays.copyOf(Array&lt;Object&gt;#4, 0): Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#3): false at AsyncReference.removeChangeListener(AsyncReference.java:291)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#3 at ArrayList.remove(ArrayList.java:614)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.remove(ArrayList.java:615)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:292)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3 at AsyncReference.removeChangeListener(AsyncReference.java:293)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ null at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(null, 0): threw NullPointerException at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:294)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:295)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAsyncReferenceNpeTest#1
+    hb: T-1:0
+  T0:3: Alloc AsyncReference#2
+    hb: T-1:0
+  T0:4: Alloc TriConsumer[]#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc HashMap#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc AsyncReference$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc AsyncReferenceTestKt$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncReferenceTestKt$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Object[]#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start addListener(0)
+    hb: T-1:0
+  T0:14: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:17: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Plain TriConsumer[]#3[0] at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at FindingAsyncReferenceNpeTest.addListener(FindingAsyncReferenceNpeTest.kt:18)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T1:30
+    hb: T-1:0
+  T0:22: Alloc ArrayList#12
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#12.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#11.elementData read=null at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:13
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:20
+    hb: T-1:0
+  T0:28: Actor End addListener(0)
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start removeListener(1)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain FindingAsyncReferenceNpeTest#1.ref final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain FindingAsyncReferenceNpeTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain FindingAsyncReferenceNpeTest#1.listeners final at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain FindingAsyncReferenceNpeTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:7: Read^req Plain TriConsumer[]#3[1] at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Plain TriConsumer[]#3[1] read=AsyncReferenceTestKt$$Lambda#9 at FindingAsyncReferenceNpeTest.removeListener(FindingAsyncReferenceNpeTest.kt:19)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:9: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:10: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:11: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    hb: T-1:0, T0:12
+  T1:12: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#4 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    rf: T0:3
+    hb: T-1:0, T0:12
+  T1:13: Alloc ArrayList#11
+    hb: T-1:0, T0:12
+  T1:14: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T0:12
+  T1:15: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:16: Read^rsp Plain ArrayList#4.elementData read=Object[]#10 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:17: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:18: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:19: Alloc Object[]#13
+    hb: T-1:0, T0:12
+  T1:20: Write Plain ArrayList#11.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0, T0:12
+  T1:21: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:22: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:12
+  T1:23: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.remove(ArrayList.java:614)
+    hb: T-1:0, T0:12
+  T1:25: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.remove(ArrayList.java:614)
+    rf: T1:23
+    hb: T-1:0, T0:12
+  T1:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.remove(ArrayList.java:615)
+    hb: T-1:0, T0:12
+  T1:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.remove(ArrayList.java:615)
+    rf: T1:20
+    hb: T-1:0, T0:12
+  T1:28: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:29: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:30: Write Plain AsyncReference#2.listeners write=ArrayList#11 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:293)
+    hb: T-1:0, T0:12
+  T1:31: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:32: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:33: Actor End removeListener(1)
+    hb: T-1:0, T0:12
+  T1:34: ThreadFinish [1]
+    hb: T-1:0, T0:12
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#11.AbstractList.modCount: T1:13
+  ArrayList#11.elementData: T1:13
+  ArrayList#11.size: T1:13
+  ArrayList#12.AbstractList.modCount: T0:22
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AsyncReference#2.listeners: T0:3
+  FindingAsyncReferenceNpeTest#1.listeners: T0:2
+  FindingAsyncReferenceNpeTest#1.ref: T0:2
+  TriConsumer[]#3[0]: T0:4
+  TriConsumer[]#3[1]: T0:4
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T1:13 -&gt; T1:14
+  ArrayList#11.elementData: T1:13 -&gt; T1:23
+  ArrayList#11.size: T1:13 -&gt; T1:20
+  ArrayList#12.AbstractList.modCount: T0:22 -&gt; T0:23
+  AsyncReference#2.listeners: T0:3 -&gt; T1:30
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ghidra/logs/AsyncReferenceTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(0)</td></tr><tr><td class='t0'>get()</td><td class='t1'>removeListener(1)</td></tr></tbody><tbody><tr><td class='t0'>addListener(1)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>Invalid interleaving found, trying to minimize the scenario.</div><div class='lc-h'>Scenario 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(0)</td></tr><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>addListener(1)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr><tr><td class='t0'>addListener(0)</td></tr><tr><td class='t0'>get()</td></tr><tr><td class='t0'>addListener(1)</td></tr></tbody></table></div><div class='lc-h'>Scenario 3</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(0)</td></tr><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 4</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr><tr><td class='t0'>addListener(0)</td></tr><tr><td class='t0'>get()</td></tr></tbody></table></div><div class='lc-h'>Scenario 5</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 6</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr><tr><td class='t0'>addListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 7</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr><tr><td class='t0'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td><td class='t1'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 9</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 10</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 11</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td></tr></tbody><tbody><tr><td class='t0'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 12</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 13</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>removeListener(0)</td></tr></tbody><tbody><tr><td class='t0'>addListener(0)</td></tr></tbody></table></div><div class='lc-h'>Scenario 14</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th></tr></thead><tbody><tr><td class='t0'>addListener(0)</td></tr></tbody><tbody><tr><td class='t0'>removeListener(0)</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1'>removeListener(0): void</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(0)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#2)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#2): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addListener(0): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref ➜ AsyncReference#1 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  ref.addChangeListener(Lambda#2): threw NullPointerException at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>removeListener(0)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref ➜ AsyncReference#1 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>  listeners ➜ Array&lt;TriConsumer&gt;#1 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Array&lt;TriConsumer&gt;#1[0] ➜ Lambda#2 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>  ref.removeChangeListener(Lambda#2) at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ ArrayList#1 at AsyncReference.removeChangeListener(AsyncReference.java:290)</td></tr><tr><td class='t0 e'></td><td class='t1'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td></tr><tr><td class='t0 e'></td><td class='t1'>    c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#4 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Arrays.copyOf(Array&lt;Object&gt;#4, 0): Array&lt;Object&gt;#5 at ArrayList.toArray(ArrayList.java:369)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size = 0 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ArrayList.EMPTY_ELEMENTDATA ➜ Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementData = Array&lt;Object&gt;#3 at ArrayList.&lt;init&gt;(ArrayList.java:190)</td></tr><tr><td class='t0 e'></td><td class='t1'>    copy.remove(Lambda#2): false at AsyncReference.removeChangeListener(AsyncReference.java:291)</td></tr><tr><td class='t0 e'></td><td class='t1'>      elementData ➜ Array&lt;Object&gt;#3 at ArrayList.remove(ArrayList.java:614)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at ArrayList.remove(ArrayList.java:615)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ArrayList.remove(ArrayList.java:623)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at AsyncReference.removeChangeListener(AsyncReference.java:292)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners = ArrayList#3 at AsyncReference.removeChangeListener(AsyncReference.java:293)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    listeners ➜ ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)</td><td class='t1 e'></td></tr><tr><td class='t0'>    modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): threw NullPointerException at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      elementData ➜ null at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Arrays.copyOf(null, 0): threw NullPointerException at ArrayList.toArray(ArrayList.java:369)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:294)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at AsyncReference.removeChangeListener(AsyncReference.java:295)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc AsyncReferenceTest#1
+    hb: T-1:0
+  T0:3: Alloc AsyncReference#2
+    hb: T-1:0
+  T0:4: Alloc TriConsumer[]#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc HashMap#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc AsyncReference$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc AsyncReferenceTestKt$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncReferenceTestKt$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Object[]#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start addListener(0)
+    hb: T-1:0
+  T0:14: Read^req Plain AsyncReferenceTest#1.ref final at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    hb: T-1:0
+  T0:15: Read^rsp Plain AsyncReferenceTest#1.ref final read=AsyncReference#2 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain AsyncReferenceTest#1.listeners final at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    hb: T-1:0
+  T0:17: Read^rsp Plain AsyncReferenceTest#1.listeners final read=TriConsumer[]#3 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Plain TriConsumer[]#3[0] at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at AsyncReferenceTest.addListener(AsyncReferenceTest.kt:29)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T1:30
+    hb: T-1:0
+  T0:22: Alloc ArrayList#12
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#12.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#11.elementData read=null at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:13
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:20
+    hb: T-1:0
+  T0:28: Actor End addListener(0)
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start removeListener(0)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain AsyncReferenceTest#1.ref final at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain AsyncReferenceTest#1.ref final read=AsyncReference#2 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain AsyncReferenceTest#1.listeners final at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain AsyncReferenceTest#1.listeners final read=TriConsumer[]#3 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:7: Read^req Plain TriConsumer[]#3[0] at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at AsyncReferenceTest.removeListener(AsyncReferenceTest.kt:30)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:9: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:10: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:11: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    hb: T-1:0, T0:12
+  T1:12: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#4 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:290)
+    rf: T0:3
+    hb: T-1:0, T0:12
+  T1:13: Alloc ArrayList#11
+    hb: T-1:0, T0:12
+  T1:14: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T0:12
+  T1:15: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:16: Read^rsp Plain ArrayList#4.elementData read=Object[]#10 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:17: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:18: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0, T0:12
+  T1:19: Alloc Object[]#13
+    hb: T-1:0, T0:12
+  T1:20: Write Plain ArrayList#11.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0, T0:12
+  T1:21: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:22: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:12
+  T1:23: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0, T0:12
+  T1:24: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.remove(ArrayList.java:614)
+    hb: T-1:0, T0:12
+  T1:25: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.remove(ArrayList.java:614)
+    rf: T1:23
+    hb: T-1:0, T0:12
+  T1:26: Read^req Plain ArrayList#11.size at java/util/ArrayList.remove(ArrayList.java:615)
+    hb: T-1:0, T0:12
+  T1:27: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.remove(ArrayList.java:615)
+    rf: T1:20
+    hb: T-1:0, T0:12
+  T1:28: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:29: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0, T0:12
+  T1:30: Write Plain AsyncReference#2.listeners write=ArrayList#11 at ghidra/async/AsyncReference.removeChangeListener(AsyncReference.java:293)
+    hb: T-1:0, T0:12
+  T1:31: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:32: Unlock AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:33: Actor End removeListener(0)
+    hb: T-1:0, T0:12
+  T1:34: ThreadFinish [1]
+    hb: T-1:0, T0:12
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#11.AbstractList.modCount: T1:13
+  ArrayList#11.elementData: T1:13
+  ArrayList#11.size: T1:13
+  ArrayList#12.AbstractList.modCount: T0:22
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AsyncReference#2.listeners: T0:3
+  AsyncReferenceTest#1.listeners: T0:2
+  AsyncReferenceTest#1.ref: T0:2
+  TriConsumer[]#3[0]: T0:4
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T1:13 -&gt; T1:14
+  ArrayList#11.elementData: T1:13 -&gt; T1:23
+  ArrayList#11.size: T1:13 -&gt; T1:20
+  ArrayList#12.AbstractList.modCount: T0:22 -&gt; T0:23
+  AsyncReference#2.listeners: T0:3 -&gt; T1:30
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ghidra/tests/FindingAsyncReferenceNpeTest.kt</span><a class="raw" href="../../repos/ghidra/tests/FindingAsyncReferenceNpeTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Ghidra master @89a3e1f6 — AsyncReference: addChangeListener() throws a NullPointerException when it runs next to a</span>
+<span class="c1">// removeChangeListener(). Found by AsyncReferenceTest (jmm). removeChangeListener() builds a new ArrayList and</span>
+<span class="c1">// publishes it in the field `listeners` while it holds the monitor (AsyncReference.java:289-295);</span>
+<span class="c1">// addChangeListener() reads `listeners` WITHOUT the monitor and copies it (line 277). Without a happens-before edge</span>
+<span class="c1">// the reader may see the new list with its `elementData` still null; `new ArrayList&lt;&gt;(c)` then calls</span>
+<span class="c1">// Arrays.copyOf(null, 0) and throws.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">ghidra.async.AsyncReference</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAsyncReferenceNpeTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AsyncReference</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;&gt;</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">listeners</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arrayOf</span><span class="p">(</span><span class="n">recordingListener</span><span class="p">(</span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="n">recordingListener</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">addListener</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ref</span><span class="p">.</span><span class="na">addChangeListener</span><span class="p">(</span><span class="n">listeners</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">removeListener</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ref</span><span class="p">.</span><span class="na">removeChangeListener</span><span class="p">(</span><span class="n">listeners</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// One thread registers listener 0 while another removes listener 1 (which was never added).</span>
+<span class="w">    </span><span class="c1">// Every sequential order ends with listener 0 registered and both calls returning normally.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAsyncReferenceNpeTest</span><span class="o">::</span><span class="n">addListener</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAsyncReferenceNpeTest</span><span class="o">::</span><span class="n">removeListener</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ghidra/tests/AsyncReferenceTest.kt</span><a class="raw" href="../../repos/ghidra/tests/AsyncReferenceTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Ghidra master @89a3e1f6 (upstream sources) — ghidra.async.AsyncReference, "An observable reference useful for</span>
+<span class="c1">// asynchronous computations". Every method takes the monitor, except that addChangeListener() copies the listener</span>
+<span class="c1">// list BEFORE it takes the monitor (AsyncReference.java:276-282):</span>
+<span class="c1">//     List&lt;...&gt; copy = new ArrayList&lt;&gt;(listeners);  copy.add(listener);  synchronized (this) { listeners = copy; }</span>
+<span class="c1">// removeChangeListener() (lines 289-295) and set() (lines 204-229) hold the monitor while they read the list.</span>
+<span class="c1">// Suspicion (category (c) of GUIDE-RUN3 §2.3, check-then-act): two concurrent addChangeListener() calls copy the same</span>
+<span class="c1">// list and the second assignment drops the first listener; a concurrent remove can be undone the same way.</span>
+<span class="c1">// The cause argument of set() is forwarded to every notified listener (lines 223, 164-177); the test passes a fresh</span>
+<span class="c1">// list as the cause, so each listener records its id there and set() returns who was notified.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">ghidra.async.AsyncReference</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">ghidra.util.TriConsumer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.IntGen</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Param</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="cm">/** A change listener that records [id] in the cause list of every change it is notified of. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">recordingListener</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TriConsumer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">seen</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">seen</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"0:1"</span><span class="p">)</span>
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"v"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"2:3"</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">AsyncReferenceTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AsyncReference</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;&gt;</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">listeners</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arrayOf</span><span class="p">(</span><span class="n">recordingListener</span><span class="p">(</span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="n">recordingListener</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">addListener</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ref</span><span class="p">.</span><span class="na">addChangeListener</span><span class="p">(</span><span class="n">listeners</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">removeListener</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ref</span><span class="p">.</span><span class="na">removeChangeListener</span><span class="p">(</span><span class="n">listeners</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** Sets the value; returns the ids of the listeners notified of this change (empty if the value is unchanged). */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"v"</span><span class="p">)</span><span class="w"> </span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="n">ref</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">seen</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">seen</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ref</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F177</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 6 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| nextValue(0) | nextValue(1) |
+| --------------------------- |
+| value(2)     |              |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Unable to transform okio/Buffer, proceeding without instrumentation
+	java.lang.IllegalArgumentException: Jump edge must be produced by the last opcode of the source block: 
+	source=B29, target=B13, last=227, jumpIdx=222
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraph.validateEdgeInvariants(BasicBlockControlFlowGraph.kt:212)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraphKt.toBasicBlockGraph(BasicBlockControlFlowGraph.kt:361)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:105)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:109)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.MethodInformationKt.computeControlFlowGraph(MethodInformation.kt:205)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.ClassInformationKt.buildClassInformation(ClassInformation.kt:84)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:165)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1740)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at shark.RandomAccessHprofReader$BufferedRecordReader.<init>(RandomAccessHprofReader.kt:80)
+		at shark.RandomAccessHprofReader.readRecord(RandomAccessHprofReader.kt:48)
+		at shark.HprofHeapGraph.readObjectRecord(HprofHeapGraph.kt:358)
+		at shark.HprofHeapGraph.readInstanceDumpRecord$main(HprofHeapGraph.kt:339)
+		at shark.HeapObject$HeapInstance.readRecord(HeapObject.kt:370)
+		at shark.HeapObject$HeapInstance.readFields$lambda$3(HeapObject.kt:449)
+		at kotlin.UnsafeLazyImpl.getValue(Lazy.kt:100)
+		at shark.HeapObject$HeapInstance.readFields$lambda$4(HeapObject.kt:448)
+		at shark.HeapObject$HeapInstance.readFields$lambda$6$lambda$5(HeapObject.kt:456)
+		at kotlin.sequences.TransformingSequence$iterator$1.next(Sequences.kt:243)
+		at kotlin.sequences.FlatteningSequence$iterator$1.next(Sequences.kt:345)
+		at shark.HeapObject$HeapInstance.readField(HeapObject.kt:672)
+		at shark.HeapObject$HeapInstance.get(HeapObject.kt:440)
+		at HprofHeapGraphReadTest.nextValue(HprofHeapGraphReadTest.kt:95)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+= The execution has hung, see the thread dump =
+| ------------------------------------------------------------------ |
+|                  Thread 1                   |       Thread 2       |
+| ------------------------------------------------------------------ |
+| nextValue(0): KotlinNullPointerException #1 | nextValue(1): <hung> |
+| ------------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+Thread-Lincheck-HprofHeapGraphReadTest-0:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Thread.java:840)
+Thread-Lincheck-HprofHeapGraphReadTest-1:
+	java.util.HashMap.hash(HashMap.java:338)
+	java.util.HashMap.getNode(HashMap.java:568)
+	java.util.LinkedHashMap.getOrDefault(LinkedHashMap.java:453)
+	sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+	shark.internal.LruCache.put(LruCache.kt:66)
+	shark.HprofHeapGraph.readObjectRecord(HprofHeapGraph.kt:360)
+	shark.HprofHeapGraph.readInstanceDumpRecord$main(HprofHeapGraph.kt:339)
+	shark.HeapObject$HeapInstance.readRecord(HeapObject.kt:370)
+	shark.HeapObject$HeapInstance.readFields$lambda$3(HeapObject.kt:449)
+	shark.HeapObject$HeapInstance$$Lambda$206/0x00007a252c209380.invoke(Unknown Source)
+	kotlin.UnsafeLazyImpl.getValue(Lazy.kt:100)
+	shark.HeapObject$HeapInstance.readFields$lambda$4(HeapObject.kt:448)
+	shark.HeapObject$HeapInstance.readFields$lambda$6$lambda$5(HeapObject.kt:456)
+	shark.HeapObject$HeapInstance$$Lambda$214/0x00007a252c20b930.invoke(Unknown Source)
+	kotlin.sequences.TransformingSequence$iterator$1.next(Sequences.kt:243)
+	kotlin.sequences.FlatteningSequence$iterator$1.next(Sequences.kt:345)
+	shark.HeapObject$HeapInstance.readField(HeapObject.kt:672)
+	shark.HeapObject$HeapInstance.get(HeapObject.kt:440)
+	HprofHeapGraphReadTest.nextValue(HprofHeapGraphReadTest.kt:95)
+	java.lang.Thread.run(Thread.java:840)
+Exception stack traces:
+#1: kotlin.KotlinNullPointerException: null
+	at okio.Segment.pop(Segment.kt:87)
+	at okio.Buffer.read(Buffer.kt:845)
+	at okio.Buffer.readFully(Buffer.kt:828)
+	at okio.Buffer.readByteArray(Buffer.kt:818)
+	at shark.HprofRecordReader.readByteArray(HprofRecordReader.kt:524)
+	at shark.HprofRecordReader.readInstanceDumpRecord(HprofRecordReader.kt:192)
+	at shark.HprofHeapGraph.readInstanceDumpRecord$lambda$16(HprofHeapGraph.kt:340)
+	at shark.HprofHeapGraph.readObjectRecord$lambda$17(HprofHeapGraph.kt:359)
+	at shark.RandomAccessHprofReader.readRecord(RandomAccessHprofReader.kt:62)
+	at shark.HprofHeapGraph.readObjectRecord(HprofHeapGraph.kt:358)
+	at shark.HprofHeapGraph.readInstanceDumpRecord$main(HprofHeapGraph.kt:339)
+	at shark.HeapObject$HeapInstance.readRecord(HeapObject.kt:370)
+	at shark.HeapObject$HeapInstance.readFields$lambda$3(HeapObject.kt:449)
+	at kotlin.UnsafeLazyImpl.getValue(Lazy.kt:100)
+	at shark.HeapObject$HeapInstance.readFields$lambda$4(HeapObject.kt:448)
+	at shark.HeapObject$HeapInstance.readFields$lambda$6$lambda$5(HeapObject.kt:456)
+	at kotlin.sequences.TransformingSequence$iterator$1.next(Sequences.kt:243)
+	at kotlin.sequences.FlatteningSequence$iterator$1.next(Sequences.kt:345)
+	at shark.HeapObject$HeapInstance.readField(HeapObject.kt:672)
+	at shark.HeapObject$HeapInstance.get(HeapObject.kt:440)
+	at HprofHeapGraphReadTest.valueOf(HprofHeapGraphReadTest.kt:88)
+	at HprofHeapGraphReadTest.nextValue(HprofHeapGraphReadTest.kt:97)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+---- FAILURE: sc(HprofHeapGraphReadTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at HprofHeapGraphReadTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=HprofHeapGraphReadTest method=sc status=FAIL millis=73364

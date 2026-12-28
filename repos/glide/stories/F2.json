@@ -1,0 +1,121 @@
+{
+  "finding": "F2",
+  "caption": "JournaledLruDiskCache whose cache directory holds the file k2 and whose EntryCache has no entry for k2; two threads call get(k2) at the same time.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "get(k2)"
+    },
+    {
+      "id": "T2",
+      "name": "get(k2)"
+    }
+  ],
+  "state": [
+    {
+      "key": "readers",
+      "label": "read-lock holders",
+      "kind": "value"
+    },
+    {
+      "key": "state",
+      "label": "entry.state in memory",
+      "kind": "value"
+    },
+    {
+      "key": "file",
+      "label": "entry.file in memory",
+      "kind": "value"
+    },
+    {
+      "key": "sb1",
+      "label": "T1 writes not yet visible to T2",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "readers": 0,
+    "state": "UNKNOWN",
+    "file": null,
+    "sb1": []
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "creates the entry for k2 and takes its read lock (a CAS on the lock state)",
+      "src": "JournaledLruDiskCache.java:232-233",
+      "set": {
+        "readers": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "get(k2)",
+      "action": "gets the same entry and takes the read lock too; read locks are shared",
+      "src": "JournaledLruDiskCache.java:232-233",
+      "set": {
+        "readers": 2
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "the state is unknown; the file exists on disk",
+      "src": "JournaledLruDiskCache.java:235-239",
+      "reads": "state → UNKNOWN, exists(k2) → true"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "setPresent writes file, then state = PRESENT, both plain; only the write of state has reached T2",
+      "src": "EntryCache.java:70-73",
+      "set": {
+        "state": "PRESENT",
+        "sb1": [
+          "file = k2"
+        ]
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "get(k2)",
+      "action": "isStateKnown and isPresent read the state",
+      "src": "JournaledLruDiskCache.java:235-236, EntryCache.java:63, 67",
+      "reads": "state → PRESENT"
+    },
+    {
+      "thread": "T2",
+      "op": "get(k2)",
+      "action": "getFile reads the file field and misses thread 1's write",
+      "src": "EntryCache.java:59",
+      "reads": "file → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "get(k2)",
+      "action": "returns the file field it read: null, although the file exists and was committed earlier",
+      "src": "JournaledLruDiskCache.java:236, 258",
+      "mark": "bad",
+      "result": "null"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "returns the file it found",
+      "src": "JournaledLruDiskCache.java:241, 258",
+      "result": "k2"
+    },
+    {
+      "thread": "T1",
+      "op": "",
+      "action": "the write of file becomes visible, too late for thread 2",
+      "set": {
+        "file": "k2",
+        "sb1": []
+      }
+    }
+  ],
+  "outcome": "Thread 2 returned null for a file that exists, although it saw the state PRESENT that thread 1 wrote after the file. In every interleaving a reader that sees PRESENT also sees the file; the read locks give no happens-before between the two readers, so the JMM and Arm allow it."
+}

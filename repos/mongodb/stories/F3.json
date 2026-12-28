@@ -1,0 +1,36 @@
+{
+  "finding": "F3",
+  "caption": "RoundTripTimeSampler holding 9 samples (1, then eight times 50); T1 and T2 each add 50.",
+  "threads": [
+    {"id": "T1", "name": "adder 1"},
+    {"id": "T2", "name": "adder 2"}
+  ],
+  "state": [
+    {"key": "samples", "label": "samples (oldest first)", "kind": "text"},
+    {"key": "size", "label": "number of samples", "kind": "value"},
+    {"key": "s1", "label": "T1: size it read", "kind": "value"},
+    {"key": "s2", "label": "T2: size it read", "kind": "value"}
+  ],
+  "initial": {"samples": "(empty)", "size": 0, "s1": "—", "s2": "—"},
+  "steps": [
+    {"thread": "init", "op": "fill()", "action": "adds 1, then eight times 50; every add sees fewer than 10 samples and only appends",
+     "src": "RoundTripTimeSampler.java:57, 60", "set": {"samples": "1, 50 ×8", "size": 9}},
+    {"thread": "T2", "op": "addSample(50)", "action": "reads the size: the window is not full, so nothing is removed",
+     "src": "RoundTripTimeSampler.java:57", "reads": "size() → 9", "set": {"s2": 9}},
+    {"thread": "T2", "op": "addSample(50)", "action": "starts to append: builds its node, not linked yet",
+     "src": "RoundTripTimeSampler.java:60"},
+    {"thread": "T1", "op": "addSample(50)", "action": "reads the size; T2's node is not linked yet, so nothing is removed",
+     "src": "RoundTripTimeSampler.java:57", "reads": "size() → 9", "set": {"s1": 9}},
+    {"thread": "T1", "op": "addSample(50)", "action": "appends 50 and updates the average",
+     "src": "RoundTripTimeSampler.java:60, 35", "set": {"samples": "1, 50 ×9", "size": 10}, "result": "void"},
+    {"thread": "T2", "op": "addSample(50)", "action": "its link attempt fails because the tail moved; it retries and appends",
+     "src": "RoundTripTimeSampler.java:60", "set": {"samples": "1, 50 ×10", "size": 11}, "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "getMin()", "action": "the minimum over the deque still includes the oldest sample",
+     "src": "RoundTripTimeSampler.java:69", "result": "1", "mark": "bad"},
+    {"thread": "after", "op": "addSample(50)", "action": "size 11 is not 10, so nothing is removed; the window keeps growing",
+     "src": "RoundTripTimeSampler.java:57, 60", "reads": "size() → 11", "set": {"samples": "1, 50 ×11", "size": 12}},
+    {"thread": "after", "op": "getMin()", "action": "still the oldest sample",
+     "src": "RoundTripTimeSampler.java:69", "result": "1", "mark": "bad"}
+  ],
+  "outcome": "getMin() returned 1 twice. In any sequential order the 11th sample pushes 1 out of the 10-sample window, so getMin() returns 50; here the window grew to 11 and then 12 samples, and it keeps growing until the next reset()."
+}

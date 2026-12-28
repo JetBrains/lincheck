@@ -1,0 +1,10 @@
+com.airbnb.android:lottie:6.7.1
+# Maven Central, the newest release on 2026-12-12 (tag v6.7.1 = c8addcb776f6cd940abaf55ae6b471e55b626eb9).
+# The AAR's classes.jar is lib/lottie-6.7.1.jar, the sources jar is unpacked into sources/. Downloaded with curl (GET):
+https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1.aar
+https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1-sources.jar
+https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1.pom
+# POM dependencies androidx.appcompat:appcompat:1.6.1 and com.squareup.okio:okio:1.17.6 are not needed by the tested
+# class (LottieTask) and were not fetched. Android fakes (android.os.Looper, android.os.Handler, android.util.Log)
+# are in java-src/, compiled into lib/local-src.jar with bin/hunt-javac (see RESULT.md, Notes).
+# Survey only (not tested): https://repo1.maven.org/maven2/com/airbnb/android/lottie-compose/6.7.1/lottie-compose-6.7.1-sources.jar

@@ -1,0 +1,437 @@
+[
+ {
+  "order": 1,
+  "slug": "ghidra",
+  "repo": "NationalSecurityAgency/ghidra"
+ },
+ {
+  "order": 2,
+  "slug": "mall",
+  "repo": "macrozheng/mall"
+ },
+ {
+  "order": 3,
+  "slug": "spring-boot",
+  "repo": "spring-projects/spring-boot"
+ },
+ {
+  "order": 5,
+  "slug": "the-algorithm",
+  "repo": "twitter/the-algorithm"
+ },
+ {
+  "order": 6,
+  "slug": "v2rayng",
+  "repo": "2dust/v2rayNG"
+ },
+ {
+  "order": 7,
+  "slug": "termux",
+  "repo": "termux/termux-app"
+ },
+ {
+  "order": 8,
+  "slug": "magisk",
+  "repo": "topjohnwu/Magisk"
+ },
+ {
+  "order": 9,
+  "slug": "penpot",
+  "repo": "penpot/penpot"
+ },
+ {
+  "order": 11,
+  "slug": "kotlin",
+  "repo": "JetBrains/kotlin"
+ },
+ {
+  "order": 12,
+  "slug": "dbeaver",
+  "repo": "dbeaver/dbeaver"
+ },
+ {
+  "order": 13,
+  "slug": "jadx",
+  "repo": "skylot/jadx"
+ },
+ {
+  "order": 15,
+  "slug": "spotube",
+  "repo": "team-spotube/spotube"
+ },
+ {
+  "order": 16,
+  "slug": "metabase",
+  "repo": "metabase/metabase"
+ },
+ {
+  "order": 17,
+  "slug": "jeecgboot",
+  "repo": "jeecgboot/JeecgBoot"
+ },
+ {
+  "order": 19,
+  "slug": "legado",
+  "repo": "gedoor/legado"
+ },
+ {
+  "order": 20,
+  "slug": "okhttp",
+  "repo": "lysine-dev/okhttp"
+ },
+ {
+  "order": 21,
+  "slug": "gkd",
+  "repo": "gkd-kit/gkd"
+ },
+ {
+  "order": 22,
+  "slug": "logseq",
+  "repo": "logseq/logseq"
+ },
+ {
+  "order": 23,
+  "slug": "spark",
+  "repo": "apache/spark"
+ },
+ {
+  "order": 24,
+  "slug": "retrofit",
+  "repo": "lysine-dev/retrofit"
+ },
+ {
+  "order": 26,
+  "slug": "newpipe",
+  "repo": "TeamNewPipe/NewPipe"
+ },
+ {
+  "order": 27,
+  "slug": "ruoyi-vue-pro",
+  "repo": "YunaiV/ruoyi-vue-pro"
+ },
+ {
+  "order": 28,
+  "slug": "halo",
+  "repo": "halo-dev/halo"
+ },
+ {
+  "order": 29,
+  "slug": "keycloak",
+  "repo": "keycloak/keycloak"
+ },
+ {
+  "order": 30,
+  "slug": "mpandroidchart",
+  "repo": "PhilJay/MPAndroidChart"
+ },
+ {
+  "order": 31,
+  "slug": "arthas",
+  "repo": "alibaba/arthas"
+ },
+ {
+  "order": 32,
+  "slug": "smarttube",
+  "repo": "yuliskov/SmartTube"
+ },
+ {
+  "order": 33,
+  "slug": "shadowsocks",
+  "repo": "shadowsocks/shadowsocks-android"
+ },
+ {
+  "order": 34,
+  "slug": "shizuku",
+  "repo": "RikkaApps/Shizuku"
+ },
+ {
+  "order": 35,
+  "slug": "lottie",
+  "repo": "airbnb/lottie-android"
+ },
+ {
+  "order": 37,
+  "slug": "glide",
+  "repo": "bumptech/glide"
+ },
+ {
+  "order": 38,
+  "slug": "selenium",
+  "repo": "SeleniumHQ/selenium"
+ },
+ {
+  "order": 40,
+  "slug": "zxing",
+  "repo": "zxing/zxing"
+ },
+ {
+  "order": 41,
+  "slug": "androidutilcode",
+  "repo": "Blankj/AndroidUtilCode"
+ },
+ {
+  "order": 42,
+  "slug": "nacos",
+  "repo": "alibaba/nacos"
+ },
+ {
+  "order": 43,
+  "slug": "easyexcel",
+  "repo": "alibaba/easyexcel"
+ },
+ {
+  "order": 44,
+  "slug": "wxjava",
+  "repo": "binarywang/WxJava"
+ },
+ {
+  "order": 45,
+  "slug": "conductor",
+  "repo": "conductor-oss/conductor"
+ },
+ {
+  "order": 46,
+  "slug": "floci",
+  "repo": "floci-io/floci"
+ },
+ {
+  "order": 47,
+  "slug": "seal",
+  "repo": "JunkFood02/Seal"
+ },
+ {
+  "order": 48,
+  "slug": "librepods",
+  "repo": "librepods-org/librepods"
+ },
+ {
+  "order": 49,
+  "slug": "p3c",
+  "repo": "alibaba/p3c"
+ },
+ {
+  "order": 50,
+  "slug": "xxl-job",
+  "repo": "xuxueli/xxl-job"
+ },
+ {
+  "order": 51,
+  "slug": "telegram",
+  "repo": "TelegramMessenger/Telegram-Android"
+ },
+ {
+  "order": 52,
+  "slug": "kestra",
+  "repo": "kestra-io/kestra"
+ },
+ {
+  "order": 53,
+  "slug": "opendataloader-pdf",
+  "repo": "opendataloader-project/opendataloader-pdf"
+ },
+ {
+  "order": 54,
+  "slug": "revanced-manager",
+  "repo": "ReVanced/revanced-manager"
+ },
+ {
+  "order": 55,
+  "slug": "hutool",
+  "repo": "chinabugotech/hutool"
+ },
+ {
+  "order": 56,
+  "slug": "mindustry",
+  "repo": "Anuken/Mindustry"
+ },
+ {
+  "order": 57,
+  "slug": "leakcanary",
+  "repo": "square/leakcanary"
+ },
+ {
+  "order": 58,
+  "slug": "apollo",
+  "repo": "apolloconfig/apollo"
+ },
+ {
+  "order": 59,
+  "slug": "signal",
+  "repo": "signalapp/Signal-Android"
+ },
+ {
+  "order": 60,
+  "slug": "canal",
+  "repo": "alibaba/canal"
+ },
+ {
+  "order": 61,
+  "slug": "smsforwarder",
+  "repo": "pppscn/SmsForwarder"
+ },
+ {
+  "order": 62,
+  "slug": "spring-cloud-alibaba",
+  "repo": "alibaba/spring-cloud-alibaba"
+ },
+ {
+  "order": 63,
+  "slug": "chat2db",
+  "repo": "OtterMind/Chat2DB"
+ },
+ {
+  "order": 64,
+  "slug": "alibaba-druid",
+  "repo": "alibaba/druid"
+ },
+ {
+  "order": 65,
+  "slug": "vhr",
+  "repo": "lenve/vhr"
+ },
+ {
+  "order": 66,
+  "slug": "apktool",
+  "repo": "iBotPeaches/Apktool"
+ },
+ {
+  "order": 67,
+  "slug": "openapi-generator",
+  "repo": "OpenAPITools/openapi-generator"
+ },
+ {
+  "order": 68,
+  "slug": "jenkins",
+  "repo": "jenkinsci/jenkins"
+ },
+ {
+  "order": 69,
+  "slug": "flink",
+  "repo": "apache/flink"
+ },
+ {
+  "order": 70,
+  "slug": "bazel",
+  "repo": "bazelbuild/bazel"
+ },
+ {
+  "order": 71,
+  "slug": "mihon",
+  "repo": "mihonapp/mihon"
+ },
+ {
+  "order": 72,
+  "slug": "seata",
+  "repo": "apache/incubator-seata"
+ },
+ {
+  "order": 73,
+  "slug": "lsposed",
+  "repo": "LSPosed/LSPosed"
+ },
+ {
+  "order": 74,
+  "slug": "ai-edge-gallery",
+  "repo": "google-ai-edge/gallery"
+ },
+ {
+  "order": 75,
+  "slug": "libgdx",
+  "repo": "libgdx/libgdx"
+ },
+ {
+  "order": 76,
+  "slug": "fastjson",
+  "repo": "alibaba/fastjson"
+ },
+ {
+  "order": 77,
+  "slug": "butterknife",
+  "repo": "JakeWharton/butterknife"
+ },
+ {
+  "order": 78,
+  "slug": "smartrefreshlayout",
+  "repo": "scwang90/SmartRefreshLayout"
+ },
+ {
+  "order": 80,
+  "slug": "dataease",
+  "repo": "dataease/dataease"
+ },
+ {
+  "order": 81,
+  "slug": "eventbus",
+  "repo": "greenrobot/EventBus"
+ },
+ {
+  "order": 82,
+  "slug": "proxyee-down",
+  "repo": "proxyee-down-org/proxyee-down"
+ },
+ {
+  "order": 83,
+  "slug": "brvah",
+  "repo": "CymChad/BaseRecyclerViewAdapterHelper"
+ },
+ {
+  "order": 85,
+  "slug": "komi-store",
+  "repo": "komi-store/komi-store"
+ },
+ {
+  "order": 86,
+  "slug": "droiddeck",
+  "repo": "Droid-Deck/DroidDeck"
+ },
+ {
+  "order": 88,
+  "slug": "gson",
+  "repo": "google/gson"
+ },
+ {
+  "order": 89,
+  "slug": "nekobox",
+  "repo": "MatsuriDayo/NekoBoxForAndroid"
+ },
+ {
+  "order": 91,
+  "slug": "opik",
+  "repo": "comet-ml/opik"
+ },
+ {
+  "order": 93,
+  "slug": "thingsboard",
+  "repo": "thingsboard/thingsboard"
+ },
+ {
+  "order": 95,
+  "slug": "animeko",
+  "repo": "open-ani/animeko"
+ },
+ {
+  "order": 96,
+  "slug": "exoplayer",
+  "repo": "google/ExoPlayer"
+ },
+ {
+  "order": 97,
+  "slug": "eladmin",
+  "repo": "elunez/eladmin"
+ },
+ {
+  "order": 98,
+  "slug": "kernelsu",
+  "repo": "tiann/KernelSU"
+ },
+ {
+  "order": 99,
+  "slug": "graal",
+  "repo": "oracle/graal"
+ },
+ {
+  "order": 100,
+  "slug": "iosched",
+  "repo": "google/iosched"
+ }
+]

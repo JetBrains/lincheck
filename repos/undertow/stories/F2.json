@@ -1,0 +1,33 @@
+{
+  "finding": "F2",
+  "caption": "An LRUCache of capacity 1 without expiry that holds key 5; thread T1 adds key 2 while thread T2 removes keys 5 and 2.",
+  "threads": [
+    {"id": "T1", "name": "add(2)"},
+    {"id": "T2", "name": "remove(5), remove(2)"}
+  ],
+  "state": [
+    {"key": "map", "label": "cache map (keys)", "kind": "array"},
+    {"key": "queue", "label": "access queue (items of live nodes)", "kind": "array"},
+    {"key": "oldest", "label": "T1's polled entry", "kind": "value"}
+  ],
+  "initial": {"map": [], "queue": [], "oldest": "-"},
+  "steps": [
+    {"thread": "init", "op": "add(5, 50)", "action": "puts entry e5 into the map and its node into the access queue",
+     "src": "LRUCache.java:94-100", "set": {"map": ["5"], "queue": ["e5"]}, "result": "void"},
+    {"thread": "T1", "op": "add(2, 20)", "action": "creates entry e2 and puts it into the map",
+     "src": "LRUCache.java:94-95", "set": {"map": ["5", "2"]}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "bumpAccess appends e2's node to the access queue and stores it as e2's token",
+     "src": "LRUCache.java:100, 146, 151", "set": {"queue": ["e5", "e2"]}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "the map holds 2 entries, more than 1: starts the eviction poll, which reads item e5 of the first node",
+     "reads": "cache.size() → 2; first node's item → e5", "src": "LRUCache.java:101-103; FastConcurrentDirectDeque.java:917"},
+    {"thread": "T2", "op": "remove(5)", "action": "takes e5 out of the map and empties its queue node with removeToken",
+     "src": "LRUCache.java:158-162; FastConcurrentDirectDeque.java:863-865", "set": {"map": ["2"], "queue": ["e2"]}, "result": "50"},
+    {"thread": "T2", "op": "remove(2)", "action": "takes e2 out of the map and empties its queue node",
+     "src": "LRUCache.java:158-162; FastConcurrentDirectDeque.java:863-865", "set": {"map": [], "queue": []}, "result": "20"},
+    {"thread": "T1", "op": "add(2, 20)", "action": "the CAS on e5's item fails, e2's node is empty too: poll returns null",
+     "src": "FastConcurrentDirectDeque.java:918, 923", "set": {"oldest": "null"}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "null != value, so add calls oldest.key() on null",
+     "src": "LRUCache.java:104-105", "result": "NullPointerException", "mark": "bad"}
+  ],
+  "outcome": "add(2, 20) threw a NullPointerException. In every sequential order of add(2), remove(5) and remove(2) the add returns normally: add checks the size and polls the queue in two steps and does not handle the empty queue that the concurrent removals left."
+}

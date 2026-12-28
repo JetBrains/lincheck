@@ -1,0 +1,144 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| streamStarted()    |              |
+| --------------------------------- |
+| lastStreamClosed() | timerFires() |
+| --------------------------------- |
+| timerFires()       |              |
+| --------------------------------- |
+
+---- FAILURE: classic(MaxConnectionIdleLostTimerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|           Thread 1           |           Thread 2            |
+| ------------------------------------------------------------ |
+| streamStarted(): void        |                               |
+| ------------------------------------------------------------ |
+| lastStreamClosed(): void     | timerFires(): connection kept |
+| ------------------------------------------------------------ |
+| timerFires(): no timer armed |                               |
+| ------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------- |
+|           Thread 1           |                  Thread 2                   |
+| -------------------------------------------------------------------------- |
+| streamStarted()              |                                             |
+| -------------------------------------------------------------------------- |
+|                              | timerFires(): connection kept               |
+|                              |   harness.timerFires(): "connection kept"   |
+|                              |     scheduler.takeNext(): ManualFuture#1    |
+|                              |     closes.get(): 0                         |
+|                              |     task.runTask()                          |
+|                              |       state.get(): 0                        |
+|                              |       task.run() [recursive call x 2 times] |
+|                              |       switch                                |
+| lastStreamClosed()           |                                             |
+|                              |       state.compareAndSet(0, 1): true       |
+|                              |     closes.get(): 0                         |
+|                              |   result: connection kept                   |
+| -------------------------------------------------------------------------- |
+| timerFires(): no timer armed |                                             |
+| -------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                          Thread 1                                                          |                                                                     Thread 2                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| streamStarted()                                                                                                            |                                                                                                                                                   |
+|   harness.streamStarted() at MaxConnectionIdleLostTimerTest.streamStarted(MaxConnectionIdleOkHttpTests.kt:182)             |                                                                                                                                                   |
+|     manager.onTransportActive() at IdleManagerHarness.streamStarted(MaxConnectionIdleOkHttpTests.kt:116)                   |                                                                                                                                                   |
+|       isActive = true at MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:92)                      |                                                                                                                                                   |
+|       shutdownDelayed = true at MaxConnectionIdleManager.onTransportActive(MaxConnectionIdleManager.java:93)               |                                                                                                                                                   |
+|   result: void                                                                                                             |                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                                                            | timerFires(): connection kept                                                                                                                     |
+|                                                                                                                            |   harness.timerFires(): "connection kept" at MaxConnectionIdleLostTimerTest.timerFires(MaxConnectionIdleOkHttpTests.kt:184)                       |
+|                                                                                                                            |     scheduler.takeNext(): ManualFuture#1 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)                                    |
+|                                                                                                                            |       MONITORENTER at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:65)                                                                |
+|                                                                                                                            |       loop(2 iterations) at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                                          |
+|                                                                                                                            |         <iteration 1> at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                                             |
+|                                                                                                                            |           taken ➜ 0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                                               |
+|                                                                                                                            |           scheduled ➜ 1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                                           |
+|                                                                                                                            |           taken ➜ 0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)                                                               |
+|                                                                                                                            |           Array<ManualFuture>#1[0] ➜ ManualFuture#1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:68)                               |
+|                                                                                                                            |           taken ➜ 0 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:69)                                                               |
+|                                                                                                                            |           taken = 1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:69)                                                               |
+|                                                                                                                            |           future.isCancelled(): false at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:70)                                             |
+|                                                                                                                            |             state.get(): 0 at ManualFuture.isCancelled(MaxConnectionIdleOkHttpTests.kt:41)                                                        |
+|                                                                                                                            |         <iteration 2> at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                                             |
+|                                                                                                                            |       MONITOREXIT at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:65)                                                                 |
+|                                                                                                                            |     closes.get(): 0 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:124)                                                         |
+|                                                                                                                            |     task.runTask() at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:125)                                                          |
+|                                                                                                                            |       state.get(): 0 at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:35)                                                                  |
+|                                                                                                                            |       task.run() at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:36) [recursive call x 2 times]                                           |
+|                                                                                                                            |         MaxConnectionIdleManager.access$000(MaxConnectionIdleManager#1): true at MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:70) |
+|                                                                                                                            |           x0.shutdownDelayed ➜ true at MaxConnectionIdleManager.access$000(MaxConnectionIdleManager.java:28)                                      |
+|                                                                                                                            |         MaxConnectionIdleManager.access$100(MaxConnectionIdleManager#1): true at MaxConnectionIdleManager$2.run(MaxConnectionIdleManager.java:71) |
+|                                                                                                                            |           x0.isActive ➜ true at MaxConnectionIdleManager.access$100(MaxConnectionIdleManager.java:28)                                             |
+|                                                                                                                            |       switch                                                                                                                                      |
+| lastStreamClosed()                                                                                                         |                                                                                                                                                   |
+|   harness.lastStreamClosed() at MaxConnectionIdleLostTimerTest.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:183)       |                                                                                                                                                   |
+|     manager.onTransportIdle() at IdleManagerHarness.lastStreamClosed(MaxConnectionIdleOkHttpTests.kt:119)                  |                                                                                                                                                   |
+|       isActive = false at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:98)                       |                                                                                                                                                   |
+|       shutdownFuture ➜ ManualFuture#1 at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:99)        |                                                                                                                                                   |
+|       shutdownFuture ➜ ManualFuture#1 at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:102)       |                                                                                                                                                   |
+|       shutdownFuture.isDone(): false at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:102)        |                                                                                                                                                   |
+|         state.get(): 0 at ManualFuture.isDone(MaxConnectionIdleOkHttpTests.kt:40)                                          |                                                                                                                                                   |
+|       ticker.nanoTime(): 0 at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)                  |                                                                                                                                                   |
+|       nextIdleMonitorTime = 1000000 at MaxConnectionIdleManager.onTransportIdle(MaxConnectionIdleManager.java:107)         |                                                                                                                                                   |
+|   result: void                                                                                                             |                                                                                                                                                   |
+|                                                                                                                            |       state.compareAndSet(0, 1): true at ManualFuture.runTask(MaxConnectionIdleOkHttpTests.kt:37)                                                 |
+|                                                                                                                            |     closes.get(): 0 at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:126)                                                         |
+|                                                                                                                            |   result: connection kept                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| timerFires(): no timer armed                                                                                               |                                                                                                                                                   |
+|   harness.timerFires(): "no timer armed" at MaxConnectionIdleLostTimerTest.timerFires(MaxConnectionIdleOkHttpTests.kt:184) |                                                                                                                                                   |
+|     scheduler.takeNext(): null at IdleManagerHarness.timerFires(MaxConnectionIdleOkHttpTests.kt:123)                       |                                                                                                                                                   |
+|       MONITORENTER at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:65)                                         |                                                                                                                                                   |
+|       loop(1 iterations) at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                   |                                                                                                                                                   |
+|         <iteration 1> at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                      |                                                                                                                                                   |
+|           taken ➜ 1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                        |                                                                                                                                                   |
+|           scheduled ➜ 1 at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:67)                                    |                                                                                                                                                   |
+|       MONITOREXIT at ManualScheduler.takeNext(MaxConnectionIdleOkHttpTests.kt:65)                                          |                                                                                                                                                   |
+|   result: no timer armed                                                                                                   |                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at MaxConnectionIdleLostTimerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MaxConnectionIdleLostTimerTest method=classic status=FAIL millis=5867

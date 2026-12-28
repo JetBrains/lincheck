@@ -1,0 +1,245 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/v2rayng/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0
+HUNT_LITMUS stopDuringSetup warm-up on real threads: stopRules,stopCore | core=false rules=false stopSelf=1
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at kotlinx.coroutines.EventLoopImplBase.scheduleInvokeOnTimeout(EventLoop.common.kt:240)
+		at kotlinx.coroutines.DefaultExecutor.invokeOnTimeout(DefaultExecutor.kt:95)
+		at kotlinx.coroutines.Delay.invokeOnTimeout(Delay.kt:53)
+		at kotlinx.coroutines.EventLoopImplBase.invokeOnTimeout(EventLoop.common.kt:170)
+		at kotlinx.coroutines.TimeoutKt.setupTimeout(Timeout.kt:230)
+		at kotlinx.coroutines.TimeoutKt.withTimeoutOrNull(Timeout.kt:159)
+		at com.v2ray.ang.service.RootServiceLifecycle$onDestroy$2.invokeSuspend(CoreRootService.kt:160)
+		at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+		at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+		at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+		at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+		at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+		at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+		at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
+		at com.v2ray.ang.service.RootServiceLifecycle.onDestroy(CoreRootService.kt:159)
+		at RootServiceLifecycleTestKt.stopDuringSetup$lambda$0(RootServiceLifecycleTest.kt:98)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+HUNT_LITMUS stopDuringSetup [SC] at most 5 executions: exhausted=false completed=0 in 53402 ms
+  outcomes={}
+  stats=#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3032.00
+#Events per event struct (avg) = 3104.00
+#Events in exec graph    (max) = 3032
+#Events in event struct  (max) = 3104
+#Events ratio (struct / graph) = 1.024
+  failure:
+= Concurrent test has hung =
+
+HUNT_LITMUS secondStartVersusStop warm-up on real threads: startCore,startRules,stopRules,stopCore | core=false rules=false stopSelf=1 second=1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at kotlinx.coroutines.EventLoopImplBase.scheduleInvokeOnTimeout(EventLoop.common.kt:240)
+		at kotlinx.coroutines.DefaultExecutor.invokeOnTimeout(DefaultExecutor.kt:95)
+		at kotlinx.coroutines.Delay.invokeOnTimeout(Delay.kt:53)
+		at kotlinx.coroutines.EventLoopImplBase.invokeOnTimeout(EventLoop.common.kt:170)
+		at kotlinx.coroutines.TimeoutKt.setupTimeout(Timeout.kt:230)
+		at kotlinx.coroutines.TimeoutKt.withTimeoutOrNull(Timeout.kt:159)
+		at com.v2ray.ang.service.RootServiceLifecycle$onDestroy$2.invokeSuspend(CoreRootService.kt:160)
+		at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+		at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+		at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+		at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+		at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+		at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+		at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
+		at com.v2ray.ang.service.RootServiceLifecycle.onDestroy(CoreRootService.kt:159)
+		at RootServiceLifecycleTestKt.secondStartVersusStop$lambda$3(RootServiceLifecycleTest.kt:114)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+HUNT_LITMUS secondStartVersusStop [SC] at most 5 executions: exhausted=false completed=0 in 37391 ms
+  outcomes={}
+  stats=#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3300.00
+#Events per event struct (avg) = 3375.00
+#Events in exec graph    (max) = 3300
+#Events in event struct  (max) = 3375
+#Events ratio (struct / graph) = 1.023
+  failure:
+= Concurrent test has hung =
+
+HUNT_LITMUS setupFailureVersusDestroy warm-up on real threads: startCore,stopRules,stopCore | core=false rules=false stopSelf=1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at kotlinx.coroutines.EventLoopImplBase.scheduleInvokeOnTimeout(EventLoop.common.kt:240)
+		at kotlinx.coroutines.DefaultExecutor.invokeOnTimeout(DefaultExecutor.kt:95)
+		at kotlinx.coroutines.Delay.invokeOnTimeout(Delay.kt:53)
+		at kotlinx.coroutines.EventLoopImplBase.invokeOnTimeout(EventLoop.common.kt:170)
+		at kotlinx.coroutines.TimeoutKt.setupTimeout(Timeout.kt:230)
+		at kotlinx.coroutines.TimeoutKt.withTimeoutOrNull(Timeout.kt:159)
+		at com.v2ray.ang.service.RootServiceLifecycle$onDestroy$2.invokeSuspend(CoreRootService.kt:160)
+		at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+		at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+		at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+		at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+		at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+		at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+		at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+		at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
+		at com.v2ray.ang.service.RootServiceLifecycle.onDestroy(CoreRootService.kt:159)
+		at RootServiceLifecycleTestKt.setupFailureVersusDestroy$lambda$4(RootServiceLifecycleTest.kt:123)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 21] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@181::element)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 21] Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@181::element)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlin.coroutines.CombinedContext.get(CoroutineContextImpl.kt:122)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:91)
+		at ThreadPerTaskDispatcher.dispatch$lambda$0(RootServiceLifecycleTest.kt:30)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 22] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+	java.lang.IllegalStateException: Expected to replay event with label [1, 22] Read^rsp(CombinedContext@45::element, 9) but got Read^req(kotlinx.coroutines.internal.ThreadContextKt::NO_THREAD_ELEMENTS)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1111)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:821)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:819)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:877)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1330)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at kotlinx.coroutines.internal.ThreadContextKt.restoreThreadContext(ThreadContext.kt:81)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:237)
+		at ThreadPerTaskDispatcher.dispatch$lambda$0(RootServiceLifecycleTest.kt:30)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at kotlinx.coroutines.DispatchedTask.handleFatalException$kotlinx_coroutines_core(DispatchedTask.kt:130)
+		at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:107)
+		at ThreadPerTaskDispatcher.dispatch$lambda$0(RootServiceLifecycleTest.kt:30)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+	
+[ERROR] Expected to replay event with label [1, 24] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 24] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+[ERROR] Expected to replay event with label [1, 24] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 24] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+	
+Exception in thread "Thread-21" java.lang.IllegalStateException: Expected to replay event with label [1, 24] Read^rsp(kotlin.coroutines.ContinuationInterceptor::Key, 8) but got ThreadFinish
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:31)
+HUNT_RESULT class=RootServiceLifecycleTest method=sc status=TIMEOUT millis=120000

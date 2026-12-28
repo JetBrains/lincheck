@@ -1,0 +1,26 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/revanced-manager/lib-first/kotlinx-coroutines-core-jvm-1.10.2.jar
+HUNT_LITMUS P3 two senders to the waiting runner warm-up on real threads: state=abc sent=true waiting=1
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Irreducible CFG detected for app.revanced.manager.data.redux.Store::runActions(kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_CLASSIC P3 two senders to the waiting runner: 150 invocations passed in 49368 ms
+HUNT_LITMUS P4 dispatch while the runner is busy warm-up on real threads: state=ab sent=true waiting=1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_CLASSIC P4 dispatch while the runner is busy: 150 invocations passed in 24683 ms
+HUNT_RESULT class=StoreHandOffTest method=classic status=PASS millis=75625

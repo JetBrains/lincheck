@@ -1,0 +1,6 @@
+github:apache/incubator-seata@b33d3e1053d5b9afb20be121993e836677d347d5
+com.bucket4j:bucket4j_jdk8-core:8.1.0
+org.apache.seata:seata-common:2.6.0
+org.apache.seata:seata-config-core:2.6.0
+org.apache.seata:seata-core:2.6.0
+org.apache.seata:seata-discovery-core:2.6.0

@@ -1,0 +1,116 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| lows()   |          |
+| lows()   |          |
+| ------------------- |
+| lows()   | add(25)  |
+| add(25)  | add(25)  |
+| ------------------- |
+| count()  |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| lows()   |          |
+| lows()   |          |
+| ------------------- |
+| count()  | count()  |
+| reset()  | lows()   |
+| ------------------- |
+| count()  |          |
+| ------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(26)  |          |
+| reset()  |          |
+| ------------------- |
+| count()  | count()  |
+| add(25)  | reset()  |
+| ------------------- |
+| add(24)  |          |
+| ------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| lows()   |          |
+| reset()  |          |
+| ------------------- |
+| add(25)  | lows()   |
+| count()  | add(25)  |
+| ------------------- |
+| add(25)  |          |
+| ------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| lows()   |          |
+| reset()  |          |
+| ------------------- |
+| add(26)  | count()  |
+| count()  | lows()   |
+| ------------------- |
+| lows()   |          |
+| ------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| count()  |          |
+| add(25)  |          |
+| ------------------- |
+| lows()   | add(26)  |
+| reset()  | reset()  |
+| ------------------- |
+| lows()   |          |
+| ------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| count()  |          |
+| lows()   |          |
+| ------------------- |
+| add(25)  | count()  |
+| reset()  | add(25)  |
+| ------------------- |
+| count()  |          |
+| ------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(25)  |          |
+| count()  |          |
+| ------------------- |
+| reset()  | lows()   |
+| lows()   | count()  |
+| ------------------- |
+| count()  |          |
+| ------------------- |
+
+
+= No failure found: 8 scenarios, 45 invocations (fewest in one scenario: 3); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=FrameStatsTest method=jmm status=PASS millis=23050

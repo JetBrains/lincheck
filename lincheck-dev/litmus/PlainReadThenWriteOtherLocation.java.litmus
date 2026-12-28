@@ -1,0 +1,29 @@
+Java PlainReadThenWriteOtherLocation
+
+{
+x = 0; f = 0; j0 = 0; j1 = 0;
+0:X=x; 0:F=f; 0:J0=j0; 0:J1=j1;
+1:X=x; 1:F=f; 1:J0=j0; 1:J1=j1;
+2:X=x; 2:F=f; 2:J0=j0; 2:J1=j1;
+}
+
+Thread0 {
+  X.set(1);
+  F.setRelease(1);
+  J0.setRelease(1);
+}
+
+Thread1 {
+  int r10 = F.get();
+  X.set(2);
+  J1.setRelease(1);
+}
+
+Thread2 {
+  int r20 = J0.getAcquire();
+  int r21 = J1.getAcquire();
+  int r22 = X.get();
+}
+
+locations [1:r10; 2:r20; 2:r21; 2:r22;]
+exists (1:r10=1 /\ 2:r20=1 /\ 2:r21=1 /\ 2:r22=1)

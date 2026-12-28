@@ -1,0 +1,47 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "critical",
+      "severity_reason": "A core write (TaskMailbox.put of an urgent mail from another thread) throws ArrayIndexOutOfBoundsException and its mail is lost; on the resume path (StreamTask.java:705-707) and the unaligned-barrier path (CheckpointedInputGate.java:125-142) the exception reaches FutureUtils.assertNoException -> FatalExitExceptionHandler -> FlinkSecurityManager.forceProcessExit(-17): the TaskManager process exits. On the source checkpoint-trigger path it fails the task.",
+      "title": "An urgent TaskMailbox.put from a thread other than the mailbox thread can throw ArrayIndexOutOfBoundsException while the mailbox thread grows its batch, which exits the TaskManager on the resume and unaligned-barrier paths",
+      "structure": "org.apache.flink.streaming.runtime.tasks.mailbox.TaskMailboxImpl",
+      "summary": "putFirst reads batch.peek() (TaskMailboxImpl.java:318) before it checks isMailboxThread() (319), although batch is a plain ArrayDeque (71) that the mailbox thread changes without the lock (addFirst 326, 265; addLast 272). ArrayDeque.peekFirst loads elements and then head (ArrayDeque.java:418); when the mailbox thread grows the deque from 17 to 36 slots it publishes the new array (149) and then moves head from 16 to 35 (151-158), so a reader that loaded the old array and the new head indexes the 17-slot array at 35 and put throws ArrayIndexOutOfBoundsException. Introduced in 2.1.0 by FLINK-35051; the value of peek is never used off the mailbox thread.",
+      "evidence": "Plain interleaving. classic FAIL on the original 2.3.1 code (verifier re-run, verify-logs, 17.5 s, no replay warning): outcome 'ok ArrayIndexOutOfBoundsException 17' (expected 'ok ok 18'); trace: mailbox thread addFirst -> head = 16 -> grow(1), switch; other thread peekFirst loads elements = Array#2 (17 slots), switch; mailbox thread elements = Array#21 (36), arraycopy 16 -> 35, head = 35; other thread head -> 35, elementAt(Array#2, 35) throws. sc FAIL (verifier re-run, exhausted, values={ok ok 18=7, ok ArrayIndexOutOfBoundsException 17=1}); jmm FAIL (agent, exhausted, 1 of 12).",
+      "contract": "TaskMailbox.java:35-37 'The mailbox is bound to a mailbox thread passed during creation. Most operations may only occur through that thread. Write operations ({@link #put(Mail)} can be executed by any thread.'; TaskMailbox.java:176 (put) 'Mails can be added from any thread.'; TaskMailboxImpl is @ThreadSafe (TaskMailboxImpl.java:47).",
+      "upstream": "not reported (Flink JIRA and GitHub PR searches). Introduced by FLINK-35051 (commit f612013421, PR #26660, 2025-06-20, fix version 2.1.0). Affected releases: 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0, 2.2.1, 2.2.2, 2.3.0, 2.3.1 (every 2.1+ release; checked in the Maven Central sources jars); 2.0.x and 1.20.x not affected. Fixed on master, unreleased: commit 33dab9959a (FLINK-41442 'Keep urgent mails FIFO with a dedicated urgent queue', 2026-11-30, in the pinned ca85e88b) takes the lock before touching any deque, as a side effect. release-2.1, release-2.2 and release-2.3 still carry the race; open backport PRs #30212 (release-2.2) and #30213 (release-2.3) revert FLINK-35051 and would remove it (not merged on 2026-12-12).",
+      "repro": [
+        {"class": "FindingMailboxPutUrgentDuringBatchGrowTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingMailboxPutUrgentDuringBatchGrowTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingMailboxPutUrgentDuringBatchGrowTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingMailboxPutUrgentDuringBatchGrowTest.kt"],
+      "logs": [
+        "FindingMailboxPutUrgentDuringBatchGrowTest.classic.log",
+        "FindingMailboxPutUrgentDuringBatchGrowTest.sc.log",
+        "FindingMailboxPutUrgentDuringBatchGrowTest.jmm.log",
+        "verify-logs/FindingMailboxPutUrgentDuringBatchGrowTest.classic.log",
+        "verify-logs/FindingMailboxPutUrgentDuringBatchGrowTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": ["L24"],
+      "notes": "The classic method raises loopDetection (loopBound 300, loopIterationsBeforeThreadSwitch 100): with the defaults the classic checker times out with thousands of replay warnings (TG1, L24 b). The createBatch -> addLast growth shape (head 0 -> 19) is correct by the same code but was not run. The race window on the reader side is two adjacent field loads and the batch grows only at a new high-water mark, so production occurrences need a badly timed deschedule: rare, but the effect sets the severity. Master history: 6b13d1f0e0 (2026-11-17) reverted FLINK-35051, 135682e024 (2026-11-30) reverted the revert, 33dab9959a the same day removed the race. Explanation corrected: the checkpoint-trigger path fails the task (Task.java:1432-1440), not just the trigger; added the CheckpointedInputGate exit path and exact release lines."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Classic checker with the default loop settings cannot replay its interleavings on a program with 16-20-iteration loops (TaskMailboxImpl puts, the mailbox move loop, ArrayDeque.grow's clearing loop): 3276 'Cannot reproduce the interleaving' warnings and a TIMEOUT at 120 s",
+      "defect": "L24",
+      "genuine": true,
+      "test": "tests/FindingMailboxPutUrgentDuringBatchGrowTest.kt",
+      "log": "first-run/FindingMailboxPutUrgentDuringBatchGrowTest.classic.log",
+      "notes": "Open part of L24 (b), the forced thread switch at every 10th loop iteration, reduced by shizuku's verifier (repos/shizuku/tests/ToolGapLoopSwitchTest.kt) and recorded by signal and floci. The agent presents it as that known family, so no new reproducer. With loopBound 300 / loopIterationsBeforeThreadSwitch 100 the agent's run and the verifier's re-run fail with a clean trace and 0 warnings (31 s, 17.5 s). Not new, not a regression."
+    }
+  ]
+}

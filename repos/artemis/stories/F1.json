@@ -1,0 +1,38 @@
+{
+  "finding": "F1",
+  "caption": "ConcurrentLongHashMap with one section of 4 slots holding keys 1 (slot 0) and 2 (slot 1); keys 1, 2 and 3 all hash to slot 0. One thread puts key 3, which grows the table to 8 slots, while another gets key 2.",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "keys", "label": "keys[] (0 = no key)", "kind": "array"},
+    {"key": "capacity", "label": "capacity", "kind": "value"},
+    {"key": "lock", "label": "StampedLock", "kind": "value"},
+    {"key": "bucket", "label": "T2's slot index", "kind": "value"},
+    {"key": "localCap", "label": "T2's local capacity", "kind": "value"}
+  ],
+  "initial": {"keys": [0, 0, 0, 0], "capacity": 4, "lock": "free", "bucket": "—", "localCap": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(1, 1); put(2, 2)", "action": "under the write lock: key 1 goes to slot 0; key 2 finds slot 0 taken and goes to slot 1",
+     "src": "ConcurrentLongHashMap.java:307-318, 327", "set": {"keys": [1, 2, 0, 0]}, "result": "null, null"},
+    {"thread": "T2", "op": "get(2)", "action": "takes an optimistic stamp; first turn: reads capacity 4 and slot 0, the stamp is valid",
+     "src": "ConcurrentLongHashMap.java:221-233", "reads": "capacity → 4, keys[0] → 1, values[0] → 1",
+     "set": {"bucket": 0, "localCap": 4}},
+    {"thread": "T2", "op": "get(2)", "action": "slot 0 holds key 1, not 2, and is not empty: moves on to slot 1",
+     "src": "ConcurrentLongHashMap.java:264", "set": {"bucket": 1}},
+    {"thread": "T1", "op": "put(3, 3)", "action": "takes the write lock and stores key 3 in slot 2; 3 used slots exceed the threshold 2",
+     "src": "ConcurrentLongHashMap.java:277, 316-318, 330", "set": {"lock": "write-locked", "keys": [1, 2, 3, 0]}},
+    {"thread": "T1", "op": "put(3, 3)", "action": "rehash: key 1 to slot 4, key 2 to slot 0, key 3 to slot 5 of new 8-slot arrays; swaps the arrays in, then sets the capacity to 8; releases the lock",
+     "src": "ConcurrentLongHashMap.java:448-464, 334",
+     "set": {"keys": [2, 0, 0, 0, 1, 3, 0, 0], "capacity": 8, "lock": "free"}, "result": "null"},
+    {"thread": "T2", "op": "get(2)", "action": "second turn: reads the capacity again and gets 8, so the slot is 1 & 7 = 1; slot 1 of the new table is empty and the stamp is no longer valid",
+     "src": "ConcurrentLongHashMap.java:226-233", "reads": "capacity → 8, keys[1] → 0, values[1] → null",
+     "set": {"localCap": 8}},
+    {"thread": "T2", "op": "get(2)", "action": "takes the read lock and reads slot 1 again; the rehash check compares 8 with 8 and does not restart the search",
+     "src": "ConcurrentLongHashMap.java:244-250", "set": {"lock": "read-locked"}, "mark": "stale"},
+    {"thread": "T2", "op": "get(2)", "action": "slot 1 is empty, which means \"not found\"; key 2 sits in slot 0 of the new table",
+     "src": "ConcurrentLongHashMap.java:258-260, 268", "set": {"lock": "free"}, "mark": "bad", "result": "null"}
+  ],
+  "outcome": "get(2) returned null, although key 2 was in the map before both calls and put(3, 3) never removes it. The search continued at the next slot of the rebuilt table instead of starting again, because the rehash check compares against a capacity that was re-read after the rebuild."
+}

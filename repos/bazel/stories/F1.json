@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "A MultisetSemaphore built with maxNumUniqueValues = 1 (one permit, empty multiset); two threads call acquireAll({2}) at the same time.",
+  "threads": [
+    {"id": "T1", "name": "Thread 1"},
+    {"id": "T2", "name": "Thread 2"}
+  ],
+  "state": [
+    {"key": "permits", "label": "Semaphore permits", "kind": "value"},
+    {"key": "multiset", "label": "multiset (actualValues)", "kind": "text"},
+    {"key": "need1", "label": "T1's counted permits", "kind": "value"},
+    {"key": "need2", "label": "T2's counted permits", "kind": "value"},
+    {"key": "t1", "label": "T1", "kind": "text"}
+  ],
+  "initial": {"permits": 1, "multiset": "{}", "need1": "-", "need2": "-", "t1": "running"},
+  "steps": [
+    {"thread": "T2", "op": "acquireAll({2})", "action": "under the lock, counts the values not in the multiset: 2 is missing",
+     "src": "MultisetSemaphore.java:152-154, 177-182", "reads": "computeNumNeededPermitsLocked → 1", "set": {"need2": 1}},
+    {"thread": "T2", "op": "acquireAll({2})", "action": "outside the lock, takes the only permit",
+     "src": "MultisetSemaphore.java:156", "set": {"permits": 0}},
+    {"thread": "T1", "op": "acquireAll({2})", "action": "under the lock, counts the values not in the multiset: T2 has not added 2 yet, so 2 is still missing",
+     "src": "MultisetSemaphore.java:152-154, 177-182", "reads": "computeNumNeededPermitsLocked → 1", "mark": "stale", "set": {"need1": 1}},
+    {"thread": "T1", "op": "acquireAll({2})", "action": "outside the lock, asks for the 1 permit it counted; none is free, so it waits before it can count again",
+     "src": "MultisetSemaphore.java:156", "reads": "tryAcquireShared(1) → -1", "set": {"t1": "waiting in Semaphore.acquire(1)"}},
+    {"thread": "T2", "op": "acquireAll({2})", "action": "under the lock, counts again: still 1, so its permit was right; adds 2 to the multiset",
+     "src": "MultisetSemaphore.java:157-158, 170", "reads": "computeNumNeededPermitsLocked → 1", "set": {"multiset": "{2}"}, "result": "void"},
+    {"thread": "T1", "op": "acquireAll({2})", "action": "2 is now held, so T1 needs 0 permits, but it stays in Semaphore.acquire(1); only a releaseAll({2}) by T2 would wake it, and the scenario has none before both calls end",
+     "src": "MultisetSemaphore.java:34-43, 156", "mark": "bad", "result": "<hung>"}
+  ],
+  "outcome": "T2's acquireAll({2}) returned and T1's never returned. In either sequential order the second call finds 2 in the multiset, needs no permit and returns at once, so no order explains a blocked call."
+}

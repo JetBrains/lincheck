@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "An empty cache2k cache with entryCapacity(1); T1 puts key 3 while T2 puts key 4, and the test counts the keys afterwards.",
+  "threads": [
+    {"id": "T1", "name": "put(3)"},
+    {"id": "T2", "name": "put(4)"}
+  ],
+  "state": [
+    {"key": "table", "label": "keys in the hash table", "kind": "text"},
+    {"key": "size", "label": "entries in the eviction list (getSize)", "kind": "value"},
+    {"key": "capacity", "label": "maxSize", "kind": "value"}
+  ],
+  "initial": {"table": "(empty)", "size": 0, "capacity": 1},
+  "steps": [
+    {"thread": "T1", "op": "put(3)", "action": "no entry for key 3: insertNewEntry asks the eviction for room; 0 + 1 - 0 > 1 is false, so nothing is evicted",
+     "src": "HeapCache.java:1184, AbstractEviction.java:254", "reads": "getSize() → 0"},
+    {"thread": "T1", "op": "put(3)", "action": "takes the segment lock and stores its entry in the hash table; then T1 is paused before it hands the entry to the eviction",
+     "src": "StampedHash.java:192", "set": {"table": "3"}},
+    {"thread": "T2", "op": "put(4)", "action": "no entry for key 4: its eviction check still counts 0 entries, because T1's entry is not in the eviction list yet",
+     "src": "HeapCache.java:1184, AbstractEviction.java:254", "reads": "getSize() → 0", "mark": "bad"},
+    {"thread": "T2", "op": "put(4)", "action": "inserts its entry and submits it to the eviction; submitWithoutTriggeringEviction returns true (eviction needed), and insertNewEntry ignores it",
+     "src": "HeapCache.java:1188-1190, AbstractEviction.java:141-146", "set": {"table": "3, 4", "size": 1}, "result": "void"},
+    {"thread": "T1", "op": "put(3)", "action": "resumes and submits its entry: two entries in a cache of capacity 1; the returned true is dropped again",
+     "src": "HeapCache.java:1190, AbstractEviction.java:141-146", "set": {"size": 2}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "present()", "action": "containsKey(3) and containsKey(4) both find their entry",
+     "reads": "containsKey(3) → true, containsKey(4) → true", "result": "2"}
+  ],
+  "outcome": "Both puts completed and both keys are present in a cache of capacity 1. In every sequential order the second put finds one entry and evicts it, so exactly one key would remain."
+}

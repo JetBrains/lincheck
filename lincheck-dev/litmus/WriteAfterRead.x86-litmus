@@ -1,0 +1,11 @@
+X86_64 WriteAfterRead
+"a thread overwrites the value it has read; a read after both threads were joined sees the old value"
+{
+[x]=0; [j0]=0; [j1]=0;
+}
+ P0              | P1              | P2              ;
+ movl $1,(x)     | movl (x),%ebx   | movl (j0),%ebx  ;
+ movl $1,(j0)    | movl $2,(x)     | movl (j1),%edx  ;
+                 | movl $1,(j1)    | movl (x),%esi   ;
+locations [1:rbx; 2:rbx; 2:rdx; 2:rsi;]
+exists (1:rbx=1 /\ 2:rbx=1 /\ 2:rdx=1 /\ 2:rsi=1)

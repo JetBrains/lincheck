@@ -1,0 +1,381 @@
+{
+ "slug": "glide",
+ "repo": "bumptech/glide",
+ "source": "maven",
+ "commit": "cd50607a7888c7b1cf0861ba7940ff4589329f6d",
+ "artifacts": [
+  "com.github.bumptech.glide:glide:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/glide/5.0.10/glide-5.0.10.aar)",
+  "com.github.bumptech.glide:disklrucache:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/disklrucache/5.0.10/disklrucache-5.0.10.aar)",
+  "com.github.bumptech.glide:sqljournaldiskcache:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/sqljournaldiskcache/5.0.10/sqljournaldiskcache-5.0.10.aar)",
+  "com.github.bumptech.glide:cronet-integration:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/cronet-integration/5.0.10/cronet-integration-5.0.10.aar)",
+  "org.chromium.net:cronet-api:72.3626.96 (https://dl.google.com/dl/android/maven2/org/chromium/net/cronet-api/72.3626.96/cronet-api-72.3626.96.aar)",
+  "androidx.core:core:1.8.0 (https://dl.google.com/dl/android/maven2/androidx/core/core/1.8.0/core-1.8.0.aar)",
+  "androidx.collection:collection-jvm:1.4.2",
+  "androidx.annotation:annotation-jvm:1.8.1",
+  "com.google.guava:guava:28.1-android",
+  "com.google.guava:failureaccess:1.0.1",
+  "com.google.errorprone:error_prone_annotations:2.36.0"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.bumptech.glide.integration.sqljournaldiskcache.EntryCache",
+   "kind": "lock",
+   "mechanism": "per-key Entry with a ReentrantReadWriteLock replaced in a plain field at lockCount 0 -> 1 and dropped at 1 -> 0 (counted under the Entry's monitor); plain state/file fields; synchronized ArrayMap of active + LruCache of inactive entries",
+   "tested": "tests/FindingEntryCacheClearTest.kt, tests/FindingEntryCacheGetRaceTest.kt (tests/EntryCacheTest.kt written, not run: budget)"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.sqljournaldiskcache.JournaledLruDiskCache",
+   "kind": "cache",
+   "mechanism": "EntryCache locks per key (read lock for get, write lock from beginPut to abortPutIfNotCommitted); synchronized clear/openIfNotOpen; SQLite journal",
+   "tested": "tests/FindingEntryCacheClearTest.kt, tests/FindingEntryCacheGetRaceTest.kt (its EntryCache calls replayed in tests/EntryCacheSupport.kt: the class needs SQLite and a Looper)"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.sqljournaldiskcache.Journal, EvictionManager, RecoveryManager, SizeJournal, SqliteStatementPool",
+   "kind": "other",
+   "mechanism": "SQLite database, Handler messages on a HandlerThread looper",
+   "tested": "no: SQLite and Android Handler/Looper"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "kind": "registry",
+   "mechanism": "synchronized HashMap<GlideUrl, Job>, pooled Jobs (synchronized ArrayDeque), plain ArrayList of listeners notified outside the lock, isCancelled/generation under the serializer's monitor",
+   "tested": "tests/FindingChromiumNotifyWhileCancelTest.kt, tests/FindingChromiumStaleCancelTest.kt, tests/ChromiumRequestSerializerGuardedTest.kt"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.BufferQueue",
+   "kind": "buffer",
+   "mechanism": "plain ArrayDeque of ByteBuffers in a builder",
+   "tested": "no: used by one Cronet callback thread at a time"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.CronetEngineSingleton",
+   "kind": "lazy init",
+   "mechanism": "static volatile CronetEngine + synchronized double-checked initialization",
+   "tested": "no: static singleton, needs a Cronet engine"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.Engine + EngineResource + ActiveResources (release race, bumptech/glide#5782)",
+   "kind": "cache",
+   "mechanism": "EngineResource acquire count under its own monitor; the last release calls Engine.onResourceReleased outside it; ActiveResources map of WeakReferences; LruResourceCache (synchronized LruCache)",
+   "tested": "tests/EngineReleaseRace.kt: no result, every checker crashes on G1 (super.hashCode recursion in Lincheck)"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.ActiveResources",
+   "kind": "cache",
+   "mechanism": "synchronized HashMap<Key, ResourceWeakReference> + ReferenceQueue drained by a cleaner thread",
+   "tested": "no: depends on the GC; covered as a collaborator in tests/EngineReleaseRace.kt (cleaner never started)"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.cache.DiskCacheWriteLocker",
+   "kind": "lock",
+   "mechanism": "HashMap of per-key ReentrantLock + interest count under the locker's monitor; WriteLocks pooled (returned to the pool before unlock)",
+   "tested": "no: run budget (tests/DiskCacheWriteLockerTest.kt written, not run); reading: a pooled lock still held only makes the next acquire wait"
+  },
+  {
+   "fqn": "com.bumptech.glide.disklrucache.DiskLruCache",
+   "kind": "cache",
+   "mechanism": "synchronized methods, LinkedHashMap, ThreadPoolExecutor(0, 1) whose cleanup task synchronizes on the cache, files",
+   "tested": "no: every shared access under the cache's monitor; file system"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.cache.DiskLruCacheWrapper",
+   "kind": "lazy init",
+   "mechanism": "synchronized lazy creation of the DiskLruCache, DiskCacheWriteLocker around puts",
+   "tested": "no: synchronized"
+  },
+  {
+   "fqn": "com.bumptech.glide.util.LruCache",
+   "kind": "cache",
+   "mechanism": "synchronized methods over a LinkedHashMap",
+   "tested": "no: fully synchronized"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.bitmap_recycle.LruArrayPool",
+   "kind": "pool",
+   "mechanism": "synchronized methods, GroupedLinkedMap, TreeMap of sizes",
+   "tested": "no: fully synchronized"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.bitmap_recycle.LruBitmapPool",
+   "kind": "pool",
+   "mechanism": "synchronized methods, Android Bitmap",
+   "tested": "no: synchronized; needs android.graphics.Bitmap"
+  },
+  {
+   "fqn": "com.bumptech.glide.request.RequestFutureTarget",
+   "kind": "future",
+   "mechanism": "synchronized + wait/notifyAll; untimed get() waits once (wait(0), line 204) without a loop",
+   "tested": "no: structure budget; a spurious wakeup of the untimed get() would throw TimeoutException (untested suspicion: Lincheck does not model spurious wakeups); the timed loop hits the timed-wait tool gap"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.EngineJob",
+   "kind": "state machine",
+   "mechanism": "synchronized state, callbacks list, AtomicInteger pendingCallbacks, volatile isCancelled",
+   "tested": "no: needs a DecodeJob, Registry and executors"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.DecodeJob, SourceGenerator",
+   "kind": "state machine",
+   "mechanism": "volatile fields (DecodeJob.currentGenerator/isCancelled, SourceGenerator.loadData/dataToCache), the rest owned by the running thread",
+   "tested": "no: needs a Registry, model loaders and decoders"
+  },
+  {
+   "fqn": "com.bumptech.glide.request.SingleRequest",
+   "kind": "state machine",
+   "mechanism": "synchronized (requestLock) status machine",
+   "tested": "no: needs targets, a GlideContext and Android"
+  },
+  {
+   "fqn": "com.bumptech.glide.request.ErrorRequestCoordinator, ThumbnailRequestCoordinator",
+   "kind": "state machine",
+   "mechanism": "synchronized (requestLock)",
+   "tested": "no: lock-based, need SingleRequests"
+  },
+  {
+   "fqn": "com.bumptech.glide.RequestManager",
+   "kind": "registry",
+   "mechanism": "synchronized methods, Android lifecycle",
+   "tested": "no: Android Lifecycle and ComponentCallbacks2"
+  },
+  {
+   "fqn": "com.bumptech.glide.Glide",
+   "kind": "lazy init",
+   "mechanism": "volatile static instance + synchronized initialization",
+   "tested": "no: static singleton, Android Context"
+  },
+  {
+   "fqn": "com.bumptech.glide.manager.SingletonConnectivityReceiver",
+   "kind": "listeners",
+   "mechanism": "static volatile instance with synchronized initialization; synchronized register/unregister; Android ConnectivityManager",
+   "tested": "no: Android"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.resource.bitmap.HardwareConfigState",
+   "kind": "other",
+   "mechanism": "static volatile instance with synchronized initialization; synchronized fd-limit check",
+   "tested": "no: static state, Android"
+  },
+  {
+   "fqn": "com.bumptech.glide.util.Util (mainThreadHandler)",
+   "kind": "lazy init",
+   "mechanism": "static volatile Handler + synchronized double-checked initialization",
+   "tested": "no: Android Looper"
+  },
+  {
+   "fqn": "com.bumptech.glide.util.GlideSuppliers (memorize)",
+   "kind": "lazy init",
+   "mechanism": "volatile instance + synchronized double-checked locking",
+   "tested": "no: correct double-checked locking with a volatile field"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.model.LazyHeaders",
+   "kind": "lazy init",
+   "mechanism": "volatile combinedHeaders + synchronized double-checked locking",
+   "tested": "no: correct double-checked locking with a volatile field"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.resource.bitmap.RecyclableBufferedInputStream",
+   "kind": "buffer",
+   "mechanism": "synchronized stream methods",
+   "tested": "no: synchronized; a stream is used by one decoder"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.cache.SafeKeyGenerator",
+   "kind": "cache",
+   "mechanism": "LruCache under synchronized (loadIdToSafeHash) + a thread-safe FactoryPools pool of digests",
+   "tested": "no: synchronized"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.model.ModelCache",
+   "kind": "cache",
+   "mechanism": "LruCache; ModelKey objects recycled through a static KEY_QUEUE under synchronized (KEY_QUEUE)",
+   "tested": "no: synchronized; static state"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.model.ModelLoaderRegistry, MultiModelLoaderFactory",
+   "kind": "registry",
+   "mechanism": "synchronized methods",
+   "tested": "no: synchronized"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.LockedResource",
+   "kind": "pool",
+   "mechanism": "FactoryPools pool, StateVerifier",
+   "tested": "no: confined to one load"
+  },
+  {
+   "fqn": "com.bumptech.glide.util.pool.StateVerifier",
+   "kind": "other",
+   "mechanism": "volatile isReleased flag (debug)",
+   "tested": "no: debug check only"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.executor.GlideExecutor",
+   "kind": "scheduler",
+   "mechanism": "wraps a ThreadPoolExecutor",
+   "tested": "no: delegation to the JDK"
+  },
+  {
+   "fqn": "com.bumptech.glide.gifdecoder.StandardGifDecoder",
+   "kind": "other",
+   "mechanism": "synchronized methods",
+   "tested": "no: synchronized; one decoder per GIF"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.ktx.FlowTarget (Flows.kt)",
+   "kind": "listeners",
+   "mechanism": "callbackFlow; @Volatile resolvedSize/currentRequest/lastResource; synchronized(this) around size callbacks",
+   "tested": "no: coroutines (GUIDE-RUN3 section 6: coroutines launched from plain code)"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.concurrent.GlideFutures",
+   "kind": "future",
+   "mechanism": "Guava AbstractFuture subclass completed from Glide's request listener",
+   "tested": "no: delegation to Guava"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.bumptech.glide.integration.sqljournaldiskcache.EntryCache",
+   "test": "tests/FindingEntryCacheClearTest.kt",
+   "operations": "put(3) || clear(), put(3); post get(3) (JournaledLruDiskCache's EntryCache calls, replayed); 1 custom scenario x 10000",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.sqljournaldiskcache.EntryCache",
+   "test": "tests/FindingEntryCacheGetRaceTest.kt",
+   "operations": "get(2) || get(2) of a key whose file exists and whose entry is new; jmm 10000 invocations, sc and classic 10000 then 1000",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "test": "tests/FindingChromiumNotifyWhileCancelTest.kt",
+   "operations": "start(0), start(1) on url A; cancel(0) || finish(); post outcome(); default options",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "test": "tests/FindingChromiumStaleCancelTest.kt",
+   "operations": "startA(0); cancelA(0) || finish(); post startB(2), stateB(); default options",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "test": "tests/ChromiumRequestSerializerGuardedTest.kt",
+   "operations": "guardActiveJobEviction on; scenario 1 = F4's (passes under all three), scenario 2 = F3's (fails: L1 never told)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.bumptech.glide.load.engine.Engine",
+   "test": "tests/EngineReleaseRace.kt (FindingEngineReleaseRaceTest)",
+   "operations": "loadAndHold(); release() || load(); post evict(); default configuration (bumptech/glide#5782)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "JournaledLruDiskCache: clear() during a put drops the entry whose write lock the put holds; the put then releases the lock of the key's new entry, the entry's lock count goes negative, and the put and the next access of the key throw NullPointerException",
+   "structure": "com.bumptech.glide.integration.sqljournaldiskcache.EntryCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingEntryCacheClearTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "beginPut takes the write lock of entries.get(key) (JournaledLruDiskCache.java:297-298) and abortPutIfNotCommitted releases the lock of a second lookup, entries.get(key) (lines 399-400). clear() (synchronized, but put/get are not) calls entries.clear() (line 185), and EntryCache.clear empties both maps, locked entries included (EntryCache.java:17-20). The second lookup then returns a new entry E2: releaseWriteLock reads its null lock field (line 100), lowers lockCount to -1 (line 114) and throws NullPointerException at line 102; the next get's acquireReadLock raises the count to 0, creates no lock (lines 106-110) and throws at line 85. Plain interleaving; monitors and the entry locks only.",
+   "contract": "JournaledLruDiskCache.java:26 'This class is thread safe and may be accessed from multiple threads simultaneously.'; EntryCache.java:9-11 '...entries that are currently locked are guaranteed not to be evicted.' clear()'s Javadoc (lines 174-176) allows only that 'In progress writes may still complete and/or leave behind partial data.'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (issue/PR search for JournaledLruDiskCache, EntryCache, sqljournaldiskcache; code identical at the pinned commit 18cc84c7)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "JournaledLruDiskCache.get: two concurrent gets of a new entry; the first writes file then state (plain) under the shared read lock, the second sees state PRESENT but file null and returns null for an existing file",
+   "structure": "com.bumptech.glide.integration.sqljournaldiskcache.EntryCache",
+   "class": "BUG-JMM-WEAK",
+   "test": "tests/FindingEntryCacheGetRaceTest.kt",
+   "checkers": {
+    "classic": "TIMEOUT",
+    "sc": "TIMEOUT",
+    "jmm": "FAIL"
+   },
+   "explanation": "get holds only the read lock when it records an unknown entry's state (JournaledLruDiskCache.java:233-246). Entry.setPresent writes the plain field file (EntryCache.java:71), then the plain field state (line 72); a second reader reads state (lines 63, 67) and then file (line 59). Read-lock acquisitions are CASes on the AQS state, so they order only what came before them: nothing orders T1's two writes after its acquire with T2's reads. The jmm execution graph shows T2 reading state = PRESENT from T0:220 and file = null from the initial write. Message passing with plain accesses: store-store or load-load reordering (JIT, Arm).",
+   "contract": "JournaledLruDiskCache.java:223 'Returns a File committed previously for the given key, or null if no such File exists.' (the file was committed in an earlier session); class Javadoc line 26 'This class is thread safe...'",
+   "herd": "herd/EntryCacheGetRace.java.litmus: JAM21 Sometimes; herd/EntryCacheGetRace.litmus: Arm Sometimes; control herd/EntryCacheGetRaceVolatileState.java.litmus (volatile state): JAM21 Never",
+   "upstream": "not found (code identical at the pinned commit 18cc84c7)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "ChromiumRequestSerializer: a cancel of one listener while the shared Cronet request ends shrinks the listener list under the unlocked notification loop; the loop throws IndexOutOfBoundsException (or NullPointerException) and the remaining listener is never told, so its load hangs",
+   "structure": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "class": "BUG-SC",
+   "test": "tests/FindingChromiumNotifyWhileCancelTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "notifyFailure/notifySuccess iterate over the plain ArrayList listeners with a size read once and no lock (ChromiumRequestSerializer.java:400-404, 415-418), on the claim that the Job is unreachable once onRequestFinished removed it from jobs (comment, lines 408-414). cancelRequest reads the Job under the lock and calls removeListener after releasing it (lines 176-185), and removeListener calls listeners.remove (line 270) while the loop runs. classic: get(1) on a list of size 1 throws IndexOutOfBoundsException at line 416; sc/jmm: the slot is read after ArrayList.remove nulled it, NullPointerException at line 417. L1 is never told. guardActiveJobEviction does not change it (tests/ChromiumRequestSerializerGuardedTest.kt scenario 2).",
+   "contract": "ChromiumRequestSerializer.java:44-45 'Subsequent requests for in progress urls do not make new requests to cronet, but are notified when the existing cronet request completes.'; DataFetcher.java:50-51 'You MUST use the DataCallback once the request is complete.'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found; at the pinned commit 18cc84c7 (after 5.0.10) the new opt-in options discardBuffersOnCancel and catchBufferOutOfMemoryError make removeListener return once onRequestFinished set isFinished (read, not run); default options and guardActiveJobEviction alone are unchanged",
+   "confidence": "high"
+  },
+  {
+   "key": "F4",
+   "title": "ChromiumRequestSerializer (default options): a cancel that looked up a Job before its request ended marks the pooled Job cancelled, and the next load of any url that reuses the Job has its new Cronet request cancelled at once",
+   "structure": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "class": "BUG-SC",
+   "test": "tests/FindingChromiumStaleCancelTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "cancelRequest reads the Job under the lock and calls removeListener after releasing it (ChromiumRequestSerializer.java:176-185). Meanwhile onRequestFinished returns the Job to the pool, whose clearListeners empties listeners and resets isCancelled (lines 388, 442-449). removeListener's listeners.remove returns false, and with guardActiveJobEviction off (lines 271-273) it finds the list empty and sets isCancelled = true on the pooled Job (lines 274-275). JobPool.get/Job.init do not reset it (lines 233-236, 461-467), so the next startRequest's publishRequestOrShouldCancel returns true (lines 256-258) and startRequest cancels the new request (lines 170-171). Plain interleaving.",
+   "contract": "ChromiumRequestSerializer.java:39-40 'A new request is made to cronet if a url is requested and no cronet request for that url is in progress' and 49-50 '...cancelling all requests for a url does cancel the cronet request'; DataFetcher.java:77-78 cancel 'may be called before a load starts or after it finishes'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found as such; PR #5808 (merged 2026-11-13, in 5.0.10) added the opt-in guardActiveJobEviction (default false) for the related delayed-onCanceled eviction race; its early return in removeListener prevents this case (ChromiumRequestSerializerGuardedTest scenario 1 passes under all three checkers). Default unchanged at the pinned commit 18cc84c7",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (new): a hashCode() override that calls super.hashCode() recurses until StackOverflowError ('Wow! You've caught a bug in Lincheck'): ConstantHashCodeTransformer replaces every hashCode()I call in analysed code, including the invokespecial of super.hashCode(), by Injections.hashCodeDeterministic(obj), which calls obj.hashCode() virtually (Injections.java:1058-1059). Hit by glide's CachedHashCodeArrayMap (Options) on every Engine.load; blocks the Engine #5782 test",
+   "effect": "crash",
+   "test": "tests/ToolGapSuperHashCodeTest.kt"
+  },
+  {
+   "title": "G2 (L26, partly fixed): sc and classic do not finish two concurrent JournaledLruDiskCache.get calls (ReentrantReadWriteLock, synchronized EntryCache, AQS CAS loops): sc TIMEOUT at 10000 and at 1000 invocations, classic TIMEOUT at 10000, within 120 s; jmm found F2 in 69 s",
+   "effect": "timeout",
+   "test": "tests/FindingEntryCacheGetRaceTest.kt"
+  },
+  {
+   "title": "G3: Lincheck's ensureClassHierarchyIsTransformed calls Class.getEnclosingClass on the interfaces of every object the test reaches, so it loads classes the program never loads: a Glide.RequestOptionsFactory made it load com.bumptech.glide.Glide, which implements the absent android.content.ComponentCallbacks2 (NoClassDefFoundError before any execution, all three checkers). Worked around by passing null for the unused factory",
+   "effect": "crash",
+   "test": "n/a (out/logs/first-version/com.bumptech.glide.load.engine.FindingEngineReleaseRaceTest.*.log)"
+  }
+ ]
+}

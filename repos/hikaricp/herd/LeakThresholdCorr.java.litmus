@@ -1,0 +1,19 @@
+Java LeakThresholdCorr
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+}
+
+Thread0 {
+  X.set(5);
+}
+
+Thread1 {
+  int r1 = X.get();
+  int r2 = X.get();
+}
+
+exists
+(1:r1=5 /\ 1:r2=0)

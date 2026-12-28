@@ -1,0 +1,296 @@
+{
+  "slug": "animeko",
+  "repo": "open-ani/animeko",
+  "source": "upstream",
+  "commit": "6e12644f142bd3c5dd134b41cc74d48702727275",
+  "artifacts": [
+    "github:open-ani/animeko@6e12644f142bd3c5dd134b41cc74d48702727275",
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0"
+  ],
+  "artifacts_note": "main's HEAD on 2026-12-12; the brief pinned 61d79bcbbb8049e25f381094782e94f35887d097, two commits earlier, which change only media-source filtering files. PieceList.kt, PieceSubscribable.kt, Piece.kt (torrent/api), SingleTaskExecutor.kt (utils/coroutines), ReuseObjectPool.kt (app/shared/app-data) and the annotation TestOnly.kt (utils/platform) copied unmodified to kotlin-src/ (checked with cmp) and compiled with hunt-javac; no stubs. kotlinx-coroutines-core 1.7.3, atomicfu 0.27.0 and kotlin-stdlib 2.2.0 from the Lincheck classpath (animeko: Kotlin 2.5.0, coroutines 1.11.0, atomicfu 0.33.0 without the atomicfu compiler plugin, which is commented out in the three modules' build.gradle.kts). Tests compiled with HUNT_KOTLINC_ARGS=-Xfriend-paths=lib/local-src.jar (ReuseObjectPool is internal).",
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList (with PieceListSlice and PieceListSubscriptions)",
+      "kind": "state machine",
+      "mechanism": "plain Array<PieceState> slots written by the state setter without a lock + compareAndSetState under synchronized(lock) (atomicfu SynchronizedObject) + subscriptions as a PersistentList in a MutableStateFlow updated by CAS + awaitFinished via suspendCancellableCoroutine (PieceList.kt:201-262, PieceSubscribable.kt:34-75)",
+      "tested": "tests/FindingPieceListLostWakeupTest.kt, tests/FindingPieceListCasOverwriteTest.kt"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.AtomicSingleTaskExecutor",
+      "kind": "scheduler",
+      "mechanism": "atomicfu AtomicRef<Job?> (runtime class, no compiler plugin) read, cancel, lazy async job, compareAndSet(previous, new); finally compareAndSet(own, null) (SingleTaskExecutor.kt:54-132)",
+      "tested": "tests/FindingSingleTaskExecutorCancelRaceTest.kt, tests/FindingSingleTaskExecutorFinishRaceTest.kt"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.foundation.ReuseObjectPool",
+      "kind": "pool",
+      "mechanism": "atomicfu AtomicInt reference counter with CAS loops for borrow/release + @Volatile copy-on-write Map + ReentrantLock (atomicfu typealias) for creation and removal (ReuseObjectPool.kt:33-149)",
+      "tested": "tests/ReuseObjectPoolTest.kt"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.io.TorrentInput",
+      "kind": "buffer",
+      "mechanism": "check-then-await on a PieceList (piece.state, then runBlocking { onWait; awaitFinished }) before reading a RandomAccessFile (TorrentInput.kt:131-158)",
+      "tested": "no: needs a RandomAccessFile and runBlocking; its check-then-await (TorrentInput.kt:139-146) is replayed in tests/PieceListSupport.kt (F1)"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.api.pieces.TorrentDownloadController",
+      "kind": "scheduler",
+      "mechanism": "synchronized(this) (SynchronizedObject) over the download window lists and flags; reads piece states without a lock (TorrentDownloadController.kt:59-262)",
+      "tested": "no: all own state under one monitor"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.api.files.AbstractTorrentFileEntry (and AbstractTorrentFileHandle)",
+      "kind": "registry",
+      "mechanism": "plain LinkedHashMap priorityRequests shared by all handles of an entry; close() changes it under synchronized(handle), resume()/pause() without a lock; @Volatile closed (TorrentFileEntry.kt:161-293)",
+      "tested": "no: needs TorrentSession, mediamp SeekableInput, kotlinx-io paths and the logging module; by reading, two handles of one entry (playback and cache) can change the map at the same time under different locks or none (not tested)"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.anitorrent.session.AnitorrentDownloadSession",
+      "kind": "state machine",
+      "mechanism": "CompletableDeferred actualTorrentInfo + DisposableTaskQueue for events that come before it + synchronized(reloadFilesLock) + @Volatile closed with synchronized close (AnitorrentDownloadSession.kt:310-353, 420-470, 535-560)",
+      "tested": "no: native libtorrent handle; its piece-state calls are replayed in tests/PieceListSupport.kt, and the queue-drain path of F3 comes from reading"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.anitorrent.AnitorrentTorrentDownloader",
+      "kind": "registry",
+      "mechanism": "synchronized(this) dispatchToSession + @Volatile handleTaskBuffer + StateFlow of open sessions (AnitorrentTorrentDownloader.kt:150-191)",
+      "tested": "no: native libtorrent session"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.anitorrent.DisposableTaskQueue",
+      "kind": "queue",
+      "mechanism": "synchronized(this) over a list that is set to null when drained (DisposableTaskQueue.kt:6-32)",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "me.him188.ani.torrent.pikpak.PikPakSparseStore",
+      "kind": "cache",
+      "mechanism": "synchronized(lock) over BooleanArray held + kotlinx Mutex around file I/O + MutableStateFlow heldBytes + @Volatile handle/closed + a persist loop coroutine (PikPakSparseStore.kt:69-282)",
+      "tested": "no: suspend API over files with a delay loop on a coroutine scope; the held set is under one monitor"
+    },
+    {
+      "fqn": "me.him188.ani.torrent.pikpak.PieceBitmap",
+      "kind": "other",
+      "mechanism": "synchronized(lock) over the bit array and dirty flag; flush on Dispatchers.IO (PieceBitmap.kt:33-116)",
+      "tested": "no: one monitor; file I/O"
+    },
+    {
+      "fqn": "me.him188.ani.torrent.pikpak.PikPakFileEntry (and its Stream)",
+      "kind": "state machine",
+      "mechanism": "kotlinx Mutex resolveMutex/keptWrites + @Volatile fields + synchronized(lock) input counting in Stream (PikPakFileEntry.kt:60-500)",
+      "tested": "no: PikPak SDK, network, coroutines"
+    },
+    {
+      "fqn": "me.him188.ani.torrent.pikpak.CloudSeekableInput / StreamSeekableInput",
+      "kind": "buffer",
+      "mechanism": "synchronized(lock) + @Volatile closed/current/position + runBlockingInterruptible (CloudSeekableInput.kt:34-255)",
+      "tested": "no: PikPak SDK stream reader over the network"
+    },
+    {
+      "fqn": "me.him188.ani.torrent.pikpak.PikPakTorrentDownloader",
+      "kind": "registry",
+      "mechanism": "kotlinx Mutex clientLock/sessionLock + synchronized(liveKeysLock) set (PikPakTorrentDownloader.kt:104-120)",
+      "tested": "no: PikPak cloud client"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.api.files.RateAverager",
+      "kind": "counter",
+      "mechanism": "@Volatile fields + atomicfu AtomicLongArray, driven by one coroutine's select loop (RateAverager.kt:25-136)",
+      "tested": "no: one coroutine by design (runPass in one loop)"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.SuspendLazyImpl",
+      "kind": "lazy init",
+      "mechanism": "@Volatile initialized/value + kotlinx Mutex double-checked initialisation (SuspendLazy.kt:33-61)",
+      "tested": "no: textbook double-checked initialisation on volatile fields"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.ExceptionCollector",
+      "kind": "other",
+      "mechanism": "synchronized(lock) over a hash set and a list + @Volatile last (ExceptionCollector.kt:28-131)",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.RestartableCoroutineScope",
+      "kind": "scheduler",
+      "mechanism": "ReentrantLock around a @Volatile CoroutineScope (RestartableCoroutineScope.kt:27-84)",
+      "tested": "no: one lock"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.media.fetch.MediaFetcher.MediaSourceResultImpl",
+      "kind": "state machine",
+      "mechanism": "MutableStateFlow state and restartCount with CAS + synchronized(this) restart + flatMapLatest/shareIn pipeline (MediaFetcher.kt:180-430)",
+      "tested": "no: a flow pipeline shared on a coroutine scope; needs the media-source fetch machinery"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.media.hls.LocalHlsProxySession (PlatformHlsPlaybackPreparer.kt)",
+      "kind": "cache",
+      "mechanism": "four SynchronizedObject locks over HashMaps of Deferreds and prefetch state + @Volatile activePlaylist/prefetchStopRequested + atomicfu closed (PlatformHlsPlaybackPreparer.kt:243-320)",
+      "tested": "no: local HTTP proxy server and Ktor client"
+    },
+    {
+      "fqn": "SegmentCache (private, PlatformHlsPlaybackPreparer.kt)",
+      "kind": "cache",
+      "mechanism": "synchronized(lock) LinkedHashMap of CompletableDeferred downloads with LRU eviction and pinning (PlatformHlsPlaybackPreparer.kt:1083-1170)",
+      "tested": "no: private class of a Ktor-dependent file; all state under one monitor; suspend API"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.foundation.HttpClientProvider",
+      "kind": "registry",
+      "mechanism": "ReuseObjectPool of HttpClients + atomicfu proxyListeningStarted CAS (HttpClientProvider.kt:153-220)",
+      "tested": "no: Ktor clients; its pool is tested (tests/ReuseObjectPoolTest.kt)"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.mediasource.web.captcha.WebSourceCookieJar (and its user-agent store)",
+      "kind": "cache",
+      "mechanism": "synchronized(lock) over cookie and user-agent maps (WebSourceCookieJar.kt:45-215)",
+      "tested": "no: one monitor per store"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.watchtogether.WatchTogetherManager",
+      "kind": "state machine",
+      "mechanism": "atomicfu started/available flags + kotlinx Mutex operationMutex/reportMutex (WatchTogetherManager.kt:71-90)",
+      "tested": "no: network room sessions, coroutines"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.player.analytics.PlayFlowFetchObserver",
+      "kind": "listeners",
+      "mechanism": "synchronized(lock) over a session set (PlayFlowFetchObserver.kt:54-92)",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "KtorHttpDownloader (utils/http-downloader) and ParallelDownload (ui-settings)",
+      "kind": "scheduler",
+      "mechanism": "kotlinx Mutex stateMutex + kotlin.concurrent.atomics AtomicLong/AtomicInt chunk counters + coroutines (KtorHttpDownloader.kt:138-145, 908-940; ParallelDownload.kt:164-306)",
+      "tested": "no: HTTP downloads and ffmpeg"
+    },
+    {
+      "fqn": "me.him188.ani.danmaku.api.TimeBasedDanmakuSession and the utils/coroutines flow operators (resetStale, debounceWithInitial, sampleWithInitial)",
+      "kind": "other",
+      "mechanism": "@Volatile fields written by one collector coroutine and read by another inside channelFlow (DanmakuCollection.kt:135-160, ResetOnEvery.kt:16-44)",
+      "tested": "no: flow operators; one volatile field each"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+      "test": "tests/FindingPieceListLostWakeupTest.kt",
+      "operations": "finish() (state = FINISHED) || read() (TorrentInput's check-then-await, await started with startCoroutine); post outcome()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+      "test": "tests/FindingPieceListCasOverwriteTest.kt",
+      "operations": "downloading() (compareAndSetState(READY, DOWNLOADING)) || finish(); post state()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.AtomicSingleTaskExecutor",
+      "test": "tests/FindingSingleTaskExecutorCancelRaceTest.kt",
+      "operations": "init startA() (A's block waits); drain() (the callers' dispatcher thread) || invokeB() (block returns 2); post outcome()",
+      "classic": "FAIL",
+      "sc": "CRASH",
+      "jmm": "CRASH",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "me.him188.ani.utils.coroutines.AtomicSingleTaskExecutor",
+      "test": "tests/FindingSingleTaskExecutorFinishRaceTest.kt",
+      "operations": "init startA(); finishA() (A's block returns 1) || invokeB(); post outcome()",
+      "classic": "FAIL",
+      "sc": "CRASH",
+      "jmm": "CRASH",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "me.him188.ani.app.domain.foundation.ReuseObjectPool",
+      "test": "tests/ReuseObjectPoolTest.kt",
+      "operations": "borrowA/releaseA (non-parallel group A), borrowB/releaseB (group B), one key; custom scenario releaseA, borrowA || borrowB, releaseB after an initial borrowA, plus random scenarios (2 threads x 3, 1 before, 1 after, 1000 invocations each); @Validate: onRelease at most once, exactly the unheld objects released",
+      "classic": "TIMEOUT",
+      "sc": "CRASH",
+      "jmm": "CRASH",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "DefaultPieceList.awaitFinished loses the wakeup of a piece that finishes between TorrentInput's state check and the subscription: the player waits forever for a finished piece",
+      "structure": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+      "class": "BUG-SC",
+      "test": "tests/FindingPieceListLostWakeupTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "TorrentInput.fillBuffer reads piece.state (TorrentInput.kt:140; getter PieceList.kt:215, plain array read) and only then calls awaitFinished (line 143), after onWait(piece) (line 142). awaitFinished (PieceList.kt:247-261) adds a subscription (PieceSubscribable.kt:58-68, CAS on a MutableStateFlow) and suspends; it never reads the state after subscribing. The libtorrent thread's state = FINISHED (AnitorrentDownloadSession.kt:465) writes the slot (PieceList.kt:217) and calls notifyPieceStateChanges (line 218), which reads the subscription list (PieceSubscribable.kt:50) and finds it empty. A finished piece never changes again, so the player stays blocked in runBlocking. All three checkers report 'state=FINISHED still waiting' with read() = false. Plain interleaving.",
+      "contract": "PieceList.kt:124-128, KDoc of awaitFinished: '挂起当前协程, 直到该 piece 下载完成. 支持 cancellation.' ('Suspends the current coroutine until the piece is downloaded'). The sibling RemotePieceList.awaitFinished re-checks after registering, with the comment '注册 listener 之后如果 state 是 ready 了，下面就监听不到 ready state 了' (app/shared/app-data/src/androidMain/kotlin/domain/torrent/client/RemotePieceList.kt:100-101). PieceListProxy.kt:62-66 describes the symptom of a lost notification: 'TorrentInput.fillBuffer 里的 awaitFinished 永远等不到' and the UI stuck at DecodingData.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found: no issue or PR names awaitFinished's missing re-check (searches 'awaitFinished', 'PieceList', 'lost wakeup'; PR #3337 fixed another cause of the same symptom on Android). Open issue #3611 ('已经下载到本地后播放有时会提示正在缓冲', stuck until re-entering) has a matching symptom on Android, where the client side uses RemotePieceList; not linked. Unchanged on main at 6e12644.",
+      "confidence": "high",
+      "confidence_note": "high for the race in the unmodified class (all three checkers, with the production check of TorrentInput replayed line for line); medium-high for impact: desktop playback through anitorrent uses DefaultPieceList (AnitorrentDownloadSession.kt:360-382 slices it for each file), onWait widens the window, and nothing recovers the blocked reader"
+    },
+    {
+      "key": "F2",
+      "title": "AtomicSingleTaskExecutor: a new invoke is cancelled as 'superseded by a new invocation' when the previous invocation clears its slot first; with a cancellation race neither block completes",
+      "structure": "me.him188.ani.utils.coroutines.AtomicSingleTaskExecutor",
+      "class": "BUG-SC",
+      "test": "tests/FindingSingleTaskExecutorCancelRaceTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "CRASH",
+        "jmm": "CRASH"
+      },
+      "explanation": "invoke reads _job (SingleTaskExecutor.kt:70), cancels the previous job (line 71), creates its lazy job (lines 79-83) and installs it with _job.compareAndSet(previousJob, newJob) (line 86). Every invocation's finally runs _job.compareAndSet(ownJob, null) (line 104) when its await ends. When the previous invocation's finally runs between line 70 and line 86 (after its cancellation by line 71, which a multi-threaded dispatcher handles on another thread, or after it completes normally), the CAS fails and branch 7 (lines 106-109) cancels the new job and throws 'AtomicSingleTaskExecutor.invoke is superseded by a new invocation' (line 130), though no newer invocation exists. classic reports 'A=cancelled B=cancelled' (cancel race) and 'A=ok1 B=cancelled' (FindingSingleTaskExecutorFinishRaceTest); every sequential order gives B=ok2. Plain interleaving; _job is an atomicfu AtomicRef, so sc and jmm crash (G1).",
+      "contract": "SingleTaskExecutor.kt:19-23 'A task executor that ensures there will be only one 'instance' of [invoke] running at a time. Previous tasks will be canceled if a new task is submitted. This class is thread-safe.'; lines 26-28 'Invokes [block] in a coroutine. Suspends until [block] completes, and returns its result. Previous [invoke] will be canceled when [invoke] is called again.'; upstream test utils/coroutines/src/commonTest/kotlin/AtomicSingleTaskExecutorTest.kt:44-46 'A second invocation should cancel the first if it's still running. [...] We expect the second job to finish successfully, and the first to be canceled.' and line 74 'Second invocation should have run to completion.'",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (issue and PR searches 'SingleTaskExecutor'; PR #1641 introduced the class); the comment at SingleTaskExecutor.kt:86 names the CAS failure caused by step 6 but branch 7 treats it as a newer invocation. Unchanged on main at 6e12644.",
+      "confidence": "high",
+      "confidence_note": "high for the race (classic, two paths, unmodified class; the outcome B=cancelled is reachable only through the failed CAS at line 86, since nothing else cancels B in the test); medium for impact: needs callers on a multi-threaded dispatcher, which the view models' backgroundScope is (Dispatchers.Default); EpisodeViewModel.savePlayerVolume (EpisodeViewModel.kt:1289-1296) then drops the last volume change. Classic's reported trace omits thread 2's events (see tool_gaps)."
+    },
+    {
+      "key": "F3",
+      "title": "DefaultPieceList.compareAndSetState(READY, DOWNLOADING) overwrites a concurrent state = FINISHED: a finished piece goes back to DOWNLOADING",
+      "structure": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+      "class": "BUG-SC",
+      "test": "tests/FindingPieceListCasOverwriteTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "compareAndSetState holds synchronized(lock) while it compares (PieceList.kt:225) and writes (line 226), but the state setter writes the plain array slot without that lock (lines 214-219). A state = FINISHED (AnitorrentDownloadSession.kt:465) between line 225 and line 226 is overwritten with DOWNLOADING and the CAS returns true. All three checkers report downloading() = true and state DOWNLOADING; the classic trace switches inside the CAS's setter after it read READY. In the app, onPieceDownloading's CAS (AnitorrentDownloadSession.kt:445-448) can run in the session's task-queue drain (lines 326-331, holding only the queue's lock) while onPieceFinished runs directly under the downloader's lock (AnitorrentTorrentDownloader.kt:158-191); that part is from reading.",
+      "contract": "none documented: compareAndSetState (PieceList.kt:197, 223-231) has no KDoc; the contract is the evident one of a compare-and-set, to write only while the current value equals expect. A piece reverted to DOWNLOADING is never reported FINISHED again, so a reader that checks state != FINISHED waits in awaitFinished forever (as in F1).",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (searches 'compareAndSetState', 'PieceList'); unchanged on main at 6e12644",
+      "confidence": "medium",
+      "confidence_note": "high that the race exists in the unmodified class (all three checkers); medium that it breaks a contract (evident from the name only); low-medium for impact: the production window is the moment the torrent's metadata arrives, when queued events drain while new ones run directly"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1 (new): an atomicfu runtime object (kotlinx.atomicfu.AtomicRef/AtomicInt, used when atomic(...) is compiled without the atomicfu plugin, as animeko itself does) crashes the experimental checker: isAtomicFU classifies the call as an atomic-object access (common/src/main/org/jetbrains/lincheck/util/AtomicMethods.kt:509-549) but getAtomicType knows only java.util.concurrent.atomic classes (lines 554-560), so getAtomicType(receiver)!! throws NullPointerException at strategy/managed/MemoryLocation.kt:151. sc and jmm then report an internal Lincheck bug, a hang, or impossible results (A=- B=-); classic passes. Hit by AtomicSingleTaskExecutor (_job) and ReuseObjectPool (refCounter).",
+      "effect": "crash",
+      "test": "tests/ToolGapAtomicfuRuntimeTest.kt"
+    },
+    {
+      "title": "G2: the classic checker's reports for the two AtomicSingleTaskExecutor tests show no event of thread 2 (invokeB) in the interleaving and the detailed trace, although the result (B cancelled) and thread 1's events (A's finally CAS succeeding) require them. The results are evidence (classic runs the real code); the trace is incomplete. Not reduced.",
+      "effect": "false failure",
+      "test": "n/a (out/logs/FindingSingleTaskExecutorCancelRaceTest.classic.log, FindingSingleTaskExecutorFinishRaceTest.classic.log)"
+    },
+    {
+      "title": "ReuseObjectPoolTest classic needs about 15-20 s per 1000-invocation scenario on the shared machine and timed out at 120 s twice (7 of 9, then 5 of 6 scenarios passed, the custom scenario both times).",
+      "effect": "hang",
+      "test": "tests/ReuseObjectPoolTest.kt"
+    }
+  ]
+}

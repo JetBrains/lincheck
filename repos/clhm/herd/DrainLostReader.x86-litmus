@@ -1,0 +1,10 @@
+X86_64 DrainLostReader
+"CLHM 1.4.2 drain status when the lock holder has no write task of its own (a reader that drains), on x86-64: drainStatus.lazySet(PROCESSING) (MOV), readBufferDrainAtWriteCount.lazySet (MOV), volatile load of the queue's next pointer (MOV); against a writer: queue append (lock cmpxchg on next), drainStatus.lazySet(REQUIRED) (MOV). Run with: herd7 -model x86tso-mixed.cat"
+{ [s]=0; [n]=0; [d]=0; }
+ P0                      | P1                      ;
+ movl $2,(s)             | movl $0,%eax            ;
+ movl $1,(d)             | movl $1,%ecx            ;
+ movl (n),%edx           | lock cmpxchgl (n),%ecx  ;
+                         | movl $1,(s)             ;
+locations [0:rdx; s;]
+exists (0:rdx=0 /\ [s]=2)

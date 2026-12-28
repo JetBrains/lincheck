@@ -1,0 +1,689 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| acquire(1) | release(2) |
+| release(1) | acquire(2) |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$6
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| acquire(1) | release(2) |
+| release(1) |            |
+| ----------------------- |
+
+
+= Scenario 2 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| acquire(1) | acquire(2) |
+| release(1) |            |
+| ----------------------- |
+
+
+= Scenario 3 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| acquire(1) |            |
+| release(1) |            |
+| ----------------------- |
+
+
+= Scenario 4 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| release(1) |
+| acquire(1) |
+| release(1) |
+| ---------- |
+
+
+= Scenario 5 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| acquire(1) |            |
+| ----------------------- |
+
+
+= Scenario 6 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| release(1) |
+| acquire(1) |
+| ---------- |
+
+
+= Scenario 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(1) | acquire(2) |
+| ----------------------- |
+
+
+= Scenario 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire(1) | acquire(2) |
+| ----------------------- |
+
+
+= Scenario 9 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| acquire(1) |
+| ---------- |
+
+
+= Scenario 10 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| acquire(2) |
+| ---------- |
+
+
+= Scenario 11 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| acquire(1) |
+| ---------- |
+| acquire(2) |
+| ---------- |
+
+
+= Scenario 12 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| acquire(2) |
+| ---------- |
+
+= Invalid execution results =
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| acquire(1): true |
+| ---------------- |
+| acquire(2): true |
+| ---------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| acquire(1): true |
+| ---------------- |
+| acquire(2): true |
+| ---------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                            Thread 1                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquire(1): true                                                                                                                                                |
+|   lock ➜ LocalOnlyLock#1 at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                                                  |
+|   TimeUnit.MILLISECONDS ➜ MILLISECONDS at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                                    |
+|   lock.acquireLock("workflow-1", 0, MILLISECONDS): true at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                   |
+|     LOGGER ➜ NOPLogger#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                                    |
+|     Array<Object>#1[0] = "workflow-1" at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                       |
+|     Array<Object>#1[1] = 0 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                                  |
+|     Array<Object>#1[2] = MILLISECONDS at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                       |
+|     LOCKIDTOSEMAPHOREMAP ➜ UnboundedLocalLoadingCache#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                     |
+|     LOCKIDTOSEMAPHOREMAP.get("workflow-1"): ReentrantLock#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                 |
+|       cache(): UnboundedLocalCache#1 at LocalLoadingCache.get(LocalLoadingCache.java:60)                                                                        |
+|         cache(): UnboundedLocalCache#1 at UnboundedLocalCache.UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1121)                                    |
+|           cache ➜ UnboundedLocalCache#1 at UnboundedLocalCache.UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)                                   |
+|       mappingFunction(): Lambda#1 at LocalLoadingCache.get(LocalLoadingCache.java:60)                                                                           |
+|         mappingFunction ➜ Lambda#1 at UnboundedLocalCache.UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)                             |
+|       cache.computeIfAbsent("workflow-1", Lambda#1): ReentrantLock#1 at LocalLoadingCache.get(LocalLoadingCache.java:60) [recursive call x 2 times]             |
+|         data ➜ ConcurrentHashMap#1 at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)                                                         |
+|         data.get("workflow-1"): null at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)                                                       |
+|           spread(-360388189): 1787036455 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                   |
+|           table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                                     |
+|         data ➜ ConcurrentHashMap#1 at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:285)                                                         |
+|         data.computeIfAbsent("workflow-1", Lambda#2): ReentrantLock#1 at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:285)                      |
+|           spread(-360388189): 1787036455 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                      |
+|           table ➜ null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                                        |
+|           loop(2 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                  |
+|             <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                     |
+|               initTable(): Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1700)                                                      |
+|                 loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                  |
+|                   <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                     |
+|                     table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                    |
+|                     sizeCtl ➜ 32 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                    |
+|                     U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                    |
+|                     SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                    |
+|                     sizeCtl.compareAndSetInt(32, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                          |
+|                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                        |
+|                 table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                               |
+|                 sizeCtl = 24 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                        |
+|             <iteration 2> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                     |
+|               tabAt(Array<Node>#1, 7): null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                                   |
+|                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                           |
+|                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                             |
+|                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                             |
+|                 tab[7].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |
+|               hash = -3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                            |
+|               key = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                           |
+|               val = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                           |
+|               MONITORENTER at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1703)                                                                    |
+|               casTabAt(Array<Node>#1, 7, null, ReservationNode#1): true at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1704)                       |
+|                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                        |
+|                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                          |
+|                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                          |
+|                 tab[7].compareAndSetReference(null, ReservationNode#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                          |
+|               mappingFunction.apply("workflow-1"): ReentrantLock#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708) [recursive call x 2 times] |
+|                 BooleanArray#1[0] = true at UnboundedLocalCache.lambda$computeIfAbsent$0(UnboundedLocalCache.java:287)                                          |
+|                 statsAware(Lambda#1, true): Lambda#1 at UnboundedLocalCache.lambda$computeIfAbsent$0(UnboundedLocalCache.java:289)                              |
+|                   isRecordingStats(): false at LocalCache.statsAware(LocalCache.java:159)                                                                       |
+|                     isRecordingStats ➜ false at UnboundedLocalCache.isRecordingStats(UnboundedLocalCache.java:201)                                              |
+|                 cacheLoader.load("workflow-1"): ReentrantLock#1 at LocalLoadingCache.lambda$newMappingFunction$0(LocalLoadingCache.java:185)                    |
+|                   ReentrantLock#1.sync = FairSync#1 at ReentrantLock.<init>(ReentrantLock.java:304)                                                             |
+|               hash = 1787036455 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                    |
+|               key = "workflow-1" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                   |
+|               val = ReentrantLock#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                |
+|               setTabAt(Array<Node>#1, 7, Node#1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1711)                                              |
+|                 ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                        |
+|                 ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                          |
+|                 ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                          |
+|                 tab[7].putReferenceRelease(Node#1) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                    |
+|               MONITOREXIT at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1714)                                                                     |
+|           addCount(1, 1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1776)                                                                      |
+|             counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                      |
+|             U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                             |
+|             BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                           |
+|             baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                            |
+|             baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                  |
+|             loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                       |
+|               <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                          |
+|                 sizeCtl ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                         |
+|         BooleanArray#1[0] ➜ true at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:292)                                                           |
+|     ReentrantLock#1.tryLock(0, MILLISECONDS): true at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                          |
+|   result: true                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquire(2): true                                                                                                                                                |
+|   lock ➜ LocalOnlyLock#1 at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                                                  |
+|   TimeUnit.MILLISECONDS ➜ MILLISECONDS at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                                    |
+|   lock.acquireLock("workflow-1", 0, MILLISECONDS): true at LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)                                                   |
+|     LOGGER ➜ NOPLogger#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                                    |
+|     Array<Object>#2[0] = "workflow-1" at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                       |
+|     Array<Object>#2[1] = 0 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                                  |
+|     Array<Object>#2[2] = MILLISECONDS at LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)                                                                       |
+|     LOCKIDTOSEMAPHOREMAP ➜ UnboundedLocalLoadingCache#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                     |
+|     LOCKIDTOSEMAPHOREMAP.get("workflow-1"): ReentrantLock#1 at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                 |
+|       cache(): UnboundedLocalCache#1 at LocalLoadingCache.get(LocalLoadingCache.java:60)                                                                        |
+|         cache(): UnboundedLocalCache#1 at UnboundedLocalCache.UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1121)                                    |
+|           cache ➜ UnboundedLocalCache#1 at UnboundedLocalCache.UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)                                   |
+|       mappingFunction(): Lambda#1 at LocalLoadingCache.get(LocalLoadingCache.java:60)                                                                           |
+|         mappingFunction ➜ Lambda#1 at UnboundedLocalCache.UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)                             |
+|       cache.computeIfAbsent("workflow-1", Lambda#1): ReentrantLock#1 at LocalLoadingCache.get(LocalLoadingCache.java:60) [recursive call x 2 times]             |
+|         data ➜ ConcurrentHashMap#1 at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)                                                         |
+|         data.get("workflow-1"): ReentrantLock#1 at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)                                            |
+|           spread(-360388189): 1787036455 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                   |
+|           table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                            |
+|           tabAt(Array<Node>#1, 7): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                                  |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                               |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                 |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                 |
+|             tab[7].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                         |
+|           e.hash ➜ 1787036455 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                                              |
+|           e.key ➜ "workflow-1" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                             |
+|           e.val ➜ ReentrantLock#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                          |
+|         statsCounter ➜ INSTANCE at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:279)                                                            |
+|         statsCounter.recordHits(1) at UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:279)                                                         |
+|     ReentrantLock#1.tryLock(0, MILLISECONDS): true at LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)                                                          |
+|   result: true                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LocalOnlyLockTest#1
+    hb: T-1:0
+  T0:3: Alloc LocalOnlyLock#2
+    hb: T-1:0
+  T0:4: Actor Start acquire(1)
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) LocalOnlyLockTest#1.lock final at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) LocalOnlyLockTest#1.lock final read=LocalOnlyLock#2 at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) TimeUnit.MILLISECONDS final at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) TimeUnit.MILLISECONDS final read=TimeUnit#3 at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) LocalOnlyLock.LOGGER final at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) LocalOnlyLock.LOGGER final read=NOPLogger#4 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc Object[]#5
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) Object[]#5[0] write=String#6("workflow-1") at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:13: Write Plain (as Volatile) Object[]#5[1] write=Long#7(0) at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:14: Write Plain (as Volatile) Object[]#5[2] write=TimeUnit#3 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) LocalOnlyLock.LOCKIDTOSEMAPHOREMAP final at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) LocalOnlyLock.LOCKIDTOSEMAPHOREMAP final read=UnboundedLocalLoadingCache#8 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalManualCache.cache final at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalManualCache.cache final read=UnboundedLocalCache#9 at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction final at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction final read=LocalLoadingCache$$Lambda#10 at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) UnboundedLocalCache#9.data final at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) UnboundedLocalCache#9.data final read=ConcurrentHashMap#11 at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile ConcurrentHashMap#11.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Alloc boolean[]#12
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) UnboundedLocalCache#9.data final at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:285)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) UnboundedLocalCache#9.data final read=ConcurrentHashMap#11 at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:285)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Alloc UnboundedLocalCache$$Lambda#13
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentHashMap#11.table read=null at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile ConcurrentHashMap#11.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile ConcurrentHashMap#11.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile ConcurrentHashMap#11.sizeCtl read=32 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:36: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile ConcurrentHashMap#11.sizeCtl compareAndSet(32, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile ConcurrentHashMap#11.sizeCtl read=32 compareAndSet(32, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Write Volatile ConcurrentHashMap#11.sizeCtl write=-1 compareAndSet(32, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:42: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile ConcurrentHashMap#11.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Alloc Node[]#15
+    hb: T-1:0
+  T0:45: Write Volatile ConcurrentHashMap#11.table write=Node[]#15 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:46: Write Volatile ConcurrentHashMap#11.sizeCtl write=24 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:47: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:48: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Acquire (as Volatile) Node[]#15[7] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:54: Read^rsp Acquire (as Volatile) Node[]#15[7] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:44
+    hb: T-1:0
+  T0:55: Alloc ReservationNode#16
+    hb: T-1:0
+  T0:56: Write Plain (as Volatile) ReservationNode#16.ConcurrentHashMap$Node.hash final write=-3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:57: Write Plain (as Volatile) ReservationNode#16.ConcurrentHashMap$Node.key final write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:58: Write Volatile ReservationNode#16.ConcurrentHashMap$Node.val write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:59: Lock^req ReservationNode#16
+    hb: T-1:0
+  T0:60: Lock^rsp ReservationNode#16
+    senders: T0:55
+    hb: T-1:0
+  T0:61: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:62: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:64: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile Node[]#15[7] compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile Node[]#15[7] read=null compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:44
+    hb: T-1:0
+  T0:69: Write Volatile Node[]#15[7] write=ReservationNode#16 compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:70: Write Plain (as Volatile) boolean[]#12[0] write=true at com/github/benmanes/caffeine/cache/UnboundedLocalCache.lambda$computeIfAbsent$0(UnboundedLocalCache.java:287)
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) UnboundedLocalCache#9.isRecordingStats final at com/github/benmanes/caffeine/cache/UnboundedLocalCache.isRecordingStats(UnboundedLocalCache.java:201)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) UnboundedLocalCache#9.isRecordingStats final read=false at com/github/benmanes/caffeine/cache/UnboundedLocalCache.isRecordingStats(UnboundedLocalCache.java:201)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Alloc ReentrantLock#17
+    hb: T-1:0
+  T0:74: Alloc FairSync#18
+    hb: T-1:0
+  T0:75: Write Plain (as Volatile) ReentrantLock#17.sync final write=FairSync#18 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:304)
+    hb: T-1:0
+  T0:76: Alloc Node#19
+    hb: T-1:0
+  T0:77: Write Plain (as Volatile) Node#19.ConcurrentHashMap$Node.hash final write=1787036455 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:78: Write Plain (as Volatile) Node#19.ConcurrentHashMap$Node.key final write=String#6("workflow-1") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:79: Write Volatile Node#19.ConcurrentHashMap$Node.val write=ReentrantLock#17 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:80: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:81: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:85: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Write Release (as Volatile) Node[]#15[7] write=Node#19 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:87: Unlock ReservationNode#16
+    hb: T-1:0
+  T0:88: Read^req Volatile ConcurrentHashMap#11.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile ConcurrentHashMap#11.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:91: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:93: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Volatile ConcurrentHashMap#11.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile ConcurrentHashMap#11.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile ConcurrentHashMap#11.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile ConcurrentHashMap#11.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Write Volatile ConcurrentHashMap#11.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:99: Read^req Volatile ConcurrentHashMap#11.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:100: Read^rsp Volatile ConcurrentHashMap#11.sizeCtl read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:46
+    hb: T-1:0
+  T0:101: Read^req Plain (as Volatile) boolean[]#12[0] at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:292)
+    hb: T-1:0
+  T0:102: Read^rsp Plain (as Volatile) boolean[]#12[0] read=true at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:292)
+    rf: T0:70
+    hb: T-1:0
+  T0:103: Read^req Volatile FairSync#18.AbstractQueuedSynchronizer.state at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    hb: T-1:0
+  T0:104: Read^rsp Volatile FairSync#18.AbstractQueuedSynchronizer.state read=0 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    rf: T0:74
+    hb: T-1:0
+  T0:105: Lock^req FairSync#18
+    hb: T-1:0
+  T0:106: Lock^rsp FairSync#18
+    senders: T0:74
+    hb: T-1:0
+  T0:107: Write Volatile FairSync#18.AbstractQueuedSynchronizer.state write=1 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    hb: T-1:0
+  T0:108: Actor End acquire(1)
+    hb: T-1:0
+  T0:109: ThreadFinish [0]
+    hb: T-1:0
+  T0:110: Actor Start acquire(2)
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) LocalOnlyLockTest#1.lock final at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) LocalOnlyLockTest#1.lock final read=LocalOnlyLock#2 at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    rf: T0:2
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) TimeUnit.MILLISECONDS final at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) TimeUnit.MILLISECONDS final read=TimeUnit#3 at com/netflix/conductor/core/sync/local/LocalOnlyLockTest.acquire(LocalOnlyLockTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Plain (as Volatile) LocalOnlyLock.LOGGER final at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:116: Read^rsp Plain (as Volatile) LocalOnlyLock.LOGGER final read=NOPLogger#4 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Alloc Object[]#20
+    hb: T-1:0
+  T0:118: Write Plain (as Volatile) Object[]#20[0] write=String#6("workflow-1") at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:119: Write Plain (as Volatile) Object[]#20[1] write=Long#7(0) at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:120: Write Plain (as Volatile) Object[]#20[2] write=TimeUnit#3 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:57)
+    hb: T-1:0
+  T0:121: Read^req Plain (as Volatile) LocalOnlyLock.LOCKIDTOSEMAPHOREMAP final at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    hb: T-1:0
+  T0:122: Read^rsp Plain (as Volatile) LocalOnlyLock.LOCKIDTOSEMAPHOREMAP final read=UnboundedLocalLoadingCache#8 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Read^req Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalManualCache.cache final at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)
+    hb: T-1:0
+  T0:124: Read^rsp Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalManualCache.cache final read=UnboundedLocalCache#9 at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalManualCache.cache(UnboundedLocalCache.java:1133)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Read^req Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction final at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)
+    hb: T-1:0
+  T0:126: Read^rsp Plain (as Volatile) UnboundedLocalLoadingCache#8.UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction final read=LocalLoadingCache$$Lambda#10 at com/github/benmanes/caffeine/cache/UnboundedLocalCache$UnboundedLocalLoadingCache.mappingFunction(UnboundedLocalCache.java:1230)
+    rf: T-1:0
+    hb: T-1:0
+  T0:127: Read^req Plain (as Volatile) UnboundedLocalCache#9.data final at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)
+    hb: T-1:0
+  T0:128: Read^rsp Plain (as Volatile) UnboundedLocalCache#9.data final read=ConcurrentHashMap#11 at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:276)
+    rf: T-1:0
+    hb: T-1:0
+  T0:129: Read^req Volatile ConcurrentHashMap#11.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:130: Read^rsp Volatile ConcurrentHashMap#11.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:45
+    hb: T-1:0
+  T0:131: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:132: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:134: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:135: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:136: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:137: Read^req Acquire (as Volatile) Node[]#15[7] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:138: Read^rsp Acquire (as Volatile) Node[]#15[7] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:86
+    hb: T-1:0
+  T0:139: Read^req Plain (as Volatile) Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:140: Read^rsp Plain (as Volatile) Node#19.ConcurrentHashMap$Node.hash final read=1787036455 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:77
+    hb: T-1:0
+  T0:141: Read^req Plain (as Volatile) Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:142: Read^rsp Plain (as Volatile) Node#19.ConcurrentHashMap$Node.key final read=String#6("workflow-1") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:78
+    hb: T-1:0
+  T0:143: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:144: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ReentrantLock#17 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:79
+    hb: T-1:0
+  T0:145: Read^req Plain (as Volatile) UnboundedLocalCache#9.statsCounter final at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:279)
+    hb: T-1:0
+  T0:146: Read^rsp Plain (as Volatile) UnboundedLocalCache#9.statsCounter final read=DisabledStatsCounter#21 at com/github/benmanes/caffeine/cache/UnboundedLocalCache.computeIfAbsent(UnboundedLocalCache.java:279)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Lock^req FairSync#18
+    hb: T-1:0
+  T0:148: Lock^rsp FairSync#18
+    senders: T0:74
+    hb: T-1:0
+  T0:149: Write Volatile FairSync#18.AbstractQueuedSynchronizer.state write=2 at com/netflix/conductor/core/sync/local/LocalOnlyLock.acquireLock(LocalOnlyLock.java:58)
+    hb: T-1:0
+  T0:150: Actor End acquire(2)
+    hb: T-1:0
+  T0:151: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentHashMap#11.baseCount: T-1:0 -> T0:98
+  ConcurrentHashMap#11.sizeCtl: T-1:0 -> T0:41 -> T0:46
+  ConcurrentHashMap#11.table: T-1:0 -> T0:45
+  FairSync#18.AbstractQueuedSynchronizer.state: T0:74 -> T0:107 -> T0:149
+  Node#19.ConcurrentHashMap$Node.hash: T0:76 -> T0:77
+  Node#19.ConcurrentHashMap$Node.key: T0:76 -> T0:78
+  Node#19.ConcurrentHashMap$Node.val: T0:76 -> T0:79
+  Node[]#15[7]: T0:44 -> T0:69 -> T0:86
+  Object[]#20[0]: T0:117 -> T0:118
+  Object[]#20[1]: T0:117 -> T0:119
+  Object[]#20[2]: T0:117 -> T0:120
+  Object[]#5[0]: T0:11 -> T0:12
+  Object[]#5[1]: T0:11 -> T0:13
+  Object[]#5[2]: T0:11 -> T0:14
+  ReentrantLock#17.sync: T0:73 -> T0:75
+  ReservationNode#16.ConcurrentHashMap$Node.hash: T0:55 -> T0:56
+  ReservationNode#16.ConcurrentHashMap$Node.key: T0:55 -> T0:57
+  ReservationNode#16.ConcurrentHashMap$Node.val: T0:55 -> T0:58
+  boolean[]#12[0]: T0:25 -> T0:70
+
+---- FAILURE: sc(com.netflix.conductor.core.sync.local.LocalOnlyLockTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.netflix.conductor.core.sync.local.LocalOnlyLockTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.netflix.conductor.core.sync.local.LocalOnlyLockTest method=sc status=FAIL millis=71549

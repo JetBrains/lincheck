@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "HalfSerializer with an empty container and wip = 0; T1 delivers item 1 while T2 completes.",
+  "threads": [
+    {"id": "T1", "name": "onNext thread"},
+    {"id": "T2", "name": "completing thread"}
+  ],
+  "state": [
+    {"key": "wip", "label": "wip", "kind": "value"},
+    {"key": "container", "label": "container", "kind": "value"},
+    {"key": "log", "label": "subscriber's log", "kind": "text"}
+  ],
+  "initial": {"wip": 0, "container": "null", "log": ""},
+  "steps": [
+    {"thread": "T2", "op": "onComplete()", "action": "addFailure finds the container empty and stores the completion marker",
+     "src": "HalfSerializer.java:78, Subscriptions.java:152, 164", "reads": "container → null", "set": {"container": "PLACEHOLDER"}},
+    {"thread": "T2", "op": "onComplete()", "action": "increments wip from 0: this thread now owns the delivery",
+     "src": "HalfSerializer.java:79", "reads": "wip → 0", "set": {"wip": 1}},
+    {"thread": "T1", "op": "onNext(1)", "action": "the CAS of wip from 0 to 1 fails",
+     "src": "HalfSerializer.java:31", "reads": "wip → 1"},
+    {"thread": "T1", "op": "onNext(1)", "action": "finds the completion marker and takes the branch that completes by itself",
+     "src": "HalfSerializer.java:41", "reads": "container → PLACEHOLDER"},
+    {"thread": "T1", "op": "onNext(1)", "action": "delivers the item and then onComplete",
+     "src": "HalfSerializer.java:42-43", "set": {"log": "next(1), complete"}, "result": "void"},
+    {"thread": "T2", "op": "onComplete()", "action": "swaps the container for TERMINATED and gets the marker back",
+     "src": "HalfSerializer.java:80, Subscriptions.java:276", "reads": "container → PLACEHOLDER", "set": {"container": "TERMINATED"}},
+    {"thread": "T2", "op": "onComplete()", "action": "the marker means completion: delivers onComplete a second time",
+     "src": "HalfSerializer.java:81, 84", "set": {"log": "next(1), complete, complete"}, "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "events()", "action": "reads the subscriber's log",
+     "result": "next(1),complete,complete"}
+  ],
+  "outcome": "The subscriber received onComplete twice, from two threads. If the item came first, the log is next(1),complete; if the completion came first, the item is dropped and the log is complete."
+}

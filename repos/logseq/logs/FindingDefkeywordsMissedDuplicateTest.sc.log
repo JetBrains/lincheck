@@ -1,0 +1,1138 @@
+LOGSEQ_WARMUP millis=3963
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------------------------------- |
+|       Thread 1        |        Thread 2        |
+| ---------------------------------------------- |
+| defineKw1InUndoRedo() | defineKw1InSyncConst() |
+| ---------------------------------------------- |
+
+[WARN] Unable to transform logseq/common/defkeywords$defkeywords, proceeding without instrumentation
+	java.lang.IllegalArgumentException: Jump edge must be produced by the last opcode of the source block: 
+	source=B39, target=B1, last=606, jumpIdx=601
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraph.validateEdgeInvariants(BasicBlockControlFlowGraph.kt:212)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraphKt.toBasicBlockGraph(BasicBlockControlFlowGraph.kt:361)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:105)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:109)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.MethodInformationKt.computeControlFlowGraph(MethodInformation.kt:205)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.ClassInformationKt.buildClassInformation(ClassInformation.kt:84)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:165)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1740)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:974)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1331)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at Logseq.getORIGINAL(LogseqSupport.kt:87)
+		at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Unable to transform clojure/lang/RestFn, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: clojure/lang/RestFn.invoke (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:170)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1740)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:974)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1331)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at Logseq.getORIGINAL(LogseqSupport.kt:87)
+		at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Unable to transform clojure/lang/AFn, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: clojure/lang/AFn.applyToHelper (Lclojure/lang/IFn;Lclojure/lang/ISeq;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:170)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:974)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1331)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at Logseq.getORIGINAL(LogseqSupport.kt:87)
+		at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+= Invalid execution results =
+| ------------------------------------------------------ |
+|         Thread 1          |          Thread 2          |
+| ------------------------------------------------------ |
+| defineKw1InUndoRedo(): ok | defineKw1InSyncConst(): ok |
+| ------------------------------------------------------ |
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                        Thread 1                                         |                                        Thread 2                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| defineKw1InUndoRedo(): ok                                                               |                                                                                         |
+|   switch                                                                                |                                                                                         |
+|                                                                                         | defineKw1InSyncConst(): ok                                                              |
+|                                                                                         |   switch                                                                                |
+|   Logseq.INSTANCE ➜ Logseq#1                                                            |                                                                                         |
+|   INSTANCE.getORIGINAL(): DefkeywordsImpl#1                                             |                                                                                         |
+|     switch                                                                              |                                                                                         |
+|                                                                                         |   switch                                                                                |
+|     ORIGINAL ➜ DefkeywordsImpl#1                                                        |                                                                                         |
+|   DefkeywordsImpl#1.define(1, 1): "ok"                                                  |                                                                                         |
+|     switch                                                                              |                                                                                         |
+|                                                                                         |   Logseq.INSTANCE ➜ Logseq#1                                                            |
+|                                                                                         |   INSTANCE.getORIGINAL(): DefkeywordsImpl#1                                             |
+|                                                                                         |     switch                                                                              |
+|     macro ➜ defkeywords$defkeywords#1                                                   |                                                                                         |
+|     switch                                                                              |                                                                                         |
+|                                                                                         |     ORIGINAL ➜ DefkeywordsImpl#1                                                        |
+|                                                                                         |   DefkeywordsImpl#1.define(2, 1): "ok"                                                  |
+|                                                                                         |     switch                                                                              |
+|     Logseq.INSTANCE ➜ Logseq#1                                                          |                                                                                         |
+|     INSTANCE.form(1, 1): PersistentList#1                                               |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |     macro ➜ defkeywords$defkeywords#1                                                   |
+|                                                                                         |     switch                                                                              |
+|       FORMS ➜ Array<Object[]>#1                                                         |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |     Logseq.INSTANCE ➜ Logseq#1                                                          |
+|                                                                                         |     INSTANCE.form(2, 1): PersistentList#3                                               |
+|                                                                                         |       switch                                                                            |
+|       Array<Object[]>#1[1] ➜ Array<Object>#1                                            |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       FORMS ➜ Array<Object[]>#1                                                         |
+|                                                                                         |       switch                                                                            |
+|       Array<Object>#1[1] ➜ PersistentList#1                                             |                                                                                         |
+|     switch                                                                              |                                                                                         |
+|                                                                                         |       Array<Object[]>#1[2] ➜ Array<Object>#4                                            |
+|                                                                                         |       switch                                                                            |
+|     Logseq.INSTANCE ➜ Logseq#1                                                          |                                                                                         |
+|     INSTANCE.keyword(1): Keyword#1                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       Array<Object>#4[1] ➜ PersistentList#3                                             |
+|                                                                                         |     switch                                                                              |
+|       KEYWORDS ➜ Array<Keyword>#1                                                       |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |     Logseq.INSTANCE ➜ Logseq#1                                                          |
+|                                                                                         |     INSTANCE.keyword(1): Keyword#1                                                      |
+|                                                                                         |       switch                                                                            |
+|       Array<Keyword>#1[1] ➜ Keyword#1                                                   |                                                                                         |
+|     switch                                                                              |                                                                                         |
+|                                                                                         |       KEYWORDS ➜ Array<Keyword>#1                                                       |
+|                                                                                         |       switch                                                                            |
+|     Logseq.INSTANCE ➜ Logseq#1                                                          |                                                                                         |
+|     INSTANCE.getCONFIG(): PersistentArrayMap#1                                          |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       Array<Keyword>#1[1] ➜ Keyword#1                                                   |
+|                                                                                         |     switch                                                                              |
+|       CONFIG ➜ PersistentArrayMap#1                                                     |                                                                                         |
+|     macro.invoke(PersistentList#1, null, Keyword#1, PersistentArrayMap#1): Cons#3       |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |     Logseq.INSTANCE ➜ Logseq#1                                                          |
+|                                                                                         |     INSTANCE.getCONFIG(): PersistentArrayMap#1                                          |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       CONFIG ➜ PersistentArrayMap#1                                                     |
+|                                                                                         |     macro.invoke(PersistentList#3, null, Keyword#1, PersistentArrayMap#1): Cons#4       |
+|                                                                                         |       switch                                                                            |
+|       _meta = null                                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       _meta = null                                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       _meta ➜ PersistentArrayMap#2                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       _meta ➜ PersistentArrayMap#6                                                      |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       _meta = null                                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       _meta = null                                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       switch                                                                            |
+|       _meta = null                                                                      |                                                                                         |
+|       switch                                                                            |                                                                                         |
+|                                                                                         |       switch                                                                            |
+|       val ➜ PersistentArrayMap#3                                                        |                                                                                         |
+|       valAt(Keyword#1, null): null                                                      |                                                                                         |
+|         indexOf(Keyword#1): -1                                                          |                                                                                         |
+|           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318) |                                                                                         |
+|             <iteration 1>                                                               |                                                                                         |
+|               switch                                                                    |                                                                                         |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       switch                                                                            |
+|               array ➜ Array<Object>#2                                                   |                                                                                         |
+|               switch                                                                    |                                                                                         |
+|                                                                                         |       val ➜ PersistentArrayMap#3                                                        |
+|                                                                                         |       valAt(Keyword#1, null): null                                                      |
+|                                                                                         |         indexOf(Keyword#1): -1                                                          |
+|                                                                                         |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318) |
+|                                                                                         |             <iteration 1>                                                               |
+|                                                                                         |               switch                                                                    |
+|               array ➜ Array<Object>#2                                                   |                                                                                         |
+|               Array<Object>#2[0] ➜ Keyword#2                                            |                                                                                         |
+|             <iteration 2>                                                               |                                                                                         |
+|       val ➜ PersistentArrayMap#3                                                        |                                                                                         |
+|       assoc(Keyword#1, PersistentArrayMap#2): PersistentArrayMap#7                      |                                                                                         |
+|       val = PersistentArrayMap#7                                                        |                                                                                         |
+|       next(): ArraySeq#3                                                                |                                                                                         |
+|       next(): null                                                                      |                                                                                         |
+|       PersistentList.EMPTY ➜ EmptyList#1                                                |                                                                                         |
+|       _meta = null                                                                      |                                                                                         |
+|       cons(Symbol#1): PersistentList#4                                                  |                                                                                         |
+|       _meta = null                                                                      |                                                                                         |
+|       _first ➜ Symbol#1                                                                 |                                                                                         |
+|       next(): null                                                                      |                                                                                         |
+|       PersistentList.EMPTY ➜ EmptyList#1                                                |                                                                                         |
+|       _meta = null                                                                      |                                                                                         |
+|       _meta = null                                                                      |                                                                                         |
+|   result: ok                                                                            |                                                                                         |
+|                                                                                         |               array ➜ Array<Object>#2                                                   |
+|                                                                                         |               array ➜ Array<Object>#2                                                   |
+|                                                                                         |               Array<Object>#2[0] ➜ Keyword#2                                            |
+|                                                                                         |             <iteration 2>                                                               |
+|                                                                                         |       val ➜ PersistentArrayMap#7                                                        |
+|                                                                                         |       assoc(Keyword#1, PersistentArrayMap#6): PersistentArrayMap#8                      |
+|                                                                                         |       val = PersistentArrayMap#8                                                        |
+|                                                                                         |       next(): ArraySeq#5                                                                |
+|                                                                                         |       next(): null                                                                      |
+|                                                                                         |       PersistentList.EMPTY ➜ EmptyList#1                                                |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       cons(Symbol#1): PersistentList#5                                                  |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       _first ➜ Symbol#1                                                                 |
+|                                                                                         |       next(): null                                                                      |
+|                                                                                         |       PersistentList.EMPTY ➜ EmptyList#1                                                |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |       _meta = null                                                                      |
+|                                                                                         |   result: ok                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       Thread 1                                                                        |                                                                        Thread 2                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| defineKw1InUndoRedo(): ok                                                                                                                             |                                                                                                                                                        |
+|   switch                                                                                                                                              |                                                                                                                                                        |
+|                                                                                                                                                       | defineKw1InSyncConst(): ok                                                                                                                             |
+|                                                                                                                                                       |   switch                                                                                                                                               |
+|   Logseq.INSTANCE ➜ Logseq#1 at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)                |                                                                                                                                                        |
+|   INSTANCE.getORIGINAL(): DefkeywordsImpl#1 at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22) |                                                                                                                                                        |
+|     switch                                                                                                                                            |                                                                                                                                                        |
+|                                                                                                                                                       |   switch                                                                                                                                               |
+|     ORIGINAL ➜ DefkeywordsImpl#1 at Logseq.<unknown method>(LogseqSupport.kt:87)                                                                      |                                                                                                                                                        |
+|   DefkeywordsImpl#1.define(1, 1): "ok" at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)      |                                                                                                                                                        |
+|     switch                                                                                                                                            |                                                                                                                                                        |
+|                                                                                                                                                       |   Logseq.INSTANCE ➜ Logseq#1 at FindingDefkeywordsMissedDuplicateTest.defineKw1InSyncConst(FindingDefkeywordsMissedDuplicateTest.kt:25)                |
+|                                                                                                                                                       |   INSTANCE.getORIGINAL(): DefkeywordsImpl#1 at FindingDefkeywordsMissedDuplicateTest.defineKw1InSyncConst(FindingDefkeywordsMissedDuplicateTest.kt:25) |
+|                                                                                                                                                       |     switch                                                                                                                                             |
+|     macro ➜ defkeywords$defkeywords#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                        |                                                                                                                                                        |
+|     switch                                                                                                                                            |                                                                                                                                                        |
+|                                                                                                                                                       |     ORIGINAL ➜ DefkeywordsImpl#1 at Logseq.<unknown method>(LogseqSupport.kt:87)                                                                       |
+|                                                                                                                                                       |   DefkeywordsImpl#1.define(2, 1): "ok" at FindingDefkeywordsMissedDuplicateTest.defineKw1InSyncConst(FindingDefkeywordsMissedDuplicateTest.kt:25)      |
+|                                                                                                                                                       |     switch                                                                                                                                             |
+|     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                               |                                                                                                                                                        |
+|     INSTANCE.form(1, 1): PersistentList#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                    |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |     macro ➜ defkeywords$defkeywords#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                         |
+|                                                                                                                                                       |     switch                                                                                                                                             |
+|       FORMS ➜ Array<Object[]>#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                                       |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                                |
+|                                                                                                                                                       |     INSTANCE.form(2, 1): PersistentList#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                     |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       Array<Object[]>#1[1] ➜ Array<Object>#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                          |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       FORMS ➜ Array<Object[]>#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       Array<Object>#1[1] ➜ PersistentList#1 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                           |                                                                                                                                                        |
+|     switch                                                                                                                                            |                                                                                                                                                        |
+|                                                                                                                                                       |       Array<Object[]>#1[2] ➜ Array<Object>#4 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                           |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                               |                                                                                                                                                        |
+|     INSTANCE.keyword(1): Keyword#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                           |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       Array<Object>#4[1] ➜ PersistentList#3 at Logseq.<unknown method>(LogseqSupport.kt:77)                                                            |
+|                                                                                                                                                       |     switch                                                                                                                                             |
+|       KEYWORDS ➜ Array<Keyword>#1 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                                     |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                                |
+|                                                                                                                                                       |     INSTANCE.keyword(1): Keyword#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                            |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       Array<Keyword>#1[1] ➜ Keyword#1 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                                 |                                                                                                                                                        |
+|     switch                                                                                                                                            |                                                                                                                                                        |
+|                                                                                                                                                       |       KEYWORDS ➜ Array<Keyword>#1 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                                      |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                               |                                                                                                                                                        |
+|     INSTANCE.getCONFIG(): PersistentArrayMap#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                               |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       Array<Keyword>#1[1] ➜ Keyword#1 at Logseq.<unknown method>(LogseqSupport.kt:76)                                                                  |
+|                                                                                                                                                       |     switch                                                                                                                                             |
+|       CONFIG ➜ PersistentArrayMap#1 at Logseq.<unknown method>(LogseqSupport.kt:73)                                                                   |                                                                                                                                                        |
+|     macro.invoke(PersistentList#1, null, Keyword#1, PersistentArrayMap#1): Cons#3 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)            |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |     Logseq.INSTANCE ➜ Logseq#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                                |
+|                                                                                                                                                       |     INSTANCE.getCONFIG(): PersistentArrayMap#1 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)                                                |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       CONFIG ➜ PersistentArrayMap#1 at Logseq.<unknown method>(LogseqSupport.kt:73)                                                                    |
+|                                                                                                                                                       |     macro.invoke(PersistentList#3, null, Keyword#1, PersistentArrayMap#1): Cons#4 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)             |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta ➜ PersistentArrayMap#2 at Obj.meta(Obj.java:32)                                                                                           |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta ➜ PersistentArrayMap#6 at Obj.meta(Obj.java:32)                                                                                            |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       switch                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|       val ➜ PersistentArrayMap#3 at Volatile.deref(Volatile.java:22)                                                                                  |                                                                                                                                                        |
+|       valAt(Keyword#1, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                                           |                                                                                                                                                        |
+|         indexOf(Keyword#1): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                                               |                                                                                                                                                        |
+|           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                               |                                                                                                                                                        |
+|             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                  |                                                                                                                                                        |
+|               switch                                                                                                                                  |                                                                                                                                                        |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       switch                                                                                                                                           |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |                                                                                                                                                        |
+|               switch                                                                                                                                  |                                                                                                                                                        |
+|                                                                                                                                                       |       val ➜ PersistentArrayMap#3 at Volatile.deref(Volatile.java:22)                                                                                   |
+|                                                                                                                                                       |       valAt(Keyword#1, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                                            |
+|                                                                                                                                                       |         indexOf(Keyword#1): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                                                |
+|                                                                                                                                                       |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                |
+|                                                                                                                                                       |             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                   |
+|                                                                                                                                                       |               switch                                                                                                                                   |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                      |                                                                                                                                                        |
+|               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                               |                                                                                                                                                        |
+|             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                  |                                                                                                                                                        |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |                                                                                                                                                        |
+|       val ➜ PersistentArrayMap#3 at Volatile.deref(Volatile.java:22)                                                                                  |                                                                                                                                                        |
+|       assoc(Keyword#1, PersistentArrayMap#2): PersistentArrayMap#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                            |                                                                                                                                                        |
+|         indexOf(Keyword#1): -1 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                                               |                                                                                                                                                        |
+|           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                               |                                                                                                                                                        |
+|             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                  |                                                                                                                                                        |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |                                                                                                                                                        |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                      |                                                                                                                                                        |
+|               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                               |                                                                                                                                                        |
+|             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                  |                                                                                                                                                        |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                      |                                                                                                                                                        |
+|         array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:259)                                                              |                                                                                                                                                        |
+|         array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:261)                                                              |                                                                                                                                                        |
+|         array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:262)                                                              |                                                                                                                                                        |
+|         array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                                                              |                                                                                                                                                        |
+|         array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                                                              |                                                                                                                                                        |
+|         System.arraycopy(Array<Object>#2, 0, Array<Object>#7, 0, 2) at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                          |                                                                                                                                                        |
+|         Array<Object>#7[2] = Keyword#1 at PersistentArrayMap.assoc(PersistentArrayMap.java:264)                                                       |                                                                                                                                                        |
+|         Array<Object>#7[3] = PersistentArrayMap#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:265)                                            |                                                                                                                                                        |
+|         create(Array<Object>#7): PersistentArrayMap#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)                                        |                                                                                                                                                        |
+|           meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                                                       |                                                                                                                                                        |
+|             _meta ➜ null at PersistentArrayMap.meta(PersistentArrayMap.java:362)                                                                      |                                                                                                                                                        |
+|           _meta = null at PersistentArrayMap.<init>(PersistentArrayMap.java:208)                                                                      |                                                                                                                                                        |
+|           array = Array<Object>#7 at PersistentArrayMap.<init>(PersistentArrayMap.java:209)                                                           |                                                                                                                                                        |
+|       val = PersistentArrayMap#7 at Volatile.reset(Volatile.java:26)                                                                                  |                                                                                                                                                        |
+|       next(): ArraySeq#3 at ASeq.more(ASeq.java:139)                                                                                                  |                                                                                                                                                        |
+|         _meta = null at Obj.<init>(Obj.java:28)                                                                                                       |                                                                                                                                                        |
+|       next(): null at ASeq.more(ASeq.java:139)                                                                                                        |                                                                                                                                                        |
+|       PersistentList.EMPTY ➜ EmptyList#1 at ASeq.more(ASeq.java:141)                                                                                  |                                                                                                                                                        |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       cons(Symbol#1): PersistentList#4 at PersistentList.EmptyList.cons(PersistentList.java:153)                                                      |                                                                                                                                                        |
+|         meta(): null at PersistentList.EmptyList.cons(PersistentList.java:193)                                                                        |                                                                                                                                                        |
+|           _meta ➜ null at Obj.meta(Obj.java:32)                                                                                                       |                                                                                                                                                        |
+|         _meta = null at Obj.<init>(Obj.java:24)                                                                                                       |                                                                                                                                                        |
+|         _first = Symbol#1 at PersistentList.<init>(PersistentList.java:81)                                                                            |                                                                                                                                                        |
+|         _rest = null at PersistentList.<init>(PersistentList.java:82)                                                                                 |                                                                                                                                                        |
+|         _count = 1 at PersistentList.<init>(PersistentList.java:83)                                                                                   |                                                                                                                                                        |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       _first ➜ Symbol#1 at PersistentList.first(PersistentList.java:96)                                                                               |                                                                                                                                                        |
+|       next(): null at ASeq.more(ASeq.java:139)                                                                                                        |                                                                                                                                                        |
+|         _count ➜ 1 at PersistentList.next(PersistentList.java:100)                                                                                    |                                                                                                                                                        |
+|       PersistentList.EMPTY ➜ EmptyList#1 at ASeq.more(ASeq.java:141)                                                                                  |                                                                                                                                                        |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|       _meta = null at Obj.<init>(Obj.java:28)                                                                                                         |                                                                                                                                                        |
+|   result: ok                                                                                                                                          |                                                                                                                                                        |
+|                                                                                                                                                       |               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                       |
+|                                                                                                                                                       |               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                       |
+|                                                                                                                                                       |               Array<Object>#2[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                |
+|                                                                                                                                                       |             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                   |
+|                                                                                                                                                       |               array ➜ Array<Object>#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                       |
+|                                                                                                                                                       |       val ➜ PersistentArrayMap#7 at Volatile.deref(Volatile.java:22)                                                                                   |
+|                                                                                                                                                       |       assoc(Keyword#1, PersistentArrayMap#6): PersistentArrayMap#8 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                             |
+|                                                                                                                                                       |         indexOf(Keyword#1): 2 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                                                 |
+|                                                                                                                                                       |           loop(2 iterations) at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                |
+|                                                                                                                                                       |             <iteration 1> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                   |
+|                                                                                                                                                       |               array ➜ Array<Object>#7 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                       |
+|                                                                                                                                                       |               array ➜ Array<Object>#7 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                       |
+|                                                                                                                                                       |               Array<Object>#7[0] ➜ Keyword#2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                |
+|                                                                                                                                                       |             <iteration 2> at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                                   |
+|                                                                                                                                                       |               array ➜ Array<Object>#7 at PersistentArrayMap.indexOf(PersistentArrayMap.java:318)                                                       |
+|                                                                                                                                                       |               array ➜ Array<Object>#7 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                       |
+|                                                                                                                                                       |               Array<Object>#7[2] ➜ Keyword#1 at PersistentArrayMap.indexOf(PersistentArrayMap.java:320)                                                |
+|                                                                                                                                                       |         array ➜ Array<Object>#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:252)                                                               |
+|                                                                                                                                                       |         Array<Object>#7[3] ➜ PersistentArrayMap#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:252)                                             |
+|                                                                                                                                                       |         array ➜ Array<Object>#7 at PersistentArrayMap.assoc(PersistentArrayMap.java:254)                                                               |
+|                                                                                                                                                       |         array.clone(): Array<Object>#8 at PersistentArrayMap.assoc(PersistentArrayMap.java:254)                                                        |
+|                                                                                                                                                       |         Array<Object>#8[3] = PersistentArrayMap#6 at PersistentArrayMap.assoc(PersistentArrayMap.java:255)                                             |
+|                                                                                                                                                       |         create(Array<Object>#8): PersistentArrayMap#8 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)                                         |
+|                                                                                                                                                       |           meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                                                        |
+|                                                                                                                                                       |             _meta ➜ null at PersistentArrayMap.meta(PersistentArrayMap.java:362)                                                                       |
+|                                                                                                                                                       |           _meta = null at PersistentArrayMap.<init>(PersistentArrayMap.java:208)                                                                       |
+|                                                                                                                                                       |           array = Array<Object>#8 at PersistentArrayMap.<init>(PersistentArrayMap.java:209)                                                            |
+|                                                                                                                                                       |       val = PersistentArrayMap#8 at Volatile.reset(Volatile.java:26)                                                                                   |
+|                                                                                                                                                       |       next(): ArraySeq#5 at ASeq.more(ASeq.java:139)                                                                                                   |
+|                                                                                                                                                       |         _meta = null at Obj.<init>(Obj.java:28)                                                                                                        |
+|                                                                                                                                                       |       next(): null at ASeq.more(ASeq.java:139)                                                                                                         |
+|                                                                                                                                                       |       PersistentList.EMPTY ➜ EmptyList#1 at ASeq.more(ASeq.java:141)                                                                                   |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       cons(Symbol#1): PersistentList#5 at PersistentList.EmptyList.cons(PersistentList.java:153)                                                       |
+|                                                                                                                                                       |         meta(): null at PersistentList.EmptyList.cons(PersistentList.java:193)                                                                         |
+|                                                                                                                                                       |           _meta ➜ null at Obj.meta(Obj.java:32)                                                                                                        |
+|                                                                                                                                                       |         _meta = null at Obj.<init>(Obj.java:24)                                                                                                        |
+|                                                                                                                                                       |         _first = Symbol#1 at PersistentList.<init>(PersistentList.java:81)                                                                             |
+|                                                                                                                                                       |         _rest = null at PersistentList.<init>(PersistentList.java:82)                                                                                  |
+|                                                                                                                                                       |         _count = 1 at PersistentList.<init>(PersistentList.java:83)                                                                                    |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       _first ➜ Symbol#1 at PersistentList.first(PersistentList.java:96)                                                                                |
+|                                                                                                                                                       |       next(): null at ASeq.more(ASeq.java:139)                                                                                                         |
+|                                                                                                                                                       |         _count ➜ 1 at PersistentList.next(PersistentList.java:100)                                                                                     |
+|                                                                                                                                                       |       PersistentList.EMPTY ➜ EmptyList#1 at ASeq.more(ASeq.java:141)                                                                                   |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |       _meta = null at Obj.<init>(Obj.java:28)                                                                                                          |
+|                                                                                                                                                       |   result: ok                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDefkeywordsMissedDuplicateTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start defineKw1InUndoRedo()
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) Logseq.INSTANCE final at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at FindingDefkeywordsMissedDuplicateTest.defineKw1InUndoRedo(FindingDefkeywordsMissedDuplicateTest.kt:22)
+    rf: T-1:0
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) Logseq.ORIGINAL final at Logseq.<unknown method>(LogseqSupport.kt:87)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) Logseq.ORIGINAL final read=DefkeywordsImpl#3 at Logseq.<unknown method>(LogseqSupport.kt:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) DefkeywordsImpl#3.macro final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) DefkeywordsImpl#3.macro final read=defkeywords$defkeywords#4 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) Logseq.FORMS final at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) Logseq.FORMS final read=Object[][]#5 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) Object[][]#5[1] at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) Object[][]#5[1] read=Object[]#6 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) Object[]#6[1] at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) Object[]#6[1] read=PersistentList#7 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain (as Volatile) Logseq.KEYWORDS final at Logseq.<unknown method>(LogseqSupport.kt:76)
+    hb: T-1:0
+  T0:22: Read^rsp Plain (as Volatile) Logseq.KEYWORDS final read=Keyword[]#8 at Logseq.<unknown method>(LogseqSupport.kt:76)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain (as Volatile) Keyword[]#8[1] at Logseq.<unknown method>(LogseqSupport.kt:76)
+    hb: T-1:0
+  T0:24: Read^rsp Plain (as Volatile) Keyword[]#8[1] read=Keyword#9 at Logseq.<unknown method>(LogseqSupport.kt:76)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) Logseq.CONFIG final at Logseq.<unknown method>(LogseqSupport.kt:73)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) Logseq.CONFIG final read=PersistentArrayMap#10 at Logseq.<unknown method>(LogseqSupport.kt:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Alloc ArraySeq#11
+    hb: T-1:0
+  T0:30: Write Plain (as Volatile) ArraySeq#11.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:31: Alloc core$take_nth$fn__6316#12
+    hb: T-1:0
+  T0:32: Alloc LazySeq#13
+    hb: T-1:0
+  T0:33: Write Plain (as Volatile) LazySeq#13.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) PersistentList#7.Obj._meta final at clojure/lang/Obj.meta(Obj.java:32)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) PersistentList#7.Obj._meta final read=PersistentArrayMap#14 at clojure/lang/Obj.meta(Obj.java:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Alloc core$drop$step__6015#15
+    hb: T-1:0
+  T0:37: Alloc core$drop$fn__6018#16
+    hb: T-1:0
+  T0:38: Alloc LazySeq#17
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) LazySeq#17.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:40: Alloc core$take_nth$fn__6316#18
+    hb: T-1:0
+  T0:41: Alloc LazySeq#19
+    hb: T-1:0
+  T0:42: Write Plain (as Volatile) LazySeq#19.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:43: Alloc Cons#20
+    hb: T-1:0
+  T0:44: Write Plain (as Volatile) Cons#20.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:45: Read^req Volatile Volatile#21.val at clojure/lang/Volatile.deref(Volatile.java:22)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile Volatile#21.val read=PersistentArrayMap#22 at clojure/lang/Volatile.deref(Volatile.java:22)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0
+  T0:48: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) Object[]#23[0] at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) Object[]#23[0] read=Keyword#24 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0
+  T0:54: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile Volatile#21.val at clojure/lang/Volatile.deref(Volatile.java:22)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile Volatile#21.val read=PersistentArrayMap#22 at clojure/lang/Volatile.deref(Volatile.java:22)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0
+  T0:58: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Plain (as Volatile) Object[]#23[0] at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0
+  T0:62: Read^rsp Plain (as Volatile) Object[]#23[0] read=Keyword#24 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0
+  T0:64: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:259)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:259)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:261)
+    hb: T-1:0
+  T0:68: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:261)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Alloc Object[]#25
+    hb: T-1:0
+  T0:70: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:262)
+    hb: T-1:0
+  T0:71: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    hb: T-1:0
+  T0:73: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Plain (as Volatile) Object[]#23[0]
+    hb: T-1:0
+  T0:77: Read^rsp Plain (as Volatile) Object[]#23[0] read=Keyword#24
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Write Plain (as Volatile) Object[]#25[0] write=Keyword#24
+    hb: T-1:0
+  T0:79: Read^req Plain (as Volatile) Object[]#23[1]
+    hb: T-1:0
+  T0:80: Read^rsp Plain (as Volatile) Object[]#23[1] read=PersistentArrayMap#26
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) Object[]#25[1] write=PersistentArrayMap#26
+    hb: T-1:0
+  T0:82: Write Plain (as Volatile) Object[]#25[2] write=Keyword#9 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:264)
+    hb: T-1:0
+  T0:83: Write Plain (as Volatile) Object[]#25[3] write=PersistentArrayMap#14 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:265)
+    hb: T-1:0
+  T0:84: Read^req Plain (as Volatile) PersistentArrayMap#22._meta final at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    hb: T-1:0
+  T0:85: Read^rsp Plain (as Volatile) PersistentArrayMap#22._meta final read=null at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Alloc PersistentArrayMap#27
+    hb: T-1:0
+  T0:87: Write Plain (as Volatile) PersistentArrayMap#27._meta final write=null at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:208)
+    hb: T-1:0
+  T0:88: Write Plain (as Volatile) PersistentArrayMap#27.array final write=Object[]#25 at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:209)
+    hb: T-1:0
+  T0:89: Write Volatile Volatile#21.val write=PersistentArrayMap#27 at clojure/lang/Volatile.reset(Volatile.java:26)
+    hb: T-1:0
+  T0:90: Alloc ArraySeq#28
+    hb: T-1:0
+  T0:91: Write Plain (as Volatile) ArraySeq#28.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:92: Read^req Plain (as Volatile) PersistentList.EMPTY final at clojure/lang/ASeq.more(ASeq.java:141)
+    hb: T-1:0
+  T0:93: Read^rsp Plain (as Volatile) PersistentList.EMPTY final read=EmptyList#29 at clojure/lang/ASeq.more(ASeq.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Alloc ArraySeq#30
+    hb: T-1:0
+  T0:95: Write Plain (as Volatile) ArraySeq#30.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:96: Read^req Plain (as Volatile) EmptyList#29.Obj._meta final at clojure/lang/Obj.meta(Obj.java:32)
+    hb: T-1:0
+  T0:97: Read^rsp Plain (as Volatile) EmptyList#29.Obj._meta final read=null at clojure/lang/Obj.meta(Obj.java:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Alloc PersistentList#31
+    hb: T-1:0
+  T0:99: Write Plain (as Volatile) PersistentList#31.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:24)
+    hb: T-1:0
+  T0:100: Write Plain (as Volatile) PersistentList#31._first final write=Symbol#32 at clojure/lang/PersistentList.<init>(PersistentList.java:81)
+    hb: T-1:0
+  T0:101: Write Plain (as Volatile) PersistentList#31._rest final write=null at clojure/lang/PersistentList.<init>(PersistentList.java:82)
+    hb: T-1:0
+  T0:102: Write Plain (as Volatile) PersistentList#31._count final write=1 at clojure/lang/PersistentList.<init>(PersistentList.java:83)
+    hb: T-1:0
+  T0:103: Alloc core$concat$fn__5579#33
+    hb: T-1:0
+  T0:104: Alloc LazySeq#34
+    hb: T-1:0
+  T0:105: Write Plain (as Volatile) LazySeq#34.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:106: Read^req Plain (as Volatile) PersistentList#31._first final at clojure/lang/PersistentList.first(PersistentList.java:96)
+    hb: T-1:0
+  T0:107: Read^rsp Plain (as Volatile) PersistentList#31._first final read=Symbol#32 at clojure/lang/PersistentList.first(PersistentList.java:96)
+    rf: T0:100
+    hb: T-1:0
+  T0:108: Read^req Plain (as Volatile) PersistentList#31._count final at clojure/lang/PersistentList.next(PersistentList.java:100)
+    hb: T-1:0
+  T0:109: Read^rsp Plain (as Volatile) PersistentList#31._count final read=1 at clojure/lang/PersistentList.next(PersistentList.java:100)
+    rf: T0:102
+    hb: T-1:0
+  T0:110: Read^req Plain (as Volatile) PersistentList.EMPTY final at clojure/lang/ASeq.more(ASeq.java:141)
+    hb: T-1:0
+  T0:111: Read^rsp Plain (as Volatile) PersistentList.EMPTY final read=EmptyList#29 at clojure/lang/ASeq.more(ASeq.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Alloc core$concat$fn__5579#35
+    hb: T-1:0
+  T0:113: Alloc LazySeq#36
+    hb: T-1:0
+  T0:114: Write Plain (as Volatile) LazySeq#36.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:115: Alloc Cons#37
+    hb: T-1:0
+  T0:116: Write Plain (as Volatile) Cons#37.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0
+  T0:117: Actor End defineKw1InUndoRedo()
+    hb: T-1:0
+  T0:118: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start defineKw1InSyncConst()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain (as Volatile) Logseq.INSTANCE final at FindingDefkeywordsMissedDuplicateTest.defineKw1InSyncConst(FindingDefkeywordsMissedDuplicateTest.kt:25)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at FindingDefkeywordsMissedDuplicateTest.defineKw1InSyncConst(FindingDefkeywordsMissedDuplicateTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain (as Volatile) Logseq.ORIGINAL final at Logseq.<unknown method>(LogseqSupport.kt:87)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain (as Volatile) Logseq.ORIGINAL final read=DefkeywordsImpl#3 at Logseq.<unknown method>(LogseqSupport.kt:87)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain (as Volatile) DefkeywordsImpl#3.macro final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain (as Volatile) DefkeywordsImpl#3.macro final read=defkeywords$defkeywords#4 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain (as Volatile) Logseq.FORMS final at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain (as Volatile) Logseq.FORMS final read=Object[][]#5 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain (as Volatile) Object[][]#5[2] at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain (as Volatile) Object[][]#5[2] read=Object[]#38 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain (as Volatile) Object[]#38[1] at Logseq.<unknown method>(LogseqSupport.kt:77)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain (as Volatile) Object[]#38[1] read=PersistentList#39 at Logseq.<unknown method>(LogseqSupport.kt:77)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain (as Volatile) Logseq.KEYWORDS final at Logseq.<unknown method>(LogseqSupport.kt:76)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain (as Volatile) Logseq.KEYWORDS final read=Keyword[]#8 at Logseq.<unknown method>(LogseqSupport.kt:76)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain (as Volatile) Keyword[]#8[1] at Logseq.<unknown method>(LogseqSupport.kt:76)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain (as Volatile) Keyword[]#8[1] read=Keyword#9 at Logseq.<unknown method>(LogseqSupport.kt:76)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain (as Volatile) Logseq.INSTANCE final at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain (as Volatile) Logseq.INSTANCE final read=Logseq#2 at DefkeywordsImpl.<unknown method>(LogseqSupport.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Plain (as Volatile) Logseq.CONFIG final at Logseq.<unknown method>(LogseqSupport.kt:73)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Plain (as Volatile) Logseq.CONFIG final read=PersistentArrayMap#10 at Logseq.<unknown method>(LogseqSupport.kt:73)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Alloc ArraySeq#40
+    hb: T-1:0, T0:3
+  T1:28: Write Plain (as Volatile) ArraySeq#40.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:3
+  T1:29: Alloc core$take_nth$fn__6316#41
+    hb: T-1:0, T0:3
+  T1:30: Alloc LazySeq#42
+    hb: T-1:0, T0:3
+  T1:31: Write Plain (as Volatile) LazySeq#42.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:3
+  T1:32: Read^req Plain (as Volatile) PersistentList#39.Obj._meta final at clojure/lang/Obj.meta(Obj.java:32)
+    hb: T-1:0, T0:3
+  T1:33: Read^rsp Plain (as Volatile) PersistentList#39.Obj._meta final read=PersistentArrayMap#43 at clojure/lang/Obj.meta(Obj.java:32)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:34: Alloc core$drop$step__6015#44
+    hb: T-1:0, T0:3
+  T1:35: Alloc core$drop$fn__6018#45
+    hb: T-1:0, T0:3
+  T1:36: Alloc LazySeq#46
+    hb: T-1:0, T0:3
+  T1:37: Write Plain (as Volatile) LazySeq#46.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:3
+  T1:38: Alloc core$take_nth$fn__6316#47
+    hb: T-1:0, T0:3
+  T1:39: Alloc LazySeq#48
+    hb: T-1:0, T0:3
+  T1:40: Write Plain (as Volatile) LazySeq#48.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:3
+  T1:41: Alloc Cons#49
+    hb: T-1:0, T0:3
+  T1:42: Write Plain (as Volatile) Cons#49.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:3
+  T1:43: Read^req Volatile Volatile#21.val at clojure/lang/Volatile.deref(Volatile.java:22)
+    hb: T-1:0, T0:3
+  T1:44: Read^rsp Volatile Volatile#21.val read=PersistentArrayMap#22 at clojure/lang/Volatile.deref(Volatile.java:22)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:45: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:47: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:49: Read^req Plain (as Volatile) Object[]#23[0] at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Plain (as Volatile) Object[]#23[0] read=Keyword#24 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:51: Read^req Plain (as Volatile) PersistentArrayMap#22.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Plain (as Volatile) PersistentArrayMap#22.array final read=Object[]#23 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:53: Read^req Volatile Volatile#21.val at clojure/lang/Volatile.deref(Volatile.java:22)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Volatile Volatile#21.val read=PersistentArrayMap#27 at clojure/lang/Volatile.deref(Volatile.java:22)
+    rf: T0:89
+    hb: T-1:0, T0:89
+  T1:55: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0, T0:89
+  T1:56: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:57: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:89
+  T1:58: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:59: Read^req Plain (as Volatile) Object[]#25[0] at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:89
+  T1:60: Read^rsp Plain (as Volatile) Object[]#25[0] read=Keyword#24 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T0:78
+    hb: T-1:0, T0:89
+  T1:61: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    hb: T-1:0, T0:89
+  T1:62: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:318)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:63: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:89
+  T1:64: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:65: Read^req Plain (as Volatile) Object[]#25[2] at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    hb: T-1:0, T0:89
+  T1:66: Read^rsp Plain (as Volatile) Object[]#25[2] read=Keyword#9 at clojure/lang/PersistentArrayMap.indexOf(PersistentArrayMap.java:320)
+    rf: T0:82
+    hb: T-1:0, T0:89
+  T1:67: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    hb: T-1:0, T0:89
+  T1:68: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:69: Read^req Plain (as Volatile) Object[]#25[3] at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    hb: T-1:0, T0:89
+  T1:70: Read^rsp Plain (as Volatile) Object[]#25[3] read=PersistentArrayMap#14 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    rf: T0:83
+    hb: T-1:0, T0:89
+  T1:71: Read^req Plain (as Volatile) PersistentArrayMap#27.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:254)
+    hb: T-1:0, T0:89
+  T1:72: Read^rsp Plain (as Volatile) PersistentArrayMap#27.array final read=Object[]#25 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:254)
+    rf: T0:88
+    hb: T-1:0, T0:89
+  T1:73: Alloc Object[]#50
+    hb: T-1:0, T0:89
+  T1:74: Read^req Plain (as Volatile) Object[]#25[0]
+    hb: T-1:0, T0:89
+  T1:75: Read^rsp Plain (as Volatile) Object[]#25[0] read=Keyword#24
+    rf: T0:78
+    hb: T-1:0, T0:89
+  T1:76: Write Plain (as Volatile) Object[]#50[0] write=Keyword#24
+    hb: T-1:0, T0:89
+  T1:77: Read^req Plain (as Volatile) Object[]#25[1]
+    hb: T-1:0, T0:89
+  T1:78: Read^rsp Plain (as Volatile) Object[]#25[1] read=PersistentArrayMap#26
+    rf: T0:81
+    hb: T-1:0, T0:89
+  T1:79: Write Plain (as Volatile) Object[]#50[1] write=PersistentArrayMap#26
+    hb: T-1:0, T0:89
+  T1:80: Read^req Plain (as Volatile) Object[]#25[2]
+    hb: T-1:0, T0:89
+  T1:81: Read^rsp Plain (as Volatile) Object[]#25[2] read=Keyword#9
+    rf: T0:82
+    hb: T-1:0, T0:89
+  T1:82: Write Plain (as Volatile) Object[]#50[2] write=Keyword#9
+    hb: T-1:0, T0:89
+  T1:83: Read^req Plain (as Volatile) Object[]#25[3]
+    hb: T-1:0, T0:89
+  T1:84: Read^rsp Plain (as Volatile) Object[]#25[3] read=PersistentArrayMap#14
+    rf: T0:83
+    hb: T-1:0, T0:89
+  T1:85: Write Plain (as Volatile) Object[]#50[3] write=PersistentArrayMap#14
+    hb: T-1:0, T0:89
+  T1:86: Write Plain (as Volatile) Object[]#50[3] write=PersistentArrayMap#43 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:255)
+    hb: T-1:0, T0:89
+  T1:87: Read^req Plain (as Volatile) PersistentArrayMap#27._meta final at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    hb: T-1:0, T0:89
+  T1:88: Read^rsp Plain (as Volatile) PersistentArrayMap#27._meta final read=null at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    rf: T0:87
+    hb: T-1:0, T0:89
+  T1:89: Alloc PersistentArrayMap#51
+    hb: T-1:0, T0:89
+  T1:90: Write Plain (as Volatile) PersistentArrayMap#51._meta final write=null at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:208)
+    hb: T-1:0, T0:89
+  T1:91: Write Plain (as Volatile) PersistentArrayMap#51.array final write=Object[]#50 at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:209)
+    hb: T-1:0, T0:89
+  T1:92: Write Volatile Volatile#21.val write=PersistentArrayMap#51 at clojure/lang/Volatile.reset(Volatile.java:26)
+    hb: T-1:0, T0:89
+  T1:93: Alloc ArraySeq#52
+    hb: T-1:0, T0:89
+  T1:94: Write Plain (as Volatile) ArraySeq#52.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:89
+  T1:95: Read^req Plain (as Volatile) PersistentList.EMPTY final at clojure/lang/ASeq.more(ASeq.java:141)
+    hb: T-1:0, T0:89
+  T1:96: Read^rsp Plain (as Volatile) PersistentList.EMPTY final read=EmptyList#29 at clojure/lang/ASeq.more(ASeq.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:97: Alloc ArraySeq#53
+    hb: T-1:0, T0:89
+  T1:98: Write Plain (as Volatile) ArraySeq#53.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:89
+  T1:99: Read^req Plain (as Volatile) EmptyList#29.Obj._meta final at clojure/lang/Obj.meta(Obj.java:32)
+    hb: T-1:0, T0:89
+  T1:100: Read^rsp Plain (as Volatile) EmptyList#29.Obj._meta final read=null at clojure/lang/Obj.meta(Obj.java:32)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:101: Alloc PersistentList#54
+    hb: T-1:0, T0:89
+  T1:102: Write Plain (as Volatile) PersistentList#54.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:24)
+    hb: T-1:0, T0:89
+  T1:103: Write Plain (as Volatile) PersistentList#54._first final write=Symbol#32 at clojure/lang/PersistentList.<init>(PersistentList.java:81)
+    hb: T-1:0, T0:89
+  T1:104: Write Plain (as Volatile) PersistentList#54._rest final write=null at clojure/lang/PersistentList.<init>(PersistentList.java:82)
+    hb: T-1:0, T0:89
+  T1:105: Write Plain (as Volatile) PersistentList#54._count final write=1 at clojure/lang/PersistentList.<init>(PersistentList.java:83)
+    hb: T-1:0, T0:89
+  T1:106: Alloc core$concat$fn__5579#55
+    hb: T-1:0, T0:89
+  T1:107: Alloc LazySeq#56
+    hb: T-1:0, T0:89
+  T1:108: Write Plain (as Volatile) LazySeq#56.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:89
+  T1:109: Read^req Plain (as Volatile) PersistentList#54._first final at clojure/lang/PersistentList.first(PersistentList.java:96)
+    hb: T-1:0, T0:89
+  T1:110: Read^rsp Plain (as Volatile) PersistentList#54._first final read=Symbol#32 at clojure/lang/PersistentList.first(PersistentList.java:96)
+    rf: T1:103
+    hb: T-1:0, T0:89
+  T1:111: Read^req Plain (as Volatile) PersistentList#54._count final at clojure/lang/PersistentList.next(PersistentList.java:100)
+    hb: T-1:0, T0:89
+  T1:112: Read^rsp Plain (as Volatile) PersistentList#54._count final read=1 at clojure/lang/PersistentList.next(PersistentList.java:100)
+    rf: T1:105
+    hb: T-1:0, T0:89
+  T1:113: Read^req Plain (as Volatile) PersistentList.EMPTY final at clojure/lang/ASeq.more(ASeq.java:141)
+    hb: T-1:0, T0:89
+  T1:114: Read^rsp Plain (as Volatile) PersistentList.EMPTY final read=EmptyList#29 at clojure/lang/ASeq.more(ASeq.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:89
+  T1:115: Alloc core$concat$fn__5579#57
+    hb: T-1:0, T0:89
+  T1:116: Alloc LazySeq#58
+    hb: T-1:0, T0:89
+  T1:117: Write Plain (as Volatile) LazySeq#58.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:89
+  T1:118: Alloc Cons#59
+    hb: T-1:0, T0:89
+  T1:119: Write Plain (as Volatile) Cons#59.Obj._meta final write=null at clojure/lang/Obj.<init>(Obj.java:28)
+    hb: T-1:0, T0:89
+  T1:120: Actor End defineKw1InSyncConst()
+    hb: T-1:0, T0:89
+  T1:121: ThreadFinish [1]
+    hb: T-1:0, T0:89
+Coherence (adjacent atomic writes, including initialization):
+  ArraySeq#11.Obj._meta: T0:29 -> T0:30
+  ArraySeq#28.Obj._meta: T0:90 -> T0:91
+  ArraySeq#30.Obj._meta: T0:94 -> T0:95
+  ArraySeq#40.Obj._meta: T1:27 -> T1:28
+  ArraySeq#52.Obj._meta: T1:93 -> T1:94
+  ArraySeq#53.Obj._meta: T1:97 -> T1:98
+  Cons#20.Obj._meta: T0:43 -> T0:44
+  Cons#37.Obj._meta: T0:115 -> T0:116
+  Cons#49.Obj._meta: T1:41 -> T1:42
+  Cons#59.Obj._meta: T1:118 -> T1:119
+  DefkeywordsImpl#3.macro: T-1:0
+  EmptyList#29.Obj._meta: T-1:0
+  Keyword[]#8[1]: T-1:0
+  LazySeq#13.Obj._meta: T0:32 -> T0:33
+  LazySeq#17.Obj._meta: T0:38 -> T0:39
+  LazySeq#19.Obj._meta: T0:41 -> T0:42
+  LazySeq#34.Obj._meta: T0:104 -> T0:105
+  LazySeq#36.Obj._meta: T0:113 -> T0:114
+  LazySeq#42.Obj._meta: T1:30 -> T1:31
+  LazySeq#46.Obj._meta: T1:36 -> T1:37
+  LazySeq#48.Obj._meta: T1:39 -> T1:40
+  LazySeq#56.Obj._meta: T1:107 -> T1:108
+  LazySeq#58.Obj._meta: T1:116 -> T1:117
+  Logseq.CONFIG: T-1:0
+  Logseq.FORMS: T-1:0
+  Logseq.INSTANCE: T-1:0
+  Logseq.KEYWORDS: T-1:0
+  Logseq.ORIGINAL: T-1:0
+  Object[]#23[0]: T-1:0
+  Object[]#23[1]: T-1:0
+  Object[]#25[0]: T0:69 -> T0:78
+  Object[]#25[1]: T0:69 -> T0:81
+  Object[]#25[2]: T0:69 -> T0:82
+  Object[]#25[3]: T0:69 -> T0:83
+  Object[]#38[1]: T-1:0
+  Object[]#50[0]: T1:73 -> T1:76
+  Object[]#50[1]: T1:73 -> T1:79
+  Object[]#50[2]: T1:73 -> T1:82
+  Object[]#50[3]: T1:73 -> T1:85 -> T1:86
+  Object[]#6[1]: T-1:0
+  Object[][]#5[1]: T-1:0
+  Object[][]#5[2]: T-1:0
+  PersistentArrayMap#22._meta: T-1:0
+  PersistentArrayMap#22.array: T-1:0
+  PersistentArrayMap#27._meta: T0:86 -> T0:87
+  PersistentArrayMap#27.array: T0:86 -> T0:88
+  PersistentArrayMap#51._meta: T1:89 -> T1:90
+  PersistentArrayMap#51.array: T1:89 -> T1:91
+  PersistentList#31.Obj._meta: T0:98 -> T0:99
+  PersistentList#31._count: T0:98 -> T0:102
+  PersistentList#31._first: T0:98 -> T0:100
+  PersistentList#31._rest: T0:98 -> T0:101
+  PersistentList#39.Obj._meta: T-1:0
+  PersistentList#54.Obj._meta: T1:101 -> T1:102
+  PersistentList#54._count: T1:101 -> T1:105
+  PersistentList#54._first: T1:101 -> T1:103
+  PersistentList#54._rest: T1:101 -> T1:104
+  PersistentList#7.Obj._meta: T-1:0
+  PersistentList.EMPTY: T-1:0
+  Volatile#21.val: T-1:0 -> T0:89 -> T1:92
+
+---- FAILURE: sc(FindingDefkeywordsMissedDuplicateTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingDefkeywordsMissedDuplicateTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDefkeywordsMissedDuplicateTest method=sc status=FAIL millis=35722

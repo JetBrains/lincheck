@@ -1,0 +1,41 @@
+{
+  "finding": "F1",
+  "caption": "A native-only Histogram, schema 0, at most 2 buckets, holding 2^-4 and 2^-5; T1 observes 2^-8 while T2 observes 2^-10 (at schema 0, 2^-k falls into bucket -k).",
+  "threads": [
+    {"id": "T1", "name": "observer of 2^-8"},
+    {"id": "T2", "name": "observer of 2^-10, then rescaler"}
+  ],
+  "state": [
+    {"key": "schema", "label": "nativeSchema", "kind": "value"},
+    {"key": "buckets", "label": "native buckets (index:count)", "kind": "text"},
+    {"key": "gen", "label": "activeGeneration", "kind": "value"},
+    {"key": "genbuf", "label": "generation buffer", "kind": "array"},
+    {"key": "stripe0", "label": "stripe 0 counter", "kind": "value"}
+  ],
+  "initial": {"schema": 0, "buckets": "(none)", "gen": "null", "genbuf": [], "stripe0": "0"},
+  "steps": [
+    {"thread": "init", "op": "observe(0.0625)", "action": "no active bit: records 2^-4 directly and creates bucket -4; 1 bucket is within the limit",
+     "src": "Histogram.java:245-247, 465", "set": {"buckets": "-4:1", "stripe0": "1"}},
+    {"thread": "init", "op": "observe(0.03125)", "action": "records 2^-5 directly and creates bucket -5; 2 buckets is the limit",
+     "src": "Histogram.java:245-247, 465", "set": {"buckets": "-5:1, -4:1", "stripe0": "2"}},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "no active bit on its stripe: records the value directly and creates bucket -10; 3 buckets exceed the limit, so it calls buffer.run",
+     "src": "Histogram.java:245-247, 346-352, 468", "set": {"buckets": "-10:1, -5:1, -4:1"}},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "buffer.run publishes a new generation and sets the active bit on every stripe; stripe 0 had counted 2; all counted observations are done, so it starts halving under observationLock",
+     "src": "Buffer.java:209-215, 221-230", "set": {"gen": "G (active)", "stripe0": "2 + active bit"}},
+    {"thread": "T1", "op": "observe(2^-8)", "action": "its increment of stripe 0 returns 3 with the active bit; G is active and 3 > 2, so the value is stored in the buffer and append returns true",
+     "src": "Buffer.java:104-112, 118-156", "set": {"genbuf": ["0.00390625"], "stripe0": "3 + active bit"}},
+    {"thread": "T1", "op": "observe(2^-8)", "action": "append returned true, so observe skips doObserve and the bucket check",
+     "src": "Histogram.java:245", "result": "void"},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "doubleBucketWidth merges -4 and -5 into -2 and moves -10 to -5; the schema goes from 0 to -1; 2 buckets",
+     "src": "Histogram.java:599-620", "set": {"schema": -1, "buckets": "-5:1, -2:2"}},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "closes G, clears the active bits and takes the buffer",
+     "src": "Buffer.java:233-246", "set": {"gen": "G (inactive)", "genbuf": [], "stripe0": "3"}},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "replays 2^-8 through observeFunction = this::doObserve: at schema -1 it falls into the new bucket -4; doObserve returns true and the Consumer drops it",
+     "src": "Buffer.java:251-253, Histogram.java:489, 292", "set": {"buckets": "-5:1, -4:1, -2:2"}, "mark": "bad"},
+    {"thread": "T2", "op": "observe(2^-10)", "action": "clears activeGeneration; buffer.run and maybeScaleDown return; nothing checks the bucket count again",
+     "src": "Buffer.java:256, Histogram.java:468-491", "set": {"gen": "null"}, "result": "void"},
+    {"thread": "after", "op": "collect()", "action": "reports schema -1 with three buckets, one more than the limit",
+     "src": "Histogram.java:297-311", "result": "s=-1 b=[-5:1,-4:1,-2:2] n=4", "mark": "bad"}
+  ],
+  "outcome": "The histogram ends at schema -1 with three buckets although the limit is two. Both sequential orders of the two observations end at schema -2 with two buckets, [-2:2, -1:2], because the observation that creates the third bucket halves the resolution once more."
+}

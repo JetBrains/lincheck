@@ -1,0 +1,115 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) | poll()   |
+|          | size()   |
+| ------------------- |
+
+---- FAILURE: classic(FindingSpscLinkedArrayQueueNegativeSizeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------- |
+|    Thread 1    |  Thread 2  |
+| --------------------------- |
+| offer(1): true | poll(): 1  |
+|                | size(): -1 |
+| --------------------------- |
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------- |
+|                        Thread 1                         |  Thread 2  |
+| -------------------------------------------------------------------- |
+| offer(1): true                                          |            |
+|   q.offer(1): true                                      |            |
+|     producerBuffer ➜ AtomicReferenceArray#1             |            |
+|     lpProducerIndex(): 0                                |            |
+|     calcWrappedOffset(0, 7): 0                          |            |
+|     producerLookAhead ➜ 6                               |            |
+|     writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true |            |
+|       soElement(AtomicReferenceArray#1, 0, 1)           |            |
+|       soProducerIndex(1)                                |            |
+|         switch                                          |            |
+|                                                         | poll(): 1  |
+|                                                         | size(): -1 |
+|         producerIndex.lazySet(1)                        |            |
+|   result: true                                          |            |
+| -------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                          |                                                          Thread 2                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                             |                                                                                                                            |
+|   q.offer(1): true at FindingSpscLinkedArrayQueueNegativeSizeTest.offer(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:15) |                                                                                                                            |
+|     producerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:77)                    |                                                                                                                            |
+|     lpProducerIndex(): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:78)                                       |                                                                                                                            |
+|       producerIndex.get(): 0 at SpscLinkedArrayQueue.lpProducerIndex(SpscLinkedArrayQueue.java:240)                        |                                                                                                                            |
+|     calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:80)                                 |                                                                                                                            |
+|       SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256) |                                                                                                                            |
+|     producerLookAhead ➜ 6 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:81)                                      |                                                                                                                            |
+|     writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:82)        |                                                                                                                            |
+|       soElement(AtomicReferenceArray#1, 0, 1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:100)          |                                                                                                                            |
+|         AtomicReferenceArray#1[0].lazySet(1) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)              |                                                                                                                            |
+|       soProducerIndex(1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:101)                               |                                                                                                                            |
+|         switch                                                                                                             |                                                                                                                            |
+|                                                                                                                            | poll(): 1                                                                                                                  |
+|                                                                                                                            |   q.poll(): 1 at FindingSpscLinkedArrayQueueNegativeSizeTest.poll(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:16)       |
+|                                                                                                                            |     consumerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:139)                    |
+|                                                                                                                            |     lpConsumerIndex(): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:140)                                       |
+|                                                                                                                            |       consumerIndex.get(): 0 at SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)                        |
+|                                                                                                                            |     calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:142)                                 |
+|                                                                                                                            |       SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256) |
+|                                                                                                                            |     lvElement(AtomicReferenceArray#1, 0): 1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:143)                    |
+|                                                                                                                            |       AtomicReferenceArray#1[0].get(): 1 at SpscLinkedArrayQueue.lvElement(SpscLinkedArrayQueue.java:266)                  |
+|                                                                                                                            |     soElement(AtomicReferenceArray#1, 0, null) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:146)                 |
+|                                                                                                                            |       AtomicReferenceArray#1[0].lazySet(null) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)             |
+|                                                                                                                            |     soConsumerIndex(1) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:147)                                         |
+|                                                                                                                            |       consumerIndex.lazySet(1) at SpscLinkedArrayQueue.soConsumerIndex(SpscLinkedArrayQueue.java:252)                      |
+|                                                                                                                            |   result: 1                                                                                                                |
+|                                                                                                                            | size(): -1                                                                                                                 |
+|                                                                                                                            |   q.size(): -1 at FindingSpscLinkedArrayQueueNegativeSizeTest.size(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:17)      |
+|                                                                                                                            |     lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:211)                                       |
+|                                                                                                                            |       consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)                        |
+|                                                                                                                            |     loop(1 iterations) at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)                                         |
+|                                                                                                                            |       <iteration 1> at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)                                            |
+|                                                                                                                            |         lvProducerIndex(): 0 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:214)                                   |
+|                                                                                                                            |           producerIndex.get(): 0 at SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)                    |
+|                                                                                                                            |         lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:215)                                   |
+|                                                                                                                            |           consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)                    |
+|                                                                                                                            |   result: -1                                                                                                               |
+|         producerIndex.lazySet(1) at SpscLinkedArrayQueue.soProducerIndex(SpscLinkedArrayQueue.java:248)                    |                                                                                                                            |
+|   result: true                                                                                                             |                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingSpscLinkedArrayQueueNegativeSizeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSpscLinkedArrayQueueNegativeSizeTest method=classic status=FAIL millis=28602

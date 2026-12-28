@@ -1,0 +1,164 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "contradictory notifications: a task whose onSuccess (or onFail) ran also gets onCancel and onDone twice, and isCanceled() turns true; cancel() acts on a finished task",
+   "title": "ThreadUtils.Task: cancel() racing with the end of run() delivers onCancel as well as onSuccess (or onFail), and onDone twice",
+   "structure": "com.blankj.utilcode.util.ThreadUtils.Task",
+   "summary": "cancel(boolean) checks state.get() > RUNNING and then writes state.set(CANCELLED) inside synchronized (state) (ThreadUtils.java:1265-1268), but run() changes the state with lock-free CASes (NEW->RUNNING line 1210, RUNNING->COMPLETING line 1237, RUNNING->EXCEPTIONAL line 1249) that the lock does not exclude. When run() finishes between cancel's check and its plain set, both threads believe they won: run() delivers onSuccess+onDone (1238-1244) and cancel() overwrites COMPLETING and delivers onCancel+onDone (1275-1281).",
+   "evidence": "classic re-run FAIL (verify-logs/FindingTaskCancelAfterSuccessTest.classic.log): cancel reads state 0 under the monitor, the whole run() completes (CAS 0->1, CAS 1->3, onSuccess), then cancel sets 4 and delivers onCancel; callbacks(): onSuccess=1 onFail=0 onCancel=1 onDone=2. The agent's classic/sc/jmm logs show the same, and onFail=1 onCancel=1 onDone=2 for the throwing variant. All accesses are atomic or locked: an interleaving bug.",
+   "contract": "No Javadoc on the callbacks. lib/utilcode/README-CN.md:1139 'cancel : 取消任务的执行' (cancel the execution of the task); cancel()'s own guard 'if (state.get() > RUNNING) return;' (ThreadUtils.java:1266) and the distinct terminal states (1170-1176), each callback guarded by its own successful state change, make one terminal callback per task the evident contract; ThreadUtilsTest.cancelPoolTask (ThreadUtilsTest.java:369-402) counts one latch tick per callback.",
+   "upstream": "not found (issue searches 'ThreadUtils cancel', 'onCancel', 'ThreadUtils Task', 'ThreadUtils 取消': #1339, #714, #1107, #1379, #1536, #1646 are unrelated); present in com.blankj:utilcodex:1.31.1 and on master (7b4caf9e)",
+   "repro": [
+    {
+     "class": "FindingTaskCancelAfterSuccessTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskCancelAfterSuccessTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskCancelAfterSuccessTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskCancelAfterFailTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTaskCancelAfterSuccessTest.kt",
+    "FindingTaskCancelAfterFailTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTaskCancelAfterSuccessTest.classic.log",
+    "FindingTaskCancelAfterSuccessTest.classic.log",
+    "FindingTaskCancelAfterSuccessTest.sc.log",
+    "FindingTaskCancelAfterSuccessTest.jmm.log",
+    "FindingTaskCancelAfterFailTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The tests use a direct deliver (public Task.setDeliver, line 1303) instead of the default runOnUiThread deliver (lines 68-74, 1380-1390) and override onDone() without super; neither matters: both deliveries are decided by the threads' own state changes before the deliver runs, and the real Handler posts both runnables, which call the callbacks unconditionally. ThreadUtils.cancel(task) calls cancel(true), which only adds runner.interrupt() after the state change. The onFail variant was not re-run by the verifier (budget). Task is the async primitive behind the library's own *Async APIs (Utils.Task extends ThreadUtils.SimpleTask)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the core blocking read returns null instead of the value being set",
+   "title": "ThreadUtils.SyncValue: the blocking getValue() returns null while setValue(v) is running",
+   "structure": "com.blankj.utilcode.util.ThreadUtils.SyncValue",
+   "summary": "setValue claims the flag with mFlag.compareAndSet(false, true) (ThreadUtils.java:1350) and stores the plain field mValue only afterwards (1351), then counts the latch down (1352). getValue() skips mLatch.await() as soon as mFlag.get() is true (1357) and returns mValue at once (1364), so between lines 1350 and 1351 it returns null although it is the variant meant to wait; the timed getValue has the same shortcut (1368, 1376).",
+   "evidence": "classic re-run FAIL (verify-logs/FindingSyncValueNullTest.classic.log): mFlag.compareAndSet(false, true): true, switch, getValue(): null, then mValue = \"v\" and countDown. Agent's sc/jmm explored all executions: 5 of 47 / 5 of 49 return null.",
+   "contract": "No Javadoc. Evident from the class (ThreadUtils.java:1343-1365): getValue() waits on a latch that setValue counts down after storing the value, so it returns the stored value; a getValue ordered before setValue would block, so null is not a result of any sequential order.",
+   "upstream": "not found (issue search 'SyncValue': only #1328, unrelated); code search finds no user in the repository; present in com.blankj:utilcodex:1.31.1 and on master",
+   "repro": [
+    {
+     "class": "FindingSyncValueNullTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSyncValueNullTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSyncValueNullTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSyncValueNullTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingSyncValueNullTest.classic.log",
+    "FindingSyncValueNullTest.classic.log",
+    "FindingSyncValueNullTest.sc.log",
+    "FindingSyncValueNullTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "SyncValue is public API of the published library but unused inside the repository (GitHub code search: only its declaration)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a notification is lost: an event posted after register(b) returned never reaches b",
+   "title": "BusUtils: a post() made after register(b) returned misses b while another thread is still registering the first object of b's class",
+   "structure": "com.blankj.utilcode.util.BusUtils",
+   "summary": "registerInner adds the object to its class's set under synchronized (mClassName_BusesMap) (BusUtils.java:113-126), and only the thread that created the set (isNeedRecordTags, 118) calls recordTags after the lock (127-129), which is the only place that adds the class to busInfo.subClassNames (145). post finds objects only through subClassNames (realInvokeMethod 311-321), so a second register of the same class in that window adds its object, records nothing and returns, and a post from it reaches nobody.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingBusRegisterPostTest.classic.log): registerA(): void | registerB(): void; post(): \"\" — T1 leaves the lock and is in recordTags when T2 registers b and posts; subClassNames is empty (311), buses.size() is 0 (317) and the library logs 'The BusInfo { ... } was not registered before.' (319). Agent's sc/jmm (with the inflation flag) fail the same way.",
+   "contract": "plugin/bus-gradle-plugin/README.md:5 '它也是一款线程安全的事件总线' ('it is also a thread-safe event bus'); README.md:103 'BusUtils.post(TAG_NO_PARAM);// noParamFun() will receive' after BusUtils.register(this) (line 94).",
+   "upstream": "not found (issue searches 'BusUtils register', 'BusUtils not registered', 'BusUtils 线程': #1715, #1613, #994, #1077, #990, #1002, #1240, #1250 are unrelated); present in com.blankj:utilcodex:1.31.1 and on master",
+   "repro": [
+    {
+     "class": "FindingBusRegisterPostTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBusRegisterPostTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBusRegisterPostTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBusRegisterPostTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingBusRegisterPostTest.classic.log",
+    "FindingBusRegisterPostTest.classic.log",
+    "FindingBusRegisterPostTest.sc.log",
+    "FindingBusRegisterPostTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [
+    "L29",
+    "L20"
+   ],
+   "notes": "The test builds a fresh BusUtils per execution through the private constructor and calls the private registerBus/registerInner/postInner by reflection (the static API only delegates to the LazyHolder singleton); the classic trace is fully explained by the library's lines. The jvm_args flag is needed only for sc/jmm (tool gap G1); classic fails with or without it. The upstream BusUtilsTest.testMultiThread (commented out, lines 178-188) has the same register-then-post pattern from 100 threads."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "sc/jmm: replaying a failing execution breaks when JDK 17 reflection inflates a Method accessor (the 16th Method.invoke runs MethodAccessorGenerator, whose ArrayList allocations are recorded as program events)",
+   "defect": "L29",
+   "genuine": true,
+   "test": "tests/ToolGapReflectionInflationMinTest.kt",
+   "log": "out/verify-logs/ToolGapReflectionInflationMinTest.sc.log",
+   "notes": "Without the flag: warm-up 0 clean; warm-ups 11 and 12 give 'Check failed' at EventStructure.addObjectAllocationEvent(EventStructure.kt:1405) from Label.<init> <- MethodAccessorGenerator.emitInvoke <- NativeMethodAccessorImpl.invoke:63 and 'Expected to replay event ... Alloc(ArrayList@17) but got Read^req(...)', escaping into the program's threads; an earlier version hung for warm-up 13 (sc.v2-hang.log). With -Dsun.reflect.inflationThreshold=2147483647: PASS (verify-logs/no-inflation/). A passing exploration with the same inflation broke nothing (sc.v1-no-failure.log). Effect = L29 (trace-collection replay of a failing execution fails on objects allocated by uninstrumented code); cause in the L20 family (JVM-wide per-Method invocation counter survives executions). Reflection inflation is a new trigger, not listed in either entry; fix: ignored section around MethodAccessorGenerator / NativeMethodAccessorImpl inflation, or disable inflation in the agent."
+  }
+ ]
+}

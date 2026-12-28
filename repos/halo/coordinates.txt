@@ -1,0 +1,25 @@
+github:halo-dev/halo@822e106e4bc240e861c435de41811d7ebd5f4eb8
+https://github.com/halo-dev/halo/releases/download/v2.28.0-beta.3/halo-2.28.0-beta.3.jar sha256=cbcdc3fa307737745615809b50cd6fd7f9bf67186e1cf7ef8073aa3fb460a8a8
+run.halo.app:application:2.28.0-beta.3 (BOOT-INF/classes of the release jar -> lib/halo-application-2.28.0-beta.3.jar)
+run.halo.app:api:2.28.0-beta.3
+com.github.ben-manes.caffeine:caffeine:3.3.1
+org.springframework:spring-core:7.1.0
+org.springframework:spring-beans:7.1.0
+org.springframework:spring-tx:7.1.0
+commons-logging:commons-logging:1.4.0
+io.projectreactor:reactor-core:3.9.0
+org.reactivestreams:reactive-streams:1.0.4
+org.apache.commons:commons-lang3:3.21.0
+commons-io:commons-io:2.22.0
+org.slf4j:slf4j-api:2.0.20
+org.jspecify:jspecify:1.0.1
+com.fasterxml.jackson.core:jackson-annotations:2.21
+com.fasterxml.jackson.core:jackson-core:2.21.8
+com.fasterxml.jackson.core:jackson-databind:2.21.8
+io.swagger.core.v3:swagger-annotations:3.0.0
+com.google.errorprone:error_prone_annotations:2.50.0
+org.checkerframework:checker-qual:3.55.1
+org.springframework.session:spring-session-core:4.2.0
+com.google.guava:guava:33.7.2-jre
+com.google.guava:failureaccess:1.0.3
+org.springframework:spring-expression:7.1.0

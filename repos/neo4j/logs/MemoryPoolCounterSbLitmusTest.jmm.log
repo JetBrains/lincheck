@@ -1,0 +1,333 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+==== MemoryPoolImpl counters, JMM
+exhausted=true completed=4
+values={usedNative=0 usedHeap=6=1, usedNative=0 usedHeap=0=1, usedNative=6 usedHeap=6=1, usedNative=6 usedHeap=0=1}
+exceptions={}
+
+stats: #Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 74.00
+#Events per event struct (avg) = 78.50
+#Events in exec graph    (max) = 74
+#Events in event struct  (max) = 82
+#Events ratio (struct / graph) = 1.061
+VIOLATION under JMM: 1 of 4 executions end with usedNative=0 usedHeap=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+==== MemoryPoolImpl counters, JMM, first violating execution
+exhausted=false completed=2
+values={usedNative=0 usedHeap=6=1}
+exceptions={java.lang.IllegalStateException: both threads missed the other thread's reservation=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: both threads missed the other thread's reservation
+	at MemoryPoolCounterSbLitmusTest.run$lambda$2(MemoryPoolLitmusTests.kt:35)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc MemoryPoolImpl#1
+    hb: T-1:0
+  T0:3: Alloc AtomicLong#2
+    hb: T-1:0
+  T0:4: Write Plain MemoryPoolImpl#1.maxMemory final write=AtomicLong#2 at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:30)
+    hb: T-1:0
+  T0:5: Alloc AtomicLong#3
+    hb: T-1:0
+  T0:6: Write Plain MemoryPoolImpl#1.usedHeapBytes final write=AtomicLong#3 at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:31)
+    hb: T-1:0
+  T0:7: Alloc AtomicLong#4
+    hb: T-1:0
+  T0:8: Write Plain MemoryPoolImpl#1.usedNativeBytes final write=AtomicLong#4 at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:32)
+    hb: T-1:0
+  T0:9: Write Plain MemoryPoolImpl#1.limitSettingName final write=String#5("test.limit") at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:41)
+    hb: T-1:0
+  T0:10: Read^req Plain MemoryPoolImpl#1.maxMemory final at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:42)
+    hb: T-1:0
+  T0:11: Read^rsp Plain MemoryPoolImpl#1.maxMemory final read=AtomicLong#2 at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:42)
+    rf: T0:4
+    hb: T-1:0
+  T0:12: Write Release AtomicLong#2.value write=100 at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:42)
+    hb: T-1:0
+  T0:13: Write Plain MemoryPoolImpl#1.strict final write=true at org/neo4j/memory/MemoryPoolImpl.<init>(MemoryPoolImpl.java:43)
+    hb: T-1:0
+  T0:14: Freeze MemoryPoolImpl#1.limitSettingName, MemoryPoolImpl#1.maxMemory, MemoryPoolImpl#1.strict, MemoryPoolImpl#1.usedHeapBytes, MemoryPoolImpl#1.usedNativeBytes
+    hb: T-1:0
+  T0:15: Alloc LongRef#6
+    hb: T-1:0
+  T0:16: Write Plain LongRef#6.Ref$LongRef.element write=-1 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:29)
+    hb: T-1:0
+  T0:17: Alloc LongRef#7
+    hb: T-1:0
+  T0:18: Write Plain LongRef#7.Ref$LongRef.element write=-1 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:30)
+    hb: T-1:0
+  T0:19: Alloc MemoryPoolCounterSbLitmusTest$$Lambda#8
+    hb: T-1:0
+  T0:20: Alloc #9
+    hb: T-1:0
+  T0:21: Freeze #9.Thread.holder, #9.Thread.interruptLock, #9.Thread.tid
+    hb: T-1:0
+  T0:22: Freeze #9.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:23: ThreadFork [1]
+    hb: T-1:0
+  T0:24: Alloc MemoryPoolCounterSbLitmusTest$$Lambda#10
+    hb: T-1:0
+  T0:25: Alloc #11
+    hb: T-1:0
+  T0:26: Freeze #11.Thread.holder, #11.Thread.interruptLock, #11.Thread.tid
+    hb: T-1:0
+  T0:27: Freeze #11.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:28: ThreadFork [2]
+    hb: T-1:0
+  T0:29: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:30: ThreadJoin^rsp []
+    senders: T1:16
+    hb: T-1:0, T1:16
+  T0:31: ThreadJoin^req [2]
+    hb: T-1:0, T1:16
+  T0:32: ThreadJoin^rsp []
+    senders: T2:16
+    hb: T-1:0, T1:16, T2:16
+  T0:33: Read^req Plain LongRef#6.Ref$LongRef.element at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:34)
+    hb: T-1:0, T1:16, T2:16
+  T0:34: Read^rsp Plain LongRef#6.Ref$LongRef.element read=0 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:34)
+    rf: T1:13
+    hb: T-1:0, T1:16, T2:16
+  T0:35: Read^req Plain LongRef#7.Ref$LongRef.element at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:34)
+    hb: T-1:0, T1:16, T2:16
+  T0:36: Read^rsp Plain LongRef#7.Ref$LongRef.element read=0 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:34)
+    rf: T2:13
+    hb: T-1:0, T1:16, T2:16
+  T0:37: Alloc IllegalStateException#12
+    hb: T-1:0, T1:16, T2:16
+  T0:38: Write Plain IllegalStateException#12.Throwable.cause write=IllegalStateException#12 at java/lang/Throwable.<init>(Throwable.java:200)
+    hb: T-1:0, T1:16, T2:16
+  T0:39: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0, T1:16, T2:16
+  T0:40: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#13 at java/lang/Throwable.<init>(Throwable.java:213)
+    rf: T-1:0
+    hb: T-1:0, T1:16, T2:16
+  T0:41: Write Plain IllegalStateException#12.Throwable.stackTrace write=StackTraceElement[]#13 at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0, T1:16, T2:16
+  T0:42: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0, T1:16, T2:16
+  T0:43: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#14 at java/lang/Throwable.<init>(Throwable.java:234)
+    rf: T-1:0
+    hb: T-1:0, T1:16, T2:16
+  T0:44: Write Plain IllegalStateException#12.Throwable.suppressedExceptions write=EmptyList#14 at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0, T1:16, T2:16
+  T0:45: Lock^req IllegalStateException#12
+    hb: T-1:0, T1:16, T2:16
+  T0:46: Lock^rsp IllegalStateException#12
+    senders: T0:37
+    hb: T-1:0, T1:16, T2:16
+  T0:47: Read^req Plain IllegalStateException#12.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    hb: T-1:0, T1:16, T2:16
+  T0:48: Read^rsp Plain IllegalStateException#12.Throwable.stackTrace read=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    rf: T0:41
+    hb: T-1:0, T1:16, T2:16
+  T0:49: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0, T1:16, T2:16
+  T0:50: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    rf: T-1:0
+    hb: T-1:0, T1:16, T2:16
+  T0:51: Write Plain IllegalStateException#12.Throwable.stackTrace write=StackTraceElement[]#13 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0, T1:16, T2:16
+  T0:52: Unlock IllegalStateException#12
+    hb: T-1:0, T1:16, T2:16
+  T0:53: Write Plain IllegalStateException#12.Throwable.detailMessage write=String#15("both threads missed the other thread\'s reservation") at java/lang/Throwable.<init>(Throwable.java:274)
+    hb: T-1:0, T1:16, T2:16
+  T0:54: ThreadFinish [0]
+    hb: T-1:0, T1:16, T2:16
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:23
+    hb: T-1:0, T0:23
+  T1:2: Read^req Plain #9.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:23
+  T1:3: Read^rsp Plain #9.ThreadsKt$thread$thread$1.$block final read=MemoryPoolCounterSbLitmusTest$$Lambda#8 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:20
+    hb: T-1:0, T0:23
+  T1:4: Read^req Plain MemoryPoolImpl#1.usedHeapBytes final at org/neo4j/memory/MemoryPoolImpl.reserveHeapNoThrow(MemoryPoolImpl.java:78)
+    hb: T-1:0, T0:23
+  T1:5: Read^rsp Plain MemoryPoolImpl#1.usedHeapBytes final read=AtomicLong#3 at org/neo4j/memory/MemoryPoolImpl.reserveHeapNoThrow(MemoryPoolImpl.java:78)
+    rf: T0:6
+    hb: T-1:0, T0:23
+  T1:6: Read^req Volatile AtomicLong#3.value fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveHeapNoThrow(MemoryPoolImpl.java:78)
+    hb: T-1:0, T0:23
+  T1:7: Read^rsp Volatile AtomicLong#3.value read=0 fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveHeapNoThrow(MemoryPoolImpl.java:78)
+    rf: T0:5
+    hb: T-1:0, T0:23
+  T1:8: Write Volatile AtomicLong#3.value write=6 fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveHeapNoThrow(MemoryPoolImpl.java:78)
+    hb: T-1:0, T0:23
+  T1:9: Read^req Plain MemoryPoolImpl#1.usedNativeBytes final at org/neo4j/memory/MemoryPoolImpl.usedNative(MemoryPoolImpl.java:53)
+    hb: T-1:0, T0:23
+  T1:10: Read^rsp Plain MemoryPoolImpl#1.usedNativeBytes final read=AtomicLong#4 at org/neo4j/memory/MemoryPoolImpl.usedNative(MemoryPoolImpl.java:53)
+    rf: T0:8
+    hb: T-1:0, T0:23
+  T1:11: Read^req Acquire AtomicLong#4.value at org/neo4j/memory/MemoryPoolImpl.usedNative(MemoryPoolImpl.java:53)
+    hb: T-1:0, T0:23
+  T1:12: Read^rsp Acquire AtomicLong#4.value read=0 at org/neo4j/memory/MemoryPoolImpl.usedNative(MemoryPoolImpl.java:53)
+    rf: T0:7
+    hb: T-1:0, T0:23
+  T1:13: Write Plain LongRef#6.Ref$LongRef.element write=0 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:31)
+    hb: T-1:0, T0:23
+  T1:14: Read^req Plain Unit.INSTANCE final at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:31)
+    hb: T-1:0, T0:23
+  T1:15: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T0:23
+  T1:16: ThreadFinish [1]
+    hb: T-1:0, T0:23
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T2:2: Read^req Plain #11.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:28
+  T2:3: Read^rsp Plain #11.ThreadsKt$thread$thread$1.$block final read=MemoryPoolCounterSbLitmusTest$$Lambda#10 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T2:4: Read^req Plain MemoryPoolImpl#1.usedNativeBytes final at org/neo4j/memory/MemoryPoolImpl.reserveNativeNoThrow(MemoryPoolImpl.java:88)
+    hb: T-1:0, T0:28
+  T2:5: Read^rsp Plain MemoryPoolImpl#1.usedNativeBytes final read=AtomicLong#4 at org/neo4j/memory/MemoryPoolImpl.reserveNativeNoThrow(MemoryPoolImpl.java:88)
+    rf: T0:8
+    hb: T-1:0, T0:28
+  T2:6: Read^req Volatile AtomicLong#4.value fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveNativeNoThrow(MemoryPoolImpl.java:88)
+    hb: T-1:0, T0:28
+  T2:7: Read^rsp Volatile AtomicLong#4.value read=0 fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveNativeNoThrow(MemoryPoolImpl.java:88)
+    rf: T0:7
+    hb: T-1:0, T0:28
+  T2:8: Write Volatile AtomicLong#4.value write=6 fetchAndAdd(6, Post) at org/neo4j/memory/MemoryPoolImpl.reserveNativeNoThrow(MemoryPoolImpl.java:88)
+    hb: T-1:0, T0:28
+  T2:9: Read^req Plain MemoryPoolImpl#1.usedHeapBytes final at org/neo4j/memory/MemoryPoolImpl.usedHeap(MemoryPoolImpl.java:48)
+    hb: T-1:0, T0:28
+  T2:10: Read^rsp Plain MemoryPoolImpl#1.usedHeapBytes final read=AtomicLong#3 at org/neo4j/memory/MemoryPoolImpl.usedHeap(MemoryPoolImpl.java:48)
+    rf: T0:6
+    hb: T-1:0, T0:28
+  T2:11: Read^req Acquire AtomicLong#3.value at org/neo4j/memory/MemoryPoolImpl.usedHeap(MemoryPoolImpl.java:48)
+    hb: T-1:0, T0:28
+  T2:12: Read^rsp Acquire AtomicLong#3.value read=0 at org/neo4j/memory/MemoryPoolImpl.usedHeap(MemoryPoolImpl.java:48)
+    rf: T0:5
+    hb: T-1:0, T0:28
+  T2:13: Write Plain LongRef#7.Ref$LongRef.element write=0 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:32)
+    hb: T-1:0, T0:28
+  T2:14: Read^req Plain Unit.INSTANCE final at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:32)
+    hb: T-1:0, T0:28
+  T2:15: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at MemoryPoolCounterSbLitmusTest.<unknown method>(MemoryPoolLitmusTests.kt:32)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T2:16: ThreadFinish [2]
+    hb: T-1:0, T0:28
+Coherence (adjacent atomic writes, including initialization):
+  #11.ThreadsKt$thread$thread$1.$block: T0:25
+  #9.ThreadsKt$thread$thread$1.$block: T0:20
+  AtomicLong#2.value: T0:3 -> T0:12
+  AtomicLong#3.value: T0:5 -> T1:8
+  AtomicLong#4.value: T0:7 -> T2:8
+  LongRef#6.Ref$LongRef.element: T0:15
+  LongRef#7.Ref$LongRef.element: T0:17
+  MemoryPoolImpl#1.limitSettingName: T0:2
+  MemoryPoolImpl#1.maxMemory: T0:2
+  MemoryPoolImpl#1.strict: T0:2
+  MemoryPoolImpl#1.usedHeapBytes: T0:2
+  MemoryPoolImpl#1.usedNativeBytes: T0:2
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  IllegalStateException#12.Throwable.cause: T0:37 -> T0:38
+  IllegalStateException#12.Throwable.detailMessage: T0:37 -> T0:53
+  IllegalStateException#12.Throwable.stackTrace: T0:37 -> T0:41, T0:37 -> T0:51, T0:41 -> T0:51
+  IllegalStateException#12.Throwable.suppressedExceptions: T0:37 -> T0:44
+  LongRef#6.Ref$LongRef.element: T0:15 -> T0:16, T0:15 -> T1:13, T0:16 -> T1:13
+  LongRef#7.Ref$LongRef.element: T0:17 -> T0:18, T0:17 -> T2:13, T0:18 -> T2:13
+  MemoryPoolImpl#1.limitSettingName: T0:2 -> T0:9
+  MemoryPoolImpl#1.maxMemory: T0:2 -> T0:4
+  MemoryPoolImpl#1.strict: T0:2 -> T0:13
+  MemoryPoolImpl#1.usedHeapBytes: T0:2 -> T0:6
+  MemoryPoolImpl#1.usedNativeBytes: T0:2 -> T0:8
+
+
+stats: #Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 84.00
+#Events per event struct (avg) = 85.50
+#Events in exec graph    (max) = 90
+#Events in event struct  (max) = 91
+#Events ratio (struct / graph) = 1.018
+---- FAILURE: jmm(MemoryPoolCounterSbLitmusTest)
+java.lang.AssertionError: both threads missed the other thread's reservation in 1 executions
+	at MemoryPoolCounterSbLitmusTest.verify(Unknown Source)
+	at MemoryPoolCounterSbLitmusTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MemoryPoolCounterSbLitmusTest method=jmm status=FAIL millis=3773

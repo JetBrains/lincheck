@@ -1,0 +1,15 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| node()   | node()   |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 300 invocations (fewest in one scenario: 300); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=GsonGetAdapterSelfRefTest method=classic status=PASS millis=38684

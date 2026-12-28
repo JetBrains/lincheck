@@ -1,0 +1,29 @@
+{
+  "finding": "F5",
+  "caption": "An AnimatedFileDrawableStream over a download that has delivered no bytes yet; the decoder thread reads 8 bytes while the download's stage queue receives them.",
+  "threads": [
+    {"id": "T1", "name": "decoder: read(0, 8)"},
+    {"id": "T2", "name": "stage queue: new part"}
+  ],
+  "state": [
+    {"key": "downloaded", "label": "bytes downloaded", "kind": "value"},
+    {"key": "latch", "label": "countDownLatch", "kind": "value"},
+    {"key": "t1", "label": "T1", "kind": "text"}
+  ],
+  "initial": {"downloaded": 0, "latch": "null", "t1": "running"},
+  "steps": [
+    {"thread": "T1", "op": "read(0, 8)", "action": "asks the download how many bytes are there at offset 0", "src": "AnimatedFileDrawableStream.java:65",
+     "reads": "available → 0"},
+    {"thread": "T1", "op": "read(0, 8)", "action": "checks canceled under sync: not cancelled", "src": "AnimatedFileDrawableStream.java:72-77"},
+    {"thread": "T2", "op": "new part", "action": "records the 8 bytes", "src": "FileLoadOperation.java:678", "set": {"downloaded": 8}},
+    {"thread": "T2", "op": "newDataAvailable()", "action": "finds no latch in the field and does nothing", "src": "AnimatedFileDrawableStream.java:180",
+     "reads": "countDownLatch → null", "mark": "stale", "result": "void"},
+    {"thread": "T1", "op": "read(0, 8)", "action": "creates a new latch and stores it in the field", "src": "AnimatedFileDrawableStream.java:78",
+     "set": {"latch": "L (count 1)"}},
+    {"thread": "T1", "op": "read(0, 8)", "action": "sees the latch in the field and waits on it", "src": "AnimatedFileDrawableStream.java:97-99",
+     "set": {"t1": "waiting on L"}},
+    {"thread": "after", "op": "", "action": "no one counts L down: read waits for bytes that are already downloaded", "mark": "bad",
+     "result": "read never returns"}
+  ],
+  "outcome": "The 8 bytes arrived, but their notification came before the latch existed; read waits on a latch that only a later part or a cancel can open. In either order of the two steps read returns 8."
+}

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Usage: hunt-run-class <repo-dir> <test-class-fqn> [timeout-seconds]
+# Runs the `jmm` method of a test class first. Every interleaving is also an execution of the relaxed model,
+# so a `jmm` pass needs no further runs. Only when `jmm` does not pass are `sc` and then (if `sc` does not
+# pass either) `classic` run, to tell a relaxed-memory candidate from a tool gap, a wrong test or a plain bug.
+source "$(dirname "$0")/hunt-env"
+REPO="$1"; CLASS="$2"; TIMEOUT="${3:-180}"
+JMM="$("$HUNT_HOME/bin/hunt-run" "$REPO" "$CLASS" jmm "$TIMEOUT")"; echo "$JMM"
+if grep -q 'status=PASS' <<< "$JMM"; then
+  echo "HUNT_NOTE class=$CLASS sc and classic not run: jmm passed"
+  exit 0
+fi
+SC="$("$HUNT_HOME/bin/hunt-run" "$REPO" "$CLASS" sc "$TIMEOUT")"; echo "$SC"
+if ! grep -q 'status=PASS' <<< "$SC"; then
+  "$HUNT_HOME/bin/hunt-run" "$REPO" "$CLASS" classic "$TIMEOUT"
+fi

@@ -1,0 +1,14 @@
+AArch64 VolatileReadsAreNoPush
+"two volatile reads in a row are a push in JAM21 only"
+{
+x=0; y=0; f=0; g=0;
+0:X1=x; 0:X2=y; 0:X3=f; 0:X4=g; 0:X5=1; 0:X6=77; 0:X7=77; 0:X8=77;
+1:X1=x; 1:X2=y; 1:X3=f; 1:X4=g; 1:X5=1; 1:X6=77; 1:X7=77; 1:X8=77;
+}
+ P0            | P1            ;
+ STR W5,[X1]   | STR W5,[X2]   ;
+ LDAR W6,[X3]  | LDAR W6,[X4]  ;
+ LDAR W7,[X3]  | LDAR W7,[X4]  ;
+ LDR W8,[X2]   | LDR W8,[X1]   ;
+locations [0:X6; 0:X7; 0:X8; 1:X6; 1:X7; 1:X8;]
+exists (0:X8=0 /\ 1:X8=0)

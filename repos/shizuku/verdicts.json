@@ -1,0 +1,201 @@
+{
+ "slug": "shizuku",
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "A user service record's APK listener is lost (an update is lost: the record is not told of an upgrade or uninstall, and only that listener removes it on uninstall), an emptied folder keeps its inotify watch (a leak), and stop() throws ConcurrentModificationException.",
+   "title": "ApkChangedObservers is changed by binder threads and the FileObserver thread without a common lock: a user service record's APK listener is lost, an emptied folder keeps its watch, or stop() throws ConcurrentModificationException",
+   "structure": "rikka.shizuku.server.ApkChangedObservers",
+   "summary": "Binder threads call ApkChangedObservers.start/stop under UserServiceManager's monitor (ShizukuUserServiceManager.java:70, 79), while the FileObserver thread calls stop(this); start(newSourceDir, this) on an app upgrade without it (64-65). start is get-then-put (getOrPut, ApkChangedObservers.kt:22) then addListener (27); stop iterates the Collections.synchronizedMap without its lock (34), checks hasListeners() (37) and removes emptied folders later (43); each observer's listeners are a plain LinkedHashSet (50). So stop can remove and stop an observer that a concurrent start is joining (listener lost), a remove and an add on one set can lose a size update (an empty folder keeps its watch), and a start for another folder makes stop's iteration throw ConcurrentModificationException (on the FileObserver thread the re-registration then never runs).",
+   "evidence": "classic FAIL on the original code for all three shapes (re-run by the verifier, verify-logs): FindingApkObserversStopCmeTest init start(2,2); stop(2) || start(3,3) -> stop(2): ConcurrentModificationException, post state() 'p2:[2] p3:[3]' (any order: 'p3:[3]'); FindingApkObserversLostListenerTest init start(2,2); stop(2) || start(2,3) -> state() '' (any order: 'p2:[3]'); FindingApkObserversListenerSetTest -> state() 'p2:[]' (any order: ''). sc and jmm FAIL too (agent's logs). Plain interleavings; no outcome depends on the constant identity hash codes under the checker (explained in VERIFY.md).",
+   "contract": "No Javadoc on the class; evident contract of a listener registry (a listener stays registered from start() until stop(); stop() does not throw), shared by design between binder threads and the FileObserver thread. Rules broken: JDK 17 Collections.java:2609-2623 (synchronizedMap) 'It is imperative that the user manually synchronize on the returned map when traversing any of its collection views via Iterator, Spliterator or Stream ... Failure to follow this advice may result in non-deterministic behavior.'; LinkedHashSet.java:74-77 'Note that this implementation is not synchronized. If multiple threads access a linked hash set concurrently, and at least one of the threads modifies the set, it must be synchronized externally.'; AOSP FileObserver.java:288-291 (onEvent) 'This method is invoked on a special FileObserver thread. It runs independently of any threads, so take care to use appropriate synchronization!'",
+   "upstream": "not found (RikkaApps/Shizuku issues/PRs: 'ApkChangedObservers' -> #356 and PR #2437, both unrelated; 'ConcurrentModificationException' -> 0); file unchanged on master (= pinned b844bc49)",
+   "repro": [
+    {
+     "class": "FindingApkObserversStopCmeTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingApkObserversLostListenerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingApkObserversListenerSetTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingApkObserversStopCmeTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingApkObserversLostListenerTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingApkObserversListenerSetTest",
+     "method": "sc",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingApkObserversStopCmeTest.kt",
+    "FindingApkObserversLostListenerTest.kt",
+    "FindingApkObserversListenerSetTest.kt",
+    "FindingApkObserversDuplicateTest.kt",
+    "ShizukuSupport.kt",
+    "ApkObserversFixedCopies.kt",
+    "SetFixedLostListenerTest.kt",
+    "SetFixedDuplicateTest.kt",
+    "FixedApkObserversTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingApkObserversStopCmeTest.classic.log",
+    "verify-logs/FindingApkObserversLostListenerTest.classic.log",
+    "verify-logs/FindingApkObserversListenerSetTest.classic.log",
+    "FindingApkObserversStopCmeTest.sc.log",
+    "FindingApkObserversLostListenerTest.sc.log",
+    "FindingApkObserversListenerSetTest.sc.log",
+    "SetFixedLostListenerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "merged": [
+    "F2",
+    "F3"
+   ],
+   "notes": "Merged finding: the agent's F1 (stop throws CME), F2 (start/stop not atomic: listener lost) and F3 (plain LinkedHashSet: listener or size update lost) have one cause (no common lock between the binder threads and the FileObserver thread), one fix (start and stop under one lock, the agent's FixedApkObservers) and the same effect (a record's listener or a folder's watch is mis-recorded); explanations/F1.md and stories/F1.json describe the merged finding, explanations/F2.md, F3.md and stories/F2.json, F3.json are the agent's and superseded. Code from the app (not published), copied unmodified from the pinned commit; tested with a stub android.os.FileObserver that only records start/stopWatching. The registry is a file-level static, cleared by each test instance's constructor. SetFixedOtherDirTest.classic PASS and FixedApkObserversTest.classic TIMEOUT are not evidence (tool gap L24 b, see tool_gaps)."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "A notification is lost: a sticky binder-received listener is never called although the binder is ready, until the binder is delivered again.",
+   "title": "Shizuku.addBinderReceivedListenerSticky (client library) loses a listener registered while the server's bindApplication runs: it is never called although the binder is ready",
+   "structure": "rikka.shizuku.Shizuku",
+   "summary": "addBinderReceivedListener(listener, sticky, handler) reads the plain static binderReady (Shizuku.java:274) before it adds the listener under the RECEIVED_LISTENERS monitor (283-285); scheduleBinderReceivedListeners, run by the oneway bindApplication on an app binder thread, posts the listeners it finds under that monitor (302-314) and sets binderReady = true only after leaving it (315). A registration whose flag read comes before line 315 and whose add comes after the walk is served by neither path.",
+   "evidence": "classic FAIL (re-run by the verifier): addSticky(): void || bind(): void, post deliveries(): 0 (either order: 1). Trace: thread 2 enters the monitor and walks the empty list, thread 1 reads binderReady false and blocks on the monitor, thread 2 leaves and sets binderReady = true, thread 1 adds its listener. sc and jmm FAIL with the same execution (agent's logs).",
+   "contract": "Shizuku.java:215 (also 234) 'Add a listener that will be called when binder is received.'; Shizuku.java:263-264 (sticky overload with a handler, the one tested; also 253-254) 'Same to addBinderReceivedListener(OnBinderReceivedListener) but only call the listener immediately if the binder is already received.'",
+   "upstream": "not found (RikkaApps/Shizuku-API issues/PRs: 'sticky' 0, 'binderReady' 0, 'OnBinderReceivedListener' -> #1, #37, PR #429, unrelated; RikkaApps/Shizuku: #1988, #64, unrelated); same code on Shizuku-API master 5ab1d6f8; 13.1.5 is the newest release",
+   "repro": [
+    {
+     "class": "FindingStickyListenerLostTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStickyListenerLostTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStickyListenerLostTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStickyListenerLostTest.kt",
+    "ShizukuSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingStickyListenerLostTest.classic.log",
+    "FindingStickyListenerLostTest.sc.log",
+    "FindingStickyListenerLostTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Published artifact: dev.rikka.shizuku:api 13.1.5 (classes.jar of the AAR in lib/, sources jar in sources/), with Android stubs (Handler queues posts until the test runs them; Binder, Bundle, Looper). bindApplication is oneway (IShizukuApplication.aidl:5) and is called at the end of the server's attachApplication (ShizukuService.java:249), so it runs on an app binder thread while the app registers listeners. The Shizuku manager relies on such a listener in ShizukuManagerProvider.call (ShizukuManagerProvider.kt:37-63; 5 s wait, then a reply without the binder). The listener stays in the list, so a later delivery of the binder calls it. The library's statics are reset per test instance through its own death recipient and RECEIVED_LISTENERS.clear()."
+  },
+  {
+   "key": "F5",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "A core lookup returns null for an attached client or throws (ConcurrentModificationException, NullPointerException), so the client's Binder call fails.",
+   "title": "ClientManager.findClient walks the synchronized client list without its lock: while another client process attaches or dies, an attached process is not found or the lookup throws",
+   "structure": "rikka.shizuku.server.ClientManager",
+   "summary": "clientRecords is a Collections.synchronizedList (ClientManager.java:18); findClient iterates it without synchronizing on it (40-47), while death recipients remove (74) and addClient adds (82) under the list's mutex. ArrayList.Itr.next checks modCount (ArrayList.java:967) and size (969) before reading the slot (975): a concurrent removal throws ConcurrentModificationException, returns a cleared slot (NullPointerException at line 42), or ends the walk early (null).",
+   "evidence": "classic FAIL (re-run by the verifier): init attach(2), attach(3); find(3) || die(2) -> find(3): ConcurrentModificationException (post find(3): 3). Agent's sc/jmm logs: find(3): NullPointerException (slot 1 read as null after the removal). Agent's random ClientManagerTest: attach(3) || find(2) -> ConcurrentModificationException (classic, sc).",
+   "contract": "JDK 17 Collections.java:2435-2447 (synchronizedList): 'It is imperative that the user manually synchronize on the returned list when traversing it via Iterator, Spliterator or Stream ... Failure to follow this advice may result in non-deterministic behavior.'; evident contract of the registry: an attached client is found (requireClient throws 'Not an attached client', ClientManager.java:53-58; Service.enforceCallingPermission denies with 'is not an attached client', Service.java:113, 119-125).",
+   "upstream": "not found (RikkaApps/Shizuku 'findClient' -> only open PR #2537, the sequential NPE of a second attachApplication; 'ConcurrentModificationException' 0 in both repositories); ClientManager.java identical on Shizuku-API master 5ab1d6f8",
+   "repro": [
+    {
+     "class": "FindingClientManagerSkipsClientTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingClientManagerSkipsClientTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingClientManagerSkipsClientTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingClientManagerSkipsClientTest.kt",
+    "ClientManagerTest.kt",
+    "ShizukuSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingClientManagerSkipsClientTest.classic.log",
+    "FindingClientManagerSkipsClientTest.sc.log",
+    "FindingClientManagerSkipsClientTest.jmm.log",
+    "ClientManagerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "server-shared of the api submodule (compiled into the Shizuku server, not published), copied unmodified from Shizuku-API@a27f6e41. findClient guards every transactRemote (Service.java:137) and is called again at 145 (read, not run: a spurious null there also skips reading the target flags of an API-13 client). findClients (28-38) holds the manager's monitor, not the list's: same race, not tested. ClientManagerTest.jmm's NoSuchElementException is a plain read-back going backwards (addendum B1.2), not a candidate."
+  }
+ ],
+ "merged": [
+  {
+   "key": "F2",
+   "into": "F1",
+   "verdict": "REAL-BUG (merged)",
+   "title": "ApkChangedObservers.start/stop are not atomic: a user service record created during a stop() (or a second start()) of the same or another folder loses its APK listener",
+   "reason": "Same cause, fix and effect as F1 (no common lock between binder threads and the FileObserver thread). Re-checked: classic re-run of FindingApkObserversLostListenerTest FAIL (state() ''), the outcome does not need the bucket collision of the trace."
+  },
+  {
+   "key": "F3",
+   "into": "F1",
+   "verdict": "REAL-BUG (merged)",
+   "title": "ApkChangedObserver keeps its listeners in a plain LinkedHashSet changed by several threads: a listener is lost, or the set's size loses an update and an empty observer is never removed",
+   "reason": "Same cause, fix and effect as F1. Re-checked: classic re-run of FindingApkObserversListenerSetTest FAIL (state() 'p2:[]'); the lost size update (++size vs --size) does not depend on hash codes."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "TG1: the classic checker forces a thread switch at every 10th iteration of any loop, so it never lets a thread finish a scan of 10+ iterations (here HashMap's bucket walk) while another runnable thread stays paused; it misses one-switch interleavings and reports no failure (SetFixedOtherDirTest.classic PASS, FixedApkObserversTest.classic TIMEOUT); in some programs it also prints 'Cannot reproduce the interleaving: cannot walk along the given interleaving path'",
+   "defect": "L24",
+   "genuine": true,
+   "test": "tests/ToolGapLoopSwitchTest.kt",
+   "log": "verify-logs/ToolGapLoopSwitchTest.classic.log",
+   "notes": "Open part of L24 (b), 'a forced loop switch in the parallel part' (the experimental run), not new and not a regression. One classic run, six checks: an int-table scan of 16 slots in a lock PASS (3000 invocations, not exhausted, 1074 'Cannot reproduce' warnings); the same with loopIterationsBeforeThreadSwitch = 100 FAIL in 0.5 s (reader(): 1, a one-switch interleaving); 8 slots FAIL; scan before the lock FAIL; ArrayList(map.entries) of a synchronizedMap(HashMap) under its lock PASS (no warning); the agent's SetFixedOtherDirTest scenario with the switch at 100 FAIL in 15.3 s (state() ''). Lincheck: BoundedLoopDetector.computeLoopDecision returns SWITCH_THREAD every loopIterationsBeforeThreadSwitch (default 10) iterations (LoopDetector.kt:262), processLoopDetectorDecision switches to another thread whenever one is available (ManagedStrategy.kt:2582-2586). The warnings are a second symptom of the same forced switch (none once it is raised), not the cause of the miss; their mechanism was not isolated. Not penpot's identity-hash gap (nothing is hashed before the run; String keys) and not mall's await-loop gap (the loop shape is not flagged; raising only the switch threshold removes the miss)."
+  }
+ ]
+}

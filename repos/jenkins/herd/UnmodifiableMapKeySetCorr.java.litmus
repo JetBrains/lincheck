@@ -1,0 +1,19 @@
+Java UnmodifiableMapKeySetCorr
+
+{
+k = 0;
+0:K=k;
+1:K=k;
+}
+
+Thread0 {
+  K.set(1);
+}
+
+Thread1 {
+  int r1 = K.get();
+  int r2 = K.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

@@ -1,0 +1,661 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------------- |
+|        Thread 1        |  Thread 2  |
+| ----------------------------------- |
+| replaceConfiguration() | capacity() |
+|                        | capacity() |
+| ----------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| -------------------------------------------- |
+|           Thread 1           |   Thread 2    |
+| -------------------------------------------- |
+| replaceConfiguration(): void | capacity(): 4 |
+|                              | capacity(): 3 |
+| -------------------------------------------- |
+
+The following interleaving leads to the error:
+| -------------------------------------- |
+|        Thread 1        |   Thread 2    |
+| -------------------------------------- |
+| replaceConfiguration() |               |
+|                        | capacity(): 4 |
+|                        | capacity(): 3 |
+| -------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                            Thread 1                                                                                             |                                                                             Thread 2                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| replaceConfiguration()                                                                                                                                                                          |                                                                                                                                                                  |
+|   bucket ➜ SynchronizedBucket#1 at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)                                                |                                                                                                                                                                  |
+|   bigger ➜ BucketConfiguration#1 at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)                                               |                                                                                                                                                                  |
+|   TokensInheritanceStrategy.AS_IS ➜ AS_IS at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)                                      |                                                                                                                                                                  |
+|   bucket.replaceConfiguration(BucketConfiguration#1, AS_IS) at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)                    |                                                                                                                                                                  |
+|     LimitChecker.checkConfiguration(BucketConfiguration#1) at AbstractBucket.replaceConfiguration(AbstractBucket.java:586)                                                                      |                                                                                                                                                                  |
+|     LimitChecker.checkMigrationMode(AS_IS) at AbstractBucket.replaceConfiguration(AbstractBucket.java:587)                                                                                      |                                                                                                                                                                  |
+|     replaceConfigurationImpl(BucketConfiguration#1, AS_IS) at AbstractBucket.replaceConfiguration(AbstractBucket.java:588)                                                                      |                                                                                                                                                                  |
+|       timeMeter ➜ ManualClock#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:412)                                                                                     |                                                                                                                                                                  |
+|       timeMeter.currentTimeNanos(): 0 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:412)                                                                               |                                                                                                                                                                  |
+|         now ➜ 0 at ManualClock.currentTimeNanos(Common.kt:13)                                                                                                                                   |                                                                                                                                                                  |
+|       lock ➜ ReentrantLock#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:413)                                                                                        |                                                                                                                                                                  |
+|       lock.lock() at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:413)                                                                                                   |                                                                                                                                                                  |
+|         sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                                                                      |                                                                                                                                                                  |
+|         sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                                                               |                                                                                                                                                                  |
+|           initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                                                             |                                                                                                                                                                  |
+|             Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                                                                |                                                                                                                                                                  |
+|             compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                                                                  |                                                                                                                                                                  |
+|               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                                                     |                                                                                                                                                                  |
+|               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                                                       |                                                                                                                                                                  |
+|               state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                                                          |                                                                                                                                                                  |
+|             setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                                                               |                                                                                                                                                                  |
+|               exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                                                       |                                                                                                                                                                  |
+|       state ➜ BucketState64BitsInteger#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:415)                                                                            |                                                                                                                                                                  |
+|       state.refillAllBandwidth(0) at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:415)                                                                                   |                                                                                                                                                                  |
+|         configuration ➜ BucketConfiguration#2 at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:344)                                                                 |                                                                                                                                                                  |
+|         configuration.getBandwidths(): Array<Bandwidth>#1 at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:344)                                                     |                                                                                                                                                                  |
+|           bandwidths ➜ Array<Bandwidth>#1 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                                                     |                                                                                                                                                                  |
+|         loop(2 iterations) at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:345)                                                                                    |                                                                                                                                                                  |
+|           <iteration 1> at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:345)                                                                                       |                                                                                                                                                                  |
+|             Array<Bandwidth>#1[0] ➜ Bandwidth#1 at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:346)                                                               |                                                                                                                                                                  |
+|             refill(0, Bandwidth#1, 0) at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:346)                                                                         |                                                                                                                                                                  |
+|               getLastRefillTimeNanos(0): 0 at BucketState64BitsInteger.refill(BucketState64BitsInteger.java:455)                                                                                |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#1 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                   |                                                                                                                                                                  |
+|                 LongArray#1[0] ➜ 0 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                        |                                                                                                                                                                  |
+|               normalizeRefillTime(0, Bandwidth#1, 0): 0 at BucketState64BitsInteger.refill(BucketState64BitsInteger.java:456)                                                                   |                                                                                                                                                                  |
+|                 getLastRefillTimeNanos(0): 0 at BucketState64BitsInteger.normalizeRefillTime(BucketState64BitsInteger.java:662)                                                                 |                                                                                                                                                                  |
+|                   stateData ➜ LongArray#1 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                 |                                                                                                                                                                  |
+|                   LongArray#1[0] ➜ 0 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                      |                                                                                                                                                                  |
+|           <iteration 2> at BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:345)                                                                                       |                                                                                                                                                                  |
+|       state ➜ BucketState64BitsInteger#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)                                                                            |                                                                                                                                                                  |
+|       state.replaceConfiguration(BucketConfiguration#1, AS_IS, 0): BucketState64BitsInteger#4 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)                       |                                                                                                                                                                  |
+|         configuration ➜ BucketConfiguration#2 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:146)                                                               |                                                                                                                                                                  |
+|         TokensInheritanceStrategy.RESET ➜ RESET at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:147)                                                             |                                                                                                                                                                  |
+|         countOfBandwidthsWithNullIdentifiers(BucketConfiguration#2): 1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:151)                                      |                                                                                                                                                                  |
+|           configuration.getBandwidths(): Array<Bandwidth>#1 at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:293)                                 |                                                                                                                                                                  |
+|             bandwidths ➜ Array<Bandwidth>#1 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                                                   |                                                                                                                                                                  |
+|           loop(2 iterations) at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                |                                                                                                                                                                  |
+|             <iteration 1> at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                   |                                                                                                                                                                  |
+|               Array<Bandwidth>#1[0] ➜ Bandwidth#1 at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)                                           |                                                                                                                                                                  |
+|               bandwidths[i].getId(): null at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)                                                   |                                                                                                                                                                  |
+|                 id ➜ null at Bandwidth.getId(Bandwidth.java:170)                                                                                                                                |                                                                                                                                                                  |
+|             <iteration 2> at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                   |                                                                                                                                                                  |
+|         countOfBandwidthsWithNullIdentifiers(BucketConfiguration#1): 1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:152)                                      |                                                                                                                                                                  |
+|           configuration.getBandwidths(): Array<Bandwidth>#2 at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:293)                                 |                                                                                                                                                                  |
+|             bandwidths ➜ Array<Bandwidth>#2 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                                                   |                                                                                                                                                                  |
+|           loop(2 iterations) at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                |                                                                                                                                                                  |
+|             <iteration 1> at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                   |                                                                                                                                                                  |
+|               Array<Bandwidth>#2[0] ➜ Bandwidth#2 at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)                                           |                                                                                                                                                                  |
+|               bandwidths[i].getId(): null at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)                                                   |                                                                                                                                                                  |
+|                 id ➜ null at Bandwidth.getId(Bandwidth.java:170)                                                                                                                                |                                                                                                                                                                  |
+|             <iteration 2> at BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:295)                                                                   |                                                                                                                                                                  |
+|         previousConfiguration.getBandwidths(): Array<Bandwidth>#1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:154)                                           |                                                                                                                                                                  |
+|           bandwidths ➜ Array<Bandwidth>#1 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                                                     |                                                                                                                                                                  |
+|         newConfiguration.getBandwidths(): Array<Bandwidth>#2 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:155)                                                |                                                                                                                                                                  |
+|           bandwidths ➜ Array<Bandwidth>#2 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                                                     |                                                                                                                                                                  |
+|         stateData = LongArray#4 at BucketState64BitsInteger.<init>(BucketState64BitsInteger.java:114)                                                                                           |                                                                                                                                                                  |
+|         newState.setConfiguration(BucketConfiguration#1) at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:158)                                                    |                                                                                                                                                                  |
+|           configuration = BucketConfiguration#1 at BucketState64BitsInteger.setConfiguration(BucketState64BitsInteger.java:140)                                                                 |                                                                                                                                                                  |
+|         loop(2 iterations) at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:159)                                                                                  |                                                                                                                                                                  |
+|           <iteration 1> at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:159)                                                                                     |                                                                                                                                                                  |
+|             Array<Bandwidth>#2[0] ➜ Bandwidth#2 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:160)                                                             |                                                                                                                                                                  |
+|             newBandwidth.getId(): null at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:163)                                                                      |                                                                                                                                                                  |
+|               id ➜ null at Bandwidth.getId(Bandwidth.java:170)                                                                                                                                  |                                                                                                                                                                  |
+|             loop(1 iterations) at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:164)                                                                              |                                                                                                                                                                  |
+|               <iteration 1> at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:164)                                                                                 |                                                                                                                                                                  |
+|                 newBandwidth.getId(): null at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:165)                                                                  |                                                                                                                                                                  |
+|                   id ➜ null at Bandwidth.getId(Bandwidth.java:170)                                                                                                                              |                                                                                                                                                                  |
+|                 Array<Bandwidth>#1[0] ➜ Bandwidth#1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:165)                                                         |                                                                                                                                                                  |
+|                 previousBandwidths[j].getId(): null at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:165)                                                         |                                                                                                                                                                  |
+|                   id ➜ null at Bandwidth.getId(Bandwidth.java:170)                                                                                                                              |                                                                                                                                                                  |
+|             Array<Bandwidth>#1[0] ➜ Bandwidth#1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:166)                                                             |                                                                                                                                                                  |
+|             BucketState64BitsInteger$2.$SwitchMap$io$github$bucket4j$TokensInheritanceStrategy ➜ IntArray#1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178) |                                                                                                                                                                  |
+|             tokensInheritanceStrategy.ordinal(): 1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)                                                          |                                                                                                                                                                  |
+|             IntArray#1[1] ➜ 1 at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)                                                                               |                                                                                                                                                                  |
+|             replaceBandwidthAsIs(BucketState64BitsInteger#4, 0, Bandwidth#2, 0, Bandwidth#1, 0) at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:180)             |                                                                                                                                                                  |
+|               getLastRefillTimeNanos(0): 0 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:196)                                                                  |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#1 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                   |                                                                                                                                                                  |
+|                 LongArray#1[0] ➜ 0 at BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)                                                                        |                                                                                                                                                                  |
+|               newState.setLastRefillTimeNanos(0, 0) at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:197)                                                         |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#4 at BucketState64BitsInteger.setLastRefillTimeNanos(BucketState64BitsInteger.java:602)                                                                   |                                                                                                                                                                  |
+|                 LongArray#4[0] = 0 at BucketState64BitsInteger.setLastRefillTimeNanos(BucketState64BitsInteger.java:602)                                                                        |                                                                                                                                                                  |
+|               getCurrentSize(0): 3 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:199)                                                                          |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#1 at BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)                                                                           |                                                                                                                                                                  |
+|                 LongArray#1[1] ➜ 3 at BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)                                                                                |                                                                                                                                                                  |
+|               newBandwidth.capacity ➜ 4 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:200)                                                                     |                                                                                                                                                                  |
+|               newBandwidth.isGready(): true at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:204)                                                                 |                                                                                                                                                                  |
+|                 refillIntervally ➜ false at Bandwidth.isGready(Bandwidth.java:166)                                                                                                              |                                                                                                                                                                  |
+|               previousBandwidth.isGready(): true at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:204)                                                            |                                                                                                                                                                  |
+|                 refillIntervally ➜ false at Bandwidth.isGready(Bandwidth.java:166)                                                                                                              |                                                                                                                                                                  |
+|               newState.setCurrentSize(0, 3) at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:205)                                                                 |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#4 at BucketState64BitsInteger.setCurrentSize(BucketState64BitsInteger.java:621)                                                                           |                                                                                                                                                                  |
+|                 LongArray#4[1] = 3 at BucketState64BitsInteger.setCurrentSize(BucketState64BitsInteger.java:621)                                                                                |                                                                                                                                                                  |
+|               getRoundingError(0): 0 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:207)                                                                        |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#1 at BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)                                                                         |                                                                                                                                                                  |
+|                 LongArray#1[2] ➜ 0 at BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)                                                                              |                                                                                                                                                                  |
+|               newBandwidth.refillPeriodNanos ➜ 10 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)                                                           |                                                                                                                                                                  |
+|               previousBandwidth.refillPeriodNanos ➜ 10 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)                                                      |                                                                                                                                                                  |
+|               newBandwidth.refillPeriodNanos ➜ 10 at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:210)                                                           |                                                                                                                                                                  |
+|               newState.setRoundingError(0, 0) at BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:213)                                                               |                                                                                                                                                                  |
+|                 stateData ➜ LongArray#4 at BucketState64BitsInteger.setRoundingError(BucketState64BitsInteger.java:629)                                                                         |                                                                                                                                                                  |
+|                 LongArray#4[2] = 0 at BucketState64BitsInteger.setRoundingError(BucketState64BitsInteger.java:629)                                                                              |                                                                                                                                                                  |
+|           <iteration 2> at BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:159)                                                                                     |                                                                                                                                                                  |
+|       state = BucketState64BitsInteger#4 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)                                                                            |                                                                                                                                                                  |
+|       configuration = BucketConfiguration#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:417)                                                                         |                                                                                                                                                                  |
+|       lock ➜ ReentrantLock#1 at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:419)                                                                                        |                                                                                                                                                                  |
+|       lock.unlock() at SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:419)                                                                                                 |                                                                                                                                                                  |
+|         sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                                                    |                                                                                                                                                                  |
+|         sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                                                   |                                                                                                                                                                  |
+|           tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                                                       |                                                                                                                                                                  |
+|             getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                                                              |                                                                                                                                                                  |
+|               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                                                             |                                                                                                                                                                  |
+|             getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                                                        |                                                                                                                                                                  |
+|               exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                                                       |                                                                                                                                                                  |
+|             Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                                                           |                                                                                                                                                                  |
+|             setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                                                              |                                                                                                                                                                  |
+|               exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                                                           |                                                                                                                                                                  |
+|             setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                                                                |                                                                                                                                                                  |
+|               state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                                             |                                                                                                                                                                  |
+|           head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                                                               |                                                                                                                                                                  |
+|           AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                               |                                                                                                                                                                  |
+|   result: void                                                                                                                                                                                  |                                                                                                                                                                  |
+|                                                                                                                                                                                                 | capacity(): 4                                                                                                                                                    |
+|                                                                                                                                                                                                 |   bucket ➜ SynchronizedBucket#1 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                             |
+|                                                                                                                                                                                                 |   bucket.getConfiguration(): BucketConfiguration#1 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)          |
+|                                                                                                                                                                                                 |     configuration ➜ BucketConfiguration#1 at SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)                                                    |
+|                                                                                                                                                                                                 |   BucketConfiguration#1.getBandwidths(): Array<Bandwidth>#2 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21) |
+|                                                                                                                                                                                                 |     bandwidths ➜ Array<Bandwidth>#2 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                            |
+|                                                                                                                                                                                                 |   Array<Bandwidth>#2[0] ➜ Bandwidth#2 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                       |
+|                                                                                                                                                                                                 |   Bandwidth#2.getCapacity(): 4 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                              |
+|                                                                                                                                                                                                 |     capacity ➜ 4 at Bandwidth.getCapacity(Bandwidth.java:142)                                                                                                    |
+|                                                                                                                                                                                                 |   result: 4                                                                                                                                                      |
+|                                                                                                                                                                                                 | capacity(): 3                                                                                                                                                    |
+|                                                                                                                                                                                                 |   bucket ➜ SynchronizedBucket#1 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                             |
+|                                                                                                                                                                                                 |   bucket.getConfiguration(): BucketConfiguration#2 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)          |
+|                                                                                                                                                                                                 |     configuration ➜ BucketConfiguration#2 at SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)                                                    |
+|                                                                                                                                                                                                 |   BucketConfiguration#2.getBandwidths(): Array<Bandwidth>#1 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21) |
+|                                                                                                                                                                                                 |     bandwidths ➜ Array<Bandwidth>#1 at BucketConfiguration.getBandwidths(BucketConfiguration.java:65)                                                            |
+|                                                                                                                                                                                                 |   Array<Bandwidth>#1[0] ➜ Bandwidth#1 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                       |
+|                                                                                                                                                                                                 |   Bandwidth#1.getCapacity(): 3 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)                              |
+|                                                                                                                                                                                                 |     capacity ➜ 3 at Bandwidth.getCapacity(Bandwidth.java:142)                                                                                                    |
+|                                                                                                                                                                                                 |   result: 3                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSynchronizedConfigurationCorrTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start replaceConfiguration()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingSynchronizedConfigurationCorrTest#1.bucket final at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingSynchronizedConfigurationCorrTest#1.bucket final read=SynchronizedBucket#2 at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingSynchronizedConfigurationCorrTest#1.bigger final at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingSynchronizedConfigurationCorrTest#1.bigger final read=BucketConfiguration#3 at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain TokensInheritanceStrategy.AS_IS final at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    hb: T-1:0
+  T0:10: Read^rsp Plain TokensInheritanceStrategy.AS_IS final read=TokensInheritanceStrategy#4 at FindingSynchronizedConfigurationCorrTest.replaceConfiguration(FindingSynchronizedConfigurationCorrTest.kt:20)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain SynchronizedBucket#2.timeMeter final at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:412)
+    hb: T-1:0
+  T0:12: Read^rsp Plain SynchronizedBucket#2.timeMeter final read=ManualClock#5 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:412)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ManualClock#5.now at ManualClock.currentTimeNanos(Common.kt:13)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ManualClock#5.now read=0 at ManualClock.currentTimeNanos(Common.kt:13)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain SynchronizedBucket#2.lock final at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:413)
+    hb: T-1:0
+  T0:16: Read^rsp Plain SynchronizedBucket#2.lock final read=ReentrantLock#6 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:413)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:18: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:20: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#8 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:22: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:26: Write Plain NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:27: Read^req Plain SynchronizedBucket#2.state at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:415)
+    hb: T-1:0
+  T0:28: Read^rsp Plain SynchronizedBucket#2.state read=BucketState64BitsInteger#10 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:415)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain BucketState64BitsInteger#10.configuration at io/github/bucket4j/BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:344)
+    hb: T-1:0
+  T0:30: Read^rsp Plain BucketState64BitsInteger#10.configuration read=BucketConfiguration#11 at io/github/bucket4j/BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:344)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain BucketConfiguration#11.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0
+  T0:32: Read^rsp Plain BucketConfiguration#11.bandwidths final read=Bandwidth[]#12 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain Bandwidth[]#12[0] at io/github/bucket4j/BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:346)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Bandwidth[]#12[0] read=Bandwidth#13 at io/github/bucket4j/BucketState64BitsInteger.refillAllBandwidth(BucketState64BitsInteger.java:346)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain BucketState64BitsInteger#10.stateData at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:36: Read^rsp Plain BucketState64BitsInteger#10.stateData read=long[]#14 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain long[]#14[0] at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:38: Read^rsp Plain long[]#14[0] read=0 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain BucketState64BitsInteger#10.stateData at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:40: Read^rsp Plain BucketState64BitsInteger#10.stateData read=long[]#14 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain long[]#14[0] at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:42: Read^rsp Plain long[]#14[0] read=0 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain SynchronizedBucket#2.state at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)
+    hb: T-1:0
+  T0:44: Read^rsp Plain SynchronizedBucket#2.state read=BucketState64BitsInteger#10 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain BucketState64BitsInteger#10.configuration at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:146)
+    hb: T-1:0
+  T0:46: Read^rsp Plain BucketState64BitsInteger#10.configuration read=BucketConfiguration#11 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:146)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain TokensInheritanceStrategy.RESET final at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:147)
+    hb: T-1:0
+  T0:48: Read^rsp Plain TokensInheritanceStrategy.RESET final read=TokensInheritanceStrategy#15 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:147)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain BucketConfiguration#11.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0
+  T0:50: Read^rsp Plain BucketConfiguration#11.bandwidths final read=Bandwidth[]#12 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain Bandwidth[]#12[0] at io/github/bucket4j/BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)
+    hb: T-1:0
+  T0:52: Read^rsp Plain Bandwidth[]#12[0] read=Bandwidth#13 at io/github/bucket4j/BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain Bandwidth#13.id final at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    hb: T-1:0
+  T0:54: Read^rsp Plain Bandwidth#13.id final read=null at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain BucketConfiguration#3.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0
+  T0:56: Read^rsp Plain BucketConfiguration#3.bandwidths final read=Bandwidth[]#16 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain Bandwidth[]#16[0] at io/github/bucket4j/BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)
+    hb: T-1:0
+  T0:58: Read^rsp Plain Bandwidth[]#16[0] read=Bandwidth#17 at io/github/bucket4j/BucketState64BitsInteger.countOfBandwidthsWithNullIdentifiers(BucketState64BitsInteger.java:296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain Bandwidth#17.id final at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    hb: T-1:0
+  T0:60: Read^rsp Plain Bandwidth#17.id final read=null at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Plain BucketConfiguration#11.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0
+  T0:62: Read^rsp Plain BucketConfiguration#11.bandwidths final read=Bandwidth[]#12 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain BucketConfiguration#3.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0
+  T0:64: Read^rsp Plain BucketConfiguration#3.bandwidths final read=Bandwidth[]#16 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Alloc long[]#18
+    hb: T-1:0
+  T0:66: Alloc BucketState64BitsInteger#19
+    hb: T-1:0
+  T0:67: Write Plain BucketState64BitsInteger#19.stateData write=long[]#18 at io/github/bucket4j/BucketState64BitsInteger.<init>(BucketState64BitsInteger.java:114)
+    hb: T-1:0
+  T0:68: Write Plain BucketState64BitsInteger#19.configuration write=BucketConfiguration#3 at io/github/bucket4j/BucketState64BitsInteger.setConfiguration(BucketState64BitsInteger.java:140)
+    hb: T-1:0
+  T0:69: Read^req Plain Bandwidth[]#16[0] at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:160)
+    hb: T-1:0
+  T0:70: Read^rsp Plain Bandwidth[]#16[0] read=Bandwidth#17 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:160)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain Bandwidth#17.id final at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    hb: T-1:0
+  T0:72: Read^rsp Plain Bandwidth#17.id final read=null at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Plain Bandwidth#17.id final at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    hb: T-1:0
+  T0:74: Read^rsp Plain Bandwidth#17.id final read=null at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain Bandwidth[]#12[0] at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:165)
+    hb: T-1:0
+  T0:76: Read^rsp Plain Bandwidth[]#12[0] read=Bandwidth#13 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:165)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Read^req Plain Bandwidth#13.id final at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    hb: T-1:0
+  T0:78: Read^rsp Plain Bandwidth#13.id final read=null at io/github/bucket4j/Bandwidth.getId(Bandwidth.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Read^req Plain Bandwidth[]#12[0] at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:166)
+    hb: T-1:0
+  T0:80: Read^rsp Plain Bandwidth[]#12[0] read=Bandwidth#13 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Read^req Plain BucketState64BitsInteger$2.$SwitchMap$io$github$bucket4j$TokensInheritanceStrategy final at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)
+    hb: T-1:0
+  T0:82: Read^rsp Plain BucketState64BitsInteger$2.$SwitchMap$io$github$bucket4j$TokensInheritanceStrategy final read=int[]#20 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain int[]#20[1] at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)
+    hb: T-1:0
+  T0:84: Read^rsp Plain int[]#20[1] read=1 at io/github/bucket4j/BucketState64BitsInteger.replaceConfiguration(BucketState64BitsInteger.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain BucketState64BitsInteger#10.stateData at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:86: Read^rsp Plain BucketState64BitsInteger#10.stateData read=long[]#14 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain long[]#14[0] at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    hb: T-1:0
+  T0:88: Read^rsp Plain long[]#14[0] read=0 at io/github/bucket4j/BucketState64BitsInteger.getLastRefillTimeNanos(BucketState64BitsInteger.java:598)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Plain BucketState64BitsInteger#19.stateData at io/github/bucket4j/BucketState64BitsInteger.setLastRefillTimeNanos(BucketState64BitsInteger.java:602)
+    hb: T-1:0
+  T0:90: Read^rsp Plain BucketState64BitsInteger#19.stateData read=long[]#18 at io/github/bucket4j/BucketState64BitsInteger.setLastRefillTimeNanos(BucketState64BitsInteger.java:602)
+    rf: T0:67
+    hb: T-1:0
+  T0:91: Write Plain long[]#18[0] write=0 at io/github/bucket4j/BucketState64BitsInteger.setLastRefillTimeNanos(BucketState64BitsInteger.java:602)
+    hb: T-1:0
+  T0:92: Read^req Plain BucketState64BitsInteger#10.stateData at io/github/bucket4j/BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)
+    hb: T-1:0
+  T0:93: Read^rsp Plain BucketState64BitsInteger#10.stateData read=long[]#14 at io/github/bucket4j/BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Plain long[]#14[1] at io/github/bucket4j/BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)
+    hb: T-1:0
+  T0:95: Read^rsp Plain long[]#14[1] read=3 at io/github/bucket4j/BucketState64BitsInteger.getCurrentSize(BucketState64BitsInteger.java:607)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Plain Bandwidth#17.capacity final at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:200)
+    hb: T-1:0
+  T0:97: Read^rsp Plain Bandwidth#17.capacity final read=4 at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Plain Bandwidth#17.refillIntervally final at io/github/bucket4j/Bandwidth.isGready(Bandwidth.java:166)
+    hb: T-1:0
+  T0:99: Read^rsp Plain Bandwidth#17.refillIntervally final read=false at io/github/bucket4j/Bandwidth.isGready(Bandwidth.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Plain Bandwidth#13.refillIntervally final at io/github/bucket4j/Bandwidth.isGready(Bandwidth.java:166)
+    hb: T-1:0
+  T0:101: Read^rsp Plain Bandwidth#13.refillIntervally final read=false at io/github/bucket4j/Bandwidth.isGready(Bandwidth.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:102: Read^req Plain BucketState64BitsInteger#19.stateData at io/github/bucket4j/BucketState64BitsInteger.setCurrentSize(BucketState64BitsInteger.java:621)
+    hb: T-1:0
+  T0:103: Read^rsp Plain BucketState64BitsInteger#19.stateData read=long[]#18 at io/github/bucket4j/BucketState64BitsInteger.setCurrentSize(BucketState64BitsInteger.java:621)
+    rf: T0:67
+    hb: T-1:0
+  T0:104: Write Plain long[]#18[1] write=3 at io/github/bucket4j/BucketState64BitsInteger.setCurrentSize(BucketState64BitsInteger.java:621)
+    hb: T-1:0
+  T0:105: Read^req Plain BucketState64BitsInteger#10.stateData at io/github/bucket4j/BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)
+    hb: T-1:0
+  T0:106: Read^rsp Plain BucketState64BitsInteger#10.stateData read=long[]#14 at io/github/bucket4j/BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Read^req Plain long[]#14[2] at io/github/bucket4j/BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)
+    hb: T-1:0
+  T0:108: Read^rsp Plain long[]#14[2] read=0 at io/github/bucket4j/BucketState64BitsInteger.getRoundingError(BucketState64BitsInteger.java:612)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Plain Bandwidth#17.refillPeriodNanos final at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)
+    hb: T-1:0
+  T0:110: Read^rsp Plain Bandwidth#17.refillPeriodNanos final read=10 at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Read^req Plain Bandwidth#13.refillPeriodNanos final at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)
+    hb: T-1:0
+  T0:112: Read^rsp Plain Bandwidth#13.refillPeriodNanos final read=10 at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Read^req Plain Bandwidth#17.refillPeriodNanos final at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:210)
+    hb: T-1:0
+  T0:114: Read^rsp Plain Bandwidth#17.refillPeriodNanos final read=10 at io/github/bucket4j/BucketState64BitsInteger.replaceBandwidthAsIs(BucketState64BitsInteger.java:210)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Plain BucketState64BitsInteger#19.stateData at io/github/bucket4j/BucketState64BitsInteger.setRoundingError(BucketState64BitsInteger.java:629)
+    hb: T-1:0
+  T0:116: Read^rsp Plain BucketState64BitsInteger#19.stateData read=long[]#18 at io/github/bucket4j/BucketState64BitsInteger.setRoundingError(BucketState64BitsInteger.java:629)
+    rf: T0:67
+    hb: T-1:0
+  T0:117: Write Plain long[]#18[2] write=0 at io/github/bucket4j/BucketState64BitsInteger.setRoundingError(BucketState64BitsInteger.java:629)
+    hb: T-1:0
+  T0:118: Write Plain SynchronizedBucket#2.state write=BucketState64BitsInteger#19 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:416)
+    hb: T-1:0
+  T0:119: Write Plain SynchronizedBucket#2.configuration write=BucketConfiguration#3 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:417)
+    hb: T-1:0
+  T0:120: Read^req Plain SynchronizedBucket#2.lock final at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:419)
+    hb: T-1:0
+  T0:121: Read^rsp Plain SynchronizedBucket#2.lock final read=ReentrantLock#6 at io/github/bucket4j/local/SynchronizedBucket.replaceConfigurationImpl(SynchronizedBucket.java:419)
+    rf: T-1:0
+    hb: T-1:0
+  T0:122: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:123: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:25
+    hb: T-1:0
+  T0:126: Read^req Plain NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:127: Read^rsp Plain NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#9 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:26
+    hb: T-1:0
+  T0:128: Write Plain NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:129: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:130: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Actor End replaceConfiguration()
+    hb: T-1:0
+  T0:133: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start capacity()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingSynchronizedConfigurationCorrTest#1.bucket final at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingSynchronizedConfigurationCorrTest#1.bucket final read=SynchronizedBucket#2 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain SynchronizedBucket#2.configuration at io/github/bucket4j/local/SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain SynchronizedBucket#2.configuration read=BucketConfiguration#3 at io/github/bucket4j/local/SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)
+    rf: T0:119
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain BucketConfiguration#3.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain BucketConfiguration#3.bandwidths final read=Bandwidth[]#16 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain Bandwidth[]#16[0] at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain Bandwidth[]#16[0] read=Bandwidth#17 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain Bandwidth#17.capacity final at io/github/bucket4j/Bandwidth.getCapacity(Bandwidth.java:142)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain Bandwidth#17.capacity final read=4 at io/github/bucket4j/Bandwidth.getCapacity(Bandwidth.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Actor End capacity()
+    hb: T-1:0, T0:3
+  T1:14: Actor Start capacity()
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain FindingSynchronizedConfigurationCorrTest#1.bucket final at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain FindingSynchronizedConfigurationCorrTest#1.bucket final read=SynchronizedBucket#2 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain SynchronizedBucket#2.configuration at io/github/bucket4j/local/SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain SynchronizedBucket#2.configuration read=BucketConfiguration#11 at io/github/bucket4j/local/SynchronizedBucket.getConfiguration(SynchronizedBucket.java:425)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain BucketConfiguration#11.bandwidths final at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain BucketConfiguration#11.bandwidths final read=Bandwidth[]#12 at io/github/bucket4j/BucketConfiguration.getBandwidths(BucketConfiguration.java:65)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain Bandwidth[]#12[0] at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain Bandwidth[]#12[0] read=Bandwidth#13 at FindingSynchronizedConfigurationCorrTest.capacity(FindingSynchronizedConfigurationCorrTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain Bandwidth#13.capacity final at io/github/bucket4j/Bandwidth.getCapacity(Bandwidth.java:142)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain Bandwidth#13.capacity final read=3 at io/github/bucket4j/Bandwidth.getCapacity(Bandwidth.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Actor End capacity()
+    hb: T-1:0, T0:3
+  T1:26: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  Bandwidth#13.id: T-1:0
+  Bandwidth#13.refillIntervally: T-1:0
+  Bandwidth#13.refillPeriodNanos: T-1:0
+  Bandwidth#17.capacity: T-1:0
+  Bandwidth#17.id: T-1:0
+  Bandwidth#17.refillIntervally: T-1:0
+  Bandwidth#17.refillPeriodNanos: T-1:0
+  Bandwidth[]#12[0]: T-1:0
+  Bandwidth[]#16[0]: T-1:0
+  BucketConfiguration#11.bandwidths: T-1:0
+  BucketConfiguration#3.bandwidths: T-1:0
+  BucketState64BitsInteger#10.configuration: T-1:0
+  BucketState64BitsInteger#10.stateData: T-1:0
+  BucketState64BitsInteger#19.configuration: T0:66
+  BucketState64BitsInteger#19.stateData: T0:66
+  BucketState64BitsInteger$2.$SwitchMap$io$github$bucket4j$TokensInheritanceStrategy: T-1:0
+  FindingSynchronizedConfigurationCorrTest#1.bigger: T0:2
+  FindingSynchronizedConfigurationCorrTest#1.bucket: T0:2
+  ManualClock#5.now: T-1:0
+  NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  NonfairSync#7.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#7.AbstractQueuedSynchronizer.state: T-1:0 -> T0:25 -> T0:129
+  ReentrantLock#6.sync: T-1:0
+  SynchronizedBucket#2.configuration: T-1:0
+  SynchronizedBucket#2.lock: T-1:0
+  SynchronizedBucket#2.state: T-1:0
+  SynchronizedBucket#2.timeMeter: T-1:0
+  TokensInheritanceStrategy.AS_IS: T-1:0
+  TokensInheritanceStrategy.RESET: T-1:0
+  int[]#20[1]: T-1:0
+  long[]#14[0]: T-1:0
+  long[]#14[1]: T-1:0
+  long[]#14[2]: T-1:0
+  long[]#18[0]: T0:65
+  long[]#18[1]: T0:65
+  long[]#18[2]: T0:65
+Additional coherence edges involving plain writes:
+  BucketState64BitsInteger#19.configuration: T0:66 -> T0:68
+  BucketState64BitsInteger#19.stateData: T0:66 -> T0:67
+  NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:26, T-1:0 -> T0:128, T0:26 -> T0:128
+  SynchronizedBucket#2.configuration: T-1:0 -> T0:119
+  SynchronizedBucket#2.state: T-1:0 -> T0:118
+  long[]#18[0]: T0:65 -> T0:91
+  long[]#18[1]: T0:65 -> T0:104
+  long[]#18[2]: T0:65 -> T0:117
+
+---- FAILURE: jmm(FindingSynchronizedConfigurationCorrTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingSynchronizedConfigurationCorrTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSynchronizedConfigurationCorrTest method=jmm status=FAIL millis=6930

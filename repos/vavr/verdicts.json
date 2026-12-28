@@ -1,0 +1,58 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "status queries disagree while cancel runs (isCancelled() true, isCompleted()/isFailure() false, getValue() None); completion, callbacks and get()/await() are correct; a caller acting on isCancelled() with getValue().get() throws NoSuchElementException",
+      "title": "Vavr `Future.cancel` is visible half-done: `isCancelled()` returns `true` while `isCompleted()` still returns `false`",
+      "structure": "io.vavr.concurrent.FutureImpl",
+      "summary": "FutureImpl.cancel sets the volatile flag cancelled = true (FutureImpl.java:282) and only afterwards, inside tryComplete, stores the Failure(CancellationException) in the volatile field value (line 399); both writes are under the lock, but isCancelled() (line 333), isCompleted() (line 338) and getValue() (line 328) read without it. A thread that runs between the two writes sees a cancelled future that is not completed, which the Future Javadoc rules out because it counts cancellation as completion.",
+      "evidence": "classic checker on the real classes, re-run by the verifier: FindingFutureCancelTest.classic FAIL (cancel(): true | isCancelled(): true, isCompleted(): false; trace reads cancelled -> true at line 333 and value -> None at line 338 between lines 282 and 399); VerifyFutureCancelValueTest.classic FAIL (cancel(): true | cancelledResult(): NoSuchElementException from Option$None.get after isCancelled() returned true). sc and jmm fail the same way (agent's logs).",
+      "contract": "Future.java:45-48: \"A Future has two states: Pending: The computation is ongoing. Only a pending future may be completed or cancelled. Completed: The computation has finished, either successfully with a result, with an exception, or via cancellation.\"; Future.java:823: isCompleted() \"Checks whether this Future is completed, i.e., whether it has finished with a value, failed, or was cancelled.\"; Future.java:667: \"If the future is successfully cancelled, its result becomes a Failure(CancellationException).\"",
+      "upstream": "not found; cancel unchanged on main (FutureImpl.java:286-302, pushed 2026-11-18), and main's new completeWithFailure (lines 455-469) sets cancelled before tryComplete in the same order; v1.1.0 (2026-10-10) is the newest release; no issue or PR about it",
+      "repro": [
+        {
+          "class": "FindingFutureCancelTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingFutureCancelTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingFutureCancelTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyFutureCancelValueTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingFutureCancelTest.kt",
+        "VerifyFutureCancelValueTest.kt",
+        "PromiseTest.kt"
+      ],
+      "logs": [
+        "FindingFutureCancelTest.classic.log",
+        "FindingFutureCancelTest.sc.log",
+        "FindingFutureCancelTest.jmm.log",
+        "verify-logs/FindingFutureCancelTest.classic.log",
+        "verify-logs/VerifyFutureCancelValueTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Both finding tests use DirectExecutor, declared in tests/PromiseTest.kt (hence PromiseTest.kt in tests). Plain interleaving, no relaxed-memory effect. Agent's tool gaps, no keys: T1 (HashMultimap.size replay errors and impossible NPE under sc/jmm, classic passes) is defect L16 in the L15/L16 replay family, not L29; T2 (sc/jmm TIMEOUT of lock-heavy PromiseTest/StreamTest v1, classic passes) is L26."
+    }
+  ]
+}

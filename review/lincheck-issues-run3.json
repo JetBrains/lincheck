@@ -1,0 +1,2341 @@
+{
+ "new": [
+  {
+   "id": "L38",
+   "kind": "tool",
+   "title": "An identity-based `hashCode()` is 0 in analysed code, but real outside it",
+   "effect": "A hash table filled before the run, or by code the checker does not analyse, misses its own keys inside the run: `Class` keys, enum constants and plain objects hash to 0 there (EventBus's subscriber map, Mindustry's packet ids, the JDK's per-class annotation cache behind `getAnnotation`, Clojure's protocol caches). All three checkers, even in a one-thread scenario: wrong results, or a silently different initial state.",
+   "seen_in": "penpot, easyexcel, librepods, mindustry, eventbus, gson (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`hashCodeDeterministic` returns `identityHashCodeDeterministic` whenever `hashCode()` equals the identity hash (`Injections.java:1058-1075`), and that is a stub returning 0 (`:1110-1114`); the model-checking profiles rewrite every `hashCode()` and `System.identityHashCode` call in analysed code (`ConstantHashCodeTransformer.kt:42-53`, `TransformationProfile.kt:470`). Same function as L31 (the experimental change), another trigger: objects hashed before the run. Reproducers: repos/penpot/tests/ToolGapIdentityHashTest.kt, repos/easyexcel/tests/ToolGapPreRunIdentityHashTest.kt, repos/mindustry/tests/ToolGapClassKeyHashTest.kt, repos/gson/tests/ToolGapAnnotationCacheTest.kt. The damage can outlive the test: a JDK cache first built inside the run keeps its 0-hashed entries, and after the run the plain JVM still gets `null` for the annotation of such a class (gson)."
+  },
+  {
+   "id": "L39",
+   "kind": "tool",
+   "title": "A method with unreachable code makes the instrumentation give up on its whole class",
+   "effect": "Classes compiled with an unreachable `nop … athrow` filler (Clojure-compiled code, libraries built with old Kotlin compilers such as okio 2.2.2) are left uninstrumented (\"Jump edge must be produced by the last opcode of the source block\"): their accesses and monitors are invisible to all three checkers, which miss races in them, report false hangs, or report results no execution can produce.",
+   "seen_in": "penpot, metabase, logseq, leakcanary (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`toBasicBlockGraph` takes block leaders only from the edges of reachable code (`BasicBlockControlFlowGraph.kt:282-305`), so the filler after an unconditional jump joins the jump's block; `validateEdgeInvariants` rejects it (`:206-216`) and `doTransform` returns the original bytes (`LincheckClassFileTransformer.kt:181-183`). Reproducer: repos/penpot/tests/ToolGapDeadCodeTest.kt"
+  },
+  {
+   "id": "L40",
+   "kind": "tool",
+   "title": "Classes of a retransformation batch that fails stay uninstrumented, but are recorded as instrumented",
+   "effect": "When one class of a batch fails verification, the classes retried with it stay uninstrumented for the rest of the run: races in them are invisible and the checker reports \"exploration exhausted\" (a false pass). The log says \"Failed to retransform classes in batch\". All checkers.",
+   "seen_in": "okhttp, seal (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The batch is retried class by class (`LincheckInstrumentation.kt:474-481`), but the transformer instruments only classes whose lazy request is still pending, and the failed batch has consumed them (`LincheckClassFileTransformer.kt:121-128`); the classes were added to `instrumentedClasses` before the JVM accepted the bytes (`:144`), so they are never requested again (`LincheckInstrumentation.kt:688`, `:709`). Triggered here by L41. Reproducer: repos/okhttp/tests/ToolGapBatchRetransformTest.kt"
+  },
+  {
+   "id": "L41",
+   "kind": "tool",
+   "title": "A non-local `return` out of an inlined function with `try/finally` makes the instrumented class fail verification",
+   "effect": "`VerifyError` (\"Bad local variable type … Type top … is not assignable to reference type\") for methods that return from inside an inlined `useLines`, okhttp's `withLock` or Compose's `sync {}` after a call: the class runs uninstrumented under all three checkers (in magisk `sc`/`jmm` then reported outcomes no execution can produce), and through L40 so do the classes retransformed with it.",
+   "seen_in": "magisk, okhttp, seal (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The faulting transformation is not located; the inline-call tracking, which instruments jumps out of an inlined body (`InlineMethodCallTransformer.kt:122-138`), is the likely place. L17 had the same effect with another trigger. Reproducers: repos/okhttp/tests/ToolGapWithLockReturnTest.kt (`RwWithLockReturnCall`), repos/magisk/tests/ToolGapVerifyErrorMinTest.kt (`VeUseLinesReturn`)"
+  },
+  {
+   "id": "L42",
+   "kind": "tool",
+   "title": "A timed `Object.wait(t)` or `Thread.join(t)` returns at once without releasing the monitor",
+   "effect": "All three checkers report a `while (!cond) lock.wait(t)` loop as a livelock, and never let another thread enter the monitor during the wait, so outcomes real threads give are missed; a timed `join` returns at once and then blocks natively under `classic`, and throws \"Check failed\" into the tested code under `sc`/`jmm`.",
+   "seen_in": "gkd, spark (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The timed `wait` becomes `Injections.waitWithTimeout` (`MonitorTransformers.kt:264-316`), and `ManagedStrategy.wait` returns before the monitor model is involved: `if (withTimeout) return // timeouts occur instantly` (`ManagedStrategy.kt:1226`, before `waitOnMonitor` at `:1232`); the timed join likewise (`:755`), and the event structure's join expects the joined thread to have finished (`EventStructure.kt:1397-1399`). Not L34 (a timed park). Reproducers: repos/gkd/tests/ToolGapTimedWaitMonitorTest.kt, repos/spark/tests/ToolGapTimedWaitMinTest.kt"
+  },
+  {
+   "id": "L43",
+   "kind": "tool",
+   "title": "`kotlin.*` outside collections, ranges, random and coroutines is not instrumented, though `lazy {}` synchronises there",
+   "effect": "The monitor of `lazy {}` is invisible, so `classic` hangs when it suspends the initialising thread inside it; the CAS and volatile read of `lazy(PUBLICATION)` make no events, so `sc` replays an impossible execution (\"Check failed\" at `EventStructure.addObjectAllocationEvent`) and `jmm` reads a final field of the published object as its default. False hangs and false failures on correct code.",
+   "seen_in": "kotlin (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`TransformationProfile.kt:394-406` (and `:523-531` for the experimental checker) instruments of `kotlin.*` only `collections`, `ranges`, `random`, `coroutines` and `ThreadsKt`, on the assumption that the rest needs no analysis; `java.lang.Throwable` is instrumented for its `synchronized` methods (`:367-369`), the stdlib's `LazyJVM` is not. Reproducer: repos/kotlin/tests/ToolGapLazyTest.kt"
+  },
+  {
+   "id": "L44",
+   "kind": "tool",
+   "title": "Classic checker: a class reached only through instance fields of an object that exists before the run is never instrumented",
+   "effect": "Under `classic` such a class runs uninstrumented: its monitor or `ReentrantLock` blocks for real while the checker has suspended the holder (false hang: a lock in a companion object, a Clojure function behind `Var.root`), and its accesses are no switch points, so races in it are missed (a counter behind a static holder).",
+   "seen_in": "metabase, logseq, nacos (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Lazy instrumentation transforms a class on an allocation (`ManagedStrategy.kt:1547`), on a static call (`:2224-2226`), and on a static field read only the class of the value read (`:1371-1372`); the traversal of the test instance skips static fields (`LincheckInstrumentation.kt:781-783`), so nothing follows the instance fields of an object found through a static field. The experimental checker transforms the whole graph of every value it reads (L65) and is not affected. Reproducers: repos/metabase/tests/ToolGapLazyMonitorTest.kt, repos/logseq/tests/ToolGapClassicUninstrumentedFieldTest.kt, repos/nacos/tests/ToolGapOutsideLockTest.kt"
+  },
+  {
+   "id": "L45",
+   "kind": "tool",
+   "title": "Under the experimental checker the initial value of a field of an object created before the run can name another object",
+   "effect": "`sc` and `jmm` read a static or final field of a pre-run object as another object of the current execution, or as `null`: `Locale.getDefault()` returns an object of the test (`ClassCastException`, `NullPointerException` in `Locale.initDefault`; every `SimpleDateFormat` and spring-test servlet mock reads it), and the key of a `HashMap` node built before the run reads as an unknown object, so lookups miss. False failures; `classic` passes.",
+   "seen_in": "easyexcel, spring-cloud-alibaba, vhr, openapi-generator, ghidra (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Initialization and allocation labels cache the number of a field's initial value for all later explorations (`EventLabel.kt:240-241`, `:271-276`, filled at `EventStructure.kt:1078-1081`, `:1419-1421`), and for an object that was discovered rather than registered that number is bound anew in every exploration (`EventStructureObjectTracker.kt:100-111`, `:131-142`). Related: L15, L16 (the experimental change, the experimental change); the kotlinx.coroutines replay errors left by L19's fix may have the same cause (v2rayng verifier's hypothesis, not traced). Reproducers: repos/easyexcel/tests/ToolGapStaticPreRunObjectTest.kt, repos/vhr/tests/ToolGapLocaleDefaultTest.kt, repos/openapi-generator/tests/ToolGapMustacheHashMapTemplatesTest.kt"
+  },
+  {
+   "id": "L46",
+   "kind": "tool",
+   "title": "Under the experimental checker a wait can be woken by a notify its own thread issued before waiting",
+   "effect": "A thread that signals and then waits (a ping-pong handshake, a queue that notifies on write and can then wait) never blocks: `jmm` reports a livelock while the signalled thread is never scheduled, and `sc` rejects every such execution and ends with `exhausted=true` and 0 completed executions, so nothing is checked. `Condition` and `wait`/`notify` alike; `classic` passes.",
+   "seen_in": "canal, termux (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "A wait request synchronises with any notify of its monitor (`EventSynchronization.kt:380-385`), including one earlier in its own thread; every notify is treated as a broadcast (`EventStructure.kt:1546-1556`), and `Condition.signal` is modelled as one (`ManagedStrategy.kt:1942-1943`). Reproducers: repos/canal/tests/ToolGapConditionSelfSignalTest.kt, repos/termux/tests/ToolGapByteQueueSelfNotifyTest.kt"
+  },
+  {
+   "id": "L47",
+   "kind": "tool",
+   "title": "Under the experimental checker a clock read in uninstrumented JDK code breaks the replay",
+   "effect": "`Instant.now()`, `Clock.systemUTC()`, kotlin's `Clock.System.now()` and the clock read inside `SimpleDateFormat` return the real time, which differs on the next execution: \"Expected to replay event … Write(…, <time>) but got … <later time>\", then \"Check failed\", a hang report, or a lost trace. `sc` and `jmm`; `classic` passes.",
+   "seen_in": "spotube, spring-cloud-alibaba, selenium, komi-store (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Only calls of `System.nanoTime`/`currentTimeMillis` made by instrumented code are replaced (`DeterministicTimeMethodDescriptor.kt:15-22`), and of `java.*` only `java.util`, `Thread` and `Throwable` are instrumented (`TransformationProfile.kt:364-374`), so `java.time` and `java.text` read the real clock. Reproducers: repos/spotube/tests/ToolGapClockSourceTest.kt, repos/spring-cloud-alibaba/tests/ToolGapClockReplayMinTest.kt"
+  },
+  {
+   "id": "L48",
+   "kind": "tool",
+   "title": "Under the experimental checker `Thread.interrupt()` does not wake a parked or waiting thread",
+   "effect": "`sc` and `jmm` report \"All unfinished threads are in deadlock\" for a thread interrupted in `LockSupport.park()` or `Condition.await()`, so no JDK thread pool can be shut down (`shutdownNow` interrupts the idle workers); `classic` passes.",
+   "seen_in": "apktool (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`unblockInterruptedThreads` (`ManagedStrategy.kt:556-575`) is called only from the classic strategy's `onSwitchPoint` (`ModelCheckingStrategy.kt:98`), not from the experimental one (`EventStructureStrategy.kt:417-419`), whose `interruptWait` and `interruptPark` are `TODO(\"Not yet implemented\")` (`:1054-1056`, `:1248-1250`). Reproducer: repos/apktool/tests/ToolGapInterruptParkMinTest.kt"
+  },
+  {
+   "id": "L49",
+   "kind": "tool",
+   "title": "A test thread that outlives the invocation timeout crashes the checker with a `ConcurrentModificationException`",
+   "effect": "Instead of a timeout report, the checkers fail with their own `ConcurrentModificationException`: in `SnapshotTracker.restoreValues` when the memory snapshot is restored (all three), or in `WritesBeforeOrder.compute` during the experimental checker's consistency check. Seen after slow first invocations (L66) and slow lock-heavy executions (L26).",
+   "seen_in": "okhttp, zxing, leakcanary, jeecgboot, apollo (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "On a timeout the runner returns without stopping the test threads (`ExecutionScenarioRunner.kt:346-347`); `runInvocation` restores the snapshot in a `finally` block (`ManagedStrategy.kt:247-251`; the comment at `:252-254` says the threads can still use the strategy), iterating node lists (`SnapshotTracker.kt:132`, `:237-238`) that the test thread keeps appending to (`:189`); the experimental checker then checks consistency (`EventStructureStrategy.kt:181`), iterating `relations` (`WritesBeforeOrder.kt:99`) that the thread's event additions clear (`:89-93`). Reproducer: repos/zxing/tests/ToolGapTimeoutSnapshotRestoreTest.kt (the `WritesBeforeOrder` variant is not reduced)"
+  },
+  {
+   "id": "L50",
+   "kind": "tool",
+   "title": "A `hashCode()` that calls `super.hashCode()` recurses until `StackOverflowError`",
+   "effect": "All three checkers crash (\"Wow! You've caught a bug in Lincheck\") on any class whose `hashCode()` calls `super.hashCode()` (Glide's options and keys, canal's `EntryPosition`).",
+   "seen_in": "glide, canal (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`ConstantHashCodeTransformer` rewrites every `hashCode()I` call, whatever its opcode, into `Injections.hashCodeDeterministic` (`ConstantHashCodeTransformer.kt:42-47`), which calls `obj.hashCode()` virtually (`Injections.java:1058-1059`): the `invokespecial` of `super.hashCode()` becomes a call of the override itself. Reproducer: repos/glide/tests/ToolGapSuperHashCodeTest.kt"
+  },
+  {
+   "id": "L51",
+   "kind": "tool",
+   "title": "A byte-array view `VarHandle` crashes every checker",
+   "effect": "Any access through `MethodHandles.byteArrayViewVarHandle` fails with \"Unsupported VarHandle type\" under all three checkers, even single-threaded; Netty 4.2 writes its heap buffers this way.",
+   "seen_in": "selenium (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The class is recognised as a `VarHandle` (`AtomicMethods.kt:648-667`), but the access-info extraction has no branch for it (`AtomicMethods.kt:457`), reached from `ManagedStrategy.kt:1708` in every strategy. Reproducer: repos/selenium/tests/ToolGapByteArrayViewVarHandleMinTest.kt"
+  },
+  {
+   "id": "L52",
+   "kind": "tool",
+   "title": "Every `java.security.Principal` method is taken for a file operation",
+   "effect": "`getName()`, `toString()` and `equals()` of any `Principal` (Spring Security's `Authentication.getName()`) throw \"File operations are not supported in Lincheck\" under all three checkers.",
+   "seen_in": "vhr (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The file-operation descriptors match `receiver is Principal` with every public method of `java.security.Principal` (`DeterministicFileMethodDescriptor.kt:128`, `JavaStandardLibrary.kt:180-182`); the set was evidently meant for `java.nio.file.attribute.UserPrincipal`. Reproducer: repos/vhr/tests/ToolGapPrincipalGetNameTest.kt"
+  },
+  {
+   "id": "L53",
+   "kind": "tool",
+   "title": "A class that Lincheck cannot find by name crashes the checkers at its first static field read",
+   "effect": "Classes defined by a child class loader (Clojure's `DynamicClassLoader` for `eval` and code compiled at run time, any custom loader) make the checker throw `ClassNotFoundException` (\"You've caught a bug in Lincheck\"), under all three checkers. Clojure code has to be AOT-compiled to be tested.",
+   "seen_in": "penpot, logseq (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The snapshot tracker resolves the accessing class by name (`ManagedStrategy.kt:1309`, `:1681-1682`, `SnapshotTracker.kt:67-71`, `:279-281`) with `ClassCache.forName`, which is `Class.forName` with Lincheck's loader (`Reflection.kt:32-33`); `ensureClassHierarchyIsTransformed(className)` does the same (`LincheckInstrumentation.kt:672-677`). Reproducer: repos/penpot/tests/ToolGapChildLoaderStaticReadTest.kt"
+  },
+  {
+   "id": "L54",
+   "kind": "tool",
+   "title": "Under the experimental checker an atomicfu runtime object crashes the checker",
+   "effect": "`kotlinx.atomicfu.AtomicRef`/`AtomicInt`/`AtomicLong`/`AtomicBoolean` objects, which `atomic(...)` creates when the atomicfu compiler plugin is not applied, make `sc` and `jmm` throw `NullPointerException` and report \"You've caught a bug in Lincheck\", a hang or impossible results; `classic` passes.",
+   "seen_in": "animeko (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`isAtomicFU` classifies their calls as accesses of an atomic object (`AtomicMethods.kt:520-528`, `:544-549`), but `getAtomicType` knows only the `java.util.concurrent.atomic` classes (`:554-560`), and `getAtomicType(receiver)!!` throws (`MemoryLocation.kt:151`). Reproducer: repos/animeko/tests/ToolGapAtomicfuRuntimeTest.kt"
+  },
+  {
+   "id": "L55",
+   "kind": "tool",
+   "title": "Under the experimental checker a thread start can fail with an internal `NullPointerException`",
+   "effect": "`sc` throws `NullPointerException` in `ExecutionImpl.add` when the second test thread starts; the thread never runs and the invocation is reported as \"The execution has hung\": a false failure.",
+   "seen_in": "micrometer (second run); metabase, spark, seata, eladmin (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`threadMap[event.threadId]!!` finds no entry for the starting thread (`Execution.kt:196-200`, from `EventStructure.addThreadStartEvent`, `EventStructure.kt:1364-1372`). Trigger not found; not deterministic: a slow thread start under a short invocation timeout gives the hang without the exception. Attempted reproducer: repos/metabase/tests/ToolGapThreadStartNpeTest.kt (does not show the exception); seen in repos/spark/tests/FindingBlockInfoRemovedBlockReadLockTest.kt (sc)"
+  },
+  {
+   "id": "L56",
+   "kind": "tool",
+   "title": "A blocking operation of the sequential specification hangs the result verification",
+   "effect": "When the test class is its own sequential specification and an operation blocks with `Object.wait()` (not a `suspend` function), the verifier may call it before the operation that releases it and waits forever in Lincheck's own thread: a found failure is never reported, and all three checkers time out without a message.",
+   "seen_in": "nacos (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The specification runs in the checker's thread with no timeout (`LTS.kt:85-92`); blocking is modelled only for `suspend` operations (`LTS.kt:41-45`). With a non-blocking `sequentialSpecification` the failure is reported in 3 s. Reproducer: repos/nacos/tests/ToolGapWaitSpecHangTest.kt"
+  },
+  {
+   "id": "L57",
+   "kind": "tool",
+   "title": "Classic checker: a thread can block on the JVM monitor of a synchronized method whose holder the checker has suspended",
+   "effect": "`classic` reports \"The execution has hung\" for two calls of a synchronized method that cannot block: the waiter is blocked in the JVM at the method's entry, the holder is suspended by the scheduler inside it.",
+   "seen_in": "canal (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Trigger not isolated. The JVM monitor of a synchronized method is released at its entry only in analysed code (`MonitorTransformers.kt:121-129`); a plain object of the same shape passes, canal's `MemoryMetaManager` (a Guava `LocalCache` lookup per call, an exception built with `String.format` thrown out of the method) hangs. Nothing is allocated before the run, so it is not L44. Reproducer: repos/canal/tests/ToolGapSyncMethodHangTest.kt (`memoryMetaManager`)"
+  },
+  {
+   "id": "L58",
+   "kind": "tool",
+   "title": "A method whose instrumented code exceeds 64 KB leaves its whole class uninstrumented",
+   "effect": "`MethodTooLargeException` (\"Unable to transform …, proceeding without instrumentation\"): the other methods of the class lose their instrumentation too (`clojure.lang.AFn` in every run, Retrofit's `RequestFactory$Builder` under `sc`/`jmm`). No false result was seen, but shared accesses of such a class are invisible.",
+   "seen_in": "penpot, metabase, logseq, retrofit (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "The exception comes from `writer.toByteArray()` (`LincheckClassFileTransformer.kt:170`), and `doTransform` returns the original bytes of the whole class (`:181-183`) instead of leaving only that method uninstrumented. Reproducer: repos/retrofit/tests/ToolGapMethodTooLargeTest.kt"
+  },
+  {
+   "id": "L59",
+   "kind": "tool",
+   "title": "Lazy instrumentation loads enclosing classes the program never loads",
+   "effect": "A test that reaches an object of a nested class fails with `NoClassDefFoundError` when the enclosing class has a supertype missing from the classpath (Android libraries tested with stubs); shown under `classic`, the code path is shared. Harmless on a complete classpath.",
+   "seen_in": "glide (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`ensureClassHierarchyIsTransformed` calls `clazz.enclosingClass` for every class of the test instance's object graph (`LincheckInstrumentation.kt:735`, reached from `:795`). Reproducer: repos/glide/tests/ToolGapEnclosingClassTest.kt"
+  },
+  {
+   "id": "L60",
+   "kind": "report",
+   "title": "The scenario minimizer moves operations of the parallel threads into the init and post parts, which run on another thread",
+   "effect": "For operations whose behaviour depends on the calling thread (owned or re-entrant locks, thread ids, `ThreadLocal`s) the minimized scenario fails for that reason alone and is reported instead of the original failure: a false report, under all checkers.",
+   "seen_in": "conductor (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`ExecutionScenarioMinimization.kt:53-98` moves first and last operations into the init and post parts, which run in thread 0 (`:105-106`), and a single remaining thread is merged with them (`:162-166`). Workaround: `minimizeFailedScenario = false`. Reproducer: repos/conductor/tests/ToolGapMinimizerThreadIdentityTest.kt"
+  },
+  {
+   "id": "L61",
+   "kind": "report",
+   "title": "The classic trace drops the events of the middle calls of a folded chain of same-named calls",
+   "effect": "When three or more nested calls of the same method are folded into \"[recursive call x N times]\", every event of the middle calls disappears, thread switches included, so the printed interleaving cannot produce the printed results. Verdicts are unaffected.",
+   "seen_in": "hutool (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`foldRecursion` keeps the head's children (minus the next call) and the tail's children (`lincheck_trace/Utils.kt:397-425`) and never visits the calls in between that `detectRecursionChain` found (`:439-458`). Reproducer: repos/hutool/tests/ToolGapRecursiveTraceTest.kt"
+  },
+  {
+   "id": "L62",
+   "kind": "report",
+   "title": "A launched coroutine that stays suspended hides the other threads from the classic trace",
+   "effect": "If an operation launches a coroutine (`launch(UNDISPATCHED)`) that stays suspended, the classic report shows no event of the other threads in the interleaving and the detailed trace. Verdicts are unaffected.",
+   "seen_in": "animeko (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`traceToTree` keeps suspended calls open (`lincheck_trace/TraceNodes.kt:278-284`), so the thread's later events, section delimiters included, nest under them; `splitIntoSections` then finds only the init delimiter and builds that section with empty columns for the other threads (`TraceReporter.kt:93-150`, `:143`). Reproducer: repos/animeko/tests/ToolGapSuspendedLaunchTraceTest.kt"
+  },
+  {
+   "id": "L63",
+   "kind": "report",
+   "title": "A timeout of the lambda entry point is reported without its thread dump",
+   "effect": "`Lincheck.runConcurrentTest` reports an invocation timeout as \"Concurrent test has hung\" with no trace and no thread dump, so a slow execution (L26) cannot be told from a real hang.",
+   "seen_in": "gkd (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "For a general-purpose (lambda) scenario the report prints the title, the trace if any and the graph, and returns (`Reporter.kt:361-376`) before the branch that prints a `TimeoutFailure`'s thread dump (`:381`); the dump would hold only Lincheck's test threads anyway (`Runner.kt:107-109`). Seen with repos/gkd/tests/ToolGapDrainTimeoutTest.kt (sc)"
+  },
+  {
+   "id": "L64",
+   "kind": "report",
+   "title": "The `sc` interleaving table can contradict the coherence order of the execution",
+   "effect": "An `sc` report printed a `getAndSet` returning the old value after another thread's store of `null`, an order no execution has; the graph's coherence order puts the `getAndSet` first. Only the printed table is wrong.",
+   "seen_in": "mihon (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Seen once, not reduced, cause not located; no reproducer. Log: repos/mihon/out/logs/FindingInstallerCancelClobberTest.sc.log"
+  },
+  {
+   "id": "L65",
+   "kind": "performance",
+   "title": "The experimental checker instruments the whole object graph of every value it reads, inside the execution",
+   "effect": "`sc`/`jmm` walk every object reachable from each value read and retransform its classes during the execution: reading one Clojure `Var` pulls in the Clojure runtime, a 20-fold slowdown, and the transformer runs out of heap (`OutOfMemoryError` at the default 900 MB), after which classes stay uninstrumented.",
+   "seen_in": "penpot, metabase (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`interceptReadResult` calls `ensureObjectIsTransformed` on every read value (`EventStructureStrategy.kt:972-976`), which traverses the value's whole graph and retransforms the classes found (`LincheckInstrumentation.kt:757-763`, `:774-798`). Related to L33 (fixed by the experimental change for static calls). Reproducer: repos/penpot/tests/ToolGapReadValueTraversalTest.kt"
+  },
+  {
+   "id": "L66",
+   "kind": "performance",
+   "title": "The first read of a static `java.util` collection snapshots its whole graph in quadratic time",
+   "effect": "A first invocation that reads a large static JDK table (the encoder tables behind ZXing's `ECIEncoderSet`) spends minutes in the snapshot tracker and exceeds the invocation timeout under every checker; the timeout then ends in L49's crash.",
+   "seen_in": "zxing (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`java.util` objects are tracked eagerly with their reachable graph (`SnapshotTracker.kt:83-87`, `:219-226`), and every array cell is checked against all nodes already tracked for its array (`:184`). Profile: repos/zxing/tests/common/ToolGapEciFirstInvocationProfileTest.kt"
+  },
+  {
+   "id": "L67",
+   "kind": "false-negative",
+   "title": "Classic checker: the await-loop analysis takes a scanning loop for a busy-wait",
+   "effect": "A bounded scan whose counter is first loaded after the loop's first block (`StringTokenizer.skipDelimiters`) gets a forced thread switch on every pass, and `classic` reports \"exploration exhausted\" without reaching interleavings with one switch: missed bugs.",
+   "seen_in": "mall (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "`findCleanBackEdge` collects only the locals loaded in the header block (`LoopTransformer.kt:561-571`) for `headerGuard` (`:612`), so a body that updates another counter looks free of side effects, and `onAwaitLoopPath` returns `SWITCH_THREAD` (`LoopDetector.kt:196-199`). Workaround: `loopDetection { awaitLoopsAnalysisEnabled = false }`. Reproducer: repos/mall/tests/ToolGapAwaitLoopTest.kt"
+  },
+  {
+   "id": "L68",
+   "kind": "false-negative",
+   "title": "The experimental checker can report \"exploration exhausted\" without an execution it finds with the threads swapped",
+   "effect": "`sc` ended with \"exploration exhausted\" after 67 and 73 executions and no failure, on a scenario whose violation it finds when the two threads are numbered the other way round (and `classic` finds too).",
+   "seen_in": "mall (third run)",
+   "status": "open",
+   "fix": [],
+   "status_note": "Cause not determined, not reduced: the same shape on instance fields is found. Candidates: the static field (L20), the `ConcurrentHashMap` inside the reload, the size of the code. Reproducer: repos/mall/tests/FindingRulesLostReloadTest.kt with its two `thread { }` blocks swapped"
+  }
+ ],
+ "updates": [
+  {
+   "id": "L15",
+   "seen_in_add": "seata (third run)",
+   "status_note_add": "Left open by the experimental change: a `ConcurrentHashMap` that uninstrumented `sun.security` code creates in `MessageDigest.getInstance` (`CryptoAlgorithmConstraints`) gets another number in a later exploration (\"Expected to replay event … ConcurrentHashMap@11::table but got … ConcurrentHashMap@28::table\") when the same code takes a monitor; collecting the trace then crashes (L29). Reproducer: repos/seata/tests/ToolGapDigestTraceReplayTest.kt"
+  },
+  {
+   "id": "L19",
+   "seen_in_add": "v2rayng, magisk, revanced-manager, nekobox (third run)",
+   "status_note_add": "Left open by the experimental changes, which covers `createCoroutine` and the runner's continuations: a kotlinx.coroutines `launch` through a dispatcher and `runBlocking` still diverge on replay under `sc`/`jmm` (\"Expected to replay event … CombinedContext@30::element but got … CombinedContext@69::element\"), on one thread too. The coroutine and its context are created inside `IntrinsicsKt` calls, which run in an ignored section (`TransformationUtils.kt:625-628`, `MethodCallTransformer.kt:59-63`); possibly the same cause as L45. Reproducers: repos/v2rayng/tests/ToolGapCoroutineHandoffTest.kt, repos/magisk/tests/ToolGapRunBlockingMinTest.kt"
+  },
+  {
+   "id": "L20",
+   "seen_in_add": "p3c, eventbus, androidutilcode, seal, nekobox (third run)",
+   "status_note_add": "New sites in the third run: JDK 17 reflection inflation (the 16th `Method.invoke` of a method generates an accessor class, so an execution and its replay run different code: \"Check failed\", \"Expected to replay event …\"; repos/androidutilcode/tests/ToolGapReflectionInflationMinTest.kt; workaround `-Dsun.reflect.inflationThreshold=2147483647`); static caches filled by the verifier's own sequential run of the test class between a failing execution and its replay (eventbus: only the trace is lost); a static kotlinx.coroutines `Mutex` left inconsistent by the snapshot restore under `classic` (nekobox, repos/nekobox/tests/ToolGapStaticMutexRestoreTest.kt, not yet verified)."
+  },
+  {
+   "id": "L21",
+   "seen_in_add": "fastjson (third run)",
+   "status_note_add": "Left open by the experimental change: of `java.util.Arrays` only `copyOf`/`copyOfRange`, `sort`/`parallelSort`/`parallelPrefix`, `setAll` and `fill` are modelled (`ManagedStrategy.kt:1795-1800`, `:2159-2162`, `MethodDescriptor.kt:60-61`), the class itself is not instrumented (`TransformationProfile.kt:762-765`), so `Arrays.binarySearch` reads physical memory under `sc`/`jmm` and outcomes that need it to see a racing write are never explored. Reproducer: repos/fastjson/tests/ToolGapBinarySearchMinTest.kt"
+  },
+  {
+   "id": "L23",
+   "seen_in_add": "apollo (third run)",
+   "status_note_add": "Left open by the experimental change (the remainder recorded with it): real-time precedence comes from one witness order per explored execution (`EventStructureStrategy.kt:386-389`), and explorations differ only in reads-from choices, so two interleavings that differ only in the coherence order of unobserved writes count as one: `sc` passes a real-time violation that `classic` fails. Reproducer: repos/apollo/tests/ToolGapScRealTimeOrderTest.kt"
+  },
+  {
+   "id": "L24",
+   "seen_in_add": "shizuku, mall, floci, signal, flink, seata, lsposed, gson (third run)",
+   "status_note_add": "Part (b) is left open by the experimental change: `classic` still forces a switch at every 10th iteration of any loop whenever another thread can run (`LoopDetector.kt:259-269`, `ManagedStrategy.kt:2582-2586`), so a thread never finishes a scan of 10 or more iterations (a `HashMap` bucket walk) while another waits: races are missed and \"Cannot reproduce the interleaving\" warnings appear. Workaround: `loopIterationsBeforeThreadSwitch` raised to 100 with `loopBound` above it. Reproducer: repos/shizuku/tests/ToolGapLoopSwitchTest.kt"
+  },
+  {
+   "id": "L26",
+   "seen_in_add": "36 repositories in the third run (ghidra, mall, dbeaver, spotube, metabase, jeecgboot, okhttp, gkd, spark, retrofit, ruoyi-vue-pro, halo, keycloak, glide, floci, seal, librepods, p3c, hutool, mindustry, leakcanary, apollo, signal, canal, chat2db, openapi-generator, bazel, mihon, lsposed, libgdx, eventbus, iosched, selenium, gson, komi-store, conductor); also thingsboard, eladmin, opik (not yet verified)",
+   "status_note_add": "Regression of the experimental change: a contended `ReentrantLock.tryLock` blocks under `sc`/`jmm` instead of returning `false`: when the state reads as free, the lock model takes the monitor and waits for it (`ManagedStrategy.kt:1905-1912`, `acquire` at `:1892-1895`), so a holder that does not unlock makes the run report a hang (conductor, repos/conductor/tests/ToolGapUntimedTryLockLitmusTest.kt). The false \"The execution has hung\" reports of slow lock-heavy code (apollo, jeecgboot, halo, selenium, p3c) come from the lock model: every non-reentrant lock acquisition copies the execution and runs a full consistency check (`EventStructure.kt:1156-1159`, `:1297-1306`)."
+  },
+  {
+   "id": "L29",
+   "seen_in_add": "libgdx, androidutilcode, seal, seata (third run)",
+   "status_note_add": "Two parts left open by the experimental change: (1) when the replay completes with other results, the fallback prints those unchecked results first, under \"= Invalid execution results =\" and \"The following interleaving leads to the error\", before the real failure (`ManagedStrategy.kt:351-358`; `failureForReporting` wraps any completed result as `IncorrectResultsFailure`, `:372-375`; repos/libgdx/tests/ToolGapReplayMislabelTest.kt); (2) an internal error inside the replay is not caught: it escapes into the program's threads or hangs the run (reflection inflation, L20: androidutilcode, seal), or ends in a `NullPointerException` at `CoherenceOrder.kt:86-87` (seata, L15), and the failure found is not reported."
+  },
+  {
+   "id": "L32",
+   "seen_in_add": "selenium, libgdx, openapi-generator (third run)",
+   "status_note_add": "Left open by the experimental change, which lifts the bound only for a loop that runs alone (`ManagedStrategy.kt:2524-2528`; under `sc`/`jmm` only outside the parallel part): a 64-slot scan or a `ConcurrentHashMap` resize in the parallel part is still cut at 50 under `sc`/`jmm` (libgdx, openapi-generator); under `classic` a waiter's lock loop, whose parks all wake spuriously, keeps its iteration count across switches while the holder runs loops of its own, and crosses 50. Reproducer: repos/selenium/tests/ToolGapLockedLoopHangTest.kt"
+  }
+ ],
+ "limitations": [
+  {
+   "title": "File operations (`java.nio.file`) are not supported in analysed code",
+   "seen_in": "gkd, chat2db (third run)",
+   "why": "Documented (`docs/topics/lincheck-model-checking.md:238-241`): file I/O would make executions differ, and the checkers throw \"File operations are not supported in Lincheck\" on purpose (`DeterministicFileMethodDescriptor.kt:49-53`). Side issues: the error is wrapped as \"You've caught a bug in Lincheck\", which misleads, and the matched set wrongly includes `java.security.Principal` (L52). Workaround: an ignored section around the file code."
+  },
+  {
+   "title": "The clock is a constant: time does not pass in the run, and a time read in the test constructor is later than every time read in it",
+   "seen_in": "keycloak, v2rayng (third run)",
+   "why": "Documented (`lincheck-model-checking.md:226-232`, upstream lincheck#390): `System.nanoTime`/`currentTimeMillis` return 1337 in analysed code (`DeterministicTimeMethodDescriptor.kt:21`), which \"might not correctly simulate timeouts, elapsed-time comparisons\". Hence kotlinx.coroutines' `DefaultExecutor` never reaches its keep-alive deadline (`withTimeoutOrNull` hangs every checker, v2rayng), and a start time read in the constructor makes an elapsed time negative (keycloak). The keycloak verifier rated the latter a new defect: it is sharper than the documented caveat, and a constant clock started at the real time of the run would remove it. Workaround: read clocks only inside operations, or inject a fake clock."
+  },
+  {
+   "title": "JDK classes outside `java.util` are not instrumented: a race inside them is one atomic step",
+   "seen_in": "zxing (third run)",
+   "why": "Deliberate scope (`TransformationProfile.kt:361-373`: \"It is fine to inject the Lincheck analysis only into the `java.util.*` ones\"): a race inside a shared `CharsetEncoder` (`java.nio.charset`, `sun.nio.cs`) passes every checker. The verifier rated it not genuine. The same scope rule becomes a defect where it breaks the replay (L47) or hides synchronisation (`kotlin.*`, L43)."
+  }
+ ],
+ "mapping": [
+  {
+   "slug": "ghidra",
+   "source": "verifier",
+   "index": 1,
+   "title": "Top-level Kotlin set initialised inside an explored execution answers contains()",
+   "id": "L45",
+   "note": "verifier: L20 (closest; not reproduced); the symptom, a pre-existing set node's key read as `Object#18`, is L45's"
+  },
+  {
+   "slug": "ghidra",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc and jmm do not finish random scenario 4 of ThreadSafeListenerStorageTest with",
+   "id": "L26"
+  },
+  {
+   "slug": "ghidra",
+   "source": "scout",
+   "index": 1,
+   "title": "Top-level Kotlin set initialised inside an explored execution gives a wrong cont",
+   "id": "L45"
+  },
+  {
+   "slug": "ghidra",
+   "source": "scout",
+   "index": 2,
+   "title": "sc and jmm do not finish random scenario 4 of ThreadSafeListenerStorageTest with",
+   "id": "L26"
+  },
+  {
+   "slug": "mall",
+   "source": "verifier",
+   "index": 1,
+   "title": "Await-loop analysis takes a scanning loop for a busy wait (headerGuard only coun",
+   "id": "L67"
+  },
+  {
+   "slug": "mall",
+   "source": "verifier",
+   "index": 2,
+   "title": "The experimental checker reports 'exploration exhausted' for FindingRulesLostRel",
+   "id": "L68",
+   "note": "cause not determined"
+  },
+  {
+   "slug": "mall",
+   "source": "verifier",
+   "index": 3,
+   "title": "classic misses F1 with the default loop settings (2000 invocations, PASS)",
+   "id": "L24"
+  },
+  {
+   "slug": "mall",
+   "source": "verifier",
+   "index": 4,
+   "title": "AntPathMatcher patterns that compile a regular expression make every checker tim",
+   "id": "L26"
+  },
+  {
+   "slug": "mall",
+   "source": "scout",
+   "index": 1,
+   "title": "L24 b (still open part): with the default loop settings the classic checker miss",
+   "id": "L24"
+  },
+  {
+   "slug": "mall",
+   "source": "scout",
+   "index": 2,
+   "title": "The experimental checker reports 'exploration exhausted' (73 executions with def",
+   "id": "L68"
+  },
+  {
+   "slug": "mall",
+   "source": "scout",
+   "index": 3,
+   "title": "The classic checker does not reach F2 in 2000 invocations in either thread order",
+   "id": "L67",
+   "note": "covered by the verifier's G3 entry"
+  },
+  {
+   "slug": "mall",
+   "source": "scout",
+   "index": 4,
+   "title": "AntPathMatcher compiles a regular expression on every call for a pattern with a ",
+   "id": "L26"
+  },
+  {
+   "slug": "the-algorithm",
+   "source": "verifier",
+   "index": 1,
+   "title": "HnswIndex (per-item ReentrantReadWriteLocks via ConcurrentHashMap.computeIfAbsen",
+   "id": "not genuine",
+   "note": "classic times out too"
+  },
+  {
+   "slug": "the-algorithm",
+   "source": "scout",
+   "index": 1,
+   "title": "HnswIndex (per-item ReentrantReadWriteLocks via ConcurrentHashMap.computeIfAbsen",
+   "id": "not genuine"
+  },
+  {
+   "slug": "v2rayng",
+   "source": "verifier",
+   "index": 1,
+   "title": "A kotlinx.coroutines launch (startCoroutineCancellable through a CoroutineDispat",
+   "id": "L19"
+  },
+  {
+   "slug": "v2rayng",
+   "source": "verifier",
+   "index": 2,
+   "title": "withTimeoutOrNull with a finite timeout schedules its timer on kotlinx.coroutine",
+   "id": "limitation",
+   "note": "the constant clock (limitation 2)"
+  },
+  {
+   "slug": "v2rayng",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: under sc/jmm a coroutine launched from plain code and dispatched to another ",
+   "id": "L19"
+  },
+  {
+   "slug": "v2rayng",
+   "source": "scout",
+   "index": 2,
+   "title": "L1 (limitation): runBlocking { withTimeoutOrNull(finite) } schedules its timer o",
+   "id": "limitation"
+  },
+  {
+   "slug": "termux",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: sc ends with exhausted=true completed=0 on TerminalSession's MSG_NEW_INPUT p",
+   "id": "L46",
+   "note": "verifier: GUIDE-RUN3 §6 pitfall; same root cause as canal G4/G5"
+  },
+  {
+   "slug": "termux",
+   "source": "scout",
+   "index": 1,
+   "title": "Experimental checker (sc) ends with exhausted=true and completed=0 (no failure, ",
+   "id": "L46"
+  },
+  {
+   "slug": "magisk",
+   "source": "verifier",
+   "index": 1,
+   "title": "Lincheck's retransformation of a method with a non-local return out of an inline",
+   "id": "L41"
+  },
+  {
+   "slug": "magisk",
+   "source": "verifier",
+   "index": 2,
+   "title": "kotlinx.coroutines.runBlocking in tested code under the experimental checker: th",
+   "id": "L19"
+  },
+  {
+   "slug": "magisk",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new, family of L17): VerifyError when Lincheck retransforms RootUtils: instr",
+   "id": "L41"
+  },
+  {
+   "slug": "magisk",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (related to L19/L15/L20): kotlinx.coroutines.runBlocking inside an operation ",
+   "id": "L19"
+  },
+  {
+   "slug": "penpot",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: a class that Lincheck's own class loader cannot find by name (Clojure's Dyna",
+   "id": "L53"
+  },
+  {
+   "slug": "penpot",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: a method with unreachable code (ASM COMPUTE_FRAMES writes a `nop ... athrow`",
+   "id": "L39"
+  },
+  {
+   "slug": "penpot",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: in analysed code an identity-based hashCode() is 0 for every object (Injecti",
+   "id": "L38"
+  },
+  {
+   "slug": "penpot",
+   "source": "verifier",
+   "index": 4,
+   "title": "G4: under the experimental checker every value read in analysed code has its who",
+   "id": "L65"
+  },
+  {
+   "slug": "penpot",
+   "source": "verifier",
+   "index": 5,
+   "title": "G5: clojure.lang.AFn cannot be instrumented (MethodTooLargeException in AFn.appl",
+   "id": "L58"
+  },
+  {
+   "slug": "penpot",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: classes compiled by Clojure at run time (DynamicClassLoader) are invisible t",
+   "id": "L53"
+  },
+  {
+   "slug": "penpot",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: Clojure-compiled classes (ASM COMPUTE_FRAMES dead-code filler `nop ... athro",
+   "id": "L39"
+  },
+  {
+   "slug": "penpot",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: constant identity hash codes (interceptIdentityHashCodes) defeat Clojure's p",
+   "id": "L38"
+  },
+  {
+   "slug": "penpot",
+   "source": "scout",
+   "index": 4,
+   "title": "G4: OutOfMemoryError in retransformClasses called from ensureObjectIsTransformed",
+   "id": "L65"
+  },
+  {
+   "slug": "penpot",
+   "source": "scout",
+   "index": 5,
+   "title": "G5: clojure.lang.AFn cannot be instrumented (MethodTooLargeException in applyToH",
+   "id": "L58"
+  },
+  {
+   "slug": "kotlin",
+   "source": "verifier",
+   "index": 1,
+   "title": "classic hangs on two first accesses of the stdlib's lazy {}: kotlin.* is not ins",
+   "id": "L43",
+   "note": "verifier: pitfall; one new entry for the three symptoms"
+  },
+  {
+   "slug": "kotlin",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc replays an impossible execution of lazy(PUBLICATION) and reports 'Check faile",
+   "id": "L43"
+  },
+  {
+   "slug": "kotlin",
+   "source": "verifier",
+   "index": 3,
+   "title": "jmm reads a frozen final field as its default after a lazy(PUBLICATION) publicat",
+   "id": "L43"
+  },
+  {
+   "slug": "kotlin",
+   "source": "scout",
+   "index": 1,
+   "title": "kotlin.* is not instrumented (TransformationProfile.kt:397-404, 523-530) while i",
+   "id": "L43"
+  },
+  {
+   "slug": "kotlin",
+   "source": "scout",
+   "index": 2,
+   "title": "Object allocated in instrumented code but published and read back by uninstrumen",
+   "id": "L43"
+  },
+  {
+   "slug": "kotlin",
+   "source": "scout",
+   "index": 3,
+   "title": "Same publication through uninstrumented kotlin.* code under jmm: no happens-befo",
+   "id": "L43"
+  },
+  {
+   "slug": "dbeaver",
+   "source": "verifier",
+   "index": 1,
+   "title": "Experimental checker runs about one execution per second on IterablePublisher (C",
+   "id": "L26"
+  },
+  {
+   "slug": "dbeaver",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc/jmm find an invalid execution of the random SessionControllerTest and time ou",
+   "id": "L26"
+  },
+  {
+   "slug": "dbeaver",
+   "source": "scout",
+   "index": 1,
+   "title": "L26 (partly fixed): the experimental checker runs about one execution per second",
+   "id": "L26"
+  },
+  {
+   "slug": "dbeaver",
+   "source": "scout",
+   "index": 2,
+   "title": "L26 (partly fixed): sc and jmm find an invalid execution of the random SessionCo",
+   "id": "L26"
+  },
+  {
+   "slug": "spotube",
+   "source": "verifier",
+   "index": 1,
+   "title": "A clock read in uninstrumented code (java.time's Instant.now() and Clock.systemU",
+   "id": "L47",
+   "note": "verifier: pitfall (clock)"
+  },
+  {
+   "slug": "spotube",
+   "source": "verifier",
+   "index": 2,
+   "title": "GitHubClient first-request litmus (kotlinx.coroutines Mutex/StateFlow, kotlinx-s",
+   "id": "L26"
+  },
+  {
+   "slug": "spotube",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): the wall clock read through java.time (Instant.now(), kotlin.time Cloc",
+   "id": "L47"
+  },
+  {
+   "slug": "spotube",
+   "source": "scout",
+   "index": 2,
+   "title": "L1 (limitation): GitHubClient's first-request litmus touches kotlinx.coroutines ",
+   "id": "L26"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 1,
+   "title": "Clojure-compiled classes fail Lincheck's control-flow analysis ('Jump edge must ",
+   "id": "L39"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 2,
+   "title": "clojure.lang.AFn cannot be instrumented: MethodTooLargeException in applyToHelpe",
+   "id": "L58"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 3,
+   "title": "OutOfMemoryError in LincheckClassFileTransformer.doTransform under sc/jmm: every",
+   "id": "L65"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 4,
+   "title": "sc: internal NullPointerException in ExecutionImpl.add (Execution.kt:198) from E",
+   "id": "L55"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 5,
+   "title": "classic: lazy instrumentation never transforms a class reached only through inst",
+   "id": "L44"
+  },
+  {
+   "slug": "metabase",
+   "source": "verifier",
+   "index": 6,
+   "title": "sc/jmm too slow for Clojure code: 120 s timeouts with 0-3 scenarios done",
+   "id": "L26"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 1,
+   "title": "G2 (penpot): Clojure-compiled classes fail Lincheck's CFG analysis ('Jump edge m",
+   "id": "L39"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 2,
+   "title": "MethodTooLargeException when instrumenting clojure.lang.AFn.applyToHelper (every",
+   "id": "L58"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 3,
+   "title": "G4 (penpot): OutOfMemoryError (Java heap space) in LincheckClassFileTransformer.",
+   "id": "L65"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 4,
+   "title": "sc: internal NullPointerException in ExecutionImpl.add (Execution.kt:198) from E",
+   "id": "L55"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 5,
+   "title": "classic: hang at the Clojure locking of mc/with-slot-lock in system$start_BANG_ ",
+   "id": "L44"
+  },
+  {
+   "slug": "metabase",
+   "source": "scout",
+   "index": 6,
+   "title": "sc/jmm too slow for Clojure code (L26-like): 120 s timeouts with 0-3 scenarios d",
+   "id": "L26"
+  },
+  {
+   "slug": "jeecgboot",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: under sc the first load of ProvinceCityArea (fastjson parse, then a CopyOnWr",
+   "id": "L26"
+  },
+  {
+   "slug": "jeecgboot",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: the experimental checker crashes with its own ConcurrentModificationExceptio",
+   "id": "L49"
+  },
+  {
+   "slug": "jeecgboot",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: sc reports 'The execution has hung' and jmm times out on ProvinceCityArea's ",
+   "id": "L26"
+  },
+  {
+   "slug": "jeecgboot",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: with invocationTimeoutMs = 100000 the sc checker crashes with its own Concur",
+   "id": "L49"
+  },
+  {
+   "slug": "okhttp",
+   "source": "verifier",
+   "index": 1,
+   "title": "Classes of a retransformation batch that fails verification stay uninstrumented:",
+   "id": "L40"
+  },
+  {
+   "slug": "okhttp",
+   "source": "verifier",
+   "index": 2,
+   "title": "VerifyError when Lincheck retransforms a method with a non-local return out of o",
+   "id": "L41"
+  },
+  {
+   "slug": "okhttp",
+   "source": "verifier",
+   "index": 3,
+   "title": "DNS tests (StateMachineDnsCallTest, RealDnsCacheTest) time out at 120 s under al",
+   "id": "L26"
+  },
+  {
+   "slug": "okhttp",
+   "source": "verifier",
+   "index": 4,
+   "title": "ConcurrentModificationException in SnapshotTracker.restoreValues under sc/jmm (f",
+   "id": "L49"
+  },
+  {
+   "slug": "okhttp",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (cf. L16, listed as fixed): a check-then-act race is missed when the object u",
+   "id": "L40"
+  },
+  {
+   "slug": "okhttp",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: VerifyError when Lincheck retransforms okhttp3.internal.concurrent.TaskRunne",
+   "id": "L41"
+  },
+  {
+   "slug": "okhttp",
+   "source": "scout",
+   "index": 3,
+   "title": "G3 (L26, partly fixed; classic too): the DNS tests time out at 120 s. With a hos",
+   "id": "L26"
+  },
+  {
+   "slug": "okhttp",
+   "source": "scout",
+   "index": 4,
+   "title": "G4: ConcurrentModificationException in SnapshotTracker.restoreValues (SnapshotTr",
+   "id": "L49"
+  },
+  {
+   "slug": "gkd",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: a timed Object.wait(t) returns at once without releasing the monitor under e",
+   "id": "L42"
+  },
+  {
+   "slug": "gkd",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: sc and jmm report 'Concurrent test has hung' with no trace on FileLogWriterD",
+   "id": "L26",
+   "note": "its note also gives L63 (no thread dump in the lambda report)"
+  },
+  {
+   "slug": "gkd",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3 (limitation): java.nio.file calls made in analysed code are faked and throw '",
+   "id": "limitation",
+   "note": "file operations (limitation 1)"
+  },
+  {
+   "slug": "gkd",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): a timed Object.wait returns at once without releasing the monitor (Mon",
+   "id": "L42"
+  },
+  {
+   "slug": "gkd",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: sc and jmm report 'Concurrent test has hung' without a trace on FileLogWrite",
+   "id": "L26"
+  },
+  {
+   "slug": "gkd",
+   "source": "scout",
+   "index": 3,
+   "title": "G3 (limitation): java.nio.file calls made in analysed code are faked and throw '",
+   "id": "limitation"
+  },
+  {
+   "slug": "logseq",
+   "source": "verifier",
+   "index": 1,
+   "title": "Classic checker false negative: under lazy instrumentation, an object graph that",
+   "id": "L44"
+  },
+  {
+   "slug": "logseq",
+   "source": "verifier",
+   "index": 2,
+   "title": "Clojure-compiled classes fail Lincheck's control-flow analysis ('Jump edge must ",
+   "id": "L39"
+  },
+  {
+   "slug": "logseq",
+   "source": "verifier",
+   "index": 3,
+   "title": "clojure.lang.AFn and clojure.lang.RestFn cannot be instrumented (MethodTooLargeE",
+   "id": "L58"
+  },
+  {
+   "slug": "logseq",
+   "source": "verifier",
+   "index": 4,
+   "title": "Classes Clojure compiles at run time (DynamicClassLoader) are invisible to the c",
+   "id": "L53"
+  },
+  {
+   "slug": "logseq",
+   "source": "scout",
+   "index": 1,
+   "title": "Clojure-compiled macro classes (logseq/common/defkeywords$defkeywords, hunt/defk",
+   "id": "L39"
+  },
+  {
+   "slug": "logseq",
+   "source": "scout",
+   "index": 2,
+   "title": "Classic checker false negative on the F1 scenario with an empty registry: no Vol",
+   "id": "L44"
+  },
+  {
+   "slug": "logseq",
+   "source": "scout",
+   "index": 3,
+   "title": "clojure.lang.AFn and clojure.lang.RestFn cannot be instrumented (MethodTooLargeE",
+   "id": "L58"
+  },
+  {
+   "slug": "logseq",
+   "source": "scout",
+   "index": 4,
+   "title": "Classes Clojure compiles at run time are invisible to the checkers (penpot G1); ",
+   "id": "L53"
+  },
+  {
+   "slug": "spark",
+   "source": "verifier",
+   "index": 1,
+   "title": "A timed Object.wait(t) returns at once without releasing the monitor, so a guard",
+   "id": "L42"
+  },
+  {
+   "slug": "spark",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc internal NullPointerException in ExecutionImpl.add (Execution.kt:198) from Ev",
+   "id": "L55"
+  },
+  {
+   "slug": "spark",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): timed Object.wait(ms) in a loop with a System.nanoTime() deadline is r",
+   "id": "L42"
+  },
+  {
+   "slug": "spark",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (known in this run: micrometer, metabase, ktor): sc internal NullPointerExcep",
+   "id": "L55"
+  },
+  {
+   "slug": "spark",
+   "source": "scout",
+   "index": 3,
+   "title": "L26 (partly fixed): lock-heavy code too slow under sc/jmm: TIMEOUT at 120 s for ",
+   "id": "L26",
+   "note": "no verifier entry"
+  },
+  {
+   "slug": "retrofit",
+   "source": "verifier",
+   "index": 1,
+   "title": "Under sc/jmm the instrumentation of retrofit2.RequestFactory$Builder.parseParame",
+   "id": "L58"
+  },
+  {
+   "slug": "retrofit",
+   "source": "verifier",
+   "index": 2,
+   "title": "The experimental checker is slow on Retrofit's annotation parsing: ServiceMethod",
+   "id": "L26"
+  },
+  {
+   "slug": "retrofit",
+   "source": "scout",
+   "index": 1,
+   "title": "MethodTooLargeException: retrofit2/RequestFactory$Builder.parseParameterAnnotati",
+   "id": "L58"
+  },
+  {
+   "slug": "retrofit",
+   "source": "scout",
+   "index": 2,
+   "title": "L26 (partly fixed): the experimental checker is too slow on Retrofit's annotatio",
+   "id": "L26"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "verifier",
+   "index": 1,
+   "title": "L1: the SseEmitterSessionManager shutdown/registration scenario is too slow: sc/",
+   "id": "L26"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "verifier",
+   "index": 2,
+   "title": "L2: a contended timed ReentrantLock.tryLock(1000 ms) makes the classic checker r",
+   "id": "not genuine"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "verifier",
+   "index": 3,
+   "title": "L3: '[WARN] Failed to get object field offset for field arg$1/arg$2' for the hid",
+   "id": "not genuine"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "scout",
+   "index": 1,
+   "title": "L1: the SseEmitterSessionManager shutdown/registration scenario (Spring SseEmitt",
+   "id": "L26"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "scout",
+   "index": 2,
+   "title": "L2: a contended timed ReentrantLock.tryLock(1000 ms) makes the classic checker r",
+   "id": "not genuine"
+  },
+  {
+   "slug": "ruoyi-vue-pro",
+   "source": "scout",
+   "index": 3,
+   "title": "L3: '[WARN] Failed to get object field offset for field arg$1/arg$2' for the cap",
+   "id": "not genuine"
+  },
+  {
+   "slug": "halo",
+   "source": "verifier",
+   "index": 1,
+   "title": "LabelIndex scenarios time out under classic (agent's FindingLabelIndexLostEntryT",
+   "id": "not genuine"
+  },
+  {
+   "slug": "halo",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc reports 'The execution has hung' for the session test, with the tested thread",
+   "id": "L26"
+  },
+  {
+   "slug": "halo",
+   "source": "scout",
+   "index": 1,
+   "title": "LabelIndex scenarios (2 threads x 1 operation) time out under classic at 120 s w",
+   "id": "not genuine"
+  },
+  {
+   "slug": "keycloak",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: System.nanoTime()/currentTimeMillis() return the constant 1337 inside the an",
+   "id": "limitation",
+   "note": "verifier: new; documented constant clock (limitation 2)"
+  },
+  {
+   "slug": "keycloak",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc/jmm TIMEOUT at 120 s on lock-heavy code: FindingRealmComputeSerializedTest (C",
+   "id": "L26"
+  },
+  {
+   "slug": "keycloak",
+   "source": "scout",
+   "index": 1,
+   "title": "A clock read in the test-class constructor sees the real time, the same read ins",
+   "id": "limitation"
+  },
+  {
+   "slug": "shizuku",
+   "source": "verifier",
+   "index": 1,
+   "title": "TG1: the classic checker forces a thread switch at every 10th iteration of any l",
+   "id": "L24"
+  },
+  {
+   "slug": "shizuku",
+   "source": "scout",
+   "index": 1,
+   "title": "TG1: classic cannot replay interleavings of the test-only copies' stop(): 908 '[",
+   "id": "L24"
+  },
+  {
+   "slug": "glide",
+   "source": "verifier",
+   "index": 1,
+   "title": "ConstantHashCodeTransformer rewrites the invokespecial of super.hashCode() into ",
+   "id": "L50"
+  },
+  {
+   "slug": "glide",
+   "source": "verifier",
+   "index": 2,
+   "title": "ensureClassHierarchyIsTransformed calls Class.getEnclosingClass on every class o",
+   "id": "L59"
+  },
+  {
+   "slug": "glide",
+   "source": "verifier",
+   "index": 3,
+   "title": "sc and classic too slow on two concurrent JournaledLruDiskCache.get calls (Reent",
+   "id": "L26"
+  },
+  {
+   "slug": "glide",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): a hashCode() override that calls super.hashCode() recurses until Stack",
+   "id": "L50"
+  },
+  {
+   "slug": "glide",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (L26, partly fixed): sc and classic do not finish two concurrent JournaledLru",
+   "id": "L26"
+  },
+  {
+   "slug": "glide",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: Lincheck's ensureClassHierarchyIsTransformed calls Class.getEnclosingClass o",
+   "id": "L59"
+  },
+  {
+   "slug": "selenium",
+   "source": "verifier",
+   "index": 1,
+   "title": "A byte-array view VarHandle (MethodHandles.byteArrayViewVarHandle, e.g. VarHandl",
+   "id": "L51"
+  },
+  {
+   "slug": "selenium",
+   "source": "verifier",
+   "index": 2,
+   "title": "classic reports 'The execution has hung' when a lock holder runs six or more loo",
+   "id": "L32"
+  },
+  {
+   "slug": "selenium",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): an access through a byte-array view VarHandle (MethodHandles.byteArray",
+   "id": "L51"
+  },
+  {
+   "slug": "selenium",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (new): classic reports 'The execution has hung' for two threads contending a ",
+   "id": "L32"
+  },
+  {
+   "slug": "selenium",
+   "source": "scout",
+   "index": 3,
+   "title": "G3 (known: spotube G1, repos/spotube/tests/ToolGapWallClockReplayTest.kt): the w",
+   "id": "L47",
+   "note": "no verifier entry"
+  },
+  {
+   "slug": "selenium",
+   "source": "scout",
+   "index": 4,
+   "title": "G4 (not reduced): sc and jmm report 'The execution has hung, see the thread dump",
+   "id": "L26",
+   "note": "no verifier entry; not reduced, the L26 signature (thread inside `Injections.lock`)"
+  },
+  {
+   "slug": "zxing",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: after an invocation timeout, ManagedStrategy.runInvocation restores the memo",
+   "id": "L49",
+   "note": "its trigger, the slow first invocation, is L66"
+  },
+  {
+   "slug": "zxing",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: java.nio.charset.* and sun.nio.cs.* are not instrumented (TransformationProf",
+   "id": "limitation",
+   "note": "verifier: genuine=false, design limit (limitation 3)"
+  },
+  {
+   "slug": "zxing",
+   "source": "scout",
+   "index": 1,
+   "title": "A scenario that builds ZXing's ECIEncoderSet makes the first invocation take mor",
+   "id": "L49"
+  },
+  {
+   "slug": "zxing",
+   "source": "scout",
+   "index": 2,
+   "title": "Lincheck does not instrument java.nio.charset.* and sun.nio.cs.* (Transformation",
+   "id": "limitation"
+  },
+  {
+   "slug": "androidutilcode",
+   "source": "verifier",
+   "index": 1,
+   "title": "sc/jmm: replaying a failing execution breaks when JDK 17 reflection inflates a M",
+   "id": "L20",
+   "note": "verifier: L29 (effect) with the cause in the L20 family; the escaping errors are L29's open part"
+  },
+  {
+   "slug": "androidutilcode",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (L20, state that survives executions): sc/jmm crash with 'Check failed' in Ev",
+   "id": "L20"
+  },
+  {
+   "slug": "nacos",
+   "source": "verifier",
+   "index": 1,
+   "title": "The linearizability verifier hangs when an operation of the sequential specifica",
+   "id": "L56"
+  },
+  {
+   "slug": "nacos",
+   "source": "verifier",
+   "index": 2,
+   "title": "Classic checker: a ReentrantLock allocated and used before the run makes a conte",
+   "id": "L44",
+   "note": "verifier: new, cause not determined; the lock sits in a companion object, so its `sync` (AQS) is reached only through an instance field"
+  },
+  {
+   "slug": "nacos",
+   "source": "scout",
+   "index": 1,
+   "title": "All three checkers hang (TIMEOUT at 120 s, no report) when a failing execution b",
+   "id": "L56"
+  },
+  {
+   "slug": "nacos",
+   "source": "scout",
+   "index": 2,
+   "title": "classic reports 'The execution has hung' when a ReentrantLock allocated before t",
+   "id": "L44"
+  },
+  {
+   "slug": "easyexcel",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: in analysed code an identity-based hashCode() is 0 (Injections.hashCodeDeter",
+   "id": "L38"
+  },
+  {
+   "slug": "easyexcel",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: under sc/jmm the initial value of a JDK static field (Locale.defaultLocale) ",
+   "id": "L45"
+  },
+  {
+   "slug": "easyexcel",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: inside the analysed code hashCode() of every object that does not override i",
+   "id": "L38"
+  },
+  {
+   "slug": "easyexcel",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: under sc/jmm the initial value of the static Locale.defaultLocale resolves t",
+   "id": "L45"
+  },
+  {
+   "slug": "conductor",
+   "source": "verifier",
+   "index": 1,
+   "title": "A contended ReentrantLock.tryLock (untimed or timed) blocks under sc/jmm: the AP",
+   "id": "L26",
+   "note": "regression in the experimental build (status_note_add of L26)"
+  },
+  {
+   "slug": "conductor",
+   "source": "verifier",
+   "index": 2,
+   "title": "The scenario minimizer moves actors of other threads into the init/post part, wh",
+   "id": "L60"
+  },
+  {
+   "slug": "conductor",
+   "source": "scout",
+   "index": 1,
+   "title": "Under sc/jmm a contended ReentrantLock.tryLock (timed or not) can block: the API",
+   "id": "L26",
+   "note": "regression in the experimental build"
+  },
+  {
+   "slug": "floci",
+   "source": "verifier",
+   "index": 1,
+   "title": "sc/jmm TIMEOUT (120 s) on scenarios through ConcurrentHashMap bins, monitors and",
+   "id": "L26"
+  },
+  {
+   "slug": "floci",
+   "source": "verifier",
+   "index": 2,
+   "title": "93 'Cannot reproduce the interleaving' warnings in LambdaConcurrencyLimiterTest.",
+   "id": "L24"
+  },
+  {
+   "slug": "floci",
+   "source": "scout",
+   "index": 1,
+   "title": "sc/jmm TIMEOUT (120 s) on scenarios through ConcurrentHashMap bins, monitors and",
+   "id": "L26"
+  },
+  {
+   "slug": "seal",
+   "source": "verifier",
+   "index": 1,
+   "title": "sc replay breaks ('Check failed' in EventStructure.inReplayPhase, then a hang re",
+   "id": "L20",
+   "note": "verifier: L29; as androidutilcode"
+  },
+  {
+   "slug": "seal",
+   "source": "verifier",
+   "index": 2,
+   "title": "DownloaderV2Test.jmm does not finish scenario 1 (300 invocations) in 120 s: ever",
+   "id": "L26"
+  },
+  {
+   "slug": "seal",
+   "source": "verifier",
+   "index": 3,
+   "title": "Not reported by the agent: a failed retransformation batch leaves GlobalSnapshot",
+   "id": "L40",
+   "note": "and L41 (the VerifyError of `MutableSnapshot.apply`)"
+  },
+  {
+   "slug": "seal",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (known: androidutilcode G1, L20): sc logs 'Check failed' in EventStructure.in",
+   "id": "L20"
+  },
+  {
+   "slug": "seal",
+   "source": "scout",
+   "index": 2,
+   "title": "L26 (partly fixed): lock-heavy code is slow under jmm: DownloaderV2Test.jmm does",
+   "id": "L26"
+  },
+  {
+   "slug": "librepods",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: an enum key put into a HashMap by the test constructor is not found inside t",
+   "id": "L38"
+  },
+  {
+   "slug": "librepods",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: sc/jmm cannot explore LibrePods' packet handling: AACPManager tests TIMEOUT ",
+   "id": "L26"
+  },
+  {
+   "slug": "librepods",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (family of easyexcel G1 / L31's hashCodeDeterministic): enum keys put into a ",
+   "id": "L38"
+  },
+  {
+   "slug": "librepods",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (family of L26): sc/jmm cannot explore LibrePods' packet handling: AACPManage",
+   "id": "L26"
+  },
+  {
+   "slug": "p3c",
+   "source": "verifier",
+   "index": 1,
+   "title": "jmm with a full p3c/PMD type resolution in the operations (FindingMethodTooLongS",
+   "id": "L20",
+   "note": "not reproduced; cause unproven"
+  },
+  {
+   "slug": "p3c",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc/jmm TIMEOUT and false 'The execution has hung' reports when the operations ru",
+   "id": "L26"
+  },
+  {
+   "slug": "p3c",
+   "source": "scout",
+   "index": 1,
+   "title": "FindingMethodTooLongSharedRuleTest.jmm (rule apply with a full p3c+PMD type reso",
+   "id": "L20"
+  },
+  {
+   "slug": "p3c",
+   "source": "scout",
+   "index": 2,
+   "title": "sc and jmm time out at 120 s on a two-operation custom scenario whose operations",
+   "id": "L26"
+  },
+  {
+   "slug": "revanced-manager",
+   "source": "verifier",
+   "index": 1,
+   "title": "TG1: sc/jmm diverge on replay when a coroutine launched from plain code runs thr",
+   "id": "L19"
+  },
+  {
+   "slug": "revanced-manager",
+   "source": "scout",
+   "index": 1,
+   "title": "TG1: the experimental checker diverges on replay when coroutines run through a t",
+   "id": "L19"
+  },
+  {
+   "slug": "hutool",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: the classic trace drops every event of the middle frames of a folded chain o",
+   "id": "L61"
+  },
+  {
+   "slug": "hutool",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: sc and jmm time out (120 s) on lock-heavy scenarios (FindingSimpleCacheOrpha",
+   "id": "L26"
+  },
+  {
+   "slug": "hutool",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new, report): the classic trace folds nested calls with the same name ('[rec",
+   "id": "L61"
+  },
+  {
+   "slug": "hutool",
+   "source": "scout",
+   "index": 2,
+   "title": "L26 (known, partly fixed): sc and jmm time out (120 s) on the lock-heavy scenari",
+   "id": "L26"
+  },
+  {
+   "slug": "mindustry",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: a hash map filled before the run cannot find a Class key inside the run: in ",
+   "id": "L38"
+  },
+  {
+   "slug": "mindustry",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: jmm does not finish the IncrementalStream litmus programs (LinkedBlockingQue",
+   "id": "L26"
+  },
+  {
+   "slug": "mindustry",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: a hash map filled before the run cannot find a Class key inside the run: has",
+   "id": "L38"
+  },
+  {
+   "slug": "mindustry",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: jmm does not finish the IncrementalStream litmus programs (LinkedBlockingQue",
+   "id": "L26"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "verifier",
+   "index": 1,
+   "title": "okio 2.2.2's okio.Buffer runs uninstrumented: 'Jump edge must be produced by the",
+   "id": "L39"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "verifier",
+   "index": 2,
+   "title": "ConcurrentModificationException in SnapshotTracker.restoreValues after an over-l",
+   "id": "L49"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "verifier",
+   "index": 3,
+   "title": "Timeouts of Shark record reads, of the tracker/watcher random tests and of Graph",
+   "id": "L26"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: okio 2.2.2's okio.Buffer fails Lincheck's control-flow analysis ('Jump edge ",
+   "id": "L39"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: ConcurrentModificationException in SnapshotTracker.restoreValues (SnapshotTr",
+   "id": "L49"
+  },
+  {
+   "slug": "leakcanary",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: shark record reads (synchronized LruCache, ConcurrentLinkedQueue pool, okio ",
+   "id": "L26"
+  },
+  {
+   "slug": "apollo",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: sc and jmm report 'The execution has hung' for change(2) || change(3) on one",
+   "id": "L26"
+  },
+  {
+   "slug": "apollo",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: sc passes (exploration exhausted, 23 invocations) the scenario update(2); na",
+   "id": "L23"
+  },
+  {
+   "slug": "apollo",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: jmm crashes with the checker's own ConcurrentModificationException in Writes",
+   "id": "L49"
+  },
+  {
+   "slug": "apollo",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: sc and jmm report 'The execution has hung' for change(2) || change(3) on one",
+   "id": "L26"
+  },
+  {
+   "slug": "apollo",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: sc reports exploration exhausted without failure (185 invocations) on random",
+   "id": "L23"
+  },
+  {
+   "slug": "apollo",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: jmm crashes with ConcurrentModificationException in WritesBeforeOrder.comput",
+   "id": "L49"
+  },
+  {
+   "slug": "signal",
+   "source": "verifier",
+   "index": 1,
+   "title": "Classic checker with the default loop switch cannot replay interleavings of KeyV",
+   "id": "L24"
+  },
+  {
+   "slug": "signal",
+   "source": "verifier",
+   "index": 2,
+   "title": "KeyValueStoreTest.sc (run 1) printed 'Invalid interleaving found' on a scenario ",
+   "id": "not genuine"
+  },
+  {
+   "slug": "signal",
+   "source": "verifier",
+   "index": 3,
+   "title": "KeyValueStoreTest (random, monitors and HashMap copies) times out under sc and j",
+   "id": "L26"
+  },
+  {
+   "slug": "signal",
+   "source": "scout",
+   "index": 1,
+   "title": "Classic checker cannot replay interleavings through HashMap walks with the defau",
+   "id": "L24"
+  },
+  {
+   "slug": "signal",
+   "source": "scout",
+   "index": 2,
+   "title": "Unconfirmed: KeyValueStoreTest.sc (run 1) printed 'Invalid interleaving found' i",
+   "id": "not genuine"
+  },
+  {
+   "slug": "canal",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: ConstantHashCodeTransformer rewrites super.hashCode() into a virtual call: E",
+   "id": "L50"
+  },
+  {
+   "slug": "canal",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: classic reports 'The execution has hung' for MemoryMetaManager.removeBatch(1",
+   "id": "L57",
+   "note": "trigger not isolated"
+  },
+  {
+   "slug": "canal",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: sc/jmm 'Concurrent test has hung' on the first execution of the embedded-ser",
+   "id": "L26"
+  },
+  {
+   "slug": "canal",
+   "source": "verifier",
+   "index": 4,
+   "title": "G4: under jmm a wait (Condition.await or Object.wait) completes with a notify th",
+   "id": "L46"
+  },
+  {
+   "slug": "canal",
+   "source": "verifier",
+   "index": 5,
+   "title": "G5: under sc a program in which a thread waits after its own notify completes 0 ",
+   "id": "L46"
+  },
+  {
+   "slug": "canal",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (known, glide G1): a hashCode() that calls super.hashCode() recurses until St",
+   "id": "L50"
+  },
+  {
+   "slug": "canal",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: classic reports 'The execution has hung' when a thread is suspended inside t",
+   "id": "L57"
+  },
+  {
+   "slug": "canal",
+   "source": "scout",
+   "index": 3,
+   "title": "G3 (maybe L26): sc and jmm cannot run the embedded server: 'Concurrent test has ",
+   "id": "L26"
+  },
+  {
+   "slug": "canal",
+   "source": "scout",
+   "index": 4,
+   "title": "G4: jmm reports 'All unfinished threads are in livelock' for TimelineBarrier.awa",
+   "id": "L46"
+  },
+  {
+   "slug": "canal",
+   "source": "scout",
+   "index": 5,
+   "title": "G5 (known pitfall, GUIDE-RUN3 section 6): sc 'exhausted' with 0 consistent execu",
+   "id": "L46"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "verifier",
+   "index": 1,
+   "title": "sc/jmm replay divergence on the real clock: java.text is not instrumented, so Sy",
+   "id": "L47"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc/jmm: Locale.getDefault() inside the SimpleDateFormat constructor throws NullP",
+   "id": "L45"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "verifier",
+   "index": 3,
+   "title": "classic did not reach the two-add lost count in 10 000 invocations (not exhauste",
+   "id": "not genuine"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "verifier",
+   "index": 4,
+   "title": "The ignore() guarantees on java.text.DateFormat.format and java.lang.ThreadLocal",
+   "id": "not genuine",
+   "note": "test mistake: guarantees match the receiver's runtime class"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "scout",
+   "index": 1,
+   "title": "Under sc/jmm an ignore() guarantee on ThreadLocal.get whose supplier runs new Si",
+   "id": "L47",
+   "note": "the verifier split it into L47 and a test mistake"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "scout",
+   "index": 2,
+   "title": "Under sc/jmm Locale.getDefault() inside an analysed SimpleDateFormat constructor",
+   "id": "L45"
+  },
+  {
+   "slug": "spring-cloud-alibaba",
+   "source": "scout",
+   "index": 3,
+   "title": "classic did not reach a two-thread LinkedList.addFirst lost update in 10000 invo",
+   "id": "not genuine"
+  },
+  {
+   "slug": "chat2db",
+   "source": "verifier",
+   "index": 1,
+   "title": "java.nio.file calls in analysed code are faked and throw 'File operations are no",
+   "id": "limitation",
+   "note": "file operations (limitation 1)"
+  },
+  {
+   "slug": "chat2db",
+   "source": "verifier",
+   "index": 2,
+   "title": "Experimental checker slow on TaskEventThrottle's ConcurrentHashMap putIfAbsent/r",
+   "id": "L26"
+  },
+  {
+   "slug": "chat2db",
+   "source": "scout",
+   "index": 1,
+   "title": "java.nio.file calls in analysed code are faked and throw 'File operations are no",
+   "id": "limitation"
+  },
+  {
+   "slug": "chat2db",
+   "source": "scout",
+   "index": 2,
+   "title": "Experimental checker slow on the ConcurrentHashMap putIfAbsent/replace CAS loop ",
+   "id": "L26"
+  },
+  {
+   "slug": "vhr",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: Lincheck fakes every call of a java.security.Principal method (getName, toSt",
+   "id": "L52"
+  },
+  {
+   "slug": "vhr",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: under sc/jmm the read of the static Locale.defaultLocale (Locale.getDefault ",
+   "id": "L45"
+  },
+  {
+   "slug": "vhr",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: classic fakes every java.security.Principal method (e.g. Authentication.getN",
+   "id": "L52"
+  },
+  {
+   "slug": "vhr",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: sc/jmm read of the static field Locale.defaultLocale (Locale.getDefault reac",
+   "id": "L45"
+  },
+  {
+   "slug": "apktool",
+   "source": "verifier",
+   "index": 1,
+   "title": "Under sc/jmm, Thread.interrupt() does not wake a thread already blocked in LockS",
+   "id": "L48"
+  },
+  {
+   "slug": "apktool",
+   "source": "scout",
+   "index": 1,
+   "title": "Thread.interrupt() does not wake an already parked thread under sc/jmm (LinkedBl",
+   "id": "L48"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "verifier",
+   "index": 1,
+   "title": "G2: under sc/jmm the final `key` of a HashMap node built before the run reads as",
+   "id": "L45"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "verifier",
+   "index": 2,
+   "title": "G1: inside an explore() block (all parallel part) GlobalSettings.initialValue's ",
+   "id": "L32"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: sc/jmm too slow for jmustache compile + execute (MustacheEngineAdapterTest T",
+   "id": "L26"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "scout",
+   "index": 1,
+   "title": "L32 remainder: inside an explore() block (all parallel part) the experimental ch",
+   "id": "L32"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "scout",
+   "index": 2,
+   "title": "new: under sc/jmm a HashMap lookup inside jmustache's partial loader (MustacheEn",
+   "id": "L45"
+  },
+  {
+   "slug": "openapi-generator",
+   "source": "scout",
+   "index": 3,
+   "title": "sc/jmm too slow for jmustache compile + execute: MustacheEngineAdapterTest timed",
+   "id": "L26"
+  },
+  {
+   "slug": "flink",
+   "source": "verifier",
+   "index": 1,
+   "title": "Classic checker with the default loop settings cannot replay its interleavings o",
+   "id": "L24"
+  },
+  {
+   "slug": "flink",
+   "source": "scout",
+   "index": 1,
+   "title": "TG1: classic with default loop settings cannot replay its interleavings: 3276 '[",
+   "id": "L24"
+  },
+  {
+   "slug": "bazel",
+   "source": "verifier",
+   "index": 1,
+   "title": "sc/jmm do not finish EagerRequestBatcherTest (Guava futures + synchronized test ",
+   "id": "L26"
+  },
+  {
+   "slug": "bazel",
+   "source": "scout",
+   "index": 1,
+   "title": "L26 (known, partly fixed): sc/jmm do not finish the first scenario of EagerReque",
+   "id": "L26"
+  },
+  {
+   "slug": "mihon",
+   "source": "verifier",
+   "index": 1,
+   "title": "jmm does not finish the DownloadStream and DeDupeConcurrentRequests litmus progr",
+   "id": "L26"
+  },
+  {
+   "slug": "mihon",
+   "source": "verifier",
+   "index": 2,
+   "title": "JDK concurrent collections in test fakes make sc/jmm time out on the F1 scenario",
+   "id": "L26"
+  },
+  {
+   "slug": "mihon",
+   "source": "verifier",
+   "index": 3,
+   "title": "The interleaving table of an sc report is not a valid interleaving: it prints a ",
+   "id": "L64"
+  },
+  {
+   "slug": "mihon",
+   "source": "scout",
+   "index": 1,
+   "title": "jmm does not finish the DownloadStream and DeDupeConcurrentRequests litmus progr",
+   "id": "L26"
+  },
+  {
+   "slug": "mihon",
+   "source": "scout",
+   "index": 2,
+   "title": "Recording the install steps in a ConcurrentLinkedQueue (and a ConcurrentHashMap)",
+   "id": "L26"
+  },
+  {
+   "slug": "seata",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: under sc, code that creates a MessageDigest inside the run and synchronizes ",
+   "id": "L15",
+   "note": "also L29 (NPE at `CoherenceOrder.kt:87` while collecting the trace) and L55 (NPE in `ExecutionImpl.add` in a variant)"
+  },
+  {
+   "slug": "seata",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: the classic checker passes FindingConsistentHashSelectTest with its default ",
+   "id": "L24"
+  },
+  {
+   "slug": "seata",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: sc fails on ConsistentHashLoadBalance's monitors when the analysed code also",
+   "id": "L15"
+  },
+  {
+   "slug": "seata",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: classic passes FindingConsistentHashSelectTest with the default loop heurist",
+   "id": "L24"
+  },
+  {
+   "slug": "lsposed",
+   "source": "verifier",
+   "index": 1,
+   "title": "TG1: classic forces a switch every 10th loop iteration; with HashMap walks of 16",
+   "id": "L24"
+  },
+  {
+   "slug": "lsposed",
+   "source": "verifier",
+   "index": 2,
+   "title": "jmm of FindingDaemonPrefsLostUpdateTest times out at 120 s (slow experimental st",
+   "id": "L26"
+  },
+  {
+   "slug": "lsposed",
+   "source": "scout",
+   "index": 1,
+   "title": "TG1: classic cannot replay interleavings when operations walk HashMaps of 16 buc",
+   "id": "L24"
+  },
+  {
+   "slug": "lsposed",
+   "source": "scout",
+   "index": 2,
+   "title": "jmm of FindingDaemonPrefsLostUpdateTest timed out at 120 s (slow event-structure",
+   "id": "L26"
+  },
+  {
+   "slug": "libgdx",
+   "source": "verifier",
+   "index": 1,
+   "title": "A 64-slot ObjectMap key-table scan (AssetManager.getLoader -> ObjectMap$MapItera",
+   "id": "L32"
+  },
+  {
+   "slug": "libgdx",
+   "source": "verifier",
+   "index": 2,
+   "title": "When the trace-collecting replay diverges and completes, the L29 fallback prints",
+   "id": "L29"
+  },
+  {
+   "slug": "libgdx",
+   "source": "verifier",
+   "index": 3,
+   "title": "AssetManagerLoadingTest's custom scenario (3 x update || 2 x work: synchronized ",
+   "id": "L26"
+  },
+  {
+   "slug": "libgdx",
+   "source": "scout",
+   "index": 1,
+   "title": "L32 (open remainder): with the default loopBound 50, the 64-slot scan of ObjectM",
+   "id": "L32"
+  },
+  {
+   "slug": "libgdx",
+   "source": "scout",
+   "index": 2,
+   "title": "Report of a hang whose trace-collecting replay diverged ('Non-determinism found'",
+   "id": "L29"
+  },
+  {
+   "slug": "libgdx",
+   "source": "scout",
+   "index": 3,
+   "title": "L26: with loopBound 300, sc and jmm do not finish the first (custom) scenario of",
+   "id": "L26"
+  },
+  {
+   "slug": "fastjson",
+   "source": "verifier",
+   "index": 1,
+   "title": "java.util.Arrays.binarySearch is not modelled under sc/jmm: it reads physical me",
+   "id": "L21"
+  },
+  {
+   "slug": "fastjson",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new, related to L21): java.util.Arrays is not instrumented (jvm-agent Transf",
+   "id": "L21"
+  },
+  {
+   "slug": "eventbus",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: identity-based hashCode() is 0 in analysed code (Injections.identityHashCode",
+   "id": "L38"
+  },
+  {
+   "slug": "eventbus",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: sc/jmm time out at 120 s on EventBus's lock-heavy paths (AsyncPosterTest, Ev",
+   "id": "L26"
+  },
+  {
+   "slug": "eventbus",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: classic replay of FindingStickyDuplicateDeliveryTest ends with other results",
+   "id": "L20"
+  },
+  {
+   "slug": "eventbus",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: Class keys of maps filled before the run are not found inside it (identity h",
+   "id": "L38"
+  },
+  {
+   "slug": "eventbus",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: sc/jmm time out on EventBus's lock-heavy paths (L26, partly fixed): F1's sc ",
+   "id": "L26"
+  },
+  {
+   "slug": "eventbus",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: classic replay non-deterministic for FindingStickyDuplicateDeliveryTest ('[W",
+   "id": "L20"
+  },
+  {
+   "slug": "komi-store",
+   "source": "verifier",
+   "index": 1,
+   "title": "Wall clock (kotlin.time.Clock.System.now, CacheManager.kt:43/46) captured in the",
+   "id": "L47",
+   "note": "verifier: pitfall (clock)"
+  },
+  {
+   "slug": "komi-store",
+   "source": "verifier",
+   "index": 2,
+   "title": "sc/jmm time out on kotlinx Mutex + MutableStateFlow + JSON decoding code (all th",
+   "id": "L26"
+  },
+  {
+   "slug": "komi-store",
+   "source": "scout",
+   "index": 1,
+   "title": "Wall clock (kotlin.time.Clock.System.now) captured in a suspend lambda breaks sc",
+   "id": "L47"
+  },
+  {
+   "slug": "komi-store",
+   "source": "scout",
+   "index": 2,
+   "title": "sc/jmm time out on kotlinx Mutex + MutableStateFlow + JSON decoding code; an ear",
+   "id": "L26"
+  },
+  {
+   "slug": "gson",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1 (= F1): in analysed code an identity-based hashCode() is 0 (Injections.identi",
+   "id": "L38"
+  },
+  {
+   "slug": "gson",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: the experimental checker needs about 2.5 s per execution of a first Gson.get",
+   "id": "L26"
+  },
+  {
+   "slug": "gson",
+   "source": "verifier",
+   "index": 3,
+   "title": "G3: the classic checker forces a thread switch every 10 iterations of the 41-44-",
+   "id": "L24"
+  },
+  {
+   "slug": "gson",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: results that the plain JVM never produces for a single-threaded sequence tha",
+   "id": "L38",
+   "note": "the verifier's G1 found the cause: L38 through the JDK's annotation cache"
+  },
+  {
+   "slug": "gson",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: the experimental checker needs about 2.5 s per execution of a first Gson.get",
+   "id": "L26"
+  },
+  {
+   "slug": "gson",
+   "source": "scout",
+   "index": 3,
+   "title": "G3: the classic checker forces a thread switch every 10 iterations of the 41-44-",
+   "id": "L24"
+  },
+  {
+   "slug": "nekobox",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: runBlocking inside an operation (PackageCache.awaitLoadSync's latch wait) ma",
+   "id": "L19"
+  },
+  {
+   "slug": "nekobox",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: the restore of static state between invocations leaves a static kotlinx Mute",
+   "id": "L20",
+   "note": "a static kotlinx `Mutex` is only partly restored between invocations"
+  },
+  {
+   "slug": "nekobox",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: runBlocking inside an operation (PackageCache.awaitLoadSync's latch wait) ma",
+   "id": "L19"
+  },
+  {
+   "slug": "nekobox",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: the restore of static state between invocations leaves a static kotlinx.coro",
+   "id": "L20"
+  },
+  {
+   "slug": "opik",
+   "source": "verifier",
+   "index": 1,
+   "title": "ClickHouseAppenderTest scenario 1 is reported as 'The execution has hung' under ",
+   "id": "L26",
+   "note": "slow, not stuck: with a 240 s invocation timeout the hang report goes away; not the experimental change `tryLock` regression, not L14"
+  },
+  {
+   "slug": "opik",
+   "source": "scout",
+   "index": 1,
+   "title": "G1: ClickHouseAppenderTest hangs every checker in scenario 1 (init append, runTa",
+   "id": "L26",
+   "note": "not reduced; the agent suspects the `ReentrantLock` model of the experimental change (a `drainTo` stuck at `takeLock.lock()` with no holder), cf. conductor's `tryLock` regression"
+  },
+  {
+   "slug": "thingsboard",
+   "source": "verifier",
+   "index": 1,
+   "title": "Experimental checker slow on lock-heavy code: CaffeineTbTransactionalCacheTest (",
+   "id": "L26"
+  },
+  {
+   "slug": "thingsboard",
+   "source": "verifier",
+   "index": 2,
+   "title": "Unreproduced: the first sc run of CaffeineTbTransactionalCacheTest printed 'Inva",
+   "id": "not genuine",
+   "note": "not reproduced; probably an invocation timeout of the slow exploration (L26)"
+  },
+  {
+   "slug": "thingsboard",
+   "source": "scout",
+   "index": 1,
+   "title": "Experimental checker slow on lock-heavy code (L26, known, partly fixed): Caffein",
+   "id": "L26"
+  },
+  {
+   "slug": "thingsboard",
+   "source": "scout",
+   "index": 2,
+   "title": "Suspected false failure, not reproduced: the first sc run of CaffeineTbTransacti",
+   "id": "not genuine",
+   "note": "not reproduced; if random UUID keys make executions differ, a sibling of L47"
+  },
+  {
+   "slug": "animeko",
+   "source": "verifier",
+   "index": 1,
+   "title": "G1: an atomicfu runtime object (kotlinx.atomicfu.AtomicRef/AtomicInt/AtomicLong/",
+   "id": "L54"
+  },
+  {
+   "slug": "animeko",
+   "source": "verifier",
+   "index": 2,
+   "title": "G2: a coroutine that an actor launches (launch(UNDISPATCHED)) and that stays sus",
+   "id": "L62"
+  },
+  {
+   "slug": "animeko",
+   "source": "verifier",
+   "index": 3,
+   "title": "ReuseObjectPoolTest classic needs 15-20 s per 1000-invocation scenario and timed",
+   "id": "not genuine"
+  },
+  {
+   "slug": "animeko",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (new): an atomicfu runtime object (kotlinx.atomicfu.AtomicRef/AtomicInt, used",
+   "id": "L54"
+  },
+  {
+   "slug": "animeko",
+   "source": "scout",
+   "index": 2,
+   "title": "G2: the classic checker's reports for the two AtomicSingleTaskExecutor tests sho",
+   "id": "L62"
+  },
+  {
+   "slug": "animeko",
+   "source": "scout",
+   "index": 3,
+   "title": "ReuseObjectPoolTest classic needs about 15-20 s per 1000-invocation scenario on ",
+   "id": "not genuine"
+  },
+  {
+   "slug": "eladmin",
+   "source": "scout",
+   "index": 1,
+   "title": "G1 (sc): NullPointerException in ExecutionImpl.add (Execution.kt:198, threadMap[",
+   "id": "L55",
+   "note": "not reduced"
+  },
+  {
+   "slug": "eladmin",
+   "source": "scout",
+   "index": 2,
+   "title": "G2 (jmm, classic): the full WebSocketKickTest is too slow: jmm reports 'hung' wi",
+   "id": "L26"
+  },
+  {
+   "slug": "iosched",
+   "source": "verifier",
+   "index": 1,
+   "title": "SnackbarMessageManagerTest.sc timed out (120 s) while minimizing a failure it ha",
+   "id": "L26"
+  },
+  {
+   "slug": "iosched",
+   "source": "scout",
+   "index": 1,
+   "title": "SnackbarMessageManagerTest.sc timed out (120 s) while minimizing a failing scena",
+   "id": "L26"
+  }
+ ]
+}

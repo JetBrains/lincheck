@@ -1,0 +1,124 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the merge barrier's await lets an event through that its contract says must block, so one database's newer event reaches the store before another database's older one",
+   "title": "TimelineBarrier (GroupEventSink's timestamp merge of several databases) lets a parser's event pass while another parser has no timestamp in the barrier: clear() removes a timestamp without the barrier's lock between single()'s size check and its peek",
+   "structure": "com.alibaba.otter.canal.sink.entry.group.TimelineBarrier",
+   "summary": "await() runs single() under the barrier's lock: it checks lastTimestamps.size() >= groupSize (TimelineBarrier.java:129) and then takes lastTimestamps.peek() as the threshold (131-133). clear(), which GroupEventSink.doSink calls after every event (GroupEventSink.java:63), removes a timestamp without the lock (line 83); a clear between the check and the peek leaves the caller's own timestamp as the minimum, so the caller passes while the other parser has no timestamp in the barrier, ahead of that parser's older event.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingTimelineBarrierTest.classic.log): B add(1007), size()=2, switch; A clear(1005); B peek()=1007, threshold=1007, B passes with 0 of A's later events passed. The agent's sc run also gives outcome 0 (1 of 6 consistent executions). 52,466 real-thread runs (no Lincheck) never hit the window of a few instructions.",
+   "contract": "TimelineBarrier.java:17-18: '1. 多个队列都提交一个timestamp，判断出最小的一个timestamp做为通过的条件，然后唤醒<=该最小时间的线程通过 2. 只有当多个队列都提交了一个timestamp，缺少任何一个提交，都会阻塞其他队列通过' (the smallest timestamp passes; only when every queue has submitted one may anyone pass, otherwise the others are blocked); GroupEventSink.java:15 repeats it for the merge",
+   "upstream": "not found (issues #1479, #1478, #395 are other GroupEventSink/TimelineTransactionBarrier problems); TimelineBarrier unchanged on master since 2020-09-17",
+   "repro": [
+    {
+     "class": "FindingTimelineBarrierTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTimelineBarrierTest",
+     "method": "sc",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTimelineBarrierTest.kt",
+    "TimelineBarrierMergeTest.kt",
+    "VerifyTimelineBarrierThreadsTest.kt"
+   ],
+   "logs": [
+    "FindingTimelineBarrierTest.classic.log",
+    "FindingTimelineBarrierTest.sc.log",
+    "verify-logs/FindingTimelineBarrierTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The test starts from a reachable preset state (BarrierAfterFirstEvents puts A's 1005 into the protected queue; its initial threshold differs from a real run but is overwritten by every single()). FindingTimelineBarrierTest.kt needs TimelineBarrierMergeTest.kt (timedEvent, MergeState). The jmm FAIL is tool gap G4, not canal. Reach: canal creates GroupEventSink only in CanalInstanceWithManager (manager mode, groups of more than one database), which forces filterTransactionEntry=false and so uses the subclass TimelineTransactionBarrier; it inherits single() and the unlocked super.clear(), so the same window applies with the extra condition that A's whole clear (including the txState reset, TimelineTransactionBarrier.java:63-64/68-70) runs between B's size check and peek (read, not run). The shipped spring instance files use a plain EntryEventSink (no barrier). Issue #1479 explains why out-of-order delivery in the group mode can lose data at restart (not shown)."
+  },
+  {
+   "key": "F2",
+   "verdict": "WRONG-TEST",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "",
+   "title": "CanalServerWithEmbedded: an ack(1) and a rollback(2) of the same client in flight at the same time leave the store's ack cursor past its read cursor, and the next getWithoutAck hands out the acknowledged batch again",
+   "structure": "com.alibaba.otter.canal.server.embedded.CanalServerWithEmbedded",
+   "summary": "ack() holds no lock: removeBatch (CanalServerWithEmbedded.java:401), updateCursor (427), store ack (437); a synchronized rollback() that runs between them resets the store's getSequence to the old ackSequence (MemoryEventStoreWithBuffer.java:488), and the late store ack then moves ackSequence past it, so the next get re-reads [e0,e1]. The race is real in the code, but it needs one client to have ack and rollback in flight concurrently, which canal's protocol excludes: the client must submit ack/rollback in batch order, and every canal caller serializes them.",
+   "evidence": "classic re-run FAIL with the forced schedule (verify-logs/FindingServerAckRollbackScheduleTest.classic.log: 'ok ok 3:[e0,e1]'); the fake's pause is at line 437 where the ack thread holds no lock, so it only selects a schedule",
+   "contract": "Ordering required of the client: CanalServerWithEmbedded.java:391 '注意：进行反馈时必须按照batchId的顺序进行ack(需有客户端保证)'; MemoryMetaManager.java:151 '提交的ack/rollback，必须按batchId分出去的顺序提交'; wiki ClientAPI '后续异步按顺序提交ack/rollback' and '目前canal server上的一个instance只能有一个client消费'",
+   "upstream": "not found",
+   "repro": [
+    {
+     "class": "FindingServerAckRollbackScheduleTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingServerAckRollbackScheduleTest.kt",
+    "CanalSupport.kt",
+    "ServerSupport.kt"
+   ],
+   "logs": [
+    "FindingServerAckRollbackScheduleTest.classic.log",
+    "verify-logs/FindingServerAckRollbackScheduleTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Canal's own callers never overlap them: SimpleCanalConnector sends ack/rollback as fire-and-forget packets on one socket and CanalServerWithNetty (no execution handler) handles a channel's packets one at a time in SessionHandler; CanalMQStarter uses one worker thread per destination and its Kafka/RocketMQ producers call commit()/rollback() synchronously. Residual risk: two connections with the same client id (a reconnect with rollbackOnConnect while the old connection's ack is still running on another Netty worker) could overlap within the microseconds between removeBatch and the store ack; not shown, and a fire-and-forget ack can be lost on a reconnect anyway. explanations/F2.md and stories/F2.json describe the withdrawn candidate."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: ConstantHashCodeTransformer rewrites super.hashCode() into a virtual call: EntryPosition.hashCode (EntryPosition.java:88) recurses until StackOverflowError ('Wow! You've caught a bug in Lincheck') under all three checkers",
+   "defect": "new",
+   "genuine": true,
+   "test": "repos/glide/tests/ToolGapSuperHashCodeTest.kt",
+   "log": "out/logs/superseded/MemoryEventStoreTest-v1-super-hashCode/MemoryEventStoreTest.classic.log",
+   "notes": "glide's verified defect (not yet in data/lincheck-issues.json); not re-run here, the agent's log shows the same stack"
+  },
+  {
+   "title": "G2: classic reports 'The execution has hung' for MemoryMetaManager.removeBatch(1) || removeBatch(2), which cannot block: the waiter is blocked in the JVM monitor at the entry of the synchronized removePositionRange while the holder is suspended by the scheduler",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapSyncMethodHangTest.kt",
+   "log": "out/verify-logs/ToolGapSyncMethodHangTest.classic.log",
+   "notes": "CLDRLocaleProviderAdapter.<clinit> is incidental: with String.format before the run (CLDR initialised, checked) the agent's test still hangs, holder at MemoryMetaManager.java:149 (verify-logs/ToolGapClinitWarmupServerTest.classic.log). A plain object with the same synchronized-method shape, also when created through MigrateMap.makeComputingMap, passes 200 invocations; the canal program adds a per-call Guava LocalCache lookup and an exception built with String.format thrown out of the synchronized method; trigger not isolated. Not L24 or L32 (a real timeout, not a loop-bound report); same symptom as nacos's ToolGapOutsideLockTest (instrumented primitive bypassed, open remainder of L16) without any object allocated before the run."
+  },
+  {
+   "title": "G3: sc/jmm 'Concurrent test has hung' on the first execution of the embedded-server programs (about 4,300 events, #blocked = 0, no thread dump) that classic runs to the end",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingServerAckRollbackScheduleTest.kt",
+   "log": "out/logs/FindingServerAckRollbackScheduleTest.jmm.log",
+   "notes": "not re-checked by the verifier (budget); attributed to L26 on the agent's and lead's reading, not established"
+  },
+  {
+   "title": "G4: under jmm a wait (Condition.await or Object.wait) completes with a notify that its own thread issued before waiting, so a thread that signals and then waits never blocks and the run is reported as a livelock while the signalled thread is never scheduled",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapConditionSelfSignalTest.kt",
+   "log": "out/verify-logs/ToolGapConditionSelfSignalTest.all.log",
+   "notes": "Ping-pong (A waits for 1, sets 2; B sets 1, signals, waits for 2), ReentrantLock/Condition and synchronized/wait/notifyAll variants: classic PASS 300, jmm livelock on the first execution (graph: Wait^rsp senders = B's own earlier Notify, every iteration); control without B's wait passes everywhere. Event-structure code: WaitLabel.getResponse accepts any notify of the monitor (EventSynchronization.kt:380-385), notifies are treated as broadcasts that may wake any number of waits (EventStructure.kt:1546-1556), broadcast notifies are exempt from the one-wait-per-notify checks (EventStructure.kt:679-689, LockConsistencyChecker.kt:55-56). Distinct from apktool's interruptWait/interruptPark TODO stubs (no interrupt involved)."
+  },
+  {
+   "title": "G5: under sc a program in which a thread waits after its own notify completes 0 executions and is reported exhausted (all executions inconsistent at the SC coherence phase)",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapConditionSelfSignalTest.kt",
+   "log": "out/verify-logs/ToolGapConditionSelfSignalTest.all.log",
+   "notes": "The same defect as G4 seen under sc: the ping-pong programs give exhausted=true completed=0 (4 executions, all inconsistent), the control completes 2. termux's ToolGapLooperTest (B5: ByteQueue.write notifies at ByteQueue.java:103 and can then wait at line 72) has the same shape; compared, not run."
+  }
+ ]
+}

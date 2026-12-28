@@ -1,0 +1,72 @@
+{
+  "finding": "F2",
+  "caption": "DynamicSecurityMetadataSource right after an earlier resource change (cache null), resource 1 called r1; thread T1 renames it to r3 while thread T2 serves a request.",
+  "threads": [
+    {"id": "T1", "name": "POST /resource/update/1"},
+    {"id": "T2", "name": "request"}
+  ],
+  "state": [
+    {"key": "field", "label": "static configAttributeMap", "kind": "value"},
+    {"key": "db", "label": "resource 1 in the database", "kind": "value"},
+    {"key": "maps", "label": "maps built so far", "kind": "text"},
+    {"key": "t2", "label": "T2's map, not yet stored", "kind": "text"}
+  ],
+  "initial": {"field": "null", "db": "r1", "maps": "-", "t2": "-"},
+  "steps": [
+    {
+      "thread": "T2", "op": "request()",
+      "action": "finds the field null and starts a reload: the service reads resource 1 and builds map Mb",
+      "src": "DynamicSecurityMetadataSource.java:44, 26; MallSecurityConfig.java:41",
+      "reads": "configAttributeMap → null; resource 1 → r1",
+      "set": {"maps": "Mb: /** → 1:r1", "t2": "Mb (from r1)"}
+    },
+    {
+      "thread": "T1", "op": "update",
+      "action": "the authorization check also finds the field null, reloads and stores its own map Ma",
+      "src": "DynamicSecurityMetadataSource.java:44, 26",
+      "reads": "configAttributeMap → null; resource 1 → r1",
+      "set": {"field": "Ma", "maps": "Mb: /** → 1:r1; Ma: /** → 1:r1"}
+    },
+    {
+      "thread": "T1", "op": "update",
+      "action": "the check walks Ma, finds 1:r1 and lets the update through",
+      "src": "DynamicSecurityMetadataSource.java:47-52",
+      "reads": "configAttributeMap → Ma"
+    },
+    {
+      "thread": "T1", "op": "update",
+      "action": "the controller renames resource 1 in the database",
+      "src": "UmsResourceController.java:48",
+      "set": {"db": "r3"}
+    },
+    {
+      "thread": "T1", "op": "update",
+      "action": "clearDataSource() empties Ma and sets the field to null; the update returns success",
+      "src": "DynamicSecurityMetadataSource.java:30-31",
+      "set": {"field": "null", "maps": "Mb: /** → 1:r1; Ma: empty"},
+      "result": "ok"
+    },
+    {
+      "thread": "T2", "op": "request()",
+      "action": "stores the map it built from the old row into the field, after the clear",
+      "src": "DynamicSecurityMetadataSource.java:26",
+      "set": {"field": "Mb", "t2": "-"},
+      "mark": "stale"
+    },
+    {
+      "thread": "T2", "op": "request()",
+      "action": "walks Mb and returns the rule it holds",
+      "src": "DynamicSecurityMetadataSource.java:47-56",
+      "result": "[1:r1]"
+    },
+    {
+      "thread": "after", "op": "request()",
+      "action": "finds the field not null, so it does not reload, and returns the rule from before the update",
+      "src": "DynamicSecurityMetadataSource.java:44-56",
+      "reads": "configAttributeMap → Mb",
+      "mark": "bad",
+      "result": "[1:r1]"
+    }
+  ],
+  "outcome": "The update returned success, yet the request after it got [1:r1], the rule from before the update, which stays until the next change. Run one after the other in either order, the request reloads after the commit or the clear removes its map, and the later request gets [1:r3]."
+}

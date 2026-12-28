@@ -1,0 +1,8 @@
+github:comet-ml/opik@25d8c05df8da173c5b020210663b9f75298fb10d
+ch.qos.logback:logback-classic:1.5.33
+dev.langchain4j:langchain4j-http-client:1.22.0
+io.projectreactor:reactor-core:3.8.5
+jakarta.annotation:jakarta.annotation-api:3.0.0
+jakarta.inject:jakarta.inject-api:2.0.1
+org.apache.commons:commons-lang3:3.20.0
+org.projectlombok:lombok:1.18.46

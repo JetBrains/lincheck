@@ -1,0 +1,20 @@
+AArch64 McCacheRelay-llsc
+"QuestDB MCSequence.next(): consumer C2 takes the availability from a plain load of `cache` (published by consumer Cx with putOrderedLong after its acquire load of the producer's flag), then volatile-loads `value`, CASes it with LDAXR/STLXR (no LSE), then plain-loads the slot"
+{
+d=0; f=0; c=0; v=0;
+0:X0=1; 0:X1=d; 0:X2=f;
+1:X0=1; 1:X2=f; 1:X4=c;
+2:X1=d; 2:X4=c; 2:X6=v; 2:X9=1;
+}
+ P0            | P1             | P2                 ;
+ STR W0,[X1]   | LDAR W3,[X2]   | LDR W3,[X4]        ;
+ DMB ISH       | CBZ W3,Lend    | LDAR W5,[X6]       ;
+ STR W0,[X2]   | DMB ISH        | CBZ W3,Lfail       ;
+               | STR W0,[X4]    | LDAXR W7,[X6]      ;
+               | Lend:          | CMP W7,W5          ;
+               |                | B.NE Lfail         ;
+               |                | STLXR W8,W9,[X6]   ;
+               |                | CBNZ W8,Lfail      ;
+               |                | LDR W10,[X1]       ;
+               |                | Lfail:             ;
+exists (1:X3=1 /\ 2:X3=1 /\ 2:X8=0 /\ 2:X10=0 /\ v=1)

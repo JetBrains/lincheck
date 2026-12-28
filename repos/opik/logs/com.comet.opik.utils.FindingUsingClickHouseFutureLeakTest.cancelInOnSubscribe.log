@@ -1,0 +1,4 @@
+18:33:10.380 [main] DEBUG reactor.util.Loggers -- Using Slf4j logging framework
+HUNT_SEQUENTIAL onSubscribe-cancel: querySent=true handlersOnFuture=0 responseAccepted=true closes=0
+HUNT_SEQUENTIAL onSubscribe-cancel: leak confirmed, the response is never closed
+HUNT_RESULT class=com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest method=cancelInOnSubscribe status=PASS millis=1997

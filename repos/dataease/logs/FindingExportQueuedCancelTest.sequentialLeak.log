@@ -1,0 +1,6 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+HUNT_SEQUENTIAL cancel=QUEUED_CANCELLED ran=1 drained=[] active=1 state=CANCELLED exited=false futureCancelled=true
+HUNT_SEQUENTIAL leak confirmed: the cancelled queued handle is never drained
+HUNT_RESULT class=FindingExportQueuedCancelTest method=sequentialLeak status=PASS millis=576

@@ -1,0 +1,644 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1    |    Thread 2     |
+| -------------------------------- |
+| offer(0): true |                 |
+| offer(1): true |                 |
+| offer(2): true |                 |
+| offer(3): true |                 |
+| offer(4): true |                 |
+| offer(5): true |                 |
+| offer(6): true |                 |
+| -------------------------------- |
+| poll(): 0      | offer(7): true  |
+| poll(): 1      | offer(8): false |
+| poll(): 2      |                 |
+| poll(): 3      |                 |
+| poll(): 4      |                 |
+| poll(): 5      |                 |
+| poll(): 6      |                 |
+| poll(): null   |                 |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSpscArrayQueueOfferFullTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(0)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=0 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:9: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile SpscArrayQueue#2[0] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile SpscArrayQueue#2[0] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Release SpscArrayQueue#2[0] write=Integer#3(0) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:13: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:14: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=1 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:16: Actor End offer(0)
+    hb: T-1:0
+  T0:17: Actor Start offer(1)
+    hb: T-1:0
+  T0:18: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:19: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:20: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=1 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:15
+    hb: T-1:0
+  T0:22: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:23: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile SpscArrayQueue#2[1] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile SpscArrayQueue#2[1] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Release SpscArrayQueue#2[1] write=Integer#5(1) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:27: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:28: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=2 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:30: Actor End offer(1)
+    hb: T-1:0
+  T0:31: Actor Start offer(2)
+    hb: T-1:0
+  T0:32: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:33: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=2 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:29
+    hb: T-1:0
+  T0:36: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:37: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile SpscArrayQueue#2[2] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile SpscArrayQueue#2[2] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Release SpscArrayQueue#2[2] write=Integer#6(2) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:41: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:42: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=3 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:44: Actor End offer(2)
+    hb: T-1:0
+  T0:45: Actor Start offer(3)
+    hb: T-1:0
+  T0:46: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:47: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:48: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=3 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:43
+    hb: T-1:0
+  T0:50: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:51: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile SpscArrayQueue#2[3] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile SpscArrayQueue#2[3] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Write Release SpscArrayQueue#2[3] write=Integer#7(3) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:55: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:56: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:58: Actor End offer(3)
+    hb: T-1:0
+  T0:59: Actor Start offer(4)
+    hb: T-1:0
+  T0:60: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:61: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:62: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:57
+    hb: T-1:0
+  T0:64: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:65: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile SpscArrayQueue#2[4] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile SpscArrayQueue#2[4] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Write Release SpscArrayQueue#2[4] write=Integer#8(4) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:69: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:70: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=5 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:72: Actor End offer(4)
+    hb: T-1:0
+  T0:73: Actor Start offer(5)
+    hb: T-1:0
+  T0:74: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:75: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:76: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=5 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:71
+    hb: T-1:0
+  T0:78: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:79: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile SpscArrayQueue#2[5] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile SpscArrayQueue#2[5] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Write Release SpscArrayQueue#2[5] write=Integer#9(5) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:83: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:84: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=6 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:86: Actor End offer(5)
+    hb: T-1:0
+  T0:87: Actor Start offer(6)
+    hb: T-1:0
+  T0:88: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0
+  T0:89: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:90: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=6 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:85
+    hb: T-1:0
+  T0:92: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0
+  T0:93: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Volatile SpscArrayQueue#2[6] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile SpscArrayQueue#2[6] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Write Release SpscArrayQueue#2[6] write=Integer#10(6) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0
+  T0:97: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:98: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:99: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0
+  T0:100: Actor End offer(6)
+    hb: T-1:0
+  T0:101: ThreadFinish [0]
+    hb: T-1:0
+  T0:102: ThreadFork [1]
+    hb: T-1:0
+  T0:103: Actor Start poll()
+    hb: T-1:0
+  T0:104: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:105: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:106: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:107: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=0 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:109: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:110: Read^req Volatile SpscArrayQueue#2[0] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile SpscArrayQueue#2[0] read=Integer#3(0) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:12
+    hb: T-1:0
+  T0:112: Write Release SpscArrayQueue#2[0] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:113: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:114: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=1 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:116: Actor End poll()
+    hb: T-1:0
+  T0:117: Actor Start poll()
+    hb: T-1:0
+  T0:118: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:119: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:120: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=1 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:115
+    hb: T-1:0
+  T0:122: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:123: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Read^req Volatile SpscArrayQueue#2[1] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile SpscArrayQueue#2[1] read=Integer#5(1) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:26
+    hb: T-1:0
+  T0:126: Write Release SpscArrayQueue#2[1] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:127: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:128: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:129: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=2 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:130: Actor End poll()
+    hb: T-1:0
+  T0:131: Actor Start poll()
+    hb: T-1:0
+  T0:132: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:133: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:134: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:135: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=2 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:129
+    hb: T-1:0
+  T0:136: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:137: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:138: Read^req Volatile SpscArrayQueue#2[2] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:139: Read^rsp Volatile SpscArrayQueue#2[2] read=Integer#6(2) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:40
+    hb: T-1:0
+  T0:140: Write Release SpscArrayQueue#2[2] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:141: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:142: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=3 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:144: Actor End poll()
+    hb: T-1:0
+  T0:145: Actor Start poll()
+    hb: T-1:0
+  T0:146: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:147: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:148: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:149: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=3 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:143
+    hb: T-1:0
+  T0:150: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:151: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Volatile SpscArrayQueue#2[3] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile SpscArrayQueue#2[3] read=Integer#7(3) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:54
+    hb: T-1:0
+  T0:154: Write Release SpscArrayQueue#2[3] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:155: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:156: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:157: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=4 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:158: Actor End poll()
+    hb: T-1:0
+  T0:159: Actor Start poll()
+    hb: T-1:0
+  T0:160: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:161: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:162: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:163: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=4 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:157
+    hb: T-1:0
+  T0:164: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:165: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:166: Read^req Volatile SpscArrayQueue#2[4] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:167: Read^rsp Volatile SpscArrayQueue#2[4] read=Integer#8(4) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:68
+    hb: T-1:0
+  T0:168: Write Release SpscArrayQueue#2[4] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:169: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:170: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:171: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=5 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:172: Actor End poll()
+    hb: T-1:0
+  T0:173: Actor Start poll()
+    hb: T-1:0
+  T0:174: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:175: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:176: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:177: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=5 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:171
+    hb: T-1:0
+  T0:178: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:179: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:180: Read^req Volatile SpscArrayQueue#2[5] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:181: Read^rsp Volatile SpscArrayQueue#2[5] read=Integer#9(5) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:82
+    hb: T-1:0
+  T0:182: Write Release SpscArrayQueue#2[5] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:183: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:184: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=6 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:186: Actor End poll()
+    hb: T-1:0
+  T0:187: Actor Start poll()
+    hb: T-1:0
+  T0:188: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:189: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:190: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:191: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=6 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:185
+    hb: T-1:0
+  T0:192: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:193: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:194: Read^req Volatile SpscArrayQueue#2[6] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:195: Read^rsp Volatile SpscArrayQueue#2[6] read=Integer#10(6) at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T0:96
+    hb: T-1:0
+  T0:196: Write Release SpscArrayQueue#2[6] write=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:69)
+    hb: T-1:0
+  T0:197: Read^req Plain SpscArrayQueue.CONSUMER_INDEX final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:198: Read^rsp Plain SpscArrayQueue.CONSUMER_INDEX final read=CASUpdater#11 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:199: Write Release SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex write=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:70)
+    hb: T-1:0
+  T0:200: Actor End poll()
+    hb: T-1:0
+  T0:201: Actor Start poll()
+    hb: T-1:0
+  T0:202: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    hb: T-1:0
+  T0:203: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:204: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    hb: T-1:0
+  T0:205: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:64)
+    rf: T0:199
+    hb: T-1:0
+  T0:206: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    hb: T-1:0
+  T0:207: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:208: Read^req Volatile SpscArrayQueue#2[7] at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    hb: T-1:0
+  T0:209: Read^rsp Volatile SpscArrayQueue#2[7] read=null at reactor/util/concurrent/SpscArrayQueue.poll(SpscArrayQueue.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:210: Actor End poll()
+    hb: T-1:0
+  T0:211: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:102
+    hb: T-1:0, T0:102
+  T1:2: Actor Start offer(7)
+    hb: T-1:0, T0:102
+  T1:3: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0, T0:102
+  T1:4: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:102
+  T1:5: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0, T0:102
+  T1:6: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T0:99
+    hb: T-1:0, T0:102
+  T1:7: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0, T0:102
+  T1:8: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:102
+  T1:9: Read^req Volatile SpscArrayQueue#2[7] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0, T0:102
+  T1:10: Read^rsp Volatile SpscArrayQueue#2[7] read=null at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T-1:0
+    hb: T-1:0, T0:102
+  T1:11: Write Release SpscArrayQueue#2[7] write=Integer#12(7) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:57)
+    hb: T-1:0, T0:102
+  T1:12: Read^req Plain SpscArrayQueue.PRODUCER_INDEX final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0, T0:102
+  T1:13: Read^rsp Plain SpscArrayQueue.PRODUCER_INDEX final read=CASUpdater#4 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    rf: T-1:0
+    hb: T-1:0, T0:102
+  T1:14: Write Release SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex write=8 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:58)
+    hb: T-1:0, T0:102
+  T1:15: Actor End offer(7)
+    hb: T-1:0, T0:102
+  T1:16: Actor Start offer(8)
+    hb: T-1:0, T0:102
+  T1:17: Read^req Plain FindingSpscArrayQueueOfferFullTest#1.q final at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    hb: T-1:0, T0:102
+  T1:18: Read^rsp Plain FindingSpscArrayQueueOfferFullTest#1.q final read=SpscArrayQueue#2 at FindingSpscArrayQueueOfferFullTest.<unknown method>(FindingSpscArrayQueueOfferFullTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:102
+  T1:19: Read^req Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    hb: T-1:0, T0:102
+  T1:20: Read^rsp Volatile SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex read=8 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:52)
+    rf: T1:14
+    hb: T-1:0, T0:102
+  T1:21: Read^req Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    hb: T-1:0, T0:102
+  T1:22: Read^rsp Plain SpscArrayQueue#2.SpscArrayQueueCold.mask final read=7 at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:102
+  T1:23: Read^req Volatile SpscArrayQueue#2[0] at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    hb: T-1:0, T0:102
+  T1:24: Read^rsp Volatile SpscArrayQueue#2[0] read=Integer#3(0) at reactor/util/concurrent/SpscArrayQueue.offer(SpscArrayQueue.java:54)
+    rf: T0:12
+    hb: T-1:0, T0:102
+  T1:25: Actor End offer(8)
+    hb: T-1:0, T0:102
+  T1:26: ThreadFinish [1]
+    hb: T-1:0, T0:102
+Coherence (adjacent atomic writes, including initialization):
+  FindingSpscArrayQueueOfferFullTest#1.q: T0:2
+  SpscArrayQueue#2.SpscArrayQueueCold.mask: T-1:0
+  SpscArrayQueue#2.SpscArrayQueueConsumer.consumerIndex: T-1:0 -> T0:115 -> T0:129 -> T0:143 -> T0:157 -> T0:171 -> T0:185 -> T0:199
+  SpscArrayQueue#2.SpscArrayQueueProducer.producerIndex: T-1:0 -> T0:15 -> T0:29 -> T0:43 -> T0:57 -> T0:71 -> T0:85 -> T0:99 -> T1:14
+  SpscArrayQueue#2[0]: T-1:0 -> T0:12 -> T0:112
+  SpscArrayQueue#2[1]: T-1:0 -> T0:26 -> T0:126
+  SpscArrayQueue#2[2]: T-1:0 -> T0:40 -> T0:140
+  SpscArrayQueue#2[3]: T-1:0 -> T0:54 -> T0:154
+  SpscArrayQueue#2[4]: T-1:0 -> T0:68 -> T0:168
+  SpscArrayQueue#2[5]: T-1:0 -> T0:82 -> T0:182
+  SpscArrayQueue#2[6]: T-1:0 -> T0:96 -> T0:196
+  SpscArrayQueue#2[7]: T-1:0 -> T1:11
+  SpscArrayQueue.CONSUMER_INDEX: T-1:0
+  SpscArrayQueue.PRODUCER_INDEX: T-1:0
+Additional coherence edges involving plain writes:
+
+---- FAILURE: jmm(FindingSpscArrayQueueOfferFullTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingSpscArrayQueueOfferFullTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSpscArrayQueueOfferFullTest method=jmm status=FAIL millis=2784

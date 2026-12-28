@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F35 reactor/reactor-core · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=reactor">reactor/reactor-core</a>
+  <span class="pager">
+    <a href="F91.html" id="prev" title="Previous (F91) — key ←">←&nbsp;F91</a>
+    <a href="F64.html" id="next" title="Next (F64) — key →">F64&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F35</span><code>Sinks.many().unicast().onBackpressureError()</code>: <code>tryEmit*</code> throws <code>NullPointerException</code> on a concurrent cancel or subscribe</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/reactor/reactor-core">reactor/reactor-core</a> <span class="muted">★ 5,241 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.projectreactor:reactor-core:3.8.8</dd>
+      <dt>Class</dt>
+      <dd class="mono small">reactor.core.publisher.SinkManyUnicastNoBackpressure</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSinkUnicastCancelNpeTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSinkUnicastCancelNpeTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSinkUnicastSubscribeNpeTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSinkUnicastCancelNpeTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">FindingSinkUnicastSubscribeNpeTest.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">SinkSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/reactor/logs/FindingSinkUnicastCancelNpeTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe(): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1'>cancel(): void</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.tryEmitNext(1): threw NullPointerException [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    Thread.currentThread(): Thread#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    tryAcquire(Thread#1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ SUBSCRIBED</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.ordinal(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>cancel()</td></tr><tr><td class='t0'>    requested ➜ 9223372036854775807</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    CoreSubscriber.onNext(1): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>    wip.decrementAndGet(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    lockedAt.compareAndSet(Thread#1, null): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;reactor.core.CoreSubscriber.onNext(Object)&quot; because &quot;&lt;local41&gt;&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.asFlux(): SinkManyUnicastNoBackpressure#1 at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>  SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1) at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.compareAndSet(INITIAL, SUBSCRIBED): true at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual = Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1) at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>      subscription = SinkManyUnicastNoBackpressure#1 at Recorder.&lt;unknown method&gt;(SinkSupport.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>      s.request(9223372036854775807) at Recorder.&lt;unknown method&gt;(SinkSupport.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Operators.validate(9223372036854775807): true at SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Operators.addCap(CASUpdater#1, SinkManyUnicastNoBackpressure#1, 9223372036854775807): 0 at SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(1 iterations) at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>              instance.requested.get(): 0 at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Operators.addCap(0, 9223372036854775807): 9223372036854775807 at Operators.addCap(Operators.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>              instance.requested.compareAndSet(0, 9223372036854775807): true at Operators.addCap(Operators.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.tryEmitNext(1): threw NullPointerException at FindingSinkUnicastCancelNpeTest.tryEmitNext(FindingSinkUnicastCancelNpeTest.kt:13) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    Thread.currentThread(): Thread#1 at SinkManySerialized.tryEmitNext(SinkManySerialized.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    tryAcquire(Thread#1): true at SinkManySerialized.tryEmitNext(SinkManySerialized.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.get(): 0 at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.compareAndSet(0, 1): true at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      lockedAt.lazySet(Thread#1) at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ SUBSCRIBED at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.ordinal(): 1 at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>cancel()</td></tr><tr><td class='t0 e'></td><td class='t1'>  subscriber.cancel() at FindingSinkUnicastCancelNpeTest.cancel(FindingSinkUnicastCancelNpeTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscription ➜ SinkManyUnicastNoBackpressure#1 at Recorder.&lt;unknown method&gt;(SinkSupport.kt:56)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscription.cancel() at Recorder.&lt;unknown method&gt;(SinkSupport.kt:56)</td></tr><tr><td class='t0 e'></td><td class='t1'>      state.getAndSet(CANCELLED): SUBSCRIBED at SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)</td></tr><tr><td class='t0 e'></td><td class='t1'>      actual = null at SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:103)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    requested ➜ 9223372036854775807 at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual ➜ null at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CoreSubscriber.onNext(1): threw NullPointerException at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wip.decrementAndGet(): 0 at SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lockedAt.compareAndSet(Thread#1, null): true at SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/reactor/FindingSinkUnicastCancelNpeTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1)</td><td class='t1'>cancel()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe(): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1'>cancel(): void</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.tryEmitNext(1): threw NullPointerException [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    Thread.currentThread(): Thread#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    tryAcquire(Thread#1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ SUBSCRIBED</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.ordinal(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>cancel()</td></tr><tr><td class='t0'>    requested ➜ 9223372036854775807</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    CoreSubscriber.onNext(1): threw NullPointerException</td><td class='t1 e'></td></tr><tr><td class='t0'>    wip.decrementAndGet(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    lockedAt.compareAndSet(Thread#1, null): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;reactor.core.CoreSubscriber.onNext(Object)&quot; because &quot;&lt;local41&gt;&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>subscribe()</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.asFlux(): SinkManyUnicastNoBackpressure#1 at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:15) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>  SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1) at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.compareAndSet(INITIAL, SUBSCRIBED): true at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual = Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:89)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1) at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:90)</td><td class='t1 e'></td></tr><tr><td class='t0'>      subscription = SinkManyUnicastNoBackpressure#1 at Recorder.&lt;unknown method&gt;(SinkSupport.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>      s.request(9223372036854775807) at Recorder.&lt;unknown method&gt;(SinkSupport.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Operators.validate(9223372036854775807): true at SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Operators.addCap(CASUpdater#1, SinkManyUnicastNoBackpressure#1, 9223372036854775807): 0 at SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(1 iterations) at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>              instance.requested.get(): 0 at Operators.addCap(Operators.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Operators.addCap(0, 9223372036854775807): 9223372036854775807 at Operators.addCap(Operators.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>              instance.requested.compareAndSet(0, 9223372036854775807): true at Operators.addCap(Operators.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>tryEmitNext(1): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.tryEmitNext(1): threw NullPointerException at FindingSinkUnicastCancelNpeTest.tryEmitNext(FindingSinkUnicastCancelNpeTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    Thread.currentThread(): Thread#1 at SinkManySerialized.tryEmitNext(SinkManySerialized.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    tryAcquire(Thread#1): true at SinkManySerialized.tryEmitNext(SinkManySerialized.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.get(): 0 at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.compareAndSet(0, 1): true at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      lockedAt.lazySet(Thread#1) at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ SUBSCRIBED at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.ordinal(): 1 at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>cancel()</td></tr><tr><td class='t0 e'></td><td class='t1'>  subscriber.cancel() at FindingSinkUnicastCancelNpeTest.cancel(FindingSinkUnicastCancelNpeTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscription ➜ SinkManyUnicastNoBackpressure#1 at Recorder.&lt;unknown method&gt;(SinkSupport.kt:56)</td></tr><tr><td class='t0 e'></td><td class='t1'>    subscription.cancel() at Recorder.&lt;unknown method&gt;(SinkSupport.kt:56)</td></tr><tr><td class='t0 e'></td><td class='t1'>      state.getAndSet(CANCELLED): SUBSCRIBED at SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)</td></tr><tr><td class='t0 e'></td><td class='t1'>      actual = null at SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:103)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    requested ➜ 9223372036854775807 at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual ➜ null at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CoreSubscriber.onNext(1): threw NullPointerException at SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:127)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wip.decrementAndGet(): 0 at SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lockedAt.compareAndSet(Thread#1, null): true at SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/reactor/FindingSinkUnicastSubscribeNpeTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>tryEmitComplete()</td><td class='t1'>subscribe()</td></tr></tbody><tbody><tr><td class='t0'>received()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>tryEmitComplete(): NullPointerException #1</td><td class='t1'>subscribe(): void</td></tr></tbody><tbody><tr><td class='t0'>received():</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>subscribe()</td></tr><tr><td class='t0 e'></td><td class='t1'>  sink.asFlux(): SinkManyUnicastNoBackpressure#1 [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>  SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    state.compareAndSet(INITIAL, SUBSCRIBED): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>tryEmitComplete(): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    actual = Recorder#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>received():</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.NullPointerException: Cannot invoke &quot;reactor.core.CoreSubscriber.onComplete()&quot; because &quot;&lt;local47&gt;&quot; is null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>subscribe()</td></tr><tr><td class='t0 e'></td><td class='t1'>  sink.asFlux(): SinkManyUnicastNoBackpressure#1 at FindingSinkUnicastSubscribeNpeTest.subscribe(FindingSinkUnicastSubscribeNpeTest.kt:15) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>  SinkManyUnicastNoBackpressure#1.subscribe(Recorder#1) at FindingSinkUnicastSubscribeNpeTest.subscribe(FindingSinkUnicastSubscribeNpeTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Operators.restoreContextOnSubscriberIfAutoCPEnabled(SinkManyUnicastNoBackpressure#1, Recorder#1): Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:81)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)</td></tr><tr><td class='t0 e'></td><td class='t1'>    state.compareAndSet(INITIAL, SUBSCRIBED): true at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>tryEmitComplete(): NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0'>  sink.tryEmitComplete(): threw NullPointerException at FindingSinkUnicastSubscribeNpeTest.tryEmitComplete(FindingSinkUnicastSubscribeNpeTest.kt:14) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    Thread.currentThread(): Thread#1 at SinkManySerialized.tryEmitComplete(SinkManySerialized.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>    tryAcquire(Thread#1): true at SinkManySerialized.tryEmitComplete(SinkManySerialized.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.get(): 0 at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      wip.compareAndSet(0, 1): true at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>      lockedAt.lazySet(Thread#1) at SinksSpecs.AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    loop(1 iterations) at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:169)</td><td class='t1 e'></td></tr><tr><td class='t0'>      &lt;iteration 1&gt; at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:169)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ SUBSCRIBED at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:169)</td><td class='t1 e'></td></tr><tr><td class='t0'>        s.ordinal(): 1 at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:170)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.compareAndSet(SUBSCRIBED, TERMINATED): true at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:174)</td><td class='t1 e'></td></tr><tr><td class='t0'>    actual ➜ null at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:175)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CoreSubscriber.onComplete(): threw NullPointerException at SinkManyUnicastNoBackpressure.tryEmitComplete(SinkManyUnicastNoBackpressure.java:177)</td><td class='t1 e'></td></tr><tr><td class='t0'>    wip.decrementAndGet(): 0 at SinkManySerialized.tryEmitComplete(SinkManySerialized.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lockedAt.compareAndSet(Thread#1, null): true at SinkManySerialized.tryEmitComplete(SinkManySerialized.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: NullPointerException #1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    actual = Recorder#1 at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:89)</td></tr><tr><td class='t0 e'></td><td class='t1'>    wrapped.onSubscribe(SinkManyUnicastNoBackpressure#1) at SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:90)</td></tr><tr><td class='t0 e'></td><td class='t1'>      subscription = SinkManyUnicastNoBackpressure#1 at Recorder.&lt;unknown method&gt;(SinkSupport.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>received():</td><td class='t1 e'></td></tr><tr><td class='t0'>  subscriber.log(): &quot;&quot; at FindingSinkUnicastSubscribeNpeTest.received(FindingSinkUnicastSubscribeNpeTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at Recorder.&lt;unknown method&gt;(SinkSupport.kt:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    events ➜ &quot;&quot; at Recorder.&lt;unknown method&gt;(SinkSupport.kt:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at Recorder.&lt;unknown method&gt;(SinkSupport.kt:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result:</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/reactor/tests/FindingSinkUnicastCancelNpeTest.kt</span><a class="raw" href="../../repos/reactor/tests/FindingSinkUnicastCancelNpeTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// reactor-core 3.8.8 — Sinks.many().unicast().onBackpressureError(): tryEmitNext throws a</span>
+<span class="c1">// NullPointerException when the subscriber cancels while the element is being emitted.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.core.publisher.Sinks</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSinkUnicastCancelNpeTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">unicast</span><span class="p">().</span><span class="na">onBackpressureError</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">subscriber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="n">initialRequest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">Long</span><span class="p">.</span><span class="na">MAX_VALUE</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"emitter"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">tryEmitNext</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="na">name</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"subscriber"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">subscriber</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"subscriber"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subscriber</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// The subscriber is subscribed with unbounded demand; then one thread emits while the subscriber cancels.</span>
+<span class="w">    </span><span class="c1">// tryEmitNext may answer OK (it came first) or FAIL_CANCELLED, nothing else.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastCancelNpeTest</span><span class="o">::</span><span class="n">subscribe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastCancelNpeTest</span><span class="o">::</span><span class="n">tryEmitNext</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastCancelNpeTest</span><span class="o">::</span><span class="n">cancel</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ReactorWarmUp</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/reactor/tests/FindingSinkUnicastSubscribeNpeTest.kt</span><a class="raw" href="../../repos/reactor/tests/FindingSinkUnicastSubscribeNpeTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// reactor-core 3.8.8 — Sinks.many().unicast().onBackpressureError(): tryEmitComplete throws a</span>
+<span class="c1">// NullPointerException when the subscriber is subscribing at that moment, and the subscriber is never terminated.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.core.publisher.Sinks</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSinkUnicastSubscribeNpeTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">unicast</span><span class="p">().</span><span class="na">onBackpressureError</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">subscriber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="n">initialRequest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"emitter"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">tryEmitComplete</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">().</span><span class="na">name</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"subscriber"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">subscribe</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">subscriber</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** What the subscriber has received. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"subscriber"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">received</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subscriber</span><span class="p">.</span><span class="na">log</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// One thread completes the sink while the subscriber subscribes.</span>
+<span class="w">    </span><span class="c1">// tryEmitComplete may answer FAIL_ZERO_SUBSCRIBER (it came first; nothing is delivered)</span>
+<span class="w">    </span><span class="c1">// or OK (the subscriber receives onComplete), nothing else.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastSubscribeNpeTest</span><span class="o">::</span><span class="n">tryEmitComplete</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastSubscribeNpeTest</span><span class="o">::</span><span class="n">subscribe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSinkUnicastSubscribeNpeTest</span><span class="o">::</span><span class="n">received</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ReactorWarmUp</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/reactor/tests/SinkSupport.kt</span><a class="raw" href="../../repos/reactor/tests/SinkSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Helpers shared by the sink and disposable tests of reactor-core 3.8.8.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.reactivestreams.Subscription</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.core.CoreSubscriber</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.core.Disposables</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.core.publisher.Sinks</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">reactor.util.concurrent.Queues</span>
+
+<span class="cm">/** The error every test emits: allocated once, outside the model checker. */</span>
+<span class="kd">val</span><span class="w"> </span><span class="nv">BOOM</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">(</span><span class="s">"boom"</span><span class="p">)</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A subscriber that records the signals it receives.</span>
+<span class="cm"> * It is thread-safe on its own (a lock and a volatile field), so every race a checker reports is</span>
+<span class="cm"> * inside reactor-core.</span>
+<span class="cm"> *</span>
+<span class="cm"> * @param initialRequest demand requested from `onSubscribe`; 0 leaves requesting to [request].</span>
+<span class="cm"> * @param onNextHook called from `onNext`, after the element is recorded.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Recorder</span><span class="p">(</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">initialRequest</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">Long</span><span class="p">.</span><span class="na">MAX_VALUE</span><span class="p">,</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">onNextHook</span><span class="p">:</span><span class="w"> </span><span class="p">((</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Unit</span><span class="p">)</span><span class="o">?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">CoreSubscriber</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Volatile</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">subscription</span><span class="p">:</span><span class="w"> </span><span class="n">Subscription?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">terminalSignal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"active"</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onSubscribe</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="n">Subscription</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">subscription</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">initialRequest</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="n">initialRequest</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onNext</span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">t</span><span class="s">,"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">onNextHook</span><span class="o">?.</span><span class="na">invoke</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onError</span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">events</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"error"</span>
+<span class="w">            </span><span class="n">terminalSignal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"error"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">onComplete</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">events</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"complete"</span>
+<span class="w">            </span><span class="n">terminalSignal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"complete"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">request</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">subscription</span><span class="o">?.</span><span class="na">request</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">cancel</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">subscription</span><span class="o">?.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Everything received so far, e.g. `1,2,complete`. */</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">log</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** `active`, `error` or `complete`. */</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">terminal</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">synchronized</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">terminalSignal</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Runs the code paths of the tests once, sequentially, before any model checker is attached:</span>
+<span class="cm"> * class loading and static initialisers (loggers, hooks, context-propagation detection) stay out of</span>
+<span class="cm"> * the explored executions.</span>
+<span class="cm"> */</span>
+<span class="kd">object</span><span class="w"> </span><span class="nc">ReactorWarmUp</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">multicast</span><span class="p">().</span><span class="na">directBestEffort</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitError</span><span class="p">(</span><span class="n">BOOM</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">()</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">                </span><span class="n">first</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">completed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">unsafe</span><span class="p">().</span><span class="na">many</span><span class="p">().</span><span class="na">multicast</span><span class="p">().</span><span class="na">directBestEffort</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">                </span><span class="n">completed</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">completed</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">()</span>
+<span class="w">                </span><span class="n">completed</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">unicast</span><span class="p">().</span><span class="na">onBackpressureError</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">rec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">rec</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitError</span><span class="p">(</span><span class="n">BOOM</span><span class="p">)</span>
+<span class="w">                </span><span class="n">rec</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">cancelled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">unicast</span><span class="p">().</span><span class="na">onBackpressureError</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">rec2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">()</span>
+<span class="w">                </span><span class="n">cancelled</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">rec2</span><span class="p">)</span>
+<span class="w">                </span><span class="n">rec2</span><span class="p">.</span><span class="na">cancel</span><span class="p">()</span>
+<span class="w">                </span><span class="n">cancelled</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">cancelled</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">many</span><span class="p">().</span><span class="na">unicast</span><span class="p">().</span><span class="na">onBackpressureBuffer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Queues</span><span class="p">.</span><span class="na">unbounded</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">8</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">rec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asFlux</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span>
+<span class="w">                </span><span class="n">rec</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">rec</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitNext</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitComplete</span><span class="p">()</span>
+<span class="w">                </span><span class="n">rec</span><span class="p">.</span><span class="na">log</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sinks</span><span class="p">.</span><span class="na">one</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">early</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="n">onNextHook</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitValue</span><span class="p">(</span><span class="m">9</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asMono</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">early</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitValue</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">tryEmitValue</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">                </span><span class="n">sink</span><span class="p">.</span><span class="na">asMono</span><span class="p">().</span><span class="na">subscribe</span><span class="p">(</span><span class="n">Recorder</span><span class="p">())</span>
+<span class="w">                </span><span class="n">early</span><span class="p">.</span><span class="na">terminal</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">composite</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Disposables</span><span class="p">.</span><span class="na">composite</span><span class="p">()</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Disposables</span><span class="p">.</span><span class="na">single</span><span class="p">()</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">size</span><span class="p">()</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">dispose</span><span class="p">()</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="w">                </span><span class="n">composite</span><span class="p">.</span><span class="na">isDisposed</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Queues</span><span class="p">.</span><span class="na">get</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">8</span><span class="p">).</span><span class="na">get</span><span class="p">()</span>
+<span class="w">                </span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"ReactorWarmUp failed: </span><span class="si">$</span><span class="n">t</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Triggers the initialiser above (once). */</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F35</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

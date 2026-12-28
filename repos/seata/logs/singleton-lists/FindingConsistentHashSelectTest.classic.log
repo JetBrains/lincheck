@@ -1,0 +1,20 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| setUp()   |           |
+| selectA() |           |
+| --------------------- |
+| selectB() | selectA() |
+| --------------------- |
+| selectA() |           |
+| --------------------- |
+
+
+= No failure found: 1 scenario, 1000 invocations (fewest in one scenario: 1000); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=FindingConsistentHashSelectTest method=classic status=PASS millis=64215

@@ -1,0 +1,37 @@
+{
+  "finding": "F2",
+  "caption": "An empty DefaultStreamMessage (StreamMessage.streaming()) without a subscriber; thread T1 calls tryWrite(1) while T2 calls tryClose(cause), then a subscriber that requests everything subscribes.",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "closer"}
+  ],
+  "state": [
+    {"key": "state", "label": "state", "kind": "value"},
+    {"key": "wrote", "label": "wroteAny", "kind": "value"},
+    {"key": "queue", "label": "queue", "kind": "array"},
+    {"key": "sub", "label": "subscription", "kind": "value"},
+    {"key": "signals", "label": "subscriber received", "kind": "text"}
+  ],
+  "initial": {"state": "OPEN", "wrote": false, "queue": [null, null], "sub": "null", "signals": "—"},
+  "steps": [
+    {"thread": "T1", "op": "tryWrite(1)", "action": "isOpen() finds the stream open",
+     "src": "AbstractStreamWriter.java:59; DefaultStreamMessage.java:117", "reads": "state → OPEN"},
+    {"thread": "T1", "op": "tryWrite(1)", "action": "sets wroteAny and enters queue.add(1), but has not taken a slot yet",
+     "src": "DefaultStreamMessage.java:251, 324", "set": {"wrote": true}},
+    {"thread": "T2", "op": "tryClose(cause)", "action": "the CAS changes the state from OPEN to CLOSED",
+     "src": "DefaultStreamMessage.java:487, 496", "set": {"state": "CLOSED"}},
+    {"thread": "T2", "op": "tryClose(cause)", "action": "adds the close event, which takes the first slot; there is no subscriber to notify",
+     "src": "DefaultStreamMessage.java:488, 324, 329-331", "set": {"queue": ["CloseEvent", null]}, "result": "true"},
+    {"thread": "T1", "op": "tryWrite(1)", "action": "takes the next slot and stores 1, behind the close event; there is no subscriber to notify",
+     "src": "DefaultStreamMessage.java:324, 329-331; AbstractStreamWriter.java:65", "set": {"queue": ["CloseEvent", "1"]}, "result": "true"},
+    {"thread": "after", "op": "subscribe()", "action": "the CAS installs the subscription; the subscribe task goes to the subscriber's event loop",
+     "src": "DefaultStreamMessage.java:127, 137", "set": {"sub": "set"}},
+    {"thread": "after", "op": "runLoop()", "action": "onSubscribe runs and the subscriber requests Long.MAX_VALUE; the head of the queue is the close event",
+     "src": "DefaultStreamMessage.java:171-172, 284-285, 383, 388", "reads": "queue head → CloseEvent"},
+    {"thread": "after", "op": "runLoop()", "action": "handleCloseEvent moves the state to CLEANUP and signals the end of the stream",
+     "src": "DefaultStreamMessage.java:389, 445; CancellableStreamMessage.java:274", "set": {"state": "CLEANUP", "queue": [null, "1"], "signals": "onError(cause)"}},
+    {"thread": "after", "op": "runLoop()", "action": "cleanupObjects takes 1 from the queue and releases it; onNext(1) never happens",
+     "src": "DefaultStreamMessage.java:318, 501, 523", "set": {"queue": [null, null]}, "result": "\"closed\"", "mark": "bad"}
+  ],
+  "outcome": "tryWrite(1) and tryClose(cause) both returned true, but the subscriber received only onError(cause). If the write came first, 1 must be delivered before the close signal; if the close came first, tryWrite(1) must return false."
+}

@@ -1,0 +1,199 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| put()          |          |
+| ------------------------- |
+| replaceEqual() | get()    |
+| ------------------------- |
+| get()          |          |
+| ------------------------- |
+
+---- FAILURE: classic(FindingReplaceIdentityClassicTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------- |
+|          Thread 1           |  Thread 2   |
+| ----------------------------------------- |
+| put(): null                 |             |
+| ----------------------------------------- |
+| replaceEqual(): false [0,1] | get(): 1000 |
+| ----------------------------------------- |
+| get(): 1000                 |             |
+| ----------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ----------------------------------- |
+|       Thread 1        |  Thread 2   |
+| ----------------------------------- |
+| put(): null           |             |
+| ----------------------------------- |
+|                       | get(): 1000 |
+| replaceEqual(): false |             |
+| ----------------------------------- |
+| get(): 1000           |             |
+| ----------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                           Thread 1                                                            |                                                 Thread 2                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(): null                                                                                                                   |                                                                                                          |
+|   map.put(2, 1000): null at ReplaceEqualValue.put(ClassicSequentialSpecTest.kt:46)                                            |                                                                                                          |
+|     ensureReadWrite() at TrieMap.put(TrieMap.java:1367)                                                                       |                                                                                                          |
+|       isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)                                                       |                                                                                                          |
+|     computeHash(2): 2 at TrieMap.put(TrieMap.java:1368)                                                                       |                                                                                                          |
+|       hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)                                                         |                                                                                                          |
+|     insertifhc(2, 2, 1000, null): None#1 at TrieMap.put(TrieMap.java:1369)                                                    |                                                                                                          |
+|       loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)                                                             |                                                                                                          |
+|         <iteration 1> at TrieMap.insertifhc(TrieMap.java:1185)                                                                |                                                                                                          |
+|           RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]                      |                                                                                                          |
+|             root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                      |                                                                                                          |
+|           r.rec_insertif(2, 1000, 2, null, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187)        |                                                                                                          |
+|             loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                |                                                                                                          |
+|               <iteration 1> at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                   |                                                                                                          |
+|                 GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)                                 |                                                                                                          |
+|                   mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                              |                                                                                                          |
+|                   m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                  |                                                                                                          |
+|             TrieMap.SNode.<init>(2, 1000, 2): SNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:340)                         |                                                                                                          |
+|               BasicNode.<init>(): SNode#1 at TrieMap.SNode.<init>(TrieMap.java:658)                                           |                                                                                                          |
+|                 Object.<init>(): SNode#1 at BasicNode.<init>(BasicNode.java:16)                                               |                                                                                                          |
+|             rn.insertedAt(0, 4, SNode#1, Gen#1): CNode#2 at TrieMap.INode.rec_insertif(TrieMap.java:340)                      |                                                                                                          |
+|               System.arraycopy(Array<BasicNode>#1, 0, Array<BasicNode>#2, 0, 0) at TrieMap.CNode.insertedAt(TrieMap.java:842) |                                                                                                          |
+|               System.arraycopy(Array<BasicNode>#1, 0, Array<BasicNode>#2, 1, 0) at TrieMap.CNode.insertedAt(TrieMap.java:844) |                                                                                                          |
+|               TrieMap$CNode.<init>(4, Array<BasicNode>#2, Gen#1): CNode#2 at TrieMap.CNode.insertedAt(TrieMap.java:845)       |                                                                                                          |
+|                 CNodeBase.<init>(): CNode#2 at TrieMap.CNode.<init>(TrieMap.java:774)                                         |                                                                                                          |
+|                   MainNode.<init>(): CNode#2 at CNodeBase.<init>(CNodeBase.java:17)                                           |                                                                                                          |
+|                     BasicNode.<init>(): CNode#2 at MainNode.<init>(MainNode.java:13)                                          |                                                                                                          |
+|                       Object.<init>(): CNode#2 at BasicNode.<init>(BasicNode.java:16)                                         |                                                                                                          |
+|             GCAS(CNode#1, CNode#2, TrieMap#1): true at TrieMap.INode.rec_insertif(TrieMap.java:341)                           |                                                                                                          |
+|               n.WRITE_PREV(CNode#1) at TrieMap.INode.GCAS(TrieMap.java:164)                                                   |                                                                                                          |
+|                 prev.set(CNode#1) at MainNode.WRITE_PREV(MainNode.java:26)                                                    |                                                                                                          |
+|               CAS(CNode#1, CNode#2): true at TrieMap.INode.GCAS(TrieMap.java:165)                                             |                                                                                                          |
+|                 mainnode.compareAndSet(CNode#1, CNode#2): true at TrieMap.INode.CAS(TrieMap.java:91)                          |                                                                                                          |
+|               GCAS_Complete(CNode#2, TrieMap#1): CNode#2 at TrieMap.INode.GCAS(TrieMap.java:166)                              |                                                                                                          |
+|                 loop(1 iterations) at TrieMap.INode.GCAS_Complete(TrieMap.java:109)                                           |                                                                                                          |
+|                   <iteration 1> at TrieMap.INode.GCAS_Complete(TrieMap.java:109)                                              |                                                                                                          |
+|                     m.prev ➜ CNode#1 at TrieMap.INode.GCAS_Complete(TrieMap.java:113)                                         |                                                                                                          |
+|                     ct.readRoot(true): INode#1 at TrieMap.INode.GCAS_Complete(TrieMap.java:114)                               |                                                                                                          |
+|                       RDCSS_READ_ROOT(true): INode#1 at TrieMap.readRoot(TrieMap.java:1094)                                   |                                                                                                          |
+|                         root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                          |                                                                                                          |
+|                     ct.nonReadOnly(): true at TrieMap.INode.GCAS_Complete(TrieMap.java:143)                                   |                                                                                                          |
+|                     m.CAS_PREV(CNode#1, null): true at TrieMap.INode.GCAS_Complete(TrieMap.java:145)                          |                                                                                                          |
+|                       prev.compareAndSet(CNode#1, null): true at MainNode.CAS_PREV(MainNode.java:22)                          |                                                                                                          |
+|               n.prev ➜ null at TrieMap.INode.GCAS(TrieMap.java:167)                                                           |                                                                                                          |
+|             Option.makeOption(): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:342)                                       |                                                                                                          |
+|               Option.none ➜ None#1 at Option.makeOption(Option.java:21)                                                       |                                                                                                          |
+|   result: null                                                                                                                |                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                               | get(): 1000                                                                                              |
+|                                                                                                                               |   map.get(2): 1000 at ReplaceEqualValue.get(ClassicSequentialSpecTest.kt:48)                             |
+|                                                                                                                               |     lookup(2): 1000 at TrieMap.get(TrieMap.java:1357)                                                    |
+|                                                                                                                               |       computeHash(2): 2 at TrieMap.lookup(TrieMap.java:1331)                                             |
+|                                                                                                                               |         hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)                                  |
+|                                                                                                                               |       lookuphc(2, 2): 1000 at TrieMap.lookup(TrieMap.java:1333)                                          |
+|                                                                                                                               |         loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)                                        |
+|                                                                                                                               |           <iteration 1> at TrieMap.lookuphc(TrieMap.java:1199)                                           |
+|                                                                                                                               |             RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times] |
+|                                                                                                                               |               root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                               |
+|                                                                                                                               |             r.rec_lookup(2, 2, 0, null, Gen#1, TrieMap#1): 1000 at TrieMap.lookuphc(TrieMap.java:1200)   |
+|                                                                                                                               |               loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)                           |
+|                                                                                                                               |                 <iteration 1> at TrieMap.INode.rec_lookup(TrieMap.java:411)                              |
+|                                                                                                                               |                   GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_lookup(TrieMap.java:411)            |
+|                                                                                                                               |                     mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                       |
+|                                                                                                                               |                     m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                           |
+|                                                                                                                               |                   Array<BasicNode>#2[0] ➜ SNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:423)          |
+|                                                                                                                               |               equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_lookup(TrieMap.java:441)                 |
+|                                                                                                                               |                 ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)                          |
+|                                                                                                                               |                 Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)                       |
+|                                                                                                                               |                   k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)                            |
+|                                                                                                                               |   result: 1000                                                                                           |
+| replaceEqual(): false                                                                                                         |                                                                                                          |
+|   map.replace(2, 1000, 2000): false at ReplaceEqualValue.replaceEqual(ClassicSequentialSpecTest.kt:47)                        |                                                                                                          |
+|     ensureReadWrite() at TrieMap.replace(TrieMap.java:1435)                                                                   |                                                                                                          |
+|       isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)                                                       |                                                                                                          |
+|     computeHash(2): 2 at TrieMap.replace(TrieMap.java:1436)                                                                   |                                                                                                          |
+|       hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)                                                         |                                                                                                          |
+|     insertifhc(2, 2, 2000, 1000): None#1 at TrieMap.replace(TrieMap.java:1437)                                                |                                                                                                          |
+|       loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)                                                             |                                                                                                          |
+|         <iteration 1> at TrieMap.insertifhc(TrieMap.java:1185)                                                                |                                                                                                          |
+|           RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]                      |                                                                                                          |
+|             root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                      |                                                                                                          |
+|           r.rec_insertif(2, 2000, 2, 1000, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187)        |                                                                                                          |
+|             loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                |                                                                                                          |
+|               <iteration 1> at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                   |                                                                                                          |
+|                 GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_insertif(TrieMap.java:263)                                 |                                                                                                          |
+|                   mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                              |                                                                                                          |
+|                   m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                  |                                                                                                          |
+|                 Array<BasicNode>#2[0] ➜ SNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:276)                               |                                                                                                          |
+|             equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_insertif(TrieMap.java:328)                                      |                                                                                                          |
+|               ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)                                                 |                                                                                                          |
+|               Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)                                              |                                                                                                          |
+|                 k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)                                                   |                                                                                                          |
+|             Option.makeOption(): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:334)                                       |                                                                                                          |
+|               Option.none ➜ None#1 at Option.makeOption(Option.java:21)                                                       |                                                                                                          |
+|     None#1.nonEmpty(): false at TrieMap.replace(TrieMap.java:1437)                                                            |                                                                                                          |
+|   result: false                                                                                                               |                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): 1000                                                                                                                   |                                                                                                          |
+|   map.get(2): 1000 at ReplaceEqualValue.get(ClassicSequentialSpecTest.kt:48)                                                  |                                                                                                          |
+|     lookup(2): 1000 at TrieMap.get(TrieMap.java:1357)                                                                         |                                                                                                          |
+|       computeHash(2): 2 at TrieMap.lookup(TrieMap.java:1331)                                                                  |                                                                                                          |
+|         hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)                                                       |                                                                                                          |
+|       lookuphc(2, 2): 1000 at TrieMap.lookup(TrieMap.java:1333)                                                               |                                                                                                          |
+|         loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)                                                             |                                                                                                          |
+|           <iteration 1> at TrieMap.lookuphc(TrieMap.java:1199)                                                                |                                                                                                          |
+|             RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times]                      |                                                                                                          |
+|               root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                    |                                                                                                          |
+|             r.rec_lookup(2, 2, 0, null, Gen#1, TrieMap#1): 1000 at TrieMap.lookuphc(TrieMap.java:1200)                        |                                                                                                          |
+|               loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                |                                                                                                          |
+|                 <iteration 1> at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                   |                                                                                                          |
+|                   GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_lookup(TrieMap.java:411)                                 |                                                                                                          |
+|                     mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                            |                                                                                                          |
+|                     m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                |                                                                                                          |
+|                   Array<BasicNode>#2[0] ➜ SNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:423)                               |                                                                                                          |
+|               equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_lookup(TrieMap.java:441)                                      |                                                                                                          |
+|                 ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)                                               |                                                                                                          |
+|                 Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)                                            |                                                                                                          |
+|                   k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)                                                 |                                                                                                          |
+|   result: 1000                                                                                                                |                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingReplaceIdentityClassicTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingReplaceIdentityClassicTest method=classic status=FAIL millis=14744

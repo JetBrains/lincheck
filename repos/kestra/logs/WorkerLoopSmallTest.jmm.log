@@ -1,0 +1,62 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+jmm stopPausedLoop: exhausted=false completed=179
+values={stop-saw-cleanup=true=179}
+exceptions={}
+
+#Total invocations   = 199         
+    #consistent      = 179    
+    #inconsistent    = 20
+    #blocked         = 0
+#Discarded early     = 115
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 7
+#Final  violations   = 0
+#SeqCst violations   = 13
+    #coher.  phase   = 13
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 412.27
+#Events per event struct (avg) = 470.22
+#Events in exec graph    (max) = 507
+#Events in event struct  (max) = 585
+#Events ratio (struct / graph) = 1.141
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+jmm resumeThenStop: exhausted=false completed=179
+values={iterations=1 cleanup=true=179}
+exceptions={}
+
+#Total invocations   = 199         
+    #consistent      = 179    
+    #inconsistent    = 20
+    #blocked         = 0
+#Discarded early     = 115
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 7
+#Final  violations   = 0
+#SeqCst violations   = 13
+    #coher.  phase   = 13
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 423.37
+#Events per event struct (avg) = 478.32
+#Events in exec graph    (max) = 518
+#Events in event struct  (max) = 593
+#Events ratio (struct / graph) = 1.130
+HUNT_RESULT class=WorkerLoopSmallTest method=jmm status=PASS millis=73521

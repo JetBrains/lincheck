@@ -1,0 +1,13 @@
+AArch64 UnboundedProcessorLostFrame-casal
+"UnboundedProcessor with LSE atomics: producer = offer's casProducerIndex (CASAL), markValueAdded's CAS on state (CASAL), onComplete's done = true (STR), markTerminatedOrFinalized's CAS on state (CASAL); drainer = plain load of done (LDR), isEmpty's volatile load of producerIndex (LDAR), checkTerminated's volatile load of state (LDAR)"
+{
+p=2; s=0; d=0;
+0:X1=p; 0:X2=s; 0:X3=d; 0:X4=2; 0:X5=4; 0:X6=0; 0:X7=1; 0:X8=1; 0:X9=2; 0:X10=1;
+1:X1=p; 1:X2=s; 1:X3=d;
+}
+ P0                 | P1              ;
+ CASAL W4,W5,[X1]   | LDR W0,[X3]     ;
+ CASAL W6,W7,[X2]   | LDAR W4,[X1]    ;
+ STR W10,[X3]       | LDAR W5,[X2]    ;
+ CASAL W8,W9,[X2]   |                 ;
+exists (0:X4=2 /\ 0:X6=0 /\ 0:X8=1 /\ 1:X0=1 /\ 1:X4=2 /\ 1:X5=2)

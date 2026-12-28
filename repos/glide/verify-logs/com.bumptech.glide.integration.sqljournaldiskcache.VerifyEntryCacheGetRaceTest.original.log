@@ -1,0 +1,70 @@
+plain run: k2,k2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(2)   |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 1000 invocations (fewest in one scenario: 1000); exploration exhausted in 0 of 1 scenarios =
+== agent's FindingEntryCacheGetRaceTest.classic (1,000 invocations): PASS (24233 ms)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== real EntryCache, SC, budget 100 (42553 ms): exhausted=false completed=93
+   values={k2,k2=93} exceptions={}
+   stats: #Total invocations   = 98         
+    #consistent      = 93    
+    #inconsistent    = 5
+    #blocked         = 0
+#Discarded early     = 27
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 3
+    #coher.  phase   = 3
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 540.32
+#Events per event struct (avg) = 700.58
+#Events in exec graph    (max) = 703
+#Events in event struct  (max) = 811
+#Events ratio (struct / graph) = 1.297
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== real EntryCache, SC, budget 400 (78109 ms): exhausted=false completed=381
+   values={k2,k2=381} exceptions={}
+   stats: #Total invocations   = 398         
+    #consistent      = 381    
+    #inconsistent    = 17
+    #blocked         = 0
+#Discarded early     = 114
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 13
+    #coher.  phase   = 13
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 542.88
+#Events per event struct (avg) = 734.76
+#Events in exec graph    (max) = 703
+#Events in event struct  (max) = 899
+#Events ratio (struct / graph) = 1.353
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest method=original status=TIMEOUT millis=240000

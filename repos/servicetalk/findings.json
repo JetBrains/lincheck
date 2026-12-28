@@ -1,0 +1,25 @@
+{
+  "slug": "servicetalk",
+  "repo": "apple/servicetalk",
+  "artifacts": ["io.servicetalk:servicetalk-concurrent-api:0.42.68", "io.servicetalk:servicetalk-concurrent-internal:0.42.68"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "io.servicetalk.concurrent.api.SequentialSubscription", "test": "tests/SequentialSubscriptionTest.kt",
+     "operations": "request/cancel (downstream) vs switchTo/itemReceived (upstream), 3 custom scenarios x 300, post-part invariant check",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.servicetalk.concurrent.api.SequentialSubscription", "test": "tests/SequentialSubscriptionSwitchesTest.kt",
+     "operations": "cancel vs two switches; item received between switches; 2 custom scenarios x 300",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.servicetalk.concurrent.internal.DelayedSubscription", "test": "tests/DelayedSubscriptionTest.kt",
+     "operations": "delayedSubscription (upstream) vs request/cancel (downstream), 2 custom scenarios x 400",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.servicetalk.concurrent.internal.ConcurrentSubscription", "test": "tests/ConcurrentSubscriptionTest.kt",
+     "operations": "request/cancel from any thread, 2 custom scenarios x 500 (sc ran with x 1000)",
+     "classic": "not run", "sc": "PASS", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.servicetalk.concurrent.api.PublisherProcessor", "test": "tests/PublisherProcessorTest.kt",
+     "operations": "onNext/onComplete (any thread) vs request/cancel (subscriber), 2 custom scenarios x 100 (classic and sc ran with x 300)",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [],
+  "tool_gaps": []
+}

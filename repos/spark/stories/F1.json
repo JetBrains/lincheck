@@ -1,0 +1,37 @@
+{
+  "finding": "F1",
+  "caption": "A BlockInfoManager with one block that task 0 has created and write-locked; task 0 removes it while task 1 tries to read it (lockForReading, blocking = false).",
+  "threads": [
+    {"id": "T1", "name": "task 0 (writer)"},
+    {"id": "T2", "name": "task 1 (reader)"}
+  ],
+  "state": [
+    {"key": "map", "label": "blockInfoWrappers[block]", "kind": "text"},
+    {"key": "lock", "label": "block's striped lock held by", "kind": "value"},
+    {"key": "writer", "label": "info.writerTask", "kind": "value"},
+    {"key": "readers", "label": "info.readerCount", "kind": "value"},
+    {"key": "ref", "label": "T2's wrapper reference", "kind": "text"},
+    {"key": "t1locks", "label": "read locks of task 1", "kind": "value"}
+  ],
+  "initial": {"map": "-", "lock": "-", "writer": "-", "readers": "-", "ref": "-", "t1locks": 0},
+  "steps": [
+    {"thread": "init", "op": "lockNewBlockForWriting(block)", "action": "puts a new wrapper W (holding info) into the map and takes the write lock for task 0",
+     "src": "BlockInfoManager.scala:491-514", "set": {"map": "W → info", "writer": 0, "readers": 0}, "result": "true"},
+    {"thread": "T1", "op": "removeBlock(block)", "action": "blockInfo() looks up W and takes W's lock",
+     "src": "BlockInfoManager.scala:325, 329", "set": {"lock": "T1"}},
+    {"thread": "T2", "op": "lockForReading(block)", "action": "acquireLock() looks up the wrapper; W is still in the map",
+     "src": "BlockInfoManager.scala:300", "reads": "blockInfoWrappers.get(block) → W", "set": {"ref": "W"}},
+    {"thread": "T2", "op": "lockForReading(block)", "action": "tries to take W's lock; T1 holds it, so T2 waits",
+     "src": "BlockInfoManager.scala:304, 127"},
+    {"thread": "T1", "op": "removeBlock(block)", "action": "removes W from the map",
+     "src": "BlockInfoManager.scala:642", "set": {"map": "(none)"}},
+    {"thread": "T1", "op": "removeBlock(block)", "action": "resets the orphaned info to unlocked, signals waiters and releases W's lock",
+     "src": "BlockInfoManager.scala:646-650", "set": {"writer": "NO_WRITER", "lock": "-"}, "result": "void"},
+    {"thread": "T2", "op": "lockForReading(block)", "action": "gets W's lock; nobody writes the orphaned info, so it takes a read lock and records it for task 1",
+     "src": "BlockInfoManager.scala:356-359", "reads": "info.writerTask → NO_WRITER", "mark": "bad",
+     "set": {"readers": 1, "t1locks": 1, "lock": "-"}, "result": "Some(info)"},
+    {"thread": "after", "op": "taskLockCount(1); blocks()", "action": "the manager has no block, but task 1 holds a read lock on it",
+     "src": "BlockInfoManager.scala:579-587", "result": "1; 0"}
+  ],
+  "outcome": "lockForReading returned Some for a block that removeBlock had removed. Before the removal task 0 held the write lock, so a read had to fail; after it the block did not exist, so the contract (lines 347-348) requires None in both cases."
+}

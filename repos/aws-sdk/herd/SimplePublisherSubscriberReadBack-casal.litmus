@@ -1,0 +1,18 @@
+AArch64 SimplePublisherSubscriberReadBack-casal
+"SimplePublisher: subscribe() stores subscriber (STR), osip (STLR), loses two CASAL on processingQueue; send() wins the CASAL, reads subscriber (LDR), osip (LDAR), releases processingQueue (STLR), peeks the queue (LDAR), reads subscriber again (LDR)"
+{
+s=0; o=0; q=0; h=0;
+0:X1=s; 0:X2=o; 0:X3=q;
+1:X1=s; 1:X2=o; 1:X3=q; 1:X4=h;
+0:X5=1; 0:X6=0; 0:X7=1; 0:X8=0; 0:X9=0; 0:X10=1;
+1:X5=0; 1:X6=1; 1:X9=0;
+}
+ P0                  | P1                 ;
+ STR W5,[X1]         | CASAL W5,W6,[X3]   ;
+ STLR W5,[X2]        | LDR W7,[X1]        ;
+ CASAL W6,W7,[X3]    | LDAR W8,[X2]       ;
+ STLR W8,[X2]        | STLR W9,[X3]       ;
+ CASAL W9,W10,[X3]   | LDAR W10,[X4]      ;
+                     | LDR W11,[X1]       ;
+locations [0:X6; 0:X9; 1:X5; 1:X7; 1:X8; 1:X11;]
+exists (0:X6=1 /\ 0:X9=1 /\ 1:X5=0 /\ 1:X7=1 /\ 1:X8=0 /\ 1:X11=0)

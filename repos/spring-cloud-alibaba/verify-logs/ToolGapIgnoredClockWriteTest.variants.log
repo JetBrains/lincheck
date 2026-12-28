@@ -1,0 +1,72 @@
+TOOLGAP begin run=ctorClassIgnored/classic
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| op()     |          |
+| ------------------- |
+| op()     | op()     |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 14 invocations (fewest in one scenario: 14); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=ctorClassIgnored/classic outcome=PASS
+TOOLGAP begin run=ctorClassIgnored/sc
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| op()     |          |
+| ------------------- |
+| op()     | op()     |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=ctorClassIgnored/sc outcome=PASS
+TOOLGAP begin run=ctorInIgnoredMethod/sc
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| op()     |          |
+| ------------------- |
+| op()     | op()     |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=ctorInIgnoredMethod/sc outcome=PASS
+TOOLGAP begin run=agentShape/sc
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| op()     |          |
+| ------------------- |
+| op()     | op()     |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=agentShape/sc outcome=PASS
+TOOLGAP begin run=calendarInIgnored/sc
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| op()     |          |
+| ------------------- |
+| op()     | op()     |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=calendarInIgnored/sc outcome=PASS
+HUNT_RESULT class=ToolGapIgnoredClockWriteTest method=variants status=PASS millis=16709

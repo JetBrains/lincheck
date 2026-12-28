@@ -1,0 +1,117 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------------ |
+| Thread 1 |   Thread 2    |
+| ------------------------ |
+| get()    | isEvaluated() |
+|          | get()         |
+| ------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isEvaluated() |               |
+| ----------------------------- |
+| get()         | get()         |
+| isEvaluated() | isEvaluated() |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 9 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| isEvaluated() |          |
+| ------------------------ |
+| get()         | get()    |
+| get()         | get()    |
+| ------------------------ |
+| get()         |          |
+| ------------------------ |
+
+
+= Scenario 4 / 9 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| isEvaluated() |          |
+| ------------------------ |
+| get()         | get()    |
+| isEvaluated() | get()    |
+| ------------------------ |
+| get()         |          |
+| ------------------------ |
+
+
+= Scenario 5 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+| isEvaluated() | get()         |
+| isEvaluated() | isEvaluated() |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+
+
+= Scenario 6 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isEvaluated() |               |
+| ----------------------------- |
+| isEvaluated() | isEvaluated() |
+| get()         | get()         |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+
+
+= Scenario 7 / 9 =
+| ------------------------ |
+| Thread 1 |   Thread 2    |
+| ------------------------ |
+| get()    |               |
+| ------------------------ |
+| get()    | get()         |
+| get()    | isEvaluated() |
+| ------------------------ |
+| get()    |               |
+| ------------------------ |
+
+
+= Scenario 8 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+| get()         | isEvaluated() |
+| isEvaluated() | isEvaluated() |
+| ----------------------------- |
+| isEvaluated() |               |
+| ----------------------------- |
+
+
+= Scenario 9 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isEvaluated() |               |
+| ----------------------------- |
+| get()         | isEvaluated() |
+| get()         | get()         |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+
+HUNT_RESULT class=LazyTest method=jmm status=PASS millis=53345

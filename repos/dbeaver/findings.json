@@ -1,0 +1,268 @@
+{
+ "slug": "dbeaver",
+ "repo": "dbeaver/dbeaver",
+ "source": "upstream",
+ "commit": "aec078132e7c71b0e418f5cf448165eb40e22764",
+ "artifacts": [
+  "github:dbeaver/dbeaver@aec078132e7c71b0e418f5cf448165eb40e22764",
+  "github:dbeaver/dbeaver-common@3705a50aea29a3e2c76e7245e3321c207e482cf6"
+ ],
+ "jdk": 21,
+ "inventory": [
+  {
+   "fqn": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap destination -> shared session; synchronized connect/disconnect/setupPortForward per ShareableSession; AtomicInteger counters in plain HashMaps; removePortForward not synchronized",
+   "tested": "tests/SessionControllerTest.kt, tests/FindingSshForwardTeardownTest.kt, tests/FindingSshDoubleSessionTest.kt"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "kind": "cache",
+   "mechanism": "synchronized (cacheSync) around a plain ArrayList and a lazily built HashMap; volatile fullCache/caseSensitive",
+   "tested": "tests/ObjectCacheTest.kt, tests/FindingCacheIterationTest.kt, tests/FindingCacheMergeLostTest.kt"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.ai.utils.IterablePublisher",
+   "kind": "other",
+   "mechanism": "CAS loop on AtomicLong requested, AtomicInteger wip drain guard, AtomicBoolean done/cancelled, synchronized iterator",
+   "tested": "tests/IterablePublisherTest.kt, tests/IterablePublisherSmallTest.kt, tests/ToolGapPublisherTimeoutTest.kt"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.jdbc.cache.JDBCObjectCache",
+   "kind": "cache",
+   "mechanism": "synchronized loadObjects on the cache instance, then mergeCache; AbstractObjectCache underneath",
+   "tested": "no: needs a JDBC session and DBWorkbench; its cache part is AbstractObjectCache (tested) and its loadObjects -> mergeCache path is the F4 scenario"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.jdbc.cache.JDBCCompositeCache, JDBCStructCache, JDBCObjectWithParentCache",
+   "kind": "cache",
+   "mechanism": "synchronized blocks on a LinkedHashMap plus AbstractObjectCache's cacheSync; JDBCCompositeCache.clearObjectCache without a lock",
+   "tested": "no: need JDBC sessions; same pattern family as F3/F4, not tested"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.SimpleExclusiveLock",
+   "kind": "lock",
+   "mechanism": "synchronized (this) + volatile owner thread + reentrancy count; waiters poll with RuntimeUtils.pause(50) or UI event dispatch",
+   "tested": "no: polls through DBWorkbench.getPlatformUI() with real sleeps; correct by reading"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.runtime.qm.QMMCollectorImpl",
+   "kind": "event bus",
+   "mechanism": "synchronized lists (connections, listeners, event pool, dispatch lock) + volatile running flag, Eclipse job",
+   "tested": "no: needs the Eclipse job manager and the query-manager platform"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.datadam.transport.DBDamChannel",
+   "kind": "state machine",
+   "mechanism": "synchronized (lock) state + observer notifications, Eclipse jobs, WebSocket",
+   "tested": "no: imports the unpublished com.dbeaver.datadam API; network transport"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.sql.semantics.tracking.AbstractSQLScriptVariablesTracker",
+   "kind": "other",
+   "mechanism": "two nested monitors stateLock and queueLock",
+   "tested": "no: its source closure pulls in the SQL parser and semantic model"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.ui.editors.sql.semantics.SQLBackgroundParsingJob",
+   "kind": "scheduler",
+   "mechanism": "synchronized + volatile + Eclipse jobs",
+   "tested": "no: SQL editor UI"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.ui.editors.sql.SQLMetadataRefreshTransactionCoordinator",
+   "kind": "other",
+   "mechanism": "synchronized state around editor transactions",
+   "tested": "no: SQL editor UI"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.app.BaseProjectImpl, org.jkiss.dbeaver.model.rcp.DesktopProjectImpl",
+   "kind": "lazy init",
+   "mechanism": "volatile fields with double-checked locking, ConcurrentHashMap",
+   "tested": "no: needs the workspace and the platform; double-checked reads use volatile fields"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.runtime.AbstractJob, org.jkiss.dbeaver.registry.task.TaskRunJob, org.jkiss.dbeaver.runtime.jobs.DataSourceMonitorJob",
+   "kind": "scheduler",
+   "mechanism": "Eclipse Job + volatile flags + synchronized blocks",
+   "tested": "no: Eclipse job manager"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.ai.quota.UserTokenQuotaService",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap.compute + AtomicLong counters",
+   "tested": "no: reads the static AI settings manager"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.ai.AIChatSession, AIChatConversation, engine.AIModelCatalog",
+   "kind": "other",
+   "mechanism": "volatile maps and flags, per-conversation persistence lock, CompletableFuture",
+   "tested": "no: AI settings, HTTP clients, persistence"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.Log, org.jkiss.dbeaver.LogOutputStream",
+   "kind": "other",
+   "mechanism": "synchronized + static state, log files",
+   "tested": "no: static logging state and files"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.registry.DataSourceRegistry, org.jkiss.dbeaver.registry.DataSourceDescriptor",
+   "kind": "registry",
+   "mechanism": "synchronized lists and blocks, volatile flags",
+   "tested": "no: platform, workspace, connection stack"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.registry.task.TaskManagerImpl",
+   "kind": "registry",
+   "mechanism": "Collections.synchronizedSet, CopyOnWriteArraySet listeners, synchronized task lists",
+   "tested": "no: platform and task persistence"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.navigator.DBNModel",
+   "kind": "registry",
+   "mechanism": "synchronized (nodeMap), synchronized (listeners)",
+   "tested": "no: navigator model over the platform"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.edit.AbstractCommandContext",
+   "kind": "other",
+   "mechanism": "synchronized (commands) queues",
+   "tested": "no: editing context with heavy dependencies"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.config.ProductConfigRegistry",
+   "kind": "lazy init",
+   "mechanism": "synchronized getInstance(), volatile state, stateLock",
+   "tested": "no: correct by reading"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.impl.sql.AbstractSQLDialectFeatures",
+   "kind": "lazy init",
+   "mechanism": "volatile + double-checked locking, object fully built before the store",
+   "tested": "no: correct by reading"
+  },
+  {
+   "fqn": "org.jkiss.wmi.service.WMIQualifiedObject",
+   "kind": "lazy init",
+   "mechanism": "volatile list + double-checked locking that stores the empty list and fills it afterwards (lines 34-39)",
+   "tested": "no: native WMI (Windows only); unverified observation: a reader that skips the lock can see an empty or partly filled list"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.ext.clickhouse.model.auth.ClickhouseJWTProvider, org.jkiss.dbeaver.registry.formatter.DataFormatterRegistry, org.jkiss.dbeaver.model.impl.auth.SessionContextImpl, org.jkiss.dbeaver.model.auth.impl.AbstractSessionPersistent, org.jkiss.dbeaver.runtime.properties.PropertySourceAbstract",
+   "kind": "other",
+   "mechanism": "one synchronized block or method per operation over a plain collection",
+   "tested": "no: no logic beyond the monitor"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "test": "tests/SessionControllerTest.kt",
+   "operations": "openX/closeX, openY/closeY (acquireSession/release of two data sources with the same SSH host and fixed local port), @Validate tunnelsWork",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "test": "tests/ObjectCacheTest.kt",
+   "operations": "put (cacheObject), get (getCachedObject), list (iterate getCachedObjects), reload (mergeCache), clear",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.jkiss.dbeaver.model.ai.utils.IterablePublisher",
+   "test": "tests/IterablePublisherTest.kt",
+   "operations": "request1/request2 on a subscription with a direct executor, @Validate signals",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "AbstractSessionController.ShareableSession: closing one data source tears down the SSH port forward that a concurrent connect of another data source has just reused",
+   "structure": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "class": "BUG-SC",
+   "test": "tests/FindingSshForwardTeardownTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "ShareableSession.setupPortForward is synchronized (AbstractSessionController.java:484) and reuses an existing forward by incrementing its usage count (485-489); removePortForward is not synchronized (498): it decrements the count (502) and at zero removes the forward from the SSH connection (503) and from the plain HashMap portForwards (504). Classic trace: X's disconnect decrements the count to 0 and starts removing local port 5433; Y's acquireSession finds the shared session, connect (445-463) only adds Y, setupPortForward finds the entry still in the map, increments 0 -> 1 and returns it, so openY() returns open; X then completes the removal and deletes the entry. Result: tunnelY(): ssh#1 up=true, port 5433 owner=null - Y's tunnel is dead.",
+   "contract": "Shared sessions: 'A shared session is a session that can be used for multiple connections' (SSHSessionController.java:91); the per-forward usage count keeps a forward shared by two data sources up until the last one leaves (AbstractSessionController.java:486-489, 502-504); the other state-changing ShareableSession methods are synchronized.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; unsynchronized since shared SSH sessions were introduced (PR #22671, commit 0e633b14fb, 2024-03-19); unchanged on devel",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "AbstractSessionController.createDirectSession: two first connections through the same SSH host open two SSH sessions; with a fixed local port one fails and leaves a connected, registered session behind",
+   "structure": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "class": "BUG-SC",
+   "test": "tests/FindingSshDoubleSessionTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "createDirectSession looks up a shared session (getSharedSession, sessions.get at AbstractSessionController.java:213) and otherwise creates one; it is registered only later, inside ShareableSession.connect (sessions.put at 197, called at 453 after the SSH connect at 452; comment at 80: 'Session will be registered during connect'). Classic trace: X creates session 1 and connects ssh#1; Y, finding nothing, creates session 2, connects ssh#2, registers it and binds local port 5433; X's put replaces session 2 in the map and X's setupPortForward fails ('local port 5433 cannot be bound'). Result: openX(): error, openY(): open, connections(): 2. acquireSession (53-70) does not undo X's connect and SSHTunnelImpl.initTunnel keeps no session to release (202-212), so ssh#1 stays connected and registered; unregisterSession removes by destination (203).",
+   "contract": "As F1 ('A shared session is a session that can be used for multiple connections', SSHSessionController.java:91; 'Session will be registered during connect', AbstractSessionController.java:80). Sequentially the second data source reuses the first one's session and forward.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; #23238 (open) is a sequential failure with shared tunnels, #42151 (closed) a different deadlock; unchanged on devel",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "AbstractObjectCache.getCachedObjects returns the internal ArrayList; a caller iterating it while another thread caches an object gets ConcurrentModificationException",
+   "structure": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingCacheIterationTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getCachedObjects returns objectList from inside synchronized (cacheSync) (AbstractObjectCache.java:72-76), and the caller iterates it after the lock is released; cacheObject adds to the same ArrayList under cacheSync (106-120, add at 112). Classic trace: list() takes the iterator over [t2=1], put(3,1) adds t3=1, and the next it.next() fails the modCount check (ArrayList.java:1049 -> 1095). SimpleObjectCache.getAllObjects (35) and JDBCObjectCache.getAllObjects (78) return the same list.",
+   "contract": "No Javadoc on getCachedObjects (DBSObjectCache.java:39); every method of the cache locks cacheSync ('Use this monitor to void entire cache object locking', AbstractObjectCache.java:48), and the newest iterating code copies the list under the lock (PostgreSchema.java:907-909, commit e501bcc5c1, 2026-12-08).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "possibly related open issues #17175 and #21150 (ConcurrentModificationException in metadata handling, no stack traces); unchanged on devel",
+   "confidence": "medium"
+  },
+  {
+   "key": "F4",
+   "title": "AbstractObjectCache.mergeCache installs the merged list outside its lock, so an object cached during a refresh is dropped",
+   "structure": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingCacheMergeLostTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "mergeCache builds the merged list under cacheSync (AbstractObjectCache.java:208-224), replacing new objects by cached ones of the same name (218), then calls setCache(objects) after the lock is released (225; setCache locks again, 181-187). Classic trace: the switch falls between the MONITOREXIT of line 224 and setCache; cacheObject(t3=1) adds to the old list, and setCache replaces it with [t2=1, t3=9]. Result: list() = t2=1,t3=9 instead of t2=1,t3=1 or t2=1,t3=9,t3=1. In the application JDBCObjectCache.loadObjects is synchronized on the cache object (JDBCObjectCache.java:91), not on cacheSync, and calls mergeCache (164); DDL commands call cacheObject (AbstractObjectManager.java:54).",
+   "contract": "mergeCache Javadoc (AbstractObjectCache.java:202-206): 'Merges new cache with existing. If objects with the same name were already cached - leave them in cache (because they might be referenced somewhere).'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; unchanged on devel",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "L26 (partly fixed): the experimental checker runs about one execution per second on IterablePublisher (CAS/wip drain loop, one synchronized block per item, a method reference per scheduleDrain); 20 invocations of one custom scenario take 17.8 s (sc) and 19.4 s (jmm), and the random tests (8 x 1000 and 3 x 300 invocations) time out at 120 s while classic runs 9000 invocations in 30 s",
+   "effect": "timeout",
+   "test": "tests/ToolGapPublisherTimeoutTest.kt"
+  },
+  {
+   "title": "L26 (partly fixed): sc and jmm find an invalid execution of the random SessionControllerTest (scenario 1) and time out during the minimization, leaving no trace; the custom-scenario tests of F1/F2 finish in 20-41 s",
+   "effect": "timeout",
+   "test": "tests/SessionControllerTest.kt"
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| offer(3)      |            |
+| -------------------------- |
+| offer(1)      | poll()     |
+| offer(2)      | numBytes() |
+| -------------------------- |
+| numElements() |            |
+| -------------------------- |
+
+
+= Scenario 2 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| poll()        |               |
+| ----------------------------- |
+| offer(2)      | numElements() |
+| numElements() | offer(2)      |
+| ----------------------------- |
+| poll()        |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| offer(2)   |            |
+| ----------------------- |
+| numBytes() | numBytes() |
+| numBytes() | numBytes() |
+| ----------------------- |
+| poll()     |            |
+| ----------------------- |
+
+
+= Scenario 4 / 9 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| numBytes()    |            |
+| -------------------------- |
+| offer(3)      | numBytes() |
+| numElements() | poll()     |
+| -------------------------- |
+| numBytes()    |            |
+| -------------------------- |
+
+
+= Scenario 5 / 9 =
+| -------------------------- |
+|  Thread 1  |   Thread 2    |
+| -------------------------- |
+| poll()     |               |
+| -------------------------- |
+| numBytes() | remove(2)     |
+| numBytes() | numElements() |
+| -------------------------- |
+| peek()     |               |
+| -------------------------- |
+
+
+= Scenario 6 / 9 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| remove(3)     |          |
+| ------------------------ |
+| remove(2)     | offer(3) |
+| remove(3)     | poll()   |
+| ------------------------ |
+| numElements() |          |
+| ------------------------ |
+
+
+= Scenario 7 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| peek()        |               |
+| ----------------------------- |
+| numElements() | remove(3)     |
+| offer(2)      | numElements() |
+| ----------------------------- |
+| peek()        |               |
+| ----------------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| numElements() |          |
+| ------------------------ |
+| remove(3)     | offer(3) |
+| numElements() | peek()   |
+| ------------------------ |
+| numBytes()    |          |
+| ------------------------ |
+
+
+= Scenario 9 / 9 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| poll()     |           |
+| ---------------------- |
+| numBytes() | remove(2) |
+| numBytes() | offer(2)  |
+| ---------------------- |
+| numBytes() |           |
+| ---------------------- |
+
+HUNT_RESULT class=DataBlockingQueueTest method=classic status=PASS millis=61236

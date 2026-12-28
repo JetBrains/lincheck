@@ -1,0 +1,219 @@
+{
+ "slug": "kernelsu",
+ "repo": "tiann/KernelSU",
+ "source": "upstream",
+ "commit": "fdd2012b811825045f757d6dc502707558f140f7",
+ "artifacts": [
+  "github:tiann/KernelSU@fdd2012b811825045f757d6dc502707558f140f7"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.DownloadManager",
+   "kind": "registry",
+   "mechanism": "MutableStateFlow.update (CAS) of an immutable download map; ConcurrentHashMap of completion callbacks joined with merge; AtomicInteger ids; check-then-act between the in-flight lookup and the registration (DownloadManager.kt:41-46, 79-140)",
+   "tested": "tests/DownloadManagerTest.kt, tests/FindingDownloadCallbackLostTest.kt"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.RandomAccessFileInterface",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap id -> file, synchronized(raf) per access, closeAll = forEach { close } then clear() (lines 14, 17-26, 187-203)",
+   "tested": "tests/RandomAccessFileInterfaceTest.kt, tests/FindingRafCloseAllLeakTest.kt"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.FileInputStreamInterface",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap KsuIO.openInputStreams; closeAll loops entries.firstOrNull() -> remove(id, stream) -> close() (lines 63-75); @Synchronized ManagedInputStream",
+   "tested": "tests/FileInputStreamInterfaceTest.kt"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.FileOutputStreamInterface",
+   "kind": "registry",
+   "mechanism": "same remove(id, bos) loop over KsuIO.openOutputStreams (lines 59-71), synchronized(bos) per write",
+   "tested": "no: open() builds a java.io.File (SuFile), which Lincheck refuses ('File operations are not supported'); its closeAll loop is the one tested in FileInputStreamInterface"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.KsuIO",
+   "kind": "registry",
+   "mechanism": "Kotlin object with two static ConcurrentHashMaps; canOpenStream() size check-then-act against 50; destroy() closes every stream of every WebUI (KsuIO.kt:9-47)",
+   "tested": "through tests/FileInputStreamInterfaceTest.kt; the limit is a soft cap"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.BlobDownloadHandler",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap of pending blob downloads, synchronized(download), @Volatile completed, @Volatile lastCleanupTime check-then-act (lines 26-91)",
+   "tested": "no: every operation creates, writes or deletes a temporary file, which Lincheck refuses"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.data.registry.RegistryClient",
+   "kind": "cache",
+   "mechanism": "kotlinx Mutex around catalog fetches, @Volatile current; detail/README cache writes outside the mutex (lines 39-41, 67-180)",
+   "tested": "no: every operation runs kotlinx.serialization JSON parsing and regex validation through the final RegistryParser; by reading, a slow load of an older build could overwrite a newer cached detail (writeDetail at lines 134/146/166 outside the mutex); not verified"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.data.registry.FileRegistryCache",
+   "kind": "cache",
+   "mechanism": "unique temp file + fd.sync() + renameTo (lines 22-37)",
+   "tested": "no: atomicity comes from the file system"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.data.script.ScriptRepository",
+   "kind": "registry",
+   "mechanism": "synchronized(extractions) over a HashMap of extractions and a HashSet of early releases; kotlinx Mutex serialising preparations; deletions on a Dispatchers.IO scope (lines 65-74, 107-159, 193-198)",
+   "tested": "no: every path copies, extracts and deletes files and needs ksuApp; all map accesses are under one monitor"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.viewmodel.SuperUserViewModel",
+   "kind": "lazy init",
+   "mechanism": "companion loadApps: synchronized(appsLock) check of appListScan?.isActive, else scanScope.async (single flight); synchronized(groupedAppsLock) (lines 92-128)",
+   "tested": "no: static scope on Dispatchers.IO that cannot be replaced; AndroidX ViewModel, PackageManager"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.screen.modulerepo.RepoIconLoader",
+   "kind": "cache",
+   "mechanism": "single flight: synchronized(inFlight) over a HashMap of LAZY async requests with waiter counts, cancelled by the last waiter; static LruCache (ModuleRepoScreen.kt:285-322)",
+   "tested": "no: lives in a Compose UI file that cannot be compiled without the Compose compiler and runtime; every access to inFlight/waiters is under the monitor"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.AppIconCache",
+   "kind": "lazy init",
+   "mechanism": "@Volatile + synchronized double-checked locking of cachedMainUserId; copy-on-write @Volatile set under the monitor; kotlinx Semaphore(4)",
+   "tested": "no: Android UserManager, Bitmap, LruCache, HiddenApiBypass; textbook DCL on a volatile field"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.DownloadService",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMaps of active jobs and calls, invokeOnCompletion (lines 78-80, 266-278)",
+   "tested": "no: Android Service, OkHttp, MediaStore, notifications"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.viewmodel.ScriptRunViewModel",
+   "kind": "other",
+   "mechanism": "@Volatile owner token, synchronized(logContent) around a StringBuilder",
+   "tested": "no: AndroidX ViewModel; token compared on the main thread"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.viewmodel.ModuleViewModel",
+   "kind": "other",
+   "mechanism": "kotlinx Mutex around list publication into a MutableStateFlow (ModuleRepoViewModel likewise)",
+   "tested": "no: AndroidX ViewModels, delegation to kotlinx.coroutines"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.UidGroupUtilsKt",
+   "kind": "cache",
+   "mechanism": "ownerNameCache: get-then-put on a ConcurrentHashMap (UidGroupUtils.kt:33-57)",
+   "tested": "no: a race only computes the same name twice; Android PackageManager"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.PinyinUtil",
+   "kind": "lazy init",
+   "mechanism": "by lazy + @Synchronized",
+   "tested": "no: delegation to kotlin.Lazy and a monitor; Android ICU"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.MonetColorsProvider",
+   "kind": "other",
+   "mechanism": "one AtomicReference<String?> set from Compose effects",
+   "tested": "no: a single JDK atomic"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.WebViewInterface",
+   "kind": "future",
+   "mechanism": "exec: CompletableFuture.supplyAsync { future.get() } + webView.post (lines 148-179)",
+   "tested": "no: libsu shell jobs, WebView, the common pool"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.WebUIState",
+   "kind": "other",
+   "mechanism": "@Volatile currentInsets, Compose state, dispose()",
+   "tested": "no: main-thread UI state"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.DownloadManager",
+   "test": "tests/DownloadManagerTest.kt",
+   "operations": "enqueueA/enqueueB (same file, own callback), complete (service finishes started downloads), callbacks (main thread)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING",
+   "note": "classic 450 invocations, none exhausted; sc passed the custom scenario only with a 300 s timeout; the lost callback (F1) needs two enqueues of a new download and is shown by tests/FindingDownloadCallbackLostTest.kt"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.util.DownloadManager",
+   "test": "tests/FindingDownloadCallbackLostTest.kt",
+   "operations": "enqueueA || enqueueB; post complete, callbacks",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.RandomAccessFileInterface",
+   "test": "tests/RandomAccessFileInterfaceTest.kt",
+   "operations": "open || closeAll (3 custom scenarios); post leaked",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.RandomAccessFileInterface",
+   "test": "tests/FindingRafCloseAllLeakTest.kt",
+   "operations": "open || closeAll; post leaked",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.weishu.kernelsu.ui.webui.file.FileInputStreamInterface",
+   "test": "tests/FileInputStreamInterfaceTest.kt",
+   "operations": "open || closeAll (3 custom scenarios); post leaked",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING",
+   "note": "classic 1500 invocations, none exhausted; sc and jmm passed scenario 1 and timed out in scenario 2"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Two screens download the same module ZIP at once: the download completes, but one screen's completion callback never runs",
+   "structure": "me.weishu.kernelsu.ui.util.DownloadManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingDownloadCallbackLostTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "The first enqueue() publishes its new PENDING download (DownloadManager.kt:112, MutableStateFlow.update) before it stores its callback with completionCallbacks[id] = onCompleted (line 120). A second enqueue() in between finds the download in flight (lines 80-86), merges its callback into the empty map entry (line 89), sees PENDING on the re-check (lines 92-97) and returns the shared id. The first caller's store at line 120 then overwrites the merged callback, so markCompleted (lines 156-159) posts only one of the two; observed callbacks() = A=0 B=1 (classic) / A=1 B=0 (sc, jmm) instead of A=1 B=1.",
+   "contract": "No KDoc. DownloadManager.kt:79 'Only share an in-flight download that is verified exactly like this request.' and lines 90-91 'It may have finished in between; markCompleted / markFailed already drained the callbacks then, so run (completed) or drop (failed) what was merged afterwards.': a merged callback of a completed download is to be run (added in f7bfa28d6a for concurrent callers).",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (no issue or PR; open PR #3643 does not touch this path); present on main bc3c423f",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "A file that a WebUI page opens while the WebUI closes is dropped from the registry without being closed",
+   "structure": "me.weishu.kernelsu.ui.webui.file.RandomAccessFileInterface",
+   "class": "BUG-SC",
+   "test": "tests/FindingRafCloseAllLeakTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "closeAll() closes the files it iterates over (RandomAccessFileInterface.kt:197-201, openFiles.forEach) and then empties the map with openFiles.clear() (line 202). An open() whose openFiles[id] = raf (line 24) lands after the iteration has passed and before clear() removes it leaves a file that is neither closed nor registered; its id is rejected by close(id) (line 189) and no later closeAll sees it. Observed leaked() = 1 instead of 0. The sibling FileInputStreamInterface/FileOutputStreamInterface.closeAll close only what their own remove(id, stream) removed.",
+   "contract": "No KDoc on RandomAccessFileInterface or KsuIO. Evident contract: closeAll closes every file it takes out of the registry; the class uses a ConcurrentHashMap and a lock per file for concurrent use, and the two sibling interfaces of the same commit (bb5f9faaa8) implement that contract (FileInputStreamInterface.kt:63-75, FileOutputStreamInterface.kt:59-71).",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (no issue or PR; PR #3732 review comments do not discuss it); present on main bc3c423f",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [],
+ "kotlinc_args": "-Xfriend-paths=./repos/kernelsu/lib/local-src.jar"
+}

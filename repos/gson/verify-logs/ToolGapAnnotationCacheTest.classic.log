@@ -1,0 +1,113 @@
+TOOLGAP CacheTag.class: HashMap.hash=2093164925
+TOOLGAP before the classic run ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+TOOLGAP before the classic run ReadInside: classRedefinedCount=0 annotationData=null
+TOOLGAP before the classic run NewThenRead: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| useHashMap()  |
+| readBefore()  |
+| readInside()  |
+| newThenRead() |
+| ------------- |
+
+TOOLGAP classic: FAIL
+= Invalid execution results =
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| useHashMap(): 0  |
+| readBefore(): -1 |
+| readInside(): 2  |
+| newThenRead(): 3 |
+| ---------------- |
+
+The following interleaving leads to the error:
+| ---------------- |
+|     Thread 1     |
+| ---------------- |
+| useHashMap(): 0  |
+| readBefore(): -1 |
+| readInside(): 2  |
+| newThenRead(): 3 |
+| ---------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+| useHashMap(): 0                                                                                                                               |
+|   HashMap.<init>(): HashMap#1 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:47)                                |
+|     AbstractMap.<init>(): HashMap#1 at HashMap.<init>(HashMap.java:469)                                                                       |
+|       Object.<init>(): HashMap#1 at AbstractMap.<init>(AbstractMap.java:73)                                                                   |
+|   HashMap#1.size(): 0 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:47)                                        |
+|   result: 0                                                                                                                                   |
+| readBefore(): -1                                                                                                                              |
+|   ReadBefore.class.getAnnotation(CacheTag.class): null at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:50)       |
+|     table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                                |
+|     HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                                      |
+|     Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                              |
+|   result: -1                                                                                                                                  |
+| readInside(): 2                                                                                                                               |
+|   ReadInside.class.getAnnotation(CacheTag.class): $Proxy1#1 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:53)  |
+|     table ➜ Array<Node>#2 at HashMap.getNode(HashMap.java:567)                                                                                |
+|     HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                                      |
+|     Array<Node>#2[0] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                                                           |
+|   $Proxy1#1.v(): 2 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:53)                                           |
+|     table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                                                                |
+|     HashMap.hash("v"): 118 at HashMap.getNode(HashMap.java:568)                                                                               |
+|     Array<Node>#3[6] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                                           |
+|     key.equals("v"): true at HashMap.getNode(HashMap.java:570)                                                                                |
+|   result: 2                                                                                                                                   |
+| newThenRead(): 3                                                                                                                              |
+|   NewThenRead.<init>(): NewThenRead#1 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56)                        |
+|     Object.<init>(): NewThenRead#1 at NewThenRead.<init>(ToolGapAnnotationCacheTest.kt:42)                                                    |
+|   NewThenRead#1.getClass(): NewThenRead.class at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56)                |
+|   NewThenRead.class.getAnnotation(CacheTag.class): $Proxy1#2 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56) |
+|     table ➜ Array<Node>#4 at HashMap.getNode(HashMap.java:567)                                                                                |
+|     HashMap.hash(CacheTag.class): 0 at HashMap.getNode(HashMap.java:568)                                                                      |
+|     Array<Node>#4[0] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                                           |
+|   $Proxy1#2.v(): 3 at ToolGapAnnotationCacheTest.<unknown method>(ToolGapAnnotationCacheTest.kt:56)                                           |
+|     table ➜ Array<Node>#5 at HashMap.getNode(HashMap.java:567)                                                                                |
+|     HashMap.hash("v"): 118 at HashMap.getNode(HashMap.java:568)                                                                               |
+|     Array<Node>#5[6] ➜ Entry#4 at HashMap.getNode(HashMap.java:568)                                                                           |
+|     key.equals("v"): true at HashMap.getNode(HashMap.java:570)                                                                                |
+|   result: 3                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+
+TOOLGAP after the classic run ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+TOOLGAP after the classic run ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 0] CacheTag storedHash=0 realHash=2093164925
+TOOLGAP after the classic run NewThenRead: classRedefinedCount=2 cache.redefinedCount=1 (stale=true) [bucket 0] CacheTag storedHash=0 realHash=2093164925
+TOOLGAP plain JVM after the classic run: readBefore=1 readInside=-1 newThenRead=3
+---- FAILURE: classic(ToolGapAnnotationCacheTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at ToolGapAnnotationCacheTest.checkAndReport(Unknown Source)
+	at ToolGapAnnotationCacheTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapAnnotationCacheTest method=classic status=FAIL millis=3580

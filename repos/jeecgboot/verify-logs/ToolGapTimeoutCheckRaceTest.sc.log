@@ -1,0 +1,58 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------- |
+| Thread 1 |
+| -------- |
+| fill()   |
+| -------- |
+
+= The execution has hung, see the thread dump =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| fill(): <hung> |
+| -------------- |
+
+Thread-Lincheck-ToolGapTimeoutCheckRaceTest-0:
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.getValueID(EventStructureStrategy.kt:800)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:816)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:812)
+	org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:868)
+	org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteArrayElement(ManagedStrategy.kt:1532)
+	sun.nio.ch.lincheck.Injections.beforeWriteArray(Injections.java:763)
+	ToolGapTimeoutCheckRaceTest.fill(ToolGapTimeoutCheckRaceTest.kt:23)
+	org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$130/0x00007465641cbdd8.run(Unknown Source)
+	java.lang.Thread.run(Thread.java:840)
+
+---- FAILURE: sc(ToolGapTimeoutCheckRaceTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapTimeoutCheckRaceTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapTimeoutCheckRaceTest method=sc status=FAIL millis=6643

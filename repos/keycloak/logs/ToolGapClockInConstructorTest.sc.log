@@ -1,0 +1,115 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| clockWentBack() | clockWentBack() |
+| --------------------------------- |
+
+= Invalid execution results =
+| --------------------------------------------------- |
+|       Thread 1        |          Thread 2           |
+| --------------------------------------------------- |
+| clockWentBack(): true | clockWentBack(): true [1,0] |
+| --------------------------------------------------- |
+
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| clockWentBack(): true |                       |
+|                       | clockWentBack(): true |
+| --------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                        |                                                        Thread 2                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| clockWentBack(): true                                                                                                  |                                                                                                                        |
+|   System.currentTimeMillis(): 1337 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16) |                                                                                                                        |
+|   createdAt ➜ 1797085048508 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)        |                                                                                                                        |
+|   result: true                                                                                                         |                                                                                                                        |
+|                                                                                                                        | clockWentBack(): true                                                                                                  |
+|                                                                                                                        |   System.currentTimeMillis(): 1337 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16) |
+|                                                                                                                        |   createdAt ➜ 1797085048508 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)        |
+|                                                                                                                        |   result: true                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapClockInConstructorTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start clockWentBack()
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) ToolGapClockInConstructorTest#1.createdAt final at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) ToolGapClockInConstructorTest#1.createdAt final read=1797085048508 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Actor End clockWentBack()
+    hb: T-1:0
+  T0:8: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start clockWentBack()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain (as Volatile) ToolGapClockInConstructorTest#1.createdAt final at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain (as Volatile) ToolGapClockInConstructorTest#1.createdAt final read=1797085048508 at ToolGapClockInConstructorTest.clockWentBack(ToolGapClockInConstructorTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Actor End clockWentBack()
+    hb: T-1:0, T0:3
+  T1:6: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+
+---- FAILURE: sc(ToolGapClockInConstructorTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapClockInConstructorTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapClockInConstructorTest method=sc status=FAIL millis=8196

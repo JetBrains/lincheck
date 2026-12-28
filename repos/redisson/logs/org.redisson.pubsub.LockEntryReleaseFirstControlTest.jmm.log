@@ -1,0 +1,23 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 16 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 16         
+    #consistent      = 15    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 7
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 144.19
+#Events per event struct (avg) = 164.06
+#Events in exec graph    (max) = 159
+#Events in event struct  (max) = 200
+#Events ratio (struct / graph) = 1.138
+HUNT_RESULT class=org.redisson.pubsub.LockEntryReleaseFirstControlTest method=jmm status=PASS millis=2901

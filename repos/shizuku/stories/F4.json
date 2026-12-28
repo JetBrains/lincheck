@@ -1,0 +1,32 @@
+{
+  "finding": "F4",
+  "caption": "The app has no binder yet; thread 1 adds a sticky listener while thread 2 runs the server's bindApplication call.",
+  "threads": [
+    {"id": "T1", "name": "addBinderReceivedListenerSticky"},
+    {"id": "T2", "name": "bindApplication"}
+  ],
+  "state": [
+    {"key": "ready", "label": "binderReady", "kind": "value"},
+    {"key": "list", "label": "RECEIVED_LISTENERS", "kind": "text"},
+    {"key": "lock", "label": "monitor of RECEIVED_LISTENERS", "kind": "text"},
+    {"key": "posted", "label": "posted to the handler", "kind": "value"}
+  ],
+  "initial": {"ready": false, "list": "[]", "lock": "free", "posted": 0},
+  "steps": [
+    {"thread": "T2", "op": "bindApplication", "action": "stores the server's data and enters scheduleBinderReceivedListeners; takes the monitor",
+     "src": "Shizuku.java:52-61, 302", "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "bindApplication", "action": "walks the listener list: it is empty, nothing is posted",
+     "src": "Shizuku.java:303", "reads": "RECEIVED_LISTENERS → []"},
+    {"thread": "T1", "op": "addBinderReceivedListenerSticky", "action": "reads binderReady without a lock: false, so it posts nothing",
+     "src": "Shizuku.java:274", "reads": "binderReady → false"},
+    {"thread": "T1", "op": "addBinderReceivedListenerSticky", "action": "tries to take the monitor and waits, because T2 holds it",
+     "src": "Shizuku.java:283"},
+    {"thread": "T2", "op": "bindApplication", "action": "leaves the monitor and sets binderReady = true",
+     "src": "Shizuku.java:314-315", "set": {"lock": "free", "ready": true}, "result": "void"},
+    {"thread": "T1", "op": "addBinderReceivedListenerSticky", "action": "takes the monitor and adds the listener: too late for the walk, and the flag was read too early",
+     "src": "Shizuku.java:284", "mark": "stale", "set": {"list": "[listener]"}, "result": "void"},
+    {"thread": "after", "op": "deliveries()", "action": "the handler runs what was posted to it: nothing; the listener is never called",
+     "mark": "bad", "result": "0"}
+  ],
+  "outcome": "The binder is ready and the listener is in the list, but it was called 0 times; in either order of the two calls it is called once."
+}

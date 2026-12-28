@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "RateLimiterHandler with a TokenBucketLimiter in the state init() leaves for server.ratelimit.enable = false (no bucket); a configuration listener thread switches the limiter on while a TC request thread handles a GlobalBegin.",
+  "threads": [
+    {"id": "T1", "name": "configuration listener"},
+    {"id": "T2", "name": "TC request thread"}
+  ],
+  "state": [
+    {"key": "cfg", "label": "handler config.enable", "kind": "value"},
+    {"key": "enable", "label": "limiter.enable", "kind": "value"},
+    {"key": "bucket", "label": "limiter.bucket", "kind": "value"},
+    {"key": "local", "label": "T1 new bucket (local)", "kind": "value"}
+  ],
+  "initial": {"cfg": "false", "enable": "false", "bucket": "null", "local": ""},
+  "steps": [
+    {"thread": "T1", "op": "enable()", "action": "the change event for server.ratelimit.enable = true updates the handler's settings",
+     "src": "RateLimiterHandler.java:109-110", "set": {"cfg": "true"}},
+    {"thread": "T1", "op": "enable()", "action": "reInit sets the limiter's flag first",
+     "src": "TokenBucketLimiter.java:111", "set": {"enable": "true"}},
+    {"thread": "T1", "op": "enable()", "action": "initBucket builds the new bucket and starts adding the 100 initial tokens; not stored yet",
+     "src": "TokenBucketLimiter.java:146-148", "set": {"local": "Bucket(100 tokens)"}},
+    {"thread": "T2", "op": "begin()", "action": "handle sees the limiter as enabled",
+     "src": "RateLimiterHandler.java:74", "reads": "limiter.enable → true"},
+    {"thread": "T2", "op": "begin()", "action": "canPass calls tryConsume(1) on the bucket field, which is still null",
+     "src": "RateLimiterHandler.java:79, TokenBucketLimiter.java:106", "reads": "limiter.bucket → null", "result": "NullPointerException", "mark": "bad"},
+    {"thread": "T1", "op": "enable()", "action": "initBucket stores the bucket",
+     "src": "TokenBucketLimiter.java:150", "set": {"bucket": "Bucket(100 tokens)"}, "result": "void"},
+    {"thread": "after", "op": "begin()", "action": "the limiter is enabled and has a bucket: the request takes a token and passes",
+     "src": "RateLimiterHandler.java:74-91", "reads": "limiter.bucket → Bucket(100 tokens)", "result": "Success"}
+  ],
+  "outcome": "The GlobalBegin request fails with a NullPointerException instead of passing. In every sequential order it passes: before the switch the limiter is disabled, after it the bucket holds 100 tokens."
+}

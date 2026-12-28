@@ -1,0 +1,40 @@
+{
+  "finding": "F2",
+  "caption": "A new JavaBeanDeserializer for a bean with properties `id` (field 0) and `userName` (field 1) whose hash table was built by an unknown key; two threads match the JSON key \"user_name\" at the same time.",
+  "threads": [
+    {"id": "T1", "name": "smartMatch(\"user_name\")"},
+    {"id": "T2", "name": "smartMatch(\"user_name\")"}
+  ],
+  "state": [
+    {"key": "hash", "label": "smartMatchHashArray (plain)", "kind": "text"},
+    {"key": "field", "label": "smartMatchHashArrayMapping (plain)", "kind": "value"},
+    {"key": "arr", "label": "short[] #1 as other threads see it", "kind": "array"},
+    {"key": "sb1", "label": "T1 writes not yet visible", "kind": "pending"}
+  ],
+  "initial": {"hash": "null", "field": "null", "arr": [], "sb1": []},
+  "steps": [
+    {"thread": "init", "op": "smartMatch(\"x\")", "action": "no exact match; builds the sorted hash table of the property names; \"x\" is not in it, so no mapping is built",
+     "src": "JavaBeanDeserializer.java:1298-1323", "set": {"hash": "[h(username), h(id)]"}, "result": "null"},
+    {"thread": "T1", "op": "smartMatch(\"user_name\")", "action": "no exact match; the hash without the underscore is at position 0",
+     "src": "JavaBeanDeserializer.java:1298-1316", "reads": "binarySearch → 0"},
+    {"thread": "T2", "op": "smartMatch(\"user_name\")", "action": "the same: position 0",
+     "src": "JavaBeanDeserializer.java:1298-1316", "reads": "binarySearch → 0"},
+    {"thread": "T1", "op": "smartMatch(\"user_name\")", "action": "sees no mapping, allocates short[] #1 and fills it with -1",
+     "src": "JavaBeanDeserializer.java:1325-1327", "reads": "smartMatchHashArrayMapping → null", "set": {"arr": [-1, -1]}},
+    {"thread": "T1", "op": "smartMatch(\"user_name\")", "action": "stores the property indexes with plain stores that other threads cannot see yet",
+     "src": "JavaBeanDeserializer.java:1328-1333", "set": {"sb1": ["#1[1] = 0 (id)", "#1[0] = 1 (userName)"]}},
+    {"thread": "T1", "op": "smartMatch(\"user_name\")", "action": "stores the array into the plain field; this store becomes visible before the index stores",
+     "src": "JavaBeanDeserializer.java:1334", "set": {"field": "#1"}},
+    {"thread": "T1", "op": "smartMatch(\"user_name\")", "action": "reads slot 0, sees its own store and returns userName",
+     "src": "JavaBeanDeserializer.java:1337-1340", "reads": "#1[0] → 1", "result": "userName"},
+    {"thread": "T2", "op": "smartMatch(\"user_name\")", "action": "reads the field, gets #1, and reads slot 0 as the -1 of Arrays.fill",
+     "src": "JavaBeanDeserializer.java:1325, 1337", "reads": "smartMatchHashArrayMapping → #1; #1[0] → -1", "mark": "stale"},
+    {"thread": "T2", "op": "smartMatch(\"user_name\")", "action": "skips the -1 and finds no property; parseField then drops the key",
+     "src": "JavaBeanDeserializer.java:1338", "result": "null", "mark": "bad"},
+    {"thread": "T1", "op": "", "action": "T1's index stores become visible",
+     "src": "JavaBeanDeserializer.java:1331", "set": {"arr": [1, 0], "sb1": []}},
+    {"thread": "after", "op": "smartMatch(\"user_name\")", "action": "reads slot 0 as 1",
+     "src": "JavaBeanDeserializer.java:1337-1340", "result": "userName"}
+  ],
+  "outcome": "Thread 2 saw the published mapping but not the index in it, and the key \"user_name\" matched no property. Every sequential order publishes the mapping only after it is complete, so both calls would return userName; reading the array's default 0 instead would even return `id`."
+}

@@ -1,0 +1,111 @@
+{
+  "finding": "F2",
+  "caption": "A fresh AsyncReference with no listeners; T1 registers listener0 and T2 registers listener1 at the same time, then one set(2) follows.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "adds listener0"
+    },
+    {
+      "id": "T2",
+      "name": "adds listener1"
+    }
+  ],
+  "state": [
+    {
+      "key": "listeners",
+      "label": "listeners field",
+      "kind": "text"
+    },
+    {
+      "key": "copy1",
+      "label": "T1 private copy",
+      "kind": "text"
+    },
+    {
+      "key": "copy2",
+      "label": "T2 private copy",
+      "kind": "text"
+    },
+    {
+      "key": "lock",
+      "label": "monitor owner",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "listeners": "L0 = []",
+    "copy1": "-",
+    "copy2": "-",
+    "lock": "-"
+  },
+  "steps": [
+    {
+      "thread": "T2",
+      "op": "addChangeListener(listener1)",
+      "action": "copies the current list outside the lock and adds listener1 to the copy",
+      "src": "AsyncReference.java:277-278",
+      "reads": "listeners → L0",
+      "set": {
+        "copy2": "[listener1]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "addChangeListener(listener1)",
+      "action": "takes the lock",
+      "src": "AsyncReference.java:279",
+      "set": {
+        "lock": "T2"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "copies the current list, still L0, and adds listener0 to the copy",
+      "src": "AsyncReference.java:277-278",
+      "reads": "listeners → L0",
+      "set": {
+        "copy1": "[listener0]"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "waits for the lock held by T2",
+      "src": "AsyncReference.java:279"
+    },
+    {
+      "thread": "T2",
+      "op": "addChangeListener(listener1)",
+      "action": "stores its copy and releases the lock",
+      "src": "AsyncReference.java:280-281",
+      "set": {
+        "listeners": "[listener1]",
+        "lock": "-"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "takes the lock and stores its copy, which does not hold listener1",
+      "src": "AsyncReference.java:279-281",
+      "set": {
+        "listeners": "[listener0]",
+        "lock": "-"
+      },
+      "mark": "bad",
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "set(2)",
+      "action": "reads the list under the lock and notifies its listeners after releasing the lock",
+      "src": "AsyncReference.java:210-223",
+      "reads": "listeners → [listener0]",
+      "result": "[0]"
+    }
+  ],
+  "outcome": "Both addChangeListener calls returned, but set(2) notified only listener0. In every sequential order both listeners are registered before set(2), which then notifies both."
+}

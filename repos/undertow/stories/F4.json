@@ -1,0 +1,29 @@
+{
+  "finding": "F4",
+  "caption": "A FastConcurrentDirectDeque that holds 1 (empty start node S, then node N1); thread T1 calls pollFirst() while thread T2 calls addFirst(2) and then peekLast().",
+  "threads": [
+    {"id": "T1", "name": "pollFirst"},
+    {"id": "T2", "name": "addFirst, peekLast"}
+  ],
+  "state": [
+    {"key": "list", "label": "linked nodes", "kind": "text"},
+    {"key": "items", "label": "deque contents", "kind": "array"},
+    {"key": "p", "label": "T1's node p", "kind": "value"}
+  ],
+  "initial": {"list": "S", "items": [], "p": "-"},
+  "steps": [
+    {"thread": "init", "op": "addLast(1)", "action": "S is the last node: sets N1.prev = S and CASes S.next from null to N1",
+     "src": "FastConcurrentDirectDeque.java:357-358", "set": {"list": "S → N1(1)", "items": ["1"]}, "result": "void"},
+    {"thread": "T1", "op": "pollFirst()", "action": "first() returns S, the node whose prev is null",
+     "src": "FastConcurrentDirectDeque.java:707-717, 915", "set": {"p": "S"}},
+    {"thread": "T1", "op": "pollFirst()", "action": "S has no item, so the loop moves to succ(S); T1 is paused before it reads N1's item",
+     "reads": "S.item → null, S.next → N1", "src": "FastConcurrentDirectDeque.java:917, 683", "set": {"p": "N1"}},
+    {"thread": "T2", "op": "addFirst(2)", "action": "S.prev is null: sets N2.next = S and CASes S.prev from null to N2; 2 is now the first element",
+     "reads": "S.prev → null", "src": "FastConcurrentDirectDeque.java:316, 325-326", "set": {"list": "N2(2) → S → N1(1)", "items": ["2", "1"]}, "result": "void"},
+    {"thread": "T2", "op": "peekLast()", "action": "last() returns N1, whose item is 1",
+     "reads": "N1.item → 1", "src": "FastConcurrentDirectDeque.java:732-741, 894", "result": "1"},
+    {"thread": "T1", "op": "pollFirst()", "action": "reads N1's item 1 and CASes it to null without checking S.prev: removes the second element",
+     "reads": "N1.item → 1", "src": "FastConcurrentDirectDeque.java:917-920", "set": {"list": "N2(2) → S", "items": ["2"]}, "result": "1", "mark": "bad"}
+  ],
+  "outcome": "pollFirst() returned 1 and peekLast() returned 1. If pollFirst() ran before addFirst(2), peekLast() would see only 2; if it ran after, it would have returned 2. Undertow's copy never rechecks that its start node is still first; the JDK rechecks but still has a window between the recheck and the CAS (JDK-8256833)."
+}

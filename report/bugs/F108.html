@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F108 apache/commons-lang · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=commons-lang">apache/commons-lang</a>
+  <span class="pager">
+    <a href="F139.html" id="prev" title="Previous (F139) — key ←">←&nbsp;F139</a>
+    <a href="F105.html" id="next" title="Next (F105) — key →">F105&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F108</span>ThresholdCircuitBreaker.close() racing with an increment that trips the breaker leaves it open with a zero counter</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/commons-lang">apache/commons-lang</a> <span class="muted">★ 3,019 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.commons:commons-lang3:3.22.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingThresholdCloseRaceTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingThresholdCloseRaceTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingThresholdCloseRaceTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">ThresholdCircuitBreakerTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingThresholdCloseRaceTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log5" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingThresholdCloseRaceTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingThresholdCloseRaceTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">ThresholdCircuitBreakerTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/commons-lang/logs/FindingThresholdCloseRaceTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1): void</td><td class='t1'>closeBreaker(): void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3</td><td class='t1 e'></td></tr><tr><td class='t0'>    open()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(2, Lambda#1): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/commons-lang/verify-logs/FindingThresholdCloseRaceTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1): void</td><td class='t1'>closeBreaker(): void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3</td><td class='t1 e'></td></tr><tr><td class='t0'>    open()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(2, Lambda#1): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/commons-lang/FindingThresholdCloseRaceTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1): void</td><td class='t1'>closeBreaker(): void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3</td><td class='t1 e'></td></tr><tr><td class='t0'>    open()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(2, Lambda#1): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#1): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/commons-lang/ThresholdCircuitBreakerTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1'>isOpen()</td></tr><tr><td class='t0'>closeBreaker()</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 2 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1'>isOpen()</td></tr><tr><td class='t0'>inc(1)</td><td class='t1'>inc(1)</td></tr></tbody><tbody><tr><td class='t0'>openBreaker()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 3 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(2)</td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>openBreaker()</td><td class='t1'>inc(2)</td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 4 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>openBreaker()</td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>isOpen()</td><td class='t1'>openBreaker()</td></tr></tbody><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 5 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>closeBreaker()</td><td class='t1'>isOpen()</td></tr></tbody><tbody><tr><td class='t0'>openBreaker()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 6 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>inc(1)</td></tr><tr><td class='t0'>isOpen()</td><td class='t1'>isOpen()</td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 7 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>openBreaker()</td><td class='t1'>openBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Scenario 8 / 8</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0'>inc(2)</td><td class='t1'>openBreaker()</td></tr></tbody><tbody><tr><td class='t0'>closeBreaker()</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/commons-lang/logs/FindingThresholdCloseRaceTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1): void</td><td class='t1'>closeBreaker(): void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    threshold ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker ➜ ThresholdCircuitBreaker#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close()</td></tr><tr><td class='t0 e'></td><td class='t1'>    close()</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    used ➜ AtomicLong#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractCircuitBreaker$State.CLOSED ➜ CLOSED</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#7): 3</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        state ➜ AtomicReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          OPEN ➜ OPEN</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      AtomicLong#1.get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>      accumulatorFunction.applyAsLong(2, 1): 3</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      AtomicLong#1.weakCompareAndSetVolatile(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>    open()</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    used ➜ AtomicLong#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(2, Lambda#7): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.get(): 0 at AtomicLong.accumulateAndGet(AtomicLong.java:347)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accumulatorFunction.applyAsLong(0, 2): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.weakCompareAndSetVolatile(0, 2): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractCircuitBreaker$State.CLOSED ➜ CLOSED at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#7): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          OPEN ➜ OPEN at AbstractCircuitBreaker.State$1.oppositeState(AbstractCircuitBreaker.java:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      AtomicLong#1.get(): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:347)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accumulatorFunction.applyAsLong(2, 1): 3 at AtomicLong.accumulateAndGet(AtomicLong.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      AtomicLong#1.weakCompareAndSetVolatile(2, 3): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)</td><td class='t1 e'></td></tr><tr><td class='t0'>    open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>          CLOSED ➜ CLOSED at AbstractCircuitBreaker.State$2.oppositeState(AbstractCircuitBreaker.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport ➜ PropertyChangeSupport#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingThresholdCloseRaceTest#1
+    hb: T-1:0
+  T0:3: Actor Start inc(2)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc ThresholdCircuitBreaker$$Lambda$177#4
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicLong#3.value read=0 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicLong#3.value compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicLong#3.value read=0 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile AtomicLong#3.value write=2 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:16: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicReference#5.value read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Actor End inc(2)
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadFork [1]
+    hb: T-1:0
+  T0:27: Actor Start inc(1)
+    hb: T-1:0
+  T0:28: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc ThresholdCircuitBreaker$$Lambda$177#8
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicLong#3.value read=2 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T0:15
+    hb: T-1:0
+  T0:37: Read^req Volatile AtomicLong#3.value compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile AtomicLong#3.value read=2 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T0:15
+    hb: T-1:0
+  T0:39: Write Volatile AtomicLong#3.value write=3 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:40: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile AbstractCircuitBreaker$State$2.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile AbstractCircuitBreaker$State$2.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicReference#5.value compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Volatile AtomicReference#5.value write=#7 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:51: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final read=PropertyChangeSupport#9 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0
+  T0:61: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Actor End inc(1)
+    hb: T-1:0
+  T0:64: ThreadFinish [0]
+    hb: T-1:0
+  T0:65: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:66: ThreadJoin^rsp []
+    senders: T1:17
+    hb: T-1:0, T1:17
+  T0:67: Actor Start isOpen()
+    hb: T-1:0, T1:17
+  T0:68: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    hb: T-1:0, T1:17
+  T0:69: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:17
+  T0:70: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:71: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:72: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:73: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0, T1:17
+  T0:74: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0, T1:17
+  T0:75: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:76: Actor End isOpen()
+    hb: T-1:0, T1:17
+  T0:77: ThreadFinish [0]
+    hb: T-1:0, T1:17
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:26
+    hb: T-1:0, T0:26
+  T1:2: Actor Start closeBreaker()
+    hb: T-1:0, T0:26
+  T1:3: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    hb: T-1:0, T0:26
+  T1:4: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:26
+  T1:5: Read^req Volatile AbstractCircuitBreaker$State.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    hb: T-1:0, T0:26
+  T1:6: Read^rsp Volatile AbstractCircuitBreaker$State.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:7: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:8: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:9: Read^req Volatile AbstractCircuitBreaker$State$1.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    hb: T-1:0, T0:26
+  T1:10: Read^rsp Volatile AbstractCircuitBreaker$State$1.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:11: Read^req Volatile AtomicReference#5.value compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:12: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:13: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:14: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:15: Write Volatile AtomicLong#3.value write=0 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:16: Actor End closeBreaker()
+    hb: T-1:0, T0:26
+  T1:17: ThreadFinish [1]
+    hb: T-1:0, T0:26
+Coherence (adjacent atomic writes, including initialization):
+  AbstractCircuitBreaker$State$1.OPEN: T-1:0
+  AbstractCircuitBreaker$State$2.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.OPEN: T-1:0
+  AtomicLong#3.value: T-1:0 -&gt; T0:15 -&gt; T0:39 -&gt; T1:15
+  AtomicReference#5.value: T-1:0 -&gt; T0:50
+  FindingThresholdCloseRaceTest#1.breaker: T0:2
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport: T-1:0
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state: T-1:0
+  ThresholdCircuitBreaker#2.threshold: T-1:0
+  ThresholdCircuitBreaker#2.used: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log5" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/commons-lang/logs/FindingThresholdCloseRaceTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1): void</td><td class='t1'>closeBreaker(): void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>inc(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(2, Lambda#7): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.get(): 0 at AtomicLong.accumulateAndGet(AtomicLong.java:347)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accumulatorFunction.applyAsLong(0, 2): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.weakCompareAndSetVolatile(0, 2): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>inc(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>    used.accumulateAndGet(1, Lambda#7): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.get(): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:347)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accumulatorFunction.applyAsLong(2, 1): 3 at AtomicLong.accumulateAndGet(AtomicLong.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicLong#1.weakCompareAndSetVolatile(2, 3): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)</td><td class='t1 e'></td></tr><tr><td class='t0'>    threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)</td><td class='t1 e'></td></tr><tr><td class='t0'>    open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>          CLOSED ➜ CLOSED at AbstractCircuitBreaker.State$2.oppositeState(AbstractCircuitBreaker.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport ➜ PropertyChangeSupport#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>        changeSupport.firePropertyChange(&quot;open&quot;, false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>closeBreaker()</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>  breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AbstractCircuitBreaker$State.CLOSED ➜ CLOSED at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)</td></tr><tr><td class='t0 e'></td><td class='t1'>        state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>        newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>          OPEN ➜ OPEN at AbstractCircuitBreaker.State$1.oppositeState(AbstractCircuitBreaker.java:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>        state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used ➜ AtomicLong#1 at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>    used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr></tbody><tbody><tr><td class='t0'>isOpen(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>  breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingThresholdCloseRaceTest#1
+    hb: T-1:0
+  T0:3: Actor Start inc(2)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:9: Read^rsp Plain ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc ThresholdCircuitBreaker$$Lambda$179#4
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicLong#3.value read=0 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicLong#3.value compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicLong#3.value read=0 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile AtomicLong#3.value write=2 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:16: Read^req Plain ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:17: Read^rsp Plain ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:19: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicReference#5.value read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:23: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Actor End inc(2)
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadFork [1]
+    hb: T-1:0
+  T0:27: Actor Start inc(1)
+    hb: T-1:0
+  T0:28: Read^req Plain FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:29: Read^rsp Plain FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Plain ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc ThresholdCircuitBreaker$$Lambda$179#8
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicLong#3.value read=2 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T0:15
+    hb: T-1:0
+  T0:37: Read^req Volatile AtomicLong#3.value compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile AtomicLong#3.value read=2 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T0:15
+    hb: T-1:0
+  T0:39: Write Volatile AtomicLong#3.value write=3 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:40: Read^req Plain ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    hb: T-1:0
+  T0:43: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:45: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain AbstractCircuitBreaker$State$2.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    hb: T-1:0
+  T0:47: Read^rsp Plain AbstractCircuitBreaker$State$2.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicReference#5.value compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Volatile AtomicReference#5.value write=#7 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:51: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    hb: T-1:0
+  T0:52: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final read=PropertyChangeSupport#9 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:54: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:56: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:58: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0
+  T0:61: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:62: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Actor End inc(1)
+    hb: T-1:0
+  T0:64: ThreadFinish [0]
+    hb: T-1:0
+  T0:65: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:66: ThreadJoin^rsp []
+    senders: T1:17
+    hb: T-1:0, T1:17
+  T0:67: Actor Start isOpen()
+    hb: T-1:0, T1:17
+  T0:68: Read^req Plain FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    hb: T-1:0, T1:17
+  T0:69: Read^rsp Plain FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:17
+  T0:70: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:71: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:72: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:73: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0, T1:17
+  T0:74: Read^req Plain AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0, T1:17
+  T0:75: Read^rsp Plain AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:76: Actor End isOpen()
+    hb: T-1:0, T1:17
+  T0:77: ThreadFinish [0]
+    hb: T-1:0, T1:17
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:26
+    hb: T-1:0, T0:26
+  T1:2: Actor Start closeBreaker()
+    hb: T-1:0, T0:26
+  T1:3: Read^req Plain FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    hb: T-1:0, T0:26
+  T1:4: Read^rsp Plain FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:26
+  T1:5: Read^req Plain AbstractCircuitBreaker$State.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    hb: T-1:0, T0:26
+  T1:6: Read^rsp Plain AbstractCircuitBreaker$State.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:7: Read^req Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:8: Read^rsp Plain ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:9: Read^req Plain AbstractCircuitBreaker$State$1.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    hb: T-1:0, T0:26
+  T1:10: Read^rsp Plain AbstractCircuitBreaker$State$1.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:11: Read^req Volatile AtomicReference#5.value compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:12: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:13: Read^req Plain ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:14: Read^rsp Plain ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:15: Write Volatile AtomicLong#3.value write=0 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:16: Actor End closeBreaker()
+    hb: T-1:0, T0:26
+  T1:17: ThreadFinish [1]
+    hb: T-1:0, T0:26
+Coherence (adjacent atomic writes, including initialization):
+  AbstractCircuitBreaker$State$1.OPEN: T-1:0
+  AbstractCircuitBreaker$State$2.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.OPEN: T-1:0
+  AtomicLong#3.value: T-1:0 -&gt; T0:15 -&gt; T0:39 -&gt; T1:15
+  AtomicReference#5.value: T-1:0 -&gt; T0:50
+  FindingThresholdCloseRaceTest#1.breaker: T0:2
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport: T-1:0
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state: T-1:0
+  ThresholdCircuitBreaker#2.threshold: T-1:0
+  ThresholdCircuitBreaker#2.used: T-1:0
+Additional coherence edges involving plain writes:
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/commons-lang/tests/FindingThresholdCloseRaceTest.kt</span><a class="raw" href="../../repos/commons-lang/tests/FindingThresholdCloseRaceTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// commons-lang3 3.22.0 — ThresholdCircuitBreaker: a close() that runs at the same time as an increment that trips</span>
+<span class="c1">// the breaker leaves it open with a zero counter.</span>
+<span class="c1">// close() is two steps (ThresholdCircuitBreaker.java:98-101): changeState(CLOSED), a CAS that does nothing on a</span>
+<span class="c1">// closed breaker, then used.set(0). An increment that runs between the two steps counts on the old counter, opens the</span>
+<span class="c1">// breaker, and the reset then wipes the count that opened it.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingThresholdCloseRaceTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUpThresholdBreaker</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Opens when the counter exceeds 2.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">breaker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThresholdCircuitBreaker</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// No return value: the failure must not depend on the documented "increment, then check the current state"</span>
+<span class="w">    </span><span class="c1">// semantics of the result (see ThresholdCircuitBreakerTest); it shows in the final state alone.</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">inc</span><span class="p">(</span><span class="n">d</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">incrementAndCheckState</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">closeBreaker</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">close</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isOpen</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">isOpen</span>
+
+<span class="w">    </span><span class="c1">// Counter 2 (closed). One thread adds 1 (trips the breaker), the other closes it; then the state is read.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingThresholdCloseRaceTest</span><span class="o">::</span><span class="n">inc</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingThresholdCloseRaceTest</span><span class="o">::</span><span class="n">inc</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingThresholdCloseRaceTest</span><span class="o">::</span><span class="n">closeBreaker</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingThresholdCloseRaceTest</span><span class="o">::</span><span class="n">isOpen</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/commons-lang/tests/ThresholdCircuitBreakerTest.kt</span><a class="raw" href="../../repos/commons-lang/tests/ThresholdCircuitBreakerTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// commons-lang3 3.22.0 — ThresholdCircuitBreaker: incrementAndCheckState / open / close / isOpen,</span>
+<span class="c1">// checked for linearizability. The class is documented "#Thread safe#".</span>
+<span class="c1">// State is an AtomicReference&lt;State&gt;, the counter an AtomicLong: no relaxed accesses, so jmm cannot differ from sc;</span>
+<span class="c1">// the interest is the atomicity of close() (state CAS, then counter reset) against a concurrent increment.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.IntGen</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Param</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="cm">/** Initializes the breaker classes (State enum, the accumulator lambda) before the checker starts. */</span>
+<span class="kd">internal</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUpThresholdBreaker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThresholdCircuitBreaker</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+<span class="w">    </span><span class="n">b</span><span class="p">.</span><span class="na">incrementAndCheckState</span><span class="p">(</span><span class="m">3L</span><span class="p">)</span>
+<span class="w">    </span><span class="n">b</span><span class="p">.</span><span class="na">close</span><span class="p">()</span>
+<span class="w">    </span><span class="n">b</span><span class="p">.</span><span class="na">open</span><span class="p">()</span>
+<span class="w">    </span><span class="n">b</span><span class="p">.</span><span class="na">isOpen</span>
+<span class="p">}</span>
+
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"d"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"1:2"</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">ThresholdCircuitBreakerTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUpThresholdBreaker</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Opens when the counter exceeds 2.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">breaker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThresholdCircuitBreaker</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// The return value is left out: incrementAndCheckState is documented as "the monitored value is incremented</span>
+<span class="w">    </span><span class="c1">// before the state check is performed" and returns whether the breaker "is now closed" (CircuitBreaker.java),</span>
+<span class="w">    </span><span class="c1">// and the code re-reads the state (ThresholdCircuitBreaker.java:144), so a concurrent increment that trips the</span>
+<span class="w">    </span><span class="c1">// breaker legitimately makes it return false. The first version returned it and failed on exactly that</span>
+<span class="w">    </span><span class="c1">// (out/logs/v1-return-value/).</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">inc</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"d"</span><span class="p">)</span><span class="w"> </span><span class="n">d</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">incrementAndCheckState</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">openBreaker</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">open</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">closeBreaker</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">close</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isOpen</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">breaker</span><span class="p">.</span><span class="na">isOpen</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F108</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

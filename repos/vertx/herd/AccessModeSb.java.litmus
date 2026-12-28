@@ -1,0 +1,20 @@
+Java AccessModeSb
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  X.setRelease(1);
+  int r = Y.getVolatile();
+}
+
+Thread1 {
+  Y.setRelease(1);
+  int r = X.getVolatile();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

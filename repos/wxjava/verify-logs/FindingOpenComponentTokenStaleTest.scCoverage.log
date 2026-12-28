@@ -1,0 +1,34 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+SC:
+exhausted=true completed=6
+values={component-1|component-1|lockCalls=2=4, component-1|component-1|lockCalls=1=2}
+exceptions={}
+
+#Total invocations   = 6         
+    #consistent      = 6    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3047.00
+#Events per event struct (avg) = 3451.17
+#Events in exec graph    (max) = 3053
+#Events in event struct  (max) = 3851
+#Events ratio (struct / graph) = 1.133
+HUNT_RESULT class=FindingOpenComponentTokenStaleTest method=scCoverage status=PASS millis=67976

@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "A fresh BasicFuture; T1 cancels it while T2 calls isDone() and then isCancelled().",
+  "threads": [
+    {"id": "T1", "name": "canceller"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "lock", "label": "lock owner", "kind": "value"},
+    {"key": "completed", "label": "completed", "kind": "value"},
+    {"key": "cancelled", "label": "cancelled", "kind": "value"}
+  ],
+  "initial": {"lock": "-", "completed": "false", "cancelled": "false"},
+  "steps": [
+    {"thread": "T1", "op": "cancel()", "action": "takes the lock; the future is not completed yet",
+     "src": "BasicFuture.java:179-181", "reads": "completed → false", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "cancel()", "action": "marks the future done",
+     "src": "BasicFuture.java:184", "set": {"completed": "true"}},
+    {"thread": "T2", "op": "isDone()", "action": "reads the flag without the lock",
+     "src": "BasicFuture.java:79", "reads": "completed → true", "result": "true"},
+    {"thread": "T2", "op": "isCancelled()", "action": "reads the flag without the lock, before cancel() has set it",
+     "src": "BasicFuture.java:74", "reads": "cancelled → false", "result": "false", "mark": "bad"},
+    {"thread": "T1", "op": "cancel()", "action": "marks the future cancelled, releases the lock",
+     "src": "BasicFuture.java:185, 188", "set": {"cancelled": "true", "lock": "-"}, "result": "true"},
+    {"thread": "after", "op": "isCancelled()", "action": "the future is cancelled after all",
+     "src": "BasicFuture.java:74", "result": "true"}
+  ],
+  "outcome": "T2 saw a done future that was not cancelled, and the future then became cancelled. Only cancel() can complete this future, so in every sequential order a done future is a cancelled one."
+}

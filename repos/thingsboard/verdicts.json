@@ -1,0 +1,118 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the stop notification is lost: a rule-engine message's callback never fires, its pack stalls for the whole processing timeout (2000 ms by default) and the message is then handled as timed out — resubmitted by HighPriority, committed by Main as a failure would be, but dropped instead of retried under the documented 'Retry failed' strategy",
+   "title": "TbActorMailbox loses a message told while the actor is being stopped: it is neither processed nor passed to onTbActorStopped",
+   "structure": "org.thingsboard.server.actors.TbActorMailbox",
+   "summary": "enqueue checks destroyInProgress (TbActorMailbox.java:96) and only then adds the message (lines 98/100) and calls tryProcessQueue, which schedules processing only while ready (line 121). If destroy (line 229) and its drain task (ready=false, drain into onTbActorStopped, lines 232-241) run between the check and the add, the message lands in a queue that nobody reads again. Rule-engine messages fail their callback in onTbActorStopped, so a lost one leaves its pack waiting for the processing timeout.",
+   "evidence": "classic re-run FAIL: processed=[] stopped=[] lost=[2], the switch inside ConcurrentLinkedQueue.offer between the check and the node link (agent's classic/sc/jmm logs agree). Real threads without Lincheck (FindingMailboxLostMessageRealThreadsTest, no forced pause): 1,706 of 5,000,000 told messages lost (first at trial 199).",
+   "contract": "TbActorMsg.java:12-17: \"Executed when the target TbActor is stopped or destroyed. For example, rule node failed to initialize or removed from rule chain. Implementation should cleanup the resources.\" — the mailbox implements both sides (TbActorMailbox.java:104-116, 234-241); the rule-engine messages fail their TbMsgCallback there (QueueToRuleEngineMsg.java:52, TbToRuleNodeActorMsg.java:27, TbToRuleChainActorMsg.java:35, RuleNodeToRuleChainTellNextMsg.java:47)",
+   "upstream": "not found (issues/PRs: TbActorMailbox, destroyInProgress, onTbActorStopped); unchanged in v4.4.2 (2026-12-09) and on master (03fddb46)",
+   "repro": [
+    {
+     "class": "org.thingsboard.server.actors.FindingMailboxLostMessageTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.thingsboard.server.actors.FindingMailboxLostMessageRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingMailboxLostMessageTest.kt",
+    "FindingMailboxLostMessageRealThreadsTest.kt",
+    "ActorSupport.kt",
+    "TbActorMailboxTest.kt"
+   ],
+   "logs": [
+    "verify-logs/org.thingsboard.server.actors.FindingMailboxLostMessageTest.classic.log",
+    "verify-logs/org.thingsboard.server.actors.FindingMailboxLostMessageRealThreadsTest.realThreads.log",
+    "org.thingsboard.server.actors.FindingMailboxLostMessageTest.classic.log",
+    "org.thingsboard.server.actors.FindingMailboxLostMessageTest.sc.log",
+    "org.thingsboard.server.actors.FindingMailboxLostMessageTest.jmm.log",
+    "org.thingsboard.server.actors.TbActorMailboxTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Source: upstream files at 03fddb46 compiled from java-src/ (Lombok expanded by hand on existing lines, line numbers kept; stubs TransportProtos/EntityType/TenantId/RuleNodeId/RuleEngineException and MsgType's blanked Javadoc imports checked against upstream: none takes part in the race). The agent's reachability example (RuleChainActorMessageProcessor.java:240, 259) was wrong — those lines are a rule chain telling its parent; corrected in explanations/F1.md to DefaultTbContext.java:194/399 (rule nodes tell the rule chain actor, also from async callbacks such as TelemetryNodeCallback.java:20-26) racing with the tenant actor stopping its rule chains (TenantActor.java:297-300, RuleChainManagerActor.java:63). Only rule-engine messages override onTbActorStopped; for other messages losing it changes nothing. The real-thread test is probabilistic (0.03% of trials here)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the pack is reported successful although one of its messages failed: the consumer commits the offset and the failed message never gets the retry that the default HighPriority queue promises ('retries until success')",
+   "title": "TbMsgPackProcessingContext: the consumer commits a rule-engine pack although one of its messages failed, so the failed message is not retried",
+   "structure": "org.thingsboard.server.service.queue.TbMsgPackProcessingContext",
+   "summary": "onFailure removes the message from pendingMap (TbMsgPackProcessingContext.java:81), decrements the pending count (line 83) and only then puts it into failedMap (line 84). If another message's onSuccess takes the count to 0 in between, it opens the latch (lines 69, 73-75); the consumer's TbRuleEngineProcessingResult finds pendingMap and failedMap empty (TbRuleEngineProcessingResult.java:30), every processing strategy commits a successful result (TbRuleEngineProcessingStrategyFactory.java:74-76) and the consumer commits the offset (TbRuleEngineQueueConsumerManager.java:149-152).",
+   "evidence": "classic re-run FAIL: analyze(): commit [0,1,0], the switch inside thread 1's failedMap.put after its decrement (agent's classic/sc/jmm logs agree). Real threads without Lincheck (FindingPackCommitsFailedMessageRealThreadsTest, no forced pause; message 0 is in failedMap after both callbacks in every trial): with the consumer blocking in await(2000 ms) like the real one, 2,269 of 2,532,982 packs committed; with a polling consumer, 90,553 of 5,000,000.",
+   "contract": "https://thingsboard.io/docs/user-guide/rule-engine-2-5/queues/: \"Processing strategy collects all results for the pack. If all succeeded — ack the pack and commit the queue offset. If any failed/timed out — loop back to submit strategy to resubmit only the failed messages.\"; default queues: \"HighPriority | Burst | Retry failed and timeout | Alarms, notifications, and critical steps — retries until success\" (installed so by DefaultSystemDataLoaderService.java:292-294, retries 0 = unlimited per TbRuleEngineProcessingStrategyFactory.java:83)",
+   "upstream": "not found (issues/PRs: TbMsgPackProcessingContext, failedMap, pendingCount); unchanged in v4.4.2 (2026-12-09) and on master (03fddb46)",
+   "repro": [
+    {
+     "class": "FindingPackCommitsFailedMessageTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingPackCommitsFailedMessageRealThreadsTest",
+     "method": "realThreadsBlockingAwait",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingPackCommitsFailedMessageRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingPackCommitsFailedMessageTest.kt",
+    "FindingPackCommitsFailedMessageRealThreadsTest.kt",
+    "PackSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPackCommitsFailedMessageTest.classic.log",
+    "verify-logs/FindingPackCommitsFailedMessageRealThreadsTest.realThreadsBlockingAwait.log",
+    "verify-logs/FindingPackCommitsFailedMessageRealThreadsTest.realThreads.log",
+    "FindingPackCommitsFailedMessageTest.classic.log",
+    "FindingPackCommitsFailedMessageTest.sc.log",
+    "FindingPackCommitsFailedMessageTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Consumer decision confirmed from upstream TbRuleEngineQueueConsumerManager.java:131-154 (result fixed at construction, line 133; a later failedMap.put only changes the log at line 137). Affects every queue with a retry strategy: HighPriority (unlimited) and SequentialByOriginator as installed (RETRY_FAILED_AND_TIMED_OUT, 3 retries, DefaultSystemDataLoaderService.java:317-318, although the docs' table says Skip all failures); Main (Skip all failures) commits anyway. The real-thread log of realThreads was produced before the method was split into the polling and blocking variants (same code). The sibling org.thingsboard.server.queue.util.TbPackProcessingContext has the same order; its users only log the failed map (agent's inventory, not re-checked). If a failed message dropped from its retry counts as data loss, severity could be argued critical."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Experimental checker slow on lock-heavy code: CaffeineTbTransactionalCacheTest (one ReentrantLock, HashMaps, Caffeine over ConcurrentHashMap) and the first 2x2 TbMsgPackProcessingContextTest time out under sc and jmm while classic passes",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/CaffeineTbTransactionalCacheTest.kt",
+   "log": "CaffeineTbTransactionalCacheTest.jmm.log",
+   "notes": "From the logs, no re-run: cache jmm TIMEOUT at 120 s inside scenario 1 of 6; sc (re-run) TIMEOUT at 120 s in scenario 3; classic PASS, 2400 invocations in 112.6 s; scenario 1 alone under sc (CaffeineTbTransactionalCacheScenarioTest.sc.log): 42 executions, exhausted, 111.2 s (about 2.6 s each). first-run/TbMsgPackProcessingContextTest: sc and jmm TIMEOUT in scenario 6 of 10, classic PASS 8156 invocations in 95.3 s. Only time; no wrong verdict."
+  },
+  {
+   "title": "Unreproduced: the first sc run of CaffeineTbTransactionalCacheTest printed 'Invalid interleaving found' in scenario 1 and timed out in the minimizer",
+   "defect": "L26",
+   "genuine": false,
+   "test": "tests/CaffeineTbTransactionalCacheScenarioTest.kt",
+   "log": "first-run/CaffeineTbTransactionalCacheTest.sc.log",
+   "notes": "Not reproduced and not attributable from the log: the message is printed for any LincheckFailure of a random scenario before minimization (ExecutionScenarioChecker.kt:87-98) and the minimizer's timeout hid which. Ruled out: L15/L29 and the agent's random-UUID guess (SecureRandom.nextBytes, used by UUID.randomUUID, is replaced by a per-thread generator seeded by the thread id and its bytes are replayed: DeterministicRandomMethodDescriptor.kt:38-42, 101-110, RandomTracker.kt:64; the same scenario, keying HashMaps/HashSets by such UUIDs in every read(), was explored exhaustively under sc, 42 executions, with no replay error); L23 (a false negative cannot produce a failure); the minimizer (explains only the TIMEOUT after the failure). The same code and scenario passed in the re-run, so the failure depended on the run: the likeliest cause is the 30 s invocation timeout (LincheckSettings.kt:947) hit by one execution of this slow exploration (L26) on the shared machine — plausible, not shown. Recorded as unreproduced, not as a defect; no run spent on it."
+  }
+ ]
+}

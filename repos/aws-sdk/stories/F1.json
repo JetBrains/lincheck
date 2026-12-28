@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "A new SimplePublisher with no subscriber; one thread subscribes a recording subscriber while another calls complete().",
+  "threads": [
+    {"id": "T1", "name": "subscriber"},
+    {"id": "T2", "name": "completer"}
+  ],
+  "state": [
+    {"key": "subscriber", "label": "subscriber (plain field)", "kind": "value"},
+    {"key": "osip", "label": "onSubscribeInProgress", "kind": "value"},
+    {"key": "queue", "label": "standard queue", "kind": "array"},
+    {"key": "log", "label": "subscriber's log", "kind": "text"}
+  ],
+  "initial": {"subscriber": "null", "osip": "false", "queue": [], "log": ""},
+  "steps": [
+    {"thread": "T1", "op": "subscribe(s)", "action": "wins the CAS of subscribed and stores the subscriber; the flag is not set yet",
+     "src": "SimplePublisher.java:214, 220", "set": {"subscriber": "s"}},
+    {"thread": "T2", "op": "complete()", "action": "adds a completion entry to the queue",
+     "src": "SimplePublisher.java:171", "set": {"queue": ["complete"]}},
+    {"thread": "T2", "op": "complete()", "action": "wins the CAS of processingQueue and peeks the completion entry",
+     "src": "SimplePublisher.java:240, 272"},
+    {"thread": "T2", "op": "complete()", "action": "shouldProcessQueueEntry: a subscriber is there, onSubscribe is not in progress, a completion needs no demand",
+     "src": "SimplePublisher.java:338-350", "reads": "subscriber → s, onSubscribeInProgress → false", "mark": "bad"},
+    {"thread": "T2", "op": "complete()", "action": "calls subscriber.onComplete() and clears the field",
+     "src": "SimplePublisher.java:297-298", "set": {"subscriber": "null", "queue": [], "log": "complete"}, "mark": "bad"},
+    {"thread": "T1", "op": "subscribe(s)", "action": "sets the flag that was meant to hold signals back",
+     "src": "SimplePublisher.java:221", "set": {"osip": "true"}},
+    {"thread": "T1", "op": "subscribe(s)", "action": "calls onSubscribe; the subscriber requests 1 and records subscribe",
+     "src": "SimplePublisher.java:223", "set": {"log": "complete,subscribe"}},
+    {"thread": "T1", "op": "subscribe(s)", "action": "clears the flag and processes the queue, which is empty",
+     "src": "SimplePublisher.java:225, 227", "set": {"osip": "false"}, "result": "void"},
+    {"thread": "after", "op": "received()", "action": "reads the subscriber's log",
+     "result": "complete,subscribe"}
+  ],
+  "outcome": "The subscriber got onComplete before onSubscribe. In either order of the two calls Reactive Streams requires onSubscribe first (rule 1.9), so every sequential execution logs subscribe,complete."
+}

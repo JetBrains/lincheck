@@ -1,0 +1,562 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| add(2)         |                |
+| asTypedArray() |                |
+| ------------------------------- |
+| clear()        | asTypedArray() |
+| ------------------------------- |
+| asTypedArray() |                |
+| size()         |                |
+| ------------------------------- |
+
+= Invalid execution results =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| add(2): true        |                     |
+| asTypedArray(): [2] |                     |
+| ----------------------------------------- |
+| clear(): void       | asTypedArray(): [2] |
+| ----------------------------------------- |
+| asTypedArray(): [2] |                     |
+| size(): 0           |                     |
+| ----------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------- |
+|                  Thread 1                   |                                    Thread 2                                    |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| add(2): true                                |                                                                                |
+| asTypedArray(): [2]                         |                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| clear()                                     |                                                                                |
+|   switch                                    |                                                                                |
+|                                             | asTypedArray(): [2]                                                            |
+|                                             |   switch                                                                       |
+|   list ➜ COWArrayList#1                     |                                                                                |
+|   list.clear()                              |                                                                                |
+|     markAsStale()                           |                                                                                |
+|       switch                                |                                                                                |
+|                                             |   switch                                                                       |
+|       fresh ➜ AtomicBoolean#1               |                                                                                |
+|       switch                                |                                                                                |
+|                                             |   list ➜ COWArrayList#1                                                        |
+|                                             |   list.asTypedArray(): Array<Integer>#6                                        |
+|                                             |     refreshCopyIfNecessary()                                                   |
+|                                             |       isFresh(): false                                                         |
+|                                             |         switch                                                                 |
+|       switch                                |                                                                                |
+|                                             |         fresh ➜ AtomicBoolean#1                                                |
+|                                             |         switch                                                                 |
+|       fresh.set(false)                      |                                                                                |
+|     underlyingList ➜ CopyOnWriteArrayList#1 |                                                                                |
+|     underlyingList.clear()                  |                                                                                |
+|       switch                                |                                                                                |
+|                                             |         switch                                                                 |
+|       lock ➜ Object#1                       |                                                                                |
+|       switch                                |                                                                                |
+|                                             |         fresh.get(): false                                                     |
+|                                             |       refreshCopy()                                                            |
+|                                             |         underlyingList ➜ CopyOnWriteArrayList#1                                |
+|                                             |         switch                                                                 |
+|       MONITORENTER                          |                                                                                |
+|       switch                                |                                                                                |
+|                                             |         modelArray ➜ Array<Integer>#1                                          |
+|                                             |         underlyingList.toArray(Array<Integer>#1): Array<Integer>#6             |
+|                                             |           getArray(): Array<Object>#6                                          |
+|                                             |             switch                                                             |
+|       setArray(Array<Object>#7)             |                                                                                |
+|         switch                              |                                                                                |
+|                                             |             array ➜ Array<Object>#6                                            |
+|                                             |           a.getClass(): Integer[].class                                        |
+|                                             |           Arrays.copyOf(Array<Object>#6, 1, Integer[].class): Array<Integer>#6 |
+|                                             |             switch                                                             |
+|         array = Array<Object>#7             |                                                                                |
+|       MONITOREXIT                           |                                                                                |
+|   result: void                              |                                                                                |
+|                                             |         ourCopy = Array<Integer>#6                                             |
+|                                             |         fresh ➜ AtomicBoolean#1                                                |
+|                                             |         fresh.set(true)                                                        |
+|                                             |     ourCopy ➜ Array<Integer>#6                                                 |
+|                                             |   ArraysKt.toList(Array<Integer>#6): SingletonList#6                           |
+|                                             |   result: [2]                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+| asTypedArray(): [2]                         |                                                                                |
+| size(): 0                                   |                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                    |                                                                   Thread 2                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2): true                                                                                                                                  |                                                                                                                                               |
+|   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.add(FindingCOWArrayListClearTest.kt:19)                                               |                                                                                                                                               |
+|   list.add(2): true at FindingCOWArrayListClearTest.add(FindingCOWArrayListClearTest.kt:19)                                                   |                                                                                                                                               |
+|     underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.add(COWArrayList.java:152)                                                        |                                                                                                                                               |
+|     underlyingList.add(2): true at COWArrayList.add(COWArrayList.java:152)                                                                    |                                                                                                                                               |
+|       lock ➜ Object#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)                                                              |                                                                                                                                               |
+|       MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)                                                                 |                                                                                                                                               |
+|       getArray(): Array<Object>#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)                                                  |                                                                                                                                               |
+|         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                               |                                                                                                                                               |
+|       Arrays.copyOf(Array<Object>#1, 1): Array<Object>#6 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)                           |                                                                                                                                               |
+|       Array<Object>#6[0] = 2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)                                                       |                                                                                                                                               |
+|       setArray(Array<Object>#6) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)                                                    |                                                                                                                                               |
+|         array = Array<Object>#6 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                               |                                                                                                                                               |
+|       MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)                                                                  |                                                                                                                                               |
+|     markAsStale() at COWArrayList.add(COWArrayList.java:153)                                                                                  |                                                                                                                                               |
+|       fresh ➜ AtomicBoolean#1 at COWArrayList.markAsStale(COWArrayList.java:142)                                                              |                                                                                                                                               |
+|       fresh.set(false) at COWArrayList.markAsStale(COWArrayList.java:142)                                                                     |                                                                                                                                               |
+|   result: true                                                                                                                                |                                                                                                                                               |
+| asTypedArray(): [2]                                                                                                                           |                                                                                                                                               |
+|   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                                      |                                                                                                                                               |
+|   list.asTypedArray(): Array<Integer>#5 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                      |                                                                                                                                               |
+|     refreshCopyIfNecessary() at COWArrayList.asTypedArray(COWArrayList.java:137)                                                              |                                                                                                                                               |
+|       isFresh(): false at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:102)                                                          |                                                                                                                                               |
+|         fresh ➜ AtomicBoolean#1 at COWArrayList.isFresh(COWArrayList.java:108)                                                                |                                                                                                                                               |
+|         fresh.get(): false at COWArrayList.isFresh(COWArrayList.java:108)                                                                     |                                                                                                                                               |
+|       refreshCopy() at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:103)                                                             |                                                                                                                                               |
+|         underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.refreshCopy(COWArrayList.java:112)                                            |                                                                                                                                               |
+|         modelArray ➜ Array<Integer>#1 at COWArrayList.refreshCopy(COWArrayList.java:112)                                                      |                                                                                                                                               |
+|         underlyingList.toArray(Array<Integer>#1): Array<Integer>#5 at COWArrayList.refreshCopy(COWArrayList.java:112)                         |                                                                                                                                               |
+|           getArray(): Array<Object>#6 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:369)                                          |                                                                                                                                               |
+|             array ➜ Array<Object>#6 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                           |                                                                                                                                               |
+|           a.getClass(): Integer[].class at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372)                                        |                                                                                                                                               |
+|           Arrays.copyOf(Array<Object>#6, 1, Integer[].class): Array<Integer>#5 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372) |                                                                                                                                               |
+|         ourCopy = Array<Integer>#5 at COWArrayList.refreshCopy(COWArrayList.java:112)                                                         |                                                                                                                                               |
+|         fresh ➜ AtomicBoolean#1 at COWArrayList.refreshCopy(COWArrayList.java:113)                                                            |                                                                                                                                               |
+|         fresh.set(true) at COWArrayList.refreshCopy(COWArrayList.java:113)                                                                    |                                                                                                                                               |
+|     ourCopy ➜ Array<Integer>#5 at COWArrayList.asTypedArray(COWArrayList.java:138)                                                            |                                                                                                                                               |
+|   ArraysKt.toList(Array<Integer>#5): SingletonList#5 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)         |                                                                                                                                               |
+|     Array<Integer>#5[0] ➜ 2 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                                          |                                                                                                                                               |
+|     CollectionsKt.listOf(2): SingletonList#5 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                         |                                                                                                                                               |
+|       Collections.singletonList(2): SingletonList#5 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:21)                 |                                                                                                                                               |
+|         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |                                                                                                                                               |
+|         element = 2 at Collections.SingletonList.<init>(Collections.java:4948)                                                                |                                                                                                                                               |
+|   result: [2]                                                                                                                                 |                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| clear()                                                                                                                                       |                                                                                                                                               |
+|   switch                                                                                                                                      |                                                                                                                                               |
+|                                                                                                                                               | asTypedArray(): [2]                                                                                                                           |
+|                                                                                                                                               |   switch                                                                                                                                      |
+|   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.clear(FindingCOWArrayListClearTest.kt:20)                                             |                                                                                                                                               |
+|   list.clear() at FindingCOWArrayListClearTest.clear(FindingCOWArrayListClearTest.kt:20)                                                      |                                                                                                                                               |
+|     markAsStale() at COWArrayList.clear(COWArrayList.java:199)                                                                                |                                                                                                                                               |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |   switch                                                                                                                                      |
+|       fresh ➜ AtomicBoolean#1 at COWArrayList.markAsStale(COWArrayList.java:142)                                                              |                                                                                                                                               |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                                      |
+|                                                                                                                                               |   list.asTypedArray(): Array<Integer>#6 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                      |
+|                                                                                                                                               |     refreshCopyIfNecessary() at COWArrayList.asTypedArray(COWArrayList.java:137)                                                              |
+|                                                                                                                                               |       isFresh(): false at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:102)                                                          |
+|                                                                                                                                               |         switch                                                                                                                                |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |         fresh ➜ AtomicBoolean#1 at COWArrayList.isFresh(COWArrayList.java:108)                                                                |
+|                                                                                                                                               |         switch                                                                                                                                |
+|       fresh.set(false) at COWArrayList.markAsStale(COWArrayList.java:142)                                                                     |                                                                                                                                               |
+|     underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.clear(COWArrayList.java:200)                                                      |                                                                                                                                               |
+|     underlyingList.clear() at COWArrayList.clear(COWArrayList.java:200)                                                                       |                                                                                                                                               |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |         switch                                                                                                                                |
+|       lock ➜ Object#1 at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)                                                            |                                                                                                                                               |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |         fresh.get(): false at COWArrayList.isFresh(COWArrayList.java:108)                                                                     |
+|                                                                                                                                               |       refreshCopy() at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:103)                                                             |
+|                                                                                                                                               |         underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.refreshCopy(COWArrayList.java:112)                                            |
+|                                                                                                                                               |         switch                                                                                                                                |
+|       MONITORENTER at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)                                                               |                                                                                                                                               |
+|       switch                                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                               |         modelArray ➜ Array<Integer>#1 at COWArrayList.refreshCopy(COWArrayList.java:112)                                                      |
+|                                                                                                                                               |         underlyingList.toArray(Array<Integer>#1): Array<Integer>#6 at COWArrayList.refreshCopy(COWArrayList.java:112)                         |
+|                                                                                                                                               |           getArray(): Array<Object>#6 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:369)                                          |
+|                                                                                                                                               |             switch                                                                                                                            |
+|       setArray(Array<Object>#7) at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:723)                                                  |                                                                                                                                               |
+|         switch                                                                                                                                |                                                                                                                                               |
+|                                                                                                                                               |             array ➜ Array<Object>#6 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                           |
+|                                                                                                                                               |           a.getClass(): Integer[].class at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372)                                        |
+|                                                                                                                                               |           Arrays.copyOf(Array<Object>#6, 1, Integer[].class): Array<Integer>#6 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:372) |
+|                                                                                                                                               |             switch                                                                                                                            |
+|         array = Array<Object>#7 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                               |                                                                                                                                               |
+|       MONITOREXIT at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:724)                                                                |                                                                                                                                               |
+|   result: void                                                                                                                                |                                                                                                                                               |
+|                                                                                                                                               |         ourCopy = Array<Integer>#6 at COWArrayList.refreshCopy(COWArrayList.java:112)                                                         |
+|                                                                                                                                               |         fresh ➜ AtomicBoolean#1 at COWArrayList.refreshCopy(COWArrayList.java:113)                                                            |
+|                                                                                                                                               |         fresh.set(true) at COWArrayList.refreshCopy(COWArrayList.java:113)                                                                    |
+|                                                                                                                                               |     ourCopy ➜ Array<Integer>#6 at COWArrayList.asTypedArray(COWArrayList.java:138)                                                            |
+|                                                                                                                                               |   ArraysKt.toList(Array<Integer>#6): SingletonList#6 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)         |
+|                                                                                                                                               |     Array<Integer>#6[0] ➜ 2 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                                          |
+|                                                                                                                                               |     CollectionsKt.listOf(2): SingletonList#6 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                         |
+|                                                                                                                                               |       Collections.singletonList(2): SingletonList#6 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:21)                 |
+|                                                                                                                                               |         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |
+|                                                                                                                                               |         element = 2 at Collections.SingletonList.<init>(Collections.java:4948)                                                                |
+|                                                                                                                                               |   result: [2]                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| asTypedArray(): [2]                                                                                                                           |                                                                                                                                               |
+|   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                                      |                                                                                                                                               |
+|   list.asTypedArray(): Array<Integer>#6 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)                      |                                                                                                                                               |
+|     refreshCopyIfNecessary() at COWArrayList.asTypedArray(COWArrayList.java:137)                                                              |                                                                                                                                               |
+|       isFresh(): true at COWArrayList.refreshCopyIfNecessary(COWArrayList.java:102)                                                           |                                                                                                                                               |
+|         fresh ➜ AtomicBoolean#1 at COWArrayList.isFresh(COWArrayList.java:108)                                                                |                                                                                                                                               |
+|         fresh.get(): true at COWArrayList.isFresh(COWArrayList.java:108)                                                                      |                                                                                                                                               |
+|     ourCopy ➜ Array<Integer>#6 at COWArrayList.asTypedArray(COWArrayList.java:138)                                                            |                                                                                                                                               |
+|   ArraysKt.toList(Array<Integer>#6): SingletonList#7 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)         |                                                                                                                                               |
+|     Array<Integer>#6[0] ➜ 2 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                                          |                                                                                                                                               |
+|     CollectionsKt.listOf(2): SingletonList#7 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)                                         |                                                                                                                                               |
+|       Collections.singletonList(2): SingletonList#7 at CollectionsKt__CollectionsJVMKt.<unknown method>(CollectionsJVM.kt:21)                 |                                                                                                                                               |
+|         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |                                                                                                                                               |
+|         element = 2 at Collections.SingletonList.<init>(Collections.java:4948)                                                                |                                                                                                                                               |
+|   result: [2]                                                                                                                                 |                                                                                                                                               |
+| size(): 0                                                                                                                                     |                                                                                                                                               |
+|   list ➜ COWArrayList#1 at FindingCOWArrayListClearTest.size(FindingCOWArrayListClearTest.kt:22)                                              |                                                                                                                                               |
+|   list.size(): 0 at FindingCOWArrayListClearTest.size(FindingCOWArrayListClearTest.kt:22)                                                     |                                                                                                                                               |
+|     underlyingList ➜ CopyOnWriteArrayList#1 at COWArrayList.size(COWArrayList.java:83)                                                        |                                                                                                                                               |
+|     underlyingList.size(): 0 at COWArrayList.size(COWArrayList.java:83)                                                                       |                                                                                                                                               |
+|       getArray(): Array<Object>#7 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                                                 |                                                                                                                                               |
+|         array ➜ Array<Object>#7 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                               |                                                                                                                                               |
+|   result: 0                                                                                                                                   |                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCOWArrayListClearTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(2)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.add(FindingCOWArrayListClearTest.kt:19)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.add(FindingCOWArrayListClearTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile COWArrayList#2.underlyingList at ch/qos/logback/core/util/COWArrayList.add(COWArrayList.java:152)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile COWArrayList#2.underlyingList read=CopyOnWriteArrayList#3 at ch/qos/logback/core/util/COWArrayList.add(COWArrayList.java:152)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile CopyOnWriteArrayList#3.lock final read=Object#4 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Lock^req Object#4
+    hb: T-1:0
+  T0:11: Lock^rsp Object#4
+    senders: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#5 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Alloc Object[]#6
+    hb: T-1:0
+  T0:15: Write Volatile Object[]#6[0] write=Integer#7(2) at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0
+  T0:16: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#6 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:17: Unlock Object#4
+    hb: T-1:0
+  T0:18: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile AtomicBoolean#8.value write=false at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    hb: T-1:0
+  T0:21: Actor End add(2)
+    hb: T-1:0
+  T0:22: Actor Start asTypedArray()
+    hb: T-1:0
+  T0:23: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:25: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile AtomicBoolean#8.value at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile AtomicBoolean#8.value read=false at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T0:20
+    hb: T-1:0
+  T0:29: Read^req Volatile COWArrayList#2.underlyingList at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile COWArrayList#2.underlyingList read=CopyOnWriteArrayList#3 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile COWArrayList#2.modelArray final at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile COWArrayList#2.modelArray final read=Integer[]#9 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#6 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:16
+    hb: T-1:0
+  T0:35: Alloc Integer[]#10
+    hb: T-1:0
+  T0:36: Write Volatile COWArrayList#2.ourCopy write=Integer[]#10 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0
+  T0:37: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Write Volatile AtomicBoolean#8.value write=true at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    hb: T-1:0
+  T0:40: Read^req Volatile COWArrayList#2.ourCopy at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile COWArrayList#2.ourCopy read=Integer[]#10 at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    rf: T0:36
+    hb: T-1:0
+  T0:42: Read^req Volatile Integer[]#10[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile Integer[]#10[0] read=2 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    rf: T0:35
+    hb: T-1:0
+  T0:44: Alloc SingletonList#11
+    hb: T-1:0
+  T0:45: Write Volatile SingletonList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:46: Write Volatile SingletonList#11.Collections$SingletonList.element final write=Integer#7(2) at java/util/Collections$SingletonList.<init>(Collections.java:4948)
+    hb: T-1:0
+  T0:47: Actor End asTypedArray()
+    hb: T-1:0
+  T0:48: ThreadFinish [0]
+    hb: T-1:0
+  T0:49: ThreadFork [1]
+    hb: T-1:0
+  T0:50: Actor Start clear()
+    hb: T-1:0
+  T0:51: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.clear(FindingCOWArrayListClearTest.kt:20)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.clear(FindingCOWArrayListClearTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:53: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Write Volatile AtomicBoolean#8.value write=false at ch/qos/logback/core/util/COWArrayList.markAsStale(COWArrayList.java:142)
+    hb: T-1:0
+  T0:56: Read^req Volatile COWArrayList#2.underlyingList at ch/qos/logback/core/util/COWArrayList.clear(COWArrayList.java:200)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile COWArrayList#2.underlyingList read=CopyOnWriteArrayList#3 at ch/qos/logback/core/util/COWArrayList.clear(COWArrayList.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile CopyOnWriteArrayList#3.lock final read=Object#4 at java/util/concurrent/CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Lock^req Object#4
+    hb: T-1:0
+  T0:61: Lock^rsp Object#4
+    senders: T0:17
+    hb: T-1:0
+  T0:62: Alloc Object[]#12
+    hb: T-1:0
+  T0:63: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#12 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:64: Unlock Object#4
+    hb: T-1:0
+  T0:65: Actor End clear()
+    hb: T-1:0
+  T0:66: ThreadFinish [0]
+    hb: T-1:0
+  T0:67: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:68: ThreadJoin^rsp []
+    senders: T1:28
+    hb: T-1:0, T1:28
+  T0:69: Actor Start asTypedArray()
+    hb: T-1:0, T1:28
+  T0:70: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    hb: T-1:0, T1:28
+  T0:71: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:28
+  T0:72: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0, T1:28
+  T0:73: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:74: Read^req Volatile AtomicBoolean#8.value at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0, T1:28
+  T0:75: Read^rsp Volatile AtomicBoolean#8.value read=true at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T1:19
+    hb: T-1:0, T1:28
+  T0:76: Read^req Volatile COWArrayList#2.ourCopy at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    hb: T-1:0, T1:28
+  T0:77: Read^rsp Volatile COWArrayList#2.ourCopy read=Integer[]#13 at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    rf: T1:16
+    hb: T-1:0, T1:28
+  T0:78: Read^req Volatile Integer[]#13[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    hb: T-1:0, T1:28
+  T0:79: Read^rsp Volatile Integer[]#13[0] read=2 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    rf: T1:15
+    hb: T-1:0, T1:28
+  T0:80: Alloc SingletonList#14
+    hb: T-1:0, T1:28
+  T0:81: Write Volatile SingletonList#14.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:28
+  T0:82: Write Volatile SingletonList#14.Collections$SingletonList.element final write=Integer#7(2) at java/util/Collections$SingletonList.<init>(Collections.java:4948)
+    hb: T-1:0, T1:28
+  T0:83: Actor End asTypedArray()
+    hb: T-1:0, T1:28
+  T0:84: Actor Start size()
+    hb: T-1:0, T1:28
+  T0:85: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.size(FindingCOWArrayListClearTest.kt:22)
+    hb: T-1:0, T1:28
+  T0:86: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.size(FindingCOWArrayListClearTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T1:28
+  T0:87: Read^req Volatile COWArrayList#2.underlyingList at ch/qos/logback/core/util/COWArrayList.size(COWArrayList.java:83)
+    hb: T-1:0, T1:28
+  T0:88: Read^rsp Volatile COWArrayList#2.underlyingList read=CopyOnWriteArrayList#3 at ch/qos/logback/core/util/COWArrayList.size(COWArrayList.java:83)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:89: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T1:28
+  T0:90: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#12 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:63
+    hb: T-1:0, T1:28
+  T0:91: Actor End size()
+    hb: T-1:0, T1:28
+  T0:92: ThreadFinish [0]
+    hb: T-1:0, T1:28
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:49
+    hb: T-1:0, T0:49
+  T1:2: Actor Start asTypedArray()
+    hb: T-1:0, T0:49
+  T1:3: Read^req Volatile FindingCOWArrayListClearTest#1.list final at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    hb: T-1:0, T0:49
+  T1:4: Read^rsp Volatile FindingCOWArrayListClearTest#1.list final read=COWArrayList#2 at FindingCOWArrayListClearTest.asTypedArray(FindingCOWArrayListClearTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:49
+  T1:5: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0, T0:49
+  T1:6: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T-1:0
+    hb: T-1:0, T0:49
+  T1:7: Read^req Volatile AtomicBoolean#8.value at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    hb: T-1:0, T0:49
+  T1:8: Read^rsp Volatile AtomicBoolean#8.value read=false at ch/qos/logback/core/util/COWArrayList.isFresh(COWArrayList.java:108)
+    rf: T0:55
+    hb: T-1:0, T0:55
+  T1:9: Read^req Volatile COWArrayList#2.underlyingList at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0, T0:55
+  T1:10: Read^rsp Volatile COWArrayList#2.underlyingList read=CopyOnWriteArrayList#3 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:11: Read^req Volatile COWArrayList#2.modelArray final at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0, T0:55
+  T1:12: Read^rsp Volatile COWArrayList#2.modelArray final read=Integer[]#9 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:13: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:55
+  T1:14: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#6 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:16
+    hb: T-1:0, T0:55
+  T1:15: Alloc Integer[]#13
+    hb: T-1:0, T0:55
+  T1:16: Write Volatile COWArrayList#2.ourCopy write=Integer[]#13 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:112)
+    hb: T-1:0, T0:55
+  T1:17: Read^req Volatile COWArrayList#2.fresh at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    hb: T-1:0, T0:55
+  T1:18: Read^rsp Volatile COWArrayList#2.fresh read=AtomicBoolean#8 at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:19: Write Volatile AtomicBoolean#8.value write=true at ch/qos/logback/core/util/COWArrayList.refreshCopy(COWArrayList.java:113)
+    hb: T-1:0, T0:55
+  T1:20: Read^req Volatile COWArrayList#2.ourCopy at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    hb: T-1:0, T0:55
+  T1:21: Read^rsp Volatile COWArrayList#2.ourCopy read=Integer[]#13 at ch/qos/logback/core/util/COWArrayList.asTypedArray(COWArrayList.java:138)
+    rf: T1:16
+    hb: T-1:0, T0:55
+  T1:22: Read^req Volatile Integer[]#13[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    hb: T-1:0, T0:55
+  T1:23: Read^rsp Volatile Integer[]#13[0] read=2 at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:9840)
+    rf: T1:15
+    hb: T-1:0, T0:55
+  T1:24: Alloc SingletonList#15
+    hb: T-1:0, T0:55
+  T1:25: Write Volatile SingletonList#15.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:55
+  T1:26: Write Volatile SingletonList#15.Collections$SingletonList.element final write=Integer#7(2) at java/util/Collections$SingletonList.<init>(Collections.java:4948)
+    hb: T-1:0, T0:55
+  T1:27: Actor End asTypedArray()
+    hb: T-1:0, T0:55
+  T1:28: ThreadFinish [1]
+    hb: T-1:0, T0:55
+Coherence (adjacent atomic writes, including initialization):
+  AtomicBoolean#8.value: T-1:0 -> T0:20 -> T0:39 -> T0:55 -> T1:19
+  COWArrayList#2.fresh: T-1:0
+  COWArrayList#2.modelArray: T-1:0
+  COWArrayList#2.ourCopy: T-1:0 -> T0:36 -> T1:16
+  COWArrayList#2.underlyingList: T-1:0
+  CopyOnWriteArrayList#3.array: T-1:0 -> T0:16 -> T0:63
+  CopyOnWriteArrayList#3.lock: T-1:0
+  FindingCOWArrayListClearTest#1.list: T0:2
+  Integer[]#10[0]: T0:35
+  Object[]#6[0]: T0:14 -> T0:15
+  SingletonList#11.AbstractList.modCount: T0:44 -> T0:45
+  SingletonList#11.Collections$SingletonList.element: T0:44 -> T0:46
+  SingletonList#14.AbstractList.modCount: T0:80 -> T0:81
+  SingletonList#14.Collections$SingletonList.element: T0:80 -> T0:82
+  SingletonList#15.AbstractList.modCount: T1:24 -> T1:25
+  SingletonList#15.Collections$SingletonList.element: T1:24 -> T1:26
+
+---- FAILURE: sc(FindingCOWArrayListClearTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCOWArrayListClearTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCOWArrayListClearTest method=sc status=FAIL millis=24683

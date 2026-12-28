@@ -1,0 +1,73 @@
+{
+  "slug": "vhr",
+  "repo": "lenve/vhr",
+  "source": "upstream",
+  "commit": "28a9f8a5b5619234b9d6d99389f9046dd79c99d5",
+  "artifacts": [
+    "github:lenve/vhr@28a9f8a5b5619234b9d6d99389f9046dd79c99d5",
+    "org.springframework.security:spring-security-web:7.1.2",
+    "org.springframework.security:spring-security-core:7.1.2",
+    "org.springframework:spring-test:7.0.10"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {"fqn": "org.javaboy.vhr.config.LoginFilter", "kind": "registry",
+     "mechanism": "check (Spring Security ConcurrentSessionControlAuthenticationStrategy, maximum 1) then act (SessionRegistryImpl.registerNewSession in successfulAuthentication, LoginFilter.java:97) on two ConcurrentHashMaps and a CopyOnWriteArraySet, no lock",
+     "tested": "tests/FindingConcurrentLoginsTest.kt, tests/LoginSessionLimitTest.kt"},
+    {"fqn": "org.javaboy.vhr.config.FastDFSUtils", "kind": "other",
+     "mechanism": "one fastdfs-client StorageClient1 (documented not thread-safe from V1.27) in a static field, created in the static initialiser, shared by all uploads; plain per-call fields storageServer/errno",
+     "tested": "no: needs a FastDFS tracker and storage server (fastdfs-client opens the storage socket itself); untested observation in RESULT.md Notes"},
+    {"fqn": "org.javaboy.vhr.config.CustomAuthorizationManager", "kind": "other",
+     "mechanism": "singleton without own state besides Spring's AntPathMatcher; reads menus from MenuService per request",
+     "tested": "no: no own shared state"},
+    {"fqn": "org.javaboy.vhr.service.MenuService", "kind": "cache",
+     "mechanism": "Spring @Cacheable(menus_cache) over Redis",
+     "tested": "no: Spring Cache over Redis, no own code"},
+    {"fqn": "org.javaboy.mailserver.receiver.MailReceiver", "kind": "other",
+     "mechanism": "check-then-act on a Redis hash (containsKey, then send, then put) with RabbitMQ manual ack",
+     "tested": "no: needs RabbitMQ and Redis; the race is between processes in Redis"},
+    {"fqn": "org.javaboy.vhr.task.MailSendTask", "kind": "scheduler",
+     "mechanism": "Spring @Scheduled every 10 s re-sends mails by database status",
+     "tested": "no: needs the Spring scheduler, MySQL and RabbitMQ"},
+    {"fqn": "org.javaboy.vhr.config.RabbitConfig", "kind": "other",
+     "mechanism": "RabbitMQ publisher-confirm callback updates the mail log row",
+     "tested": "no: RabbitMQ callback threads and MySQL"},
+    {"fqn": "org.javaboy.vhr.controller.HrInfoController", "kind": "other",
+     "mechanism": "updateHrUserface mutates the session's Hr principal with a plain setter",
+     "tested": "no: per-session object without coordination"},
+    {"fqn": "org.javaboy.vhr.config.VerificationCode", "kind": "other",
+     "mechanism": "plain field text",
+     "tested": "no: one instance per request"},
+    {"fqn": "org.javaboy.vhr.converter.DateConverter", "kind": "other",
+     "mechanism": "stateless singleton (LocalDate.parse)",
+     "tested": "no: no shared state"}
+  ],
+  "structures": [
+    {"fqn": "org.javaboy.vhr.config.LoginFilter (+ Spring Security 7.1.2 ConcurrentSessionControlAuthenticationStrategy, SessionRegistryImpl)",
+     "test": "tests/FindingConcurrentLoginsTest.kt", "operations": "loginS2 || loginS3; post activeSessions",
+     "classic": "FAIL", "sc": "FAIL (tool gap: ClassCastException in Locale.getDefault, not evidence)",
+     "jmm": "FAIL (tool gap: ClassCastException in Locale.getDefault, not evidence)", "verdict": "CANDIDATE"},
+    {"fqn": "org.javaboy.vhr.config.LoginFilter (+ Spring Security 7.1.2 ConcurrentSessionControlAuthenticationStrategy, SessionRegistryImpl)",
+     "test": "tests/LoginSessionLimitTest.kt", "operations": "login(s2|s3)/activeSessions, random",
+     "classic": "FAIL", "sc": "not run", "jmm": "not run", "verdict": "CANDIDATE"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "Two concurrent logins of the same user both stay active although vhr limits every user to one session",
+     "structure": "org.javaboy.vhr.config.LoginFilter + org.springframework.security.web.authentication.session.ConcurrentSessionControlAuthenticationStrategy + org.springframework.security.core.session.SessionRegistryImpl",
+     "class": "BUG-SC",
+     "test": "tests/FindingConcurrentLoginsTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL (tool gap G2, not evidence)", "jmm": "FAIL (tool gap G2, not evidence)"},
+     "explanation": "The session strategy counts the user's sessions (ConcurrentSessionControlAuthenticationStrategy.java:105-110, SessionRegistryImpl.java:79-81) and expires the oldest only if it finds one (lines 111-125, 158-160); vhr's LoginFilter registers the new session later, in successfulAuthentication (LoginFilter.java:97; SessionRegistryImpl.java:137-143). Nothing makes check and registration atomic: in the classic trace login s3 passes the check and is switched out inside registerNewSession before s3 is in the user's set, login s2 runs entirely (finds no session, expires nothing, registers s2), then s3 completes; both sessions stay active. Plain interleaving on ConcurrentHashMap/CopyOnWriteArraySet operations.",
+     "contract": "Spring Security reference, docs/modules/ROOT/pages/servlet/authentication/session-management.adoc:403 (tag 7.1.2): 'This will prevent a user from logging in multiple times - a second login will cause the first to be invalidated.' vhr: SecurityConfig.java:100-102 setMaximumSessions(1), expiry message at line 154.",
+     "herd": "not run (interleaving)",
+     "upstream": "known in Spring Security, open: spring-projects/spring-security#3121 (2015) and #18155 (2025); not reported in lenve/vhr",
+     "confidence": "high (behaviour); the defect is Spring Security's design, reproduced through vhr's configuration and own LoginFilter, which widens but does not create the window"}
+  ],
+  "tool_gaps": [
+    {"title": "G1: classic fakes every java.security.Principal method (e.g. Authentication.getName()) as a java.nio.file operation and throws 'File operations are not supported in Lincheck' (DeterministicFileMethodDescriptor.kt:128 with JavaStandardLibrary.kt:180-182)",
+     "effect": "crash", "test": "tests/ToolGapPrincipalGetNameTest.kt"},
+    {"title": "G2: sc/jmm read of the static field Locale.defaultLocale (Locale.getDefault reached from spring-test MockHttpServletRequest/Response constructors) returns an unrelated object (String \"\" or ArrayList) -> ClassCastException and replay errors; an ignore guarantee for java.util.Locale and org.springframework.mock.* does not help; probably the open part of L20 or L16",
+     "effect": "false failure", "test": "tests/ToolGapLocaleDefaultTest.kt"}
+  ]
+}

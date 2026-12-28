@@ -1,0 +1,152 @@
+{
+  "finding": "F1",
+  "caption": "A GenericKeyedObjectPool with maxTotalPerKey = 1 and maxIdlePerKey = 0; object a of key k is borrowed, then T1 returns a while T2 invalidates a.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "returner"
+    },
+    {
+      "id": "T2",
+      "name": "invalidator"
+    }
+  ],
+  "state": [
+    {
+      "key": "deque",
+      "label": "deque of key k in poolMap",
+      "kind": "value"
+    },
+    {
+      "key": "count",
+      "label": "createCount of key k",
+      "kind": "value"
+    },
+    {
+      "key": "astate",
+      "label": "state of a",
+      "kind": "value"
+    },
+    {
+      "key": "destroys",
+      "label": "destroyObject(a) calls",
+      "kind": "value"
+    },
+    {
+      "key": "live",
+      "label": "live objects of key k",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "deque": "—",
+    "count": 0,
+    "astate": "—",
+    "destroys": 0,
+    "live": "—"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "borrowObject(k)",
+      "action": "registers the key with a new deque D1, raises its count to 1 and makes a",
+      "src": "GenericKeyedObjectPool.java:1511, 845",
+      "set": {
+        "deque": "D1",
+        "count": 1,
+        "astate": "ALLOCATED",
+        "live": "a"
+      },
+      "result": "a"
+    },
+    {
+      "thread": "T1",
+      "op": "returnObject(k, a)",
+      "action": "marks a RETURNING under its monitor, then deallocate() sets it IDLE and releases the monitor",
+      "src": "BaseGenericObjectPool.java:1358; GenericKeyedObjectPool.java:1628",
+      "set": {
+        "astate": "IDLE"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "returnObject(k, a)",
+      "action": "maxIdlePerKey is 0, so it calls destroy(k, a, always = true) and registers the key; then the thread is switched",
+      "src": "GenericKeyedObjectPool.java:1632-1637, 968",
+      "reads": "maxIdle → 0, idle objects → 0"
+    },
+    {
+      "thread": "T2",
+      "op": "invalidateObject(k, a)",
+      "action": "finds a, takes its monitor and checks that a is not INVALID",
+      "src": "GenericKeyedObjectPool.java:1442-1448",
+      "reads": "state of a → IDLE"
+    },
+    {
+      "thread": "T2",
+      "op": "invalidateObject(k, a)",
+      "action": "destroys a: removes it, sets it INVALID, calls the factory and lowers the count",
+      "src": "GenericKeyedObjectPool.java:982-988",
+      "set": {
+        "astate": "INVALID",
+        "count": 0,
+        "destroys": 1,
+        "live": "—"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "returnObject(k, a)",
+      "action": "destroy goes on: it reads INVALID, but always = true lets it continue",
+      "src": "GenericKeyedObjectPool.java:974-981",
+      "reads": "state of a → INVALID"
+    },
+    {
+      "thread": "T1",
+      "op": "returnObject(k, a)",
+      "action": "destroys a a second time: calls the factory again and lowers the count below zero",
+      "src": "GenericKeyedObjectPool.java:986-988",
+      "set": {
+        "count": -1,
+        "destroys": 2
+      },
+      "result": "void",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "borrowObject(k), first",
+      "action": "the count goes from −1 to 0, within the cap of 1, so it makes b",
+      "src": "GenericKeyedObjectPool.java:845-847",
+      "set": {
+        "count": 0,
+        "live": "b"
+      }
+    },
+    {
+      "thread": "after",
+      "op": "borrowObject(k), first",
+      "action": "deregister sees count 0 and no other user of the key and drops D1, the deque that holds b",
+      "src": "GenericKeyedObjectPool.java:933-946",
+      "set": {
+        "deque": "— (D1 dropped)"
+      },
+      "result": "b"
+    },
+    {
+      "thread": "after",
+      "op": "borrowObject(k), second",
+      "action": "registers the key with a new deque D2; the count goes from 0 to 1, so it makes c instead of reporting the key exhausted",
+      "src": "GenericKeyedObjectPool.java:1511, 845-847",
+      "set": {
+        "deque": "D2",
+        "count": 1,
+        "live": "b, c"
+      },
+      "result": "c (expected NoSuchElementException)",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "a was destroyed twice and the key, capped at one object, ends with two live borrowed objects b and c. In every sequential order one of returnObject and invalidateObject finds a gone and throws IllegalStateException, and the last borrowObject throws NoSuchElementException."
+}

@@ -1,0 +1,126 @@
+{
+ "slug": "spectator",
+ "repo": "Netflix/spectator",
+ "artifacts": [
+  "com.netflix.spectator:spectator-api:1.10.12"
+ ],
+ "jdk": 17,
+ "structures": [
+  {
+   "fqn": "com.netflix.spectator.impl.StepLong",
+   "test": "tests/StepLongTest.kt",
+   "operations": "random (8 scenarios x 1000 invocations, 2x2 +1 +1): incrementAndGet(now), poll(now), now in {0, 10, 20}, step 10",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "fqn": "com.netflix.spectator.impl.StepLong",
+   "test": "tests/FindingStepLongPollPollTest.kt",
+   "operations": "custom: incrementAndGet(0); then poll(10) || poll(10)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.netflix.spectator.impl.StepLong",
+   "test": "tests/FindingStepLongPollStaleTest.kt",
+   "operations": "custom: incrementAndGet(0); then incrementAndGet(10) || poll(10) (sc/jmm: stale poll of F1; classic: the BY-DESIGN shape, the update counted in the closing step)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.netflix.spectator.impl.StepDouble",
+   "test": "tests/FindingStepDoublePollStaleTest.kt",
+   "operations": "custom: addAndGet(0, 1.0); then addAndGet(10, 1.0) || poll(10) (sc/jmm: stale poll of F1; classic: the BY-DESIGN shape)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.netflix.spectator.api.CompositeRegistry + com.netflix.spectator.impl.SwapMeter (SwapCounter)",
+   "test": "tests/CompositeRegistrySwapTest.kt",
+   "operations": "custom: setup (add r1, counter, add r2); inc() || removeR2(), inc(); then incDelta(); second scenario with addR3 (not reached: the first fails)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.netflix.spectator.api.CompositeRegistry + com.netflix.spectator.impl.SwapMeter (SwapCounter)",
+   "test": "tests/FindingCompositeRegistryAddTest.kt",
+   "operations": "custom: setup (add r1, counter, add r2); inc() || addR3(), inc(); then incDelta()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.netflix.spectator.api.AbstractRegistry (getOrCreate, through DefaultRegistry)",
+   "test": "tests/DefaultRegistryGetOrCreateTest.kt",
+   "operations": "custom, 1000 invocations each: counterInc() || reset(), counterInc(); counterInc() || summaryRecord(); then state(). sc/jmm passed the first scenario and timed out in the second",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "`StepLong.poll(now)` and `StepDouble.poll(now)` return the value of the step before the last completed one while another thread rolls the step over",
+   "structure": "com.netflix.spectator.impl.StepLong (and its twin com.netflix.spectator.impl.StepDouble)",
+   "class": "BUG-SC",
+   "test": "tests/FindingStepLongPollPollTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "rollCountSlow (StepLong.java:71-86) moves nextStepBoundary with a CAS (line 79, volatile), then resets current with getAndSet (line 80) and only then stores previous (line 84, volatile). A concurrent poll(now) reads the new boundary (line 66), skips the roll and returns previous (line 167) before line 84 runs: the value of the step before, so the poller never sees the finished step. Plain interleaving (thread switch after line 79); StepDouble.java has the same sequence (lines 65-86, 193-196). Also shown with an update doing the roll-over: tests/FindingStepLongPollStaleTest.kt, tests/FindingStepDoublePollStaleTest.kt (sc and jmm).",
+   "contract": "StepLong.java:164 (and StepDouble.java:192) 'Get the value for the last completed interval.'; class Javadoc StepLong.java:24-26 'the other is the value from the previous interval and is only available for polling'; intent stated at StepLong.java:76-77 ('...publish zero for an interval that had data'). Internal class (line 28) but used concurrently: upstream AtlasCounter.java:51 (add on application threads) and :44 (pollAsRate on the publisher).",
+   "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+   "upstream": "not found (issues/PRs searched for StepLong, StepDouble, rollCount); same window in v1.8.0; main = tested commit 405c7389",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "A counter from `CompositeRegistry` stays bound to the old set of registries when two threads update it while a registry is added or removed",
+   "structure": "com.netflix.spectator.api.CompositeRegistry + com.netflix.spectator.impl.SwapMeter",
+   "class": "BUG-SC",
+   "test": "tests/FindingCompositeRegistryAddTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "SwapMeter.get() (SwapMeter.java:119-130) writes currentVersion (line 125, volatile) before it runs lookup() (line 126) and writes underlying (line 127, volatile). Thread 1 stores version 2 and builds a CompositeCounter from the registries r1, r2 (CompositeRegistry.java:210, 220); thread 2 runs add(r3) (lines 98-99), stores version 3 and a meter over r1, r2, r3; thread 1 then overwrites underlying with its meter over r1, r2. currentVersion equals the composite version and the CompositeCounter is not stale (CompositeMeter.java:78-90), so every later update misses r3 until the next add/remove; with remove(r2) the counter keeps updating r2 (tests/CompositeRegistrySwapTest.kt).",
+   "contract": "CompositeRegistry.java:39-40 'Otherwise activity will be sent to all registries that are part of the composite.'; CompositeRegistry.java:127-128 'Meter references handed out earlier will notice the change and resolve again'; SwapMeter.java:110-111 'resolving a new one if the registry no longer holds the one this is wrapping'. Usage pattern documented at Spectator.java:37-80 (globalRegistry).",
+   "herd": "not run (interleaving bug, no relaxed-memory reasoning)",
+   "upstream": "not found (issues/PRs searched for SwapMeter, CompositeRegistry race); PRs #1281/#1290 reworked get() without covering two concurrent resolvers; same two writes in v1.8.0; main = tested commit 405c7389",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Lambdas created by library constructors that run in the test constructor (CompositeRegistry's version::get, AbstractRegistry's this::newCounter) break the experimental checker's replays (L16): internal error 'Expected to replay event ... Write(SwapCounter@5::currentVersion, 2) but got ... 3' after 'Failed to get object field offset for field arg$1'",
+   "effect": "crash",
+   "test": "out/logs/v1-constructor-setup/ (first version of tests/FindingCompositeRegistryAddTest.kt, kept as FindingCompositeRegistryAddTest.kt.v1); avoided by building the objects in a setup() operation"
+  },
+  {
+   "title": "The AtomicLong read inside the hidden lambda class version::get (CompositeRegistry.java:62) is not tracked even when the lambda is created inside the run: each sc log has one replay divergence '[ERROR] Expected to replay event with label [0, 681] Write(SwapCounter@117::currentVersion, 2) but got ... 3' (plus two follow-up errors); the run continues and reports the same invalid result as classic",
+   "effect": "crash",
+   "test": "out/logs/com.netflix.spectator.api.FindingCompositeRegistryAddTest.sc.log, out/logs/com.netflix.spectator.api.CompositeRegistrySwapTest.sc.log (internal error in one explored execution; verdict unaffected)"
+  },
+  {
+   "title": "Type-conflict scenario of DefaultRegistry (String.format warning, exception, ConcurrentHashMap) too slow for sc/jmm within 120 s at 1000 invocations; classic timed out at 10 000 invocations",
+   "effect": "hang",
+   "test": "tests/DefaultRegistryGetOrCreateTest.kt (out/logs/v1-timeout/ for the 10 000-invocation version)"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "StrictMultiSubscriber subscribed to an upstream, with wip = 0 and an empty failure container; T1 (upstream) completes while T2 (downstream) calls request(-1).",
+  "threads": [
+    {"id": "T1", "name": "upstream"},
+    {"id": "T2", "name": "downstream"}
+  ],
+  "state": [
+    {"key": "wip", "label": "wip", "kind": "value"},
+    {"key": "container", "label": "failure container", "kind": "value"},
+    {"key": "done", "label": "done", "kind": "value"},
+    {"key": "log", "label": "subscriber's log", "kind": "text"}
+  ],
+  "initial": {"wip": 0, "container": "null", "done": false, "log": ""},
+  "steps": [
+    {"thread": "T2", "op": "request(-1)", "action": "the request is invalid: cancels the upstream and creates the IllegalArgumentException (IAE)",
+     "src": "StrictMultiSubscriber.java:54-56"},
+    {"thread": "T2", "op": "request(-1)", "action": "onFailure sets done and calls HalfSerializer.onError",
+     "src": "StrictMultiSubscriber.java:89-90", "set": {"done": true}},
+    {"thread": "T2", "op": "request(-1)", "action": "addFailure finds the container empty and stores the IAE",
+     "src": "HalfSerializer.java:62, Subscriptions.java:152, 164", "reads": "container → null", "set": {"container": "IAE"}},
+    {"thread": "T1", "op": "onCompletion()", "action": "sets done and calls HalfSerializer.onComplete",
+     "src": "StrictMultiSubscriber.java:95-96"},
+    {"thread": "T1", "op": "onCompletion()", "action": "addFailure finds the IAE and merges the completion placeholder into it",
+     "src": "HalfSerializer.java:78, Subscriptions.java:152, 166", "reads": "container → IAE", "set": {"container": "Composite(IAE, PLACEHOLDER)"}},
+    {"thread": "T1", "op": "onCompletion()", "action": "increments wip from 0: this thread now owns the delivery; swaps the container for TERMINATED",
+     "src": "HalfSerializer.java:79-80", "reads": "wip → 0, container → Composite(IAE, PLACEHOLDER)", "set": {"wip": 1, "container": "TERMINATED"}},
+    {"thread": "T1", "op": "onCompletion()", "action": "the composite is not the placeholder object, so it is delivered as a failure",
+     "src": "HalfSerializer.java:81-82", "set": {"log": "error(Composite(IAE, PLACEHOLDER))"}, "result": "void", "mark": "bad"},
+    {"thread": "T2", "op": "request(-1)", "action": "increments wip from 1: another thread owns the delivery, so it returns",
+     "src": "HalfSerializer.java:63", "reads": "wip → 1", "set": {"wip": 2}, "result": "void"},
+    {"thread": "after", "op": "events()", "action": "reads the subscriber's log", "result": "error(composite)"}
+  ],
+  "outcome": "The subscriber received onError with a CompositeException that wraps the internal completion placeholder. If the request came first it gets onError(IllegalArgumentException); if the completion came first it gets onComplete."
+}

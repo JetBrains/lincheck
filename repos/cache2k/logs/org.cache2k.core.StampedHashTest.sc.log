@@ -1,0 +1,43 @@
+Dec 08, 2026 6:54:37 PM org.cache2k.core.Cache2kCoreProviderImpl
+INFO: cache2k starting. version=2.6.1.Final
+cache2k warm-up: StampedHash segmentMaxFill=2 entryCapacity=40
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| insert(0) |             |
+| insert(1) |             |
+| ----------------------- |
+| insert(2) | contains(0) |
+|           | contains(1) |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| insert(0) |             |
+| ----------------------- |
+| insert(1) | contains(0) |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| insert(1) |           |
+| remove(1) |           |
+| --------------------- |
+| insert(1) | insert(2) |
+| remove(1) | insert(0) |
+| --------------------- |
+| remove(1) |           |
+| --------------------- |
+
+HUNT_RESULT class=org.cache2k.core.StampedHashTest method=sc status=TIMEOUT millis=120000

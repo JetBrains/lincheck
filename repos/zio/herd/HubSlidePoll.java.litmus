@@ -1,0 +1,20 @@
+Java HubSlidePoll
+
+{
+s = 1; a = 1;
+0:S=s; 0:A=a;
+1:S=s; 1:A=a;
+}
+
+Thread0 {
+  S.setVolatile(2);
+  A.set(0);
+}
+
+Thread1 {
+  int e = A.get();
+  int c = S.getVolatile();
+}
+
+exists
+(1:e=0 /\ 1:c=1)

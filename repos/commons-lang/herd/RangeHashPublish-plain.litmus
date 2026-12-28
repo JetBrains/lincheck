@@ -1,0 +1,12 @@
+AArch64 RangeHashPublish-plain
+"commons-lang3 Range WITHOUT a barrier at the end of the constructor. Writer: plain store of Range.hashCode in the constructor (Range.java:303), plain store of the Range reference into the holder field. Reader: plain load of the holder field, dependent plain load of Range.hashCode (Range.java:462)."
+{
+hc=0; dummy=7; pub=dummy;
+0:X1=pub; 0:X2=hc;
+1:X1=pub;
+0:X5=1026;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ STR X2,[X1]    | LDR W4,[X3]   ;
+exists (1:X3=hc /\ 1:X4=0)

@@ -1,0 +1,23 @@
+Java CowSetSizePublish
+
+{
+slot = 0; size = 0; storage = 0;
+0:SLOT=slot; 0:SIZE=size; 0:ST=storage;
+1:SLOT=slot; 1:SIZE=size; 1:ST=storage;
+}
+
+Thread0 {
+  SLOT.set(1);
+  SIZE.set(1);
+  ST.set(1);
+}
+
+Thread1 {
+  int r0 = ST.get();
+  int r1 = SLOT.get();
+  int r2 = ST.get();
+  int r3 = SIZE.get();
+}
+
+exists
+(1:r0=1 /\ 1:r1=1 /\ 1:r2=1 /\ 1:r3=0)

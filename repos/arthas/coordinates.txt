@@ -1,0 +1,2 @@
+com.taobao.arthas:arthas-common:4.3.6
+com.taobao.arthas:arthas-mcp-server:4.3.6

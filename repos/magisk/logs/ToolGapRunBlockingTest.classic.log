@@ -1,0 +1,82 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+| set(2)   | set(2)   |
+| get()    | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 2 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| set(3)   | set(3)   |
+| get()    | get()    |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+
+
+= Scenario 3 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+| get()    | get()    |
+| set(2)   | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 4 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| set(2)   | get()    |
+| set(2)   | set(3)   |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 5 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+| get()    | get()    |
+| get()    | set(3)   |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+
+
+= Scenario 6 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| get()    | get()    |
+| set(2)   | set(2)   |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+
+= No failure found: 6 scenarios, 2316 invocations (fewest in one scenario: 386); exploration exhausted in 6 of 6 scenarios =
+HUNT_RESULT class=ToolGapRunBlockingTest method=classic status=PASS millis=23873

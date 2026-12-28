@@ -1,0 +1,3 @@
+github:scwang90/SmartRefreshLayout@224db48f8af897a930b810a6b6fc55af8cef0d57
+# No dependency fetched: nothing was compiled or run.
+# Published as Android .aar on Maven Central (io.github.scwang90:refresh-layout-kernel and siblings, newest 3.0.0-alpha = SMART_VERSION at this commit); not downloaded.

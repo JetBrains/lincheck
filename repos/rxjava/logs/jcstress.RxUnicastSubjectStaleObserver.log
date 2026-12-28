@@ -1,0 +1,1706 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "RxUnicastSubjectStaleObserver"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-14-17-57.bin.gz"
+    Test results: "./repos/rxjava/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     79,402    5.18%   Acceptable  consistent
+  true, false  1,453,855   94.78%   Acceptable  consistent
+   true, true        714    0.05%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:49; at Wed, 2026-11-18 14:19:53)
+(Sampling Rate: 741.53 K/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=716428435]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      5,536    0.42%   Acceptable  consistent
+  true, false  1,323,183   99.55%   Acceptable  consistent
+   true, true        452    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:48; at Wed, 2026-11-18 14:19:55)
+(Sampling Rate: 697.48 K/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1503339199]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      5,680    0.13%   Acceptable  consistent
+  true, false  4,333,385   99.87%   Acceptable  consistent
+   true, true          1   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:40; at Wed, 2026-11-18 14:19:48)
+(Sampling Rate: 1.24 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      2,799    0.05%   Acceptable  consistent
+  true, false  5,729,571   99.95%   Acceptable  consistent
+   true, true          1   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:30; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.99 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1153755316]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     21,083    0.34%   Acceptable  consistent
+  true, false  6,254,019   99.65%   Acceptable  consistent
+   true, true        929    0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:26; at Wed, 2026-11-18 14:19:39)
+(Sampling Rate: 2.29 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1354124627]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     25,272    0.47%   Acceptable  consistent
+  true, false  5,295,858   99.49%   Acceptable  consistent
+   true, true      1,641    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:23; at Wed, 2026-11-18 14:19:37)
+(Sampling Rate: 2.43 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=101114502]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     39,910    2.36%   Acceptable  consistent
+  true, false  1,632,690   96.75%   Acceptable  consistent
+   true, true     14,971    0.89%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:22; at Wed, 2026-11-18 14:19:39)
+(Sampling Rate: 2.22 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     70,784    3.91%   Acceptable  consistent
+  true, false  1,738,997   96.05%   Acceptable  consistent
+   true, true        670    0.04%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:21; at Wed, 2026-11-18 14:19:39)
+(Sampling Rate: 2.08 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     61,741    4.05%   Acceptable  consistent
+  true, false  1,460,031   95.82%   Acceptable  consistent
+   true, true      1,959    0.13%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:19; at Wed, 2026-11-18 14:19:39)
+(Sampling Rate: 1.97 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     19,856    0.30%   Acceptable  consistent
+  true, false  6,520,442   99.68%   Acceptable  consistent
+   true, true      1,033    0.02%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:16; at Wed, 2026-11-18 14:19:37)
+(Sampling Rate: 2.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     38,194    0.58%   Acceptable  consistent
+  true, false  6,513,012   99.41%   Acceptable  consistent
+   true, true        365   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:13; at Wed, 2026-11-18 14:19:36)
+(Sampling Rate: 2.32 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      5,022    0.37%   Acceptable  consistent
+  true, false  1,334,177   99.61%   Acceptable  consistent
+   true, true        212    0.02%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:13; at Wed, 2026-11-18 14:19:38)
+(Sampling Rate: 2.16 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     37,777    1.45%   Acceptable  consistent
+  true, false  2,559,718   98.49%   Acceptable  consistent
+   true, true      1,436    0.06%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:11; at Wed, 2026-11-18 14:19:37)
+(Sampling Rate: 2.12 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1258897327]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     85,178    4.81%   Acceptable  consistent
+  true, false  1,683,512   95.14%   Acceptable  consistent
+   true, true        801    0.05%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:10; at Wed, 2026-11-18 14:19:38)
+(Sampling Rate: 2.03 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2103546929]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      3,112    0.23%   Acceptable  consistent
+  true, false  1,366,413   99.73%   Acceptable  consistent
+   true, true        606    0.04%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:11; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      3,518    0.08%   Acceptable  consistent
+  true, false  4,162,084   99.91%   Acceptable  consistent
+   true, true         49   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:09; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.91 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=423919899]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     23,634    0.35%   Acceptable  consistent
+  true, false  6,655,824   99.64%   Acceptable  consistent
+   true, true        109   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:07; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 2.01 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     86,343    4.91%   Acceptable  consistent
+  true, false  1,670,845   94.97%   Acceptable  consistent
+   true, true      2,063    0.12%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:05; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.95 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=700573792]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     83,976    5.70%   Acceptable  consistent
+  true, false  1,363,915   92.62%   Acceptable  consistent
+   true, true     24,640    1.67%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:04; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=630780178]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     38,110    0.65%   Acceptable  consistent
+  true, false  5,816,950   99.35%   Acceptable  consistent
+   true, true        191   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:02; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.94 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     57,860    2.31%   Acceptable  consistent
+  true, false  2,447,408   97.63%   Acceptable  consistent
+   true, true      1,503    0.06%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:01:00; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     35,425    2.01%   Acceptable  consistent
+  true, false  1,722,792   97.93%   Acceptable  consistent
+   true, true      1,034    0.06%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:58; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     30,632    0.43%   Acceptable  consistent
+  true, false  7,063,211   99.56%   Acceptable  consistent
+   true, true        448   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:56; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=526490719]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     26,457    1.55%   Acceptable  consistent
+  true, false  1,675,233   98.08%   Acceptable  consistent
+   true, true      6,361    0.37%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:54; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2111186679]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     82,559    4.59%   Acceptable  consistent
+  true, false  1,700,563   94.46%   Acceptable  consistent
+   true, true     17,089    0.95%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:53; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.88 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     41,242    2.28%   Acceptable  consistent
+  true, false  1,768,043   97.66%   Acceptable  consistent
+   true, true      1,166    0.06%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:51; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.85 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      3,353    0.07%   Acceptable  consistent
+  true, false  4,520,598   99.92%   Acceptable  consistent
+   true, true        100   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:49; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     34,544    0.61%   Acceptable  consistent
+  true, false  5,615,128   99.37%   Acceptable  consistent
+   true, true        779    0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:47; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 29 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=208125020]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      3,210    0.06%   Acceptable  consistent
+  true, false  5,014,230   99.94%   Acceptable  consistent
+   true, true          1   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:45; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.96 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 30 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     20,501    1.29%   Acceptable  consistent
+  true, false  1,563,357   98.62%   Acceptable  consistent
+   true, true      1,313    0.08%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:43; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 31 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     21,050    0.26%   Acceptable  consistent
+  true, false  8,096,900   99.74%   Acceptable  consistent
+   true, true        341   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:41; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 2.01 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 32 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     47,026    2.70%   Acceptable  consistent
+  true, false  1,690,728   97.24%   Acceptable  consistent
+   true, true      1,017    0.06%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:39; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.98 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 33 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     31,813    2.05%   Acceptable  consistent
+  true, false  1,520,385   97.81%   Acceptable  consistent
+   true, true      2,253    0.14%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.95 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 34 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      1,748    0.12%   Acceptable  consistent
+  true, false  1,398,769   99.85%   Acceptable  consistent
+   true, true        334    0.02%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.91 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 35 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      2,761    0.18%   Acceptable  consistent
+  true, false  1,489,865   99.79%   Acceptable  consistent
+   true, true        385    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 36 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     87,997    3.00%   Acceptable  consistent
+  true, false  2,847,476   96.96%   Acceptable  consistent
+   true, true      1,378    0.05%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:32; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.87 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 37 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=870559849]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     30,144    1.80%   Acceptable  consistent
+  true, false  1,645,532   98.10%   Acceptable  consistent
+   true, true      1,655    0.10%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:30; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.84 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 38 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     29,096    1.64%   Acceptable  consistent
+  true, false  1,739,113   98.28%   Acceptable  consistent
+   true, true      1,282    0.07%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 39 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     81,192    3.04%   Acceptable  consistent
+  true, false  2,588,274   96.92%   Acceptable  consistent
+   true, true      1,145    0.04%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 40 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     12,860    0.18%   Acceptable  consistent
+  true, false  7,306,459   99.82%   Acceptable  consistent
+   true, true        252   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.88 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 41 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      3,105    0.22%   Acceptable  consistent
+  true, false  1,438,212   99.75%   Acceptable  consistent
+   true, true        494    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.85 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 42 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      8,557    0.27%   Acceptable  consistent
+  true, false  3,184,293   99.73%   Acceptable  consistent
+   true, true          1   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 14:19:41)
+(Sampling Rate: 1.85 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 43 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=85348186]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true    134,745   11.67%   Acceptable  consistent
+  true, false  1,019,109   88.23%   Acceptable  consistent
+   true, true      1,237    0.11%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.81 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 44 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1599788610]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true    150,075   12.34%   Acceptable  consistent
+  true, false  1,063,038   87.38%   Acceptable  consistent
+   true, true      3,418    0.28%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:18; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 45 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1433952170]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     54,807    3.35%   Acceptable  consistent
+  true, false  1,580,867   96.61%   Acceptable  consistent
+   true, true        697    0.04%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 46 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      5,949    0.45%   Acceptable  consistent
+  true, false  1,312,809   99.54%   Acceptable  consistent
+   true, true        173    0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.72 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 47 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     23,722    0.36%   Acceptable  consistent
+  true, false  6,567,175   99.62%   Acceptable  consistent
+   true, true      1,634    0.02%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 14:19:43)
+(Sampling Rate: 1.77 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 48 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=207841039]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     78,339    4.40%   Acceptable  consistent
+  true, false  1,700,230   95.53%   Acceptable  consistent
+   true, true      1,162    0.07%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:10; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 49 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     60,503    3.20%   Acceptable  consistent
+  true, false  1,800,484   95.14%   Acceptable  consistent
+   true, true     31,384    1.66%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.74 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 50 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     21,027    0.34%   Acceptable  consistent
+  true, false  6,221,678   99.64%   Acceptable  consistent
+   true, true      1,666    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:07; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 51 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      2,806    0.19%   Acceptable  consistent
+  true, false  1,469,533   99.80%   Acceptable  consistent
+   true, true        192    0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:05; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.76 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 52 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C2
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1000099900]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     22,353    0.35%   Acceptable  consistent
+  true, false  6,292,662   99.63%   Acceptable  consistent
+   true, true      1,036    0.02%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 53 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: Interpreter
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     70,537    3.90%   Acceptable  consistent
+  true, false  1,699,406   93.87%   Acceptable  consistent
+   true, true     40,508    2.24%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 14:19:42)
+(Sampling Rate: 1.78 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 54 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      1,938    0.03%   Acceptable  consistent
+  true, false  5,587,071   99.97%   Acceptable  consistent
+   true, true          2   <0.01%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: now)
+(Sampling Rate: 1.81 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 56 planned; 55 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Scheduling class:
+    subscriber: package group 0, core group 0
+    disposer: package group 0, core group 1
+
+  CPU allocation: 
+    subscriber: CPU #0 (package #0, core #0, thread #0)
+    disposer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    subscriber: C1
+    disposer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1271976064]
+  Fork: #1
+
+       RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true     36,257    0.66%   Acceptable  consistent
+  true, false  5,418,216   99.31%   Acceptable  consistent
+   true, true      1,418    0.03%  Interesting  disposed, yet hasObservers() == true
+
+(ETA: now)
+(Sampling Rate: 1.84 M/sec)
+(JVMs: 0 starting, 0 running, 1 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 1.82 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 56 planned; 56 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 2 matching test results.
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserver
+
+  Results across all configurations:
+
+       RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true      805,922    0.57%   Acceptable  consistent
+  true, false  140,939,330   99.42%   Acceptable  consistent
+   true, true       18,957    0.01%  Interesting  disposed, yet hasObservers() == true
+
+.......... [OK] hunt.RxUnicastSubjectStaleObserverAligned
+
+  Results across all configurations:
+
+       RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, true   1,290,657    2.92%   Acceptable  consistent
+  true, false  42,761,307   96.72%   Acceptable  consistent
+   true, true     158,744    0.36%  Interesting  disposed, yet hasObservers() == true
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/rxjava/out/jcstress/results/index.html

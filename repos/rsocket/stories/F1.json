@@ -1,0 +1,43 @@
+{
+  "finding": "F1",
+  "caption": "UnboundedProcessor with one subscriber and frame 1 buffered; the subscriber thread requests one frame while the producer thread sends frame 2 and completes.",
+  "threads": [
+    {"id": "T1", "name": "subscriber (drains)"},
+    {"id": "T2", "name": "producer"}
+  ],
+  "state": [
+    {"key": "pIndex", "label": "queue producerIndex", "kind": "value"},
+    {"key": "queue", "label": "queue", "kind": "array"},
+    {"key": "done", "label": "done (plain)", "kind": "value"},
+    {"key": "state", "label": "state flags", "kind": "text"},
+    {"key": "waiting", "label": "T1 reads not performed yet", "kind": "pending"},
+    {"key": "received", "label": "subscriber received", "kind": "text"}
+  ],
+  "initial": {"pIndex": 0, "queue": [null, null], "done": false, "state": "ready", "waiting": [], "received": ""},
+  "steps": [
+    {"thread": "init", "op": "onNext(frame1)", "action": "moves the producer index 0 → 2, stores frame 1 and sets \"has value\"",
+     "src": "BaseMpscLinkedArrayQueue.java:276, 282; UnboundedProcessor.java:185",
+     "set": {"pIndex": 2, "queue": ["frame1", null], "state": "ready, has value"}, "result": "true"},
+    {"thread": "T1", "op": "request(1)", "action": "raises the demand to 1, takes the work counter with a CAS and starts draining",
+     "src": "UnboundedProcessor.java:557-568", "set": {"state": "ready, has value, WIP=1"}},
+    {"thread": "T1", "op": "request(1)", "action": "takes frame 1 from the queue and delivers it; the demand is used up",
+     "src": "UnboundedProcessor.java:354, 369", "set": {"queue": [null, null], "received": "frame1"}},
+    {"thread": "T1", "op": "request(1)", "action": "reaches the plain read of done; nothing makes the following volatile reads wait for it, so it is not performed yet",
+     "src": "UnboundedProcessor.java:378", "set": {"waiting": ["read of done"]}},
+    {"thread": "T1", "op": "request(1)", "action": "q.isEmpty() and pq.isEmpty() run first: consumer index 2 equals producer index 2, so both queues look empty",
+     "src": "BaseMpscLinkedArrayQueue.java:228", "reads": "producerIndex → 2 (frame 2 not offered yet)", "mark": "stale"},
+    {"thread": "T2", "op": "onNext(frame2)", "action": "moves the producer index 2 → 4 and stores frame 2",
+     "src": "BaseMpscLinkedArrayQueue.java:276, 282", "set": {"pIndex": 4, "queue": [null, "frame2"]}},
+    {"thread": "T2", "op": "onNext(frame2)", "action": "the CAS on state sees the work counter in use: it only adds work and returns",
+     "src": "UnboundedProcessor.java:185, 198-199", "set": {"state": "ready, has value, WIP=2"}, "result": "true"},
+    {"thread": "T2", "op": "onComplete()", "action": "writes done = true (a plain write), then a CAS sets \"terminated\" and adds work; returns because T1 drains",
+     "src": "UnboundedProcessor.java:302-304, 319-320", "set": {"done": true, "state": "ready, has value, terminated, WIP=3"}},
+    {"thread": "T1", "op": "request(1)", "action": "the read of done is performed now",
+     "src": "UnboundedProcessor.java:378", "reads": "done → true (T2's write)", "set": {"waiting": []}},
+    {"thread": "T1", "op": "request(1)", "action": "checkTerminated reads state and sees \"terminated\": done and empty, so it clears the queue (releasing frame 2) and completes the subscriber",
+     "src": "UnboundedProcessor.java:410, 422-440", "reads": "state → terminated", "mark": "bad",
+     "set": {"queue": [null, null], "state": "finalized", "received": "frame1, complete"}},
+    {"thread": "after", "op": "received()", "action": "the subscriber's log", "result": "1,complete"}
+  ],
+  "outcome": "The subscriber received frame 1 and onComplete, and frame 2 was released without being delivered. In every sequential order frame 2 stays buffered for the next request and the completion waits behind it; here the drainer combined a queue check made before frame 2 arrived with a value of done written after it."
+}

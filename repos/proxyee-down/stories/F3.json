@@ -1,0 +1,31 @@
+{
+  "finding": "F3",
+  "caption": "ExtensionContent with one installed, enabled extension \"sniffer\"; an API thread reloads the extension list with load() while a download thread walks the list to run the hooks of a download event (a copy of HttpDownAppCallback.commonHook's loop).",
+  "threads": [
+    {"id": "T1", "name": "API thread: load()"},
+    {"id": "T2", "name": "download thread: hook loop"}
+  ],
+  "state": [
+    {"key": "list", "label": "EXTENSION_INFO_LIST", "kind": "array"},
+    {"key": "modCount", "label": "list modCount", "kind": "value"},
+    {"key": "expected", "label": "T2 iterator's expected modCount", "kind": "value"}
+  ],
+  "initial": {"list": ["sniffer"], "modCount": 7, "expected": "-"},
+  "steps": [
+    {"thread": "T2", "op": "extensions()", "action": "gets the live list through get() and creates an iterator, without a lock",
+     "src": "HttpDownAppCallback.java:64-65, ExtensionContent.java:200", "reads": "modCount → 7", "set": {"expected": 7}},
+    {"thread": "T2", "op": "extensions()", "action": "hasNext(): there is an element to visit",
+     "src": "HttpDownAppCallback.java:65", "reads": "size → 1"},
+    {"thread": "T1", "op": "load()", "action": "load() is not synchronized: clears the live list",
+     "src": "ExtensionContent.java:36", "set": {"list": [], "modCount": 8}},
+    {"thread": "T1", "op": "load()", "action": "reads the extension from disk and appends it again",
+     "src": "ExtensionContent.java:40-45", "set": {"list": ["sniffer"], "modCount": 9}},
+    {"thread": "T1", "op": "load()", "action": "reads the config and rebuilds the derived sets",
+     "src": "ExtensionContent.java:52-69"},
+    {"thread": "T2", "op": "extensions()", "action": "next() finds modCount 9, not 7, and throws; the exception is outside the try of commonHook, so no hook runs and it leaves the callback",
+     "src": "HttpDownAppCallback.java:65, 71", "reads": "modCount → 9", "result": "ConcurrentModificationException", "mark": "bad"},
+    {"thread": "after", "op": "extensions()", "action": "walks the list again as the download hooks do",
+     "src": "HttpDownAppCallback.java:64-66", "result": "sniffer"}
+  ],
+  "outcome": "The hook loop threw ConcurrentModificationException although \"sniffer\" was installed and enabled before and after load(). In every sequential order the loop visits \"sniffer\" once and throws nothing."
+}

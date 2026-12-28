@@ -1,0 +1,286 @@
+{
+ "slug": "ruoyi-vue-pro",
+ "repo": "YunaiV/ruoyi-vue-pro",
+ "source": "upstream",
+ "commit": "8a508568ae57887b5cd45ccc9485561343200459",
+ "artifacts": [
+  "github:YunaiV/ruoyi-vue-pro@8a508568ae57887b5cd45ccc9485561343200459"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionManagerImpl",
+   "kind": "registry",
+   "mechanism": "two ConcurrentHashMaps and a CopyOnWriteArrayList per user; get/putIfAbsent on add, isEmpty then remove(key, value) on remove",
+   "tested": "tests/FindingWebSocketSessionLostTest.kt"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseEmitterSessionManager",
+   "kind": "registry",
+   "mechanism": "index changes under synchronized (indexLock); lock-free queries on ConcurrentHashMap + CopyOnWriteArraySet; volatile shutdown flag checked before and after registration",
+   "tested": "tests/SseTests.kt (SseSessionManagerTest, SseSessionManagerLeakTest)"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseConnection",
+   "kind": "state machine",
+   "mechanism": "ReentrantLock send lock with timed tryLock; CAS on an AtomicBoolean closed flag; AtomicInteger failure counter; synchronized SseEmitter",
+   "tested": "tests/SseTests.kt (SseConnectionCloseTest, SseConnectionTest)"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionHandlerDecorator",
+   "kind": "other",
+   "mechanism": "calls the manager on connect/close; closeReplacedSessions looks old sessions up in the manager, then removes them",
+   "tested": "no: no state of its own; modelled as the caller in F1"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.scheduler.SseHeartbeatScheduler",
+   "kind": "scheduler",
+   "mechanism": "synchronized start/stop, volatile running flag, single-thread ScheduledExecutorService",
+   "tested": "no: lifecycle only; the heartbeats run on a real executor thread"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.ai1.service.session.runtime.AiSessionStreamRuntime",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap of run contexts, synchronized (runContexts), synchronized methods of RunContext, volatile running flag, executors",
+   "tested": "no: 1524 lines bound to Spring AI streaming, the database and SSE; RunContext's state is behind synchronized methods"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.ai1.service.session.runtime.AiSessionMessagePartBuffer",
+   "kind": "buffer",
+   "mechanism": "every public method synchronized",
+   "tested": "no: one monitor around all state, nothing beyond mutual exclusion"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.core.script.rhino.IotRhinoScriptExecutor",
+   "kind": "other",
+   "mechanism": "ThreadPoolExecutor + ScheduledThreadPoolExecutor timer, ConcurrentHashMap of running tasks, ThreadLocal runtimes, volatile counters",
+   "tested": "no: needs Rhino and real pool threads (timeouts act on worker threads)"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.modbus.common.manager.IotModbusTx",
+   "kind": "future",
+   "mechanism": "AtomicBoolean done (CAS once) with Vert.x timers",
+   "tested": "no: needs a Vert.x context; completion is one CAS"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.util.IotWorkerTaskQueue",
+   "kind": "queue",
+   "mechanism": "serial task queue on a Vert.x Context",
+   "tested": "no: needs Vert.x"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.modbus.tcpclient.manager.IotModbusTcpClientConnectionManager.ModbusConnection",
+   "kind": "other",
+   "mechanism": "volatile retired flag, AtomicInteger raw-request counter, Redisson RLock, ConcurrentHashMap",
+   "tested": "no: needs Redisson and a j2mod TCP connection"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.modbus.tcpserver.manager.IotModbusTcpServerPendingRequestManager",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap of ConcurrentLinkedDeque per device (computeIfAbsent)",
+   "tested": "no: delegates to JDK concurrent collections; Vert.x"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.modbus.common.manager.AbstractIotModbusPollScheduler",
+   "kind": "scheduler",
+   "mechanism": "ConcurrentHashMaps and a ConcurrentLinkedQueue per device, Vert.x timers",
+   "tested": "no: driven by Vert.x timers"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.tcp.manager.IotTcpConnectionManager (and the MQTT and WebSocket managers)",
+   "kind": "registry",
+   "mechanism": "two ConcurrentHashMaps; synchronized register; unregister with remove(deviceId, socket)",
+   "tested": "no: needs Vert.x sockets; read for the TCP manager: the register is atomic and the unregister keeps a newer socket, no race found"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.udp.manager.IotUdpSessionManager",
+   "kind": "registry",
+   "mechanism": "synchronized register",
+   "tested": "no: needs Vert.x UDP"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.protocol.AbstractIotProtocolDownstreamSubscriber",
+   "kind": "queue",
+   "mechanism": "per-device command queues under synchronized (deviceCommandQueues), Vert.x executeBlocking",
+   "tested": "no: needs Vert.x"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.service.device.spool.IotDeviceMessageSpoolServiceImpl",
+   "kind": "buffer",
+   "mechanism": "volatile spooling flag, synchronized (lock), drain on a scheduled executor",
+   "tested": "no: SQLite store and a real executor"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.gateway.service.device.message.spool.IotDeviceMessageSpoolStore",
+   "kind": "other",
+   "mechanism": "synchronized JDBC methods",
+   "tested": "no: SQLite"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.iot.core.messagebus.core.local.IotLocalMessageBus",
+   "kind": "event bus",
+   "mechanism": "ConcurrentHashMap.computeIfAbsent + CopyOnWriteArrayList, Spring events",
+   "tested": "no: delegates to JDK concurrent collections and Spring"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.system.framework.sms.core.client.impl.SmsClientFactoryImpl, cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.PayClientFactoryImpl, cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientFactoryImpl",
+   "kind": "cache",
+   "mechanism": "get, then create and put on a ConcurrentHashMap (check-then-act)",
+   "tested": "no: building a client needs the vendor SDKs; the race creates a duplicate client"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.report.framework.ureport2.core.cache.UReport2ReportDefinitionCache",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of versioned definitions, ThreadLocal pending versions",
+   "tested": "no: needs UReport2 types; entries are replaced whole"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.ai1.service.knowledge.index.elasticsearch.AiKnowledgeKeywordIndexer",
+   "kind": "lock",
+   "mechanism": "per-knowledge ReentrantLock in a ConcurrentHashMap (computeIfAbsent); double-checked locking on a volatile client",
+   "tested": "no: needs Elasticsearch; the double-checked locking uses a volatile field"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.system.service.member.MemberServiceImpl",
+   "kind": "lazy init",
+   "mechanism": "volatile field, lazy lookup of the member API bean by reflection",
+   "tested": "no: Spring context lookup; a double lookup is harmless"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.mybatis.core.type.EncryptTypeHandler",
+   "kind": "lazy init",
+   "mechanism": "plain static field aes, null check and store without synchronization (lines 67-76)",
+   "tested": "no: needs hutool-crypto (JCE) and a Spring environment (SpringUtil.getProperty); unsafe-publication pattern, see RESULT.md Notes"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.datapermission.core.aop.DataPermissionAnnotationInterceptor",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap get, then put",
+   "tested": "no: idempotent cache of annotation lookups"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder, cn.iocoder.yudao.framework.tenant.core.job.TenantJobAspect",
+   "kind": "other",
+   "mechanism": "TransmittableThreadLocal; per-tenant results in a ConcurrentHashMap",
+   "tested": "no: thread-confined state"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.idempotent.core.aop.IdempotentAspect, cn.iocoder.yudao.framework.ratelimiter.core.redis.RateLimiterRedisDAO",
+   "kind": "rate limiter",
+   "mechanism": "Redis setIfAbsent; Redisson RRateLimiter",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.report.framework.ajreport.core.datasource.jdbc.AjJdbcManager",
+   "kind": "pool",
+   "mechanism": "ConcurrentHashMap of pool holders, AtomicReference failure, bounded executor",
+   "tested": "no: JDBC data sources"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.module.ai1.tool.method.PersonServiceImpl",
+   "kind": "id generator",
+   "mechanism": "AtomicInteger + ConcurrentHashMap",
+   "tested": "no: demo data for AI tool calls; atomic increment"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionManagerImpl",
+   "test": "tests/FindingWebSocketSessionLostTest.kt",
+   "operations": "init add(s0); add(s1) || remove(s0); post state() (user list and sessions by id)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseEmitterSessionManager",
+   "test": "tests/SseTests.kt (SseSessionManagerTest)",
+   "operations": "init register(A); register(B) || shutdown(); post state() (close reasons per stream)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseEmitterSessionManager",
+   "test": "tests/SseTests.kt (SseSessionManagerLeakTest)",
+   "operations": "init connect(A); connect(B) || shutdown(); post check() (no connection left, both streams completed, no event after close)",
+   "classic": "TIMEOUT (1000 invocations); PASS with 200 invocations (classicShort, not exhausted)",
+   "sc": "FAIL (execution 'hung' from the checker's own slowness, limitation L1; not a library hang)",
+   "jmm": "FAIL (execution 'hung', limitation L1)",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseConnection",
+   "test": "tests/SseTests.kt (SseConnectionCloseTest)",
+   "operations": "init connect(A); send(A) || clientClose(A); post check() (no event after the close event, A leaves the index), send timeout 0 ms",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS (exploration exhausted, 15 executions, 112 s)",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "cn.iocoder.yudao.framework.sse.core.session.SseConnection",
+   "test": "tests/SseTests.kt (SseConnectionTest)",
+   "operations": "init register(A); send(A) || clientClose(A); post state(), send timeout 1000 ms",
+   "classic": "TIMEOUT",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "WRONG-TEST"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "WebSocketSessionManagerImpl: a user's new connection is lost from the user index when it opens while the user's last connection closes",
+   "structure": "cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionManagerImpl",
+   "class": "BUG-SC",
+   "test": "tests/FindingWebSocketSessionLostTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "removeSession removes the session from the user's CopyOnWriteArrayList (WebSocketSessionManagerImpl.java:83), checks the list is empty (line 84) and then removes it from the per-user ConcurrentHashMap with remove(userId, list) (line 85); addSession gets the same list (line 56) and appends to it (line 63) in between. Classic trace: remove(s0) finds the list empty and enters remove(3, list); add(s1) reads the list without a lock and appends s1; the removal then unlinks the list holding s1. Result user=[] ids=[s1]: s1 is open and found by id but in no user list, so getSessionList(userType, userId) and getSessionList(userType) (AbstractWebSocketMessageSender.java:135, 139) never return it until it reconnects. Plain interleaving.",
+   "contract": "Interface: '添加 Session' / '移除 Session' / '获得指定用户编号的 Session 列表' (WebSocketSessionManager.java:15, 22, 45-51); one Spring bean called by WebSocketSessionHandlerDecorator on connect (line 56) and on close (line 61) from the connections' threads; the implementation uses concurrent collections and its comment at line 80 ('重复移除时，可能已经被移除，保证幂等') shows concurrent/repeated calls were considered.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub and Gitee issue search); unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "SseEmitterSessionManager: a connection refused during shutdown still closes the old connection of the same client with reason REPLACED (reconnect=false) instead of SHUTDOWN",
+   "structure": "cn.iocoder.yudao.framework.sse.core.session.SseEmitterSessionManager",
+   "class": "BY-DESIGN",
+   "test": "tests/SseTests.kt (SseSessionManagerTest)",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "register(B) removes A (same clientId) from the index under the lock and puts B (SseEmitterSessionManager.java:73-86), closes A with REPLACED outside the lock (line 89), then sees the shutdown flag and rolls B back (lines 91-95). Result register(B)=false with A=[close(REPLACED) complete]; sequentially a refused B means A is closed with SHUTDOWN (reconnect=true, SseCloseReasonEnum.java:17).",
+   "contract": "The comments promise a clean index ('不会残留', '回滚注册，避免残留', lines 71, 91), which holds; no promise about the close reason in this race. No client-visible effect: B is refused with 503 (SseController.java:105-110) and A belongs to the same client, which the reference front end (yudao-ui-admin-vue3 src/views/infra/sse/index.vue, lines 318-324, 386-399) has already abandoned before opening B.",
+   "herd": "not run",
+   "upstream": "not reported (code added 2026-11-22)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "L1: the SseEmitterSessionManager shutdown/registration scenario (Spring SseEmitter, ConcurrentHashMap snapshot, hutool strings in each operation) exceeds the 30 s invocation timeout under sc and jmm ('The execution has hung' while thread 2 is still progressing, once inside the checker's SequentialConsistencyChecker/CoherenceOrder) and classic needs about 300 ms per invocation (1000 invocations do not finish in 120 s)",
+   "effect": "hang",
+   "test": "tests/SseTests.kt (SseSessionManagerLeakTest; logs out/logs/ and out/logs-first/)"
+  },
+  {
+   "title": "L2: a contended timed ReentrantLock.tryLock(1000 ms) makes the classic checker run past the 120 s timeout without a report (suspected real-time waiting of the timed park; not reduced)",
+   "effect": "hang",
+   "test": "tests/SseTests.kt (SseConnectionTest)"
+  },
+  {
+   "title": "L3: '[WARN] Failed to get object field offset for field arg$1/arg$2' for the captured fields of a hidden lambda class (SseEmitterSessionManager.java:70); accesses to them may not be tracked (written once before publication, so no effect on these tests)",
+   "effect": "false negative (potential)",
+   "test": "tests/SseTests.kt"
+  }
+ ]
+}

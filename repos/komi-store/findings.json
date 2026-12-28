@@ -1,0 +1,302 @@
+{
+  "slug": "komi-store",
+  "repo": "komi-store/komi-store",
+  "source": "upstream",
+  "commit": "19eb74474f5f45a63cca45fc1dc9b8f7314687f0",
+  "artifacts": [
+    "github:komi-store/komi-store@19eb74474f5f45a63cca45fc1dc9b8f7314687f0 (51 Kotlin files under core/data and core/domain, unmodified: HostTokenRepositoryImpl, CacheManager, DefaultDownloadOrchestrator and their models, interfaces and helpers)",
+    "androidx.room:room-common-jvm:2.8.4 (annotations of CacheDao/CacheEntryEntity)",
+    "co.touchlab:kermit-jvm:2.0.8 (Logger)",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0 (the app pins 1.11.0)",
+    "io.ktor:ktor-client-core-jvm:3.2.3 (compile-time types of the untested validate(); the app pins 3.6.0)",
+    "eu.anifantakis:ksafe-jvm:3.3.0 (sources read for the stub kotlin-src/stubs/KSafe.kt; not on the classpath)"
+  ],
+  "jdk": 17,
+  "javac_kotlinc_args": "-Xskip-metadata-version-check -opt-in=kotlin.time.ExperimentalTime -Xplugin=./tools/kotlinc/lib/kotlinx-serialization-compiler-plugin.jar",
+  "kotlinc_args": "-Xskip-metadata-version-check -opt-in=kotlin.time.ExperimentalTime",
+  "structures": [
+    {
+      "fqn": "zed.rainxch.core.data.repository.HostTokenRepositoryImpl",
+      "test": "tests/FindingHostTokenDeleteTest.kt",
+      "operations": "KSafe holds h2.org, nothing loaded (constructor bypassed, in-memory KSafe stub); get(h3), get(h2) || delete(h2) and get(h3) || delete(h2), get(h2); 5000 invocations each",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.HostTokenRepositoryImpl",
+      "test": "tests/HostTokenRepositoryTest.kt",
+      "operations": "random get/delete over h2/h3, 8 scenarios x 400, 2 threads x 2 operations",
+      "classic": "TIMEOUT",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.cache.CacheManager",
+      "test": "tests/FindingCacheInvalidateTest.kt",
+      "operations": "table holds k2 (FakeCacheDao), memory empty; get(k2), get(k2) || invalidate(k2) and get(k2) || invalidate(k2), get(k2); 5000 invocations each",
+      "classic": "FAIL",
+      "sc": "TIMEOUT (replay errors, wall clock in a lambda: tool gap)",
+      "jmm": "FAIL (replay error, wall clock in a lambda: tool gap, not evidence)",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.cache.CacheManager",
+      "test": "tests/CacheManagerTest.kt",
+      "operations": "random get/getStale/invalidate/clearAll over k2/k3, 8 scenarios x 400, 2 threads x 2 operations",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.DefaultDownloadOrchestrator",
+      "test": "tests/FindingOrchestratorCancelTest.kt",
+      "operations": "appScope on Dispatchers.Unconfined, fake downloaders; enqueue(), state() || cancel() and enqueue() || cancel(), state(); 5000 invocations each",
+      "classic": "FAIL",
+      "sc": "TIMEOUT (first version)",
+      "jmm": "TIMEOUT (first version)",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.DefaultDownloadOrchestrator",
+      "test": "tests/OrchestratorTest.kt",
+      "operations": "random enqueue/cancel/resume/state, 6 scenarios x 300, 2 threads x 2 operations, 1 before, minimization off",
+      "classic": "TIMEOUT",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "HostTokenRepositoryImpl: a token deleted while the first load runs comes back in memory and is sent again until the app restarts",
+      "structure": "zed.rainxch.core.data.repository.HostTokenRepositoryImpl",
+      "class": "BUG-SC",
+      "test": "tests/FindingHostTokenDeleteTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT",
+        "jmm": "TIMEOUT"
+      },
+      "explanation": "get() runs the lazy load under the Mutex loadOnce (ensureLoaded, HostTokenRepositoryImpl.kt:144-150), delete()/set() run the same load under the other Mutex rmwLock (ensureLoadedLocked, lines 85/68). Both pass the @Volatile loaded check (line 153), read the same KSafe value (line 154) and publish it with cache.value = list (line 162). The delete persists [] and sets cache = [] (lines 170, 177); the get's load then publishes the old list and sets loaded = true (line 163), so nothing reloads. Observed: get(h3) = null, get(h2) = t2 [1,1] || delete(h2): the get started after the delete returned. HostTokenInterceptor reads the token on every https request (HostTokenInterceptor.kt:31) and keeps sending the deleted token until restart; a set loses its token the same way. Window: the first load after the repository (a Koin singleton whose init starts the load, line 49) is created.",
+      "contract": "PR #1063 (added HostTokenInterceptor): \"It reads the token on every request, so adding, replacing or deleting a token takes effect without a restart.\"",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (pinned commit = head of main on 2026-12-12; open PR #1274 changes the file but keeps both locks)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "CacheManager: a get that overlaps an invalidate of the same key puts the invalidated value back into memory, where later gets return it until the row's original expiry",
+      "structure": "zed.rainxch.core.data.cache.CacheManager",
+      "class": "BUG-SC",
+      "test": "tests/FindingCacheInvalidateTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT",
+        "jmm": "FAIL (replay error caused by the wall clock: tool gap, not evidence)"
+      },
+      "explanation": "get() misses memory (CacheManager.kt:48), reads the row (line 69) and stores it into the memory HashMap in a second Mutex section (lines 70-73) without checking that nothing changed. invalidate() in between removes nothing from memory and deletes the row (lines 146-147); the get then stores the stale row. Observed: get(k2) = v2, get(k2) = v2 [1,1] || invalidate(k2). The memory entry keeps the row's expiresAt (line 70, checked at line 51): up to 6 h for releases and stats (lines 171, 175). The class's other memory updates check the value first (lines 58, 64, 82). DetailsRepositoryImpl.refreshRepository invalidates repo id, stats, latest release and releases after a refresh (DetailsRepositoryImpl.kt:240-243); clearAll (lines 150-153) has the same window by reading.",
+      "contract": "none documented in code. PR #548: the map is hit \"concurrently from their respective ViewModel scopes\"; PR #1023: \"The cache is invalidated solely by refreshRepository, whose only caller is the refresh gesture.\"",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (open PR #1274 rewrites get() but still stores the disk row unconditionally)",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "DefaultDownloadOrchestrator: a pause (cancel) during the enqueue of the same download cancels no job and stops no transfer; the download goes on and can install",
+      "structure": "zed.rainxch.core.data.services.DefaultDownloadOrchestrator",
+      "class": "BUG-SC",
+      "test": "tests/FindingOrchestratorCancelTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT (first version)",
+        "jmm": "TIMEOUT (first version)"
+      },
+      "explanation": "enqueue() publishes the download under stateMutex (DefaultDownloadOrchestrator.kt:101-119), launches its job (lines 123-142) and records it in activeJobs only in a later locked block (lines 143-145). cancel() in between gets no job (line 671) and downloader.cancelDownload (line 679) finds no transfer: the real downloaders register one only when it starts (DesktopDownloader.kt:169-171) and return false otherwise (lines 552-553). cancel writes Paused (lines 707-712); the job registers its transfer and goes on. Observed: enqueue() = true, state() = Paused/transferring [1,1] || cancel() = true (cancel found the entry, so enqueue came first). On the app's Dispatchers.IO the job can also overwrite Paused with Downloading (lines 200-206); an AlwaysInstall download installs (lines 375, 452).",
+      "contract": "PR #1021: \"Pause replaces cancel\", \"queued shows pause\", \"a paused transfer renders as its own PAUSED state\"; DefaultDownloadOrchestrator.kt:704: \"The network call is only cut by cancelDownload above, so wait for the job after it, not before.\"",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (open PR #1274 keeps the job registration in a separate locked block after the launch)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Wall clock (kotlin.time.Clock.System.now) captured in a suspend lambda breaks sc/jmm replay: 'Expected to replay event ... Write(@33::$currentTime, ...)' in CacheManager.get (known, spotube G1)",
+      "effect": "false failure",
+      "test": "n/a (known; out/logs/FindingCacheInvalidateTest.jmm.log)"
+    },
+    {
+      "title": "sc/jmm time out on kotlinx Mutex + MutableStateFlow + JSON decoding code; an early sc run reported 'execution has hung' inside Lincheck's Injections.lock from StateFlowImpl.updateState (known, L26)",
+      "effect": "hang",
+      "test": "n/a (known; out/logs/run1-two-tokens/FindingHostTokenDeleteTest.sc.log)"
+    }
+  ],
+  "inventory": [
+    {
+      "fqn": "zed.rainxch.core.data.services.DefaultDownloadOrchestrator",
+      "kind": "state machine",
+      "mechanism": "MutableStateFlow map of downloads + plain activeJobs map, both under the kotlinx Mutex stateMutex, in separate critical sections; jobs launched on appScope (Dispatchers.IO)",
+      "tested": "tests/FindingOrchestratorCancelTest.kt, tests/OrchestratorTest.kt"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.cache.CacheManager",
+      "kind": "cache",
+      "mechanism": "plain HashMap under a kotlinx Mutex in front of a Room table; a read copies the row into memory in a second critical section; janitor coroutine",
+      "tested": "tests/FindingCacheInvalidateTest.kt, tests/CacheManagerTest.kt"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.HostTokenRepositoryImpl",
+      "kind": "lazy init",
+      "mechanism": "@Volatile loaded flag + two kotlinx Mutexes (loadOnce for get, rmwLock for set/delete) over a MutableStateFlow copy of a KSafe value",
+      "tested": "tests/FindingHostTokenDeleteTest.kt, tests/HostTokenRepositoryTest.kt"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.DesktopDownloader",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps of calls, ids by file name and cancel requests; per-name kotlinx Mutex (computeIfAbsent); synchronized lazy HTTP client",
+      "tested": "no: OkHttp calls and part files inside every critical section; its register-late window is part of F3"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.AndroidDownloader",
+      "kind": "registry",
+      "mechanism": "as DesktopDownloader",
+      "tested": "no: Android runtime, files, network"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.DefaultSystemInstallSerializer",
+      "kind": "lock",
+      "mechanism": "single-slot gate: MutableStateFlow<String?> claimed by compareAndSet, waited on with first { it == null } inside withTimeoutOrNull, force-claimed on timeout",
+      "tested": "no: the finite withTimeoutOrNull starts kotlinx's DefaultExecutor, which hangs every checker (GUIDE-RUN3.md §6); the rest are single StateFlow operations"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.network.ProxyManager",
+      "kind": "registry",
+      "mechanism": "object; per-scope MutableStateFlows, AtomicReference mirror, seedMutex + @Volatile seedJob double-checked start, plain mirrorCollectorJob check-then-launch",
+      "tested": "no: static state survives executions; startMirrorCollector is called once, from Koin setup (SharedModule.kt:214)"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.UserSessionRepositoryImpl",
+      "kind": "state machine",
+      "mechanism": "session-expiry debounce entirely under one kotlinx Mutex; @Volatile last-known session",
+      "tested": "no: one lock around all of it; decisions on Clock.System.now()"
+    },
+    {
+      "fqn": "zed.rainxch.home.data.data_source.impl.CachedRepositoriesDataSourceImpl",
+      "kind": "cache",
+      "mechanism": "two in-memory maps, read and filled under one kotlinx Mutex (cacheMutex), fetch outside it",
+      "tested": "no: nothing removes entries, so a race only causes a duplicate network fetch"
+    },
+    {
+      "fqn": "zed.rainxch.search.data.repository.SearchRepositoryImpl",
+      "kind": "cache",
+      "mechanism": "result cache under a kotlinx Mutex; Semaphore-bounded verification fan-out",
+      "tested": "no: nothing removes entries, so a race only causes a duplicate fetch; network"
+    },
+    {
+      "fqn": "zed.rainxch.details.data.repository.TranslationRepositoryImpl",
+      "kind": "cache",
+      "mechanism": "translation cache with expiry and size eviction, each step under a kotlinx Mutex",
+      "tested": "no: a race only causes a duplicate translation request; network"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.network.GitHubClientProvider",
+      "kind": "lazy init",
+      "mechanism": "@Volatile client swapped under a kotlinx Mutex when the proxy changes",
+      "tested": "no: one lock; needs Ktor client engines"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.network.TranslationClientProvider",
+      "kind": "lazy init",
+      "mechanism": "as GitHubClientProvider",
+      "tested": "no: as GitHubClientProvider"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.network.BackendApiClient",
+      "kind": "lazy init",
+      "mechanism": "as GitHubClientProvider",
+      "tested": "no: as GitHubClientProvider"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.network.ForgejoClientRegistry",
+      "kind": "registry",
+      "mechanism": "per-host clients, getOrPut under a kotlinx Mutex",
+      "tested": "no: one lock around the whole check-then-act"
+    },
+    {
+      "fqn": "zed.rainxch.auth.data.network.GitHubAuthApi",
+      "kind": "lazy init",
+      "mechanism": "two @Volatile HTTP clients",
+      "tested": "no: a race only builds a client twice"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.data_source.impl.DefaultTokenStore",
+      "kind": "lazy init",
+      "mechanism": "one-time migration behind a CompletableDeferred barrier and migrationLock (Mutex)",
+      "tested": "no: migration runs once at start; DataStore/KSafe I/O"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.ProxyRepositoryImpl",
+      "kind": "lazy init",
+      "mechanism": "as DefaultTokenStore",
+      "tested": "no: as DefaultTokenStore"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.AnnouncementsCacheStoreImpl",
+      "kind": "lazy init",
+      "mechanism": "as DefaultTokenStore",
+      "tested": "no: as DefaultTokenStore"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.TweaksRepositoryImpl",
+      "kind": "other",
+      "mechanism": "settings read-modify-write under one kotlinx Mutex (rmwLock)",
+      "tested": "no: one lock around each read-modify-write"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.repository.InstalledAppsRepositoryImpl",
+      "kind": "lock",
+      "mechanism": "checkAllForUpdates: if (checkAllMutex.isLocked) { withLock {} ; return } joins a run in flight, else runs under the lock (lines 390-397)",
+      "tested": "no: the isLocked check-then-act can at most start one extra check; Room DAO and network"
+    },
+    {
+      "fqn": "zed.rainxch.core.presentation.components.markdown.MarkdownImageTransformer",
+      "kind": "cache",
+      "mechanism": "companion probeMutex around image-size probes",
+      "tested": "no: one lock; network"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.shizuku.ShizukuServiceManager",
+      "kind": "lazy init",
+      "mechanism": "bindMutex + @Volatile binder",
+      "tested": "no: Android binder service"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.dhizuku.DhizukuServiceManager",
+      "kind": "lazy init",
+      "mechanism": "as ShizukuServiceManager",
+      "tested": "no: Android binder service"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.installer.SilentInstallerDispatcher",
+      "kind": "other",
+      "mechanism": "@Volatile installer choice",
+      "tested": "no: Android; single-field writes"
+    },
+    {
+      "fqn": "zed.rainxch.githubstore.A11yCrashGuard",
+      "kind": "other",
+      "mechanism": "object; AtomicBoolean warn-once flags",
+      "tested": "no: compareAndSet once per flag, nothing to race"
+    },
+    {
+      "fqn": "zed.rainxch.core.data.services.dhizuku.DhizukuInstallerServiceImpl",
+      "kind": "future",
+      "mechanism": "CountDownLatch(1) + AtomicInteger result set by the PackageInstaller status receiver, timed await",
+      "tested": "no: Android binder service; JDK latch used as documented"
+    }
+  ]
+}

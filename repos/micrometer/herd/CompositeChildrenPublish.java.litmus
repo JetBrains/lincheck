@@ -1,0 +1,22 @@
+Java CompositeChildrenPublish
+
+{
+v = 0; c = 0; g = 0;
+0:V=v; 0:C=c; 0:G=g;
+1:V=v; 1:C=c;
+}
+
+Thread0 {
+  int x = G.compareAndExchange(0, 1);
+  V.set(1);
+  C.set(1);
+  G.setVolatile(0);
+}
+
+Thread1 {
+  int c = C.get();
+  int v = V.get();
+}
+
+exists
+(1:c=1 /\ 1:v=0)

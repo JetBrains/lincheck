@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "DefaultPieceList with one piece, READY; T1 marks it downloading with compareAndSetState(READY, DOWNLOADING), T2 reports it finished with state = FINISHED.",
+  "threads": [
+    {"id": "T1", "name": "onPieceDownloading"},
+    {"id": "T2", "name": "onPieceFinished"}
+  ],
+  "state": [
+    {"key": "state", "label": "states[0]", "kind": "value"},
+    {"key": "lock", "label": "lock held by", "kind": "value"},
+    {"key": "seen", "label": "T1 compared", "kind": "value"}
+  ],
+  "initial": {"state": "READY", "lock": "-", "seen": "-"},
+  "steps": [
+    {"thread": "T1", "op": "downloading()", "action": "compareAndSetState takes the lock", "src": "PieceList.kt:224",
+     "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "downloading()", "action": "reads the state and finds the expected value",
+     "src": "PieceList.kt:225, 215", "reads": "states[0] → READY", "set": {"seen": "READY = expect"}},
+    {"thread": "T2", "op": "finish()", "action": "the setter writes FINISHED without taking the lock, then notifies the subscribers",
+     "src": "AnitorrentDownloadSession.kt:465, PieceList.kt:217-218", "set": {"state": "FINISHED"}},
+    {"thread": "T1", "op": "downloading()", "action": "writes DOWNLOADING over FINISHED and notifies the subscribers",
+     "src": "PieceList.kt:226, 217-218", "set": {"state": "DOWNLOADING"}, "mark": "stale"},
+    {"thread": "T1", "op": "downloading()", "action": "returns true and releases the lock", "src": "PieceList.kt:227",
+     "set": {"lock": "-"}, "result": "true"},
+    {"thread": "after", "op": "state()", "action": "the finished piece reads as downloading; libtorrent will not report it again",
+     "result": "DOWNLOADING", "mark": "bad"}
+  ],
+  "outcome": "The CAS returned true and the piece ended DOWNLOADING. In both sequential orders the piece ends FINISHED: a CAS before the finish is overwritten by it, a CAS after it fails."
+}

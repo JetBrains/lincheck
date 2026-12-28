@@ -1,0 +1,20 @@
+Java SeqFullEmptySbVolatileTwin
+
+{
+fc = 0; vp = 0;
+0:FC=fc; 0:VP=vp;
+1:FC=fc; 1:VP=vp;
+}
+
+Thread0 {
+  FC.setVolatile(1);
+  int r = VP.getVolatile();
+}
+
+Thread1 {
+  int e = VP.compareAndExchange(0, 1);
+  int r = FC.getVolatile();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

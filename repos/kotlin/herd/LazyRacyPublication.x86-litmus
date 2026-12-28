@@ -1,0 +1,9 @@
+X86_64 LazyRacyPublication
+"A Lazy published through a plain field as HotSpot compiles it on x86-64: the constructor's volatile store of _value (MOV, then a locked instruction), the final-field store and the publishing store (plain MOVs); the reader loads the reference and then _value (MOVs). Run with: herd7 -model x86tso-mixed.cat"
+{ [v]=0; [f]=0; [p]=0; }
+ P0                  | P1               ;
+ movl $1,(v)         | mov (p),%eax     ;
+ mfence              | mov (v),%ebx     ;
+ movl $1,(f)         |                  ;
+ movl $1,(p)         |                  ;
+exists (1:rax=1 /\ 1:rbx=0)

@@ -1,0 +1,80 @@
+{
+ "xodus-g1": {
+  "lincheck_issues": [
+   "L31"
+  ]
+ },
+ "conversant-f3": {
+  "lincheck_issues": []
+ },
+ "high-scale-lib-f2": {
+  "arm_condition": "also with LSE atomics, HotSpot's default; for a reader compiled by C2 (C1 and the interpreter emit barriers that forbid it)"
+ },
+ "jetty-g1": {
+  "lincheck_issues": [
+   "L22"
+  ]
+ },
+ "rsocket-f1": {
+  "models_disagree": true,
+  "arm_condition": "also with LSE atomics, HotSpot's default; for code compiled by C2 (the interpreter and C1 emit a DMB ISH before volatile loads, which forbids it)",
+  "verdict_basis": "Impossible on x86 for the instructions HotSpot emits; allowed by the Arm architecture model for the code C2 emits, with LSE and with LL/SC atomics, and by the JLS memory model (the plain read of `done` races). JAM21 forbids it, by its rule that orders a thread's consecutive volatile accesses, which neither the JLS nor any HotSpot back end has: the family in which JAM21 is the outlier (see the correctness review)."
+ },
+ "jackson-databind-f1": {
+  "jvm_args": "-XX:ActiveProcessorCount=1",
+  "repro_note": "The reproducer runs with -XX:ActiveProcessorCount=1, which only sets the number of read buffers of the map (PrivateMaxEntriesMap.java:132, 141) so that clear()'s slot loop stays under Lincheck's loop bound (L32); VerifyLRUMapClearLoopBoundTest shows the same failure without the flag and with a raised bound."
+ },
+ "h2-f3": {
+  "arm_condition": "also with LSE atomics, HotSpot's default (no atomic is involved); with or without G1's barrier between the two stores"
+ },
+ "twitter-util-g1": {
+  "lincheck_issues": [
+   "L20"
+  ]
+ },
+ "groovy-f1": {
+  "arm_condition": "also with LSE atomics, HotSpot's default (no atomic is involved)"
+ },
+ "ehcache-f2": {
+  "lincheck_issues": [
+   "L11"
+  ],
+  "fp_kind": "model"
+ },
+ "cache2k-f1": {
+  "lincheck_issues": []
+ },
+ "okio-f2": {
+  "lincheck_issues": [
+   "L33"
+  ],
+  "fp_kind": "tool"
+ },
+ "parseq-f1": {
+  "lincheck_issues": [
+   "L35"
+  ],
+  "fp_kind": "tool"
+ },
+ "airlift-f3": {
+  "verdict_basis": "A plain interleaving of two offers on one `AtomicLong`, shown by Lincheck's experimental checker under sequential consistency, with no memory-model reasoning involved. The classic checker cannot show it: it has no switch point inside an atomic's function-update method (defect L24a)."
+ },
+ "concurrency-limits-f4": {
+  "lincheck_issues": [
+   "L21"
+  ],
+  "fp_kind": "tool"
+ },
+ "micrometer-f4": {
+  "repro_note": "The reproducers run `IdentityHashMap.maskNull` and `unmaskNull` as ignored sections (defect L37) and raise the loop bound (defect L32); neither changes the registry's behaviour. Only the classic checker decides: sc and jmm end in a replay error on this path (L20)."
+ },
+ "micrometer-f5": {
+  "repro_note": "The test calls `AbstractCompositeMeter.add` directly, the step `CompositeMeterRegistry.updateDescendants` runs for every meter (line 233), because the full path ends in a replay error under the experimental checker (L20).",
+  "arm_condition": "also with LSE atomics (no atomic is involved), and for every HotSpot tier: nothing orders the stores of `put` before the store of `children`"
+ },
+ "failsafe-f2": {
+  "models_disagree": true,
+  "arm_condition": "for a reader compiled by C2 (the interpreter and C1 emit a DMB ISH before volatile loads, which forbids it); also with LSE atomics, HotSpot's default",
+  "verdict_basis": "Impossible on x86 for the instructions HotSpot emits; allowed by the Arm architecture model for the code C2 emits for the reader (two plain loads with only acquire loads between them), and by the JLS memory model (the getters' plain reads race with the writes made under the monitor). JAM21 forbids it, by its rule that orders a thread's consecutive volatile accesses, which neither the JLS nor any HotSpot back end has: the family in which JAM21 is the outlier, as for rsocket's F1 (see the correctness review)."
+ }
+}

@@ -1,0 +1,292 @@
+{
+  "slug": "seata",
+  "repo": "apache/incubator-seata",
+  "artifacts": [
+    "org.apache.seata:seata-config-core:2.6.0",
+    "org.apache.seata:seata-discovery-core:2.6.0",
+    "github:apache/incubator-seata@b33d3e1053d5b9afb20be121993e836677d347d5"
+  ],
+  "jdk": 17,
+  "source": "mixed",
+  "commit": "b33d3e1053d5b9afb20be121993e836677d347d5",
+  "inventory": [
+    {
+      "fqn": "org.apache.seata.config.ConfigurationCache",
+      "kind": "cache",
+      "mechanism": "static ConcurrentHashMap CONFIG_CACHE filled by a load-then-put miss path inside a JDK proxy (method.invoke, then put); change events put the new value; static plain HashSet DATA_ID_CACHED",
+      "tested": "tests/FindingConfigurationCacheStaleTest.kt (F1)"
+    },
+    {
+      "fqn": "org.apache.seata.server.limit.ratelimit.TokenBucketLimiter + RateLimiterHandler (server)",
+      "kind": "rate limiter",
+      "mechanism": "plain enable flag and plain Bucket field, re-initialised by a configuration change listener while TC request threads read them; bucket4j LockFreeBucket",
+      "tested": "tests/FindingRateLimiterEnableTest.kt (F2)"
+    },
+    {
+      "fqn": "org.apache.seata.discovery.loadbalance.ConsistentHashLoadBalance",
+      "kind": "cache, lazy init",
+      "mechanism": "volatile wrapper created with double-checked locking; selector and invoker set rebuilt under synchronized in two volatile writes and read without the lock; one SHA-256 MessageDigest per selector",
+      "tested": "tests/FindingConsistentHashSelectTest.kt (F3)"
+    },
+    {
+      "fqn": "org.apache.seata.common.util.IdWorker",
+      "kind": "id generator",
+      "mechanism": "AtomicLong incrementAndGet on a packed timestamp+sequence; Thread.sleep(5) throttle on the real clock",
+      "tested": "no: one incrementAndGet per id, so uniqueness is the atomic's; the throttle only sleeps"
+    },
+    {
+      "fqn": "org.apache.seata.common.util.UUIDGenerator",
+      "kind": "lazy init",
+      "mechanism": "static volatile IdWorker, double-checked locking under a ResourceLock",
+      "tested": "no: correct pattern (volatile field); static state"
+    },
+    {
+      "fqn": "org.apache.seata.core.rpc.netty.AbstractNettyRemotingClient",
+      "kind": "queue",
+      "mechanism": "batch sender: ConcurrentHashMap of LinkedBlockingQueue baskets, ReentrantLock + Condition (at the pinned commit the merge thread parks while every basket is empty; 2.6.0 polls with a 1 ms timed await), volatile isSending flag, ConcurrentHashMap of merge messages",
+      "tested": "no: the merge thread sends through Netty channels; its park/signal protocol is correct by reading (Notes)"
+    },
+    {
+      "fqn": "org.apache.seata.core.rpc.processor.server.ServerOnRequestProcessor",
+      "kind": "queue",
+      "mechanism": "batch responder: ConcurrentHashMap of LinkedBlockingQueue, volatile isResponding + synchronized wait(timeout)/notifyAll, CompletableFuture on a pool",
+      "tested": "no: timed Object.wait (GUIDE-RUN3 section 6) and Netty channels"
+    },
+    {
+      "fqn": "org.apache.seata.core.rpc.netty.AbstractNettyRemoting",
+      "kind": "future, registry",
+      "mechanism": "ConcurrentHashMap<Integer, MessageFuture>, PositiveAtomicCounter request ids, ReentrantLock + Condition timed writability wait, scheduled timeout sweep",
+      "tested": "no: Netty Channel writes and a timed await"
+    },
+    {
+      "fqn": "org.apache.seata.core.protocol.MessageFuture",
+      "kind": "future",
+      "mechanism": "wraps a CompletableFuture",
+      "tested": "no: delegates to CompletableFuture"
+    },
+    {
+      "fqn": "org.apache.seata.common.thread.PositiveAtomicCounter",
+      "kind": "counter",
+      "mechanism": "AtomicInteger incrementAndGet/getAndIncrement masked to positive",
+      "tested": "no: one atomic operation"
+    },
+    {
+      "fqn": "org.apache.seata.core.rpc.netty.NettyClientChannelManager",
+      "kind": "registry, pool",
+      "mechanism": "ConcurrentHashMap of per-address lock objects + synchronized acquire, ConcurrentHashMap of channels, commons-pool keyed pool",
+      "tested": "no: acquiring a channel connects through the Netty bootstrap"
+    },
+    {
+      "fqn": "org.apache.seata.core.rpc.netty.ChannelManager",
+      "kind": "registry",
+      "mechanism": "static nested ConcurrentHashMaps filled with computeIfAbsent, keyed by Netty Channel",
+      "tested": "no: static state of Netty channels; only ConcurrentHashMap operations"
+    },
+    {
+      "fqn": "org.apache.seata.server.storage.file.lock.FileLocker (server)",
+      "kind": "lock",
+      "mechanism": "static nested ConcurrentHashMaps (resource, table, bucket), putIfAbsent per primary key, release of the acquired keys on conflict",
+      "tested": "no: needs the server's BranchSession/GlobalSession model and its static LOCK_MAP; no synchronized at b33d3e1 (the brief's hint is out of date)"
+    },
+    {
+      "fqn": "org.apache.seata.server.session.GlobalSession (server)",
+      "kind": "state machine",
+      "mechanism": "volatile status/active, synchronized lazy branch loading (double-checked, publishes the list before filling it), plain HashSet listeners",
+      "tested": "no: needs the session manager and store (Notes)"
+    },
+    {
+      "fqn": "org.apache.seata.server.coordinator.DefaultCoordinator (server)",
+      "kind": "scheduler, lazy init",
+      "mechanism": "static volatile instance with double-checked locking, scheduled retry executors, ArrayBlockingQueue branch-removal executor",
+      "tested": "no: needs the session store and the RemotingServer"
+    },
+    {
+      "fqn": "org.apache.seata.server.cluster.manager.ClusterWatcherManager (server)",
+      "kind": "registry, listeners",
+      "mechanism": "static ConcurrentHashMaps of watcher queues; term check-then-put on GROUP_UPDATE_TERM; parallel notification",
+      "tested": "no: Netty HTTP/1.1 and HTTP/2 contexts (Notes)"
+    },
+    {
+      "fqn": "org.apache.seata.discovery.registry.RegistryService (interface defaults)",
+      "kind": "registry",
+      "mechanism": "static plain HashSet SERVICE_GROUP_NAME with contains-then-add; static ConcurrentHashMap CURRENT_ADDRESS_MAP with computeIfAbsent",
+      "tested": "no: SERVICE_GROUP_NAME is written but never read in the surveyed modules (Notes); the rest is ConcurrentHashMap"
+    },
+    {
+      "fqn": "org.apache.seata.discovery.loadbalance.RoundRobinLoadBalance",
+      "kind": "counter",
+      "mechanism": "AtomicInteger CAS loop with wrap-around",
+      "tested": "no: CAS loop correct by reading"
+    },
+    {
+      "fqn": "org.apache.seata.discovery.loadbalance.LeastActiveLoadBalance + org.apache.seata.common.rpc.RpcStatus",
+      "kind": "counter",
+      "mechanism": "static ConcurrentHashMap of RpcStatus with AtomicLong active counts; ThreadLocalRandom tie break",
+      "tested": "no: statistics read without a consistency promise"
+    },
+    {
+      "fqn": "org.apache.seata.common.loader.EnhancedServiceLoader",
+      "kind": "registry, lazy init",
+      "mechanism": "ConcurrentHashMaps of definitions and instances, synchronized holders, volatile Holder value (double-checked)",
+      "tested": "no: class-path scanning of META-INF/services; static loader state"
+    },
+    {
+      "fqn": "org.apache.seata.config.ConfigurationFactory",
+      "kind": "lazy init",
+      "mechanism": "static volatile instance with double-checked locking; wraps every configuration in the ConfigurationCache proxy",
+      "tested": "no: static global; its cache is tested (F1)"
+    },
+    {
+      "fqn": "org.apache.seata.config.FileConfiguration",
+      "kind": "listeners",
+      "mechanism": "synchronized FileListener.addListener, ConcurrentHashMap of listened values, polling loop on an executor",
+      "tested": "no: file watching thread with a sleep loop; it is a source of F1's change events"
+    },
+    {
+      "fqn": "org.apache.seata.metrics.registry.compact.CompactTimer / CompactSummary",
+      "kind": "counter",
+      "mechanism": "LongAdder/AtomicLong values in a volatile holder swapped on measure()",
+      "tested": "no: a record racing with measure() can land in the swapped-out holder, a lost sample accepted for statistics (by design)"
+    },
+    {
+      "fqn": "org.apache.seata.rm.datasource.AsyncWorker",
+      "kind": "queue",
+      "mechanism": "LinkedBlockingQueue + scheduled executor + CompletableFuture",
+      "tested": "no: delegates to a JDK queue; needs a DataSource"
+    },
+    {
+      "fqn": "org.apache.seata.saga.engine.pcext.utils.LoopContextHolder",
+      "kind": "counter, state machine",
+      "mechanism": "AtomicInteger counters and volatile flags",
+      "tested": "no: each counter is atomic; saga engine context"
+    },
+    {
+      "fqn": "org.apache.seata.common.lock.ResourceLock",
+      "kind": "lock",
+      "mechanism": "ReentrantLock subclass that is AutoCloseable",
+      "tested": "no: delegates to ReentrantLock"
+    },
+    {
+      "fqn": "org.apache.seata.common.metadata.Metadata",
+      "kind": "registry",
+      "mechanism": "nested ConcurrentHashMaps with computeIfAbsent",
+      "tested": "no: ConcurrentHashMap only"
+    },
+    {
+      "fqn": "org.apache.seata.core.event.GuavaEventBus",
+      "kind": "event bus",
+      "mechanism": "static concurrent subscriber set, Guava AsyncEventBus on a ThreadPoolExecutor with an ArrayBlockingQueue",
+      "tested": "no: delegates to Guava's EventBus"
+    },
+    {
+      "fqn": "Registry and configuration-center clients (discovery-nacos/zk/etcd3/redis/raft/namingserver, config-nacos/etcd3/apollo/consul/zk)",
+      "kind": "registry, listeners",
+      "mechanism": "ConcurrentHashMap listener maps, volatile terms and flags, executors",
+      "tested": "no: need their servers' clients"
+    },
+    {
+      "fqn": "org.apache.seata.server.storage.file.store.FileTransactionStoreManager (server)",
+      "kind": "other",
+      "mechanism": "ReentrantLock around session writes, static AtomicLong counters, volatile flags, flush executor",
+      "tested": "no: file I/O"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "org.apache.seata.config.ConfigurationCache",
+      "test": "tests/FindingConfigurationCacheStaleTest.kt",
+      "operations": "init setUp; get || change; post get",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE",
+      "note": "F1; run with HUNT_JVM_ARGS=-Dsun.reflect.inflationThreshold=2147483647"
+    },
+    {
+      "fqn": "org.apache.seata.server.limit.ratelimit.TokenBucketLimiter",
+      "test": "tests/FindingRateLimiterEnableTest.kt",
+      "operations": "init setUp; enable || begin; post begin",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE",
+      "note": "F2; RateLimiterHandler + TokenBucketLimiter compiled from upstream b33d3e1 (java-src/), MetricsPublisher stubbed"
+    },
+    {
+      "fqn": "org.apache.seata.discovery.loadbalance.ConsistentHashLoadBalance",
+      "test": "tests/FindingConsistentHashSelectTest.kt",
+      "operations": "init setUp, selectA; selectB || selectA; post selectA",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE",
+      "note": "F3. Two-server lists: classic FAIL (loop heuristics raised), sc false hang (G1), jmm TIMEOUT (L26). First version with one-server lists (out/logs/singleton-lists/): jmm FAIL, sc invalid results then crash (G1), classic PASS by default (G2) and FAIL with the loop heuristics raised"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "ConfigurationCache loses a configuration change that arrives while another thread loads the same key, and keeps serving the old value until the key changes again",
+      "structure": "org.apache.seata.config.ConfigurationCache",
+      "class": "BUG-SC",
+      "test": "tests/FindingConfigurationCacheStaleTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "On a cache miss the proxy handler reads the value from the configuration (method.invoke, ConfigurationCache.java:92) and then stores it (CONFIG_CACHE.put, line 96); a change event (onProcessEvent -> onChangeEvent, lines 48-72) stores the new value with its own put (line 60 or 64). When the event runs between the loader's read and its put, the loader overwrites the new value with the old one (classic trace: T1 reads v1, T2's change() puts v2, T1's put replaces it inside ConcurrentHashMap.putVal). No further event comes for an unchanged value, so get() returns the old value until the key changes again. All accesses are ConcurrentHashMap operations: a plain interleaving.",
+      "contract": "No documentation sentence. The cache registers itself as the change listener of every key it loads (ConfigurationCache.java:89-90) so that it can store each new value (lines 55-72); upstream ConfigurationCacheTests.java:56-60 asserts that getConfig returns the value of the last change event (assertEquals(\"1\", test)), and ConcurrentConfigurationTest.java:44-59 reads through the proxy from 10 threads",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (issue #5360 is about removeConfigListener; PR #6420 refactored the cache; the miss path at b33d3e1 is as described)",
+      "confidence": "medium",
+      "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647"
+    },
+    {
+      "key": "F2",
+      "title": "Switching server.ratelimit.enable on at run time makes concurrent GlobalBegin requests fail with a NullPointerException in TokenBucketLimiter.canPass",
+      "structure": "org.apache.seata.server.limit.ratelimit.TokenBucketLimiter",
+      "class": "BUG-SC",
+      "test": "tests/FindingRateLimiterEnableTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "With the default ratelimit.enable = false, init() never builds the bucket (TokenBucketLimiter.java:94-95), so bucket is null. A change of the key to true reaches RateLimiterHandler.onChangeEvent (RateLimiterHandler.java:106-121), whose reInit sets the plain field enable = true (TokenBucketLimiter.java:111) and only later stores the new bucket (initBucket, line 150). A request thread that passes `if (!rateLimiter.isEnable())` (RateLimiterHandler.java:74) in between calls canPass() = bucket.tryConsume(1) (TokenBucketLimiter.java:106) on null. The classic trace switches inside bucket.addTokens (line 148); both fields are plain, so the JMM also lets a request see enable = true without the bucket, but the SC interleaving already fails.",
+      "contract": "Seata configuration reference (apache/incubator-seata-website@a0d2af8e, i18n/en/docusaurus-plugin-content-docs/current/user/configurations.md:246), server.ratelimit.enable: \"Default is false (support hot configuration)\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (feature PRs #4053 and #6756; no NullPointerException report for canPass found)",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "ConsistentHashLoadBalance.select returns a server that is not in the caller's list while another thread selects from a changed server list",
+      "structure": "org.apache.seata.discovery.loadbalance.ConsistentHashLoadBalance",
+      "class": "BUG-SC",
+      "test": "tests/FindingConsistentHashSelectTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL (false hang, G1; the one-server version reported the invalid result before crashing)",
+        "jmm": "TIMEOUT (the one-server version: FAIL)"
+      },
+      "explanation": "ConsistentHashSelectorWrapper.getSelector (ConsistentHashLoadBalance.java:81-91) compares the caller's list with the volatile invokers set without the lock (equals, lines 93-103) and then returns the volatile selector (line 90); a thread with another list rebuilds both under synchronized, selector first (line 85), invokers second (line 86). A reader whose comparison succeeds against the old set and whose read of selector comes after the rebuild gets the new list's selector. Classic trace with A = {10.0.0.1, 10.0.0.2} and B = {10.0.0.1, 10.0.0.3}: selectA's equals passes against {1, 2}, the whole selectB runs, and selectA returns 10.0.0.3:8091, which is not in A. The one-server jmm run shows the second window: a reader between lines 85 and 86.",
+      "contract": "LoadBalance.java:29-38: \"Select t. @param invokers the invokers ... @return the t\" (one of invokers); upstream LoadBalanceTest.java:132-136 changes the list between calls and expects the selector to be rebuilt, and lines 188-189 count each result in a map keyed by the given addresses",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (the cached wrapper came with PR #7072)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: sc fails on ConsistentHashLoadBalance's monitors when the analysed code also runs SHA-256 MessageDigest (java.security, not instrumented): NullPointerException in CoherenceOrder$Entry.position (CoherenceOrder.kt:87) from EventStructure.canAppendLockResponse, then replay errors and 89,629 'Check failed' at the monitor exit (one-server lists); with two-server lists a false 'execution has hung' with the thread inside Injections.lock and an NPE in ExecutionImpl.add (Execution.kt:198). The Kotlin copy keyed by String.hashCode reports the invalid result cleanly; the copy with a MessageDigest per selector reproduces both symptoms. New; the hang matches apollo G1 (open part of L26)",
+      "effect": "crash",
+      "test": "tests/ToolGapScLockCoherenceNpeTest.kt"
+    },
+    {
+      "title": "G2: classic passes FindingConsistentHashSelectTest with the default loop heuristics (1000 invocations, none exhausted): ConsistentHashSelector's constructor loops exactly VIRTUAL_NODES_NUM = 10 times and the forced switch at the 10th iteration always pauses the rebuilding thread before line 85; with loopIterationsBeforeThreadSwitch = 200, loopBound = 300 it fails (known: open part of L24 (b), GUIDE-RUN3 section 6)",
+      "effect": "false pass",
+      "test": "tests/FindingConsistentHashSelectTest.kt (first version, out/logs/singleton-lists/)"
+    }
+  ]
+}

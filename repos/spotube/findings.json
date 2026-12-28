@@ -1,0 +1,187 @@
+{
+ "slug": "spotube",
+ "repo": "team-spotube/spotube",
+ "artifacts": [
+  "github:team-spotube/spotube@8fbb86ea430c663362832a790f60914e2371fe5b"
+ ],
+ "jdk": 17,
+ "source": "upstream",
+ "commit": "8fbb86ea430c663362832a790f60914e2371fe5b",
+ "kotlinc_args": "-Xskip-metadata-version-check -opt-in=kotlin.time.ExperimentalTime -Xlambdas=class -Xfriend-paths=./lincheck-libs/lincheck-4.1-SNAPSHOT.jar",
+ "javac_kotlinc_args": "-Xskip-metadata-version-check -opt-in=kotlin.time.ExperimentalTime -Xplugin=./tools/kotlinc/lib/kotlinx-serialization-compiler-plugin.jar",
+ "stubs": [
+  "kotlin-src/org/spotube/spotube/core/audioplayer/QueueEntryStubs.kt (compile-only MediaItem/QueueEntry/StubTrack/StubAlbum for TrackAnalysis.kt's unused helpers)"
+ ],
+ "inventory": [
+  {
+   "fqn": "org.spotube.spotube.core.network.github.GitHubClient",
+   "kind": "rate limiter",
+   "mechanism": "kotlinx Mutex memoryLock over plain HashMaps (memory, keyLocks), one Mutex per URL (single flight), double-checked plain flag rateLimitsLoaded + rateLimitLock Mutex around a MutableStateFlow merge",
+   "tested": "tests/GitHubClientRateLimitLoadTest.kt"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.analysis.TrackAnalysisRepository",
+   "kind": "cache",
+   "mechanism": "lazy load + write-through under a kotlinx Mutex; @Volatile snapshot map rebuilt on every change and read lock-free",
+   "tested": "tests/TrackAnalysisRepositoryTest.kt"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.zipline.permissions.PublicSuffixListRepository",
+   "kind": "lazy init",
+   "mechanism": "Mutex around refreshJob; @Volatile cached/cacheRead/lastFailureAt; refresh in a coroutine on its own scope",
+   "tested": "no: get() starts the refresh with scope.launch { refresh() } (line 125) and joins it (coroutines launched from plain code break sc/jmm, GUIDE-RUN3 §6); disk cache through okio FileSystem; not reached within the budget"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.analysis.NormalizationService",
+   "kind": "other",
+   "mechanism": "six @Volatile fields (immutable maps, Float, Pair) swapped whole by coroutines, read by the players; plain rampJob",
+   "tested": "no: needs AudioPlayerInterface, TrackAnalysisService (Koin) and settings flows, collectors on its scope; not reached within the budget"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.AudioPlayer (jvmMain)",
+   "kind": "other",
+   "mechanism": "ReentrantLock + four @Volatile gain fields + AtomicInteger volumeReapplyCount, read from libVLC's event thread",
+   "tested": "no: the constructor creates vlcj's MediaPlayerFactory (native libVLC)"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.AudioPlayer (androidMain)",
+   "kind": "other",
+   "mechanism": "ConcurrentHashMap periodUrls + @Volatile fields",
+   "tested": "no: Android Media3/ExoPlayer"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.EqualizerAudioProcessor",
+   "kind": "other",
+   "mechanism": "@Volatile pendingCurve + curveChanged flag + gain envelopes handed to the audio thread",
+   "tested": "no: Media3 BaseAudioProcessor (Android)"
+  },
+  {
+   "fqn": "org.spotube.spotube.modules.downloads.DownloadManager",
+   "kind": "queue",
+   "mechanism": "Mutex queueMutex over a plain activeJobs map; MutableStateFlow downloadsMap changed with update {}; AtomicLong id sequence",
+   "tested": "no: builds its Ktor client in the constructor, scope hardcoded on Dispatchers.Default, downloads need network and file system"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.server.StreamingUrlRepository",
+   "kind": "cache",
+   "mechanism": "two Mutex-guarded plain maps (stream URLs, alternatives)",
+   "tested": "no: KoinComponent logger, resolves through audio plugins (Zipline), withTimeoutOrNull (DefaultExecutor hangs all checkers)"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.server.StreamProxy",
+   "kind": "registry",
+   "mechanism": "Mutex streamingMutex over plain sets streamingInProgress/cacheWriters",
+   "tested": "no: Ktor server handler streaming from upstream HTTP; KoinComponent"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.server.CacheManager",
+   "kind": "cache",
+   "mechanism": "Mutex around the on-disk cache index (JSON file)",
+   "tested": "no: its state is the file system (FileSystem.SYSTEM, line 59)"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.server.LocalServer",
+   "kind": "state machine",
+   "mechanism": "Mutex serverMutex for start/stop, port-watcher job",
+   "tested": "no: starts a Ktor server on a port; KoinComponent"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.zipline.ZiplinePluginService",
+   "kind": "state machine",
+   "mechanism": "Mutex lifecycleMutex around the Zipline instance",
+   "tested": "no: Zipline/QuickJS (native) on its own dispatcher"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.jam.JamRoomService",
+   "kind": "state machine",
+   "mechanism": "Mutex syncMutex + role/sync jobs",
+   "tested": "no: WebSocket rooms over the network, drives the player"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.analysis.TrackAnalysisService",
+   "kind": "scheduler",
+   "mechanism": "Mutex work + plain prefetch job; analysis on Dispatchers.IO.limitedParallelism(1)",
+   "tested": "no: KoinComponent, decodes audio, collects the player's flows"
+  },
+  {
+   "fqn": "org.spotube.spotube.modules.library.local_tracks.media.LocalMediaLibraryCoordinator",
+   "kind": "scheduler",
+   "mechanism": "Mutex refreshMutex, debounced jobs, MutableStateFlow cache",
+   "tested": "no: KoinComponent, file-system/MediaStore discovery, scope on Dispatchers.Default"
+  },
+  {
+   "fqn": "org.spotube.spotube.modules.library.local_tracks.media.JvmLocalMediaDiscoveryService",
+   "kind": "counter",
+   "mechanism": "AtomicLong scan count and lastTriggeredAt throttle in a WatchService loop on a single-thread executor",
+   "tested": "no: file-system watch service; each counter has one writer"
+  },
+  {
+   "fqn": "org.spotube.spotube.modules.library.local_tracks.media.AndroidLocalMediaDiscoveryService",
+   "kind": "queue",
+   "mechanism": "AtomicInteger work index + ConcurrentHashMap key set for parallel workers, ConcurrentHashMap tag cache",
+   "tested": "no: Android MediaStore/ContentResolver"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.tools.user_agents.UserAgents",
+   "kind": "cache",
+   "mechanism": "Mutex for refresh; plain remoteAgents/fetchedAtMs written under it and read without it by random(); stdlib by lazy bootstrap",
+   "tested": "no: singleton object, KoinComponent, network and disk"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.zipline.host_apis.RealWebSocketAPI",
+   "kind": "lazy init",
+   "mechanism": "@Volatile defaultWsClient, check-then-create without a lock (lines 69-76)",
+   "tested": "no: creates Ktor WebSocket clients through the Koin factory"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.DeviceAudioPlayerQueue",
+   "kind": "state machine",
+   "mechanism": "plain flag isRestoringPersistedState (line 61) shared by coroutines on a Dispatchers.IO scope, MutableStateFlows",
+   "tested": "no: scope hardcoded on Dispatchers.IO (line 55), needs the player"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.spotube.spotube.core.network.github.GitHubClient",
+   "test": "tests/GitHubClientRateLimitLoadTest.kt",
+   "operations": "litmus firstRequests: persisted 'core' block lasting past a FixedClock, no cached answer; two threads call get(sameUrl) on a fresh client (ensureRateLimitsLoaded double-checked plain flag, GitHubClient.kt:318-326); both must be held back (A=limited B=limited); empty HttpClient makes a sent request show as request(NullPointerException)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING",
+   "note": "classic: 104 programs in the 95 s budget (of 2000 invocations), not exhausted; sc: first execution did not end within 120 s; jmm: priming execution 92971 ms, no exploration result before 120 s (limitation L1). herd7 on the distilled shape: JAM21 Never and Arm Never as written, Sometimes for both if StateFlowImpl's two monitor regions are coarsened (Notes of RESULT.md); no candidate"
+  },
+  {
+   "fqn": "org.spotube.spotube.core.audioplayer.analysis.TrackAnalysisRepository",
+   "test": "tests/TrackAnalysisRepositoryTest.kt",
+   "operations": "put(k)/getIfLoaded(k)/get(k)/preload(), k in {2,3}, 't2' stored before the run; custom scenarios put(3),getIfLoaded(3) || getIfLoaded(3),getIfLoaded(2); preload(),get(2) || getIfLoaded(2)x2; put(3),getIfLoaded(2) || put(2),getIfLoaded(3)",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING",
+   "note": "classic: all 3 scenarios, 150 invocations each, not exhausted (out/logs/run2-clock-replay/TrackAnalysisRepositoryTest.classic.log); jmm: the load scenario only, exhausted with 4 executions covering the reader's 3 outcomes; the put scenarios have no sc/jmm verdict because put timestamps with Clock.System.now() (tool gap G1: replay divergence, then TIMEOUT, out/logs/run2-clock-replay/); sc not run because jmm passed"
+  }
+ ],
+ "candidates": [],
+ "tool_gaps": [
+  {
+   "title": "G1 (new): the wall clock read through java.time (Instant.now(), kotlin.time Clock.System.now(), native VM.getNanoTimeAdjustment) is not made deterministic: Lincheck stubs only System.currentTimeMillis/nanoTime (DeterministicTimeMethodDescriptor.kt:15-22), so under sc/jmm a value derived from it differs on replay: 'Expected to replay event with label [1, 6] Write(Stamp@2::at, 1797082564530) but got Write(Stamp@2::at, 1797082564703)', then 'Concurrent test has hung'. Met in TrackAnalysisRepository.put (TrackAnalysisRepository.kt:63, AnalysisRecord.analysedAtMs). Control with System.currentTimeMillis() passes (exhausted, both outcomes); classic unaffected. No listed defect id; same family as L15 (value changes on replay), different cause",
+   "effect": "hang (replay error, then 'Concurrent test has hung' / TIMEOUT)",
+   "test": "tests/ToolGapWallClockReplayTest.kt (scInstant FAIL, scMillis control PASS; scKotlinClock/jmmInstant/classicInstant not run)",
+   "defect": "none listed; family of L15"
+  },
+  {
+   "title": "L1 (limitation): GitHubClient's first-request litmus touches kotlinx.coroutines Mutex/StateFlow, kotlinx-serialization, Ktor URL handling, DataStore and kermit; under jmm the first (priming) execution alone took 92971 ms on a loaded machine (load average 12-24), sc did not finish its first execution, so neither gave a verdict within the 120 s checker timeout; three earlier variants (constructed client, MockEngine, stepped invocation counts) also timed out",
+   "effect": "hang (TIMEOUT at the 120 s limit)",
+   "test": "n/a (out/logs/GitHubClientRateLimitLoadTest.{sc,jmm}.log, out/logs/run1-no-progress/, run2-mock-client/, run3-stepwise/)",
+   "defect": "related to L33 (fixed) / L26 (partly fixed); not reduced"
+  }
+ ],
+ "untested_observations": [
+  "GitHubClient.ensureRateLimitsLoaded (GitHubClient.kt:318-326): plain double-checked flag; JLS allows a fast-path reader to see rateLimitsLoaded=true and the old _rateLimits; herd: JAM21 Never / Arm Never as written (herd/GitHubDclTwoMonitors.*), Sometimes / Sometimes if StateFlowImpl.updateState's two monitor regions are coarsened (herd/GitHubDclOneMonitor.*), JAM21 Sometimes without the reader's lockFor Mutex (herd/GitHubDclNoReaderLock.java.litmus)",
+  "DownloadManager.retry (DownloadManager.kt:196-208): check-then-act outside any lock; a concurrent status change is overwritten by the copy of the item read before",
+  "UserAgents.random() (UserAgents.kt:105) reads plain remoteAgents, written under refreshMutex (line 96) and in loadFromDisk (line 131): racy publication of a list",
+  "RealWebSocketAPI.getOrCreateDefaultClient (RealWebSocketAPI.kt:69-76): two concurrent first connects can each create a client; the overwritten one is never closed (close(), lines 127-133)",
+  "DeviceAudioPlayerQueue.isRestoringPersistedState (line 61, cleared at 91, read at 468): plain flag shared by coroutines on Dispatchers.IO; a collector can skip a persist (KDoc lines 453-456 accepts losing one save)"
+ ]
+}

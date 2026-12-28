@@ -1,0 +1,11 @@
+https://repo1.maven.org/maven2/com/github/bumptech/glide/glide/5.0.10/glide-5.0.10.aar
+https://repo1.maven.org/maven2/com/github/bumptech/glide/disklrucache/5.0.10/disklrucache-5.0.10.aar
+https://repo1.maven.org/maven2/com/github/bumptech/glide/sqljournaldiskcache/5.0.10/sqljournaldiskcache-5.0.10.aar
+https://repo1.maven.org/maven2/com/github/bumptech/glide/cronet-integration/5.0.10/cronet-integration-5.0.10.aar
+https://dl.google.com/dl/android/maven2/org/chromium/net/cronet-api/72.3626.96/cronet-api-72.3626.96.aar
+https://dl.google.com/dl/android/maven2/androidx/core/core/1.8.0/core-1.8.0.aar
+androidx.annotation:annotation-jvm:1.8.1
+androidx.collection:collection-jvm:1.4.2
+com.google.errorprone:error_prone_annotations:2.36.0
+com.google.guava:failureaccess:1.0.1
+com.google.guava:guava:28.1-android

@@ -1,0 +1,114 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== LiteBlockingWaitStrategy publish under JMM
+exhausted=true completed=104
+values={0=104}
+exceptions={}
+
+#Total invocations   = 106         
+    #consistent      = 106    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 103
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 292.21
+#Events per event struct (avg) = 308.14
+#Events in exec graph    (max) = 428
+#Events in event struct  (max) = 439
+#Events ratio (struct / graph) = 1.055
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== LiteBlockingWaitStrategy alert under JMM
+exhausted=true completed=4
+values={alerted=4}
+exceptions={}
+
+#Total invocations   = 5         
+    #consistent      = 4    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 139.60
+#Events per event struct (avg) = 151.60
+#Events in exec graph    (max) = 168
+#Events in event struct  (max) = 171
+#Events ratio (struct / graph) = 1.086
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== BlockingWaitStrategy publish under JMM
+exhausted=true completed=155
+values={0=155}
+exceptions={}
+
+#Total invocations   = 157         
+    #consistent      = 157    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 247.48
+#Events per event struct (avg) = 304.90
+#Events in exec graph    (max) = 416
+#Events in event struct  (max) = 440
+#Events ratio (struct / graph) = 1.232
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+== BlockingWaitStrategy alert under JMM
+exhausted=true completed=5
+values={alerted=5}
+exceptions={}
+
+#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 134.60
+#Events per event struct (avg) = 147.40
+#Events in exec graph    (max) = 148
+#Events in event struct  (max) = 155
+#Events ratio (struct / graph) = 1.095
+HUNT_RESULT class=WaitStrategyLitmusTest method=jmm status=PASS millis=12314

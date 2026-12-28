@@ -1,0 +1,14 @@
+AArch64 NbhmlValueReadBackwards
+"NonBlockingHashMapLong: put(1,2) CASes the value slot; another thread's replace CASes 2 -> 1; the first thread then loads the slot twice (putIfAbsent, remove(k,v)) with plain loads"
+{
+v=0;
+0:X1=v;
+1:X1=v;
+0:X5=0; 0:X6=2;
+1:X5=2; 1:X6=1;
+}
+ P0                  | P1                ;
+ CASAL W5,W6,[X1]    | CASAL W5,W6,[X1]  ;
+ LDR W4,[X1]         |                   ;
+ LDR W10,[X1]        |                   ;
+exists (0:X4=1 /\ 0:X10=2)

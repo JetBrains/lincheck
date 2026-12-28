@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "An empty CopyOnWriteWeakSet; thread T1 adds element 2 while thread T2 calls contains(2) and then size().",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "storage", "label": "weakHashStorage (plain field)", "kind": "value"},
+    {"key": "m1slot", "label": "M1 table slot of 2", "kind": "value"},
+    {"key": "m1size", "label": "M1.size", "kind": "value"},
+    {"key": "pending", "label": "T1 stores not yet visible to T2", "kind": "pending"}
+  ],
+  "initial": {"storage": "M0 (empty)", "m1slot": "-", "m1size": "-", "pending": []},
+  "steps": [
+    {"thread": "T1", "op": "add(2)", "action": "takes the lock and copies the empty map M0 into a new map M1",
+     "src": "CopyOnWriteWeakSet.java:58", "set": {"m1slot": "null", "m1size": 0}},
+    {"thread": "T1", "op": "add(2)", "action": "WeakHashMap.put stores the new entry for 2 into M1's table slot",
+     "src": "WeakHashMap.java:470", "set": {"m1slot": "entry(2)"}},
+    {"thread": "T1", "op": "add(2)", "action": "WeakHashMap.put stores M1's new size; the store is not yet visible to T2",
+     "src": "WeakHashMap.java:471", "set": {"pending": ["M1.size = 1"]}},
+    {"thread": "T1", "op": "add(2)", "action": "publishes M1 with a plain store into weakHashStorage; this store reaches T2 before the size store",
+     "src": "CopyOnWriteWeakSet.java:61", "set": {"storage": "M1"}, "result": "true"},
+    {"thread": "T2", "op": "contains(2)", "action": "reads weakHashStorage without the lock and finds the entry in M1's slot",
+     "src": "CopyOnWriteWeakSet.java:96; WeakHashMap.java:435", "reads": "weakHashStorage → M1, slot → entry(2)", "result": "true"},
+    {"thread": "T2", "op": "size()", "action": "reads weakHashStorage again and M1's size field, which still holds the old 0; size() returns at once",
+     "src": "CopyOnWriteWeakSet.java:91; WeakHashMap.java:366-367", "reads": "weakHashStorage → M1, M1.size → 0",
+     "mark": "stale", "result": "0"},
+    {"thread": "T2", "op": "size()", "action": "the set reports no element right after contains(2) found one",
+     "src": "CopyOnWriteWeakSet.java:91", "mark": "bad"},
+    {"thread": "T1", "op": "", "action": "the store of M1.size = 1 becomes visible, too late",
+     "set": {"m1size": 1, "pending": []}}
+  ],
+  "outcome": "contains(2) returned true and the next size() returned 0. If add(2) came before contains(2), the size is 1; if it came after, contains(2) is false. No sequential order gives both results."
+}

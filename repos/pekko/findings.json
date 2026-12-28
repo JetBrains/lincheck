@@ -1,0 +1,40 @@
+{
+  "slug": "pekko",
+  "repo": "apache/pekko",
+  "artifacts": ["org.apache.pekko:pekko-actor_2.13:2.0.0"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "org.apache.pekko.dispatch.AbstractNodeQueue", "test": "tests/PekkoNodeQueuesTest.kt (PekkoNodeQueueTest)",
+     "operations": "add/poll/peek",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.pekko.dispatch.AbstractNodeQueue", "test": "tests/NodeQueueIsEmptyTest.kt (PekkoNodeQueueIsEmptyTest)",
+     "operations": "add/poll/isEmpty",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.pekko.dispatch.AbstractNodeQueue", "test": "tests/NodeQueueIsEmptyTest.kt (NodeQueueIsEmptyLitmusTest)",
+     "operations": "litmus: poll, poll || add, isEmpty; poll",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.pekko.dispatch.AbstractBoundedNodeQueue", "test": "tests/PekkoNodeQueuesTest.kt (PekkoBoundedNodeQueueTest)",
+     "operations": "add/poll/peek (capacity 2)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.pekko.util.SerializedSuspendableExecutionContext", "test": "tests/SerializedExecutionContextLitmusTest.kt",
+     "operations": "litmus: execute || execute (serial plain increments)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.pekko.dispatch.BoundedNodeMessageQueue", "test": "tests/FindingBoundedMessageQueueMultiConsumerTest.kt",
+     "operations": "enqueue/dequeue with two consumers (capacity 4)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "BoundedNodeMessageQueue declares MultipleConsumerSemantics, but two concurrent dequeues deliver one message twice and lose another",
+     "structure": "org.apache.pekko.dispatch.BoundedNodeMessageQueue",
+     "class": "BUG-SC",
+     "test": "tests/FindingBoundedMessageQueueMultiConsumerTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "dequeue is AbstractBoundedNodeQueue.poll (Mailbox.scala:450, AbstractBoundedNodeQueue.java:170). pollNode CASes the dequeue pointer from the dummy to next (AbstractBoundedNodeQueue.java:182, volatile CAS) and only afterwards copies the message with plain accesses: deq.value = next.value (183), deq.setNext(null) (184, release), next.value = null (185). After the CAS, next is already the dummy a second consumer starts from: in the classic interleaving the second consumer writes its message 3 into that node (183) before the first one copies from it, so both return 3 and 2 is lost; in the sc/jmm interleaving the first consumer's clear at 185 overwrites the second consumer's copy before its read at 170, so the second returns null and 3 is lost. Plain interleaving, no reordering.",
+     "contract": "Mailbox.scala:529-533: \"This is a marker trait for message queues which support multiple consumers, as is required by the BalancingDispatcher.\", mixed into BoundedNodeMessageQueue at Mailbox.scala:435-439; routing.md:415-417 (v2.0.0): \"BalancingDispatcher requires a message queue that must be thread-safe for multiple concurrent consumers. So it is mandatory for the message queue backing a custom mailbox for this kind of dispatcher to implement org.apache.pekko.dispatch.MultipleConsumerSemantics.\" BalancingDispatcherConfigurator checks only this marker (Dispatchers.scala:337-353), so a BalancingPool with NonBlockingBoundedMailbox passes (from reading). Contrary prose: Mailbox.scala:431-432 (\"multiple-producer single-consumer queue\") and Mailbox.scala:710 (\"It can't have multiple consumers, which rules out using it with BalancingPool\").",
+     "herd": "not run (plain interleaving)",
+     "upstream": "known in Akka in principle (akka/akka-core#17425: maintainer proposed marking the mailbox single-consumer; PR #18449 changed only the docs; PR #19876 discussed rejecting BalancingPool use, not done); not found in apache/pekko; unchanged on pekko main",
+     "confidence": "medium"}
+  ],
+  "tool_gaps": []
+}

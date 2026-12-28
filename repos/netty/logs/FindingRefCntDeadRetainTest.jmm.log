@@ -1,0 +1,272 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+NETTY_ENV hasUnsafe=true hasVarHandle=false javaVersion=17 fixedMpsc=io.netty.util.internal.shaded.org.jctools.queues.MpscArrayQueue fixedMpmc=io.netty.util.internal.shaded.org.jctools.queues.MpmcArrayQueue
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ----------------------------------------------- |
+|             Thread 1             |   Thread 2   |
+| ----------------------------------------------- |
+| release(0): true                 |              |
+| ----------------------------------------------- |
+| retain(0): IllegalReferenceCount | refCnt(0): 1 |
+| ----------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingRefCntDeadRetainTest#1
+    hb: T-1:0
+  T0:3: Actor Start release(0)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final at RefCntTestBase.obj(RefCntTest.kt:24)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final read=CountedObject#2 at RefCntTestBase.obj(RefCntTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain CountedObject#2.AbstractReferenceCounted.refCnt final at io/netty/util/AbstractReferenceCounted.release(AbstractReferenceCounted.java:63)
+    hb: T-1:0
+  T0:7: Read^rsp Plain CountedObject#2.AbstractReferenceCounted.refCnt final read=RefCnt#3 at io/netty/util/AbstractReferenceCounted.release(AbstractReferenceCounted.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.release(RefCnt.java:162)
+    hb: T-1:0
+  T0:9: Read^rsp Plain RefCnt.REF_CNT_IMPL final read=0 at io/netty/util/internal/RefCnt.release(RefCnt.java:162)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final at io/netty/util/internal/RefCnt$UnsafeRefCnt.release0(RefCnt.java:446)
+    hb: T-1:0
+  T0:11: Read^rsp Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final read=12 at io/netty/util/internal/RefCnt$UnsafeRefCnt.release0(RefCnt.java:446)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain PlatformDependent0.UNSAFE final at io/netty/util/internal/PlatformDependent0.getInt(PlatformDependent0.java:853)
+    hb: T-1:0
+  T0:13: Read^rsp Plain PlatformDependent0.UNSAFE final read=Unsafe#4 at io/netty/util/internal/PlatformDependent0.getInt(PlatformDependent0.java:853)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain RefCnt#3.value at io/netty/util/internal/PlatformDependent0.getInt(PlatformDependent0.java:853)
+    hb: T-1:0
+  T0:15: Read^rsp Plain RefCnt#3.value read=2 at io/netty/util/internal/PlatformDependent0.getInt(PlatformDependent0.java:853)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final at io/netty/util/internal/RefCnt$UnsafeRefCnt.release0(RefCnt.java:455)
+    hb: T-1:0
+  T0:17: Read^rsp Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final read=12 at io/netty/util/internal/RefCnt$UnsafeRefCnt.release0(RefCnt.java:455)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain PlatformDependent0.UNSAFE final at io/netty/util/internal/PlatformDependent0.compareAndSwapInt(PlatformDependent0.java:869)
+    hb: T-1:0
+  T0:19: Read^rsp Plain PlatformDependent0.UNSAFE final read=Unsafe#4 at io/netty/util/internal/PlatformDependent0.compareAndSwapInt(PlatformDependent0.java:869)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile RefCnt#3.value compareAndSet(2, 1) at io/netty/util/internal/PlatformDependent0.compareAndSwapInt(PlatformDependent0.java:869)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile RefCnt#3.value read=2 compareAndSet(2, 1) at io/netty/util/internal/PlatformDependent0.compareAndSwapInt(PlatformDependent0.java:869)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Write Volatile RefCnt#3.value write=1 compareAndSet(2, 1) at io/netty/util/internal/PlatformDependent0.compareAndSwapInt(PlatformDependent0.java:869)
+    hb: T-1:0
+  T0:23: Actor End release(0)
+    hb: T-1:0
+  T0:24: ThreadFinish [0]
+    hb: T-1:0
+  T0:25: ThreadFork [1]
+    hb: T-1:0
+  T0:26: Actor Start retain(0)
+    hb: T-1:0
+  T0:27: Read^req Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final at RefCntTestBase.obj(RefCntTest.kt:24)
+    hb: T-1:0
+  T0:28: Read^rsp Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final read=CountedObject#2 at RefCntTestBase.obj(RefCntTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:29: Read^req Plain CountedObject#2.AbstractReferenceCounted.refCnt final at io/netty/util/AbstractReferenceCounted.retain(AbstractReferenceCounted.java:41)
+    hb: T-1:0
+  T0:30: Read^rsp Plain CountedObject#2.AbstractReferenceCounted.refCnt final read=RefCnt#3 at io/netty/util/AbstractReferenceCounted.retain(AbstractReferenceCounted.java:41)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.retain(RefCnt.java:99)
+    hb: T-1:0
+  T0:32: Read^rsp Plain RefCnt.REF_CNT_IMPL final read=0 at io/netty/util/internal/RefCnt.retain(RefCnt.java:99)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final at io/netty/util/internal/RefCnt$UnsafeRefCnt.retain0(RefCnt.java:428)
+    hb: T-1:0
+  T0:34: Read^rsp Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final read=12 at io/netty/util/internal/RefCnt$UnsafeRefCnt.retain0(RefCnt.java:428)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain PlatformDependent0.UNSAFE final at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:36: Read^rsp Plain PlatformDependent0.UNSAFE final read=Unsafe#4 at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile RefCnt#3.value fetchAndAdd(2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile RefCnt#3.value read=1 fetchAndAdd(2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    rf: T0:22
+    hb: T-1:0
+  T0:39: Write Volatile RefCnt#3.value write=3 fetchAndAdd(2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:40: Read^req Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final at io/netty/util/internal/RefCnt$UnsafeRefCnt.retain0(RefCnt.java:430)
+    hb: T-1:0
+  T0:41: Read^rsp Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final read=12 at io/netty/util/internal/RefCnt$UnsafeRefCnt.retain0(RefCnt.java:430)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain PlatformDependent0.UNSAFE final at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:43: Read^rsp Plain PlatformDependent0.UNSAFE final read=Unsafe#4 at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile RefCnt#3.value fetchAndAdd(-2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile RefCnt#3.value read=3 fetchAndAdd(-2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    rf: T0:39
+    hb: T-1:0
+  T0:46: Write Volatile RefCnt#3.value write=1 fetchAndAdd(-2, Pre) at io/netty/util/internal/PlatformDependent0.getAndAddInt(PlatformDependent0.java:865)
+    hb: T-1:0
+  T0:47: Alloc StringBuilder#5
+    hb: T-1:0
+  T0:48: Alloc StringBuilder#6
+    hb: T-1:0
+  T0:49: Alloc IllegalReferenceCountException#7
+    hb: T-1:0
+  T0:50: Write Plain IllegalReferenceCountException#7.Throwable.cause write=IllegalReferenceCountException#7 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0
+  T0:51: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:52: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#8 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Write Plain IllegalReferenceCountException#7.Throwable.stackTrace write=StackTraceElement[]#8 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:54: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:55: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#9 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Plain IllegalReferenceCountException#7.Throwable.suppressedExceptions write=EmptyList#9 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:57: Lock^req IllegalReferenceCountException#7
+    hb: T-1:0
+  T0:58: Lock^rsp IllegalReferenceCountException#7
+    senders: T0:49
+    hb: T-1:0
+  T0:59: Read^req Plain IllegalReferenceCountException#7.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0
+  T0:60: Read^rsp Plain IllegalReferenceCountException#7.Throwable.stackTrace read=StackTraceElement[]#8 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:53
+    hb: T-1:0
+  T0:61: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:62: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#8 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Write Plain IllegalReferenceCountException#7.Throwable.stackTrace write=StackTraceElement[]#8 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:64: Unlock IllegalReferenceCountException#7
+    hb: T-1:0
+  T0:65: Write Plain IllegalReferenceCountException#7.Throwable.detailMessage write=String#10("refCnt: 0, increment: 1") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0
+  T0:66: Actor End retain(0)
+    hb: T-1:0
+  T0:67: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:25
+    hb: T-1:0, T0:25
+  T1:2: Actor Start refCnt(0)
+    hb: T-1:0, T0:25
+  T1:3: Read^req Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final at RefCntTestBase.obj(RefCntTest.kt:24)
+    hb: T-1:0, T0:25
+  T1:4: Read^rsp Plain FindingRefCntDeadRetainTest#1.RefCntTestBase.a final read=CountedObject#2 at RefCntTestBase.obj(RefCntTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:25
+  T1:5: Read^req Plain CountedObject#2.AbstractReferenceCounted.refCnt final at io/netty/util/AbstractReferenceCounted.refCnt(AbstractReferenceCounted.java:29)
+    hb: T-1:0, T0:25
+  T1:6: Read^rsp Plain CountedObject#2.AbstractReferenceCounted.refCnt final read=RefCnt#3 at io/netty/util/AbstractReferenceCounted.refCnt(AbstractReferenceCounted.java:29)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:7: Read^req Plain RefCnt.REF_CNT_IMPL final at io/netty/util/internal/RefCnt.refCnt(RefCnt.java:82)
+    hb: T-1:0, T0:25
+  T1:8: Read^rsp Plain RefCnt.REF_CNT_IMPL final read=0 at io/netty/util/internal/RefCnt.refCnt(RefCnt.java:82)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:9: Read^req Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final at io/netty/util/internal/RefCnt$UnsafeRefCnt.refCnt(RefCnt.java:413)
+    hb: T-1:0, T0:25
+  T1:10: Read^rsp Plain RefCnt$UnsafeRefCnt.VALUE_OFFSET final read=12 at io/netty/util/internal/RefCnt$UnsafeRefCnt.refCnt(RefCnt.java:413)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:11: Read^req Plain PlatformDependent0.UNSAFE final at io/netty/util/internal/PlatformDependent0.getIntVolatile(PlatformDependent0.java:857)
+    hb: T-1:0, T0:25
+  T1:12: Read^rsp Plain PlatformDependent0.UNSAFE final read=Unsafe#4 at io/netty/util/internal/PlatformDependent0.getIntVolatile(PlatformDependent0.java:857)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:13: Read^req Volatile RefCnt#3.value at io/netty/util/internal/PlatformDependent0.getIntVolatile(PlatformDependent0.java:857)
+    hb: T-1:0, T0:25
+  T1:14: Read^rsp Volatile RefCnt#3.value read=3 at io/netty/util/internal/PlatformDependent0.getIntVolatile(PlatformDependent0.java:857)
+    rf: T0:39
+    hb: T-1:0, T0:39
+  T1:15: Actor End refCnt(0)
+    hb: T-1:0, T0:39
+  T1:16: ThreadFinish [1]
+    hb: T-1:0, T0:39
+Coherence (adjacent atomic writes, including initialization):
+  CountedObject#2.AbstractReferenceCounted.refCnt: T-1:0
+  FindingRefCntDeadRetainTest#1.RefCntTestBase.a: T0:2
+  IllegalReferenceCountException#7.Throwable.cause: T0:49
+  IllegalReferenceCountException#7.Throwable.detailMessage: T0:49
+  IllegalReferenceCountException#7.Throwable.stackTrace: T0:49
+  IllegalReferenceCountException#7.Throwable.suppressedExceptions: T0:49
+  PlatformDependent0.UNSAFE: T-1:0
+  RefCnt#3.value: T-1:0 -> T0:22 -> T0:39 -> T0:46
+  RefCnt$UnsafeRefCnt.VALUE_OFFSET: T-1:0
+  RefCnt.REF_CNT_IMPL: T-1:0
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+Additional coherence edges involving plain writes:
+  IllegalReferenceCountException#7.Throwable.cause: T0:49 -> T0:50
+  IllegalReferenceCountException#7.Throwable.detailMessage: T0:49 -> T0:65
+  IllegalReferenceCountException#7.Throwable.stackTrace: T0:49 -> T0:53, T0:49 -> T0:63, T0:53 -> T0:63
+  IllegalReferenceCountException#7.Throwable.suppressedExceptions: T0:49 -> T0:56
+
+---- FAILURE: jmm(FindingRefCntDeadRetainTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingRefCntDeadRetainTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRefCntDeadRetainTest method=jmm status=FAIL millis=7201

@@ -1,0 +1,209 @@
+{
+ "slug": "easyexcel",
+ "repo": "alibaba/easyexcel",
+ "source": "maven",
+ "commit": "aae9c61ab603c04331333782eedd2896d7bc5386",
+ "artifacts": [
+  "com.alibaba:easyexcel:4.0.3",
+  "com.alibaba:easyexcel-core:4.0.3"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.alibaba.excel.converters.DefaultConverterLoader + com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "kind": "registry",
+   "mechanism": "static HashMap allConverter filled in a static initialiser, returned by reference by loadDefaultReadConverter() and mutated (put of custom converters) by every workbook-level read holder without a lock",
+   "tested": "tests/FindingReadConverterCrossTalkTest.kt, tests/FindingReadConverterLostPutTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.excel.converters.DefaultConverterLoader + com.alibaba.excel.write.metadata.holder.AbstractWriteHolder",
+   "kind": "registry",
+   "mechanism": "static HashMap defaultWriteConverter returned by reference by loadDefaultWriteConverter() and mutated by every workbook-level write holder",
+   "tested": "tests/FindingWriteConverterCrossTalkTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.ClassUtils (FIELD_CACHE, CLASS_CONTENT_CACHE, CONTENT_CACHE)",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap.computeIfAbsent (cache location MEMORY)",
+   "tested": "no: delegation to ConcurrentHashMap; cached FieldCache/ExcelContentProperty objects are mutated only inside the mapping function (ClassUtils.java:302-368) and only read by callers (ExcelHeadProperty.java:109-113, ExcelWriteAddExecutor.java:184-185, ModelBuildEventListener.java:146)"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.ClassUtils (FIELD_THREAD_LOCAL, CLASS_CONTENT_THREAD_LOCAL, CONTENT_THREAD_LOCAL)",
+   "kind": "cache",
+   "mechanism": "ThreadLocal<HashMap> (default cache location THREAD_LOCAL), removed in finish()",
+   "tested": "no: per thread by construction"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.DateUtils",
+   "kind": "cache",
+   "mechanism": "ThreadLocal<HashMap> of SimpleDateFormat and is-date flags",
+   "tested": "no: per thread"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.NumberDataFormatterUtils",
+   "kind": "cache",
+   "mechanism": "ThreadLocal<DataFormatter>",
+   "tested": "no: per thread"
+  },
+  {
+   "fqn": "com.alibaba.excel.metadata.format.DataFormatter",
+   "kind": "other",
+   "mechanism": "plain fields, HashMap format cache",
+   "tested": "no: documented 'This is a non-thread-safe class.' (DataFormatter.java:51); one per thread"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.EasyExcelTempFileCreationStrategy",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking on a volatile File + ReentrantLock",
+   "tested": "no: file system (Files.createDirectories, File.exists); correct pattern (volatile field)"
+  },
+  {
+   "fqn": "com.alibaba.excel.util.FileUtils",
+   "kind": "other",
+   "mechanism": "installs a new strategy into POI's static TempFile strategy on every call; plain static path fields with setters",
+   "tested": "no: file system and POI's field; the strategy's shared fields are a final lock and a null volatile, so racy publication is harmless; paths are start-up configuration"
+  },
+  {
+   "fqn": "com.alibaba.excel.cache.Ehcache",
+   "kind": "cache",
+   "mechanism": "static Ehcache CacheManagers; synchronized (Ehcache.class) to re-create a deleted directory; per-reader plain fields",
+   "tested": "no: Ehcache library and file system; instance per reader"
+  },
+  {
+   "fqn": "com.alibaba.excel.cache.MapCache, XlsCache, selector.SimpleReadCacheSelector, selector.EternalReadCacheSelector",
+   "kind": "cache",
+   "mechanism": "plain fields",
+   "tested": "no: one per reader"
+  },
+  {
+   "fqn": "com.alibaba.excel.analysis.v03.XlsSaxAnalyser, analysis.v03.XlsListSheetListener, analysis.v07.handlers.sax.XlsxRowHandler",
+   "kind": "registry",
+   "mechanism": "static HashMap of handlers filled in a static initialiser, read-only afterwards",
+   "tested": "no: safe publication by class initialisation; the handlers have no fields"
+  },
+  {
+   "fqn": "com.alibaba.excel.write.handler.DefaultWriteHandlerLoader",
+   "kind": "registry",
+   "mechanism": "public static ArrayList filled in a static initialiser",
+   "tested": "no: never used after initialisation (loadDefaultHandler builds new lists)"
+  },
+  {
+   "fqn": "com.alibaba.excel.converters.ConverterKeyBuild",
+   "kind": "registry",
+   "mechanism": "static HashMap BOXING_MAP filled in a static initialiser, read-only",
+   "tested": "no: safe publication by class initialisation"
+  },
+  {
+   "fqn": "com.alibaba.excel.analysis.ExcelAnalyserImpl, context.AnalysisContextImpl, context.WriteContextImpl",
+   "kind": "other",
+   "mechanism": "per-reader/writer state; finish() clears the ThreadLocal caches",
+   "tested": "no: confined to one read or write"
+  },
+  {
+   "fqn": "static configuration fields (DateUtils.defaultDateFormat, FileTypeUtils.defaultImageType, ConverterUtils.defaultClassGeneric, UrlImageConverter.urlConnectTimeout, PageReadListener.BATCH_COUNT)",
+   "kind": "other",
+   "mechanism": "plain mutable public static fields",
+   "tested": "no: start-up configuration, no coordination"
+  },
+  {
+   "fqn": "com.alibaba.excel.support.cglib.* (easyexcel-support)",
+   "kind": "cache",
+   "mechanism": "Spring Framework 5.3.37's repackaged cglib: volatile copy-on-write WeakHashMap + LoadingCache (ConcurrentHashMap + FutureTask)",
+   "tested": "no: third-party code shaded into a jar, no source in this repository; class generation needs class loading"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "test": "tests/FindingReadConverterCrossTalkTest.kt",
+   "operations": "reset(); readA() || readB() (same key)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "test": "tests/FindingReadConverterLostPutTest.kt",
+   "operations": "reset(); readA() || readB() (two keys, one bucket); convertA(), convertB()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.excel.write.metadata.holder.AbstractWriteHolder",
+   "test": "tests/FindingWriteConverterCrossTalkTest.kt",
+   "operations": "reset(); writeA() || writeB() (same key)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Concurrent readers use each other's custom converters: the workbook-level read holder puts them into DefaultConverterLoader's static default map, which is handed out by reference",
+   "structure": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "class": "BUG-SC",
+   "test": "tests/FindingReadConverterCrossTalkTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap G2: ClassCastException in Locale.getDefault, not the bug)",
+    "jmm": "FAIL (tool gap G2, not the bug)"
+   },
+   "explanation": "AbstractReadHolder.java:98 setConverterMap(DefaultConverterLoader.loadDefaultReadConverter()) gives every workbook-level read holder (built by AnalysisContextImpl.java:59-60 for each reader, ReadWorkbookHolder.java:136 super(readWorkbook, null)) the static HashMap allConverter itself (DefaultConverterLoader.java:60, 67-68, 180-191); line 105 puts each custom converter into it. classic trace: reader B puts converter B under (Integer, STRING), reader A puts converter A under the same key, reader B's lookup returns converter A (readA(): A | readB(): A). Plain HashMap accesses without a lock: an interleaving.",
+   "contract": "AbstractParameterBuilder.java:38-44, Javadoc of registerConverter on the per-read builder: 'Custom type conversions override the default.'; BasicParameter.java:30-33 (per-read customConverterList) same sentence. Concurrent use is intended: per-thread caches (CacheLocationEnum.THREAD_LOCAL, default) and ExcelBuilderImpl.java:29-32 'Create temporary cache directory at initialization time to avoid POI concurrent write bugs'.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known, not fixed: alibaba/easyexcel#3670 (open since 2024-01-23) reports the override under concurrency; #3129 (same shared map, sequential pollution) closed 2023-04-25 without a fix; code identical in 4.0.3 and on master aae9c61a",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "Two readers that register converters for different types at the same time can lose one: unsynchronised HashMap.put on DefaultConverterLoader's shared static default map, so the reader gets 'Converter not found' for its own type",
+   "structure": "com.alibaba.excel.read.metadata.holder.AbstractReadHolder",
+   "class": "BUG-SC",
+   "test": "tests/FindingReadConverterLostPutTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap G2, not the bug)",
+    "jmm": "FAIL (tool gap G2, not the bug)"
+   },
+   "explanation": "Same path as F1 (AbstractReadHolder.java:98, 105 into the static HashMap of DefaultConverterLoader.java:68, 64 buckets). classic trace: reader A's HashMap.putVal reads the last node's next == null (HashMap.java:639, JDK 17); reader B links its node there (line 640) and finds its converter; reader A then writes its node into the same next (line 640), unlinking B's node. Post-part convertB() finds no converter (convertA(): A | convertB(): missing), i.e. ConverterUtils.java:175-177 'Converter not found'. Needs both keys in one bucket: the test picks, with this JVM's real hashes, two types whose keys share a bucket (Number and StringBuilder, bucket 6); under the checker every in-run key hashes to 3481 (G1).",
+   "contract": "The reader's own registered converter disappears although nothing removes it ('Custom type conversions override the default.', AbstractParameterBuilder.java:38-44); no sequential order of two registrations loses an entry.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not reported as such; open #3670 and #2628 ask for the shared map to be copied, which fixes it; #977 (2019, closed) 'Can not find Converter support class String' under a concurrent-write stress test, not diagnosed",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "Concurrent writers use each other's custom converters: the workbook-level write holder puts them into DefaultConverterLoader's static default write map, which is handed out by reference",
+   "structure": "com.alibaba.excel.write.metadata.holder.AbstractWriteHolder",
+   "class": "BUG-SC",
+   "test": "tests/FindingWriteConverterCrossTalkTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "WriteContextImpl.java:107 new WriteWorkbookHolder -> WriteWorkbookHolder.java:168 super(writeWorkbook, null) -> AbstractWriteHolder.java:226 setConverterMap(DefaultConverterLoader.loadDefaultWriteConverter()), the static HashMap defaultWriteConverter itself (DefaultConverterLoader.java:59, 120-121, 162-164); line 233 puts each custom converter under buildKey(javaType). classic: writer B puts converter B under (Integer, null), writer A puts converter A, writer B's lookup returns A (writeA(): A | writeB(): A); sc/jmm: writeA(): B | writeB(): B. Writes look up the same key (AbstractExcelWriteExecutor.java:313-315).",
+   "contract": "As F1: registerConverter (AbstractParameterBuilder.java:38-44, inherited by the write builders) 'Custom type conversions override the default.'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known, not fixed: alibaba/easyexcel#2628 (open since 2022-08-05) quotes these lines; code identical in 4.0.3 and on master aae9c61a",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: inside the analysed code hashCode() of every object that does not override it is 0 (Injections.hashCodeDeterministic -> identityHashCodeDeterministic), also for Class objects and enum constants created before the run; keys hashed from them miss in maps filled before the run (EasyExcel's default converter maps): plainLookup/libraryLookup return 'missing' in the single-threaded initial part. Related to L31 (same function), different trigger",
+   "effect": "false failure",
+   "test": "tests/ToolGapPreexistingKeyHashTest.kt"
+  },
+  {
+   "title": "G2: under sc/jmm the initial value of the static Locale.defaultLocale resolves to another object (the object under construction in the library-free reproducer, CacheLocationEnum.THREAD_LOCAL in the EasyExcel tests): Locale.getDefault() throws ClassCastException or returns null, then 'Expected to replay event' errors; classic passes. Hypothesis: the init label caches the static initial value as an object number that names another object in a later execution (L20 / L15-L16 family). Makes sc/jmm unusable for EasyExcel's read holders (every holder builds a GlobalConfiguration)",
+   "effect": "false failure",
+   "test": "tests/ToolGapStaticInitialValueTest.kt"
+  }
+ ]
+}

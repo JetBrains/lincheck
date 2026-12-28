@@ -1,0 +1,1709 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(0)    |           |
+| --------------------- |
+| iterate() | add(1)    |
+|           | remove(1) |
+| --------------------- |
+| iterate() |           |
+| --------------------- |
+
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| add(0): true  |                  |
+| -------------------------------- |
+| iterate(): 0  | add(1): true     |
+|               | remove(1): false |
+| -------------------------------- |
+| iterate(): 10 |                  |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                                      Thread 1                                      |           Thread 2           |
+| ----------------------------------------------------------------------------------------------------------------- |
+| add(0): true                                                                       |                              |
+| ----------------------------------------------------------------------------------------------------------------- |
+| iterate(): 0                                                                       |                              |
+|   f ➜ ReferenceListFixture#1                                                       |                              |
+|   f.iterate(): "0"                                                                 |                              |
+|     list ➜ ReferenceList#1                                                         |                              |
+|     list.iterator(): Itr#1                                                         |                              |
+|     loop(2 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:18) |                              |
+|       <iteration 1>                                                                |                              |
+|       <iteration 2>                                                                |                              |
+|         Itr#1.hasNext(): false                                                     |                              |
+|           this$0 ➜ ReferenceList#1                                                 |                              |
+|           items ➜ ArrayList#1                                                      |                              |
+|           MONITORENTER                                                             |                              |
+|           switch                                                                   |                              |
+|                                                                                    | add(1): true                 |
+|                                                                                    | remove(1): false             |
+|                                                                                    |   f ➜ ReferenceListFixture#1 |
+|                                                                                    |   f.remove(1): false         |
+|                                                                                    |   switch                     |
+|           switch                                                                   |                              |
+|                                                                                    |   result: false              |
+|           nextItem = null                                                          |                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)  |                              |
+|           nextItem ➜ null                                                          |                              |
+|           this$0 ➜ ReferenceList#1                                                 |                              |
+|           cacheIterator ➜ true                                                     |                              |
+|           this$0 ➜ ReferenceList#1                                                 |                              |
+|           unlock()                                                                 |                              |
+|           MONITOREXIT                                                              |                              |
+|           nextItem ➜ null                                                          |                              |
+|           this$0 ➜ ReferenceList#1                                                 |                              |
+|           semaphore ➜ null                                                         |                              |
+|     sb.toString(): "0"                                                             |                              |
+|   result: 0                                                                        |                              |
+| ----------------------------------------------------------------------------------------------------------------- |
+| iterate(): 10                                                                      |                              |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                      |                                                           Thread 2                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(0): true                                                                                                       |                                                                                                                              |
+|   f ➜ ReferenceListFixture#1 at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)     |                                                                                                                              |
+|   f.add(0): true at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)                 |                                                                                                                              |
+|     list ➜ ReferenceList#1 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                 |                                                                                                                              |
+|     items ➜ Array<Object>#1 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                |                                                                                                                              |
+|     Array<Object>#1[0] ➜ Object#1 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                          |                                                                                                                              |
+|     list.add(Object#1): true at ReferenceListFixture.add(ReferenceListSupport.kt:12)                               |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.add(ReferenceList.java:149)                                             |                                                                                                                              |
+|       MONITORENTER at ReferenceList.add(ReferenceList.java:149)                                                    |                                                                                                                              |
+|       indexOf(Object#1): -1 at ReferenceList.add(ReferenceList.java:150)                                           |                                                                                                                              |
+|         items ➜ ArrayList#1 at ReferenceList.indexOf(ReferenceList.java:123)                                       |                                                                                                                              |
+|         items.size(): 0 at ReferenceList.indexOf(ReferenceList.java:123)                                           |                                                                                                                              |
+|           size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                           |                                                                                                                              |
+|         loop(1 iterations) at ReferenceList.indexOf(ReferenceList.java:124)                                        |                                                                                                                              |
+|           <iteration 1> at ReferenceList.indexOf(ReferenceList.java:124)                                           |                                                                                                                              |
+|       isLocked ➜ false at ReferenceList.add(ReferenceList.java:154)                                                |                                                                                                                              |
+|       newReference(Object#1): WeakReference#1 at ReferenceList.add(ReferenceList.java:159)                         |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.add(ReferenceList.java:160)                                             |                                                                                                                              |
+|       items.add(WeakReference#1): true at ReferenceList.add(ReferenceList.java:160)                                |                                                                                                                              |
+|         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                          |                                                                                                                              |
+|         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                          |                                                                                                                              |
+|         elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                         |                                                                                                                              |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                              |                                                                                                                              |
+|         add(WeakReference#1, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                              |                                                                                                                              |
+|           grow(): Array<Object>#3 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                  |                                                                                                                              |
+|             size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                         |                                                                                                                              |
+|             elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:232)                                    |                                                                                                                              |
+|             elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                                    |                                                                                                                              |
+|             DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)              |                                                                                                                              |
+|             Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                              |                                                                                                                              |
+|             elementData = Array<Object>#3 at ArrayList.grow(ArrayList.java:239)                                    |                                                                                                                              |
+|           Array<Object>#3[0] = WeakReference#1 at ArrayList.add(ArrayList.java:455)                                |                                                                                                                              |
+|           size = 1 at ArrayList.add(ArrayList.java:456)                                                            |                                                                                                                              |
+|       checkFull() at ReferenceList.add(ReferenceList.java:161)                                                     |                                                                                                                              |
+|         fullnessListener ➜ null at ReferenceList.checkFull(ReferenceList.java:89)                                  |                                                                                                                              |
+|       MONITOREXIT at ReferenceList.add(ReferenceList.java:162)                                                     |                                                                                                                              |
+|   result: true                                                                                                     |                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iterate(): 0                                                                                                       |                                                                                                                              |
+|   f ➜ ReferenceListFixture#1 at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17) |                                                                                                                              |
+|   f.iterate(): "0" at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)           |                                                                                                                              |
+|     list ➜ ReferenceList#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                             |                                                                                                                              |
+|     list.iterator(): Itr#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                             |                                                                                                                              |
+|       semaphore ➜ null at ReferenceList.iterator(ReferenceList.java:229)                                           |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.iterator(ReferenceList.java:234)                                        |                                                                                                                              |
+|       MONITORENTER at ReferenceList.iterator(ReferenceList.java:234)                                               |                                                                                                                              |
+|       cacheIterator ➜ true at ReferenceList.iterator(ReferenceList.java:235)                                       |                                                                                                                              |
+|       lock() at ReferenceList.iterator(ReferenceList.java:236)                                                     |                                                                                                                              |
+|         isLocked ➜ false at ReferenceList.lock(ReferenceList.java:99)                                              |                                                                                                                              |
+|         isLocked = true at ReferenceList.lock(ReferenceList.java:101)                                              |                                                                                                                              |
+|       itr ➜ null at ReferenceList.iterator(ReferenceList.java:237)                                                 |                                                                                                                              |
+|       this$0 ➜ ReferenceList#1 at ReferenceList.Itr.<init>(ReferenceList.java:253)                                 |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.Itr.<init>(ReferenceList.java:253)                                      |                                                                                                                              |
+|       items.size(): 1 at ReferenceList.Itr.<init>(ReferenceList.java:253)                                          |                                                                                                                              |
+|         size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                             |                                                                                                                              |
+|       index = 1 at ReferenceList.Itr.<init>(ReferenceList.java:253)                                                |                                                                                                                              |
+|       itr = Itr#1 at ReferenceList.iterator(ReferenceList.java:238)                                                |                                                                                                                              |
+|       itr ➜ Itr#1 at ReferenceList.iterator(ReferenceList.java:243)                                                |                                                                                                                              |
+|       MONITOREXIT at ReferenceList.iterator(ReferenceList.java:243)                                                |                                                                                                                              |
+|     loop(2 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                 |                                                                                                                              |
+|       <iteration 1> at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                    |                                                                                                                              |
+|         Itr#1.hasNext(): true at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                          |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                            |                                                                                                                              |
+|           items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                 |                                                                                                                              |
+|           MONITORENTER at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                        |                                                                                                                              |
+|           nextItem = null at ReferenceList.Itr.hasNext(ReferenceList.java:259)                                     |                                                                                                                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                  |                                                                                                                              |
+|             <iteration 1> at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                     |                                                                                                                              |
+|               nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                 |                                                                                                                              |
+|               index ➜ 1 at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                        |                                                                                                                              |
+|               items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                             |                                                                                                                              |
+|               index ➜ 1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               index = 0 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               items.get(0): WeakReference#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                   |                                                                                                                              |
+|                 size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                      |                                                                                                                              |
+|                 elementData(0): WeakReference#1 at ArrayList.get(ArrayList.java:428)                               |                                                                                                                              |
+|                   elementData ➜ Array<Object>#3 at ArrayList.elementData(ArrayList.java:411)                       |                                                                                                                              |
+|                   Array<Object>#3[0] ➜ WeakReference#1 at ArrayList.elementData(ArrayList.java:411)                |                                                                                                                              |
+|               reference.get(): Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:262)                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                        |                                                                                                                              |
+|               itemsToRemove ➜ ArrayList#2 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                     |                                                                                                                              |
+|               itemsToRemove.contains(WeakReference#1): false at ReferenceList.Itr.hasNext(ReferenceList.java:263)  |                                                                                                                              |
+|                 indexOf(WeakReference#1): -1 at ArrayList.contains(ArrayList.java:275)                             |                                                                                                                              |
+|                   size ➜ 0 at ArrayList.indexOf(ArrayList.java:286)                                                |                                                                                                                              |
+|                   indexOfRange(WeakReference#1, 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                 |                                                                                                                              |
+|                     elementData ➜ Array<Object>#2 at ArrayList.indexOfRange(ArrayList.java:290)                    |                                                                                                                              |
+|                     loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                               |                                                                                                                              |
+|                       <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                                  |                                                                                                                              |
+|           nextItem = Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:264)                                 |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:268)                                 |                                                                                                                              |
+|           MONITOREXIT at ReferenceList.Itr.hasNext(ReferenceList.java:273)                                         |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:274)                                 |                                                                                                                              |
+|         Itr#1.next(): Object#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                         |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.next(ReferenceList.java:286)                                    |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.next(ReferenceList.java:289)                                    |                                                                                                                              |
+|         loop(1 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                             |                                                                                                                              |
+|           <iteration 1> at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                                |                                                                                                                              |
+|             items ➜ Array<Object>#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                    |                                                                                                                              |
+|             Array<Object>#1[0] ➜ Object#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)              |                                                                                                                              |
+|         sb.append(0): StringBuilder#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:21)                  |                                                                                                                              |
+|       <iteration 2> at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                    |                                                                                                                              |
+|         Itr#1.hasNext(): false at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                         |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                            |                                                                                                                              |
+|           items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                 |                                                                                                                              |
+|           MONITORENTER at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                        |                                                                                                                              |
+|           switch                                                                                                   |                                                                                                                              |
+|                                                                                                                    | add(1): true                                                                                                                 |
+|                                                                                                                    |   f ➜ ReferenceListFixture#1 at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)               |
+|                                                                                                                    |   f.add(1): true at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)                           |
+|                                                                                                                    |     list ➜ ReferenceList#1 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                           |
+|                                                                                                                    |     items ➜ Array<Object>#1 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                          |
+|                                                                                                                    |     Array<Object>#1[1] ➜ Object#2 at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                    |
+|                                                                                                                    |     list.add(Object#2): true at ReferenceListFixture.add(ReferenceListSupport.kt:12)                                         |
+|                                                                                                                    |       items ➜ ArrayList#1 at ReferenceList.add(ReferenceList.java:149)                                                       |
+|                                                                                                                    |       MONITORENTER at ReferenceList.add(ReferenceList.java:149)                                                              |
+|                                                                                                                    |       indexOf(Object#2): -1 at ReferenceList.add(ReferenceList.java:150)                                                     |
+|                                                                                                                    |         items ➜ ArrayList#1 at ReferenceList.indexOf(ReferenceList.java:123)                                                 |
+|                                                                                                                    |         items.size(): 1 at ReferenceList.indexOf(ReferenceList.java:123)                                                     |
+|                                                                                                                    |           size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                     |
+|                                                                                                                    |         loop(2 iterations) at ReferenceList.indexOf(ReferenceList.java:124)                                                  |
+|                                                                                                                    |           <iteration 1> at ReferenceList.indexOf(ReferenceList.java:124)                                                     |
+|                                                                                                                    |             items ➜ ArrayList#1 at ReferenceList.indexOf(ReferenceList.java:125)                                             |
+|                                                                                                                    |             items.get(0): WeakReference#1 at ReferenceList.indexOf(ReferenceList.java:125)                                   |
+|                                                                                                                    |               size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                  |
+|                                                                                                                    |               elementData(0): WeakReference#1 at ArrayList.get(ArrayList.java:428)                                           |
+|                                                                                                                    |                 elementData ➜ Array<Object>#3 at ArrayList.elementData(ArrayList.java:411)                                   |
+|                                                                                                                    |                 Array<Object>#3[0] ➜ WeakReference#1 at ArrayList.elementData(ArrayList.java:411)                            |
+|                                                                                                                    |             WeakReference#1.get(): Object#1 at ReferenceList.indexOf(ReferenceList.java:125)                                 |
+|                                                                                                                    |           <iteration 2> at ReferenceList.indexOf(ReferenceList.java:124)                                                     |
+|                                                                                                                    |       isLocked ➜ true at ReferenceList.add(ReferenceList.java:154)                                                           |
+|                                                                                                                    |       itemsToAdd ➜ ArrayList#3 at ReferenceList.add(ReferenceList.java:155)                                                  |
+|                                                                                                                    |       ReferenceUtils.addReference(ReferenceList#1, ArrayList#3, Object#2): true at ReferenceList.add(ReferenceList.java:155) |
+|                                                                                                                    |         list.size(): 0 at ReferenceUtils.addReference(ReferenceUtils.java:113)                                               |
+|                                                                                                                    |           size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                     |
+|                                                                                                                    |         loop(1 iterations) at ReferenceUtils.addReference(ReferenceUtils.java:114)                                           |
+|                                                                                                                    |           <iteration 1> at ReferenceUtils.addReference(ReferenceUtils.java:114)                                              |
+|                                                                                                                    |         creator.newReference(Object#2): WeakReference#2 at ReferenceUtils.addReference(ReferenceUtils.java:124)              |
+|                                                                                                                    |         list.add(WeakReference#2): true at ReferenceUtils.addReference(ReferenceUtils.java:127)                              |
+|                                                                                                                    |           modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                  |
+|                                                                                                                    |           modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                  |
+|                                                                                                                    |           elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                                 |
+|                                                                                                                    |           size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                      |
+|                                                                                                                    |           add(WeakReference#2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                                      |
+|                                                                                                                    |             grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                          |
+|                                                                                                                    |               size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                 |
+|                                                                                                                    |               elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:232)                                            |
+|                                                                                                                    |               elementData ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                                            |
+|                                                                                                                    |               DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#2 at ArrayList.grow(ArrayList.java:233)                      |
+|                                                                                                                    |               Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                      |
+|                                                                                                                    |               elementData = Array<Object>#4 at ArrayList.grow(ArrayList.java:239)                                            |
+|                                                                                                                    |             Array<Object>#4[0] = WeakReference#2 at ArrayList.add(ArrayList.java:455)                                        |
+|                                                                                                                    |             size = 1 at ArrayList.add(ArrayList.java:456)                                                                    |
+|                                                                                                                    |       itemsToRemove ➜ ArrayList#2 at ReferenceList.add(ReferenceList.java:156)                                               |
+|                                                                                                                    |       ReferenceUtils.removeReference(ArrayList#2, Object#2): false at ReferenceList.add(ReferenceList.java:156)              |
+|                                                                                                                    |         list.size(): 0 at ReferenceUtils.removeReference(ReferenceUtils.java:33)                                             |
+|                                                                                                                    |           size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                     |
+|                                                                                                                    |         loop(1 iterations) at ReferenceUtils.removeReference(ReferenceUtils.java:34)                                         |
+|                                                                                                                    |           <iteration 1> at ReferenceUtils.removeReference(ReferenceUtils.java:34)                                            |
+|                                                                                                                    |       MONITOREXIT at ReferenceList.add(ReferenceList.java:157)                                                               |
+|                                                                                                                    |   result: true                                                                                                               |
+|                                                                                                                    | remove(1): false                                                                                                             |
+|                                                                                                                    |   f ➜ ReferenceListFixture#1 at FindingReferenceListAddRemoveTest.remove(FindingReferenceListAddRemoveTest.kt:16)            |
+|                                                                                                                    |   f.remove(1): false at FindingReferenceListAddRemoveTest.remove(FindingReferenceListAddRemoveTest.kt:16)                    |
+|                                                                                                                    |     list ➜ ReferenceList#1 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)                                        |
+|                                                                                                                    |     items ➜ Array<Object>#1 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)                                       |
+|                                                                                                                    |     Array<Object>#1[1] ➜ Object#2 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)                                 |
+|                                                                                                                    |     list.remove(Object#2): false at ReferenceListFixture.remove(ReferenceListSupport.kt:13)                                  |
+|                                                                                                                    |       items ➜ ArrayList#1 at ReferenceList.remove(ReferenceList.java:168)                                                    |
+|                                                                                                                    |       MONITORENTER at ReferenceList.remove(ReferenceList.java:168)                                                           |
+|                                                                                                                    |       indexOf(Object#2): -1 at ReferenceList.remove(ReferenceList.java:169)                                                  |
+|                                                                                                                    |         items ➜ ArrayList#1 at ReferenceList.indexOf(ReferenceList.java:123)                                                 |
+|                                                                                                                    |         items.size(): 1 at ReferenceList.indexOf(ReferenceList.java:123)                                                     |
+|                                                                                                                    |           size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                     |
+|                                                                                                                    |         loop(2 iterations) at ReferenceList.indexOf(ReferenceList.java:124)                                                  |
+|                                                                                                                    |           <iteration 1> at ReferenceList.indexOf(ReferenceList.java:124)                                                     |
+|                                                                                                                    |             items ➜ ArrayList#1 at ReferenceList.indexOf(ReferenceList.java:125)                                             |
+|                                                                                                                    |             items.get(0): WeakReference#1 at ReferenceList.indexOf(ReferenceList.java:125)                                   |
+|                                                                                                                    |               size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                  |
+|                                                                                                                    |               elementData(0): WeakReference#1 at ArrayList.get(ArrayList.java:428)                                           |
+|                                                                                                                    |                 elementData ➜ Array<Object>#3 at ArrayList.elementData(ArrayList.java:411)                                   |
+|                                                                                                                    |                 Array<Object>#3[0] ➜ WeakReference#1 at ArrayList.elementData(ArrayList.java:411)                            |
+|                                                                                                                    |             WeakReference#1.get(): Object#1 at ReferenceList.indexOf(ReferenceList.java:125)                                 |
+|                                                                                                                    |           <iteration 2> at ReferenceList.indexOf(ReferenceList.java:124)                                                     |
+|                                                                                                                    |       MONITOREXIT at ReferenceList.remove(ReferenceList.java:171)                                                            |
+|                                                                                                                    |   switch                                                                                                                     |
+|           switch                                                                                                   |                                                                                                                              |
+|                                                                                                                    |   result: false                                                                                                              |
+|           nextItem = null at ReferenceList.Itr.hasNext(ReferenceList.java:259)                                     |                                                                                                                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                  |                                                                                                                              |
+|             <iteration 1> at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                     |                                                                                                                              |
+|               nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                 |                                                                                                                              |
+|               index ➜ 0 at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                       |                                                                                                                              |
+|           nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:268)                                     |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:269)                            |                                                                                                                              |
+|           cacheIterator ➜ true at ReferenceList.Itr.hasNext(ReferenceList.java:269)                                |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:270)                            |                                                                                                                              |
+|           unlock() at ReferenceList.Itr.hasNext(ReferenceList.java:270)                                            |                                                                                                                              |
+|             isLocked ➜ true at ReferenceList.unlock(ReferenceList.java:105)                                        |                                                                                                                              |
+|             isLocked = false at ReferenceList.unlock(ReferenceList.java:107)                                       |                                                                                                                              |
+|             itemsToRemove ➜ ArrayList#2 at ReferenceList.unlock(ReferenceList.java:108)                            |                                                                                                                              |
+|             itemsToRemove.isEmpty(): true at ReferenceList.unlock(ReferenceList.java:108)                          |                                                                                                                              |
+|               size ➜ 0 at ArrayList.isEmpty(ArrayList.java:262)                                                    |                                                                                                                              |
+|             itemsToAdd ➜ ArrayList#3 at ReferenceList.unlock(ReferenceList.java:112)                               |                                                                                                                              |
+|             itemsToAdd.isEmpty(): false at ReferenceList.unlock(ReferenceList.java:112)                            |                                                                                                                              |
+|               size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                    |                                                                                                                              |
+|             items ➜ ArrayList#1 at ReferenceList.unlock(ReferenceList.java:113)                                    |                                                                                                                              |
+|             itemsToAdd ➜ ArrayList#3 at ReferenceList.unlock(ReferenceList.java:113)                               |                                                                                                                              |
+|             items.addAll(ArrayList#3): true at ReferenceList.unlock(ReferenceList.java:113)                        |                                                                                                                              |
+|               c.toArray(): Array<Object>#5 at ArrayList.addAll(ArrayList.java:670)                                 |                                                                                                                              |
+|                 elementData ➜ Array<Object>#4 at ArrayList.toArray(ArrayList.java:369)                             |                                                                                                                              |
+|                 size ➜ 1 at ArrayList.toArray(ArrayList.java:369)                                                  |                                                                                                                              |
+|                 Arrays.copyOf(Array<Object>#4, 1): Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)        |                                                                                                                              |
+|               modCount ➜ 1 at ArrayList.addAll(ArrayList.java:671)                                                 |                                                                                                                              |
+|               modCount = 2 at ArrayList.addAll(ArrayList.java:671)                                                 |                                                                                                                              |
+|               elementData ➜ Array<Object>#3 at ArrayList.addAll(ArrayList.java:677)                                |                                                                                                                              |
+|               size ➜ 1 at ArrayList.addAll(ArrayList.java:677)                                                     |                                                                                                                              |
+|               System.arraycopy(Array<Object>#5, 0, Array<Object>#3, 1, 1) at ArrayList.addAll(ArrayList.java:679)  |                                                                                                                              |
+|               size = 2 at ArrayList.addAll(ArrayList.java:680)                                                     |                                                                                                                              |
+|             itemsToAdd ➜ ArrayList#3 at ReferenceList.unlock(ReferenceList.java:114)                               |                                                                                                                              |
+|             itemsToAdd.clear() at ReferenceList.unlock(ReferenceList.java:114)                                     |                                                                                                                              |
+|               modCount ➜ 1 at ArrayList.clear(ArrayList.java:650)                                                  |                                                                                                                              |
+|               modCount = 2 at ArrayList.clear(ArrayList.java:650)                                                  |                                                                                                                              |
+|               elementData ➜ Array<Object>#4 at ArrayList.clear(ArrayList.java:651)                                 |                                                                                                                              |
+|               size ➜ 1 at ArrayList.clear(ArrayList.java:652)                                                      |                                                                                                                              |
+|               size = 0 at ArrayList.clear(ArrayList.java:652)                                                      |                                                                                                                              |
+|               loop(2 iterations) at ArrayList.clear(ArrayList.java:652)                                            |                                                                                                                              |
+|                 <iteration 1> at ArrayList.clear(ArrayList.java:652)                                               |                                                                                                                              |
+|                   Array<Object>#4[0] = null at ArrayList.clear(ArrayList.java:653)                                 |                                                                                                                              |
+|                 <iteration 2> at ArrayList.clear(ArrayList.java:652)                                               |                                                                                                                              |
+|             checkFull() at ReferenceList.unlock(ReferenceList.java:116)                                            |                                                                                                                              |
+|               fullnessListener ➜ null at ReferenceList.checkFull(ReferenceList.java:89)                            |                                                                                                                              |
+|           MONITOREXIT at ReferenceList.Itr.hasNext(ReferenceList.java:273)                                         |                                                                                                                              |
+|           nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:274)                                     |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:275)                            |                                                                                                                              |
+|           semaphore ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:275)                                    |                                                                                                                              |
+|     sb.toString(): "0" at ReferenceListFixture.iterate(ReferenceListSupport.kt:23)                                 |                                                                                                                              |
+|   result: 0                                                                                                        |                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iterate(): 10                                                                                                      |                                                                                                                              |
+|   f ➜ ReferenceListFixture#1 at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17) |                                                                                                                              |
+|   f.iterate(): "10" at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)          |                                                                                                                              |
+|     list ➜ ReferenceList#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                             |                                                                                                                              |
+|     list.iterator(): Itr#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                             |                                                                                                                              |
+|       semaphore ➜ null at ReferenceList.iterator(ReferenceList.java:229)                                           |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.iterator(ReferenceList.java:234)                                        |                                                                                                                              |
+|       MONITORENTER at ReferenceList.iterator(ReferenceList.java:234)                                               |                                                                                                                              |
+|       cacheIterator ➜ true at ReferenceList.iterator(ReferenceList.java:235)                                       |                                                                                                                              |
+|       lock() at ReferenceList.iterator(ReferenceList.java:236)                                                     |                                                                                                                              |
+|         isLocked ➜ false at ReferenceList.lock(ReferenceList.java:99)                                              |                                                                                                                              |
+|         isLocked = true at ReferenceList.lock(ReferenceList.java:101)                                              |                                                                                                                              |
+|       itr ➜ Itr#1 at ReferenceList.iterator(ReferenceList.java:237)                                                |                                                                                                                              |
+|       itr ➜ Itr#1 at ReferenceList.iterator(ReferenceList.java:240)                                                |                                                                                                                              |
+|       items ➜ ArrayList#1 at ReferenceList.iterator(ReferenceList.java:240)                                        |                                                                                                                              |
+|       items.size(): 2 at ReferenceList.iterator(ReferenceList.java:240)                                            |                                                                                                                              |
+|         size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                             |                                                                                                                              |
+|       itr.index = 2 at ReferenceList.iterator(ReferenceList.java:240)                                              |                                                                                                                              |
+|       itr ➜ Itr#1 at ReferenceList.iterator(ReferenceList.java:241)                                                |                                                                                                                              |
+|       itr.nextItem = null at ReferenceList.iterator(ReferenceList.java:241)                                        |                                                                                                                              |
+|       itr ➜ Itr#1 at ReferenceList.iterator(ReferenceList.java:243)                                                |                                                                                                                              |
+|       MONITOREXIT at ReferenceList.iterator(ReferenceList.java:243)                                                |                                                                                                                              |
+|     loop(3 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                 |                                                                                                                              |
+|       <iteration 1> at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                    |                                                                                                                              |
+|         Itr#1.hasNext(): true at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                          |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                            |                                                                                                                              |
+|           items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                 |                                                                                                                              |
+|           MONITORENTER at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                        |                                                                                                                              |
+|           nextItem = null at ReferenceList.Itr.hasNext(ReferenceList.java:259)                                     |                                                                                                                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                  |                                                                                                                              |
+|             <iteration 1> at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                     |                                                                                                                              |
+|               nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                 |                                                                                                                              |
+|               index ➜ 2 at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                        |                                                                                                                              |
+|               items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                             |                                                                                                                              |
+|               index ➜ 2 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               index = 1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               items.get(1): WeakReference#2 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                   |                                                                                                                              |
+|                 size ➜ 2 at ArrayList.get(ArrayList.java:427)                                                      |                                                                                                                              |
+|                 elementData(1): WeakReference#2 at ArrayList.get(ArrayList.java:428)                               |                                                                                                                              |
+|                   elementData ➜ Array<Object>#3 at ArrayList.elementData(ArrayList.java:411)                       |                                                                                                                              |
+|                   Array<Object>#3[1] ➜ WeakReference#2 at ArrayList.elementData(ArrayList.java:411)                |                                                                                                                              |
+|               reference.get(): Object#2 at ReferenceList.Itr.hasNext(ReferenceList.java:262)                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                        |                                                                                                                              |
+|               itemsToRemove ➜ ArrayList#2 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                     |                                                                                                                              |
+|               itemsToRemove.contains(WeakReference#2): false at ReferenceList.Itr.hasNext(ReferenceList.java:263)  |                                                                                                                              |
+|                 indexOf(WeakReference#2): -1 at ArrayList.contains(ArrayList.java:275)                             |                                                                                                                              |
+|                   size ➜ 0 at ArrayList.indexOf(ArrayList.java:286)                                                |                                                                                                                              |
+|                   indexOfRange(WeakReference#2, 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                 |                                                                                                                              |
+|                     elementData ➜ Array<Object>#2 at ArrayList.indexOfRange(ArrayList.java:290)                    |                                                                                                                              |
+|                     loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                               |                                                                                                                              |
+|                       <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                                  |                                                                                                                              |
+|           nextItem = Object#2 at ReferenceList.Itr.hasNext(ReferenceList.java:264)                                 |                                                                                                                              |
+|           nextItem ➜ Object#2 at ReferenceList.Itr.hasNext(ReferenceList.java:268)                                 |                                                                                                                              |
+|           MONITOREXIT at ReferenceList.Itr.hasNext(ReferenceList.java:273)                                         |                                                                                                                              |
+|           nextItem ➜ Object#2 at ReferenceList.Itr.hasNext(ReferenceList.java:274)                                 |                                                                                                                              |
+|         Itr#1.next(): Object#2 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                         |                                                                                                                              |
+|           nextItem ➜ Object#2 at ReferenceList.Itr.next(ReferenceList.java:286)                                    |                                                                                                                              |
+|           nextItem ➜ Object#2 at ReferenceList.Itr.next(ReferenceList.java:289)                                    |                                                                                                                              |
+|         loop(2 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                             |                                                                                                                              |
+|           <iteration 1> at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                                |                                                                                                                              |
+|             items ➜ Array<Object>#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                    |                                                                                                                              |
+|             Array<Object>#1[0] ➜ Object#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)              |                                                                                                                              |
+|           <iteration 2> at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                                |                                                                                                                              |
+|             items ➜ Array<Object>#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                    |                                                                                                                              |
+|             Array<Object>#1[1] ➜ Object#2 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)              |                                                                                                                              |
+|         sb.append(1): StringBuilder#2 at ReferenceListFixture.iterate(ReferenceListSupport.kt:21)                  |                                                                                                                              |
+|       <iteration 2> at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                    |                                                                                                                              |
+|         Itr#1.hasNext(): true at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                          |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                            |                                                                                                                              |
+|           items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                 |                                                                                                                              |
+|           MONITORENTER at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                        |                                                                                                                              |
+|           nextItem = null at ReferenceList.Itr.hasNext(ReferenceList.java:259)                                     |                                                                                                                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                  |                                                                                                                              |
+|             <iteration 1> at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                     |                                                                                                                              |
+|               nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                 |                                                                                                                              |
+|               index ➜ 1 at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                        |                                                                                                                              |
+|               items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                             |                                                                                                                              |
+|               index ➜ 1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               index = 0 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                                       |                                                                                                                              |
+|               items.get(0): WeakReference#1 at ReferenceList.Itr.hasNext(ReferenceList.java:261)                   |                                                                                                                              |
+|                 size ➜ 2 at ArrayList.get(ArrayList.java:427)                                                      |                                                                                                                              |
+|                 elementData(0): WeakReference#1 at ArrayList.get(ArrayList.java:428)                               |                                                                                                                              |
+|                   elementData ➜ Array<Object>#3 at ArrayList.elementData(ArrayList.java:411)                       |                                                                                                                              |
+|                   Array<Object>#3[0] ➜ WeakReference#1 at ArrayList.elementData(ArrayList.java:411)                |                                                                                                                              |
+|               reference.get(): Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:262)                       |                                                                                                                              |
+|               this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                        |                                                                                                                              |
+|               itemsToRemove ➜ ArrayList#2 at ReferenceList.Itr.hasNext(ReferenceList.java:263)                     |                                                                                                                              |
+|               itemsToRemove.contains(WeakReference#1): false at ReferenceList.Itr.hasNext(ReferenceList.java:263)  |                                                                                                                              |
+|                 indexOf(WeakReference#1): -1 at ArrayList.contains(ArrayList.java:275)                             |                                                                                                                              |
+|                   size ➜ 0 at ArrayList.indexOf(ArrayList.java:286)                                                |                                                                                                                              |
+|                   indexOfRange(WeakReference#1, 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                 |                                                                                                                              |
+|                     elementData ➜ Array<Object>#2 at ArrayList.indexOfRange(ArrayList.java:290)                    |                                                                                                                              |
+|                     loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                               |                                                                                                                              |
+|                       <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                                  |                                                                                                                              |
+|           nextItem = Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:264)                                 |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:268)                                 |                                                                                                                              |
+|           MONITOREXIT at ReferenceList.Itr.hasNext(ReferenceList.java:273)                                         |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.hasNext(ReferenceList.java:274)                                 |                                                                                                                              |
+|         Itr#1.next(): Object#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                         |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.next(ReferenceList.java:286)                                    |                                                                                                                              |
+|           nextItem ➜ Object#1 at ReferenceList.Itr.next(ReferenceList.java:289)                                    |                                                                                                                              |
+|         loop(1 iterations) at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                             |                                                                                                                              |
+|           <iteration 1> at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                                |                                                                                                                              |
+|             items ➜ Array<Object>#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)                    |                                                                                                                              |
+|             Array<Object>#1[0] ➜ Object#1 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)              |                                                                                                                              |
+|         sb.append(0): StringBuilder#2 at ReferenceListFixture.iterate(ReferenceListSupport.kt:21)                  |                                                                                                                              |
+|       <iteration 3> at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                                    |                                                                                                                              |
+|         Itr#1.hasNext(): false at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)                         |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                            |                                                                                                                              |
+|           items ➜ ArrayList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                 |                                                                                                                              |
+|           MONITORENTER at ReferenceList.Itr.hasNext(ReferenceList.java:258)                                        |                                                                                                                              |
+|           nextItem = null at ReferenceList.Itr.hasNext(ReferenceList.java:259)                                     |                                                                                                                              |
+|           loop(1 iterations) at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                  |                                                                                                                              |
+|             <iteration 1> at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                     |                                                                                                                              |
+|               nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                 |                                                                                                                              |
+|               index ➜ 0 at ReferenceList.Itr.hasNext(ReferenceList.java:260)                                       |                                                                                                                              |
+|           nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:268)                                     |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:269)                            |                                                                                                                              |
+|           cacheIterator ➜ true at ReferenceList.Itr.hasNext(ReferenceList.java:269)                                |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:270)                            |                                                                                                                              |
+|           unlock() at ReferenceList.Itr.hasNext(ReferenceList.java:270)                                            |                                                                                                                              |
+|             isLocked ➜ true at ReferenceList.unlock(ReferenceList.java:105)                                        |                                                                                                                              |
+|             isLocked = false at ReferenceList.unlock(ReferenceList.java:107)                                       |                                                                                                                              |
+|             itemsToRemove ➜ ArrayList#2 at ReferenceList.unlock(ReferenceList.java:108)                            |                                                                                                                              |
+|             itemsToRemove.isEmpty(): true at ReferenceList.unlock(ReferenceList.java:108)                          |                                                                                                                              |
+|               size ➜ 0 at ArrayList.isEmpty(ArrayList.java:262)                                                    |                                                                                                                              |
+|             itemsToAdd ➜ ArrayList#3 at ReferenceList.unlock(ReferenceList.java:112)                               |                                                                                                                              |
+|             itemsToAdd.isEmpty(): true at ReferenceList.unlock(ReferenceList.java:112)                             |                                                                                                                              |
+|               size ➜ 0 at ArrayList.isEmpty(ArrayList.java:262)                                                    |                                                                                                                              |
+|             checkFull() at ReferenceList.unlock(ReferenceList.java:116)                                            |                                                                                                                              |
+|               fullnessListener ➜ null at ReferenceList.checkFull(ReferenceList.java:89)                            |                                                                                                                              |
+|           MONITOREXIT at ReferenceList.Itr.hasNext(ReferenceList.java:273)                                         |                                                                                                                              |
+|           nextItem ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:274)                                     |                                                                                                                              |
+|           this$0 ➜ ReferenceList#1 at ReferenceList.Itr.hasNext(ReferenceList.java:275)                            |                                                                                                                              |
+|           semaphore ➜ null at ReferenceList.Itr.hasNext(ReferenceList.java:275)                                    |                                                                                                                              |
+|     sb.toString(): "10" at ReferenceListFixture.iterate(ReferenceListSupport.kt:23)                                |                                                                                                                              |
+|   result: 10                                                                                                       |                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingReferenceListAddRemoveTest#1
+    hb: T-1:0
+  T0:3: Alloc ReferenceListFixture#2
+    hb: T-1:0
+  T0:4: Alloc ReferenceList#3
+    hb: T-1:0
+  T0:5: Alloc Object[]#4
+    hb: T-1:0
+  T0:6: Alloc ArrayList#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc ArrayList#7
+    hb: T-1:0
+  T0:9: Alloc Object#8
+    hb: T-1:0
+  T0:10: Alloc Object#9
+    hb: T-1:0
+  T0:11: Alloc Object#10
+    hb: T-1:0
+  T0:12: Alloc Object[]#11
+    hb: T-1:0
+  T0:13: Actor Start add(0)
+    hb: T-1:0
+  T0:14: Read^req Plain FindingReferenceListAddRemoveTest#1.f final at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FindingReferenceListAddRemoveTest#1.f final read=ReferenceListFixture#2 at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain ReferenceListFixture#2.list final at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0
+  T0:17: Read^rsp Plain ReferenceListFixture#2.list final read=ReferenceList#3 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0
+  T0:19: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:3
+    hb: T-1:0
+  T0:20: Read^req Plain Object[]#4[0] at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0
+  T0:21: Read^rsp Plain Object[]#4[0] read=Object#8 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:5
+    hb: T-1:0
+  T0:22: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:149)
+    hb: T-1:0
+  T0:23: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:149)
+    rf: T0:4
+    hb: T-1:0
+  T0:24: Lock^req ArrayList#5
+    hb: T-1:0
+  T0:25: Lock^rsp ArrayList#5
+    senders: T0:6
+    hb: T-1:0
+  T0:26: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Read^req Plain ArrayList#5.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ArrayList#5.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:6
+    hb: T-1:0
+  T0:30: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:154)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ReferenceList#3.isLocked read=false at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:154)
+    rf: T0:4
+    hb: T-1:0
+  T0:32: Alloc WeakReference#12
+    hb: T-1:0
+  T0:33: Write Plain WeakReference#12.Reference.referent write=Object#8
+    hb: T-1:0
+  T0:34: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:160)
+    hb: T-1:0
+  T0:35: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:160)
+    rf: T0:4
+    hb: T-1:0
+  T0:36: Read^req Plain ArrayList#5.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ArrayList#5.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:6
+    hb: T-1:0
+  T0:38: Write Plain ArrayList#5.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:39: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:40: Read^rsp Plain ArrayList#5.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:6
+    hb: T-1:0
+  T0:41: Read^req Plain ArrayList#5.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:42: Read^rsp Plain ArrayList#5.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:6
+    hb: T-1:0
+  T0:43: Read^req Plain ArrayList#5.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:44: Read^rsp Plain ArrayList#5.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:6
+    hb: T-1:0
+  T0:45: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:46: Read^rsp Plain ArrayList#5.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:6
+    hb: T-1:0
+  T0:47: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ArrayList#5.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:6
+    hb: T-1:0
+  T0:49: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:50: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Alloc Object[]#13
+    hb: T-1:0
+  T0:52: Write Plain ArrayList#5.elementData write=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:53: Write Plain Object[]#13[0] write=WeakReference#12 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:54: Write Plain ArrayList#5.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:55: Read^req Plain ReferenceList#3.fullnessListener final at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    hb: T-1:0
+  T0:56: Read^rsp Plain ReferenceList#3.fullnessListener final read=null at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    rf: T0:4
+    hb: T-1:0
+  T0:57: Unlock ArrayList#5
+    hb: T-1:0
+  T0:58: Actor End add(0)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start iterate()
+    hb: T-1:0
+  T0:62: Read^req Plain FindingReferenceListAddRemoveTest#1.f final at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)
+    hb: T-1:0
+  T0:63: Read^rsp Plain FindingReferenceListAddRemoveTest#1.f final read=ReferenceListFixture#2 at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Alloc StringBuilder#14
+    hb: T-1:0
+  T0:65: Read^req Plain ReferenceListFixture#2.list final at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)
+    hb: T-1:0
+  T0:66: Read^rsp Plain ReferenceListFixture#2.list final read=ReferenceList#3 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)
+    rf: T0:3
+    hb: T-1:0
+  T0:67: Read^req Plain ReferenceList#3.semaphore final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:229)
+    hb: T-1:0
+  T0:68: Read^rsp Plain ReferenceList#3.semaphore final read=null at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:229)
+    rf: T0:4
+    hb: T-1:0
+  T0:69: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:234)
+    hb: T-1:0
+  T0:70: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:234)
+    rf: T0:4
+    hb: T-1:0
+  T0:71: Lock^req ArrayList#5
+    hb: T-1:0
+  T0:72: Lock^rsp ArrayList#5
+    senders: T0:57
+    hb: T-1:0
+  T0:73: Read^req Plain ReferenceList#3.cacheIterator final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:235)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ReferenceList#3.cacheIterator final read=true at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:235)
+    rf: T0:4
+    hb: T-1:0
+  T0:75: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:99)
+    hb: T-1:0
+  T0:76: Read^rsp Plain ReferenceList#3.isLocked read=false at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:99)
+    rf: T0:4
+    hb: T-1:0
+  T0:77: Write Plain ReferenceList#3.isLocked write=true at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:101)
+    hb: T-1:0
+  T0:78: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:237)
+    hb: T-1:0
+  T0:79: Read^rsp Plain ReferenceList#3.itr read=null at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:237)
+    rf: T0:4
+    hb: T-1:0
+  T0:80: Alloc Itr#15
+    hb: T-1:0
+  T0:81: Write Plain Itr#15.ReferenceList$Itr.this$0 final write=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:252)
+    hb: T-1:0
+  T0:82: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:253)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:253)
+    rf: T0:81
+    hb: T-1:0
+  T0:84: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:253)
+    hb: T-1:0
+  T0:85: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:253)
+    rf: T0:4
+    hb: T-1:0
+  T0:86: Read^req Plain ArrayList#5.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:87: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:54
+    hb: T-1:0
+  T0:88: Write Plain Itr#15.ReferenceList$Itr.index write=1 at me/vkryl/core/reference/ReferenceList$Itr.<init>(ReferenceList.java:253)
+    hb: T-1:0
+  T0:89: Freeze Itr#15.ReferenceList$Itr.this$0
+    hb: T-1:0
+  T0:90: Write Plain ReferenceList#3.itr write=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:238)
+    hb: T-1:0
+  T0:91: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:243)
+    hb: T-1:0
+  T0:92: Read^rsp Plain ReferenceList#3.itr read=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:243)
+    rf: T0:90
+    hb: T-1:0
+  T0:93: Unlock ArrayList#5
+    hb: T-1:0
+  T0:94: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0
+  T0:95: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:81
+    hb: T-1:0
+  T0:96: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0
+  T0:97: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:4
+    hb: T-1:0
+  T0:98: Lock^req ArrayList#5
+    hb: T-1:0
+  T0:99: Lock^rsp ArrayList#5
+    senders: T0:93
+    hb: T-1:0
+  T0:100: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:259)
+    hb: T-1:0
+  T0:101: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0
+  T0:102: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:100
+    hb: T-1:0
+  T0:103: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0
+  T0:104: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=1 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:88
+    hb: T-1:0
+  T0:105: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0
+  T0:106: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:81
+    hb: T-1:0
+  T0:107: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0
+  T0:108: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:4
+    hb: T-1:0
+  T0:109: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0
+  T0:110: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=1 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:88
+    hb: T-1:0
+  T0:111: Write Plain Itr#15.ReferenceList$Itr.index write=0 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0
+  T0:112: Read^req Plain ArrayList#5.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:113: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:54
+    hb: T-1:0
+  T0:114: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:115: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:52
+    hb: T-1:0
+  T0:116: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:117: Read^rsp Plain Object[]#13[0] read=WeakReference#12 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0
+  T0:118: Read^req Plain WeakReference#12.Reference.referent at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    hb: T-1:0
+  T0:119: Read^rsp Plain WeakReference#12.Reference.referent read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    rf: T0:33
+    hb: T-1:0
+  T0:120: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0
+  T0:121: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:81
+    hb: T-1:0
+  T0:122: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0
+  T0:123: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:4
+    hb: T-1:0
+  T0:124: Read^req Plain ArrayList#6.size at java/util/ArrayList.indexOf(ArrayList.java:286)
+    hb: T-1:0
+  T0:125: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.indexOf(ArrayList.java:286)
+    rf: T0:7
+    hb: T-1:0
+  T0:126: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    hb: T-1:0
+  T0:127: Read^rsp Plain ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    rf: T0:7
+    hb: T-1:0
+  T0:128: Write Plain Itr#15.ReferenceList$Itr.nextItem write=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:264)
+    hb: T-1:0
+  T0:129: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    hb: T-1:0
+  T0:130: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    rf: T0:128
+    hb: T-1:0
+  T0:131: Unlock ArrayList#5
+    hb: T-1:0
+  T0:132: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    hb: T-1:0
+  T0:133: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    rf: T0:128
+    hb: T-1:0
+  T0:134: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    hb: T-1:0
+  T0:135: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    rf: T0:128
+    hb: T-1:0
+  T0:136: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    hb: T-1:0
+  T0:137: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    rf: T0:128
+    hb: T-1:0
+  T0:138: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0
+  T0:139: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:3
+    hb: T-1:0
+  T0:140: Read^req Plain Object[]#4[0] at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0
+  T0:141: Read^rsp Plain Object[]#4[0] read=Object#8 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:5
+    hb: T-1:0
+  T0:142: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0
+  T0:143: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:81
+    hb: T-1:0
+  T0:144: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0
+  T0:145: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:4
+    hb: T-1:0
+  T0:146: Lock^req ArrayList#5
+    hb: T-1:0
+  T0:147: Lock^rsp ArrayList#5
+    senders: T1:89
+    hb: T-1:0, T1:89
+  T0:148: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:259)
+    hb: T-1:0, T1:89
+  T0:149: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:89
+  T0:150: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:148
+    hb: T-1:0, T1:89
+  T0:151: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:89
+  T0:152: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=0 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:111
+    hb: T-1:0, T1:89
+  T0:153: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    hb: T-1:0, T1:89
+  T0:154: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    rf: T0:148
+    hb: T-1:0, T1:89
+  T0:155: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    hb: T-1:0, T1:89
+  T0:156: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    rf: T0:81
+    hb: T-1:0, T1:89
+  T0:157: Read^req Plain ReferenceList#3.cacheIterator final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    hb: T-1:0, T1:89
+  T0:158: Read^rsp Plain ReferenceList#3.cacheIterator final read=true at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:159: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:270)
+    hb: T-1:0, T1:89
+  T0:160: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:270)
+    rf: T0:81
+    hb: T-1:0, T1:89
+  T0:161: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:105)
+    hb: T-1:0, T1:89
+  T0:162: Read^rsp Plain ReferenceList#3.isLocked read=true at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:105)
+    rf: T0:77
+    hb: T-1:0, T1:89
+  T0:163: Write Plain ReferenceList#3.isLocked write=false at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:107)
+    hb: T-1:0, T1:89
+  T0:164: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:108)
+    hb: T-1:0, T1:89
+  T0:165: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:108)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:166: Read^req Plain ArrayList#6.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0, T1:89
+  T0:167: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:7
+    hb: T-1:0, T1:89
+  T0:168: Read^req Plain ReferenceList#3.itemsToAdd final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:112)
+    hb: T-1:0, T1:89
+  T0:169: Read^rsp Plain ReferenceList#3.itemsToAdd final read=ArrayList#7 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:112)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:170: Read^req Plain ArrayList#7.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0, T1:89
+  T0:171: Read^rsp Plain ArrayList#7.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T1:55
+    hb: T-1:0, T1:89
+  T0:172: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:113)
+    hb: T-1:0, T1:89
+  T0:173: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:113)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:174: Read^req Plain ReferenceList#3.itemsToAdd final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:113)
+    hb: T-1:0, T1:89
+  T0:175: Read^rsp Plain ReferenceList#3.itemsToAdd final read=ArrayList#7 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:113)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:176: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T1:89
+  T0:177: Read^rsp Plain ArrayList#7.elementData read=Object[]#16 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:53
+    hb: T-1:0, T1:89
+  T0:178: Read^req Plain ArrayList#7.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T1:89
+  T0:179: Read^rsp Plain ArrayList#7.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T1:55
+    hb: T-1:0, T1:89
+  T0:180: Alloc Object[]#17
+    hb: T-1:0, T1:89
+  T0:181: Read^req Plain Object[]#16[0]
+    hb: T-1:0, T1:89
+  T0:182: Read^rsp Plain Object[]#16[0] read=WeakReference#18
+    rf: T1:54
+    hb: T-1:0, T1:89
+  T0:183: Write Plain Object[]#17[0] write=WeakReference#18
+    hb: T-1:0, T1:89
+  T0:184: Read^req Plain ArrayList#5.AbstractList.modCount at java/util/ArrayList.addAll(ArrayList.java:671)
+    hb: T-1:0, T1:89
+  T0:185: Read^rsp Plain ArrayList#5.AbstractList.modCount read=1 at java/util/ArrayList.addAll(ArrayList.java:671)
+    rf: T0:38
+    hb: T-1:0, T1:89
+  T0:186: Write Plain ArrayList#5.AbstractList.modCount write=2 at java/util/ArrayList.addAll(ArrayList.java:671)
+    hb: T-1:0, T1:89
+  T0:187: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.addAll(ArrayList.java:677)
+    hb: T-1:0, T1:89
+  T0:188: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.addAll(ArrayList.java:677)
+    rf: T0:52
+    hb: T-1:0, T1:89
+  T0:189: Read^req Plain ArrayList#5.size at java/util/ArrayList.addAll(ArrayList.java:677)
+    hb: T-1:0, T1:89
+  T0:190: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.addAll(ArrayList.java:677)
+    rf: T0:54
+    hb: T-1:0, T1:89
+  T0:191: Read^req Plain Object[]#17[0]
+    hb: T-1:0, T1:89
+  T0:192: Read^rsp Plain Object[]#17[0] read=WeakReference#18
+    rf: T0:183
+    hb: T-1:0, T1:89
+  T0:193: Write Plain Object[]#13[1] write=WeakReference#18
+    hb: T-1:0, T1:89
+  T0:194: Write Plain ArrayList#5.size write=2 at java/util/ArrayList.addAll(ArrayList.java:680)
+    hb: T-1:0, T1:89
+  T0:195: Read^req Plain ReferenceList#3.itemsToAdd final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:114)
+    hb: T-1:0, T1:89
+  T0:196: Read^rsp Plain ReferenceList#3.itemsToAdd final read=ArrayList#7 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:114)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:197: Read^req Plain ArrayList#7.AbstractList.modCount at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:89
+  T0:198: Read^rsp Plain ArrayList#7.AbstractList.modCount read=1 at java/util/ArrayList.clear(ArrayList.java:650)
+    rf: T1:39
+    hb: T-1:0, T1:89
+  T0:199: Write Plain ArrayList#7.AbstractList.modCount write=2 at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:89
+  T0:200: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.clear(ArrayList.java:651)
+    hb: T-1:0, T1:89
+  T0:201: Read^rsp Plain ArrayList#7.elementData read=Object[]#16 at java/util/ArrayList.clear(ArrayList.java:651)
+    rf: T1:53
+    hb: T-1:0, T1:89
+  T0:202: Read^req Plain ArrayList#7.size at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:89
+  T0:203: Read^rsp Plain ArrayList#7.size read=1 at java/util/ArrayList.clear(ArrayList.java:652)
+    rf: T1:55
+    hb: T-1:0, T1:89
+  T0:204: Write Plain ArrayList#7.size write=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:89
+  T0:205: Write Plain Object[]#16[0] write=null at java/util/ArrayList.clear(ArrayList.java:653)
+    hb: T-1:0, T1:89
+  T0:206: Read^req Plain ReferenceList#3.fullnessListener final at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    hb: T-1:0, T1:89
+  T0:207: Read^rsp Plain ReferenceList#3.fullnessListener final read=null at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:208: Unlock ArrayList#5
+    hb: T-1:0, T1:89
+  T0:209: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    hb: T-1:0, T1:89
+  T0:210: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    rf: T0:148
+    hb: T-1:0, T1:89
+  T0:211: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    hb: T-1:0, T1:89
+  T0:212: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    rf: T0:81
+    hb: T-1:0, T1:89
+  T0:213: Read^req Plain ReferenceList#3.semaphore final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    hb: T-1:0, T1:89
+  T0:214: Read^rsp Plain ReferenceList#3.semaphore final read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    rf: T0:4
+    hb: T-1:0, T1:89
+  T0:215: Actor End iterate()
+    hb: T-1:0, T1:89
+  T0:216: ThreadFinish [0]
+    hb: T-1:0, T1:89
+  T0:217: ThreadJoin^req [1]
+    hb: T-1:0, T1:89
+  T0:218: ThreadJoin^rsp []
+    senders: T1:91
+    hb: T-1:0, T1:91
+  T0:219: Actor Start iterate()
+    hb: T-1:0, T1:91
+  T0:220: Read^req Plain FindingReferenceListAddRemoveTest#1.f final at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)
+    hb: T-1:0, T1:91
+  T0:221: Read^rsp Plain FindingReferenceListAddRemoveTest#1.f final read=ReferenceListFixture#2 at FindingReferenceListAddRemoveTest.iterate(FindingReferenceListAddRemoveTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:91
+  T0:222: Alloc StringBuilder#19
+    hb: T-1:0, T1:91
+  T0:223: Read^req Plain ReferenceListFixture#2.list final at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)
+    hb: T-1:0, T1:91
+  T0:224: Read^rsp Plain ReferenceListFixture#2.list final read=ReferenceList#3 at ReferenceListFixture.iterate(ReferenceListSupport.kt:18)
+    rf: T0:3
+    hb: T-1:0, T1:91
+  T0:225: Read^req Plain ReferenceList#3.semaphore final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:229)
+    hb: T-1:0, T1:91
+  T0:226: Read^rsp Plain ReferenceList#3.semaphore final read=null at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:229)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:227: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:234)
+    hb: T-1:0, T1:91
+  T0:228: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:234)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:229: Lock^req ArrayList#5
+    hb: T-1:0, T1:91
+  T0:230: Lock^rsp ArrayList#5
+    senders: T0:208
+    hb: T-1:0, T1:91
+  T0:231: Read^req Plain ReferenceList#3.cacheIterator final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:235)
+    hb: T-1:0, T1:91
+  T0:232: Read^rsp Plain ReferenceList#3.cacheIterator final read=true at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:235)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:233: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:99)
+    hb: T-1:0, T1:91
+  T0:234: Read^rsp Plain ReferenceList#3.isLocked read=false at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:99)
+    rf: T0:163
+    hb: T-1:0, T1:91
+  T0:235: Write Plain ReferenceList#3.isLocked write=true at me/vkryl/core/reference/ReferenceList.lock(ReferenceList.java:101)
+    hb: T-1:0, T1:91
+  T0:236: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:237)
+    hb: T-1:0, T1:91
+  T0:237: Read^rsp Plain ReferenceList#3.itr read=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:237)
+    rf: T0:90
+    hb: T-1:0, T1:91
+  T0:238: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:240)
+    hb: T-1:0, T1:91
+  T0:239: Read^rsp Plain ReferenceList#3.itr read=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:240)
+    rf: T0:90
+    hb: T-1:0, T1:91
+  T0:240: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:240)
+    hb: T-1:0, T1:91
+  T0:241: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:240)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:242: Read^req Plain ArrayList#5.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:91
+  T0:243: Read^rsp Plain ArrayList#5.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:194
+    hb: T-1:0, T1:91
+  T0:244: Write Plain Itr#15.ReferenceList$Itr.index write=2 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:240)
+    hb: T-1:0, T1:91
+  T0:245: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:241)
+    hb: T-1:0, T1:91
+  T0:246: Read^rsp Plain ReferenceList#3.itr read=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:241)
+    rf: T0:90
+    hb: T-1:0, T1:91
+  T0:247: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:241)
+    hb: T-1:0, T1:91
+  T0:248: Read^req Plain ReferenceList#3.itr at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:243)
+    hb: T-1:0, T1:91
+  T0:249: Read^rsp Plain ReferenceList#3.itr read=Itr#15 at me/vkryl/core/reference/ReferenceList.iterator(ReferenceList.java:243)
+    rf: T0:90
+    hb: T-1:0, T1:91
+  T0:250: Unlock ArrayList#5
+    hb: T-1:0, T1:91
+  T0:251: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:252: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:253: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:254: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:255: Lock^req ArrayList#5
+    hb: T-1:0, T1:91
+  T0:256: Lock^rsp ArrayList#5
+    senders: T0:250
+    hb: T-1:0, T1:91
+  T0:257: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:259)
+    hb: T-1:0, T1:91
+  T0:258: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:259: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:257
+    hb: T-1:0, T1:91
+  T0:260: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:261: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=2 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:244
+    hb: T-1:0, T1:91
+  T0:262: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:263: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:264: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:265: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:266: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:267: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=2 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:244
+    hb: T-1:0, T1:91
+  T0:268: Write Plain Itr#15.ReferenceList$Itr.index write=1 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:269: Read^req Plain ArrayList#5.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:91
+  T0:270: Read^rsp Plain ArrayList#5.size read=2 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:194
+    hb: T-1:0, T1:91
+  T0:271: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:91
+  T0:272: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:52
+    hb: T-1:0, T1:91
+  T0:273: Read^req Plain Object[]#13[1] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:91
+  T0:274: Read^rsp Plain Object[]#13[1] read=WeakReference#18 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:193
+    hb: T-1:0, T1:91
+  T0:275: Read^req Plain WeakReference#18.Reference.referent at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    hb: T-1:0, T1:91
+  T0:276: Read^rsp Plain WeakReference#18.Reference.referent read=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    rf: T1:36
+    hb: T-1:0, T1:91
+  T0:277: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0, T1:91
+  T0:278: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:279: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0, T1:91
+  T0:280: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:281: Read^req Plain ArrayList#6.size at java/util/ArrayList.indexOf(ArrayList.java:286)
+    hb: T-1:0, T1:91
+  T0:282: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.indexOf(ArrayList.java:286)
+    rf: T0:7
+    hb: T-1:0, T1:91
+  T0:283: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    hb: T-1:0, T1:91
+  T0:284: Read^rsp Plain ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    rf: T0:7
+    hb: T-1:0, T1:91
+  T0:285: Write Plain Itr#15.ReferenceList$Itr.nextItem write=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:264)
+    hb: T-1:0, T1:91
+  T0:286: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    hb: T-1:0, T1:91
+  T0:287: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    rf: T0:285
+    hb: T-1:0, T1:91
+  T0:288: Unlock ArrayList#5
+    hb: T-1:0, T1:91
+  T0:289: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    hb: T-1:0, T1:91
+  T0:290: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    rf: T0:285
+    hb: T-1:0, T1:91
+  T0:291: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    hb: T-1:0, T1:91
+  T0:292: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    rf: T0:285
+    hb: T-1:0, T1:91
+  T0:293: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    hb: T-1:0, T1:91
+  T0:294: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#9 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    rf: T0:285
+    hb: T-1:0, T1:91
+  T0:295: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:296: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:3
+    hb: T-1:0, T1:91
+  T0:297: Read^req Plain Object[]#4[0] at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:298: Read^rsp Plain Object[]#4[0] read=Object#8 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:5
+    hb: T-1:0, T1:91
+  T0:299: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:300: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:3
+    hb: T-1:0, T1:91
+  T0:301: Read^req Plain Object[]#4[1] at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:302: Read^rsp Plain Object[]#4[1] read=Object#9 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:5
+    hb: T-1:0, T1:91
+  T0:303: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:304: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:305: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:306: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:307: Lock^req ArrayList#5
+    hb: T-1:0, T1:91
+  T0:308: Lock^rsp ArrayList#5
+    senders: T0:288
+    hb: T-1:0, T1:91
+  T0:309: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:259)
+    hb: T-1:0, T1:91
+  T0:310: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:311: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:309
+    hb: T-1:0, T1:91
+  T0:312: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:313: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=1 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:268
+    hb: T-1:0, T1:91
+  T0:314: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:315: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:316: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:317: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:318: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:319: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=1 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    rf: T0:268
+    hb: T-1:0, T1:91
+  T0:320: Write Plain Itr#15.ReferenceList$Itr.index write=0 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:261)
+    hb: T-1:0, T1:91
+  T0:321: Read^req Plain ArrayList#5.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:91
+  T0:322: Read^rsp Plain ArrayList#5.size read=2 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:194
+    hb: T-1:0, T1:91
+  T0:323: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:91
+  T0:324: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:52
+    hb: T-1:0, T1:91
+  T0:325: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:91
+  T0:326: Read^rsp Plain Object[]#13[0] read=WeakReference#12 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0, T1:91
+  T0:327: Read^req Plain WeakReference#12.Reference.referent at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    hb: T-1:0, T1:91
+  T0:328: Read^rsp Plain WeakReference#12.Reference.referent read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:262)
+    rf: T0:33
+    hb: T-1:0, T1:91
+  T0:329: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0, T1:91
+  T0:330: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:331: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    hb: T-1:0, T1:91
+  T0:332: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:263)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:333: Read^req Plain ArrayList#6.size at java/util/ArrayList.indexOf(ArrayList.java:286)
+    hb: T-1:0, T1:91
+  T0:334: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.indexOf(ArrayList.java:286)
+    rf: T0:7
+    hb: T-1:0, T1:91
+  T0:335: Read^req Plain ArrayList#6.elementData at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    hb: T-1:0, T1:91
+  T0:336: Read^rsp Plain ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.indexOfRange(ArrayList.java:290)
+    rf: T0:7
+    hb: T-1:0, T1:91
+  T0:337: Write Plain Itr#15.ReferenceList$Itr.nextItem write=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:264)
+    hb: T-1:0, T1:91
+  T0:338: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    hb: T-1:0, T1:91
+  T0:339: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    rf: T0:337
+    hb: T-1:0, T1:91
+  T0:340: Unlock ArrayList#5
+    hb: T-1:0, T1:91
+  T0:341: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    hb: T-1:0, T1:91
+  T0:342: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    rf: T0:337
+    hb: T-1:0, T1:91
+  T0:343: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    hb: T-1:0, T1:91
+  T0:344: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:286)
+    rf: T0:337
+    hb: T-1:0, T1:91
+  T0:345: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    hb: T-1:0, T1:91
+  T0:346: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=Object#8 at me/vkryl/core/reference/ReferenceList$Itr.next(ReferenceList.java:289)
+    rf: T0:337
+    hb: T-1:0, T1:91
+  T0:347: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:348: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:3
+    hb: T-1:0, T1:91
+  T0:349: Read^req Plain Object[]#4[0] at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    hb: T-1:0, T1:91
+  T0:350: Read^rsp Plain Object[]#4[0] read=Object#8 at ReferenceListFixture.iterate(ReferenceListSupport.kt:20)
+    rf: T0:5
+    hb: T-1:0, T1:91
+  T0:351: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:352: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:353: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    hb: T-1:0, T1:91
+  T0:354: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:258)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:355: Lock^req ArrayList#5
+    hb: T-1:0, T1:91
+  T0:356: Lock^rsp ArrayList#5
+    senders: T0:340
+    hb: T-1:0, T1:91
+  T0:357: Write Plain Itr#15.ReferenceList$Itr.nextItem write=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:259)
+    hb: T-1:0, T1:91
+  T0:358: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:359: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:357
+    hb: T-1:0, T1:91
+  T0:360: Read^req Plain Itr#15.ReferenceList$Itr.index at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    hb: T-1:0, T1:91
+  T0:361: Read^rsp Plain Itr#15.ReferenceList$Itr.index read=0 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:260)
+    rf: T0:320
+    hb: T-1:0, T1:91
+  T0:362: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    hb: T-1:0, T1:91
+  T0:363: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:268)
+    rf: T0:357
+    hb: T-1:0, T1:91
+  T0:364: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    hb: T-1:0, T1:91
+  T0:365: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:366: Read^req Plain ReferenceList#3.cacheIterator final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    hb: T-1:0, T1:91
+  T0:367: Read^rsp Plain ReferenceList#3.cacheIterator final read=true at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:269)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:368: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:270)
+    hb: T-1:0, T1:91
+  T0:369: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:270)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:370: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:105)
+    hb: T-1:0, T1:91
+  T0:371: Read^rsp Plain ReferenceList#3.isLocked read=true at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:105)
+    rf: T0:235
+    hb: T-1:0, T1:91
+  T0:372: Write Plain ReferenceList#3.isLocked write=false at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:107)
+    hb: T-1:0, T1:91
+  T0:373: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:108)
+    hb: T-1:0, T1:91
+  T0:374: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:108)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:375: Read^req Plain ArrayList#6.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0, T1:91
+  T0:376: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:7
+    hb: T-1:0, T1:91
+  T0:377: Read^req Plain ReferenceList#3.itemsToAdd final at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:112)
+    hb: T-1:0, T1:91
+  T0:378: Read^rsp Plain ReferenceList#3.itemsToAdd final read=ArrayList#7 at me/vkryl/core/reference/ReferenceList.unlock(ReferenceList.java:112)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:379: Read^req Plain ArrayList#7.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0, T1:91
+  T0:380: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:204
+    hb: T-1:0, T1:91
+  T0:381: Read^req Plain ReferenceList#3.fullnessListener final at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    hb: T-1:0, T1:91
+  T0:382: Read^rsp Plain ReferenceList#3.fullnessListener final read=null at me/vkryl/core/reference/ReferenceList.checkFull(ReferenceList.java:89)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:383: Unlock ArrayList#5
+    hb: T-1:0, T1:91
+  T0:384: Read^req Plain Itr#15.ReferenceList$Itr.nextItem at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    hb: T-1:0, T1:91
+  T0:385: Read^rsp Plain Itr#15.ReferenceList$Itr.nextItem read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:274)
+    rf: T0:357
+    hb: T-1:0, T1:91
+  T0:386: Read^req Plain Itr#15.ReferenceList$Itr.this$0 final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    hb: T-1:0, T1:91
+  T0:387: Read^rsp Plain Itr#15.ReferenceList$Itr.this$0 final read=ReferenceList#3 at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    rf: T0:81
+    hb: T-1:0, T1:91
+  T0:388: Read^req Plain ReferenceList#3.semaphore final at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    hb: T-1:0, T1:91
+  T0:389: Read^rsp Plain ReferenceList#3.semaphore final read=null at me/vkryl/core/reference/ReferenceList$Itr.hasNext(ReferenceList.java:275)
+    rf: T0:4
+    hb: T-1:0, T1:91
+  T0:390: Actor End iterate()
+    hb: T-1:0, T1:91
+  T0:391: ThreadFinish [0]
+    hb: T-1:0, T1:91
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start add(1)
+    hb: T-1:0, T0:60
+  T1:3: Read^req Plain FindingReferenceListAddRemoveTest#1.f final at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Plain FindingReferenceListAddRemoveTest#1.f final read=ReferenceListFixture#2 at FindingReferenceListAddRemoveTest.add(FindingReferenceListAddRemoveTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Plain ReferenceListFixture#2.list final at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Plain ReferenceListFixture#2.list final read=ReferenceList#3 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:7: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0, T0:60
+  T1:8: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:3
+    hb: T-1:0, T0:60
+  T1:9: Read^req Plain Object[]#4[1] at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Plain Object[]#4[1] read=Object#9 at ReferenceListFixture.add(ReferenceListSupport.kt:12)
+    rf: T0:5
+    hb: T-1:0, T0:60
+  T1:11: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:149)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:149)
+    rf: T0:4
+    hb: T-1:0, T0:60
+  T1:13: Lock^req ArrayList#5
+    hb: T-1:0, T0:60
+  T1:14: Lock^rsp ArrayList#5
+    senders: T0:131
+    hb: T-1:0, T0:131
+  T1:15: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    hb: T-1:0, T0:131
+  T1:16: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:17: Read^req Plain ArrayList#5.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:131
+  T1:18: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:54
+    hb: T-1:0, T0:131
+  T1:19: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    hb: T-1:0, T0:131
+  T1:20: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:21: Read^req Plain ArrayList#5.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T0:131
+  T1:22: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:54
+    hb: T-1:0, T0:131
+  T1:23: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:131
+  T1:24: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:52
+    hb: T-1:0, T0:131
+  T1:25: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:131
+  T1:26: Read^rsp Plain Object[]#13[0] read=WeakReference#12 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0, T0:131
+  T1:27: Read^req Plain WeakReference#12.Reference.referent at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    hb: T-1:0, T0:131
+  T1:28: Read^rsp Plain WeakReference#12.Reference.referent read=Object#8 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    rf: T0:33
+    hb: T-1:0, T0:131
+  T1:29: Read^req Plain ReferenceList#3.isLocked at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:154)
+    hb: T-1:0, T0:131
+  T1:30: Read^rsp Plain ReferenceList#3.isLocked read=true at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:154)
+    rf: T0:77
+    hb: T-1:0, T0:131
+  T1:31: Read^req Plain ReferenceList#3.itemsToAdd final at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:155)
+    hb: T-1:0, T0:131
+  T1:32: Read^rsp Plain ReferenceList#3.itemsToAdd final read=ArrayList#7 at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:155)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:33: Read^req Plain ArrayList#7.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:131
+  T1:34: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:35: Alloc WeakReference#18
+    hb: T-1:0, T0:131
+  T1:36: Write Plain WeakReference#18.Reference.referent write=Object#9
+    hb: T-1:0, T0:131
+  T1:37: Read^req Plain ArrayList#7.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:131
+  T1:38: Read^rsp Plain ArrayList#7.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:39: Write Plain ArrayList#7.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:131
+  T1:40: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:131
+  T1:41: Read^rsp Plain ArrayList#7.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:42: Read^req Plain ArrayList#7.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:131
+  T1:43: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:44: Read^req Plain ArrayList#7.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:131
+  T1:45: Read^rsp Plain ArrayList#7.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:46: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:131
+  T1:47: Read^rsp Plain ArrayList#7.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:48: Read^req Plain ArrayList#7.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:131
+  T1:49: Read^rsp Plain ArrayList#7.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:8
+    hb: T-1:0, T0:131
+  T1:50: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:131
+  T1:51: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T0:131
+  T1:52: Alloc Object[]#16
+    hb: T-1:0, T0:131
+  T1:53: Write Plain ArrayList#7.elementData write=Object[]#16 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T0:131
+  T1:54: Write Plain Object[]#16[0] write=WeakReference#18 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:131
+  T1:55: Write Plain ArrayList#7.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:131
+  T1:56: Read^req Plain ReferenceList#3.itemsToRemove final at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:156)
+    hb: T-1:0, T0:131
+  T1:57: Read^rsp Plain ReferenceList#3.itemsToRemove final read=ArrayList#6 at me/vkryl/core/reference/ReferenceList.add(ReferenceList.java:156)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:58: Read^req Plain ArrayList#6.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:131
+  T1:59: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:7
+    hb: T-1:0, T0:131
+  T1:60: Unlock ArrayList#5
+    hb: T-1:0, T0:131
+  T1:61: Actor End add(1)
+    hb: T-1:0, T0:131
+  T1:62: Actor Start remove(1)
+    hb: T-1:0, T0:131
+  T1:63: Read^req Plain FindingReferenceListAddRemoveTest#1.f final at FindingReferenceListAddRemoveTest.remove(FindingReferenceListAddRemoveTest.kt:16)
+    hb: T-1:0, T0:131
+  T1:64: Read^rsp Plain FindingReferenceListAddRemoveTest#1.f final read=ReferenceListFixture#2 at FindingReferenceListAddRemoveTest.remove(FindingReferenceListAddRemoveTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:131
+  T1:65: Read^req Plain ReferenceListFixture#2.list final at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    hb: T-1:0, T0:131
+  T1:66: Read^rsp Plain ReferenceListFixture#2.list final read=ReferenceList#3 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    rf: T0:3
+    hb: T-1:0, T0:131
+  T1:67: Read^req Plain ReferenceListFixture#2.items final at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    hb: T-1:0, T0:131
+  T1:68: Read^rsp Plain ReferenceListFixture#2.items final read=Object[]#4 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    rf: T0:3
+    hb: T-1:0, T0:131
+  T1:69: Read^req Plain Object[]#4[1] at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    hb: T-1:0, T0:131
+  T1:70: Read^rsp Plain Object[]#4[1] read=Object#9 at ReferenceListFixture.remove(ReferenceListSupport.kt:13)
+    rf: T0:5
+    hb: T-1:0, T0:131
+  T1:71: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.remove(ReferenceList.java:168)
+    hb: T-1:0, T0:131
+  T1:72: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.remove(ReferenceList.java:168)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:73: Lock^req ArrayList#5
+    hb: T-1:0, T0:131
+  T1:74: Lock^rsp ArrayList#5
+    senders: T1:60
+    hb: T-1:0, T0:131
+  T1:75: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    hb: T-1:0, T0:131
+  T1:76: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:123)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:77: Read^req Plain ArrayList#5.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:131
+  T1:78: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:54
+    hb: T-1:0, T0:131
+  T1:79: Read^req Plain ReferenceList#3.items final at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    hb: T-1:0, T0:131
+  T1:80: Read^rsp Plain ReferenceList#3.items final read=ArrayList#5 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    rf: T0:4
+    hb: T-1:0, T0:131
+  T1:81: Read^req Plain ArrayList#5.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T0:131
+  T1:82: Read^rsp Plain ArrayList#5.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:54
+    hb: T-1:0, T0:131
+  T1:83: Read^req Plain ArrayList#5.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:131
+  T1:84: Read^rsp Plain ArrayList#5.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:52
+    hb: T-1:0, T0:131
+  T1:85: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:131
+  T1:86: Read^rsp Plain Object[]#13[0] read=WeakReference#12 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0, T0:131
+  T1:87: Read^req Plain WeakReference#12.Reference.referent at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    hb: T-1:0, T0:131
+  T1:88: Read^rsp Plain WeakReference#12.Reference.referent read=Object#8 at me/vkryl/core/reference/ReferenceList.indexOf(ReferenceList.java:125)
+    rf: T0:33
+    hb: T-1:0, T0:131
+  T1:89: Unlock ArrayList#5
+    hb: T-1:0, T0:131
+  T1:90: Actor End remove(1)
+    hb: T-1:0, T0:131
+  T1:91: ThreadFinish [1]
+    hb: T-1:0, T0:131
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#5.AbstractList.modCount: T0:6
+  ArrayList#5.elementData: T0:6
+  ArrayList#5.size: T0:6
+  ArrayList#6.elementData: T0:7
+  ArrayList#6.size: T0:7
+  ArrayList#7.AbstractList.modCount: T0:8
+  ArrayList#7.elementData: T0:8
+  ArrayList#7.size: T0:8
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  FindingReferenceListAddRemoveTest#1.f: T0:2
+  Itr#15.ReferenceList$Itr.index: T0:80
+  Itr#15.ReferenceList$Itr.nextItem: T0:80
+  Itr#15.ReferenceList$Itr.this$0: T0:80
+  Object[]#13[0]: T0:51
+  Object[]#16[0]: T1:52
+  Object[]#4[0]: T0:5
+  Object[]#4[1]: T0:5
+  ReferenceList#3.cacheIterator: T0:4
+  ReferenceList#3.fullnessListener: T0:4
+  ReferenceList#3.isLocked: T0:4
+  ReferenceList#3.items: T0:4
+  ReferenceList#3.itemsToAdd: T0:4
+  ReferenceList#3.itemsToRemove: T0:4
+  ReferenceList#3.itr: T0:4
+  ReferenceList#3.semaphore: T0:4
+  ReferenceListFixture#2.items: T0:3
+  ReferenceListFixture#2.list: T0:3
+  WeakReference#12.Reference.referent: T0:32
+  WeakReference#18.Reference.referent: T1:35
+Additional coherence edges involving plain writes:
+  ArrayList#5.AbstractList.modCount: T0:6 -> T0:38, T0:6 -> T0:186, T0:38 -> T0:186
+  ArrayList#5.elementData: T0:6 -> T0:52
+  ArrayList#5.size: T0:6 -> T0:54, T0:6 -> T0:194, T0:54 -> T0:194
+  ArrayList#7.AbstractList.modCount: T0:8 -> T0:199, T0:8 -> T1:39, T1:39 -> T0:199
+  ArrayList#7.elementData: T0:8 -> T1:53
+  ArrayList#7.size: T0:8 -> T0:204, T0:8 -> T1:55, T1:55 -> T0:204
+  Itr#15.ReferenceList$Itr.index: T0:80 -> T0:88, T0:80 -> T0:111, T0:80 -> T0:244, T0:80 -> T0:268, T0:80 -> T0:320, T0:88 -> T0:111, T0:88 -> T0:244, T0:88 -> T0:268, T0:88 -> T0:320, T0:111 -> T0:244, T0:111 -> T0:268, T0:111 -> T0:320, T0:244 -> T0:268, T0:244 -> T0:320, T0:268 -> T0:320
+  Itr#15.ReferenceList$Itr.nextItem: T0:80 -> T0:100, T0:80 -> T0:128, T0:80 -> T0:148, T0:80 -> T0:247, T0:80 -> T0:257, T0:80 -> T0:285, T0:80 -> T0:309, T0:80 -> T0:337, T0:80 -> T0:357, T0:100 -> T0:128, T0:100 -> T0:148, T0:100 -> T0:247, T0:100 -> T0:257, T0:100 -> T0:285, T0:100 -> T0:309, T0:100 -> T0:337, T0:100 -> T0:357, T0:128 -> T0:148, T0:128 -> T0:247, T0:128 -> T0:257, T0:128 -> T0:285, T0:128 -> T0:309, T0:128 -> T0:337, T0:128 -> T0:357, T0:148 -> T0:247, T0:148 -> T0:257, T0:148 -> T0:285, T0:148 -> T0:309, T0:148 -> T0:337, T0:148 -> T0:357, T0:247 -> T0:257, T0:247 -> T0:285, T0:247 -> T0:309, T0:247 -> T0:337, T0:247 -> T0:357, T0:257 -> T0:285, T0:257 -> T0:309, T0:257 -> T0:337, T0:257 -> T0:357, T0:285 -> T0:309, T0:285 -> T0:337, T0:285 -> T0:357, T0:309 -> T0:337, T0:309 -> T0:357, T0:337 -> T0:357
+  Itr#15.ReferenceList$Itr.this$0: T0:80 -> T0:81
+  Object[]#13[0]: T0:51 -> T0:53
+  Object[]#13[1]: T0:51 -> T0:193
+  Object[]#16[0]: T1:52 -> T0:205, T1:52 -> T1:54, T1:54 -> T0:205
+  Object[]#17[0]: T0:180 -> T0:183
+  ReferenceList#3.isLocked: T0:4 -> T0:77, T0:4 -> T0:163, T0:4 -> T0:235, T0:4 -> T0:372, T0:77 -> T0:163, T0:77 -> T0:235, T0:77 -> T0:372, T0:163 -> T0:235, T0:163 -> T0:372, T0:235 -> T0:372
+  ReferenceList#3.itr: T0:4 -> T0:90
+  WeakReference#12.Reference.referent: T0:32 -> T0:33
+  WeakReference#18.Reference.referent: T1:35 -> T1:36
+
+---- FAILURE: jmm(FindingReferenceListAddRemoveTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingReferenceListAddRemoveTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingReferenceListAddRemoveTest method=jmm status=FAIL millis=20853

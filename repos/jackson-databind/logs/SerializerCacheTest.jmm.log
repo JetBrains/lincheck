@@ -1,0 +1,31 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| addTyped(0, 1)   |                  |
+| readOnlyTyped(0) |                  |
+| ----------------------------------- |
+| addTyped(1, 2)   | readOnlyTyped(1) |
+|                  | sharedTyped(1)   |
+| ----------------------------------- |
+| readOnlyTyped(1) |                  |
+| ----------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 2 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| addUntyped(0, 1)   |                    |
+| --------------------------------------- |
+| flush()            | readOnlyUntyped(0) |
+|                    | sharedUntyped(0)   |
+| --------------------------------------- |
+| readOnlyUntyped(0) |                    |
+| --------------------------------------- |
+
+HUNT_RESULT class=SerializerCacheTest method=jmm status=PASS millis=24835

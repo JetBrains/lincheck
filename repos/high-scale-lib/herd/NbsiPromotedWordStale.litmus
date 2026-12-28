@@ -1,0 +1,13 @@
+AArch64 NbsiPromotedWordStale
+"NonBlockingSetInt: the resizer CASes the copied word into the new vector, then promotes the new vector (CAS of _nbsi); a reader loads _nbsi and then, address-dependently, the new vector's word"
+{
+wd=0; top=0;
+0:X1=wd; 0:X2=top; 0:X5=0; 0:X6=1; 0:X7=0; 0:X8=1;
+1:X1=wd; 1:X2=top;
+}
+ P0                  | P1               ;
+ CASAL W5,W6,[X1]    | LDR W3,[X2]      ;
+ CASAL W7,W8,[X2]    | EOR X4,X3,X3     ;
+                     | ADD X9,X1,X4     ;
+                     | LDR W10,[X9]     ;
+exists (1:X3=1 /\ 1:X10=0)

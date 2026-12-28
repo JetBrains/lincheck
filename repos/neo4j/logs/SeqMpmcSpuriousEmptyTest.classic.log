@@ -1,0 +1,97 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(SeqMpmcSpuriousEmptyTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| offer(1): true | offer(2): true |
+|                | take(): -1     |
+| ------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                  |    Thread 2    |
+| ------------------------------------------------------------------------------------------- |
+| offer(1): true                                                             |                |
+|   q.offer(1): true                                                         |                |
+|     buffer[0].getOpaque(): 0                                               |                |
+|     loop(1 iterations) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66) |                |
+|     switch                                                                 |                |
+|                                                                            | offer(2): true |
+|                                                                            | take(): -1     |
+|     buffer[17].setPlain(1)                                                 |                |
+|     buffer[16].setRelease(1)                                               |                |
+|   result: true                                                             |                |
+| ------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |                                                 Thread 2                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                           |                                                                                                          |
+|   q.offer(1): true at SeqMpmcSpuriousEmptyTest.offer(SeqMpmcLongQueueTests.kt:83)                        |                                                                                                          |
+|     buffer[0].getOpaque(): 0 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:64)                         |                                                                                                          |
+|     loop(1 iterations) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                               |                                                                                                          |
+|       <iteration 1> at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                                  |                                                                                                          |
+|         idx(0): 16 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                                   |                                                                                                          |
+|         buffer[16].getAcquire(): 0 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:67)                   |                                                                                                          |
+|         buffer[0].weakCompareAndSetPlain(0, 1): true at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:69) |                                                                                                          |
+|     switch                                                                                               |                                                                                                          |
+|                                                                                                          | offer(2): true                                                                                           |
+|                                                                                                          |   q.offer(2): true at SeqMpmcSpuriousEmptyTest.offer(SeqMpmcLongQueueTests.kt:83)                        |
+|                                                                                                          |     buffer[0].getOpaque(): 1 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:64)                         |
+|                                                                                                          |     loop(1 iterations) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                               |
+|                                                                                                          |       <iteration 1> at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                                  |
+|                                                                                                          |         idx(1): 18 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:66)                                   |
+|                                                                                                          |         buffer[18].getAcquire(): 1 at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:67)                   |
+|                                                                                                          |         buffer[0].weakCompareAndSetPlain(1, 2): true at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:69) |
+|                                                                                                          |     buffer[19].setPlain(2) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:79)                           |
+|                                                                                                          |     buffer[18].setRelease(2) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:80)                         |
+|                                                                                                          |   result: true                                                                                           |
+|                                                                                                          | take(): -1                                                                                               |
+|                                                                                                          |   q.takeOrDefault(-1): -1 at SeqMpmcSpuriousEmptyTest.take(SeqMpmcLongQueueTests.kt:84)                  |
+|                                                                                                          |     buffer[8].getOpaque(): 0 at SeqMpmcLongQueue.takeOrDefault(SeqMpmcLongQueue.java:88)                 |
+|                                                                                                          |     loop(1 iterations) at SeqMpmcLongQueue.takeOrDefault(SeqMpmcLongQueue.java:90)                       |
+|                                                                                                          |       <iteration 1> at SeqMpmcLongQueue.takeOrDefault(SeqMpmcLongQueue.java:90)                          |
+|                                                                                                          |         idx(0): 16 at SeqMpmcLongQueue.takeOrDefault(SeqMpmcLongQueue.java:90)                           |
+|                                                                                                          |         buffer[16].getAcquire(): 0 at SeqMpmcLongQueue.takeOrDefault(SeqMpmcLongQueue.java:91)           |
+|                                                                                                          |   result: -1                                                                                             |
+|     buffer[17].setPlain(1) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:79)                           |                                                                                                          |
+|     buffer[16].setRelease(1) at SeqMpmcLongQueue.offer(SeqMpmcLongQueue.java:80)                         |                                                                                                          |
+|   result: true                                                                                           |                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at SeqMpmcSpuriousEmptyTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=SeqMpmcSpuriousEmptyTest method=classic status=FAIL millis=2610

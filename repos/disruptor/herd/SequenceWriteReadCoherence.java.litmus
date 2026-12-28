@@ -1,0 +1,26 @@
+Java SequenceWriteReadCoherence
+
+{
+s = 0;
+0:S=s;
+1:S=s;
+}
+
+Thread0 {
+  releaseFence();
+  S.set(1);
+  fullFence();
+  int r0 = S.get();
+  acquireFence();
+}
+
+Thread1 {
+  releaseFence();
+  S.set(2);
+  fullFence();
+  int r1 = S.get();
+  acquireFence();
+}
+
+exists
+(0:r0=2 /\ 1:r1=1)

@@ -1,0 +1,20 @@
+Java PutGetSb
+"Caffeine put / getIfPresent on two entries: release store of one value, acquire load of the other, in both threads"
+{
+v1 = 1; v2 = 1;
+0:A=v1; 0:B=v2;
+1:A=v1; 1:B=v2;
+}
+
+Thread0 {
+  A.setRelease(2);
+  int r = B.getAcquire();
+}
+
+Thread1 {
+  B.setRelease(2);
+  int r = A.getAcquire();
+}
+
+exists
+(0:r=1 /\ 1:r=1)

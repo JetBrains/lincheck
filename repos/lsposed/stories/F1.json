@@ -1,0 +1,110 @@
+{
+  "finding": "F1",
+  "caption": "LSPosedRemotePreferences in a hooked app opens group \"g\" (the daemon has stored a = 0) while the module app commits a = 1; the fake daemon does each request and each commit atomically.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "hooked app: new LSPosedRemotePreferences"
+    },
+    {
+      "id": "T2",
+      "name": "hooked app binder thread: onUpdate"
+    }
+  ],
+  "state": [
+    {
+      "key": "stored",
+      "label": "daemon: stored a",
+      "kind": "value"
+    },
+    {
+      "key": "subscribed",
+      "label": "daemon: callback subscribed",
+      "kind": "value"
+    },
+    {
+      "key": "reply",
+      "label": "reply map (T1)",
+      "kind": "text"
+    },
+    {
+      "key": "mMap",
+      "label": "mMap (hooked app)",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "stored": 0,
+    "subscribed": "no",
+    "reply": "-",
+    "mMap": "{}"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "commit(0)",
+      "action": "the module app commits a = 0; nobody is subscribed",
+      "src": "LsposedSupport.kt (fake daemon)",
+      "set": {
+        "stored": 0
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "open()",
+      "action": "the field initialisers create the empty map and the callback",
+      "src": "LSPosedRemotePreferences.java:22, 26"
+    },
+    {
+      "thread": "T1",
+      "op": "open()",
+      "action": "requestRemotePreferences: the daemon copies the group into the reply and subscribes the callback",
+      "src": "LSPosedRemotePreferences.java:51",
+      "set": {
+        "reply": "{a=0}",
+        "subscribed": "yes"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "commit(1)",
+      "action": "the module app commits a = 1; the daemon stores it and calls callback.onUpdate({put: {a=1}})",
+      "src": "LsposedSupport.kt (fake daemon)",
+      "set": {
+        "stored": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "onUpdate",
+      "action": "puts a = 1 into the map; no listener is registered yet",
+      "src": "LSPosedRemotePreferences.java:37-46",
+      "set": {
+        "mMap": "{a=1}"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "open()",
+      "action": "copies the older reply into the map and overwrites a = 1 with a = 0",
+      "src": "LSPosedRemotePreferences.java:52-53",
+      "reads": "reply → {a=0}",
+      "mark": "bad",
+      "set": {
+        "mMap": "{a=0}"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "read()",
+      "action": "getInt(\"a\", -1) returns the old value; the hooked app keeps it until the module app changes a again",
+      "src": "LSPosedRemotePreferences.java:79-83",
+      "mark": "bad",
+      "result": "0"
+    }
+  ],
+  "outcome": "The daemon stores a = 1 but the hooked app shows 0 and was told nothing. Opening first and committing second gives 1 through onUpdate; committing first gives 1 in the reply."
+}

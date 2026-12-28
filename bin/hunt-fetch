@@ -1,0 +1,47 @@
+#!/bin/bash
+# Usage: hunt-fetch <repo-dir> <group:artifact:version> [more coordinates...]
+# Resolves the coordinates with their transitive runtime dependencies from Maven Central
+# (extra repositories: HUNT_REPOS="url1 url2") into <repo-dir>/lib, and unpacks the sources jars
+# of the *requested* coordinates into <repo-dir>/sources for reading.
+# HUNT_INTRANSITIVE=1 fetches only the requested jars, without their dependencies (for huge closures).
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+REPO="$1"; shift
+mkdir -p "$REPO/lib" "$REPO/sources" "$REPO/tests" "$REPO/out"
+REPO="$(cd "$REPO" && pwd)"
+CS="$HUNT_HOME/tools/cs"
+EXTRA=()
+for r in ${HUNT_REPOS:-}; do EXTRA+=(-r "$r"); done
+# coursier's --intransitive applies to the one dependency that follows it.
+DEPS=()
+for coord in "$@"; do
+  [ -n "${HUNT_INTRANSITIVE:-}" ] && DEPS+=(--intransitive)
+  DEPS+=("$coord")
+done
+ERR="/tmp/hunt-fetch-$$.err"
+trap 'rm -f "$ERR"' EXIT
+if ! "$CS" fetch -q "${EXTRA[@]}" "${DEPS[@]}" 2>"$ERR" > "/tmp/hunt-fetch-$$.jars"; then
+  cat "$ERR" >&2; rm -f "/tmp/hunt-fetch-$$.jars"; echo "hunt-fetch: coursier failed" >&2; exit 1
+fi
+while read -r jar; do
+  case "$(basename "$jar")" in
+    kotlin-stdlib*|kotlin-reflect*|kotlinx-coroutines-core*|atomicfu*|junit-*|hamcrest-*|asm-*|byte-buddy*|annotations-*) ;; # provided by Lincheck/harness
+    *) cp --update=none "$jar" "$REPO/lib/" ;;
+  esac
+done < "/tmp/hunt-fetch-$$.jars"
+rm -f "/tmp/hunt-fetch-$$.jars"
+for coord in "$@"; do
+  IFS=: read -r g a v <<< "$coord"
+  for base in https://repo1.maven.org/maven2 ${HUNT_REPOS:-}; do
+    url="$base/${g//.//}/$a/$v/$a-$v-sources.jar"
+    if curl -sfL -m 120 -o "/tmp/hunt-src-$$.jar" "$url"; then
+      (cd "$REPO/sources" && unzip -q -o "/tmp/hunt-src-$$.jar" -x 'META-INF/*' 2>/dev/null || true)
+      rm -f "/tmp/hunt-src-$$.jar"
+      break
+    fi
+  done
+done
+# The exact command, for the reproduction kit (scripts/run_findings.py replays it).
+echo "${HUNT_INTRANSITIVE:+HUNT_INTRANSITIVE=1 }${HUNT_REPOS:+HUNT_REPOS='$HUNT_REPOS' }bin/hunt-fetch repos/$(basename "$REPO") $*" >> "$REPO/fetch-commands.txt"
+printf '%s\n' "$@" >> "$REPO/coordinates.txt"; sort -u -o "$REPO/coordinates.txt" "$REPO/coordinates.txt"
+echo "lib: $(ls "$REPO/lib" | wc -l) jar(s); sources: $(find "$REPO/sources" -type f | wc -l) file(s)"

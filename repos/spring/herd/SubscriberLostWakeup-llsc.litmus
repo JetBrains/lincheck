@@ -1,0 +1,16 @@
+AArch64 SubscriberLostWakeup-llsc
+"As SubscriberLostWakeup-lse without LSE atomics: consumer RMW = LDAXR/STLXR, producer weak release CAS = LDXR/STLXR"
+{
+p=2; w=1;
+0:X1=p; 0:X2=w; 0:X8=0; 0:X9=0;
+1:X1=p; 1:X2=w; 1:X6=1;
+}
+ P0                  | P1                ;
+ DMB ISH             | LDR W3,[X2]       ;
+ STR W9,[X1]         | LDXR W5,[X2]      ;
+ LDAXR W7,[X2]       | CBNZ W5,Lfail1    ;
+ STLXR W11,W8,[X2]   | STLXR W11,W6,[X2] ;
+ CBNZ W11,Lfail0     | CBNZ W11,Lfail1   ;
+ LDAR W10,[X1]       | LDAR W4,[X1]      ;
+ Lfail0:             | Lfail1:           ;
+exists (0:X7=1 /\ 0:X11=0 /\ 0:X10=0 /\ 1:X5=0 /\ 1:X11=0 /\ 1:X4=2)

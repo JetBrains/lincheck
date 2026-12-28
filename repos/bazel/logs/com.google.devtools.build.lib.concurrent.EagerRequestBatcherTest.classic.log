@@ -1,0 +1,29 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ----------------------------- |
+| Thread 1  |     Thread 2      |
+| ----------------------------- |
+| submit(2) |                   |
+| ----------------------------- |
+| submit(3) | completeBatches() |
+| submit(4) |                   |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| submit(2) | submit(4) |
+| submit(3) |           |
+| --------------------- |
+
+
+= No failure found: 2 scenarios, 600 invocations (fewest in one scenario: 300); exploration exhausted in 0 of 2 scenarios =
+HUNT_RESULT class=com.google.devtools.build.lib.concurrent.EagerRequestBatcherTest method=classic status=PASS millis=62496

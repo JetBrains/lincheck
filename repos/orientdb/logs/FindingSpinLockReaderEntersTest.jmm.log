@@ -1,0 +1,784 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== outcomes under JMM
+exhausted=true completed=669
+values={11=615, 10=1, 01=1, 00=52}
+exceptions={}
+
+#Total invocations   = 828         
+    #consistent      = 674    
+    #inconsistent    = 154
+    #blocked         = 0
+#Discarded early     = 104
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 102
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 52
+    #coher.  phase   = 52
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 961.54
+#Events per event struct (avg) = 1034.47
+#Events in exec graph    (max) = 1719
+#Events in event struct  (max) = 1792
+#Events ratio (struct / graph) = 1.076
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== first bad execution under JMM
+exhausted=false completed=15
+values={11=14}
+exceptions={java.lang.IllegalStateException: reader saw a write in progress: 10=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: reader saw a write in progress: 10
+	at FindingSpinLockReaderEntersTestKt.requireExcluded(FindingSpinLockReaderEntersTest.kt:33)
+	at FindingSpinLockReaderEntersTest.exploreBoth$lambda$1(FindingSpinLockReaderEntersTest.kt:44)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                     Main Thread                                      |           Thread 31            |                                              Thread 32                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(): "10"                 |                                |                                                                                                     |
+|   tail = AtomicReference#16                                                          |                                |                                                                                                     |
+|   lockHolds = InitOModifiableInteger#16                                              |                                |                                                                                                     |
+|   myNode = InitWNode#16                                                              |                                |                                                                                                     |
+|   waitingReaders = ConcurrentHashMap#46                                              |                                |                                                                                                     |
+|   locked = true                                                                      |                                |                                                                                                     |
+|   OReadersWriterSpinLock.WNode.access$302(WNode#46, false): false                    |                                |                                                                                                     |
+|   tail ➜ AtomicReference#16                                                          |                                |                                                                                                     |
+|   AtomicReference#16.set(WNode#46) [W11]                                             |                                |                                                                                                     |
+|   distributedCounter = LongAdder#16                                                  |                                |                                                                                                     |
+|   seen.element = ""                                                                  |                                |                                                                                                     |
+|   thread(block = Lambda#31): Thread#31                                               |                                |                                                                                                     |
+|   thread(block = Lambda#32): Thread#32                                               |                                |                                                                                                     |
+|   Thread#31.join()                                                                   |                                |                                                                                                     |
+|     switch (reason: waiting for Thread 31 to finish)                                 |                                |                                                                                                     |
+|                                                                                      | run()                          |                                                                                                     |
+|                                                                                      |   Thread#31.$block ➜ Lambda#31 |                                                                                                     |
+|                                                                                      |   $block.invoke()              |                                                                                                     |
+|   Thread#32.join()                                                                   |                                |                                                                                                     |
+|     switch (reason: waiting for Thread 32 to finish)                                 |                                |                                                                                                     |
+|                                                                                      |                                | run()                                                                                               |
+|                                                                                      |                                |   Thread#32.$block ➜ Lambda#32                                                                      |
+|                                                                                      |                                |   $block.invoke()                                                                                   |
+|                                                                                      |                                |     $lock.acquireReadLock()                                                                         |
+|                                                                                      |                                |       lockHolds ➜ InitOModifiableInteger#16                                                         |
+|                                                                                      |                                |       lockHolds.get(): OModifiableInteger#32                                                        |
+|                                                                                      |                                |       lHolds.intValue(): 0                                                                          |
+|                                                                                      |                                |       distributedCounter ➜ LongAdder#16                                                             |
+|                                                                                      |                                |       distributedCounter.increment()                                                                |
+|                                                                                      |                                |       tail ➜ AtomicReference#16                                                                     |
+|                                                                                      |                                |       tail.get(): WNode#46 [reads-from W11]                                                         |
+|                                                                                      |                                |       loop(1 iterations) at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:133) |
+|                                                                                      |                                |       lHolds.increment()                                                                            |
+|                                                                                      |                                |       $assertionsDisabled ➜ true                                                                    |
+|                                                                                      |                                |     $s.look(): "10"                                                                                 |
+|                                                                                      |                                |     seen = "10"                                                                                     |
+|                                                                                      |                                |     $lock.releaseReadLock()                                                                         |
+|                                                                                      |                                |     Unit.INSTANCE ➜ Unit                                                                            |
+|   seen.element ➜ "10"                                                                |                                |                                                                                                     |
+| FindingSpinLockReaderEntersTestKt.requireExcluded("10"): threw IllegalStateException |                                |                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                     Main Thread                                                                                     |                                                                           Thread 31                                                                           |                                                                   Thread 32                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(): "10" at FindingSpinLockReaderEntersTest.exploreBoth$lambda$1(FindingSpinLockReaderEntersTest.kt:44)                 |                                                                                                                                                               |                                                                                                                                               |
+|   tail = AtomicReference#16 at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:40)                                                                                        |                                                                                                                                                               |                                                                                                                                               |
+|   lockHolds = InitOModifiableInteger#16 at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:41)                                                                            |                                                                                                                                                               |                                                                                                                                               |
+|   myNode = InitWNode#16 at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:43)                                                                                            |                                                                                                                                                               |                                                                                                                                               |
+|   waitingReaders = ConcurrentHashMap#46 at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:249)                                                                     |                                                                                                                                                               |                                                                                                                                               |
+|   locked = true at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:252)                                                                                             |                                                                                                                                                               |                                                                                                                                               |
+|   OReadersWriterSpinLock.WNode.access$302(WNode#46, false): false at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:47)                                                  |                                                                                                                                                               |                                                                                                                                               |
+|     x0.locked = false at OReadersWriterSpinLock.WNode.access$302(OReadersWriterSpinLock.java:248)                                                                                   |                                                                                                                                                               |                                                                                                                                               |
+|   tail ➜ AtomicReference#16 at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:49)                                                                                        |                                                                                                                                                               |                                                                                                                                               |
+|   AtomicReference#16.set(WNode#46) [W11] at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:49)                                                                           |                                                                                                                                                               |                                                                                                                                               |
+|   distributedCounter = LongAdder#16 at OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:51)                                                                                |                                                                                                                                                               |                                                                                                                                               |
+|   seen.element = "" at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:17)                                                          |                                                                                                                                                               |                                                                                                                                               |
+|   thread(block = Lambda#31): Thread#31 at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:18)                                       |                                                                                                                                                               |                                                                                                                                               |
+|     Thread#31.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                                   |                                                                                                                                                               |                                                                                                                                               |
+|   thread(block = Lambda#32): Thread#32 at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:22)                                       |                                                                                                                                                               |                                                                                                                                               |
+|     Thread#32.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                                   |                                                                                                                                                               |                                                                                                                                               |
+|   Thread#31.join() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:26)                                                           |                                                                                                                                                               |                                                                                                                                               |
+|     switch (reason: waiting for Thread 31 to finish)                                                                                                                                |                                                                                                                                                               |                                                                                                                                               |
+|                                                                                                                                                                                     | run()                                                                                                                                                         |                                                                                                                                               |
+|                                                                                                                                                                                     |   Thread#31.$block ➜ Lambda#31 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                                              |                                                                                                                                               |
+|                                                                                                                                                                                     |     $lock.acquireWriteLock() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:19)                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       lockHolds ➜ InitOModifiableInteger#16 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:171)                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       lockHolds.get(): OModifiableInteger#31 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:171)                                      |                                                                                                                                               |
+|                                                                                                                                                                                     |         initialValue(): OModifiableInteger#31 at OReadersWriterSpinLock.InitOModifiableInteger.initialValue(OReadersWriterSpinLock.java:241)                  |                                                                                                                                               |
+|                                                                                                                                                                                     |           value = 0 at OModifiableInteger.<init>(OModifiableInteger.java:32)                                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       lHolds.intValue(): 0 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:173)                                                        |                                                                                                                                               |
+|                                                                                                                                                                                     |         value ➜ 0 at OModifiableInteger.intValue(OModifiableInteger.java:92)                                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode ➜ InitWNode#16 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:178)                                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode.get(): WNode#47 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:178)                                                      |                                                                                                                                               |
+|                                                                                                                                                                                     |         initialValue(): WNode#47 at OReadersWriterSpinLock.InitWNode.initialValue(OReadersWriterSpinLock.java:234)                                            |                                                                                                                                               |
+|                                                                                                                                                                                     |           waitingReaders = ConcurrentHashMap#47 at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:249)                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |           locked = true at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:252)                                                               |                                                                                                                                               |
+|                                                                                                                                                                                     |       OReadersWriterSpinLock.WNode.access$302(WNode#47, true): true at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:179)               |                                                                                                                                               |
+|                                                                                                                                                                                     |         x0.locked = true at OReadersWriterSpinLock.WNode.access$302(OReadersWriterSpinLock.java:248)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |       tail ➜ AtomicReference#16 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)                                                   |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode ➜ InitWNode#16 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)                                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode.get(): WNode#47 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)                                                      |                                                                                                                                               |
+|                                                                                                                                                                                     |       tail.getAndSet(WNode#47): WNode#46 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |       loop(1 iterations) at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:183)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         <iteration 1> at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:183)                                                             |                                                                                                                                               |
+|                                                                                                                                                                                     |           OReadersWriterSpinLock.WNode.access$300(WNode#46): false at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:183)                |                                                                                                                                               |
+|                                                                                                                                                                                     |             x0.locked ➜ false at OReadersWriterSpinLock.WNode.access$300(OReadersWriterSpinLock.java:248)                                                     |                                                                                                                                               |
+|                                                                                                                                                                                     |       OReadersWriterSpinLock.WNode.access$502(WNode#46, null): null at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:189)               |                                                                                                                                               |
+|                                                                                                                                                                                     |         x0.waitingWriter = null at OReadersWriterSpinLock.WNode.access$502(OReadersWriterSpinLock.java:248)                                                   |                                                                                                                                               |
+|                                                                                                                                                                                     |       loop(1 iterations) at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         <iteration 1> at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)                                                             |                                                                                                                                               |
+|                                                                                                                                                                                     |           distributedCounter ➜ LongAdder#16 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |           distributedCounter.sum(): 0 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)                                             |                                                                                                                                               |
+|                                                                                                                                                                                     |             cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |             base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                                                     |                                                                                                                                               |
+|                                                                                                                                                                                     |       Thread.currentThread(): Thread#31 at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:195)                                           |                                                                                                                                               |
+|                                                                                                                                                                                     |       setExclusiveOwnerThread(Thread#31) at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:195)                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         exclusiveOwnerThread = Thread#31 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                          |                                                                                                                                               |
+|                                                                                                                                                                                     |       lHolds.decrement() at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:197)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         value ➜ 0 at OModifiableInteger.decrement(OModifiableInteger.java:56)                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |         value = -1 at OModifiableInteger.decrement(OModifiableInteger.java:56)                                                                                |                                                                                                                                               |
+|                                                                                                                                                                                     |       $assertionsDisabled ➜ true at OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:198)                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |     $s.bump() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:20)                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |       x ➜ 0 at Shared.bump(LockLitmus.kt:19)                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       x = 1 at Shared.bump(LockLitmus.kt:20)                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       y = 1 at Shared.bump(LockLitmus.kt:21)                                                                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |     $lock.releaseWriteLock() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:20)                  |                                                                                                                                               |
+|                                                                                                                                                                                     |       lockHolds ➜ InitOModifiableInteger#16 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:202)                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       lockHolds.get(): OModifiableInteger#31 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:202)                                      |                                                                                                                                               |
+|                                                                                                                                                                                     |       lHolds.intValue(): -1 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:204)                                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |         value ➜ -1 at OModifiableInteger.intValue(OModifiableInteger.java:92)                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |       setExclusiveOwnerThread(null) at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:209)                                               |                                                                                                                                               |
+|                                                                                                                                                                                     |         exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                               |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode ➜ InitWNode#16 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:211)                                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode.get(): WNode#47 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:211)                                                      |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode ➜ InitWNode#16 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:212)                                                       |                                                                                                                                               |
+|                                                                                                                                                                                     |       waitingReaders = ConcurrentHashMap#48 at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:249)                                           |                                                                                                                                               |
+|                                                                                                                                                                                     |       locked = true at OReadersWriterSpinLock.WNode.<init>(OReadersWriterSpinLock.java:252)                                                                   |                                                                                                                                               |
+|                                                                                                                                                                                     |       myNode.set(WNode#48) at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:212)                                                        |                                                                                                                                               |
+|                                                                                                                                                                                     |       OReadersWriterSpinLock.WNode.access$302(WNode#47, false): false at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:213)             |                                                                                                                                               |
+|                                                                                                                                                                                     |         x0.locked = false at OReadersWriterSpinLock.WNode.access$302(OReadersWriterSpinLock.java:248)                                                         |                                                                                                                                               |
+|                                                                                                                                                                                     |       OReadersWriterSpinLock.WNode.access$500(WNode#47): null at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:215)                     |                                                                                                                                               |
+|                                                                                                                                                                                     |         x0.waitingWriter ➜ null at OReadersWriterSpinLock.WNode.access$500(OReadersWriterSpinLock.java:248)                                                   |                                                                                                                                               |
+|                                                                                                                                                                                     |       loop(1 iterations) at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:218)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         <iteration 1> at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:218)                                                             |                                                                                                                                               |
+|                                                                                                                                                                                     |           OReadersWriterSpinLock.WNode.access$400(WNode#47): ConcurrentHashMap#47 at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:218) |                                                                                                                                               |
+|                                                                                                                                                                                     |             x0.waitingReaders ➜ ConcurrentHashMap#47 at OReadersWriterSpinLock.WNode.access$400(OReadersWriterSpinLock.java:248)                              |                                                                                                                                               |
+|                                                                                                                                                                                     |           ConcurrentHashMap#47.isEmpty(): true at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:218)                                    |                                                                                                                                               |
+|                                                                                                                                                                                     |             sumCount(): 0 at ConcurrentHashMap.isEmpty(ConcurrentHashMap.java:920)                                                                            |                                                                                                                                               |
+|                                                                                                                                                                                     |               counterCells ➜ null at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)                                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |               baseCount ➜ 0 at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)                                                                        |                                                                                                                                               |
+|                                                                                                                                                                                     |       lHolds.increment() at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:230)                                                          |                                                                                                                                               |
+|                                                                                                                                                                                     |         value ➜ -1 at OModifiableInteger.increment(OModifiableInteger.java:48)                                                                                |                                                                                                                                               |
+|                                                                                                                                                                                     |         value = 0 at OModifiableInteger.increment(OModifiableInteger.java:48)                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                                     |       $assertionsDisabled ➜ true at OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:231)                                                  |                                                                                                                                               |
+|                                                                                                                                                                                     |     Unit.INSTANCE ➜ Unit at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:21)                      |                                                                                                                                               |
+|   Thread#32.join() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:27)                                                           |                                                                                                                                                               |                                                                                                                                               |
+|     switch (reason: waiting for Thread 32 to finish)                                                                                                                                |                                                                                                                                                               |                                                                                                                                               |
+|                                                                                                                                                                                     |                                                                                                                                                               | run()                                                                                                                                         |
+|                                                                                                                                                                                     |                                                                                                                                                               |   Thread#32.$block ➜ Lambda#32 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                 |
+|                                                                                                                                                                                     |                                                                                                                                                               |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                              |
+|                                                                                                                                                                                     |                                                                                                                                                               |     $lock.acquireReadLock() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:23)   |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lockHolds ➜ InitOModifiableInteger#16 at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:118)                        |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lockHolds.get(): OModifiableInteger#32 at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:118)                       |
+|                                                                                                                                                                                     |                                                                                                                                                               |         initialValue(): OModifiableInteger#32 at OReadersWriterSpinLock.InitOModifiableInteger.initialValue(OReadersWriterSpinLock.java:241)  |
+|                                                                                                                                                                                     |                                                                                                                                                               |           value = 0 at OModifiableInteger.<init>(OModifiableInteger.java:32)                                                                  |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lHolds.intValue(): 0 at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:120)                                         |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value ➜ 0 at OModifiableInteger.intValue(OModifiableInteger.java:92)                                                                  |
+|                                                                                                                                                                                     |                                                                                                                                                               |       distributedCounter ➜ LongAdder#16 at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:130)                            |
+|                                                                                                                                                                                     |                                                                                                                                                               |       distributedCounter.increment() at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:130)                               |
+|                                                                                                                                                                                     |                                                                                                                                                               |         add(1) at LongAdder.increment(LongAdder.java:101)                                                                                     |
+|                                                                                                                                                                                     |                                                                                                                                                               |           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                                    |
+|                                                                                                                                                                                     |                                                                                                                                                               |           base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                                        |
+|                                                                                                                                                                                     |                                                                                                                                                               |           casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                             |
+|                                                                                                                                                                                     |                                                                                                                                                               |             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                                |
+|                                                                                                                                                                                     |                                                                                                                                                               |             base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                                |
+|                                                                                                                                                                                     |                                                                                                                                                               |       tail ➜ AtomicReference#16 at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)                                    |
+|                                                                                                                                                                                     |                                                                                                                                                               |       tail.get(): WNode#46 [reads-from W11] at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)                        |
+|                                                                                                                                                                                     |                                                                                                                                                               |       loop(1 iterations) at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:133)                                           |
+|                                                                                                                                                                                     |                                                                                                                                                               |         <iteration 1> at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:133)                                              |
+|                                                                                                                                                                                     |                                                                                                                                                               |           OReadersWriterSpinLock.WNode.access$300(WNode#46): false at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:133) |
+|                                                                                                                                                                                     |                                                                                                                                                               |             x0.locked ➜ false at OReadersWriterSpinLock.WNode.access$300(OReadersWriterSpinLock.java:248)                                     |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lHolds.increment() at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:149)                                           |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value ➜ 0 at OModifiableInteger.increment(OModifiableInteger.java:48)                                                                 |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value = 1 at OModifiableInteger.increment(OModifiableInteger.java:48)                                                                 |
+|                                                                                                                                                                                     |                                                                                                                                                               |       $assertionsDisabled ➜ true at OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:150)                                   |
+|                                                                                                                                                                                     |                                                                                                                                                               |     $s.look(): "10" at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:24)           |
+|                                                                                                                                                                                     |                                                                                                                                                               |       x ➜ 1 at Shared.look(LockLitmus.kt:24)                                                                                                  |
+|                                                                                                                                                                                     |                                                                                                                                                               |       y ➜ 0 at Shared.look(LockLitmus.kt:24)                                                                                                  |
+|                                                                                                                                                                                     |                                                                                                                                                               |     seen = "10" at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:24)               |
+|                                                                                                                                                                                     |                                                                                                                                                               |     $lock.releaseReadLock() at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:24)   |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lockHolds ➜ InitOModifiableInteger#16 at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:154)                        |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lockHolds.get(): OModifiableInteger#32 at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:154)                       |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lHolds.intValue(): 1 at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:155)                                         |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value ➜ 1 at OModifiableInteger.intValue(OModifiableInteger.java:92)                                                                  |
+|                                                                                                                                                                                     |                                                                                                                                                               |       distributedCounter ➜ LongAdder#16 at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:164)                            |
+|                                                                                                                                                                                     |                                                                                                                                                               |       distributedCounter.decrement() at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:164)                               |
+|                                                                                                                                                                                     |                                                                                                                                                               |         add(-1) at LongAdder.decrement(LongAdder.java:108)                                                                                    |
+|                                                                                                                                                                                     |                                                                                                                                                               |           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                                    |
+|                                                                                                                                                                                     |                                                                                                                                                               |           base ➜ 1 at LongAdder.add(LongAdder.java:87)                                                                                        |
+|                                                                                                                                                                                     |                                                                                                                                                               |           casBase(1, 0): true at LongAdder.add(LongAdder.java:87)                                                                             |
+|                                                                                                                                                                                     |                                                                                                                                                               |             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                                |
+|                                                                                                                                                                                     |                                                                                                                                                               |             base.weakCompareAndSetRelease(1, 0): true at Striped64.casBase(Striped64.java:181)                                                |
+|                                                                                                                                                                                     |                                                                                                                                                               |       lHolds.decrement() at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:166)                                           |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value ➜ 1 at OModifiableInteger.decrement(OModifiableInteger.java:56)                                                                 |
+|                                                                                                                                                                                     |                                                                                                                                                               |         value = 0 at OModifiableInteger.decrement(OModifiableInteger.java:56)                                                                 |
+|                                                                                                                                                                                     |                                                                                                                                                               |       $assertionsDisabled ➜ true at OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:167)                                   |
+|                                                                                                                                                                                     |                                                                                                                                                               |     Unit.INSTANCE ➜ Unit at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:25)      |
+|   seen.element ➜ "10" at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:28)                                                        |                                                                                                                                                               |                                                                                                                                               |
+| FindingSpinLockReaderEntersTestKt.requireExcluded("10"): threw IllegalStateException at FindingSpinLockReaderEntersTest.exploreBoth$lambda$1(FindingSpinLockReaderEntersTest.kt:44) |                                                                                                                                                               |                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc OReadersWriterSpinLock#1
+    hb: T-1:0
+  T0:3: Alloc AtomicReference#2
+    hb: T-1:0
+  T0:4: Write Plain OReadersWriterSpinLock#1.tail final write=AtomicReference#2 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:40)
+    hb: T-1:0
+  T0:5: Alloc InitOModifiableInteger#3
+    hb: T-1:0
+  T0:6: Freeze InitOModifiableInteger#3.ThreadLocal.threadLocalHashCode
+    hb: T-1:0
+  T0:7: Write Plain OReadersWriterSpinLock#1.lockHolds final write=InitOModifiableInteger#3 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:41)
+    hb: T-1:0
+  T0:8: Alloc InitWNode#4
+    hb: T-1:0
+  T0:9: Freeze InitWNode#4.ThreadLocal.threadLocalHashCode
+    hb: T-1:0
+  T0:10: Write Plain OReadersWriterSpinLock#1.myNode final write=InitWNode#4 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:43)
+    hb: T-1:0
+  T0:11: Alloc WNode#5
+    hb: T-1:0
+  T0:12: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:13: Write Plain WNode#5.OReadersWriterSpinLock$WNode.waitingReaders final write=ConcurrentHashMap#6 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:249)
+    hb: T-1:0
+  T0:14: Write Volatile WNode#5.OReadersWriterSpinLock$WNode.locked write=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:252)
+    hb: T-1:0
+  T0:15: Freeze WNode#5.OReadersWriterSpinLock$WNode.waitingReaders
+    hb: T-1:0
+  T0:16: Write Volatile WNode#5.OReadersWriterSpinLock$WNode.locked write=false at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$302(OReadersWriterSpinLock.java:248)
+    hb: T-1:0
+  T0:17: Read^req Plain OReadersWriterSpinLock#1.tail final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:49)
+    hb: T-1:0
+  T0:18: Read^rsp Plain OReadersWriterSpinLock#1.tail final read=AtomicReference#2 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:49)
+    rf: T0:4
+    hb: T-1:0
+  T0:19: Write Volatile AtomicReference#2.value write=WNode#5 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:49)
+    hb: T-1:0
+  T0:20: Alloc LongAdder#7
+    hb: T-1:0
+  T0:21: Write Plain OReadersWriterSpinLock#1.distributedCounter final write=LongAdder#7 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.<init>(OReadersWriterSpinLock.java:51)
+    hb: T-1:0
+  T0:22: Freeze OReadersWriterSpinLock#1.distributedCounter, OReadersWriterSpinLock#1.lockHolds, OReadersWriterSpinLock#1.myNode, OReadersWriterSpinLock#1.tail
+    hb: T-1:0
+  T0:23: Alloc Shared#8
+    hb: T-1:0
+  T0:24: Alloc ObjectRef#9
+    hb: T-1:0
+  T0:25: Write Plain ObjectRef#9.Ref$ObjectRef.element write=String#10("") at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:17)
+    hb: T-1:0
+  T0:26: Alloc FindingSpinLockReaderEntersTestKt$$Lambda$207#11
+    hb: T-1:0
+  T0:27: Alloc #12
+    hb: T-1:0
+  T0:28: Freeze #12.Thread.blockerLock, #12.Thread.stackSize, #12.Thread.tid
+    hb: T-1:0
+  T0:29: Freeze #12.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:30: ThreadFork [1]
+    hb: T-1:0
+  T0:31: Alloc FindingSpinLockReaderEntersTestKt$$Lambda$208#13
+    hb: T-1:0
+  T0:32: Alloc #14
+    hb: T-1:0
+  T0:33: Freeze #14.Thread.blockerLock, #14.Thread.stackSize, #14.Thread.tid
+    hb: T-1:0
+  T0:34: Freeze #14.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:35: ThreadFork [2]
+    hb: T-1:0
+  T0:36: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:37: ThreadJoin^rsp []
+    senders: T1:74
+    hb: T-1:0, T1:74
+  T0:38: ThreadJoin^req [2]
+    hb: T-1:0, T1:74
+  T0:39: ThreadJoin^rsp []
+    senders: T2:60
+    hb: T-1:0, T1:74, T2:60
+  T0:40: Read^req Plain ObjectRef#9.Ref$ObjectRef.element at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:28)
+    hb: T-1:0, T1:74, T2:60
+  T0:41: Read^rsp Plain ObjectRef#9.Ref$ObjectRef.element read=String#15("10") at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead(FindingSpinLockReaderEntersTest.kt:28)
+    rf: T2:37
+    hb: T-1:0, T1:74, T2:60
+  T0:42: Alloc String#16("reader saw a write in progress: 10")
+    hb: T-1:0, T1:74, T2:60
+  T0:43: Alloc IllegalStateException#17
+    hb: T-1:0, T1:74, T2:60
+  T0:44: Write Plain IllegalStateException#17.Throwable.cause write=IllegalStateException#17 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:74, T2:60
+  T0:45: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:74, T2:60
+  T0:46: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:74, T2:60
+  T0:47: Write Plain IllegalStateException#17.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:74, T2:60
+  T0:48: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:74, T2:60
+  T0:49: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:74, T2:60
+  T0:50: Write Plain IllegalStateException#17.Throwable.suppressedExceptions write=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:74, T2:60
+  T0:51: Lock^req IllegalStateException#17
+    hb: T-1:0, T1:74, T2:60
+  T0:52: Lock^rsp IllegalStateException#17
+    senders: T0:43
+    hb: T-1:0, T1:74, T2:60
+  T0:53: Read^req Plain IllegalStateException#17.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:74, T2:60
+  T0:54: Read^rsp Plain IllegalStateException#17.Throwable.stackTrace read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:47
+    hb: T-1:0, T1:74, T2:60
+  T0:55: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:74, T2:60
+  T0:56: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:74, T2:60
+  T0:57: Write Plain IllegalStateException#17.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:74, T2:60
+  T0:58: Unlock IllegalStateException#17
+    hb: T-1:0, T1:74, T2:60
+  T0:59: Write Plain IllegalStateException#17.Throwable.detailMessage write=String#16("reader saw a write in progress: 10") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:74, T2:60
+  T0:60: ThreadFinish [0]
+    hb: T-1:0, T1:74, T2:60
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:30
+    hb: T-1:0, T0:30
+  T1:2: Read^req Plain #12.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:30
+  T1:3: Read^rsp Plain #12.ThreadsKt$thread$thread$1.$block final read=FindingSpinLockReaderEntersTestKt$$Lambda$207#11 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:27
+    hb: T-1:0, T0:30
+  T1:4: Read^req Plain OReadersWriterSpinLock#1.lockHolds final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:171)
+    hb: T-1:0, T0:30
+  T1:5: Read^rsp Plain OReadersWriterSpinLock#1.lockHolds final read=InitOModifiableInteger#3 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:171)
+    rf: T0:7
+    hb: T-1:0, T0:30
+  T1:6: Alloc OModifiableInteger#20
+    hb: T-1:0, T0:30
+  T1:7: Write Plain OModifiableInteger#20.value write=0 at com/orientechnologies/common/types/OModifiableInteger.<init>(OModifiableInteger.java:32)
+    hb: T-1:0, T0:30
+  T1:8: Read^req Plain OModifiableInteger#20.value at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    hb: T-1:0, T0:30
+  T1:9: Read^rsp Plain OModifiableInteger#20.value read=0 at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    rf: T1:7
+    hb: T-1:0, T0:30
+  T1:10: Read^req Plain OReadersWriterSpinLock#1.myNode final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:178)
+    hb: T-1:0, T0:30
+  T1:11: Read^rsp Plain OReadersWriterSpinLock#1.myNode final read=InitWNode#4 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:178)
+    rf: T0:10
+    hb: T-1:0, T0:30
+  T1:12: Alloc WNode#21
+    hb: T-1:0, T0:30
+  T1:13: Alloc ConcurrentHashMap#22
+    hb: T-1:0, T0:30
+  T1:14: Write Plain WNode#21.OReadersWriterSpinLock$WNode.waitingReaders final write=ConcurrentHashMap#22 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:249)
+    hb: T-1:0, T0:30
+  T1:15: Write Volatile WNode#21.OReadersWriterSpinLock$WNode.locked write=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:252)
+    hb: T-1:0, T0:30
+  T1:16: Freeze WNode#21.OReadersWriterSpinLock$WNode.waitingReaders
+    hb: T-1:0, T0:30
+  T1:17: Write Volatile WNode#21.OReadersWriterSpinLock$WNode.locked write=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$302(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:18: Read^req Plain OReadersWriterSpinLock#1.tail final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    hb: T-1:0, T0:30
+  T1:19: Read^rsp Plain OReadersWriterSpinLock#1.tail final read=AtomicReference#2 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    rf: T0:4
+    hb: T-1:0, T0:30
+  T1:20: Read^req Plain OReadersWriterSpinLock#1.myNode final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    hb: T-1:0, T0:30
+  T1:21: Read^rsp Plain OReadersWriterSpinLock#1.myNode final read=InitWNode#4 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    rf: T0:10
+    hb: T-1:0, T0:30
+  T1:22: Read^req Volatile AtomicReference#2.value getAndSet(WNode#21) at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    hb: T-1:0, T0:30
+  T1:23: Read^rsp Volatile AtomicReference#2.value read=WNode#5 getAndSet(WNode#21) at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    rf: T0:19
+    hb: T-1:0, T0:30
+  T1:24: Write Volatile AtomicReference#2.value write=WNode#21 getAndSet(WNode#21) at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:181)
+    hb: T-1:0, T0:30
+  T1:25: Read^req Volatile WNode#5.OReadersWriterSpinLock$WNode.locked at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$300(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:26: Read^rsp Volatile WNode#5.OReadersWriterSpinLock$WNode.locked read=false at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$300(OReadersWriterSpinLock.java:248)
+    rf: T0:16
+    hb: T-1:0, T0:30
+  T1:27: Write Volatile WNode#5.OReadersWriterSpinLock$WNode.waitingWriter write=null at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$502(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:28: Read^req Plain OReadersWriterSpinLock#1.distributedCounter final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)
+    hb: T-1:0, T0:30
+  T1:29: Read^rsp Plain OReadersWriterSpinLock#1.distributedCounter final read=LongAdder#7 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:191)
+    rf: T0:21
+    hb: T-1:0, T0:30
+  T1:30: Read^req Volatile LongAdder#7.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T0:30
+  T1:31: Read^rsp Volatile LongAdder#7.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T0:20
+    hb: T-1:0, T0:30
+  T1:32: Read^req Volatile LongAdder#7.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T0:30
+  T1:33: Read^rsp Volatile LongAdder#7.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T0:20
+    hb: T-1:0, T0:30
+  T1:34: Write Plain OReadersWriterSpinLock#1.AbstractOwnableSynchronizer.exclusiveOwnerThread write=#12 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:30
+  T1:35: Read^req Plain OModifiableInteger#20.value at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    hb: T-1:0, T0:30
+  T1:36: Read^rsp Plain OModifiableInteger#20.value read=0 at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    rf: T1:7
+    hb: T-1:0, T0:30
+  T1:37: Write Plain OModifiableInteger#20.value write=-1 at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    hb: T-1:0, T0:30
+  T1:38: Read^req Plain OReadersWriterSpinLock.$assertionsDisabled final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:198)
+    hb: T-1:0, T0:30
+  T1:39: Read^rsp Plain OReadersWriterSpinLock.$assertionsDisabled final read=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireWriteLock(OReadersWriterSpinLock.java:198)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:40: Read^req Plain Shared#8.x at Shared.bump(LockLitmus.kt:19)
+    hb: T-1:0, T0:30
+  T1:41: Read^rsp Plain Shared#8.x read=0 at Shared.bump(LockLitmus.kt:19)
+    rf: T0:23
+    hb: T-1:0, T0:30
+  T1:42: Write Plain Shared#8.x write=1 at Shared.bump(LockLitmus.kt:20)
+    hb: T-1:0, T0:30
+  T1:43: Write Plain Shared#8.y write=1 at Shared.bump(LockLitmus.kt:21)
+    hb: T-1:0, T0:30
+  T1:44: Read^req Plain OReadersWriterSpinLock#1.lockHolds final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:202)
+    hb: T-1:0, T0:30
+  T1:45: Read^rsp Plain OReadersWriterSpinLock#1.lockHolds final read=InitOModifiableInteger#3 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:202)
+    rf: T0:7
+    hb: T-1:0, T0:30
+  T1:46: Read^req Plain OModifiableInteger#20.value at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    hb: T-1:0, T0:30
+  T1:47: Read^rsp Plain OModifiableInteger#20.value read=-1 at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    rf: T1:37
+    hb: T-1:0, T0:30
+  T1:48: Write Plain OReadersWriterSpinLock#1.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:30
+  T1:49: Read^req Plain OReadersWriterSpinLock#1.myNode final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:211)
+    hb: T-1:0, T0:30
+  T1:50: Read^rsp Plain OReadersWriterSpinLock#1.myNode final read=InitWNode#4 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:211)
+    rf: T0:10
+    hb: T-1:0, T0:30
+  T1:51: Read^req Plain OReadersWriterSpinLock#1.myNode final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:212)
+    hb: T-1:0, T0:30
+  T1:52: Read^rsp Plain OReadersWriterSpinLock#1.myNode final read=InitWNode#4 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:212)
+    rf: T0:10
+    hb: T-1:0, T0:30
+  T1:53: Alloc WNode#23
+    hb: T-1:0, T0:30
+  T1:54: Alloc ConcurrentHashMap#24
+    hb: T-1:0, T0:30
+  T1:55: Write Plain WNode#23.OReadersWriterSpinLock$WNode.waitingReaders final write=ConcurrentHashMap#24 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:249)
+    hb: T-1:0, T0:30
+  T1:56: Write Volatile WNode#23.OReadersWriterSpinLock$WNode.locked write=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.<init>(OReadersWriterSpinLock.java:252)
+    hb: T-1:0, T0:30
+  T1:57: Freeze WNode#23.OReadersWriterSpinLock$WNode.waitingReaders
+    hb: T-1:0, T0:30
+  T1:58: Write Volatile WNode#21.OReadersWriterSpinLock$WNode.locked write=false at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$302(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:59: Read^req Volatile WNode#21.OReadersWriterSpinLock$WNode.waitingWriter at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$500(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:60: Read^rsp Volatile WNode#21.OReadersWriterSpinLock$WNode.waitingWriter read=null at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$500(OReadersWriterSpinLock.java:248)
+    rf: T1:12
+    hb: T-1:0, T0:30
+  T1:61: Read^req Plain WNode#21.OReadersWriterSpinLock$WNode.waitingReaders final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$400(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:30
+  T1:62: Read^rsp Plain WNode#21.OReadersWriterSpinLock$WNode.waitingReaders final read=ConcurrentHashMap#22 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$400(OReadersWriterSpinLock.java:248)
+    rf: T1:14
+    hb: T-1:0, T0:30
+  T1:63: Read^req Volatile ConcurrentHashMap#22.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T0:30
+  T1:64: Read^rsp Volatile ConcurrentHashMap#22.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T1:13
+    hb: T-1:0, T0:30
+  T1:65: Read^req Volatile ConcurrentHashMap#22.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T0:30
+  T1:66: Read^rsp Volatile ConcurrentHashMap#22.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T1:13
+    hb: T-1:0, T0:30
+  T1:67: Read^req Plain OModifiableInteger#20.value at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    hb: T-1:0, T0:30
+  T1:68: Read^rsp Plain OModifiableInteger#20.value read=-1 at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    rf: T1:37
+    hb: T-1:0, T0:30
+  T1:69: Write Plain OModifiableInteger#20.value write=0 at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    hb: T-1:0, T0:30
+  T1:70: Read^req Plain OReadersWriterSpinLock.$assertionsDisabled final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:231)
+    hb: T-1:0, T0:30
+  T1:71: Read^rsp Plain OReadersWriterSpinLock.$assertionsDisabled final read=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseWriteLock(OReadersWriterSpinLock.java:231)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:72: Read^req Plain Unit.INSTANCE final at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:21)
+    hb: T-1:0, T0:30
+  T1:73: Read^rsp Plain Unit.INSTANCE final read=Unit#25 at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$0(FindingSpinLockReaderEntersTest.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:74: ThreadFinish [1]
+    hb: T-1:0, T0:30
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:35
+    hb: T-1:0, T0:35
+  T2:2: Read^req Plain #14.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:35
+  T2:3: Read^rsp Plain #14.ThreadsKt$thread$thread$1.$block final read=FindingSpinLockReaderEntersTestKt$$Lambda$208#13 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:32
+    hb: T-1:0, T0:35
+  T2:4: Read^req Plain OReadersWriterSpinLock#1.lockHolds final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:118)
+    hb: T-1:0, T0:35
+  T2:5: Read^rsp Plain OReadersWriterSpinLock#1.lockHolds final read=InitOModifiableInteger#3 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:118)
+    rf: T0:7
+    hb: T-1:0, T0:35
+  T2:6: Alloc OModifiableInteger#26
+    hb: T-1:0, T0:35
+  T2:7: Write Plain OModifiableInteger#26.value write=0 at com/orientechnologies/common/types/OModifiableInteger.<init>(OModifiableInteger.java:32)
+    hb: T-1:0, T0:35
+  T2:8: Read^req Plain OModifiableInteger#26.value at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    hb: T-1:0, T0:35
+  T2:9: Read^rsp Plain OModifiableInteger#26.value read=0 at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    rf: T2:7
+    hb: T-1:0, T0:35
+  T2:10: Read^req Plain OReadersWriterSpinLock#1.distributedCounter final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:130)
+    hb: T-1:0, T0:35
+  T2:11: Read^rsp Plain OReadersWriterSpinLock#1.distributedCounter final read=LongAdder#7 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:130)
+    rf: T0:21
+    hb: T-1:0, T0:35
+  T2:12: Read^req Volatile LongAdder#7.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:35
+  T2:13: Read^rsp Volatile LongAdder#7.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:20
+    hb: T-1:0, T0:35
+  T2:14: Read^req Volatile LongAdder#7.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:35
+  T2:15: Read^rsp Volatile LongAdder#7.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:20
+    hb: T-1:0, T0:35
+  T2:16: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:17: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#27 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T2:18: Read^req Release LongAdder#7.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:19: Read^rsp Release LongAdder#7.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:20
+    hb: T-1:0, T0:35
+  T2:20: Write Release LongAdder#7.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:21: Read^req Plain OReadersWriterSpinLock#1.tail final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)
+    hb: T-1:0, T0:35
+  T2:22: Read^rsp Plain OReadersWriterSpinLock#1.tail final read=AtomicReference#2 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)
+    rf: T0:4
+    hb: T-1:0, T0:35
+  T2:23: Read^req Volatile AtomicReference#2.value at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)
+    hb: T-1:0, T0:35
+  T2:24: Read^rsp Volatile AtomicReference#2.value read=WNode#5 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:132)
+    rf: T0:19
+    hb: T-1:0, T0:35
+  T2:25: Read^req Volatile WNode#5.OReadersWriterSpinLock$WNode.locked at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$300(OReadersWriterSpinLock.java:248)
+    hb: T-1:0, T0:35
+  T2:26: Read^rsp Volatile WNode#5.OReadersWriterSpinLock$WNode.locked read=false at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock$WNode.access$300(OReadersWriterSpinLock.java:248)
+    rf: T0:16
+    hb: T-1:0, T0:35
+  T2:27: Read^req Plain OModifiableInteger#26.value at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    hb: T-1:0, T0:35
+  T2:28: Read^rsp Plain OModifiableInteger#26.value read=0 at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    rf: T2:7
+    hb: T-1:0, T0:35
+  T2:29: Write Plain OModifiableInteger#26.value write=1 at com/orientechnologies/common/types/OModifiableInteger.increment(OModifiableInteger.java:48)
+    hb: T-1:0, T0:35
+  T2:30: Read^req Plain OReadersWriterSpinLock.$assertionsDisabled final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:150)
+    hb: T-1:0, T0:35
+  T2:31: Read^rsp Plain OReadersWriterSpinLock.$assertionsDisabled final read=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.acquireReadLock(OReadersWriterSpinLock.java:150)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T2:32: Read^req Plain Shared#8.x at Shared.look(LockLitmus.kt:24)
+    hb: T-1:0, T0:35
+  T2:33: Read^rsp Plain Shared#8.x read=1 at Shared.look(LockLitmus.kt:24)
+    rf: T1:42
+    hb: T-1:0, T0:35
+  T2:34: Read^req Plain Shared#8.y at Shared.look(LockLitmus.kt:24)
+    hb: T-1:0, T0:35
+  T2:35: Read^rsp Plain Shared#8.y read=0 at Shared.look(LockLitmus.kt:24)
+    rf: T0:23
+    hb: T-1:0, T0:35
+  T2:36: Alloc String#15("10")
+    hb: T-1:0, T0:35
+  T2:37: Write Plain ObjectRef#9.Ref$ObjectRef.element write=String#15("10") at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:24)
+    hb: T-1:0, T0:35
+  T2:38: Read^req Plain OReadersWriterSpinLock#1.lockHolds final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:154)
+    hb: T-1:0, T0:35
+  T2:39: Read^rsp Plain OReadersWriterSpinLock#1.lockHolds final read=InitOModifiableInteger#3 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:154)
+    rf: T0:7
+    hb: T-1:0, T0:35
+  T2:40: Read^req Plain OModifiableInteger#26.value at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    hb: T-1:0, T0:35
+  T2:41: Read^rsp Plain OModifiableInteger#26.value read=1 at com/orientechnologies/common/types/OModifiableInteger.intValue(OModifiableInteger.java:92)
+    rf: T2:29
+    hb: T-1:0, T0:35
+  T2:42: Read^req Plain OReadersWriterSpinLock#1.distributedCounter final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:164)
+    hb: T-1:0, T0:35
+  T2:43: Read^rsp Plain OReadersWriterSpinLock#1.distributedCounter final read=LongAdder#7 at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:164)
+    rf: T0:21
+    hb: T-1:0, T0:35
+  T2:44: Read^req Volatile LongAdder#7.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:35
+  T2:45: Read^rsp Volatile LongAdder#7.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:20
+    hb: T-1:0, T0:35
+  T2:46: Read^req Volatile LongAdder#7.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:35
+  T2:47: Read^rsp Volatile LongAdder#7.Striped64.base read=1 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T2:20
+    hb: T-1:0, T0:35
+  T2:48: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:49: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#27 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T2:50: Read^req Release LongAdder#7.Striped64.base compareAndSet(1, 0) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:51: Read^rsp Release LongAdder#7.Striped64.base read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T2:20
+    hb: T-1:0, T0:35
+  T2:52: Write Release LongAdder#7.Striped64.base write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:35
+  T2:53: Read^req Plain OModifiableInteger#26.value at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    hb: T-1:0, T0:35
+  T2:54: Read^rsp Plain OModifiableInteger#26.value read=1 at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    rf: T2:29
+    hb: T-1:0, T0:35
+  T2:55: Write Plain OModifiableInteger#26.value write=0 at com/orientechnologies/common/types/OModifiableInteger.decrement(OModifiableInteger.java:56)
+    hb: T-1:0, T0:35
+  T2:56: Read^req Plain OReadersWriterSpinLock.$assertionsDisabled final at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:167)
+    hb: T-1:0, T0:35
+  T2:57: Read^rsp Plain OReadersWriterSpinLock.$assertionsDisabled final read=true at com/orientechnologies/common/concur/lock/OReadersWriterSpinLock.releaseReadLock(OReadersWriterSpinLock.java:167)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T2:58: Read^req Plain Unit.INSTANCE final at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:25)
+    hb: T-1:0, T0:35
+  T2:59: Read^rsp Plain Unit.INSTANCE final read=Unit#25 at FindingSpinLockReaderEntersTestKt.spinLockOneWriteVersusRead$lambda$1(FindingSpinLockReaderEntersTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T2:60: ThreadFinish [2]
+    hb: T-1:0, T0:35
+Coherence (adjacent atomic writes, including initialization):
+  #12.ThreadsKt$thread$thread$1.$block: T0:27
+  #14.ThreadsKt$thread$thread$1.$block: T0:32
+  AtomicReference#2.value: T0:3 -> T0:19 -> T1:24
+  ConcurrentHashMap#22.baseCount: T1:13
+  ConcurrentHashMap#22.counterCells: T1:13
+  LongAdder#7.Striped64.base: T0:20 -> T2:20 -> T2:52
+  LongAdder#7.Striped64.cells: T0:20
+  OModifiableInteger#20.value: T1:6
+  OModifiableInteger#26.value: T2:6
+  OReadersWriterSpinLock#1.AbstractOwnableSynchronizer.exclusiveOwnerThread: T0:2
+  OReadersWriterSpinLock#1.distributedCounter: T0:2
+  OReadersWriterSpinLock#1.lockHolds: T0:2
+  OReadersWriterSpinLock#1.myNode: T0:2
+  OReadersWriterSpinLock#1.tail: T0:2
+  OReadersWriterSpinLock.$assertionsDisabled: T-1:0
+  ObjectRef#9.Ref$ObjectRef.element: T0:24
+  Shared#8.x: T0:23
+  Shared#8.y: T0:23
+  Striped64.BASE: T-1:0
+  Unit.INSTANCE: T-1:0
+  WNode#21.OReadersWriterSpinLock$WNode.locked: T1:12 -> T1:15 -> T1:17 -> T1:58
+  WNode#21.OReadersWriterSpinLock$WNode.waitingReaders: T1:12
+  WNode#21.OReadersWriterSpinLock$WNode.waitingWriter: T1:12
+  WNode#23.OReadersWriterSpinLock$WNode.locked: T1:53 -> T1:56
+  WNode#23.OReadersWriterSpinLock$WNode.waitingReaders: T1:53
+  WNode#5.OReadersWriterSpinLock$WNode.locked: T0:11 -> T0:14 -> T0:16
+  WNode#5.OReadersWriterSpinLock$WNode.waitingReaders: T0:11
+  WNode#5.OReadersWriterSpinLock$WNode.waitingWriter: T0:11 -> T1:27
+Additional coherence edges involving plain writes:
+  IllegalStateException#17.Throwable.cause: T0:43 -> T0:44
+  IllegalStateException#17.Throwable.detailMessage: T0:43 -> T0:59
+  IllegalStateException#17.Throwable.stackTrace: T0:43 -> T0:47, T0:43 -> T0:57, T0:47 -> T0:57
+  IllegalStateException#17.Throwable.suppressedExceptions: T0:43 -> T0:50
+  OModifiableInteger#20.value: T1:6 -> T1:7, T1:6 -> T1:37, T1:6 -> T1:69, T1:7 -> T1:37, T1:7 -> T1:69, T1:37 -> T1:69
+  OModifiableInteger#26.value: T2:6 -> T2:7, T2:6 -> T2:29, T2:6 -> T2:55, T2:7 -> T2:29, T2:7 -> T2:55, T2:29 -> T2:55
+  OReadersWriterSpinLock#1.AbstractOwnableSynchronizer.exclusiveOwnerThread: T0:2 -> T1:34, T0:2 -> T1:48, T1:34 -> T1:48
+  OReadersWriterSpinLock#1.distributedCounter: T0:2 -> T0:21
+  OReadersWriterSpinLock#1.lockHolds: T0:2 -> T0:7
+  OReadersWriterSpinLock#1.myNode: T0:2 -> T0:10
+  OReadersWriterSpinLock#1.tail: T0:2 -> T0:4
+  ObjectRef#9.Ref$ObjectRef.element: T0:24 -> T0:25, T0:24 -> T2:37, T0:25 -> T2:37
+  Shared#8.x: T0:23 -> T1:42
+  Shared#8.y: T0:23 -> T1:43
+  WNode#21.OReadersWriterSpinLock$WNode.waitingReaders: T1:12 -> T1:14
+  WNode#23.OReadersWriterSpinLock$WNode.waitingReaders: T1:53 -> T1:55
+  WNode#5.OReadersWriterSpinLock$WNode.waitingReaders: T0:11 -> T0:13
+
+
+---- FAILURE: jmm(FindingSpinLockReaderEntersTest)
+java.lang.IllegalStateException: outcomes outside the specification under JMM: [10, 01]
+	at FindingSpinLockReaderEntersTest.exploreBoth(Unknown Source)
+	at FindingSpinLockReaderEntersTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSpinLockReaderEntersTest method=jmm status=FAIL millis=44113

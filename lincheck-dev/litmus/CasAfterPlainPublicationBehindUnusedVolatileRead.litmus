@@ -1,0 +1,18 @@
+AArch64 CasAfterPlainPublicationBehindUnusedVolatileRead
+"the same behind a volatile read whose value is unused: HotSpot emits nothing for it"
+{
+value=0; busy=0; slot=0;
+0:X1=value; 0:X2=busy; 0:X3=slot; 0:X4=2; 0:X5=1;
+1:X1=value; 1:X2=busy; 1:X3=slot; 1:X4=77; 1:X5=77; 1:X6=77; 1:X7=8; 1:X8=2;
+}
+ P0                | P1                ;
+ STLR W4,[X1]      | LDR W4,[X3]       ;
+ STR W5,[X3]       | LDAR W5,[X1]      ;
+                   | DMB ISH           ;
+                   | LDXR W6,[X1]      ;
+                   | CMP W6,#0         ;
+                   | B.NE L12          ;
+                   | STLXR W8,W7,[X1]  ;
+                   | L12:              ;
+locations [1:X4; 1:X5; 1:X6; 1:X8;]
+exists (1:X4=1 /\ 1:X5=0 /\ 1:X6=0 /\ 1:X8=0)

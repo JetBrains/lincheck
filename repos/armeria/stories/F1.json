@@ -1,0 +1,30 @@
+{
+  "finding": "F1",
+  "caption": "A freshly created HttpTimestampSupplier whose clock stands still at nanoTime 1,000,000,000 (2023-11-14T22:13:20.5Z); two threads ask for the Date header at the same time.",
+  "threads": [
+    {"id": "T1", "name": "updating thread"},
+    {"id": "T2", "name": "reading thread"}
+  ],
+  "state": [
+    {"key": "next", "label": "nextUpdateNanos", "kind": "value"},
+    {"key": "ts", "label": "timestamp", "kind": "value"},
+    {"key": "local", "label": "T1's formatted date (not stored yet)", "kind": "value"}
+  ],
+  "initial": {"next": 1000000000, "ts": "\"\"", "local": "—"},
+  "steps": [
+    {"thread": "T1", "op": "currentTimestamp()", "action": "reads the clock; the difference to nextUpdateNanos is 0, which is not above 0, so the cache must be updated",
+     "src": "HttpTimestampSupplier.java:73-75", "reads": "nanoTime → 1,000,000,000; nextUpdateNanos → 1,000,000,000"},
+    {"thread": "T1", "op": "currentTimestamp()", "action": "reads the instant and stores the next update time first: 1,000,000,000 − 500,000,000 + 1,000,000,000",
+     "src": "HttpTimestampSupplier.java:79, 85", "set": {"next": 1500000000}},
+    {"thread": "T1", "op": "currentTimestamp()", "action": "formats the date; the string is not stored yet",
+     "src": "HttpTimestampSupplier.java:87-88", "set": {"local": "Tue, 14 Nov 2023 22:13:20 GMT"}},
+    {"thread": "T2", "op": "currentTimestamp()", "action": "reads the clock and the new update time: 500,000,000 is above 0, so the cache looks fresh",
+     "src": "HttpTimestampSupplier.java:73-75", "reads": "nanoTime → 1,000,000,000; nextUpdateNanos → 1,500,000,000"},
+    {"thread": "T2", "op": "currentTimestamp()", "action": "returns the cached string, which is still the initial empty string",
+     "src": "HttpTimestampSupplier.java:76", "reads": "timestamp → \"\"", "result": "\"\"", "mark": "bad"},
+    {"thread": "T1", "op": "currentTimestamp()", "action": "stores the formatted date and returns it",
+     "src": "HttpTimestampSupplier.java:87", "set": {"ts": "Tue, 14 Nov 2023 22:13:20 GMT", "local": "—"},
+     "result": "Tue, 14 Nov 2023 22:13:20 GMT"}
+  ],
+  "outcome": "One call returned the date and the other the empty string. Both calls ran in the same second, so in every sequential order both return \"Tue, 14 Nov 2023 22:13:20 GMT\"."
+}

@@ -1,0 +1,21 @@
+Java SmartMatchMappingPublish_ctrl_relacq
+
+{
+m = 0; p = 0;
+0:M=m; 0:P=p;
+1:M=m; 1:P=p;
+}
+
+Thread0 {
+  M.set(2);
+  M.set(1);
+  P.setRelease(1);
+}
+
+Thread1 {
+  int r1 = P.getAcquire();
+  int r2 = M.get();
+}
+
+exists
+(1:r1=1 /\ (1:r2=0 \/ 1:r2=2))

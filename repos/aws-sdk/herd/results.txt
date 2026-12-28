@@ -1,0 +1,18 @@
+bin/hunt-herd output (JAM21 for *.java.litmus, aarch64.cat for the others), 2026-12-08.
+
+F3, the execution the jmm checker reported (send() reads `subscriber` as the new subscriber, then as null):
+Observation SimplePublisherSubscriberReadBack Never 0 220
+Observation SimplePublisherSubscriberReadBack-casal Never 0 310
+Observation SimplePublisherSubscriberReadBack-llsc Never 0 111
+
+F3, the same outcome by store buffering (send() never sees the subscriber; subscribe()'s last CAS loses to it):
+Observation SimplePublisherSubscriberLost Sometimes 1 67
+Observation SimplePublisherSubscriberLost-casal Never 0 20
+Observation SimplePublisherSubscriberLost-llsc Never 0 13
+
+SimplePublisherSubscriberLostFull.java.litmus (the same with the other volatile accesses of both threads): herd7 did
+not finish within the shell's 10-minute limit; the shell moved the call to the background (not killed by the agent).
+No result.
+
+The first batch call (Lost.java, ReadBack-casal, ReadBack-llsc, ReadBack.java) also exceeded 10 minutes and was moved
+to the background; it completed with the four lines above.

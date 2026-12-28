@@ -1,0 +1,29 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| warmUp()    |             |
+| ------------------------- |
+| registerA() | registerB() |
+|             | post()      |
+| ------------------------- |
+
+
+= Scenario 2 / 2 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| warmUp()      |          |
+| registerA()   |          |
+| registerB()   |          |
+| ------------------------ |
+| unregisterA() | post()   |
+| ------------------------ |
+| post()        |          |
+| ------------------------ |
+
+
+= No failure found: 2 scenarios, 8 invocations (fewest in one scenario: 3); exploration exhausted in 2 of 2 scenarios =
+HUNT_RESULT class=BusUtilsTest method=jmm status=PASS millis=17315

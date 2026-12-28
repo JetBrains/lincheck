@@ -1,0 +1,164 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the documented single sequential background thread is broken: two BACKGROUND handler calls of one subscriber run at the same time (thousands of overlaps on real threads) and one thread's events arrive out of order; no event is lost or duplicated, so high is defensible if only the library's own state counts",
+   "title": "BackgroundPoster can start a second runner while the first is still alive, so ThreadMode.BACKGROUND events are delivered concurrently and out of order",
+   "structure": "org.greenrobot.eventbus.BackgroundPoster",
+   "summary": "A runner that finds the queue empty clears the volatile executorRunning under the poster's lock and returns (BackgroundPoster.java:55-60); the return leaves the lock and then the finally block clears the flag a second time, outside the lock (lines 69-71). A post that takes the lock in between sees false, sets it and submits a new runner (lines 39-43); the finally write then clears the flag while that runner is alive, so the next post submits another one, and on the bus's cached thread pool (EventBusBuilder.java:31) the two runners poll the same queue and call the subscriber at the same time, in either order.",
+   "evidence": "classic, re-run: FindingBackgroundPosterSecondRunnerTest FAIL (drain(): order=1,2,3 maxParallel=1 maxPending=2: a second runner submitted while the first had not started) and FindingBackgroundPosterConcurrentDeliveryTest FAIL through the public API (order=1,3,2); the trace shows line 59, MONITOREXIT at line 60, post(2) setting the flag and submitting R2, the line-70 write, post(3) submitting R3, R3 delivering 3 before R2 delivers 2. Real threads without Lincheck (RealThreadsBackgroundPosterTest: bus.post, a real cached thread pool, a waker calling notifyAll on the poster's queue so runners reach their idle exit often): FAIL, one of three buses got 1380 overlapping handler calls and 20 out-of-order deliveries in 29 s (about 3,000 runner submissions per bus), posted = delivered. Control on real threads (RealThreadsBackgroundPosterControlTest): original BackgroundPoster 3795 overlaps + 33 out of order in 23 s, test-only copy without the second write 0 in 40 s (24,381 runner submissions). The agent's classic control with the fixed copy passes 2000 invocations.",
+   "contract": "ThreadMode.java:49-52 (3.3.1): 'If the posting thread is the main thread, EventBus uses a single background thread, that will deliver all its events sequentially. [...] If not on Android, always uses a background thread.'; EventBus.java:219-221: 'If there is no main thread support (e.g. non-Android), \"true\" is always returned. In that case [...] BACKGROUND subscribers are always called from a background poster.'; same sentence on https://greenrobot.org/eventbus/documentation/delivery-threads-threadmode/",
+   "upstream": "known (PR #96 'BackgroudPoster can post thread more then one time', 2014-06-03, open and unmerged; the maintainer asked for a unit test in 2014-11); not fixed in the newest release 3.3.1 (org.greenrobot:eventbus-java and org.greenrobot:eventbus, whose AAR depends on eventbus-java and ships no BackgroundPoster) nor on master 0194926b (2022-07-11, same code but a log-message typo)",
+   "repro": [
+    {
+     "class": "org.greenrobot.eventbus.FindingBackgroundPosterSecondRunnerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingBackgroundPosterConcurrentDeliveryTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "RealThreadsBackgroundPosterTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.greenrobot.eventbus.RealThreadsBackgroundPosterControlTest",
+     "method": "originalThenFixed",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingBackgroundPosterSecondRunnerTest.kt",
+    "FindingBackgroundPosterConcurrentDeliveryTest.kt",
+    "RealThreadsBackgroundPosterTest.kt",
+    "RealThreadsBackgroundPosterControlTest.kt",
+    "BackgroundPosterFixedTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/org.greenrobot.eventbus.FindingBackgroundPosterSecondRunnerTest.classic.log",
+    "verify-logs/FindingBackgroundPosterConcurrentDeliveryTest.classic.log",
+    "verify-logs/RealThreadsBackgroundPosterTest.realThreads.log",
+    "verify-logs/org.greenrobot.eventbus.RealThreadsBackgroundPosterControlTest.originalThenFixed.log",
+    "FindingBackgroundPosterConcurrentDeliveryTest.jmm.log",
+    "org.greenrobot.eventbus.BackgroundPosterFixedSecondRunnerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "The two real-thread tests are plain JUnit tests (no Lincheck) run through hunt-run; their hits depend on timing (both runs hit on one of three buses after 20-30 s), and the control PASSes only because the fixed phase shows 0 (it prints the original's count). The waker's notifyAll only shortens the runner's 1 s idle wait (a spurious wakeup takes the time-out path); in production the window is a post landing within a few instructions of an idle runner's exit, after one second without events. Under classic, R1's timed wait returns at once (GUIDE-RUN3 timed-wait pitfall); that stands for a real time-out and does not make the execution impossible. Once two runners exist every runner exit clears the flag again, so the overlap persists while events keep coming. Explanation and story corrected (real-thread evidence, the idle wait in step 3, a wrong 'stale' mark removed)."
+  },
+  {
+   "key": "F2",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": null,
+   "title": "With event inheritance (the default), a post concurrent with register reaches only some of the registering subscriber's handlers",
+   "structure": "org.greenrobot.eventbus.EventBus",
+   "summary": "postSingleEvent walks the event's class hierarchy (EventBus.java:389-395) and reads each class's subscription list under its own short synchronized block (lines 410-414), while register adds all of a subscriber's handlers in one synchronized block (lines 151-155). A post that reads the ChildEvent list before register and the BaseEvent list after it calls only the BaseEvent handler: register() || post() gives 'a.base', where the sequential orders give '' or 'a.child,a.base'.",
+   "evidence": "classic FAIL, re-run (register(): void || post(): a.base); real interleaving behaviour",
+   "contract": "none covers it: EventBus.java:35 'Once registered, subscribers receive events until unregister(Object) is called.' concerns a subscriber whose register has returned; register's Javadoc (EventBus.java:134-141) says nothing about posts running during the call",
+   "upstream": "not found",
+   "repro": [
+    {
+     "class": "FindingRegisterPartialDeliveryTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRegisterPartialDeliveryTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRegisterPartialDeliveryTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "A post that overlaps register may deliver or not; delivering per event class is consistent with that. The unregister mirror image (a.child only) follows from the same code."
+  },
+  {
+   "key": "F3",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": null,
+   "title": "A sticky event posted while a sticky subscriber registers is delivered to it twice",
+   "structure": "org.greenrobot.eventbus.EventBus",
+   "summary": "postSticky stores the event under synchronized(stickyEvents) and posts it after leaving that lock (EventBus.java:311-317); register adds the subscription and, in the same synchronized(this) block, delivers the stored sticky event (lines 151-155, 188-206, 209-215). Store, then a complete register (first delivery), then the post reads the list with the new subscription (second delivery): received '1,1'.",
+   "evidence": "classic FAIL, re-run: FindingStickyDuplicateDeliveryTest (received(): 1,1; trace lost to tool gap G3) and FindingStickyDuplicateDeliveryWarmTest (received(): 1,1 with a consistent trace in exactly that order)",
+   "contract": "none promises one delivery: Subscribe.java:32-35 'If true, delivers the most recent sticky event (posted with EventBus#postSticky(Object)) to this subscriber (if event available).'; EventBus.java:307-310; the sticky-events docs (https://greenrobot.org/eventbus/documentation/configuration/sticky-events/) treat sticky events as held state ('hold on the most recent values') re-delivered on every registration (example registers in onStart, unregisters in onStop)",
+   "upstream": "known (#50 'Sticky events are received multiple times', 2013; no maintainer reply; closed by its reporter in 2017 with a user-side workaround, no library change)",
+   "repro": [
+    {
+     "class": "FindingStickyDuplicateDeliveryWarmTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStickyDuplicateDeliveryTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStickyDuplicateDeliveryTest.kt",
+    "FindingStickyDuplicateDeliveryWarmTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingStickyDuplicateDeliveryWarmTest.classic.log",
+    "verify-logs/FindingStickyDuplicateDeliveryTest.classic.log",
+    "FindingStickyDuplicateDeliveryTest.sc.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "A borderline case only if one reads exactly-once delivery per registration as an evident contract; the documented sticky semantics (state re-delivered on each registration) allow a second delivery."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: identity-based hashCode() is 0 in analysed code (Injections.identityHashCodeDeterministic, Injections.java:1110-1114), so EventBus's Class-keyed subscriptionsByEventType filled in the test constructor misses NumberEvent.class inside the run and nothing is delivered under all three checkers",
+   "defect": "new",
+   "genuine": true,
+   "test": "repos/mindustry/tests/ToolGapClassKeyHashTest.kt (same defect as repos/easyexcel/tests/ToolGapPreRunIdentityHashTest.kt and repos/penpot/tests/ToolGapIdentityHashTest.kt; not re-run)",
+   "log": "first-version/FindingBackgroundPosterConcurrentDeliveryTest.classic.log",
+   "notes": "Same root cause as easyexcel G1, penpot G3, mindustry G1, librepods G1: hash(NumberEvent.class): 0 at HashMap.getNode and subscriptionsByEventType.get(NumberEvent.class): null (log lines 86, 139, 142), drain(): order= maxParallel=0. The final tests register inside the run and do not depend on it."
+  },
+  {
+   "title": "G2: sc/jmm time out at 120 s on EventBus's lock-heavy paths (AsyncPosterTest, EventBusRegistryTest, FindingBackgroundPosterConcurrentDeliveryTest.sc) while classic passes",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/AsyncPosterTest.kt, tests/EventBusRegistryTest.kt",
+   "log": "AsyncPosterTest.sc.log",
+   "notes": "Confirmed from the agent's logs without re-running: TIMEOUT after the first scenario(s), no hang report and no thread dump (not L33); classic passes 1800 and 1200 invocations. Several monitors per operation (bus, poster, queue, PendingPost pool, static caches)."
+  },
+  {
+   "title": "G3: classic replay of FindingStickyDuplicateDeliveryTest ends with other results ('Non-determinism found'): the replay starts from other static state than the failing execution, because Lincheck's result verification runs the test class (and EventBus) outside the analysis in between and fills the static caches METHOD_CACHE, FIND_STATE_POOL and eventTypesCache",
+   "defect": "L20",
+   "genuine": true,
+   "test": "tests/FindingStickyDuplicateDeliveryWarmTest.kt (diagnosis; the original is tests/FindingStickyDuplicateDeliveryTest.kt)",
+   "log": "verify-logs/FindingStickyDuplicateDeliveryTest.classic.log, verify-logs/FindingStickyDuplicateDeliveryWarmTest.classic.log",
+   "notes": "Not reflection inflation (the inflation flag was on in the agent's run and in the cold re-run, which reproduces the warning deterministically) and not the identity hash (still present in the warm run, whose replay matches). With the static caches warmed before the checker starts, classic reports received(): 1,1 with a full, consistent trace. The replay of the cold run takes a pooled FindState (HashMap.clear over 16 slots, forced switch at iteration 10) and non-empty cache tables, so its switch points fall elsewhere. A variant of the open static-state defect L20 (leftover state from the verifier's own sequential run); only the trace is lost, the failure and its results are reported correctly. Not reduced further (catalogued)."
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+io.prometheus:prometheus-metrics-core:1.10.0

@@ -1,0 +1,1270 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| offer(1): true  |                |
+| offer(2): true  |                |
+| -------------------------------- |
+| offerAll1(7): 1 | poll(): 1      |
+|                 | offer(3): true |
+| -------------------------------- |
+| size(): 1       |                |
+| drain(): [2]    |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingRingBufferOfferAllTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0
+  T0:7: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0
+  T0:9: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    hb: T-1:0
+  T0:11: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    hb: T-1:0
+  T0:13: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=0 at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AtomicLongArray#3[0] at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AtomicLongArray#3[0] read=0 at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter compareAndSet(0, 1) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=0 compareAndSet(0, 1) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile RingBufferPow2#2.TailPadding.tailCounter write=1 compareAndSet(0, 1) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0
+  T0:21: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0
+  T0:22: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Plain Object[]#6[0] write=Integer#7(1) at zio/internal/RingBuffer.offer(RingBuffer.scala:239)
+    hb: T-1:0
+  T0:24: Write Release AtomicLongArray#3[0] write=1 at zio/internal/RingBuffer.offer(RingBuffer.scala:240)
+    hb: T-1:0
+  T0:25: Actor End offer(1)
+    hb: T-1:0
+  T0:26: Actor Start offer(2)
+    hb: T-1:0
+  T0:27: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    hb: T-1:0
+  T0:28: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:29: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0
+  T0:30: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0
+  T0:32: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    hb: T-1:0
+  T0:34: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    hb: T-1:0
+  T0:36: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=1 at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    rf: T0:20
+    hb: T-1:0
+  T0:39: Read^req Volatile AtomicLongArray#3[1] at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile AtomicLongArray#3[1] read=1 at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter compareAndSet(1, 2) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=1 compareAndSet(1, 2) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    rf: T0:20
+    hb: T-1:0
+  T0:43: Write Volatile RingBufferPow2#2.TailPadding.tailCounter write=2 compareAndSet(1, 2) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0
+  T0:44: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0
+  T0:45: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Write Plain Object[]#6[1] write=Integer#8(2) at zio/internal/RingBuffer.offer(RingBuffer.scala:239)
+    hb: T-1:0
+  T0:47: Write Release AtomicLongArray#3[1] write=2 at zio/internal/RingBuffer.offer(RingBuffer.scala:240)
+    hb: T-1:0
+  T0:48: Actor End offer(2)
+    hb: T-1:0
+  T0:49: ThreadFinish [0]
+    hb: T-1:0
+  T0:50: ThreadFork [1]
+    hb: T-1:0
+  T0:51: Actor Start offerAll1(7)
+    hb: T-1:0
+  T0:52: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.offerAll1(FindingRingBufferOfferAllTest.kt:16)
+    hb: T-1:0
+  T0:53: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.offerAll1(FindingRingBufferOfferAllTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:54: Read^req Plain Chunk$.MODULE$ final at zio/Chunk.single(Chunk.scala:0)
+    hb: T-1:0
+  T0:55: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/Chunk.single(Chunk.scala:0)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Alloc Singleton#10
+    hb: T-1:0
+  T0:57: Read^req Plain Chunk$.MODULE$ final at zio/Chunk$Singleton.<init>(Chunk.scala:1825)
+    hb: T-1:0
+  T0:58: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/Chunk$Singleton.<init>(Chunk.scala:1825)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain Byte.TYPE final at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    hb: T-1:0
+  T0:64: Read^rsp Plain Byte.TYPE final read=Class#12 at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain Integer.TYPE final at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    hb: T-1:0
+  T0:66: Read^rsp Plain Integer.TYPE final read=Class#13 at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Plain ClassTag$.MODULE$ final at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    hb: T-1:0
+  T0:68: Read^rsp Plain ClassTag$.MODULE$ final read=ClassTag$#14 at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain ClassTag$.Int final at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    hb: T-1:0
+  T0:70: Read^rsp Plain ClassTag$.Int final read=IntManifest#15 at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Write Plain Singleton#10.Chunk$Singleton.classTag final write=IntManifest#15 at zio/Chunk$Singleton.<init>(Chunk.scala:1824)
+    hb: T-1:0
+  T0:72: Freeze Singleton#10.Chunk$Singleton.a, Singleton#10.Chunk$Singleton.classTag
+    hb: T-1:0
+  T0:73: Alloc Id#16
+    hb: T-1:0
+  T0:74: Freeze Id#16.SeqView$Id.underlying
+    hb: T-1:0
+  T0:75: Alloc IndexedSeqViewIterator#17
+    hb: T-1:0
+  T0:76: Write Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current write=0 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.<init>(IndexedSeqView.scala:53)
+    hb: T-1:0
+  T0:77: Read^req Plain Id#16.SeqView$Id.underlying final at scala/collection/SeqView$Id.length(SeqView.scala:52)
+    hb: T-1:0
+  T0:78: Read^rsp Plain Id#16.SeqView$Id.underlying final read=Singleton#10 at scala/collection/SeqView$Id.length(SeqView.scala:52)
+    rf: T0:73
+    hb: T-1:0
+  T0:79: Write Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder write=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.<init>(IndexedSeqView.scala:54)
+    hb: T-1:0
+  T0:80: Freeze IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.self
+    hb: T-1:0
+  T0:81: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0
+  T0:82: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0
+  T0:84: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.offerAll(RingBuffer.scala:266)
+    hb: T-1:0
+  T0:86: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.offerAll(RingBuffer.scala:269)
+    hb: T-1:0
+  T0:88: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:269)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter at zio/internal/RingBuffer.offerAll(RingBuffer.scala:279)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=0 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:279)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.offerAll(RingBuffer.scala:280)
+    hb: T-1:0
+  T0:92: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=3 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:280)
+    rf: T1:44
+    hb: T-1:0, T1:44
+  T0:93: Read^req Plain package$.MODULE$ final at zio/internal/RingBuffer.offerAll(RingBuffer.scala:283)
+    hb: T-1:0, T1:44
+  T0:94: Read^rsp Plain package$.MODULE$ final read=package$#18 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:283)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:95: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter compareAndSet(3, 2) at zio/internal/RingBuffer.offerAll(RingBuffer.scala:308)
+    hb: T-1:0, T1:44
+  T0:96: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=3 compareAndSet(3, 2) at zio/internal/RingBuffer.offerAll(RingBuffer.scala:308)
+    rf: T1:44
+    hb: T-1:0, T1:44
+  T0:97: Write Volatile RingBufferPow2#2.TailPadding.tailCounter write=2 compareAndSet(3, 2) at zio/internal/RingBuffer.offerAll(RingBuffer.scala:308)
+    hb: T-1:0, T1:44
+  T0:98: Read^req Plain Chunk$.MODULE$ final at zio/internal/RingBuffer.offerAll(RingBuffer.scala:334)
+    hb: T-1:0, T1:44
+  T0:99: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/internal/RingBuffer.offerAll(RingBuffer.scala:334)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:100: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    hb: T-1:0, T1:44
+  T0:101: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder read=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    rf: T0:79
+    hb: T-1:0, T1:44
+  T0:102: Read^req Plain ChunkBuilder$.MODULE$ final at zio/Chunk$.fromIterator(Chunk.scala:1295)
+    hb: T-1:0, T1:44
+  T0:103: Read^rsp Plain ChunkBuilder$.MODULE$ final read=ChunkBuilder$#19 at zio/Chunk$.fromIterator(Chunk.scala:1295)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:104: Alloc #20
+    hb: T-1:0, T1:44
+  T0:105: Write Plain #20.ChunkBuilder$$anon$1.arrayBuilder write=null at zio/ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:106: Write Plain #20.ChunkBuilder$$anon$1.size write=-1 at zio/ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:44
+  T0:107: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    hb: T-1:0, T1:44
+  T0:108: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder read=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    rf: T0:79
+    hb: T-1:0, T1:44
+  T0:109: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:56)
+    hb: T-1:0, T1:44
+  T0:110: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder read=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:56)
+    rf: T0:79
+    hb: T-1:0, T1:44
+  T0:111: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.self final at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:60)
+    hb: T-1:0, T1:44
+  T0:112: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.self final read=Id#16 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:60)
+    rf: T0:75
+    hb: T-1:0, T1:44
+  T0:113: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:60)
+    hb: T-1:0, T1:44
+  T0:114: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current read=0 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:60)
+    rf: T0:76
+    hb: T-1:0, T1:44
+  T0:115: Read^req Plain Id#16.SeqView$Id.underlying final at scala/collection/SeqView$Id.apply(SeqView.scala:51)
+    hb: T-1:0, T1:44
+  T0:116: Read^rsp Plain Id#16.SeqView$Id.underlying final read=Singleton#10 at scala/collection/SeqView$Id.apply(SeqView.scala:51)
+    rf: T0:73
+    hb: T-1:0, T1:44
+  T0:117: Read^req Plain Singleton#10.Chunk$Singleton.a final at zio/Chunk$Singleton.a(Chunk.scala:1822)
+    hb: T-1:0, T1:44
+  T0:118: Read^rsp Plain Singleton#10.Chunk$Singleton.a final read=Integer#21(7) at zio/Chunk$Singleton.a(Chunk.scala:1822)
+    rf: T0:56
+    hb: T-1:0, T1:44
+  T0:119: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:61)
+    hb: T-1:0, T1:44
+  T0:120: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current read=0 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:61)
+    rf: T0:76
+    hb: T-1:0, T1:44
+  T0:121: Write Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current write=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:61)
+    hb: T-1:0, T1:44
+  T0:122: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:62)
+    hb: T-1:0, T1:44
+  T0:123: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder read=1 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:62)
+    rf: T0:79
+    hb: T-1:0, T1:44
+  T0:124: Write Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder write=0 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.next(IndexedSeqView.scala:62)
+    hb: T-1:0, T1:44
+  T0:125: Read^req Plain #20.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:126: Read^rsp Plain #20.ChunkBuilder$$anon$1.arrayBuilder read=null at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:105
+    hb: T-1:0, T1:44
+  T0:127: Read^req Plain Chunk$.MODULE$ final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)
+    hb: T-1:0, T1:44
+  T0:128: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:129: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0, T1:44
+  T0:130: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:131: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0, T1:44
+  T0:132: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:133: Read^req Plain Byte.TYPE final at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    hb: T-1:0, T1:44
+  T0:134: Read^rsp Plain Byte.TYPE final read=Class#12 at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:135: Read^req Plain Integer.TYPE final at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    hb: T-1:0, T1:44
+  T0:136: Read^rsp Plain Integer.TYPE final read=Class#13 at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:137: Read^req Plain ClassTag$.MODULE$ final at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    hb: T-1:0, T1:44
+  T0:138: Read^rsp Plain ClassTag$.MODULE$ final read=ClassTag$#14 at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:139: Read^req Plain ClassTag$.Int final at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    hb: T-1:0, T1:44
+  T0:140: Read^rsp Plain ClassTag$.Int final read=IntManifest#15 at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:141: Read^req Plain ArrayBuilder$.MODULE$ final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:44
+  T0:142: Read^rsp Plain ArrayBuilder$.MODULE$ final read=ArrayBuilder$#22 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:143: Read^req Plain Integer.TYPE final at scala/reflect/ManifestFactory$IntManifest.runtimeClass(Manifest.scala:224)
+    hb: T-1:0, T1:44
+  T0:144: Read^rsp Plain Integer.TYPE final read=Class#13 at scala/reflect/ManifestFactory$IntManifest.runtimeClass(Manifest.scala:224)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:145: Read^req Plain Byte.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:44
+  T0:146: Read^rsp Plain Byte.TYPE final read=Class#12 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:147: Read^req Plain Short.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:44
+  T0:148: Read^rsp Plain Short.TYPE final read=Class#23 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:149: Read^req Plain Character.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:44
+  T0:150: Read^rsp Plain Character.TYPE final read=Class#24 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:151: Read^req Plain Integer.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:44
+  T0:152: Read^rsp Plain Integer.TYPE final read=Class#13 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:153: Alloc ofInt#25
+    hb: T-1:0, T1:44
+  T0:154: Write Plain ofInt#25.ArrayBuilder.capacity write=0 at scala/collection/mutable/ArrayBuilder.<init>(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:44
+  T0:155: Write Plain ofInt#25.ArrayBuilder.size write=0 at scala/collection/mutable/ArrayBuilder.<init>(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:156: Write Plain #20.ChunkBuilder$$anon$1.arrayBuilder write=ofInt#25 at zio/ChunkBuilder$$anon$1.arrayBuilder_$eq(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:157: Read^req Plain #20.ChunkBuilder$$anon$1.size at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:44
+  T0:158: Read^rsp Plain #20.ChunkBuilder$$anon$1.size read=-1 at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    rf: T0:106
+    hb: T-1:0, T1:44
+  T0:159: Read^req Plain #20.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:160: Read^rsp Plain #20.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#25 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:156
+    hb: T-1:0, T1:44
+  T0:161: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:162: Read^rsp Plain ofInt#25.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:155
+    hb: T-1:0, T1:44
+  T0:163: Read^req Plain ArrayBuffer$.MODULE$ final at scala/collection/mutable/ArrayBuilder.ensureSize(ArrayBuilder.scala:38)
+    hb: T-1:0, T1:44
+  T0:164: Read^rsp Plain ArrayBuffer$.MODULE$ final read=ArrayBuffer$#26 at scala/collection/mutable/ArrayBuilder.ensureSize(ArrayBuilder.scala:38)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:165: Read^req Plain ofInt#25.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:44
+  T0:166: Read^rsp Plain ofInt#25.ArrayBuilder.capacity read=0 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:154
+    hb: T-1:0, T1:44
+  T0:167: Read^req Plain package$.MODULE$ final at scala/collection/mutable/ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)
+    hb: T-1:0, T1:44
+  T0:168: Read^rsp Plain package$.MODULE$ final read=package$#18 at scala/collection/mutable/ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:169: Read^req Plain package$.MODULE$ final at scala/collection/mutable/ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)
+    hb: T-1:0, T1:44
+  T0:170: Read^rsp Plain package$.MODULE$ final read=package$#18 at scala/collection/mutable/ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:171: Alloc int[]#27
+    hb: T-1:0, T1:44
+  T0:172: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:173: Read^rsp Plain ofInt#25.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:155
+    hb: T-1:0, T1:44
+  T0:174: Write Plain ofInt#25.ArrayBuilder$ofInt.elems write=int[]#27 at scala/collection/mutable/ArrayBuilder$ofInt.elems_$eq(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:44
+  T0:175: Write Plain ofInt#25.ArrayBuilder.capacity write=16 at scala/collection/mutable/ArrayBuilder.capacity_$eq(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:44
+  T0:176: Read^req Plain ofInt#25.ArrayBuilder$ofInt.elems at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:44
+  T0:177: Read^rsp Plain ofInt#25.ArrayBuilder$ofInt.elems read=int[]#27 at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    rf: T0:174
+    hb: T-1:0, T1:44
+  T0:178: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:179: Read^rsp Plain ofInt#25.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:155
+    hb: T-1:0, T1:44
+  T0:180: Write Plain int[]#27[0] write=7 at scala/collection/mutable/ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:302)
+    hb: T-1:0, T1:44
+  T0:181: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:182: Read^rsp Plain ofInt#25.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:155
+    hb: T-1:0, T1:44
+  T0:183: Write Plain ofInt#25.ArrayBuilder.size write=1 at scala/collection/mutable/ArrayBuilder.size_$eq(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:184: Read^req Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    hb: T-1:0, T1:44
+  T0:185: Read^rsp Plain IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder read=0 at scala/collection/IndexedSeqView$IndexedSeqViewIterator.hasNext(IndexedSeqView.scala:56)
+    rf: T0:124
+    hb: T-1:0, T1:44
+  T0:186: Read^req Plain #20.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:187: Read^rsp Plain #20.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#25 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:156
+    hb: T-1:0, T1:44
+  T0:188: Read^req Plain Chunk$.MODULE$ final at zio/ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)
+    hb: T-1:0, T1:44
+  T0:189: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:190: Read^req Plain #20.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:44
+  T0:191: Read^rsp Plain #20.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#25 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:156
+    hb: T-1:0, T1:44
+  T0:192: Read^req Plain ofInt#25.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:44
+  T0:193: Read^rsp Plain ofInt#25.ArrayBuilder.capacity read=16 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:175
+    hb: T-1:0, T1:44
+  T0:194: Read^req Plain ofInt#25.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:44
+  T0:195: Read^rsp Plain ofInt#25.ArrayBuilder.capacity read=16 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:175
+    hb: T-1:0, T1:44
+  T0:196: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:197: Read^rsp Plain ofInt#25.ArrayBuilder.size read=1 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:183
+    hb: T-1:0, T1:44
+  T0:198: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:199: Read^rsp Plain ofInt#25.ArrayBuilder.size read=1 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:183
+    hb: T-1:0, T1:44
+  T0:200: Alloc int[]#28
+    hb: T-1:0, T1:44
+  T0:201: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:202: Read^rsp Plain ofInt#25.ArrayBuilder.size read=1 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:183
+    hb: T-1:0, T1:44
+  T0:203: Read^req Plain Array$.MODULE$ final at scala/collection/mutable/ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)
+    hb: T-1:0, T1:44
+  T0:204: Read^rsp Plain Array$.MODULE$ final read=Array$#29 at scala/collection/mutable/ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:205: Read^req Plain ofInt#25.ArrayBuilder$ofInt.elems at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:44
+  T0:206: Read^rsp Plain ofInt#25.ArrayBuilder$ofInt.elems read=int[]#27 at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    rf: T0:174
+    hb: T-1:0, T1:44
+  T0:207: Read^req Plain ofInt#25.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:44
+  T0:208: Read^rsp Plain ofInt#25.ArrayBuilder.size read=1 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:183
+    hb: T-1:0, T1:44
+  T0:209: Read^req Plain int[]#27[0]
+    hb: T-1:0, T1:44
+  T0:210: Read^rsp Plain int[]#27[0] read=7
+    rf: T0:180
+    hb: T-1:0, T1:44
+  T0:211: Write Plain int[]#28[0] write=7
+    hb: T-1:0, T1:44
+  T0:212: Alloc IntArray#30
+    hb: T-1:0, T1:44
+  T0:213: Read^req Plain ClassTag$.MODULE$ final at zio/Chunk$Arr.<init>(Chunk.scala:1600)
+    hb: T-1:0, T1:44
+  T0:214: Read^rsp Plain ClassTag$.MODULE$ final read=ClassTag$#14 at zio/Chunk$Arr.<init>(Chunk.scala:1600)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:215: Read^req Plain IntArray#30.Chunk$IntArray.array final at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    hb: T-1:0, T1:44
+  T0:216: Read^rsp Plain IntArray#30.Chunk$IntArray.array final read=int[]#28 at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    rf: T0:212
+    hb: T-1:0, T1:44
+  T0:217: Read^req Plain ClassTag$.cacheDisabled final at scala/reflect/ClassTag$.cacheDisabled(ClassTag.scala:118)
+    hb: T-1:0, T1:44
+  T0:218: Read^rsp Plain ClassTag$.cacheDisabled final read=false at scala/reflect/ClassTag$.cacheDisabled(ClassTag.scala:118)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:219: Read^req Plain ClassTag$cache$.MODULE$ final at scala/reflect/ClassTag$.apply(ClassTag.scala:157)
+    hb: T-1:0, T1:44
+  T0:220: Read^rsp Plain ClassTag$cache$.MODULE$ final read=cache$#31 at scala/reflect/ClassTag$.apply(ClassTag.scala:157)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:221: Read^req Plain cache$#31.ClassValueCompat.instance final at scala/runtime/ClassValueCompat.instance(ClassValueCompat.scala:19)
+    hb: T-1:0, T1:44
+  T0:222: Read^rsp Plain cache$#31.ClassValueCompat.instance final read=JavaClassValue#32 at scala/runtime/ClassValueCompat.instance(ClassValueCompat.scala:19)
+    rf: T-1:0
+    hb: T-1:0, T1:44
+  T0:223: Write Plain IntArray#30.Chunk$Arr.classTag final write=IntManifest#15 at zio/Chunk$Arr.<init>(Chunk.scala:1599)
+    hb: T-1:0, T1:44
+  T0:224: Freeze IntArray#30.Chunk$Arr.classTag
+    hb: T-1:0, T1:44
+  T0:225: Freeze IntArray#30.Chunk$IntArray.array, IntArray#30.Chunk$IntArray.length, IntArray#30.Chunk$IntArray.offset
+    hb: T-1:0, T1:44
+  T0:226: Read^req Plain IntArray#30.Chunk$IntArray.length final at zio/Chunk$IntArray.length(Chunk.scala:2658)
+    hb: T-1:0, T1:44
+  T0:227: Read^rsp Plain IntArray#30.Chunk$IntArray.length final read=1 at zio/Chunk$IntArray.length(Chunk.scala:2658)
+    rf: T0:212
+    hb: T-1:0, T1:44
+  T0:228: Actor End offerAll1(7)
+    hb: T-1:0, T1:44
+  T0:229: ThreadFinish [0]
+    hb: T-1:0, T1:44
+  T0:230: ThreadJoin^req [1]
+    hb: T-1:0, T1:44
+  T0:231: ThreadJoin^rsp []
+    senders: T1:50
+    hb: T-1:0, T1:50
+  T0:232: Actor Start size()
+    hb: T-1:0, T1:50
+  T0:233: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.size(FindingRingBufferOfferAllTest.kt:17)
+    hb: T-1:0, T1:50
+  T0:234: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.size(FindingRingBufferOfferAllTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:50
+  T0:235: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    hb: T-1:0, T1:50
+  T0:236: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:237: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    hb: T-1:0, T1:50
+  T0:238: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=2 at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    rf: T0:97
+    hb: T-1:0, T1:50
+  T0:239: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    hb: T-1:0, T1:50
+  T0:240: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:241: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    hb: T-1:0, T1:50
+  T0:242: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=1 at zio/internal/RingBuffer.size(RingBuffer.scala:164)
+    rf: T1:21
+    hb: T-1:0, T1:50
+  T0:243: Actor End size()
+    hb: T-1:0, T1:50
+  T0:244: Actor Start drain()
+    hb: T-1:0, T1:50
+  T0:245: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.drain(FindingRingBufferOfferAllTest.kt:18)
+    hb: T-1:0, T1:50
+  T0:246: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.drain(FindingRingBufferOfferAllTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:50
+  T0:247: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0, T1:50
+  T0:248: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:249: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0, T1:50
+  T0:250: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:251: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:433)
+    hb: T-1:0, T1:50
+  T0:252: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:433)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:253: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:437)
+    hb: T-1:0, T1:50
+  T0:254: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:437)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:255: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:447)
+    hb: T-1:0, T1:50
+  T0:256: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=1 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:447)
+    rf: T1:21
+    hb: T-1:0, T1:50
+  T0:257: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:448)
+    hb: T-1:0, T1:50
+  T0:258: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=2 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:448)
+    rf: T0:97
+    hb: T-1:0, T1:50
+  T0:259: Read^req Plain package$.MODULE$ final at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:450)
+    hb: T-1:0, T1:50
+  T0:260: Read^rsp Plain package$.MODULE$ final read=package$#18 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:450)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:261: Read^req Volatile AtomicLongArray#3[1] at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:463)
+    hb: T-1:0, T1:50
+  T0:262: Read^rsp Volatile AtomicLongArray#3[1] read=2 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:463)
+    rf: T0:47
+    hb: T-1:0, T1:50
+  T0:263: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter compareAndSet(1, 2) at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:474)
+    hb: T-1:0, T1:50
+  T0:264: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=1 compareAndSet(1, 2) at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:474)
+    rf: T1:21
+    hb: T-1:0, T1:50
+  T0:265: Write Volatile RingBufferPow2#2.HeadPadding.headCounter write=2 compareAndSet(1, 2) at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:474)
+    hb: T-1:0, T1:50
+  T0:266: Read^req Plain ChunkBuilder$.MODULE$ final at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:491)
+    hb: T-1:0, T1:50
+  T0:267: Read^rsp Plain ChunkBuilder$.MODULE$ final read=ChunkBuilder$#19 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:491)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:268: Alloc #33
+    hb: T-1:0, T1:50
+  T0:269: Write Plain #33.ChunkBuilder$$anon$1.arrayBuilder write=null at zio/ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:270: Write Plain #33.ChunkBuilder$$anon$1.size write=-1 at zio/ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:50
+  T0:271: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:272: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=null at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:269
+    hb: T-1:0, T1:50
+  T0:273: Write Plain #33.ChunkBuilder$$anon$1.size write=1 at zio/ChunkBuilder$$anon$1.size_$eq(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:50
+  T0:274: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0, T1:50
+  T0:275: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:276: Read^req Plain Object[]#6[1] at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:494)
+    hb: T-1:0, T1:50
+  T0:277: Read^rsp Plain Object[]#6[1] read=Integer#8(2) at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:494)
+    rf: T0:46
+    hb: T-1:0, T1:50
+  T0:278: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0, T1:50
+  T0:279: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:280: Write Plain Object[]#6[1] write=null at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:495)
+    hb: T-1:0, T1:50
+  T0:281: Write Release AtomicLongArray#3[1] write=3 at zio/internal/RingBuffer.pollUpTo(RingBuffer.scala:496)
+    hb: T-1:0, T1:50
+  T0:282: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:283: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=null at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:269
+    hb: T-1:0, T1:50
+  T0:284: Read^req Plain Chunk$.MODULE$ final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)
+    hb: T-1:0, T1:50
+  T0:285: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:286: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0, T1:50
+  T0:287: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:288: Read^req Volatile Chunk$.Tags$module at zio/Chunk$.Tags(Chunk.scala:1121)
+    hb: T-1:0, T1:50
+  T0:289: Read^rsp Volatile Chunk$.Tags$module read=Tags$#11 at zio/Chunk$.Tags(Chunk.scala:1121)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:290: Read^req Plain Byte.TYPE final at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    hb: T-1:0, T1:50
+  T0:291: Read^rsp Plain Byte.TYPE final read=Class#12 at zio/ChunkPlatformSpecific$Tags$.isByte(ChunkPlatformSpecific.scala:45)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:292: Read^req Plain Integer.TYPE final at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    hb: T-1:0, T1:50
+  T0:293: Read^rsp Plain Integer.TYPE final read=Class#13 at zio/ChunkPlatformSpecific$Tags$.isInt(ChunkPlatformSpecific.scala:49)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:294: Read^req Plain ClassTag$.MODULE$ final at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    hb: T-1:0, T1:50
+  T0:295: Read^rsp Plain ClassTag$.MODULE$ final read=ClassTag$#14 at zio/ChunkPlatformSpecific$Tags$.fromValue(ChunkPlatformSpecific.scala:31)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:296: Read^req Plain ClassTag$.Int final at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    hb: T-1:0, T1:50
+  T0:297: Read^rsp Plain ClassTag$.Int final read=IntManifest#15 at scala/reflect/ClassTag$.Int(ClassTag.scala:105)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:298: Read^req Plain ArrayBuilder$.MODULE$ final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:50
+  T0:299: Read^rsp Plain ArrayBuilder$.MODULE$ final read=ArrayBuilder$#22 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:300: Read^req Plain Integer.TYPE final at scala/reflect/ManifestFactory$IntManifest.runtimeClass(Manifest.scala:224)
+    hb: T-1:0, T1:50
+  T0:301: Read^rsp Plain Integer.TYPE final read=Class#13 at scala/reflect/ManifestFactory$IntManifest.runtimeClass(Manifest.scala:224)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:302: Read^req Plain Byte.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:50
+  T0:303: Read^rsp Plain Byte.TYPE final read=Class#12 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:304: Read^req Plain Short.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:50
+  T0:305: Read^rsp Plain Short.TYPE final read=Class#23 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:306: Read^req Plain Character.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:50
+  T0:307: Read^rsp Plain Character.TYPE final read=Class#24 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:308: Read^req Plain Integer.TYPE final at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    hb: T-1:0, T1:50
+  T0:309: Read^rsp Plain Integer.TYPE final read=Class#13 at zio/ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:310: Alloc ofInt#34
+    hb: T-1:0, T1:50
+  T0:311: Write Plain ofInt#34.ArrayBuilder.capacity write=0 at scala/collection/mutable/ArrayBuilder.<init>(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:312: Write Plain ofInt#34.ArrayBuilder.size write=0 at scala/collection/mutable/ArrayBuilder.<init>(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:313: Write Plain #33.ChunkBuilder$$anon$1.arrayBuilder write=ofInt#34 at zio/ChunkBuilder$$anon$1.arrayBuilder_$eq(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:314: Read^req Plain #33.ChunkBuilder$$anon$1.size at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:50
+  T0:315: Read^rsp Plain #33.ChunkBuilder$$anon$1.size read=1 at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    rf: T0:273
+    hb: T-1:0, T1:50
+  T0:316: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:317: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#34 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:313
+    hb: T-1:0, T1:50
+  T0:318: Read^req Plain #33.ChunkBuilder$$anon$1.size at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    hb: T-1:0, T1:50
+  T0:319: Read^rsp Plain #33.ChunkBuilder$$anon$1.size read=1 at zio/ChunkBuilder$$anon$1.size(ChunkBuilder.scala:50)
+    rf: T0:273
+    hb: T-1:0, T1:50
+  T0:320: Read^req Plain ofInt#34.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:321: Read^rsp Plain ofInt#34.ArrayBuilder.capacity read=0 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:311
+    hb: T-1:0, T1:50
+  T0:322: Alloc int[]#35
+    hb: T-1:0, T1:50
+  T0:323: Read^req Plain ofInt#34.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:324: Read^rsp Plain ofInt#34.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:312
+    hb: T-1:0, T1:50
+  T0:325: Write Plain ofInt#34.ArrayBuilder$ofInt.elems write=int[]#35 at scala/collection/mutable/ArrayBuilder$ofInt.elems_$eq(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:50
+  T0:326: Write Plain ofInt#34.ArrayBuilder.capacity write=1 at scala/collection/mutable/ArrayBuilder.capacity_$eq(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:327: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:328: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#34 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:313
+    hb: T-1:0, T1:50
+  T0:329: Read^req Plain ofInt#34.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:330: Read^rsp Plain ofInt#34.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:312
+    hb: T-1:0, T1:50
+  T0:331: Read^req Plain ArrayBuffer$.MODULE$ final at scala/collection/mutable/ArrayBuilder.ensureSize(ArrayBuilder.scala:38)
+    hb: T-1:0, T1:50
+  T0:332: Read^rsp Plain ArrayBuffer$.MODULE$ final read=ArrayBuffer$#26 at scala/collection/mutable/ArrayBuilder.ensureSize(ArrayBuilder.scala:38)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:333: Read^req Plain ofInt#34.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:334: Read^rsp Plain ofInt#34.ArrayBuilder.capacity read=1 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:326
+    hb: T-1:0, T1:50
+  T0:335: Read^req Plain ofInt#34.ArrayBuilder$ofInt.elems at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:50
+  T0:336: Read^rsp Plain ofInt#34.ArrayBuilder$ofInt.elems read=int[]#35 at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    rf: T0:325
+    hb: T-1:0, T1:50
+  T0:337: Read^req Plain ofInt#34.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:338: Read^rsp Plain ofInt#34.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:312
+    hb: T-1:0, T1:50
+  T0:339: Write Plain int[]#35[0] write=2 at scala/collection/mutable/ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:302)
+    hb: T-1:0, T1:50
+  T0:340: Read^req Plain ofInt#34.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:341: Read^rsp Plain ofInt#34.ArrayBuilder.size read=0 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:312
+    hb: T-1:0, T1:50
+  T0:342: Write Plain ofInt#34.ArrayBuilder.size write=1 at scala/collection/mutable/ArrayBuilder.size_$eq(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:343: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:344: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#34 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:313
+    hb: T-1:0, T1:50
+  T0:345: Read^req Plain Chunk$.MODULE$ final at zio/ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)
+    hb: T-1:0, T1:50
+  T0:346: Read^rsp Plain Chunk$.MODULE$ final read=Chunk$#9 at zio/ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:347: Read^req Plain #33.ChunkBuilder$$anon$1.arrayBuilder at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    hb: T-1:0, T1:50
+  T0:348: Read^rsp Plain #33.ChunkBuilder$$anon$1.arrayBuilder read=ofInt#34 at zio/ChunkBuilder$$anon$1.arrayBuilder(ChunkBuilder.scala:49)
+    rf: T0:313
+    hb: T-1:0, T1:50
+  T0:349: Read^req Plain ofInt#34.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:350: Read^rsp Plain ofInt#34.ArrayBuilder.capacity read=1 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:326
+    hb: T-1:0, T1:50
+  T0:351: Read^req Plain ofInt#34.ArrayBuilder.capacity at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:352: Read^rsp Plain ofInt#34.ArrayBuilder.capacity read=1 at scala/collection/mutable/ArrayBuilder.capacity(ArrayBuilder.scala:27)
+    rf: T0:326
+    hb: T-1:0, T1:50
+  T0:353: Read^req Plain ofInt#34.ArrayBuilder.size at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    hb: T-1:0, T1:50
+  T0:354: Read^rsp Plain ofInt#34.ArrayBuilder.size read=1 at scala/collection/mutable/ArrayBuilder.size(ArrayBuilder.scala:29)
+    rf: T0:342
+    hb: T-1:0, T1:50
+  T0:355: Write Plain ofInt#34.ArrayBuilder.capacity write=0 at scala/collection/mutable/ArrayBuilder.capacity_$eq(ArrayBuilder.scala:27)
+    hb: T-1:0, T1:50
+  T0:356: Read^req Plain ofInt#34.ArrayBuilder$ofInt.elems at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:50
+  T0:357: Read^rsp Plain ofInt#34.ArrayBuilder$ofInt.elems read=int[]#35 at scala/collection/mutable/ArrayBuilder$ofInt.elems(ArrayBuilder.scala:287)
+    rf: T0:325
+    hb: T-1:0, T1:50
+  T0:358: Write Plain ofInt#34.ArrayBuilder$ofInt.elems write=null at scala/collection/mutable/ArrayBuilder$ofInt.elems_$eq(ArrayBuilder.scala:287)
+    hb: T-1:0, T1:50
+  T0:359: Alloc IntArray#36
+    hb: T-1:0, T1:50
+  T0:360: Read^req Plain ClassTag$.MODULE$ final at zio/Chunk$Arr.<init>(Chunk.scala:1600)
+    hb: T-1:0, T1:50
+  T0:361: Read^rsp Plain ClassTag$.MODULE$ final read=ClassTag$#14 at zio/Chunk$Arr.<init>(Chunk.scala:1600)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:362: Read^req Plain IntArray#36.Chunk$IntArray.array final at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    hb: T-1:0, T1:50
+  T0:363: Read^rsp Plain IntArray#36.Chunk$IntArray.array final read=int[]#35 at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    rf: T0:359
+    hb: T-1:0, T1:50
+  T0:364: Read^req Plain ClassTag$.cacheDisabled final at scala/reflect/ClassTag$.cacheDisabled(ClassTag.scala:118)
+    hb: T-1:0, T1:50
+  T0:365: Read^rsp Plain ClassTag$.cacheDisabled final read=false at scala/reflect/ClassTag$.cacheDisabled(ClassTag.scala:118)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:366: Read^req Plain ClassTag$cache$.MODULE$ final at scala/reflect/ClassTag$.apply(ClassTag.scala:157)
+    hb: T-1:0, T1:50
+  T0:367: Read^rsp Plain ClassTag$cache$.MODULE$ final read=cache$#31 at scala/reflect/ClassTag$.apply(ClassTag.scala:157)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:368: Read^req Plain cache$#31.ClassValueCompat.instance final at scala/runtime/ClassValueCompat.instance(ClassValueCompat.scala:19)
+    hb: T-1:0, T1:50
+  T0:369: Read^rsp Plain cache$#31.ClassValueCompat.instance final read=JavaClassValue#32 at scala/runtime/ClassValueCompat.instance(ClassValueCompat.scala:19)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:370: Write Plain IntArray#36.Chunk$Arr.classTag final write=IntManifest#15 at zio/Chunk$Arr.<init>(Chunk.scala:1599)
+    hb: T-1:0, T1:50
+  T0:371: Freeze IntArray#36.Chunk$Arr.classTag
+    hb: T-1:0, T1:50
+  T0:372: Freeze IntArray#36.Chunk$IntArray.array, IntArray#36.Chunk$IntArray.length, IntArray#36.Chunk$IntArray.offset
+    hb: T-1:0, T1:50
+  T0:373: Alloc ArrayList#37
+    hb: T-1:0, T1:50
+  T0:374: Write Plain ArrayList#37.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:50
+  T0:375: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:50
+  T0:376: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#38 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:377: Write Plain ArrayList#37.elementData write=Object[]#38 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:50
+  T0:378: Read^req Plain ArrayOps$.MODULE$ final at zio/Chunk$Arr.iterator(Chunk.scala:0)
+    hb: T-1:0, T1:50
+  T0:379: Read^rsp Plain ArrayOps$.MODULE$ final read=ArrayOps$#39 at zio/Chunk$Arr.iterator(Chunk.scala:0)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:380: Read^req Plain IntArray#36.Chunk$IntArray.array final at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    hb: T-1:0, T1:50
+  T0:381: Read^rsp Plain IntArray#36.Chunk$IntArray.array final read=int[]#35 at zio/Chunk$IntArray.array(Chunk.scala:2658)
+    rf: T0:359
+    hb: T-1:0, T1:50
+  T0:382: Alloc ArrayOps$ArrayIterator$mcI$sp#40
+    hb: T-1:0, T1:50
+  T0:383: Write Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos write=0 at scala/collection/ArrayOps$ArrayIterator.<init>(ArrayOps.scala:125)
+    hb: T-1:0, T1:50
+  T0:384: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.xs final at scala/collection/ArrayOps$ArrayIterator.<init>(ArrayOps.scala:126)
+    hb: T-1:0, T1:50
+  T0:385: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.xs final read=int[]#35 at scala/collection/ArrayOps$ArrayIterator.<init>(ArrayOps.scala:126)
+    rf: T0:382
+    hb: T-1:0, T1:50
+  T0:386: Write Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len final write=1 at scala/collection/ArrayOps$ArrayIterator.<init>(ArrayOps.scala:126)
+    hb: T-1:0, T1:50
+  T0:387: Read^req Plain Statics$VM.RELEASE_FENCE final at scala/runtime/Statics.releaseFence(Statics.java:148)
+    hb: T-1:0, T1:50
+  T0:388: Read^rsp Plain Statics$VM.RELEASE_FENCE final read=DirectMethodHandle#41 at scala/runtime/Statics.releaseFence(Statics.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:389: Freeze ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len, ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.xs
+    hb: T-1:0, T1:50
+  T0:390: Read^req Plain Statics$VM.RELEASE_FENCE final at scala/runtime/Statics.releaseFence(Statics.java:148)
+    hb: T-1:0, T1:50
+  T0:391: Read^rsp Plain Statics$VM.RELEASE_FENCE final read=DirectMethodHandle#41 at scala/runtime/Statics.releaseFence(Statics.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:392: Freeze ArrayOps$ArrayIterator$mcI$sp#40.xs$mcI$sp
+    hb: T-1:0, T1:50
+  T0:393: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    hb: T-1:0, T1:50
+  T0:394: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos read=0 at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    rf: T0:383
+    hb: T-1:0, T1:50
+  T0:395: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len final at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    hb: T-1:0, T1:50
+  T0:396: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len final read=1 at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    rf: T0:386
+    hb: T-1:0, T1:50
+  T0:397: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:130)
+    hb: T-1:0, T1:50
+  T0:398: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos read=0 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:130)
+    rf: T0:383
+    hb: T-1:0, T1:50
+  T0:399: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.xs$mcI$sp final at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:130)
+    hb: T-1:0, T1:50
+  T0:400: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.xs$mcI$sp final read=int[]#35 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:130)
+    rf: T0:382
+    hb: T-1:0, T1:50
+  T0:401: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.xs$mcI$sp final at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    hb: T-1:0, T1:50
+  T0:402: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.xs$mcI$sp final read=int[]#35 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    rf: T0:382
+    hb: T-1:0, T1:50
+  T0:403: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    hb: T-1:0, T1:50
+  T0:404: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos read=0 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    rf: T0:383
+    hb: T-1:0, T1:50
+  T0:405: Read^req Plain int[]#35[0] at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    hb: T-1:0, T1:50
+  T0:406: Read^rsp Plain int[]#35[0] read=2 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:131)
+    rf: T0:339
+    hb: T-1:0, T1:50
+  T0:407: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:132)
+    hb: T-1:0, T1:50
+  T0:408: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos read=0 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:132)
+    rf: T0:383
+    hb: T-1:0, T1:50
+  T0:409: Write Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos write=1 at scala/collection/ArrayOps$ArrayIterator$mcI$sp.next$mcI$sp(ArrayOps.scala:132)
+    hb: T-1:0, T1:50
+  T0:410: Read^req Plain ArrayList#37.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:50
+  T0:411: Read^rsp Plain ArrayList#37.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:374
+    hb: T-1:0, T1:50
+  T0:412: Write Plain ArrayList#37.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:50
+  T0:413: Read^req Plain ArrayList#37.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:50
+  T0:414: Read^rsp Plain ArrayList#37.elementData read=Object[]#38 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:377
+    hb: T-1:0, T1:50
+  T0:415: Read^req Plain ArrayList#37.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:50
+  T0:416: Read^rsp Plain ArrayList#37.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:373
+    hb: T-1:0, T1:50
+  T0:417: Read^req Plain ArrayList#37.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:50
+  T0:418: Read^rsp Plain ArrayList#37.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:373
+    hb: T-1:0, T1:50
+  T0:419: Read^req Plain ArrayList#37.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:50
+  T0:420: Read^rsp Plain ArrayList#37.elementData read=Object[]#38 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:377
+    hb: T-1:0, T1:50
+  T0:421: Read^req Plain ArrayList#37.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:50
+  T0:422: Read^rsp Plain ArrayList#37.elementData read=Object[]#38 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:377
+    hb: T-1:0, T1:50
+  T0:423: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:50
+  T0:424: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#38 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:425: Alloc Object[]#42
+    hb: T-1:0, T1:50
+  T0:426: Write Plain ArrayList#37.elementData write=Object[]#42 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:50
+  T0:427: Write Plain Object[]#42[0] write=Integer#8(2) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:50
+  T0:428: Write Plain ArrayList#37.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:50
+  T0:429: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    hb: T-1:0, T1:50
+  T0:430: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos read=1 at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    rf: T0:409
+    hb: T-1:0, T1:50
+  T0:431: Read^req Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len final at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    hb: T-1:0, T1:50
+  T0:432: Read^rsp Plain ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len final read=1 at scala/collection/ArrayOps$ArrayIterator.hasNext(ArrayOps.scala:128)
+    rf: T0:386
+    hb: T-1:0, T1:50
+  T0:433: Actor End drain()
+    hb: T-1:0, T1:50
+  T0:434: ThreadFinish [0]
+    hb: T-1:0, T1:50
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:50
+    hb: T-1:0, T0:50
+  T1:2: Actor Start poll()
+    hb: T-1:0, T0:50
+  T1:3: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.poll(FindingRingBufferOfferAllTest.kt:14)
+    hb: T-1:0, T0:50
+  T1:4: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.poll(FindingRingBufferOfferAllTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:50
+  T1:5: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0, T0:50
+  T1:6: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:7: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0, T0:50
+  T1:8: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:9: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0, T0:50
+  T1:10: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:11: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.poll(RingBuffer.scala:347)
+    hb: T-1:0, T0:50
+  T1:12: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.poll(RingBuffer.scala:347)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:13: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter at zio/internal/RingBuffer.poll(RingBuffer.scala:348)
+    hb: T-1:0, T0:50
+  T1:14: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=0 at zio/internal/RingBuffer.poll(RingBuffer.scala:348)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:15: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.poll(RingBuffer.scala:351)
+    hb: T-1:0, T0:50
+  T1:16: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.poll(RingBuffer.scala:351)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:17: Read^req Volatile AtomicLongArray#3[0] at zio/internal/RingBuffer.poll(RingBuffer.scala:358)
+    hb: T-1:0, T0:50
+  T1:18: Read^rsp Volatile AtomicLongArray#3[0] read=1 at zio/internal/RingBuffer.poll(RingBuffer.scala:358)
+    rf: T0:24
+    hb: T-1:0, T0:50
+  T1:19: Read^req Volatile RingBufferPow2#2.HeadPadding.headCounter compareAndSet(0, 1) at zio/internal/RingBuffer.poll(RingBuffer.scala:397)
+    hb: T-1:0, T0:50
+  T1:20: Read^rsp Volatile RingBufferPow2#2.HeadPadding.headCounter read=0 compareAndSet(0, 1) at zio/internal/RingBuffer.poll(RingBuffer.scala:397)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:21: Write Volatile RingBufferPow2#2.HeadPadding.headCounter write=1 compareAndSet(0, 1) at zio/internal/RingBuffer.poll(RingBuffer.scala:397)
+    hb: T-1:0, T0:50
+  T1:22: Read^req Plain Object[]#6[0] at zio/internal/RingBuffer.poll(RingBuffer.scala:416)
+    hb: T-1:0, T0:50
+  T1:23: Read^rsp Plain Object[]#6[0] read=Integer#7(1) at zio/internal/RingBuffer.poll(RingBuffer.scala:416)
+    rf: T0:23
+    hb: T-1:0, T0:50
+  T1:24: Write Plain Object[]#6[0] write=null at zio/internal/RingBuffer.poll(RingBuffer.scala:417)
+    hb: T-1:0, T0:50
+  T1:25: Write Release AtomicLongArray#3[0] write=2 at zio/internal/RingBuffer.poll(RingBuffer.scala:419)
+    hb: T-1:0, T0:50
+  T1:26: Actor End poll()
+    hb: T-1:0, T0:50
+  T1:27: Actor Start offer(3)
+    hb: T-1:0, T0:50
+  T1:28: Read^req Plain FindingRingBufferOfferAllTest#1.q final at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    hb: T-1:0, T0:50
+  T1:29: Read^rsp Plain FindingRingBufferOfferAllTest#1.q final read=RingBufferPow2#2 at FindingRingBufferOfferAllTest.offer(FindingRingBufferOfferAllTest.kt:13)
+    rf: T0:2
+    hb: T-1:0, T0:50
+  T1:30: Read^req Plain RingBufferPow2#2.RingBuffer.capacity final at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    hb: T-1:0, T0:50
+  T1:31: Read^rsp Plain RingBufferPow2#2.RingBuffer.capacity final read=2 at zio/internal/RingBuffer.capacity(RingBuffer.scala:153)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:32: Read^req Plain RingBufferPow2#2.RingBuffer.seq final at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    hb: T-1:0, T0:50
+  T1:33: Read^rsp Plain RingBufferPow2#2.RingBuffer.seq final read=AtomicLongArray#3 at zio/internal/RingBuffer.seq(RingBuffer.scala:159)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:34: Read^req Plain MutableQueueFieldsPadding.headUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    hb: T-1:0, T0:50
+  T1:35: Read^rsp Plain MutableQueueFieldsPadding.headUpdater final read=CASUpdater#4 at zio/internal/RingBuffer.offer(RingBuffer.scala:178)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:36: Read^req Plain MutableQueueFieldsPadding.tailUpdater final at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    hb: T-1:0, T0:50
+  T1:37: Read^rsp Plain MutableQueueFieldsPadding.tailUpdater final read=CASUpdater#5 at zio/internal/RingBuffer.offer(RingBuffer.scala:181)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:38: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    hb: T-1:0, T0:50
+  T1:39: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=2 at zio/internal/RingBuffer.offer(RingBuffer.scala:182)
+    rf: T0:43
+    hb: T-1:0, T0:50
+  T1:40: Read^req Volatile AtomicLongArray#3[0] at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    hb: T-1:0, T0:50
+  T1:41: Read^rsp Volatile AtomicLongArray#3[0] read=2 at zio/internal/RingBuffer.offer(RingBuffer.scala:189)
+    rf: T1:25
+    hb: T-1:0, T0:50
+  T1:42: Read^req Volatile RingBufferPow2#2.TailPadding.tailCounter compareAndSet(2, 3) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0, T0:50
+  T1:43: Read^rsp Volatile RingBufferPow2#2.TailPadding.tailCounter read=2 compareAndSet(2, 3) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    rf: T0:43
+    hb: T-1:0, T0:50
+  T1:44: Write Volatile RingBufferPow2#2.TailPadding.tailCounter write=3 compareAndSet(2, 3) at zio/internal/RingBuffer.offer(RingBuffer.scala:211)
+    hb: T-1:0, T0:50
+  T1:45: Read^req Plain RingBufferPow2#2.RingBuffer.buf final at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    hb: T-1:0, T0:50
+  T1:46: Read^rsp Plain RingBufferPow2#2.RingBuffer.buf final read=Object[]#6 at zio/internal/RingBuffer.buf(RingBuffer.scala:158)
+    rf: T-1:0
+    hb: T-1:0, T0:50
+  T1:47: Write Plain Object[]#6[0] write=Integer#43(3) at zio/internal/RingBuffer.offer(RingBuffer.scala:239)
+    hb: T-1:0, T0:50
+  T1:48: Write Release AtomicLongArray#3[0] write=3 at zio/internal/RingBuffer.offer(RingBuffer.scala:240)
+    hb: T-1:0, T0:50
+  T1:49: Actor End offer(3)
+    hb: T-1:0, T0:50
+  T1:50: ThreadFinish [1]
+    hb: T-1:0, T0:50
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLongArray#3[0]: T-1:0 -> T0:24 -> T1:25 -> T1:48
+  AtomicLongArray#3[1]: T-1:0 -> T0:47 -> T0:281
+  Byte.TYPE: T-1:0
+  Chunk$.MODULE$: T-1:0
+  Chunk$.Tags$module: T-1:0
+  ClassTag$.Int: T-1:0
+  ClassTag$.MODULE$: T-1:0
+  FindingRingBufferOfferAllTest#1.q: T0:2
+  Id#16.SeqView$Id.underlying: T0:73
+  IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current: T0:75
+  IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder: T0:75
+  Integer.TYPE: T-1:0
+  MutableQueueFieldsPadding.headUpdater: T-1:0
+  MutableQueueFieldsPadding.tailUpdater: T-1:0
+  Object[]#6[0]: T-1:0
+  Object[]#6[1]: T-1:0
+  RingBufferPow2#2.HeadPadding.headCounter: T-1:0 -> T1:21 -> T0:265
+  RingBufferPow2#2.RingBuffer.buf: T-1:0
+  RingBufferPow2#2.RingBuffer.capacity: T-1:0
+  RingBufferPow2#2.RingBuffer.seq: T-1:0
+  RingBufferPow2#2.TailPadding.tailCounter: T-1:0 -> T0:20 -> T0:43 -> T1:44 -> T0:97
+  Singleton#10.Chunk$Singleton.classTag: T0:56
+Additional coherence edges involving plain writes:
+  #20.ChunkBuilder$$anon$1.arrayBuilder: T0:104 -> T0:105, T0:104 -> T0:156, T0:105 -> T0:156
+  #20.ChunkBuilder$$anon$1.size: T0:104 -> T0:106
+  #33.ChunkBuilder$$anon$1.arrayBuilder: T0:268 -> T0:269, T0:268 -> T0:313, T0:269 -> T0:313
+  #33.ChunkBuilder$$anon$1.size: T0:268 -> T0:270, T0:268 -> T0:273, T0:270 -> T0:273
+  ArrayList#37.AbstractList.modCount: T0:373 -> T0:374, T0:373 -> T0:412, T0:374 -> T0:412
+  ArrayList#37.elementData: T0:373 -> T0:377, T0:373 -> T0:426, T0:377 -> T0:426
+  ArrayList#37.size: T0:373 -> T0:428
+  ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.len: T0:382 -> T0:386
+  ArrayOps$ArrayIterator$mcI$sp#40.ArrayOps$ArrayIterator.scala$collection$ArrayOps$ArrayIterator$$pos: T0:382 -> T0:383, T0:382 -> T0:409, T0:383 -> T0:409
+  IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.current: T0:75 -> T0:76, T0:75 -> T0:121, T0:76 -> T0:121
+  IndexedSeqViewIterator#17.IndexedSeqView$IndexedSeqViewIterator.scala$collection$IndexedSeqView$IndexedSeqViewIterator$$remainder: T0:75 -> T0:79, T0:75 -> T0:124, T0:79 -> T0:124
+  IntArray#30.Chunk$Arr.classTag: T0:212 -> T0:223
+  IntArray#36.Chunk$Arr.classTag: T0:359 -> T0:370
+  Object[]#42[0]: T0:425 -> T0:427
+  Object[]#6[0]: T-1:0 -> T0:23, T-1:0 -> T1:24, T-1:0 -> T1:47, T0:23 -> T1:24, T0:23 -> T1:47, T1:24 -> T1:47
+  Object[]#6[1]: T-1:0 -> T0:46, T-1:0 -> T0:280, T0:46 -> T0:280
+  Singleton#10.Chunk$Singleton.classTag: T0:56 -> T0:71
+  int[]#27[0]: T0:171 -> T0:180
+  int[]#28[0]: T0:200 -> T0:211
+  int[]#35[0]: T0:322 -> T0:339
+  ofInt#25.ArrayBuilder$ofInt.elems: T0:153 -> T0:174
+  ofInt#25.ArrayBuilder.capacity: T0:153 -> T0:154, T0:153 -> T0:175, T0:154 -> T0:175
+  ofInt#25.ArrayBuilder.size: T0:153 -> T0:155, T0:153 -> T0:183, T0:155 -> T0:183
+  ofInt#34.ArrayBuilder$ofInt.elems: T0:310 -> T0:325, T0:310 -> T0:358, T0:325 -> T0:358
+  ofInt#34.ArrayBuilder.capacity: T0:310 -> T0:311, T0:310 -> T0:326, T0:310 -> T0:355, T0:311 -> T0:326, T0:311 -> T0:355, T0:326 -> T0:355
+  ofInt#34.ArrayBuilder.size: T0:310 -> T0:312, T0:310 -> T0:342, T0:312 -> T0:342
+
+---- FAILURE: jmm(FindingRingBufferOfferAllTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingRingBufferOfferAllTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRingBufferOfferAllTest method=jmm status=FAIL millis=6854

@@ -1,0 +1,79 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add(1)   |           |
+| add(2)   |           |
+| -------------------- |
+| add(3)   | get(2)    |
+| add(1)   | toArray() |
+| -------------------- |
+
+
+= Scenario 2 / 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(1)    |          |
+| -------------------- |
+| add(2)    | add(1)   |
+| add(3)    | get(2)   |
+| -------------------- |
+| toArray() |          |
+| -------------------- |
+
+
+= Scenario 3 / 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   |          |
+| ------------------- |
+| add(2)   | size()   |
+| get(2)   | size()   |
+| ------------------- |
+| add(2)   |          |
+| ------------------- |
+
+
+= Scenario 4 / 6 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| get(0)   |           |
+| -------------------- |
+| get(3)   | get(0)    |
+| size()   | toArray() |
+| -------------------- |
+| add(2)   |           |
+| -------------------- |
+
+
+= Scenario 5 / 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| toArray() |          |
+| -------------------- |
+| size()    | get(2)   |
+| size()    | add(3)   |
+| -------------------- |
+| toArray() |          |
+| -------------------- |
+
+
+= Scenario 6 / 6 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| size()   |           |
+| -------------------- |
+| get(1)   | add(2)    |
+| size()   | toArray() |
+| -------------------- |
+| size()   |           |
+| -------------------- |
+
+HUNT_RESULT class=ChunkedListTest method=jmm status=PASS millis=99737

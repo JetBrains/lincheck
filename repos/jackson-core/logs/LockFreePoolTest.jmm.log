@@ -1,0 +1,119 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| release(2) |           |
+| ---------------------- |
+| release(3) | acquire() |
+|            | acquire() |
+| ---------------------- |
+| acquire()  |           |
+| ---------------------- |
+
+
+= Scenario 2 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(3) |            |
+| ----------------------- |
+| release(3) | release(3) |
+| acquire()  | acquire()  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+
+
+= Scenario 3 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+| release(4) | release(3) |
+| acquire()  | acquire()  |
+| ----------------------- |
+| release(2) |            |
+| ----------------------- |
+
+
+= Scenario 4 / 9 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| release(3) |           |
+| ---------------------- |
+| acquire()  | acquire() |
+| release(3) | acquire() |
+| ---------------------- |
+| acquire()  |           |
+| ---------------------- |
+
+
+= Scenario 5 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+| release(3) | acquire()  |
+| release(4) | release(3) |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+
+
+= Scenario 6 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| release(4) |            |
+| ----------------------- |
+| acquire()  | acquire()  |
+| acquire()  | release(4) |
+| ----------------------- |
+| release(4) |            |
+| ----------------------- |
+
+
+= Scenario 7 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+| acquire()  | acquire()  |
+| release(3) | release(3) |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+
+
+= Scenario 8 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+| release(3) | acquire()  |
+| release(3) | release(3) |
+| ----------------------- |
+| release(3) |            |
+| ----------------------- |
+
+
+= Scenario 9 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+| release(3) | acquire()  |
+| acquire()  | release(4) |
+| ----------------------- |
+| acquire()  |            |
+| ----------------------- |
+
+HUNT_RESULT class=LockFreePoolTest method=jmm status=PASS millis=18146

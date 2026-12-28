@@ -1,0 +1,444 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| clear()      |           |
+| ------------------------ |
+| remove(2)    | clear()   |
+| replaceBy(2) | remove(2) |
+| ------------------------ |
+| remove(3)    |           |
+| ------------------------ |
+
+
+= Scenario 2 / 8 =
+| ------------------------- |
+|   Thread 1   |  Thread 2  |
+| ------------------------- |
+| remove(2)    |            |
+| ------------------------- |
+| remove(3)    | snapshot() |
+| snapshot()   | clear()    |
+| ------------------------- |
+| replaceBy(2) |            |
+| ------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| add(2)       |          |
+| ----------------------- |
+| add(3)       | clear()  |
+| remove(3)    | clear()  |
+| ----------------------- |
+| replaceBy(2) |          |
+| ----------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| clear()      |           |
+| ------------------------ |
+| clear()      | remove(3) |
+| replaceBy(2) | remove(3) |
+| ------------------------ |
+| clear()      |           |
+| ------------------------ |
+
+
+= Scenario 5 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| snapshot()   |          |
+| ----------------------- |
+| clear()      | clear()  |
+| remove(2)    | clear()  |
+| ----------------------- |
+| replaceBy(3) |          |
+| ----------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| add(2)       |              |
+| --------------------------- |
+| replaceBy(2) | snapshot()   |
+| snapshot()   | replaceBy(2) |
+| --------------------------- |
+| remove(2)    |              |
+| --------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| remove(2)  | clear()      |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| remove(2)  |              |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+
+
+= Scenario 2 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| snapshot() |
+| add(2)     |
+| remove(2)  |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 3 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| remove(2)  |              |
+| ------------------------- |
+
+
+= Scenario 4 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+
+
+= Scenario 5 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| snapshot() |
+| add(2)     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 6 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| ------------------------- |
+
+
+= Scenario 7 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| snapshot()   |
+| replaceBy(3) |
+| snapshot()   |
+| ------------ |
+
+
+= Scenario 8 =
+| ------------------------- |
+|  Thread 1  |   Thread 2   |
+| ------------------------- |
+| add(2)     | replaceBy(3) |
+| ------------------------- |
+| snapshot() |              |
+| ------------------------- |
+
+
+= Scenario 9 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| add(2)     |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 10 =
+| ----------------------- |
+| Thread 1 |   Thread 2   |
+| ----------------------- |
+| add(2)   | replaceBy(3) |
+| ----------------------- |
+
+
+= Scenario 11 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| replaceBy(3) |
+| snapshot()   |
+| ------------ |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 13 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 15 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| replaceBy(3) |
+| ------------ |
+
+
+= Scenario 16 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| replaceBy(3) |
+| ------------ |
+
+
+= Scenario 17 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| snapshot() |
+| ---------- |
+
+
+= Scenario 18 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| add(2)       |
+| ------------ |
+| replaceBy(3) |
+| ------------ |
+| snapshot()   |
+| ------------ |
+
+
+= Scenario 19 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| replaceBy(3) |
+| ------------ |
+| add(2)       |
+| ------------ |
+| snapshot()   |
+| ------------ |
+
+
+= Scenario 20 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| replaceBy(3) |
+| ------------ |
+| add(2)       |
+| snapshot()   |
+| ------------ |
+
+
+= Scenario 21 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| add(2)       |
+| ------------ |
+| replaceBy(3) |
+| snapshot()   |
+| ------------ |
+
+---- FAILURE: classic(CopyOnWriteListTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|    Thread 1     |      Thread 2      |
+| ------------------------------------ |
+| add(2): void    | replaceBy(3): void |
+| ------------------------------------ |
+| snapshot(): [2] |                    |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------- |
+|                    Thread 1                    |   Thread 2   |
+| ------------------------------------------------------------- |
+| add(2)                                         |              |
+|   list.add(2)                                  |              |
+|     MONITORENTER                               |              |
+|     core ➜ EmptyList#1                         |              |
+|     ArrayList.<init>(EmptyList#1): ArrayList#1 |              |
+|     n.add(2): true                             |              |
+|     switch                                     |              |
+|                                                | replaceBy(3) |
+|     core = ArrayList#1                         |              |
+|     MONITOREXIT                                |              |
+|   result: void                                 |              |
+| ------------------------------------------------------------- |
+| snapshot(): [2]                                |              |
+| ------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                     |                                                        Thread 2                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                                                           |                                                                                                                        |
+|   list.add(2) at CopyOnWriteListTest.add(CopyOnWriteListTest.kt:20)                                              |                                                                                                                        |
+|     MONITORENTER at CopyOnWriteList.add(CopyOnWriteList.java:0)                                                  |                                                                                                                        |
+|     core ➜ EmptyList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                                           |                                                                                                                        |
+|     ArrayList.<init>(EmptyList#1): ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:70)                   |                                                                                                                        |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:180)                                 |                                                                                                                        |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:80)                    |                                                                                                                        |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:70)                  |                                                                                                                        |
+|       c.toArray(): Array<Object>#1 at ArrayList.<init>(ArrayList.java:181)                                       |                                                                                                                        |
+|     n.add(2): true at CopyOnWriteList.add(CopyOnWriteList.java:71)                                               |                                                                                                                        |
+|       add(2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:496)                                            |                                                                                                                        |
+|         grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:483) [recursive call x 2 times]                  |                                                                                                                        |
+|           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                              |                                                                                                                        |
+|           Arrays.copyOf(Array<Object>#2, 1): Array<Object>#4 at ArrayList.grow(ArrayList.java:237)               |                                                                                                                        |
+|     switch                                                                                                       |                                                                                                                        |
+|                                                                                                                  | replaceBy(3)                                                                                                           |
+|                                                                                                                  |   Collections.singletonList(3): SingletonList#1 at CopyOnWriteListTest.replaceBy(CopyOnWriteListTest.kt:23)            |
+|                                                                                                                  |     Collections.SingletonList.<init>(3): SingletonList#1 at Collections.singletonList(Collections.java:5152)           |
+|                                                                                                                  |       AbstractList.<init>(): SingletonList#1 at Collections.SingletonList.<init>(Collections.java:5168)                |
+|                                                                                                                  |         AbstractCollection.<init>(): SingletonList#1 at AbstractList.<init>(AbstractList.java:80)                      |
+|                                                                                                                  |           Object.<init>(): SingletonList#1 at AbstractCollection.<init>(AbstractCollection.java:70)                    |
+|                                                                                                                  |   list.replaceBy(SingletonList#1) at CopyOnWriteListTest.replaceBy(CopyOnWriteListTest.kt:23)                          |
+|                                                                                                                  |     ArrayList.<init>(SingletonList#1): ArrayList#2 at CopyOnWriteList.replaceBy(CopyOnWriteList.java:132)              |
+|                                                                                                                  |       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:180)                                       |
+|                                                                                                                  |         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:80)                          |
+|                                                                                                                  |           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:70)                        |
+|                                                                                                                  |       c.toArray(): Array<Object>#5 at ArrayList.<init>(ArrayList.java:181)                                             |
+|                                                                                                                  |         size(): 1 at AbstractCollection.toArray(AbstractCollection.java:143)                                           |
+|                                                                                                                  |         iterator(): Collections$1 at AbstractCollection.toArray(AbstractCollection.java:144)                           |
+|                                                                                                                  |           Collections.singletonIterator(3): Collections$1 at Collections.SingletonList.iterator(Collections.java:5171) |
+|                                                                                                                  |             Collections$1.<init>(3): Collections$1 at Collections.singletonIterator(Collections.java:5028)             |
+|                                                                                                                  |               Object.<init>(): Collections$1 at Collections$1.<init>(Collections.java:5028)                            |
+|                                                                                                                  |         loop(2 iterations) at AbstractCollection.toArray(AbstractCollection.java:145)                                  |
+|                                                                                                                  |           <iteration 1> at AbstractCollection.toArray(AbstractCollection.java:145)                                     |
+|                                                                                                                  |             it.hasNext(): true at AbstractCollection.toArray(AbstractCollection.java:146)                              |
+|                                                                                                                  |             it.next(): 3 at AbstractCollection.toArray(AbstractCollection.java:148)                                    |
+|                                                                                                                  |           <iteration 2> at AbstractCollection.toArray(AbstractCollection.java:145)                                     |
+|                                                                                                                  |         it.hasNext(): false at AbstractCollection.toArray(AbstractCollection.java:150)                                 |
+|                                                                                                                  |       c.getClass(): SingletonList.class at ArrayList.<init>(ArrayList.java:183)                                        |
+|                                                                                                                  |       Arrays.copyOf(Array<Object>#5, 1, Object[].class): Array<Object>#6 at ArrayList.<init>(ArrayList.java:186)       |
+|                                                                                                                  |     core = ArrayList#2 at CopyOnWriteList.replaceBy(CopyOnWriteList.java:132)                                          |
+|                                                                                                                  |   result: void                                                                                                         |
+|     core = ArrayList#1 at CopyOnWriteList.add(CopyOnWriteList.java:72)                                           |                                                                                                                        |
+|     MONITOREXIT at CopyOnWriteList.add(CopyOnWriteList.java:73)                                                  |                                                                                                                        |
+|   result: void                                                                                                   |                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [2]                                                                                                  |                                                                                                                        |
+|   list.toString(): "[2]" at CopyOnWriteListTest.snapshot(CopyOnWriteListTest.kt:24)                              |                                                                                                                        |
+|     core ➜ ArrayList#1 at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                     |                                                                                                                        |
+|     core.toString(): "[2]" at CopyOnWriteList.toString(CopyOnWriteList.java:175)                                 |                                                                                                                        |
+|       iterator(): Itr#1 at AbstractCollection.toString(AbstractCollection.java:451)                              |                                                                                                                        |
+|         ArrayList.Itr.<init>(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:1029)                      |                                                                                                                        |
+|           Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:1041)                                    |                                                                                                                        |
+|           modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:1038)                                              |                                                                                                                        |
+|       it.hasNext(): true at AbstractCollection.toString(AbstractCollection.java:452)                             |                                                                                                                        |
+|         size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                                   |                                                                                                                        |
+|       StringBuilder.<init>(): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:455)        |                                                                                                                        |
+|       sb.append('['): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:456)                |                                                                                                                        |
+|       loop(1 iterations) at AbstractCollection.toString(AbstractCollection.java:458)                             |                                                                                                                        |
+|         <iteration 1> at AbstractCollection.toString(AbstractCollection.java:458)                                |                                                                                                                        |
+|           it.next(): 2 at AbstractCollection.toString(AbstractCollection.java:458)                               |                                                                                                                        |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:1049)                                  |                                                                                                                        |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1094)                          |                                                                                                                        |
+|             size ➜ 1 at ArrayList.Itr.next(ArrayList.java:1051)                                                  |                                                                                                                        |
+|             elementData ➜ Array<Object>#4 at ArrayList.Itr.next(ArrayList.java:1053)                             |                                                                                                                        |
+|             Array<Object>#4[0] ➜ 2 at ArrayList.Itr.next(ArrayList.java:1057)                                    |                                                                                                                        |
+|           StringBuilder#1.append(2): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:459) |                                                                                                                        |
+|           it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:460)                        |                                                                                                                        |
+|             size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:1044)                                               |                                                                                                                        |
+|       sb.append(']'): StringBuilder#1 at AbstractCollection.toString(AbstractCollection.java:461)                |                                                                                                                        |
+|       StringBuilder#1.toString(): "[2]" at AbstractCollection.toString(AbstractCollection.java:461)              |                                                                                                                        |
+|   result: [2]                                                                                                    |                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at CopyOnWriteListTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=CopyOnWriteListTest method=classic status=FAIL millis=26565

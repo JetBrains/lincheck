@@ -1,0 +1,744 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| read()   | arrive() |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+java.lang.NullPointerException: Cannot invoke "java.util.concurrent.CountDownLatch.await()" because "<local257>" is null
+	at org.telegram.messenger.AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+	at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Unknown Source)
+java.lang.NullPointerException: Cannot invoke "java.util.concurrent.CountDownLatch.await()" because "<local257>" is null
+	at org.telegram.messenger.AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+	at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Unknown Source)
+= The execution has hung =
+| -------------------------------------------------- |
+|    Thread 1    |             Thread 2              |
+| -------------------------------------------------- |
+| read(): <hung> | arrive(): NullPointerException #1 |
+| -------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                  Thread 1                                                   |             Thread 2              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| read(): <hung>                                                                                              |                                   |
+|   stream ➜ AnimatedFileDrawableStream#1                                                                     |                                   |
+|   stream.read(0, 8)                                                                                         |                                   |
+|     sync ➜ Object#1                                                                                         |                                   |
+|     MONITORENTER                                                                                            |                                   |
+|     canceled ➜ false                                                                                        |                                   |
+|     MONITOREXIT                                                                                             |                                   |
+|     loop(1 iterations) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64)               |                                   |
+|       <iteration 1>                                                                                         |                                   |
+|         loadOperation ➜ FileLoadOperation#1                                                                 |                                   |
+|         loadOperation.getDownloadedLengthFromOffset(0, 8): LongArray#1                                      |                                   |
+|         LongArray#1[0] ➜ 0                                                                                  |                                   |
+|         finishedLoadingFile ➜ false                                                                         |                                   |
+|         LongArray#1[1] ➜ 0                                                                                  |                                   |
+|         sync ➜ Object#1                                                                                     |                                   |
+|         MONITORENTER                                                                                        |                                   |
+|         canceled ➜ false                                                                                    |                                   |
+|         MONITOREXIT                                                                                         |                                   |
+|         setState(1)                                                                                         |                                   |
+|         sync = Sync#1                                                                                       |                                   |
+|         countDownLatch = CountDownLatch#1                                                                   |                                   |
+|         loadOperation ➜ FileLoadOperation#1                                                                 |                                   |
+|         loadOperation.isPaused(): false                                                                     |                                   |
+|         lastOffset ➜ 0                                                                                      |                                   |
+|         preview ➜ false                                                                                     |                                   |
+|         sync ➜ Object#1                                                                                     |                                   |
+|         MONITORENTER                                                                                        |                                   |
+|         canceled ➜ false                                                                                    |                                   |
+|         MONITOREXIT                                                                                         |                                   |
+|         preview ➜ false                                                                                     |                                   |
+|         currentAccount ➜ 0                                                                                  |                                   |
+|         FileLoader.getInstance(0): FileLoader#1                                                             |                                   |
+|         document ➜ TL_document#1                                                                            |                                   |
+|         FileLoader#1.setLoadingVideo(TL_document#1, false, true)                                            |                                   |
+|         countDownLatch ➜ CountDownLatch#1                                                                   |                                   |
+|         waitingForLoad = true                                                                               |                                   |
+|         countDownLatch ➜ CountDownLatch#1                                                                   |                                   |
+|         countDownLatch.await()                                                                              |                                   |
+|           sync ➜ Sync#1                                                                                     |                                   |
+|           sync.acquireSharedInterruptibly(1)                                                                |                                   |
+|             Thread.interrupted(): false                                                                     |                                   |
+|             tryAcquireShared(1): -1                                                                         |                                   |
+|             acquire(null, 1, true, true, false, 0)                                                          |                                   |
+|               Thread.currentThread(): Thread#1                                                              |                                   |
+|               loop(5 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656) |                                   |
+|                 <iteration 1>                                                                               |                                   |
+|                 <iteration 2>                                                                               |                                   |
+|                 <iteration 3>                                                                               |                                   |
+|                 <iteration 4>                                                                               |                                   |
+|                 <iteration 5>                                                                               |                                   |
+|                   tryAcquireShared(1): -1                                                                   |                                   |
+|                   node.status ➜ 1                                                                           |                                   |
+|                   LockSupport.park(Sync#1)                                                                  |                                   |
+|                     Thread.currentThread(): Thread#1                                                        |                                   |
+|                     LockSupport.setBlocker(Thread#1, Sync#1)                                                |                                   |
+|                     LockSupport.U ➜ Unsafe#1                                                                |                                   |
+|                     PARK                                                                                    |                                   |
+|                     switch (reason: thread is parked)                                                       |                                   |
+|                                                                                                             | arrive(): NullPointerException #1 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in deadlock
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "java.util.concurrent.CountDownLatch.countDown()" because "<local10>" is null
+	at org.telegram.messenger.AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)
+	at org.telegram.messenger.FileLoadOperation.dataArrived(FileLoadOperation.java:36)
+	at FindingStreamLostWakeupTest.arrive(FindingStreamLostWakeupTest.kt:37)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                             Thread 1                                                                              |                                                                       Thread 2                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| read(): <hung>                                                                                                                                                    |                                                                                                                                                      |
+|   stream ➜ AnimatedFileDrawableStream#1 at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)                                                    |                                                                                                                                                      |
+|   stream.read(0, 8) at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)                                                                        |                                                                                                                                                      |
+|     sync ➜ Object#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:49)                                                                        |                                                                                                                                                      |
+|     MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:49)                                                                           |                                                                                                                                                      |
+|     canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:50)                                                                       |                                                                                                                                                      |
+|     MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:58)                                                                            |                                                                                                                                                      |
+|     loop(1 iterations) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64)                                                                     |                                                                                                                                                      |
+|       <iteration 1> at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64)                                                                        |                                                                                                                                                      |
+|         loadOperation ➜ FileLoadOperation#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65)                                                |                                                                                                                                                      |
+|         loadOperation.getDownloadedLengthFromOffset(0, 8): LongArray#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65)                     |                                                                                                                                                      |
+|           MONITORENTER at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:0)                                                               |                                                                                                                                                      |
+|           downloadedBytes ➜ 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                                       |                                                                                                                                                      |
+|           Math.min(0, 8): 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                                         |                                                                                                                                                      |
+|           Math.max(0, 0): 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                                         |                                                                                                                                                      |
+|           LongArray#1[0] = 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)                                                        |                                                                                                                                                      |
+|           LongArray#1[1] = 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)                                                        |                                                                                                                                                      |
+|           MONITOREXIT at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)                                                               |                                                                                                                                                      |
+|         LongArray#1[0] ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:66)                                                                 |                                                                                                                                                      |
+|         finishedLoadingFile ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)                                                        |                                                                                                                                                      |
+|         LongArray#1[1] ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)                                                                 |                                                                                                                                                      |
+|         sync ➜ Object#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:72)                                                                    |                                                                                                                                                      |
+|         MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:72)                                                                       |                                                                                                                                                      |
+|         canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:73)                                                                   |                                                                                                                                                      |
+|         MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:77)                                                                        |                                                                                                                                                      |
+|         setState(1) at CountDownLatch.Sync.<init>(CountDownLatch.java:164)                                                                                        |                                                                                                                                                      |
+|           state = 1 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                   |                                                                                                                                                      |
+|         sync = Sync#1 at CountDownLatch.<init>(CountDownLatch.java:199)                                                                                           |                                                                                                                                                      |
+|         countDownLatch = CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:78)                                                  |                                                                                                                                                      |
+|         loadOperation ➜ FileLoadOperation#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                |                                                                                                                                                      |
+|         loadOperation.isPaused(): false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                    |                                                                                                                                                      |
+|         lastOffset ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                                     |                                                                                                                                                      |
+|         preview ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                                    |                                                                                                                                                      |
+|         sync ➜ Object#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:87)                                                                    |                                                                                                                                                      |
+|         MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:87)                                                                       |                                                                                                                                                      |
+|         canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:88)                                                                   |                                                                                                                                                      |
+|         MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:93)                                                                        |                                                                                                                                                      |
+|         preview ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:94)                                                                    |                                                                                                                                                      |
+|         currentAccount ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                                                                 |                                                                                                                                                      |
+|         FileLoader.getInstance(0): FileLoader#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                                            |                                                                                                                                                      |
+|           FileLoader.INSTANCE ➜ FileLoader#1 at FileLoader.getInstance(FileLoader.java:16)                                                                        |                                                                                                                                                      |
+|         document ➜ TL_document#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                                                           |                                                                                                                                                      |
+|         FileLoader#1.setLoadingVideo(TL_document#1, false, true) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                           |                                                                                                                                                      |
+|         countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:97)                                                  |                                                                                                                                                      |
+|         waitingForLoad = true at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:98)                                                              |                                                                                                                                                      |
+|         countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)                                                  |                                                                                                                                                      |
+|         countDownLatch.await() at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)                                                             |                                                                                                                                                      |
+|           sync ➜ Sync#1 at CountDownLatch.await(CountDownLatch.java:230)                                                                                          |                                                                                                                                                      |
+|           sync.acquireSharedInterruptibly(1) at CountDownLatch.await(CountDownLatch.java:230)                                                                     |                                                                                                                                                      |
+|             Thread.interrupted(): false at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1045)                            |                                                                                                                                                      |
+|             tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1046)                                |                                                                                                                                                      |
+|               getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                      |                                                                                                                                                      |
+|                 state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                             |                                                                                                                                                      |
+|             acquire(null, 1, true, true, false, 0) at AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1047)                 |                                                                                                                                                      |
+|               Thread.currentThread(): Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:638)                                         |                                                                                                                                                      |
+|               loop(5 iterations) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                       |                                                                                                                                                      |
+|                 <iteration 1> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                      |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                      |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                      |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                      |
+|                 <iteration 2> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                      |
+|                   node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                      |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                      |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                      |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                      |
+|                   node.waiter = Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                      |
+|                   tail ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                                          |                                                                                                                                                      |
+|                   node.setPrevRelaxed(null) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                            |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                      |
+|                     prev.putReference(null) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                                |                                                                                                                                                      |
+|                   tryInitializeHead() at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:701)                                                  |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                  |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.HEAD ➜ 20 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)                     |                                                                                                                                                      |
+|                     head.compareAndSetReference(null, ExclusiveNode#1): true at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568) |                                                                                                                                                      |
+|                     tail = ExclusiveNode#1 at AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)                                   |                                                                                                                                                      |
+|                 <iteration 3> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                      |
+|                   node.prev ➜ null at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                     |                                                                                                                                                      |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                      |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                      |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                      |
+|                   node.waiter = Thread#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)                                               |                                                                                                                                                      |
+|                   tail ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)                                               |                                                                                                                                                      |
+|                   node.setPrevRelaxed(ExclusiveNode#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:699)                                 |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer$Node.PREV ➜ 16 at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)              |                                                                                                                                                      |
+|                     prev.putReference(ExclusiveNode#1) at AbstractQueuedSynchronizer.Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)                     |                                                                                                                                                      |
+|                   casTail(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:702)                         |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                            |                                                                                                                                                      |
+|                     AbstractQueuedSynchronizer.TAIL ➜ 24 at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)                               |                                                                                                                                                      |
+|                     tail.compareAndSetReference(ExclusiveNode#1, SharedNode#1): true at AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)   |                                                                                                                                                      |
+|                   t.next = SharedNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)                                                |                                                                                                                                                      |
+|                 <iteration 4> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                      |
+|                   node.prev ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                          |                                                                                                                                                      |
+|                   head ➜ ExclusiveNode#1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                               |                                                                                                                                                      |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                      |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                      |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                      |
+|                   node.status ➜ 0 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                      |
+|                   node.status = 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)                                                      |                                                                                                                                                      |
+|                 <iteration 5> at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)                                                          |                                                                                                                                                      |
+|                   tryAcquireShared(1): -1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:670)                                              |                                                                                                                                                      |
+|                     getState(): 1 at CountDownLatch.Sync.tryAcquireShared(CountDownLatch.java:172)                                                                |                                                                                                                                                      |
+|                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                       |                                                                                                                                                      |
+|                   node.status ➜ 1 at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)                                                      |                                                                                                                                                      |
+|                   LockSupport.park(Sync#1) at AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:715)                                             |                                                                                                                                                      |
+|                     Thread.currentThread(): Thread#1 at LockSupport.park(LockSupport.java:209)                                                                    |                                                                                                                                                      |
+|                     LockSupport.setBlocker(Thread#1, Sync#1) at LockSupport.park(LockSupport.java:210)                                                            |                                                                                                                                                      |
+|                       LockSupport.U ➜ Unsafe#1 at LockSupport.setBlocker(LockSupport.java:143)                                                                    |                                                                                                                                                      |
+|                       LockSupport.PARKBLOCKER ➜ 76 at LockSupport.setBlocker(LockSupport.java:143)                                                                |                                                                                                                                                      |
+|                       Thread#1.parkBlocker.putReferenceOpaque(Sync#1) at LockSupport.setBlocker(LockSupport.java:143)                                             |                                                                                                                                                      |
+|                     LockSupport.U ➜ Unsafe#1 at LockSupport.park(LockSupport.java:211)                                                                            |                                                                                                                                                      |
+|                     PARK at LockSupport.park(LockSupport.java:211)                                                                                                |                                                                                                                                                      |
+|                     switch (reason: thread is parked)                                                                                                             |                                                                                                                                                      |
+|                                                                                                                                                                   | arrive(): NullPointerException #1                                                                                                                    |
+|                                                                                                                                                                   |   operation ➜ FileLoadOperation#1 at FindingStreamLostWakeupTest.arrive(FindingStreamLostWakeupTest.kt:37)                                           |
+|                                                                                                                                                                   |   operation.dataArrived(8): threw NullPointerException at FindingStreamLostWakeupTest.arrive(FindingStreamLostWakeupTest.kt:37)                      |
+|                                                                                                                                                                   |     MONITORENTER at FileLoadOperation.dataArrived(FileLoadOperation.java:0)                                                                          |
+|                                                                                                                                                                   |     downloadedBytes ➜ 0 at FileLoadOperation.dataArrived(FileLoadOperation.java:34)                                                                  |
+|                                                                                                                                                                   |     downloadedBytes = 8 at FileLoadOperation.dataArrived(FileLoadOperation.java:34)                                                                  |
+|                                                                                                                                                                   |     loop(1 iterations) at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                                   |
+|                                                                                                                                                                   |       <iteration 1> at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                                      |
+|                                                                                                                                                                   |         streamListeners ➜ ArrayList#1 at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                    |
+|                                                                                                                                                                   |         streamListeners.size(): 1 at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                        |
+|                                                                                                                                                                   |           size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                             |
+|                                                                                                                                                                   |         streamListeners ➜ ArrayList#1 at FileLoadOperation.dataArrived(FileLoadOperation.java:36)                                                    |
+|                                                                                                                                                                   |         streamListeners.get(0): AnimatedFileDrawableStream#1 at FileLoadOperation.dataArrived(FileLoadOperation.java:36)                             |
+|                                                                                                                                                                   |           size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                              |
+|                                                                                                                                                                   |           elementData(0): AnimatedFileDrawableStream#1 at ArrayList.get(ArrayList.java:428)                                                          |
+|                                                                                                                                                                   |             elementData ➜ Array<Object>#1 at ArrayList.elementData(ArrayList.java:411)                                                               |
+|                                                                                                                                                                   |             Array<Object>#1[0] ➜ AnimatedFileDrawableStream#1 at ArrayList.elementData(ArrayList.java:411)                                           |
+|                                                                                                                                                                   |         AnimatedFileDrawableStream#1.newDataAvailable(): threw NullPointerException at FileLoadOperation.dataArrived(FileLoadOperation.java:36)      |
+|                                                                                                                                                                   |           countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:180)                      |
+|                                                                                                                                                                   |           countDownLatch ➜ null at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)                                  |
+|                                                                                                                                                                   |           CountDownLatch.countDown(): threw NullPointerException at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181) |
+|                                                                                                                                                                   |         MONITOREXIT at FileLoadOperation.dataArrived(FileLoadOperation.java:38)                                                                      |
+|                                                                                                                                                                   |   result: NullPointerException #1                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+All unfinished threads are in deadlock
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStreamLostWakeupTest#1
+    hb: T-1:0
+  T0:3: Alloc FileLoadOperation#2
+    hb: T-1:0
+  T0:4: Alloc AnimatedFileDrawableStream#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc TL_document#5
+    hb: T-1:0
+  T0:7: Alloc Object#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Actor Start read()
+    hb: T-1:0
+  T0:11: Read^req Plain FindingStreamLostWakeupTest#1.stream final at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)
+    hb: T-1:0
+  T0:12: Read^rsp Plain FindingStreamLostWakeupTest#1.stream final read=AnimatedFileDrawableStream#3 at FindingStreamLostWakeupTest.read(FindingStreamLostWakeupTest.kt:33)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Read^req Plain AnimatedFileDrawableStream#3.sync final at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:49)
+    hb: T-1:0
+  T0:14: Read^rsp Plain AnimatedFileDrawableStream#3.sync final read=Object#6 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:49)
+    rf: T0:4
+    hb: T-1:0
+  T0:15: Lock^req Object#6
+    hb: T-1:0
+  T0:16: Lock^rsp Object#6
+    senders: T0:7
+    hb: T-1:0
+  T0:17: Read^req Volatile AnimatedFileDrawableStream#3.canceled at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:50)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AnimatedFileDrawableStream#3.canceled read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:50)
+    rf: T0:4
+    hb: T-1:0
+  T0:19: Unlock Object#6
+    hb: T-1:0
+  T0:20: Read^req Plain AnimatedFileDrawableStream#3.loadOperation at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AnimatedFileDrawableStream#3.loadOperation read=FileLoadOperation#2 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Lock^req FileLoadOperation#2
+    hb: T-1:0
+  T0:23: Lock^rsp FileLoadOperation#2
+    senders: T0:3
+    hb: T-1:0
+  T0:24: Read^req Plain FileLoadOperation#2.downloadedBytes at org/telegram/messenger/FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)
+    hb: T-1:0
+  T0:25: Read^rsp Plain FileLoadOperation#2.downloadedBytes read=0 at org/telegram/messenger/FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)
+    rf: T0:3
+    hb: T-1:0
+  T0:26: Alloc long[]#8
+    hb: T-1:0
+  T0:27: Write Plain long[]#8[0] write=0 at org/telegram/messenger/FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)
+    hb: T-1:0
+  T0:28: Write Plain long[]#8[1] write=0 at org/telegram/messenger/FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)
+    hb: T-1:0
+  T0:29: Unlock FileLoadOperation#2
+    hb: T-1:0
+  T0:30: Read^req Plain long[]#8[0] at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:66)
+    hb: T-1:0
+  T0:31: Read^rsp Plain long[]#8[0] read=0 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:66)
+    rf: T0:27
+    hb: T-1:0
+  T0:32: Read^req Plain AnimatedFileDrawableStream#3.finishedLoadingFile at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)
+    hb: T-1:0
+  T0:33: Read^rsp Plain AnimatedFileDrawableStream#3.finishedLoadingFile read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)
+    rf: T0:4
+    hb: T-1:0
+  T0:34: Read^req Plain long[]#8[1] at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)
+    hb: T-1:0
+  T0:35: Read^rsp Plain long[]#8[1] read=0 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)
+    rf: T0:28
+    hb: T-1:0
+  T0:36: Read^req Plain AnimatedFileDrawableStream#3.sync final at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:72)
+    hb: T-1:0
+  T0:37: Read^rsp Plain AnimatedFileDrawableStream#3.sync final read=Object#6 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:72)
+    rf: T0:4
+    hb: T-1:0
+  T0:38: Lock^req Object#6
+    hb: T-1:0
+  T0:39: Lock^rsp Object#6
+    senders: T0:19
+    hb: T-1:0
+  T0:40: Read^req Volatile AnimatedFileDrawableStream#3.canceled at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:73)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile AnimatedFileDrawableStream#3.canceled read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:73)
+    rf: T0:4
+    hb: T-1:0
+  T0:42: Unlock Object#6
+    hb: T-1:0
+  T0:43: Alloc CountDownLatch#9
+    hb: T-1:0
+  T0:44: Alloc Sync#10
+    hb: T-1:0
+  T0:45: Write Volatile Sync#10.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:46: Write Plain CountDownLatch#9.sync final write=Sync#10 at java/util/concurrent/CountDownLatch.<init>(CountDownLatch.java:199)
+    hb: T-1:0
+  T0:47: Freeze CountDownLatch#9.sync
+    hb: T-1:0
+  T0:48: Write Plain AnimatedFileDrawableStream#3.countDownLatch write=CountDownLatch#9 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:78)
+    hb: T-1:0
+  T0:49: Read^req Plain AnimatedFileDrawableStream#3.loadOperation at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    hb: T-1:0
+  T0:50: Read^rsp Plain AnimatedFileDrawableStream#3.loadOperation read=FileLoadOperation#2 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    rf: T0:4
+    hb: T-1:0
+  T0:51: Read^req Plain AnimatedFileDrawableStream#3.lastOffset at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    hb: T-1:0
+  T0:52: Read^rsp Plain AnimatedFileDrawableStream#3.lastOffset read=0 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    rf: T0:4
+    hb: T-1:0
+  T0:53: Read^req Plain AnimatedFileDrawableStream#3.preview at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    hb: T-1:0
+  T0:54: Read^rsp Plain AnimatedFileDrawableStream#3.preview read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)
+    rf: T0:4
+    hb: T-1:0
+  T0:55: Read^req Plain AnimatedFileDrawableStream#3.sync final at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:87)
+    hb: T-1:0
+  T0:56: Read^rsp Plain AnimatedFileDrawableStream#3.sync final read=Object#6 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:87)
+    rf: T0:4
+    hb: T-1:0
+  T0:57: Lock^req Object#6
+    hb: T-1:0
+  T0:58: Lock^rsp Object#6
+    senders: T0:42
+    hb: T-1:0
+  T0:59: Read^req Volatile AnimatedFileDrawableStream#3.canceled at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:88)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile AnimatedFileDrawableStream#3.canceled read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:88)
+    rf: T0:4
+    hb: T-1:0
+  T0:61: Unlock Object#6
+    hb: T-1:0
+  T0:62: Read^req Plain AnimatedFileDrawableStream#3.preview at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:94)
+    hb: T-1:0
+  T0:63: Read^rsp Plain AnimatedFileDrawableStream#3.preview read=false at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:94)
+    rf: T0:4
+    hb: T-1:0
+  T0:64: Read^req Plain AnimatedFileDrawableStream#3.currentAccount at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)
+    hb: T-1:0
+  T0:65: Read^rsp Plain AnimatedFileDrawableStream#3.currentAccount read=0 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)
+    rf: T0:4
+    hb: T-1:0
+  T0:66: Read^req Plain FileLoader.INSTANCE final at org/telegram/messenger/FileLoader.getInstance(FileLoader.java:16)
+    hb: T-1:0
+  T0:67: Read^rsp Plain FileLoader.INSTANCE final read=FileLoader#11 at org/telegram/messenger/FileLoader.getInstance(FileLoader.java:16)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain AnimatedFileDrawableStream#3.document at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)
+    hb: T-1:0
+  T0:69: Read^rsp Plain AnimatedFileDrawableStream#3.document read=TL_document#5 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)
+    rf: T0:4
+    hb: T-1:0
+  T0:70: Read^req Plain AnimatedFileDrawableStream#3.countDownLatch at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:97)
+    hb: T-1:0
+  T0:71: Read^rsp Plain AnimatedFileDrawableStream#3.countDownLatch read=CountDownLatch#9 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:97)
+    rf: T0:48
+    hb: T-1:0
+  T0:72: Write Plain AnimatedFileDrawableStream#3.waitingForLoad write=true at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:98)
+    hb: T-1:0
+  T0:73: Read^req Plain AnimatedFileDrawableStream#3.countDownLatch at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+    hb: T-1:0
+  T0:74: Read^rsp Plain AnimatedFileDrawableStream#3.countDownLatch read=CountDownLatch#9 at org/telegram/messenger/AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+    rf: T0:48
+    hb: T-1:0
+  T0:75: Read^req Plain CountDownLatch#9.sync final at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    hb: T-1:0
+  T0:76: Read^rsp Plain CountDownLatch#9.sync final read=Sync#10 at java/util/concurrent/CountDownLatch.await(CountDownLatch.java:230)
+    rf: T0:46
+    hb: T-1:0
+  T0:77: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:79: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:81: Alloc SharedNode#12
+    hb: T-1:0
+  T0:82: Read^req Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:81
+    hb: T-1:0
+  T0:84: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:86: Write Plain SharedNode#12.AbstractQueuedSynchronizer$Node.waiter write=TestThread#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:87: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.tail read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:44
+    hb: T-1:0
+  T0:89: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:90: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#14 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Plain AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:92: Read^rsp Plain AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:93: Write Plain SharedNode#12.AbstractQueuedSynchronizer$Node.prev write=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:94: Alloc ExclusiveNode#15
+    hb: T-1:0
+  T0:95: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:96: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#14 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Read^req Plain AbstractQueuedSynchronizer.HEAD final at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:98: Read^rsp Plain AbstractQueuedSynchronizer.HEAD final read=20 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:99: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.head compareAndSet(null, ExclusiveNode#15) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:100: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.head read=null compareAndSet(null, ExclusiveNode#15) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    rf: T0:44
+    hb: T-1:0
+  T0:101: Write Volatile Sync#10.AbstractQueuedSynchronizer.head write=ExclusiveNode#15 compareAndSet(null, ExclusiveNode#15) at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:568)
+    hb: T-1:0
+  T0:102: Write Volatile Sync#10.AbstractQueuedSynchronizer.tail write=ExclusiveNode#15 at java/util/concurrent/locks/AbstractQueuedSynchronizer.tryInitializeHead(AbstractQueuedSynchronizer.java:569)
+    hb: T-1:0
+  T0:103: Read^req Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:104: Read^rsp Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:93
+    hb: T-1:0
+  T0:105: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:107: Write Plain SharedNode#12.AbstractQueuedSynchronizer$Node.waiter write=TestThread#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:697)
+    hb: T-1:0
+  T0:108: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.tail at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    hb: T-1:0
+  T0:109: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.tail read=ExclusiveNode#15 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:698)
+    rf: T0:102
+    hb: T-1:0
+  T0:110: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:111: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#14 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Read^req Plain AbstractQueuedSynchronizer$Node.PREV final at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:113: Read^rsp Plain AbstractQueuedSynchronizer$Node.PREV final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    rf: T-1:0
+    hb: T-1:0
+  T0:114: Write Plain SharedNode#12.AbstractQueuedSynchronizer$Node.prev write=ExclusiveNode#15 at java/util/concurrent/locks/AbstractQueuedSynchronizer$Node.setPrevRelaxed(AbstractQueuedSynchronizer.java:471)
+    hb: T-1:0
+  T0:115: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:116: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#14 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Read^req Plain AbstractQueuedSynchronizer.TAIL final at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:118: Read^rsp Plain AbstractQueuedSynchronizer.TAIL final read=24 at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:119: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.tail compareAndSet(ExclusiveNode#15, SharedNode#12) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:120: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.tail read=ExclusiveNode#15 compareAndSet(ExclusiveNode#15, SharedNode#12) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    rf: T0:102
+    hb: T-1:0
+  T0:121: Write Volatile Sync#10.AbstractQueuedSynchronizer.tail write=SharedNode#12 compareAndSet(ExclusiveNode#15, SharedNode#12) at java/util/concurrent/locks/AbstractQueuedSynchronizer.casTail(AbstractQueuedSynchronizer.java:562)
+    hb: T-1:0
+  T0:122: Write Volatile ExclusiveNode#15.AbstractQueuedSynchronizer$Node.next write=SharedNode#12 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:705)
+    hb: T-1:0
+  T0:123: Read^req Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.prev read=ExclusiveNode#15 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:114
+    hb: T-1:0
+  T0:125: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    hb: T-1:0
+  T0:126: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.head read=ExclusiveNode#15 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:656)
+    rf: T0:101
+    hb: T-1:0
+  T0:127: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:128: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:129: Read^req Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:130: Read^rsp Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.status read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:81
+    hb: T-1:0
+  T0:131: Write Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.status write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:710)
+    hb: T-1:0
+  T0:132: Read^req Volatile Sync#10.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile Sync#10.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:45
+    hb: T-1:0
+  T0:134: Read^req Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.status at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    hb: T-1:0
+  T0:135: Read^rsp Volatile SharedNode#12.AbstractQueuedSynchronizer$Node.status read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:709)
+    rf: T0:131
+    hb: T-1:0
+  T0:136: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:137: Read^rsp Plain LockSupport.U final read=Unsafe#14 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:138: Read^req Plain LockSupport.PARKBLOCKER final at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:139: Read^rsp Plain LockSupport.PARKBLOCKER final read=76 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Write Opaque TestThread#13.Thread.parkBlocker write=Sync#10 at java/util/concurrent/locks/LockSupport.setBlocker(LockSupport.java:143)
+    hb: T-1:0
+  T0:141: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    hb: T-1:0
+  T0:142: Read^rsp Plain LockSupport.U final read=Unsafe#14 at java/util/concurrent/locks/LockSupport.park(LockSupport.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Park^req T0
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Actor Start arrive()
+    hb: T-1:0, T0:9
+  T1:3: Read^req Plain FindingStreamLostWakeupTest#1.operation final at FindingStreamLostWakeupTest.arrive(FindingStreamLostWakeupTest.kt:37)
+    hb: T-1:0, T0:9
+  T1:4: Read^rsp Plain FindingStreamLostWakeupTest#1.operation final read=FileLoadOperation#2 at FindingStreamLostWakeupTest.arrive(FindingStreamLostWakeupTest.kt:37)
+    rf: T0:2
+    hb: T-1:0, T0:9
+  T1:5: Lock^req FileLoadOperation#2
+    hb: T-1:0, T0:9
+  T1:6: Lock^rsp FileLoadOperation#2
+    senders: T0:29
+    hb: T-1:0, T0:29
+  T1:7: Read^req Plain FileLoadOperation#2.downloadedBytes at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:34)
+    hb: T-1:0, T0:29
+  T1:8: Read^rsp Plain FileLoadOperation#2.downloadedBytes read=0 at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:34)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:9: Write Plain FileLoadOperation#2.downloadedBytes write=8 at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:34)
+    hb: T-1:0, T0:29
+  T1:10: Read^req Plain FileLoadOperation#2.streamListeners final at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:35)
+    hb: T-1:0, T0:29
+  T1:11: Read^rsp Plain FileLoadOperation#2.streamListeners final read=ArrayList#4 at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:35)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:12: Read^req Plain ArrayList#4.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:29
+  T1:13: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:5
+    hb: T-1:0, T0:29
+  T1:14: Read^req Plain FileLoadOperation#2.streamListeners final at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:36)
+    hb: T-1:0, T0:29
+  T1:15: Read^rsp Plain FileLoadOperation#2.streamListeners final read=ArrayList#4 at org/telegram/messenger/FileLoadOperation.dataArrived(FileLoadOperation.java:36)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:16: Read^req Plain ArrayList#4.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T0:29
+  T1:17: Read^rsp Plain ArrayList#4.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:5
+    hb: T-1:0, T0:29
+  T1:18: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:29
+  T1:19: Read^rsp Plain ArrayList#4.elementData read=Object[]#7 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:5
+    hb: T-1:0, T0:29
+  T1:20: Read^req Plain Object[]#7[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T0:29
+  T1:21: Read^rsp Plain Object[]#7[0] read=AnimatedFileDrawableStream#3 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:8
+    hb: T-1:0, T0:29
+  T1:22: Read^req Plain AnimatedFileDrawableStream#3.countDownLatch at org/telegram/messenger/AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:180)
+    hb: T-1:0, T0:29
+  T1:23: Read^rsp Plain AnimatedFileDrawableStream#3.countDownLatch read=CountDownLatch#9 at org/telegram/messenger/AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:180)
+    rf: T0:48
+    hb: T-1:0, T0:29
+  T1:24: Read^req Plain AnimatedFileDrawableStream#3.countDownLatch at org/telegram/messenger/AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)
+    hb: T-1:0, T0:29
+  T1:25: Read^rsp Plain AnimatedFileDrawableStream#3.countDownLatch read=null at org/telegram/messenger/AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)
+    rf: T0:4
+    hb: T-1:0, T0:29
+  T1:26: Unlock FileLoadOperation#2
+    hb: T-1:0, T0:29
+  T1:27: Actor End arrive()
+    hb: T-1:0, T0:29
+  T1:28: ThreadFinish [1]
+    hb: T-1:0, T0:29
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer$Node.PREV: T-1:0
+  AbstractQueuedSynchronizer.HEAD: T-1:0
+  AbstractQueuedSynchronizer.TAIL: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AnimatedFileDrawableStream#3.canceled: T0:4
+  AnimatedFileDrawableStream#3.countDownLatch: T0:4
+  AnimatedFileDrawableStream#3.currentAccount: T0:4
+  AnimatedFileDrawableStream#3.document: T0:4
+  AnimatedFileDrawableStream#3.finishedLoadingFile: T0:4
+  AnimatedFileDrawableStream#3.lastOffset: T0:4
+  AnimatedFileDrawableStream#3.loadOperation: T0:4
+  AnimatedFileDrawableStream#3.preview: T0:4
+  AnimatedFileDrawableStream#3.sync: T0:4
+  AnimatedFileDrawableStream#3.waitingForLoad: T0:4
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  CountDownLatch#9.sync: T0:43
+  ExclusiveNode#15.AbstractQueuedSynchronizer$Node.next: T0:94 -> T0:122
+  FileLoadOperation#2.downloadedBytes: T0:3
+  FileLoadOperation#2.streamListeners: T0:3
+  FileLoader.INSTANCE: T-1:0
+  FindingStreamLostWakeupTest#1.operation: T0:2
+  FindingStreamLostWakeupTest#1.stream: T0:2
+  LockSupport.PARKBLOCKER: T-1:0
+  LockSupport.U: T-1:0
+  Object[]#7[0]: T0:8
+  SharedNode#12.AbstractQueuedSynchronizer$Node.prev: T0:81
+  SharedNode#12.AbstractQueuedSynchronizer$Node.status: T0:81 -> T0:131
+  SharedNode#12.AbstractQueuedSynchronizer$Node.waiter: T0:81
+  Sync#10.AbstractQueuedSynchronizer.head: T0:44 -> T0:101
+  Sync#10.AbstractQueuedSynchronizer.state: T0:44 -> T0:45
+  Sync#10.AbstractQueuedSynchronizer.tail: T0:44 -> T0:102 -> T0:121
+  TestThread#13.Thread.parkBlocker: T-1:0 -> T0:140
+  long[]#8[0]: T0:26
+  long[]#8[1]: T0:26
+Additional coherence edges involving plain writes:
+  AnimatedFileDrawableStream#3.countDownLatch: T0:4 -> T0:48
+  AnimatedFileDrawableStream#3.waitingForLoad: T0:4 -> T0:72
+  CountDownLatch#9.sync: T0:43 -> T0:46
+  FileLoadOperation#2.downloadedBytes: T0:3 -> T1:9
+  SharedNode#12.AbstractQueuedSynchronizer$Node.prev: T0:81 -> T0:93, T0:81 -> T0:114, T0:93 -> T0:114
+  SharedNode#12.AbstractQueuedSynchronizer$Node.waiter: T0:81 -> T0:86, T0:81 -> T0:107, T0:86 -> T0:107
+  long[]#8[0]: T0:26 -> T0:27
+  long[]#8[1]: T0:26 -> T0:28
+
+---- FAILURE: jmm(FindingStreamLostWakeupTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingStreamLostWakeupTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStreamLostWakeupTest method=jmm status=FAIL millis=29081

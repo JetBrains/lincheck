@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "A libGDX Timer with two one-shot tasks A and B (delay 0) that become due in the same pass of the timer thread; A's run() cancels B; the main loop thread runs one frame.",
+  "threads": [
+    {"id": "T1", "name": "main loop thread"}
+  ],
+  "state": [
+    {"key": "btimer", "label": "B.timer", "kind": "value"},
+    {"key": "posted", "label": "postedTasks", "kind": "array"},
+    {"key": "run", "label": "runTasks", "kind": "array"},
+    {"key": "bruns", "label": "B run count", "kind": "value"}
+  ],
+  "initial": {"btimer": "null", "posted": [], "run": [], "bruns": 0},
+  "steps": [
+    {"thread": "init", "op": "scheduleTask(A, 0); scheduleTask(B, 0)", "action": "marks both tasks as scheduled on this timer and adds them to the timer's task list",
+     "src": "Timer.java:83-91", "set": {"btimer": "timer"}},
+    {"thread": "init", "op": "timer thread: Timer.update", "action": "both one-shot tasks are due: clears their timer field, removes them from the timer's list and posts them; runPostedTasks is posted to the application once",
+     "src": "Timer.java:152-162, 326-331", "set": {"btimer": "null", "posted": ["A", "B"]}},
+    {"thread": "T1", "op": "frame: runPostedTasks()", "action": "under the postedTasks lock, copies the posted tasks into runTasks and empties postedTasks",
+     "src": "Timer.java:316-319", "set": {"posted": [], "run": ["A", "B"]}},
+    {"thread": "T1", "op": "A.run(): B.cancel()", "action": "removePostedTask looks for B in postedTasks, which is empty: nothing is removed",
+     "src": "Timer.java:222, 333-339", "reads": "postedTasks → []"},
+    {"thread": "T1", "op": "A.run(): B.cancel()", "action": "B.timer is null, so cancel() only resets B and returns; B has not run",
+     "src": "Timer.java:223, 229-230, 234-237", "reads": "B.timer → null", "result": "void"},
+    {"thread": "T1", "op": "frame: runPostedTasks()", "action": "the loop over runTasks reaches B and runs it, although A has just cancelled it",
+     "src": "Timer.java:321-322", "set": {"bruns": 1}, "mark": "bad"},
+    {"thread": "T1", "op": "frame: runPostedTasks()", "action": "empties runTasks; the frame ends",
+     "src": "Timer.java:323", "set": {"run": []}}
+  ],
+  "outcome": "B was cancelled before it started and was never scheduled again, yet the same frame ran it: B.runs is 1 (the verifier's plain test with the real timer thread prints B.runs=1, and B.runs when A cancelled it: 0)."
+}

@@ -1,0 +1,13 @@
+AArch64 PathfinderFlowfieldPublish
+"Pathfinder.registerPath -> Flowfield.setup() on the pathfinding thread: STR weights (Pathfinder.java:657); the allocations of searches and completeWeights (lines 658-659) each end with DMB ISHST (HotSpot's allocation barrier, all tiers), which orders the weights store before the later plain store initialized = true (line 661). getTargetTile on the main thread compiled by C2: plain LDR of initialized (line 387), the volatile load of hasComplete as LDAR without a leading barrier (line 407), plain LDR of weights (line 407). weights = 1 stands for the new array reference, 0 for null; initialized = 1 for true."
+{
+weights=0; initialized=0; hasComplete=0;
+0:X1=weights; 0:X2=initialized;
+1:X1=weights; 1:X2=initialized; 1:X3=hasComplete;
+0:X5=1;
+}
+ P0             | P1              ;
+ STR W5,[X1]    | LDR W4,[X2]     ;
+ DMB ISHST      | LDAR W6,[X3]    ;
+ STR W5,[X2]    | LDR W7,[X1]     ;
+exists (1:X4=1 /\ 1:X7=0)

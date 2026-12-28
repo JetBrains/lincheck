@@ -1,0 +1,35 @@
+{
+  "finding": "F3",
+  "caption": "An empty LRUCache of capacity 1 without expiry; thread T1 adds key 2 while thread T2 adds key 3, then two more adds run alone.",
+  "threads": [
+    {"id": "T1", "name": "add(2)"},
+    {"id": "T2", "name": "add(3)"}
+  ],
+  "state": [
+    {"key": "map", "label": "cache map (keys)", "kind": "array"},
+    {"key": "queue", "label": "access queue (items of live nodes)", "kind": "array"},
+    {"key": "orphans", "label": "entries in the map but in no queue", "kind": "array"}
+  ],
+  "initial": {"map": [], "queue": [], "orphans": []},
+  "steps": [
+    {"thread": "T2", "op": "add(3, 30)", "action": "creates entry e3 and puts it into the map, then enters linkLast to queue it and is paused before linking",
+     "src": "LRUCache.java:94-95, 146; FastConcurrentDirectDeque.java:347-348", "set": {"map": ["3"]}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "puts entry e2 into the map and appends it to the access queue",
+     "src": "LRUCache.java:95, 100, 146", "set": {"map": ["3", "2"], "queue": ["e2"]}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "the map holds 2 entries, more than 1: polls the oldest entry and gets its own e2",
+     "reads": "cache.size() → 2; poll() → e2", "src": "LRUCache.java:101-103", "set": {"queue": []}},
+    {"thread": "T1", "op": "add(2, 20)", "action": "oldest == value, so nothing is evicted; e2 stays in the map with no queue node",
+     "src": "LRUCache.java:104", "set": {"orphans": ["2"]}, "result": "void", "mark": "bad"},
+    {"thread": "T2", "op": "add(3, 30)", "action": "goes on: its CAS links e3 into the queue and it stores the token",
+     "src": "FastConcurrentDirectDeque.java:358; LRUCache.java:151", "set": {"queue": ["e3"]}},
+    {"thread": "T2", "op": "add(3, 30)", "action": "the map holds 2 entries: polls its own e3 and evicts nothing",
+     "reads": "cache.size() → 2; poll() → e3", "src": "LRUCache.java:101-104", "set": {"queue": [], "orphans": ["2", "3"]}, "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "add(4, 40)", "action": "puts e4 into the map and the empty queue, sees 3 entries, polls e4 back and keeps it",
+     "src": "LRUCache.java:94-106", "set": {"map": ["3", "2", "4"], "orphans": ["2", "3", "4"]}, "result": "void"},
+    {"thread": "after", "op": "add(5, 50)", "action": "the same: polls its own e5 and evicts nothing",
+     "src": "LRUCache.java:94-106", "set": {"map": ["3", "2", "4", "5"], "orphans": ["2", "3", "4", "5"]}, "result": "void"},
+    {"thread": "after", "op": "keySet().size()", "action": "counts the cached entries",
+     "src": "LRUCache.java:133-135", "result": "4", "mark": "bad"}
+  ],
+  "outcome": "A cache of capacity 1 ends with four entries. In every sequential order each add evicts the entry before it and the cache ends with one entry; here both concurrent adds polled their own entries, the access queue stayed empty, and every later add did the same."
+}

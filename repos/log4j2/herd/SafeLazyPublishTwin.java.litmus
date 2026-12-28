@@ -1,0 +1,20 @@
+Java SafeLazyPublishTwin
+
+{
+t = 0; v = 0;
+0:T=t; 0:V=v;
+1:T=t; 1:V=v;
+}
+
+Thread0 {
+  T.set(7);
+  V.setVolatile(1);
+}
+
+Thread1 {
+  int v = V.getVolatile();
+  int t = T.get();
+}
+
+exists
+(1:v=1 /\ 1:t=0)

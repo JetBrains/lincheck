@@ -1,0 +1,11 @@
+X86 SkipListStaleForwardPointer
+"Earlybird SkipListContainer.insert on x86: plain and volatile stores are MOVs, a volatile store is followed by a locked instruction (MFENCE here)"
+{ slot=0; maxp=0; link=0; }
+ P0             | P1              ;
+ MOV [slot],$1  | MOV EAX,[link]  ;
+ MOV [maxp],$1  | MOV EBX,[slot]  ;
+ MFENCE         | MOV ECX,[maxp]  ;
+ MOV [link],$1  | MOV EDX,[slot]  ;
+ MOV [maxp],$2  |                 ;
+ MFENCE         |                 ;
+exists (1:EAX=1 /\ 1:EBX=0 /\ 1:ECX=0 /\ 1:EDX=0)

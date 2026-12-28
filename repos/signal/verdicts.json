@@ -1,0 +1,141 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "getValue() throws ClassCastException instead of returning the value; in the app any network-dependency getter can throw while another thread runs AppDependencies.resetNetwork()",
+      "title": "ResettableLazy.getValue() returns its private UNINITIALIZED marker, and the caller's cast throws ClassCastException, when reset() runs between the check and the return",
+      "structure": "org.signal.core.util.ResettableLazy",
+      "summary": "getValue() checks the volatile field on ResettableLazy.kt:29 and reads it a second time for the return on line 38; reset() writes the marker on line 42 without the lock. A reset() between the two reads (or between leaving the lock on line 34 and line 38) makes getValue() return the marker Object, and the delegated property's checkcast throws ClassCastException.",
+      "evidence": "classic re-run FAIL (verify-logs/FindingResettableLazyResetTest.classic.log): init get(): 1; get(): ClassCastException || reset(); post get(): 2. Trace: value -> 1 at ResettableLazy.kt:29, switch, reset(), value -> Object#1 at line 38. All accesses are volatile or locked; the agent's sc and jmm runs fail with the same result, and its random test found the second shape (reset() || get() on a fresh holder).",
+      "contract": "'Identical to Kotlin's built-in [lazy] delegate, but with a `reset` method that allows the value to be reset to it's default state (and therefore recomputed upon next access).' (core/util-jvm ResettableLazy.kt:10-13); Kotlin's lazy never returns anything but a computed value, the marker is private (line 58), and the upstream test ResettableLazyTests.kt ('ensure synchronization works', 5 threads reading) shows multi-threaded use is intended.",
+      "upstream": "not found (issue search 'ResettableLazy': 0); file last changed in e162eb27c7 (2026-01-08, module move); unchanged at the head of main (a012ce59, git ls-remote 2026-12-12)",
+      "repro": [
+        {"class": "FindingResettableLazyResetTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingResettableLazyResetTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingResettableLazyResetTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingResettableLazyResetTest.kt", "ResettableLazyTest.kt"],
+      "logs": ["verify-logs/FindingResettableLazyResetTest.classic.log", "FindingResettableLazyResetTest.classic.log", "FindingResettableLazyResetTest.sc.log", "FindingResettableLazyResetTest.jmm.log", "ResettableLazyTest.classic.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Reach (by reading the app at a012ce59): AppDependencies.resetNetwork() (AppDependencies.kt:521-525) resets _libsignalNetwork and _networkModule; it is called from background threads (IncomingMessageObserver.kt:153, 684, 723; AttachmentUploadJob.kt:259; FcmRefreshJob; SignalProxyUtil.kt:38, 52, 64) while jobs read networkModule through the getters of AppDependencies.kt:333-345. NetworkDependenciesModule.resetProtocolStores() (lines 329-331) resets two more instances. Not tested, by reading only: a reset() that runs while another thread runs the initializer under the lock is lost, because line 32 then overwrites the marker. The fix: read the field once into a local, as Kotlin's SynchronizedLazyImpl does."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "a listener is notified twice; the contract is only evident (no documentation), and no app caller can open the window (set() runs on the main thread, listeners are added right after creation)",
+      "title": "SettableFuture: a listener added while set() runs is notified twice",
+      "structure": "org.signal.core.util.concurrent.SettableFuture",
+      "summary": "set() marks the future completed under the monitor (SettableFuture.java:56-63) and notifies the listeners after leaving it, taking the monitor again to copy the list (lines 65, 133-139). addListener() always adds the listener (line 122) and, when completed is already true (line 124), also notifies it itself (line 127); an addListener() between set()'s two locked sections is therefore notified by both.",
+      "evidence": "classic re-run FAIL (verify-logs/FindingSettableFutureDoubleNotifyTest.classic.log): set(1): true || addListener(); post notified(): [1, 1]. Trace: set() leaves the monitor, switch, addListener() adds and notifies, set() copies a list containing the listener and notifies it again. The agent's sc and jmm runs fail identically.",
+      "contract": "None written: Signal's ListenableFuture (core/util-jvm) has no documentation. Evident: it copies Guava's ListenableFuture, whose addListener says 'The listener will run when the Future's computation is complete or, if the computation is already complete, immediately.' (guava ListenableFuture.java:132-134, master); the early return on SettableFuture.java:124 exists only to leave a pre-completion listener to set(); the sibling core/util ListenableFutureTask.addListener (ListenableFutureTask.java:68-74) calls a listener or adds it, never both.",
+      "upstream": "not found (issue search 'SettableFuture': 4 closed issues, none about listeners: #9221, #6903, #5760, #4886); file last changed in e162eb27c7 (2026-01-08); unchanged at the head of main",
+      "repro": [
+        {"class": "FindingSettableFutureDoubleNotifyTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingSettableFutureDoubleNotifyTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingSettableFutureDoubleNotifyTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingSettableFutureDoubleNotifyTest.kt"],
+      "logs": ["verify-logs/FindingSettableFutureDoubleNotifyTest.classic.log", "FindingSettableFutureDoubleNotifyTest.classic.log", "FindingSettableFutureDoubleNotifyTest.sc.log", "FindingSettableFutureDoubleNotifyTest.jmm.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "All app call sites (IdentityUtil, SystemProfileUtil, SignalMapView, VerificationPinKeyboard, AttachmentManager, ThumbnailView and the Glide targets, InputPanel, StoryLinkPreviewView, core/ui ViewUtil) complete the future on the main thread (SimpleTask foreground task, AsyncTask.onPostExecute, Glide/animation callbacks, View.postDelayed), and listeners are added on the creating thread right after creation: no concurrent caller. A defect of a class built for cross-thread use (monitor, volatile fields, wait/notifyAll), kept as REAL-BUG with low severity; the lead may prefer BY-DESIGN for lack of a written contract. Fix: notify or add, not both (as ListenableFutureTask does)."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "a sticky subscriber is handed the older event after the newer one (POSTING) or the newer one twice (every mode); the bus itself keeps the right event, and the app's MAIN-mode subscriptions only see the duplicate",
+      "title": "EventBus.subscribeSticky() racing postSticky(): in POSTING mode the older sticky event is delivered after the newer one; in every mode, MAIN included, the newer one can be delivered twice",
+      "structure": "org.signal.core.util.eventbus.EventBus",
+      "summary": "subscribe() adds the subscription (EventBus.kt:55) and then reads and delivers the kept sticky events (line 58); postSticky() stores the event (line 74) and then posts it to the current subscriptions (lines 64-70, 75). In ThreadMode.POSTING (the default) a subscriber that read the old event before the store gets the new event from the post and then the old one; in every mode a subscriber that is in the post's list and reads the new event gets it twice. The app uses only ThreadMode.MAIN from the main thread, where the direct delivery always precedes the queued one, so only the duplicate occurs there.",
+      "evidence": "classic re-run FAIL, POSTING (verify-logs/FindingEventBusStaleStickyTest.classic.log): init postSticky(1); postSticky(2) || subscribeSticky(); seen(): [2, 1]. Agent's classic random test (EventBusStickyTest.classic.log): subscribeSticky() || postSticky(1); seen(): [1, 1]. MAIN mode, classic with a fake main looper (verify-logs/VerifyEventBusMainStickyTest.classic.log): init postSticky(1); postSticky(2) from a background thread || subscribeSticky on the main thread; post runMainLooper(), seen(): [2, 2] (direct delivery on line 122, then the queued one through MainThreadPoster). Only CHM/COW accesses, no relaxed access.",
+      "contract": "'Like [subscribe], but the most recent sticky event of a matching type (if any) is delivered immediately.' (core/util EventBus.kt:42) and 'Posts [event] and retains it so that future sticky subscribers of its type receive it on subscribe.' (line 72). The stale delivery contradicts 'most recent'; the duplicate is excluded only implicitly (no sequential order delivers one post twice).",
+      "upstream": "not found (issue search 'subscribeSticky': 0); unchanged at the head of main (a012ce59). greenrobot EventBus (master, by reading) has the same duplicate but not the stale order: register() reads and delivers the sticky event inside synchronized(this), which post() needs to look up the subscribers.",
+      "repro": [
+        {"class": "FindingEventBusStaleStickyTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingEventBusStaleStickyTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingEventBusStaleStickyTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "VerifyEventBusMainStickyTest", "method": "classic", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingEventBusStaleStickyTest.kt", "EventBusStickyTest.kt", "VerifyEventBusMainStickyTest.kt", "VerifyShadowThreadUtil.kt", "VerifyShadowSystemClock.kt"],
+      "logs": ["verify-logs/FindingEventBusStaleStickyTest.classic.log", "verify-logs/VerifyEventBusMainStickyTest.classic.log", "FindingEventBusStaleStickyTest.classic.log", "FindingEventBusStaleStickyTest.sc.log", "FindingEventBusStaleStickyTest.jmm.log", "EventBusStickyTest.classic.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "The stale order is a bug of the library API's default mode (POSTING), which no app subscribeSticky call uses (all 15 use ThreadMode.MAIN). In the app's mode: activities, fragments, views and DeviceTransferSetupViewModel (flowOn Dispatchers.Main.immediate) subscribe on the main thread, so only the duplicate occurs (shown by VerifyEventBusMainStickyTest); NotInCallConstraintObserver subscribes MAIN from the JobManager's executor thread (JobManager.java:83-96), so it can get the stale order, but its handler ignores the event and re-checks NotInCallConstraint.isMet(). VerifyEventBusMainStickyTest models the main looper with test-only shadows of the hunt stubs ThreadUtil and android.os.SystemClock (tests/VerifyShadow*.kt, first on the classpath; they behave like the throwing stubs unless a test installs the fake looper); only classic was run on it."
+    },
+    {
+      "key": "F4",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "not a bug: no order of listener calls from different writing threads is promised",
+      "title": "KeyValueStore change listeners can hear two concurrent writes of a key in the opposite order",
+      "structure": "org.signal.storage.keyvalue.KeyValueStore",
+      "summary": "write() updates the cache under the monitor (KeyValueStore.kt:166-176) and calls the listeners on the writing thread after leaving it (lines 178-180, 303-305). With two concurrent writers the two calls race, so the listener can hear [1, 2] while the cache holds 1. Each call carries the value its own write stored, on its writing thread, after the cache update: exactly what the KDoc says.",
+      "evidence": "classic re-run FAIL with loopBound 300 / loopIterationsBeforeThreadSwitch 100 (verify-logs/FindingKeyValueStoreListenerOrderTest.classic.log): put(1) || put(2); get(): 1, notified(): [1, 2]. The behaviour is real; the contract allows it.",
+      "contract": "'Registers [listener] to be told whenever a write changes the value of [key], where an absent key is treated as [defaultValue]. It is called synchronously on the writing thread with the new value, after the in-memory cache has been updated.' (lib/storage KeyValueStore.kt:132-135): calls on two writing threads, outside the monitor, have no promised order, and each call is made with its write's new value.",
+      "upstream": "not checked further (not a bug); unchanged at the head of main",
+      "repro": [
+        {"class": "FindingKeyValueStoreListenerOrderTest", "method": "classic", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingKeyValueStoreListenerOrderTest.kt"],
+      "logs": ["verify-logs/FindingKeyValueStoreListenerOrderTest.classic.log", "FindingKeyValueStoreListenerOrderTest.classic.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": ["L24"],
+      "notes": "The classic checker needs loopIterationsBeforeThreadSwitch = 100 (with loopBound 300) here, GUIDE-RUN3 §6 / L24 (b); with the default settings it printed 601 replay warnings and timed out. The app's only listener (SignalStoreChangeListeners.kt:22-26) reacts to RESTORE_DECISION_STATE becoming terminal. explanations/F4.md and stories/F4.json were left as the agent wrote them; drop them with the candidate."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Classic checker with the default loop switch cannot replay interleavings of KeyValueStore writes (HashMap walks): 601 'Cannot reproduce the interleaving' warnings and a TIMEOUT on a 2-thread, 1-operation scenario",
+      "defect": "L24",
+      "genuine": true,
+      "test": "tests/FindingKeyValueStoreListenerOrderTest.kt",
+      "log": "FindingKeyValueStoreListenerOrderTest.classic.run1-defaultloops.log",
+      "notes": "Presented by the agent as known (GUIDE-RUN3 §6, open part of L24 (b)), so no new reproducer. With loopBound 300 / loopIterationsBeforeThreadSwitch 100 the verifier's re-run failed in 23 s with a full trace and no warning."
+    },
+    {
+      "title": "KeyValueStoreTest.sc (run 1) printed 'Invalid interleaving found' on a scenario whose results cannot differ, and was cut off while minimizing",
+      "defect": "L26",
+      "genuine": false,
+      "test": "tests/ToolGapKeyValueStoreScRerunTest.kt",
+      "log": "verify-logs/ToolGapKeyValueStoreScRerunTest.sc.log",
+      "notes": "Re-run of that exact scenario (putBoth(2); putBoth(2), putBoth(2) || put(1, 2), snapshot(); putBoth(1)) with the same loop settings, 1000 invocations and no minimization: sc PASS, exploration exhausted after 7 executions in 141 s. No execution of the scenario fails, so the run-1 report was not a deterministic verdict of the checker. Most likely a slow invocation hit the 30-s invocation timeout (LincheckSettings.DEFAULT_INVOCATION_TIMEOUT_MS) on a loaded machine, i.e. the slowness of L26; not provable from the truncated log. Nothing to report."
+    },
+    {
+      "title": "KeyValueStoreTest (random, monitors and HashMap copies) times out under sc and jmm in its first scenario",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/KeyValueStoreTest.kt",
+      "log": "KeyValueStoreTest.sc.log",
+      "notes": "Known slowness of lock-heavy code under the experimental strategy: the verifier's re-run needed 141 s for the 7 executions of one such scenario. classic also timed out (scenario 4 of 4 reached, no failure)."
+    }
+  ]
+}

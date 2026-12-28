@@ -1,0 +1,303 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------------------------------- |
+|                Thread 1                 |    Thread 2    |
+| -------------------------------------------------------- |
+| subscribe(): void                       |                |
+| -------------------------------------------------------- |
+| tryEmitNext(1): NullPointerException #1 | cancel(): void |
+| -------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.NullPointerException: null
+	at reactor.core.publisher.SinkManyUnicastNoBackpressure.tryEmitNext(Unknown Source)
+	at reactor.core.publisher.SinkManySerialized.tryEmitNext(Unknown Source)
+	at FindingSinkUnicastCancelNpeTest.tryEmitNext(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSinkUnicastCancelNpeTest#1
+    hb: T-1:0
+  T0:3: Actor Start subscribe()
+    hb: T-1:0
+  T0:4: Read^req Plain FindingSinkUnicastCancelNpeTest#1.sink final at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingSinkUnicastCancelNpeTest#1.sink final read=SinkManySerialized#2 at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain SinkManySerialized#2.sink final at reactor/core/publisher/SinkManySerialized.asFlux(SinkManySerialized.java:44)
+    hb: T-1:0
+  T0:7: Read^rsp Plain SinkManySerialized#2.sink final read=SinkManyUnicastNoBackpressure#3 at reactor/core/publisher/SinkManySerialized.asFlux(SinkManySerialized.java:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain FindingSinkUnicastCancelNpeTest#1.subscriber final at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14)
+    hb: T-1:0
+  T0:9: Read^rsp Plain FindingSinkUnicastCancelNpeTest#1.subscriber final read=Recorder#4 at FindingSinkUnicastCancelNpeTest.subscribe(FindingSinkUnicastCancelNpeTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Read^req Plain ContextPropagationSupport.isContextPropagationOnClasspath final at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    hb: T-1:0
+  T0:11: Read^rsp Plain ContextPropagationSupport.isContextPropagationOnClasspath final read=false at reactor/core/publisher/ContextPropagationSupport.shouldPropagateContextToThreadLocals(ContextPropagationSupport.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain SinkManyUnicastNoBackpressure.STATE final at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    hb: T-1:0
+  T0:13: Read^rsp Plain SinkManyUnicastNoBackpressure.STATE final read=AtomicReferenceFieldUpdaterImpl#5 at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain SinkManyUnicastNoBackpressure$State.INITIAL final at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    hb: T-1:0
+  T0:15: Read^rsp Plain SinkManyUnicastNoBackpressure$State.INITIAL final read=State#6 at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain SinkManyUnicastNoBackpressure$State.SUBSCRIBED final at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    hb: T-1:0
+  T0:17: Read^rsp Plain SinkManyUnicastNoBackpressure$State.SUBSCRIBED final read=State#7 at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile SinkManyUnicastNoBackpressure#3.state compareAndSet(State#6, State#7) at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.state read=State#6 compareAndSet(State#6, State#7) at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile SinkManyUnicastNoBackpressure#3.state write=State#7 compareAndSet(State#6, State#7) at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:83)
+    hb: T-1:0
+  T0:21: Write Volatile SinkManyUnicastNoBackpressure#3.actual write=Recorder#4 at reactor/core/publisher/SinkManyUnicastNoBackpressure.subscribe(SinkManyUnicastNoBackpressure.java:89)
+    hb: T-1:0
+  T0:22: Write Volatile Recorder#4.subscription write=SinkManyUnicastNoBackpressure#3 at Recorder.<unknown method>(SinkSupport.kt:28)
+    hb: T-1:0
+  T0:23: Read^req Plain Recorder#4.initialRequest final at Recorder.<unknown method>(SinkSupport.kt:29)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Recorder#4.initialRequest final read=9223372036854775807 at Recorder.<unknown method>(SinkSupport.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain Recorder#4.initialRequest final at Recorder.<unknown method>(SinkSupport.kt:29)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Recorder#4.initialRequest final read=9223372036854775807 at Recorder.<unknown method>(SinkSupport.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain SinkManyUnicastNoBackpressure.REQUESTED final at reactor/core/publisher/SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:96)
+    hb: T-1:0
+  T0:28: Read^rsp Plain SinkManyUnicastNoBackpressure.REQUESTED final read=CASUpdater#8 at reactor/core/publisher/SinkManyUnicastNoBackpressure.request(SinkManyUnicastNoBackpressure.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile SinkManyUnicastNoBackpressure#3.requested at reactor/core/publisher/Operators.addCap(Operators.java:91)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.requested read=0 at reactor/core/publisher/Operators.addCap(Operators.java:91)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile SinkManyUnicastNoBackpressure#3.requested compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators.addCap(Operators.java:96)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.requested read=0 compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators.addCap(Operators.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Volatile SinkManyUnicastNoBackpressure#3.requested write=9223372036854775807 compareAndSet(0, 9223372036854775807) at reactor/core/publisher/Operators.addCap(Operators.java:96)
+    hb: T-1:0
+  T0:34: Actor End subscribe()
+    hb: T-1:0
+  T0:35: ThreadFinish [0]
+    hb: T-1:0
+  T0:36: ThreadFork [1]
+    hb: T-1:0
+  T0:37: Actor Start tryEmitNext(1)
+    hb: T-1:0
+  T0:38: Read^req Plain FindingSinkUnicastCancelNpeTest#1.sink final at FindingSinkUnicastCancelNpeTest.tryEmitNext(FindingSinkUnicastCancelNpeTest.kt:13)
+    hb: T-1:0
+  T0:39: Read^rsp Plain FindingSinkUnicastCancelNpeTest#1.sink final read=SinkManySerialized#2 at FindingSinkUnicastCancelNpeTest.tryEmitNext(FindingSinkUnicastCancelNpeTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:40: Read^req Plain SinksSpecs$AbstractSerializedSink.WIP final at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    hb: T-1:0
+  T0:41: Read^rsp Plain SinksSpecs$AbstractSerializedSink.WIP final read=AtomicIntegerFieldUpdaterImpl#9 at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip read=0 at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain SinksSpecs$AbstractSerializedSink.WIP final at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    hb: T-1:0
+  T0:45: Read^rsp Plain SinksSpecs$AbstractSerializedSink.WIP final read=AtomicIntegerFieldUpdaterImpl#9 at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip compareAndSet(0, 1) at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip read=0 compareAndSet(0, 1) at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Write Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip write=1 compareAndSet(0, 1) at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:49)
+    hb: T-1:0
+  T0:49: Read^req Plain SinksSpecs$AbstractSerializedSink.LOCKED_AT final at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)
+    hb: T-1:0
+  T0:50: Read^rsp Plain SinksSpecs$AbstractSerializedSink.LOCKED_AT final read=AtomicReferenceFieldUpdaterImpl#10 at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Write Release SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.lockedAt write=TestThread#11 at reactor/core/publisher/SinksSpecs$AbstractSerializedSink.tryAcquire(SinksSpecs.java:55)
+    hb: T-1:0
+  T0:52: Read^req Plain SinkManySerialized#2.sink final at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:100)
+    hb: T-1:0
+  T0:53: Read^rsp Plain SinkManySerialized#2.sink final read=SinkManyUnicastNoBackpressure#3 at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile SinkManyUnicastNoBackpressure#3.state at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.state read=State#7 at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:117)
+    rf: T0:20
+    hb: T-1:0
+  T0:56: Read^req Volatile SinkManyUnicastNoBackpressure#3.requested at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:121)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.requested read=9223372036854775807 at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:121)
+    rf: T0:33
+    hb: T-1:0
+  T0:58: Read^req Volatile SinkManyUnicastNoBackpressure#3.actual at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:125)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.actual read=null at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:125)
+    rf: T1:16
+    hb: T-1:0, T1:16
+  T0:60: Read^req Plain SinkManyUnicastNoBackpressure.$assertionsDisabled final at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:126)
+    hb: T-1:0, T1:16
+  T0:61: Read^rsp Plain SinkManyUnicastNoBackpressure.$assertionsDisabled final read=true at reactor/core/publisher/SinkManyUnicastNoBackpressure.tryEmitNext(SinkManyUnicastNoBackpressure.java:126)
+    rf: T-1:0
+    hb: T-1:0, T1:16
+  T0:62: Read^req Plain SinkManySerialized.WIP final at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)
+    hb: T-1:0, T1:16
+  T0:63: Read^rsp Plain SinkManySerialized.WIP final read=AtomicIntegerFieldUpdaterImpl#9 at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)
+    rf: T-1:0
+    hb: T-1:0, T1:16
+  T0:64: Read^req Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip fetchAndAdd(-1, Post) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)
+    hb: T-1:0, T1:16
+  T0:65: Read^rsp Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip read=1 fetchAndAdd(-1, Post) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)
+    rf: T0:48
+    hb: T-1:0, T1:16
+  T0:66: Write Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip write=0 fetchAndAdd(-1, Post) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:102)
+    hb: T-1:0, T1:16
+  T0:67: Read^req Plain SinkManySerialized.LOCKED_AT final at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)
+    hb: T-1:0, T1:16
+  T0:68: Read^rsp Plain SinkManySerialized.LOCKED_AT final read=AtomicReferenceFieldUpdaterImpl#10 at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)
+    rf: T-1:0
+    hb: T-1:0, T1:16
+  T0:69: Read^req Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.lockedAt compareAndSet(TestThread#11, null) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)
+    hb: T-1:0, T1:16
+  T0:70: Read^rsp Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.lockedAt read=TestThread#11 compareAndSet(TestThread#11, null) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)
+    rf: T0:51
+    hb: T-1:0, T1:16
+  T0:71: Write Volatile SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.lockedAt write=null compareAndSet(TestThread#11, null) at reactor/core/publisher/SinkManySerialized.tryEmitNext(SinkManySerialized.java:103)
+    hb: T-1:0, T1:16
+  T0:72: Actor End tryEmitNext(1)
+    hb: T-1:0, T1:16
+  T0:73: ThreadFinish [0]
+    hb: T-1:0, T1:16
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:36
+    hb: T-1:0, T0:36
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:36
+  T1:3: Read^req Plain FindingSinkUnicastCancelNpeTest#1.subscriber final at FindingSinkUnicastCancelNpeTest.cancel(FindingSinkUnicastCancelNpeTest.kt:15)
+    hb: T-1:0, T0:36
+  T1:4: Read^rsp Plain FindingSinkUnicastCancelNpeTest#1.subscriber final read=Recorder#4 at FindingSinkUnicastCancelNpeTest.cancel(FindingSinkUnicastCancelNpeTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:36
+  T1:5: Read^req Volatile Recorder#4.subscription at Recorder.<unknown method>(SinkSupport.kt:56)
+    hb: T-1:0, T0:36
+  T1:6: Read^rsp Volatile Recorder#4.subscription read=SinkManyUnicastNoBackpressure#3 at Recorder.<unknown method>(SinkSupport.kt:56)
+    rf: T0:22
+    hb: T-1:0, T0:36
+  T1:7: Read^req Plain SinkManyUnicastNoBackpressure.STATE final at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    hb: T-1:0, T0:36
+  T1:8: Read^rsp Plain SinkManyUnicastNoBackpressure.STATE final read=AtomicReferenceFieldUpdaterImpl#5 at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:9: Read^req Plain SinkManyUnicastNoBackpressure$State.CANCELLED final at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    hb: T-1:0, T0:36
+  T1:10: Read^rsp Plain SinkManyUnicastNoBackpressure$State.CANCELLED final read=State#12 at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:11: Read^req Volatile SinkManyUnicastNoBackpressure#3.state getAndSet(State#12) at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    hb: T-1:0, T0:36
+  T1:12: Read^rsp Volatile SinkManyUnicastNoBackpressure#3.state read=State#7 getAndSet(State#12) at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    rf: T0:20
+    hb: T-1:0, T0:36
+  T1:13: Write Volatile SinkManyUnicastNoBackpressure#3.state write=State#12 getAndSet(State#12) at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    hb: T-1:0, T0:36
+  T1:14: Read^req Plain SinkManyUnicastNoBackpressure$State.SUBSCRIBED final at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    hb: T-1:0, T0:36
+  T1:15: Read^rsp Plain SinkManyUnicastNoBackpressure$State.SUBSCRIBED final read=State#7 at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:102)
+    rf: T-1:0
+    hb: T-1:0, T0:36
+  T1:16: Write Volatile SinkManyUnicastNoBackpressure#3.actual write=null at reactor/core/publisher/SinkManyUnicastNoBackpressure.cancel(SinkManyUnicastNoBackpressure.java:103)
+    hb: T-1:0, T0:36
+  T1:17: Actor End cancel()
+    hb: T-1:0, T0:36
+  T1:18: ThreadFinish [1]
+    hb: T-1:0, T0:36
+Coherence (adjacent atomic writes, including initialization):
+  ContextPropagationSupport.isContextPropagationOnClasspath: T-1:0
+  FindingSinkUnicastCancelNpeTest#1.sink: T0:2
+  FindingSinkUnicastCancelNpeTest#1.subscriber: T0:2
+  Recorder#4.initialRequest: T-1:0
+  Recorder#4.subscription: T-1:0 -> T0:22
+  SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.lockedAt: T-1:0 -> T0:51 -> T0:71
+  SinkManySerialized#2.SinksSpecs$AbstractSerializedSink.wip: T-1:0 -> T0:48 -> T0:66
+  SinkManySerialized#2.sink: T-1:0
+  SinkManyUnicastNoBackpressure#3.actual: T-1:0 -> T0:21 -> T1:16
+  SinkManyUnicastNoBackpressure#3.requested: T-1:0 -> T0:33
+  SinkManyUnicastNoBackpressure#3.state: T-1:0 -> T0:20 -> T1:13
+  SinkManyUnicastNoBackpressure$State.CANCELLED: T-1:0
+  SinkManyUnicastNoBackpressure$State.INITIAL: T-1:0
+  SinkManyUnicastNoBackpressure$State.SUBSCRIBED: T-1:0
+  SinkManyUnicastNoBackpressure.REQUESTED: T-1:0
+  SinkManyUnicastNoBackpressure.STATE: T-1:0
+  SinksSpecs$AbstractSerializedSink.LOCKED_AT: T-1:0
+  SinksSpecs$AbstractSerializedSink.WIP: T-1:0
+Additional coherence edges involving plain writes:
+
+---- FAILURE: jmm(FindingSinkUnicastCancelNpeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingSinkUnicastCancelNpeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSinkUnicastCancelNpeTest method=jmm status=FAIL millis=4702

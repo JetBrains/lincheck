@@ -1,0 +1,14 @@
+X86 UnboundedProcessorLostFrame
+"UnboundedProcessor on x86-64: the CASes are lock cmpxchg (modelled as XCHG, a locked RMW); the plain store of done and all loads are MOVs. Run with: herd7 -model x86tso-mixed.cat"
+{
+p=2; s=0; d=0;
+}
+ P0              | P1              ;
+ MOV EAX,$4      | MOV EAX,[d]     ;
+ XCHG [p],EAX    | MOV EBX,[p]     ;
+ MOV ECX,$1      | MOV ECX,[s]     ;
+ XCHG [s],ECX    |                 ;
+ MOV [d],$1      |                 ;
+ MOV EDX,$2      |                 ;
+ XCHG [s],EDX    |                 ;
+exists (1:EAX=1 /\ 1:EBX=2 /\ 1:ECX=2)

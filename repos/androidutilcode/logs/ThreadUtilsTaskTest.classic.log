@@ -1,0 +1,52 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| -------------------------- |
+|  Thread 1   |   Thread 2   |
+| -------------------------- |
+| cancel()    | cancel()     |
+| isDone()    | isCanceled() |
+| -------------------------- |
+| callbacks() |              |
+| -------------------------- |
+
+
+= Scenario 2 / 4 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| run()        |          |
+| ----------------------- |
+| cancel()     | cancel() |
+| isCanceled() | isDone() |
+| ----------------------- |
+| callbacks()  |          |
+| ----------------------- |
+
+
+= Scenario 3 / 4 =
+| -------------------------- |
+|  Thread 1   |   Thread 2   |
+| -------------------------- |
+| cancel()    |              |
+| -------------------------- |
+| run()       | cancel()     |
+|             | isCanceled() |
+| -------------------------- |
+| callbacks() |              |
+| -------------------------- |
+
+
+= Scenario 4 / 4 =
+| -------------------------- |
+|  Thread 1   |   Thread 2   |
+| -------------------------- |
+| run()       | isDone()     |
+|             | isCanceled() |
+| -------------------------- |
+| callbacks() |              |
+| -------------------------- |
+
+
+= No failure found: 4 scenarios, 3910 invocations (fewest in one scenario: 72); exploration exhausted in 4 of 4 scenarios =
+HUNT_RESULT class=ThreadUtilsTaskTest method=classic status=PASS millis=19651

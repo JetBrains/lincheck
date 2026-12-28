@@ -1,0 +1,190 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| enqueue(2) |           |
+| enqueue(3) |           |
+| ---------------------- |
+| dequeue()  | dequeue() |
+| ---------------------- |
+| dequeue()  |           |
+| ---------------------- |
+
+---- FAILURE: classic(FindingBoundedMessageQueueMultiConsumerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|     Thread 1     |   Thread 2   |
+| ------------------------------- |
+| enqueue(2): void |              |
+| enqueue(3): void |              |
+| ------------------------------- |
+| dequeue(): 3     | dequeue(): 3 |
+| ------------------------------- |
+| dequeue(): null  |              |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |   Thread 2   |
+| ----------------------------------------------------------------------------------------------------------------- |
+| enqueue(2)                                                                                         |              |
+| enqueue(3)                                                                                         |              |
+| ----------------------------------------------------------------------------------------------------------------- |
+| dequeue(): 3                                                                                       |              |
+|   q.dequeue(): Envelope#2                                                                          |              |
+|     poll(): Envelope#2                                                                             |              |
+|       pollNode(): Node#1                                                                           |              |
+|         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179) |              |
+|         switch                                                                                     |              |
+|                                                                                                    | dequeue(): 3 |
+|         Node#2.value ➜ Envelope#2                                                                  |              |
+|         Node#1.value = Envelope#2                                                                  |              |
+|         Node#1.setNext(null)                                                                       |              |
+|         Node#2.value = null                                                                        |              |
+|       Node#1.value ➜ Envelope#2                                                                    |              |
+|   Envelope#2.message(): 3                                                                          |              |
+|   result: 3                                                                                        |              |
+| ----------------------------------------------------------------------------------------------------------------- |
+| dequeue(): null                                                                                    |              |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                     |                                                                    Thread 2                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| enqueue(2)                                                                                                                                       |                                                                                                                                                |
+|   Envelope.<init>(2, null): Envelope#1 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20) |                                                                                                                                                |
+|     Object.<init>(): Envelope#1 at Envelope.<init>(AbstractDispatcher.scala:35)                                                                  |                                                                                                                                                |
+|     Product.$init$(Envelope#1) at Envelope.<init>(AbstractDispatcher.scala:35)                                                                   |                                                                                                                                                |
+|   q.enqueue(null, Envelope#1) at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)          |                                                                                                                                                |
+|     add(Envelope#1): true at BoundedNodeMessageQueue.enqueue(Mailbox.scala:443)                                                                  |                                                                                                                                                |
+|       loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                      |                                                                                                                                                |
+|         <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                         |                                                                                                                                                |
+|           getEnq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                    |                                                                                                                                                |
+|             _enqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                   |                                                                                                                                                |
+|           _enqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)                                   |                                                                                                                                                |
+|           getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                |
+|             _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                   |                                                                                                                                                |
+|           _enqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                   |                                                                                                                                                |
+|           AbstractBoundedNodeQueue.Node.<init>(): Node#2 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:112)                      |                                                                                                                                                |
+|             Object#1.<init>(): Node#2 at AbstractBoundedNodeQueue.Node.<init>(AbstractBoundedNodeQueue.java:206)                                 |                                                                                                                                                |
+|           casEnq(Node#1, Node#2): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:119)                                        |                                                                                                                                                |
+|             _enqDoNotCallMeDirectly.compareAndSet(Node#1, Node#2): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)     |                                                                                                                                                |
+|       _deqDoNotCallMeDirectly.setNext(Node#2) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:120)                                 |                                                                                                                                                |
+|         _nextDoNotCallMeDirectly.setRelease(Node#2) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                |
+|   result: void                                                                                                                                   |                                                                                                                                                |
+| enqueue(3)                                                                                                                                       |                                                                                                                                                |
+|   Envelope.<init>(3, null): Envelope#2 at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20) |                                                                                                                                                |
+|     Object.<init>(): Envelope#2 at Envelope.<init>(AbstractDispatcher.scala:35)                                                                  |                                                                                                                                                |
+|     Product.$init$(Envelope#2) at Envelope.<init>(AbstractDispatcher.scala:35)                                                                   |                                                                                                                                                |
+|   q.enqueue(null, Envelope#2) at FindingBoundedMessageQueueMultiConsumerTest.enqueue(FindingBoundedMessageQueueMultiConsumerTest.kt:20)          |                                                                                                                                                |
+|     add(Envelope#2): true at BoundedNodeMessageQueue.enqueue(Mailbox.scala:443)                                                                  |                                                                                                                                                |
+|       loop(1 iterations) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                      |                                                                                                                                                |
+|         <iteration 1> at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                         |                                                                                                                                                |
+|           getEnq(): Node#2 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:106)                                                    |                                                                                                                                                |
+|             _enqDoNotCallMeDirectly.getVolatile(): Node#2 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                   |                                                                                                                                                |
+|           _enqDoNotCallMeDirectly.count ➜ 1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:107)                                   |                                                                                                                                                |
+|           getDeq(): Node#1 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                                    |                                                                                                                                                |
+|             _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                   |                                                                                                                                                |
+|           _deqDoNotCallMeDirectly.count ➜ 0 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:108)                                   |                                                                                                                                                |
+|           AbstractBoundedNodeQueue.Node.<init>(): Node#3 at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:112)                      |                                                                                                                                                |
+|             Object#1.<init>(): Node#3 at AbstractBoundedNodeQueue.Node.<init>(AbstractBoundedNodeQueue.java:206)                                 |                                                                                                                                                |
+|           casEnq(Node#2, Node#3): true at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:119)                                        |                                                                                                                                                |
+|             _enqDoNotCallMeDirectly.compareAndSet(Node#2, Node#3): true at AbstractBoundedNodeQueue.casEnq(AbstractBoundedNodeQueue.java:60)     |                                                                                                                                                |
+|       Node#2.setNext(Node#3) at AbstractBoundedNodeQueue.add(AbstractBoundedNodeQueue.java:120)                                                  |                                                                                                                                                |
+|         _nextDoNotCallMeDirectly.setRelease(Node#3) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                |
+|   result: void                                                                                                                                   |                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dequeue(): 3                                                                                                                                     |                                                                                                                                                |
+|   q.dequeue(): Envelope#2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)              |                                                                                                                                                |
+|     poll(): Envelope#2 at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                     |                                                                                                                                                |
+|       pollNode(): Node#1 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                     |                                                                                                                                                |
+|         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                               |                                                                                                                                                |
+|           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                  |                                                                                                                                                |
+|             getDeq(): Node#1 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |                                                                                                                                                |
+|               _deqDoNotCallMeDirectly.getVolatile(): Node#1 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                 |                                                                                                                                                |
+|             _deqDoNotCallMeDirectly.next(): Node#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                       |                                                                                                                                                |
+|               _nextDoNotCallMeDirectly.getAcquire(): Node#2 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)             |                                                                                                                                                |
+|             casDeq(Node#1, Node#2): true at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:182)                                 |                                                                                                                                                |
+|               _deqDoNotCallMeDirectly.compareAndSet(Node#1, Node#2): true at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73)   |                                                                                                                                                |
+|         switch                                                                                                                                   |                                                                                                                                                |
+|                                                                                                                                                  | dequeue(): 3                                                                                                                                   |
+|                                                                                                                                                  |   q.dequeue(): Envelope#2 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)            |
+|                                                                                                                                                  |     poll(): Envelope#2 at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                   |
+|                                                                                                                                                  |       pollNode(): Node#2 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                   |
+|                                                                                                                                                  |         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |
+|                                                                                                                                                  |           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                |
+|                                                                                                                                                  |             getDeq(): Node#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                           |
+|                                                                                                                                                  |               _deqDoNotCallMeDirectly.getVolatile(): Node#2 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)               |
+|                                                                                                                                                  |             _deqDoNotCallMeDirectly.next(): Node#3 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                     |
+|                                                                                                                                                  |               _nextDoNotCallMeDirectly.getAcquire(): Node#3 at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)           |
+|                                                                                                                                                  |             casDeq(Node#2, Node#3): true at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:182)                               |
+|                                                                                                                                                  |               _deqDoNotCallMeDirectly.compareAndSet(Node#2, Node#3): true at AbstractBoundedNodeQueue.casDeq(AbstractBoundedNodeQueue.java:73) |
+|                                                                                                                                                  |         _enqDoNotCallMeDirectly.value ➜ Envelope#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                     |
+|                                                                                                                                                  |         Node#2.value = Envelope#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                                      |
+|                                                                                                                                                  |         Node#2.setNext(null) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:184)                                           |
+|                                                                                                                                                  |           _nextDoNotCallMeDirectly.setRelease(null) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                |
+|                                                                                                                                                  |         _enqDoNotCallMeDirectly.value = null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)                           |
+|                                                                                                                                                  |       Node#2.value ➜ Envelope#2 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)                                            |
+|                                                                                                                                                  |   Envelope#2.message(): 3 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)            |
+|                                                                                                                                                  |   result: 3                                                                                                                                    |
+|         Node#2.value ➜ Envelope#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                                        |                                                                                                                                                |
+|         Node#1.value = Envelope#2 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:183)                                        |                                                                                                                                                |
+|         Node#1.setNext(null) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:184)                                             |                                                                                                                                                |
+|           _nextDoNotCallMeDirectly.setRelease(null) at AbstractBoundedNodeQueue.Node.setNext(AbstractBoundedNodeQueue.java:224)                  |                                                                                                                                                |
+|         Node#2.value = null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:185)                                              |                                                                                                                                                |
+|       Node#1.value ➜ Envelope#2 at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:170)                                              |                                                                                                                                                |
+|   Envelope#2.message(): 3 at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)              |                                                                                                                                                |
+|   result: 3                                                                                                                                      |                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dequeue(): null                                                                                                                                  |                                                                                                                                                |
+|   q.dequeue(): null at FindingBoundedMessageQueueMultiConsumerTest.dequeue(FindingBoundedMessageQueueMultiConsumerTest.kt:21)                    |                                                                                                                                                |
+|     poll(): null at BoundedNodeMessageQueue.dequeue(Mailbox.scala:450)                                                                           |                                                                                                                                                |
+|       pollNode(): null at AbstractBoundedNodeQueue.poll(AbstractBoundedNodeQueue.java:169)                                                       |                                                                                                                                                |
+|         loop(1 iterations) at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                               |                                                                                                                                                |
+|           <iteration 1> at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                                  |                                                                                                                                                |
+|             getDeq(): Node#3 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:179)                                             |                                                                                                                                                |
+|               _deqDoNotCallMeDirectly.getVolatile(): Node#3 at AbstractBoundedNodeQueue.getDeq(AbstractBoundedNodeQueue.java:69)                 |                                                                                                                                                |
+|             _enqDoNotCallMeDirectly.next(): null at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:180)                         |                                                                                                                                                |
+|               _nextDoNotCallMeDirectly.getAcquire(): null at AbstractBoundedNodeQueue.Node.next(AbstractBoundedNodeQueue.java:220)               |                                                                                                                                                |
+|             getEnq(): Node#3 at AbstractBoundedNodeQueue.pollNode(AbstractBoundedNodeQueue.java:188)                                             |                                                                                                                                                |
+|               _enqDoNotCallMeDirectly.getVolatile(): Node#3 at AbstractBoundedNodeQueue.getEnq(AbstractBoundedNodeQueue.java:56)                 |                                                                                                                                                |
+|   result: null                                                                                                                                   |                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingBoundedMessageQueueMultiConsumerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBoundedMessageQueueMultiConsumerTest method=classic status=FAIL millis=7644

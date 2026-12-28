@@ -1,0 +1,187 @@
+{
+ "slug": "ignite",
+ "repo": "apache/ignite",
+ "artifacts": [
+  "org.apache.ignite:ignite-core:2.18.0",
+  "org.apache.ignite:ignite-commons:2.18.0",
+  "org.apache.ignite:ignite-grid-unsafe:2.18.0"
+ ],
+ "jdk": 17,
+ "structures": [
+  {
+   "fqn": "org.jsr166.ConcurrentLinkedDeque8",
+   "test": "tests/LinkedDeque8Test.kt",
+   "operations": "offerLastx/unlinkx (one owner thread), poll, peek; 8 random scenarios",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.jsr166.ConcurrentLinkedDeque8",
+   "test": "tests/FindingDeque8PollFirstTest.kt",
+   "operations": "custom: addLast(1); pollFirst || addFirst(2), peekLast",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.jsr166.ConcurrentLinkedDeque8",
+   "test": "tests/FindingDeque8AddFirstAddLastTest.kt",
+   "operations": "custom: addFirst(0), addLast(42) || pollFirst",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.jsr166.ConcurrentLinkedHashMap",
+   "test": "tests/LinkedHashMapTest.kt",
+   "operations": "put, putIfAbsent, get, remove, replace; 3 custom + 6 random scenarios",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.jsr166.ConcurrentLinkedHashMap",
+   "test": "tests/LinkedHashMapReaderTest.kt",
+   "operations": "custom: one writer (put/remove) || lock-free reader (get), 2 scenarios",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "test": "tests/FindingBoundedMapPinnedEntryTest.kt",
+   "operations": "custom (bound 1): put(2,1); put(3,1) || put(2,2); get(2), get(3)",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "test": "tests/FindingBoundedMapReplaceTest.kt",
+   "operations": "custom, single thread, explicit LinkedHashMap specification: put, remove, replace, get, size",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "test": "tests/FindingBoundedMapOverEvictTest.kt",
+   "operations": "custom (bound 2, full): put(4,1) || put(5,1); get(4), get(5)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "BY-DESIGN"
+  },
+  {
+   "fqn": "org.apache.ignite.internal.util.future.GridFutureAdapter",
+   "test": "tests/FutureAdapterTest.kt",
+   "operations": "listen, onDone, isDone, result; 2 custom scenarios",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "ConcurrentLinkedDeque8.pollFirst() removes an element that is no longer the first (the first run's JDK-8256833 finding, present in Ignite's copy)",
+   "structure": "org.jsr166.ConcurrentLinkedDeque8",
+   "class": "BUG-SC",
+   "test": "tests/FindingDeque8PollFirstTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "pollFirst reads the item of the first live node (ConcurrentLinkedDeque8.java:1158) and CASes it to null later (line 1159, Unsafe CAS); addFirst links a new first node with a CAS of the old first node's prev (lines 370-371). The classic trace switches between the read and the CAS: addFirst(2) and peekLast()=1 run, then pollFirst removes 1, which is now second. Ignite's copy (JSR-166 rev 1.33) lacks even the JDK's first.prev recheck.",
+   "contract": "ConcurrentLinkedDeque8.java:221-222 'We believe (without full proof) that all single-element deque operations (e.g., addFirst, peekLast, pollLast) are linearizable'; class Javadoc lines 35-36; java.util.Deque.pollFirst 'Retrieves and removes the first element of this deque' (JDK 17 Deque.java:302)",
+   "herd": "not run (interleaving)",
+   "upstream": "known in the JDK twin: JDK-8256833 (first run F65, open). Ignite master file byte-identical to 2.18.0; PR #3995 (IGNITE-8486) to update the copy closed unmerged in 2019",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ConcurrentLinkedDeque8.pollFirst() returns 42 after addFirst(0), addLast(42) on an empty deque (JDK-8188900, fixed in the JDK in 2017, present in Ignite's copy)",
+   "structure": "org.jsr166.ConcurrentLinkedDeque8",
+   "class": "BUG-SC",
+   "test": "tests/FindingDeque8AddFirstAddLastTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "pollFirst takes first() once (line 1157) and then only follows next links (succ, line 874). Paused on the empty start node after reading its null item (line 1158), it misses node 0 linked in front by addFirst (CAS of start.prev, line 371) and finds node 42 linked behind by addLast (CAS of start.next, line 448), which it removes (lines 1159-1161) while 0 is first.",
+   "contract": "as F1: ConcurrentLinkedDeque8.java:221-222 and 35-36; Deque.pollFirst (JDK 17 Deque.java:302)",
+   "herd": "not run (interleaving)",
+   "upstream": "known and fixed in the JDK: openjdk/jdk@10dded5f7f '8188900: ConcurrentLinkedDeque linearizability' (2017-10-13), whose testBug8188900 is this scenario; Ignite PR #3995 would have imported the fix and was closed unmerged; unchanged on Ignite master",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "GridBoundedConcurrentLinkedHashMap: overwriting the eldest key while another put() evicts it leaves the map above its bound and the key out of the eviction queue",
+   "structure": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "class": "BUG-SC",
+   "test": "tests/FindingBoundedMapPinnedEntryTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "checkRemoveEldestEntry runs after the segment lock is released (ConcurrentLinkedHashMap.java:777-781): it polls the eldest entry (line 1743), reads its value and removes the key only if it still maps to that value (line 1746; removeLocked lines 935-937). A put on the existing key between the poll and the locked removal changes the value (line 717); the removal fails, the polled entry is not re-queued, and the loop ends after one round (lines 1742, 1750). With bound 1 the map ends as {2=2, 3=1}.",
+   "contract": "GridBoundedConcurrentLinkedHashMap.java:26-27 'Concurrent map with an upper bound. Once map reaches its maximum capacity, the eldest elements will be removed based on insertion order.'",
+   "herd": "not run (interleaving)",
+   "upstream": "not found (GitHub PRs searched; Ignite JIRA not searched); checkRemoveEldestEntry unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F4",
+   "title": "GridBoundedConcurrentLinkedHashMap.replace() of a copied entry makes the key unevictable and keeps the map above its bound (single-threaded)",
+   "structure": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "class": "BUG-SC",
+   "test": "tests/FindingBoundedMapReplaceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "removeLocked (and rehash) replace the entries in front of a removed one by copies that share the queue node (ConcurrentLinkedHashMap.java:947-952) while the order queue keeps the original entry (recordInsert, line 1730). put() on an existing key updates both (lines 717-725), replace(k, v) (lines 674-677) and replace(k, old, new) (lines 612-615) only the copy. Eviction polls the original with the old value and its value-conditional removal fails (lines 1743-1746, 935-937): after put(3,1), put(8,1), remove(3), replace(8,9), put(2,1), put(6,1) with bound 2, get(8)=9 and size()=3. Single-threaded; shown against an explicit LinkedHashMap specification, with a passing control scenario using put(8,9).",
+   "contract": "GridBoundedConcurrentLinkedHashMap.java:26-27 (upper bound, eldest removed in insertion order). In use: GridLogThrottle.java:54 (bounded ConcurrentLinkedHashMap) updated with errors.replace(t, oldStamp, newStamp) at line 252",
+   "herd": "not run (single-threaded)",
+   "upstream": "not found (GitHub PRs searched; Ignite JIRA not searched); unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F5",
+   "title": "GridBoundedConcurrentLinkedHashMap: two concurrent inserts into a full map both evict, leaving fewer entries than the bound",
+   "structure": "org.apache.ignite.internal.util.GridBoundedConcurrentLinkedHashMap",
+   "class": "BY-DESIGN",
+   "test": "tests/FindingBoundedMapOverEvictTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "checkRemoveEldestEntry reads the size once (ConcurrentLinkedHashMap.java:1740) and polls one entry per excess outside any lock (lines 1742-1751). An entry polled but not yet removed by one thread still counts in the other thread's size, which then polls and removes a fresh key: with bound 2, {2,3} + put(4) || put(5) ends as {4} or {5}.",
+   "contract": "none violated: the documented upper bound and eldest-first order (GridBoundedConcurrentLinkedHashMap.java:26-27) both hold; an exact size is not promised (approximate cache, addendum B4)",
+   "herd": "not run (interleaving)",
+   "upstream": "not checked separately (same search as F3: nothing found)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Event-structure checker (sc and jmm) does not finish within 120 s on scenarios where two threads take ReentrantReadWriteLock write locks of map segments and append to the shared ConcurrentLinkedDeque8 order queue (addendum B3, lock-heavy code)",
+   "effect": "hang",
+   "test": "tests/LinkedHashMapTest.kt, tests/FindingBoundedMapPinnedEntryTest.kt"
+  }
+ ]
+}

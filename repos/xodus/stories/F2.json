@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "An empty PersistentHashMap; two threads each run writeFinally { put(k, k) } with keys 2 and 3, then both keys are read.",
+  "threads": [
+    {"id": "T1", "name": "writer of key 2"},
+    {"id": "T2", "name": "writer of key 3"}
+  ],
+  "state": [
+    {"key": "root", "label": "published root (volatile)", "kind": "text"},
+    {"key": "w1", "label": "T1 starting root / private root", "kind": "text"},
+    {"key": "w2", "label": "T2 starting root / private root", "kind": "text"}
+  ],
+  "initial": {"root": "R0 = {}", "w1": "-", "w2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "put(3, 3)", "action": "beginWrite() records the published root as the starting root; put builds a private root with key 3",
+     "src": "PersistentHashSet.java:87, 97-102", "set": {"w2": "R0 / R1 = {3}"}},
+    {"thread": "T2", "op": "put(3, 3)", "action": "endWrite(): the published root equals the starting root, so the check passes; the write has not happened yet",
+     "src": "PersistentHashSet.java:51", "reads": "root → R0"},
+    {"thread": "T1", "op": "put(2, 2)", "action": "beginWrite() records R0 as well; put builds a private root with key 2",
+     "src": "PersistentHashSet.java:87, 97-102", "set": {"w1": "R0 / R2 = {2}"}},
+    {"thread": "T1", "op": "put(2, 2)", "action": "endWrite(): the published root is still R0, the check passes and R2 is published; writeFinally stops",
+     "src": "PersistentHashSet.java:51-55", "reads": "root → R0", "set": {"root": "R2 = {2}"}, "result": "void (endWrite true)"},
+    {"thread": "T2", "op": "put(3, 3)", "action": "continues after its check and publishes R1, which does not contain key 2; endWrite returns true",
+     "src": "PersistentHashSet.java:54-55", "set": {"root": "R1 = {3}"}, "mark": "bad", "result": "void (endWrite true)"},
+    {"thread": "after", "op": "get(2)", "action": "reads the current root R1", "src": "PersistentHashMap.java:56-57", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "get(3)", "action": "reads the current root R1", "src": "PersistentHashMap.java:56-57", "result": "3"}
+  ],
+  "outcome": "Both writers' endWrite() returned true, so writeFinally retried neither, yet key 2 is missing afterwards. In any order of the two puts the second one starts from the first one's tree, so both keys would be in the map."
+}

@@ -1,0 +1,120 @@
+{
+  "slug": "skywalking-java",
+  "repo": "apache/skywalking-java",
+  "artifacts": [
+    "org.apache.skywalking:apm-agent-core:9.6.0"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.apache.skywalking.apm.agent.core.sampling.SamplingService",
+      "test": "tests/FindingSamplingEnableNpeTest.kt",
+      "operations": "custom: setRate(2) (SamplingRateWatcher.notify) || trySampling(), sampling off before",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.skywalking.apm.agent.core.sampling.SamplingService",
+      "test": "tests/FindingSamplingCasRaceTest.kt",
+      "operations": "custom: setRate(2); trySampling() || trySampling()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.apache.skywalking.apm.commons.datacarrier.buffer.Channels -> org.apache.skywalking.apm.commons.datacarrier.buffer.Buffer (IF_POSSIBLE, 1 channel x 2 slots)",
+      "test": "tests/FindingBufferLostElementTest.kt",
+      "operations": "custom: produce(2) || produce(3), produce(4); then obtain() (sorted)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.skywalking.apm.commons.datacarrier.consumer.ConsumeDriver + org.apache.skywalking.apm.commons.datacarrier.consumer.ConsumerThread",
+      "test": "tests/FindingLostShutdownTest.kt",
+      "operations": "begin(); close() with real threads, 200 runs (method stress); the explore-based sc/jmm methods were not run",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "Switching sampling on at runtime makes a concurrent `SamplingService.trySampling` throw `NullPointerException`",
+      "structure": "org.apache.skywalking.apm.agent.core.sampling.SamplingService",
+      "class": "BUG-SC",
+      "test": "tests/FindingSamplingEnableNpeTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "handleSamplingRateChanged() writes the volatile flag `on = true` (SamplingService.java:122) before resetSamplingFactor() stores the first counter in the volatile field samplingFactorHolder (:123, :113); the field is null until then, because the default rate -1 never creates it (Config.java:87). trySampling() reads `on` (:91) and immediately calls samplingFactorHolder.get() (:92). Classic trace: the configuration thread is switched out between :122 and :113, the application thread reads on -> true and samplingFactorHolder -> null and throws NPE at SamplingService.java:92 (jmm graph: on rf the write of :122, samplingFactorHolder rf Init). forceSampled() (:106-108) has the same gap by reading.",
+      "contract": "trySampling: \"@return true if should sample this trace segment. When sampling mechanism is on, return true if sample limited is not reached.\" (SamplingService.java:88); agent.sample_n_per_3_secs is a documented dynamic configuration (docs/en/setup/service-agent/java-agent/configuration-discovery.md, v9.6.0). Either order of the two calls returns true.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (issues/PRs of apache/skywalking and apache/skywalking-java searched for trySampling, SamplingService, sample_n_per_3_secs, sampling NullPointerException); the on/reset order became reachable at runtime with apache/skywalking #6232 (2021-01, dynamic SAMPLE_N_PER_3_SECS); unchanged on main (2026-12-08)",
+      "confidence": "high that it happens; low impact (two-statement window at the first off->on switch only; the interceptor catches the NPE, InstMethodsInter.java:83-85, and one request goes untraced)"
+    },
+    {
+      "key": "F2",
+      "title": "Two concurrent `trySampling` calls in a fresh window: the CAS loser is not sampled although the limit is not reached",
+      "structure": "org.apache.skywalking.apm.agent.core.sampling.SamplingService",
+      "class": "BY-DESIGN",
+      "test": "tests/FindingSamplingCasRaceTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "trySampling() reads the counter (SamplingService.java:92), checks it against the rate (:93) and returns the result of a single compareAndSet(factor, factor + 1) (:94) without retry. With rate 2 and both threads reading 0, one CAS fails and that thread gets false. The periodic reset (:113) between :92 and :94 has the same effect by reading.",
+      "contract": "The method Javadoc says \"return true if sample limited is not reached\" (SamplingService.java:88), but the setting promises only an upper bound: \"SAMPLE_N_PER_3_SECS means sampling N TraceSegment in 3 seconds tops\" (Config.java:84-85), and the maintainers answered this exact question in apache/skywalking #6836: \"we never declared `SAMPLE_N_PER_3_SECS` that N is an accurate number and must be kept.\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "known (apache/skywalking #6836, 2021-04), considered acceptable",
+      "confidence": "high that it happens; by design"
+    },
+    {
+      "key": "F3",
+      "title": "DataCarrier `Buffer.save` (IF_POSSIBLE) returns `true` for more elements than the ring holds; one is never obtained (first-run F41, present in the agent 9.6.0)",
+      "structure": "org.apache.skywalking.apm.commons.datacarrier.buffer.Buffer",
+      "class": "BUG-SC",
+      "test": "tests/FindingBufferLostElementTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "Buffer.save takes an index from AtomicRangeInteger (Buffer.java:45), tests the plain Object[] slot (:46) and writes it later (:53); the index wraps after bufferSize calls (AtomicRangeInteger.java:40-51). Classic, through Channels.save (Channels.java:49-62): T1 gets index 0 and reads null, T2 stores 3 in slot 1 and, with the wrapped index 0, stores 4 in slot 0, T1 then stores 2 over 4: three true, obtain() = [2, 3]. Same code as apm-datacarrier 8.8.1 of the first run.",
+      "contract": "DataCarrier.produce: \"@return false means produce data failure. The data will not be consumed.\" (DataCarrier.java:77); QueueBuffer.save: \"@return true if saved\" (QueueBuffer.java:31). The agent's trace and log carriers use IF_POSSIBLE (TraceSegmentServiceClient.java:68, LogReportServiceClient.java:59-63).",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found; same as first-run F41; Buffer/Channels/AtomicRangeInteger identical on apache/skywalking-java main (2026-12-08)",
+      "confidence": "high that it happens; medium-low impact (with 5 x 300 slots a producer must stay paused between Buffer.java:46 and :53 while 300 saves go to its channel; silent loss)",
+      "first_run": "F41"
+    },
+    {
+      "key": "F4",
+      "title": "DataCarrier: a `close()` right after `begin()` is lost and the consumer thread never stops (first-run F40, present in the agent 9.6.0)",
+      "structure": "org.apache.skywalking.apm.commons.datacarrier.consumer.ConsumerThread",
+      "class": "BUG-SC",
+      "test": "tests/FindingLostShutdownTest.kt",
+      "checkers": {
+        "classic": "not run",
+        "sc": "not run",
+        "jmm": "not run"
+      },
+      "explanation": "ConsumerThread.run() starts with `running = true` (ConsumerThread.java:49) on the volatile flag (:27) that shutdown() clears (:88); ConsumeDriver.begin() returns right after consumerThread.start() (ConsumeDriver.java:96), so a close() (:140) that comes before the new thread reaches :49 is overwritten and the loop at :52 never ends. Real threads, no checker: 187 of 200 runs. The #748 fix of ConsumeDriver makes it unrecoverable in this copy: after the first close() the driver's flag is false and a second close() returns at :130.",
+      "contract": "DataCarrier.shutdownConsumers: \"shutdown all consumer threads, if consumer threads are running.\" (DataCarrier.java:157)",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found; same as first-run F40; apache/skywalking-java #748 fixed ConsumeDriver but not ConsumerThread.run(); both files identical on main (2026-12-08)",
+      "confidence": "high that it happens (real threads 187/200); low impact for the agent itself (consumers start at boot and stop at JVM exit, daemon threads; DataCarrier.consume() twice in a row was not tested)",
+      "first_run": "F40",
+      "evidence": "out/logs/org.apache.skywalking.apm.commons.datacarrier.consumer.FindingLostShutdownTest.stress.log: shutdown lost in 187 of 200 runs"
+    }
+  ],
+  "tool_gaps": []
+}

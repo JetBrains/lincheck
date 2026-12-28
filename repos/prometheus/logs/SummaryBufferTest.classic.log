@@ -1,0 +1,19 @@
+PROM_PROBE summary observe(1.0): n=1 sum=1.0
+PROM_PROBE histogram [8.0, 16.0, 64.0, 32.0]: s=-1 z=0 b=[2:2,3:2] n=4 sum=120.0
+PROM_PROBE histogram [8.0, 16.0, 32.0, 64.0]: s=-1 z=0 b=[2:2,3:2] n=4 sum=120.0
+PROM_PROBE histogram [8.0, 16.0]: s=0 z=0 b=[3:1,4:1] n=2 sum=24.0
+PROM_PROBE histogram [8.0, 16.0, 64.0]: s=-1 z=0 b=[2:2,3:1] n=3 sum=88.0
+PROM_PROBE counter inc, clear, inc: [1.0]
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| collect() | observe(1.0) |
+| collect() |              |
+| ------------------------ |
+| collect() |              |
+| ------------------------ |
+
+HUNT_RESULT class=SummaryBufferTest method=classic status=TIMEOUT millis=120000

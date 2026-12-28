@@ -1,0 +1,290 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to retransform classes in batch of size 74, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at StateMachineDnsCallTest.classic(StateMachineDnsCallTest.kt:138)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 8 =
+| ------------------------------------- |
+|   Thread 1    |  Thread 2  | Thread 3 |
+| ------------------------------------- |
+| respondAAAA() | respondA() | cancel() |
+| ------------------------------------- |
+| isCanceled()  |            |          |
+| ------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(StateMachineDnsCallTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------------------------------- |
+|       Thread 1       |         Thread 2         |    Thread 3    |
+| ---------------------------------------------------------------- |
+| respondAAAA(): false | respondA(): true [1,0,0] | cancel(): void |
+| ---------------------------------------------------------------- |
+| isCanceled(): true   |                          |                |
+| ---------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------- |
+|       Thread 1       |     Thread 2     |                    Thread 3                     |
+| ----------------------------------------------------------------------------------------- |
+|                      |                  | cancel()                                        |
+|                      |                  |   cancel(): Running#1                           |
+|                      |                  |   ArrayList.Itr.<init>(ArrayList#1): Itr#1      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   checkForComodification()                      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   elementData ➜ Array<Object>#1                 |
+|                      |                  |   Array<Object>#1[0] ➜ FakeTransportQuery#1     |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   AbstractList.<init>(): ArrayList#2            |
+|                      |                  |   ArrayList.Itr.<init>(ArrayList#1): Itr#2      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   checkForComodification()                      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   switch                                        |
+| respondAAAA(): false |                  |                                                 |
+|                      | respondA(): true |                                                 |
+|                      |                  |   elementData ➜ Array<Object>#1                 |
+|                      |                  |   Array<Object>#1[0] ➜ FakeTransportQuery#1     |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   checkForComodification()                      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   elementData ➜ Array<Object>#1                 |
+|                      |                  |   Array<Object>#1[1] ➜ FakeTransportQuery#2     |
+|                      |                  |   add(FakeTransportQuery#2, Array<Object>#2, 0) |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   getSize(): 0                                  |
+|                      |                  |   AbstractList.<init>(): ArrayList#7            |
+|                      |                  |   c.toArray(): Array<Object>#8                  |
+|                      |                  |   add(IOException#1, Array<Object>#10, 0)       |
+|                      |                  |   Object.<init>(): Running#4                    |
+|                      |                  |   pendingRecords.isEmpty(): true                |
+|                      |                  |   AbstractList.<init>(): ArrayList#8            |
+|                      |                  |   ArrayList.Itr.<init>(ArrayList#5): Itr#6      |
+|                      |                  |   checkForComodification()                      |
+|                      |                  |   getSize(): 0                                  |
+|                      |                  |   AbstractList.<init>(): ArrayList#9            |
+|                      |                  |   c.toArray(): Array<Object>#8                  |
+|                      |                  |   add(IOException#1, Array<Object>#12, 0)       |
+|                      |                  |   elementData(0): IOException#1                 |
+|                      |                  |   Object.<init>(): Node#2                       |
+|                      |                  |   item.set("failure")                           |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   checkForComodification()                      |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   elementData ➜ Array<Object>#1                 |
+|                      |                  |   Array<Object>#1[1] ➜ FakeTransportQuery#2     |
+|                      |                  |   size ➜ 2                                      |
+|                      |                  |   result: void                                  |
+| ----------------------------------------------------------------------------------------- |
+| isCanceled(): true   |                  |                                                 |
+| ----------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|       Thread 1       |                                                  Thread 2                                                  |                                                                                                    Thread 3                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                      |                                                                                                            | cancel()                                                                                                                                                                                                       |
+|                      |                                                                                                            |   cancel(): Running#1 at StateMachineDnsCall.State.Running.cancel(-StateMachineDnsCall.kt:340)                                                                                                                 |
+|                      |                                                                                                            |     StateMachineDnsCall$State$Running.<init>(true, SerialCallbackRecorder#1, false, ArrayList#1, EmptyList#1, EmptyList#1): Running#1 at StateMachineDnsCall.State.Running.cancel(-StateMachineDnsCall.kt:353) |
+|                      |                                                                                                            |       Object.<init>(): Running#1 at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:340)                                                                                                      |
+|                      |                                                                                                            |       pendingRecords.isEmpty(): true at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:349)                                                                                                  |
+|                      |                                                                                                            |   ArrayList.Itr.<init>(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:947)                                                                                                                           |
+|                      |                                                                                                            |     Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:959)                                                                                                                                         |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                                                                   |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                                                                           |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                                                                  |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                                                                           |
+|                      |                                                                                                            |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                                                      |
+|                      |                                                                                                            |   Array<Object>#1[0] ➜ FakeTransportQuery#1 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                                          |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                                                                                               |
+|                      |                                                                                                            |   AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:154)                                                                                                                                   |
+|                      |                                                                                                            |     AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                                                                                                      |
+|                      |                                                                                                            |   ArrayList.Itr.<init>(ArrayList#1): Itr#2 at ArrayList.iterator(ArrayList.java:947)                                                                                                                           |
+|                      |                                                                                                            |     Object.<init>(): Itr#2 at ArrayList.Itr.<init>(ArrayList.java:959)                                                                                                                                         |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                                                                   |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                                                                           |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                                                                  |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                                                                           |
+|                      |                                                                                                            |   switch                                                                                                                                                                                                       |
+| respondAAAA(): false |                                                                                                            |                                                                                                                                                                                                                |
+|                      | respondA(): true                                                                                           |                                                                                                                                                                                                                |
+|                      |   AbstractList.<init>(): ArrayList#3 at ArrayList.<init>(ArrayList.java:168)                               |                                                                                                                                                                                                                |
+|                      |     AbstractCollection.<init>(): ArrayList#3 at AbstractList.<init>(AbstractList.java:78)                  |                                                                                                                                                                                                                |
+|                      |   Collections$1.<init>(IpAddress#1): Collections$1 at Collections.singletonIterator(Collections.java:4808) |                                                                                                                                                                                                                |
+|                      |     Object.<init>(): Collections$1 at Collections$1.<init>(Collections.java:4808)                          |                                                                                                                                                                                                                |
+|                      |   add(IpAddress#1, Array<Object>#3, 0) at ArrayList.add(ArrayList.java:467)                                |                                                                                                                                                                                                                |
+|                      |     grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                |                                                                                                                                                                                                                |
+|                      |       Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                            |                                                                                                                                                                                                                |
+|                      |   AbstractList.<init>(): ArrayList#4 at ArrayList.<init>(ArrayList.java:154)                               |                                                                                                                                                                                                                |
+|                      |     AbstractCollection.<init>(): ArrayList#4 at AbstractList.<init>(AbstractList.java:78)                  |                                                                                                                                                                                                                |
+|                      |   ArrayList.Itr.<init>(ArrayList#3): Itr#3 at ArrayList.iterator(ArrayList.java:947)                       |                                                                                                                                                                                                                |
+|                      |     Object.<init>(): Itr#3 at ArrayList.Itr.<init>(ArrayList.java:959)                                     |                                                                                                                                                                                                                |
+|                      |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                       |                                                                                                                                                                                                                |
+|                      |   add(IpAddress#1, Array<Object>#5, 0) at ArrayList.add(ArrayList.java:467)                                |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                           |                                                                                                                                                                                                                |
+|                      |   AbstractList.<init>(): ArrayList#5 at ArrayList.<init>(ArrayList.java:154)                               |                                                                                                                                                                                                                |
+|                      |     AbstractCollection.<init>(): ArrayList#5 at AbstractList.<init>(AbstractList.java:78)                  |                                                                                                                                                                                                                |
+|                      |   ArrayList.Itr.<init>(ArrayList#1): Itr#4 at ArrayList.iterator(ArrayList.java:947)                       |                                                                                                                                                                                                                |
+|                      |     Object.<init>(): Itr#4 at ArrayList.Itr.<init>(ArrayList.java:959)                                     |                                                                                                                                                                                                                |
+|                      |     modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                               |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                    |                                                                                                                                                                                                                |
+|                      |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                       |                                                                                                                                                                                                                |
+|                      |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                              |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                       |                                                                                                                                                                                                                |
+|                      |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                  |                                                                                                                                                                                                                |
+|                      |   Array<Object>#1[0] ➜ FakeTransportQuery#1 at ArrayList.Itr.next(ArrayList.java:975)                      |                                                                                                                                                                                                                |
+|                      |   add(FakeTransportQuery#1, Array<Object>#6, 0) at ArrayList.add(ArrayList.java:467)                       |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                    |                                                                                                                                                                                                                |
+|                      |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                       |                                                                                                                                                                                                                |
+|                      |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                              |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                       |                                                                                                                                                                                                                |
+|                      |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                  |                                                                                                                                                                                                                |
+|                      |   Array<Object>#1[1] ➜ FakeTransportQuery#2 at ArrayList.Itr.next(ArrayList.java:975)                      |                                                                                                                                                                                                                |
+|                      |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                    |                                                                                                                                                                                                                |
+|                      |   getSize(): 0 at EmptyList.size(Collections.kt:25)                                                        |                                                                                                                                                                                                                |
+|                      |   AbstractList.<init>(): ArrayList#6 at ArrayList.<init>(ArrayList.java:154)                               |                                                                                                                                                                                                                |
+|                      |     AbstractCollection.<init>(): ArrayList#6 at AbstractList.<init>(AbstractList.java:78)                  |                                                                                                                                                                                                                |
+|                      |   c.toArray(): Array<Object>#8 at ArrayList.addAll(ArrayList.java:670)                                     |                                                                                                                                                                                                                |
+|                      |     CollectionToArray.toArray(EmptyList#1): Array<Object>#8 at EmptyList.toArray(Collections.kt:0)         |                                                                                                                                                                                                                |
+|                      |       getSize(): 0 at EmptyList.size(Collections.kt:25)                                                    |                                                                                                                                                                                                                |
+|                      |   c.toArray(): Array<Object>#9 at ArrayList.addAll(ArrayList.java:670)                                     |                                                                                                                                                                                                                |
+|                      |     Arrays.copyOf(Array<Object>#5, 1): Array<Object>#9 at ArrayList.toArray(ArrayList.java:369)            |                                                                                                                                                                                                                |
+|                      |   System.arraycopy(Array<Object>#9, 0, Array<Object>#7, 0, 1) at ArrayList.addAll(ArrayList.java:679)      |                                                                                                                                                                                                                |
+|                      |   Object.<init>(): Running#2 at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:340)      |                                                                                                                                                                                                                |
+|                      |   pendingRecords.isEmpty(): true at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:349)  |                                                                                                                                                                                                                |
+|                      |   ArrayList.Itr.<init>(ArrayList#6): Itr#5 at ArrayList.iterator(ArrayList.java:947)                       |                                                                                                                                                                                                                |
+|                      |     Object.<init>(): Itr#5 at ArrayList.Itr.<init>(ArrayList.java:959)                                     |                                                                                                                                                                                                                |
+|                      |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                       |                                                                                                                                                                                                                |
+|                      |   Object.<init>(): Node#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)             |                                                                                                                                                                                                                |
+|                      |   item.set("record A") at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                |                                                                                                                                                                                                                |
+|                      |   Object.<init>(): Running#3 at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:340)      |                                                                                                                                                                                                                |
+|                      |   pendingRecords.isEmpty(): true at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:349)  |                                                                                                                                                                                                                |
+|                      |   result: true                                                                                             |                                                                                                                                                                                                                |
+|                      |                                                                                                            |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                                                      |
+|                      |                                                                                                            |   Array<Object>#1[0] ➜ FakeTransportQuery#1 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                                          |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                                                                           |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                                                                  |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                                                                           |
+|                      |                                                                                                            |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                                                      |
+|                      |                                                                                                            |   Array<Object>#1[1] ➜ FakeTransportQuery#2 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                                          |
+|                      |                                                                                                            |   add(FakeTransportQuery#2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                                                                                                                           |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   getSize(): 0 at EmptyList.size(Collections.kt:25)                                                                                                                                                            |
+|                      |                                                                                                            |   AbstractList.<init>(): ArrayList#7 at ArrayList.<init>(ArrayList.java:154)                                                                                                                                   |
+|                      |                                                                                                            |     AbstractCollection.<init>(): ArrayList#7 at AbstractList.<init>(AbstractList.java:78)                                                                                                                      |
+|                      |                                                                                                            |   c.toArray(): Array<Object>#8 at ArrayList.addAll(ArrayList.java:670)                                                                                                                                         |
+|                      |                                                                                                            |     CollectionToArray.toArray(EmptyList#1): Array<Object>#8 at EmptyList.toArray(Collections.kt:0)                                                                                                             |
+|                      |                                                                                                            |       getSize(): 0 at EmptyList.size(Collections.kt:25)                                                                                                                                                        |
+|                      |                                                                                                            |   add(IOException#1, Array<Object>#10, 0) at ArrayList.add(ArrayList.java:467)                                                                                                                                 |
+|                      |                                                                                                            |   Object.<init>(): Running#4 at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:340)                                                                                                          |
+|                      |                                                                                                            |   pendingRecords.isEmpty(): true at StateMachineDnsCall.State.Running.<init>(-StateMachineDnsCall.kt:349)                                                                                                      |
+|                      |                                                                                                            |   AbstractList.<init>(): ArrayList#8 at ArrayList.<init>(ArrayList.java:154)                                                                                                                                   |
+|                      |                                                                                                            |     AbstractCollection.<init>(): ArrayList#8 at AbstractList.<init>(AbstractList.java:78)                                                                                                                      |
+|                      |                                                                                                            |   ArrayList.Itr.<init>(ArrayList#5): Itr#6 at ArrayList.iterator(ArrayList.java:947)                                                                                                                           |
+|                      |                                                                                                            |     Object.<init>(): Itr#6 at ArrayList.Itr.<init>(ArrayList.java:959)                                                                                                                                         |
+|                      |                                                                                                            |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                                                                           |
+|                      |                                                                                                            |   getSize(): 0 at EmptyList.size(Collections.kt:25)                                                                                                                                                            |
+|                      |                                                                                                            |   AbstractList.<init>(): ArrayList#9 at ArrayList.<init>(ArrayList.java:154)                                                                                                                                   |
+|                      |                                                                                                            |     AbstractCollection.<init>(): ArrayList#9 at AbstractList.<init>(AbstractList.java:78)                                                                                                                      |
+|                      |                                                                                                            |   c.toArray(): Array<Object>#8 at ArrayList.addAll(ArrayList.java:670)                                                                                                                                         |
+|                      |                                                                                                            |     CollectionToArray.toArray(EmptyList#1): Array<Object>#8 at EmptyList.toArray(Collections.kt:0)                                                                                                             |
+|                      |                                                                                                            |       getSize(): 0 at EmptyList.size(Collections.kt:25)                                                                                                                                                        |
+|                      |                                                                                                            |   add(IOException#1, Array<Object>#12, 0) at ArrayList.add(ArrayList.java:467)                                                                                                                                 |
+|                      |                                                                                                            |   elementData(0): IOException#1 at ArrayList.get(ArrayList.java:428)                                                                                                                                           |
+|                      |                                                                                                            |   Object.<init>(): Node#2 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                                                                                                                 |
+|                      |                                                                                                            |   item.set("failure") at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                                                                                     |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                                                                           |
+|                      |                                                                                                            |     modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                                                                  |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                                                                           |
+|                      |                                                                                                            |   elementData ➜ Array<Object>#1 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                                                      |
+|                      |                                                                                                            |   Array<Object>#1[1] ➜ FakeTransportQuery#2 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                                          |
+|                      |                                                                                                            |   size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                                                                        |
+|                      |                                                                                                            |   result: void                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isCanceled(): true   |                                                                                                            |                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at StateMachineDnsCallTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StateMachineDnsCallTest method=classic status=FAIL millis=37479

@@ -1,0 +1,431 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| get()    |            |
+| --------------------- |
+| get()    | shutdown() |
+| --------------------- |
+| get()    |            |
+| --------------------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1    |     Thread 2     |
+| --------------------------------- |
+| get(): service |                  |
+| --------------------------------- |
+| get(): null    | shutdown(): void |
+| --------------------------------- |
+| get(): service |                  |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------- |
+|                  Thread 1                  |                  Thread 2                  |
+| --------------------------------------------------------------------------------------- |
+| get(): service                             |                                            |
+| --------------------------------------------------------------------------------------- |
+| get(): null                                |                                            |
+|   doGet(): "null"                          |                                            |
+|     switch                                 |                                            |
+|                                            | shutdown()                                 |
+|                                            |   switch                                   |
+|     manager ➜ NacosServiceManager#1        |                                            |
+|     manager.getNamingService(): null       |                                            |
+|       switch                               |                                            |
+|                                            |   doShutdown()                             |
+|                                            |     switch                                 |
+|       namingService ➜ NacosNamingService#1 |                                            |
+|       switch                               |                                            |
+|                                            |     manager ➜ NacosServiceManager#1        |
+|                                            |     manager.nacosServiceShutDown()         |
+|                                            |       namingService ➜ NacosNamingService#1 |
+|                                            |       namingService ➜ NacosNamingService#1 |
+|                                            |       namingService.shutDown()             |
+|                                            |       namingService = null                 |
+|                                            |       switch                               |
+|       namingService ➜ null                 |                                            |
+|   result: null                             |                                            |
+|                                            |       namingMaintainService ➜ null         |
+|                                            |   result: void                             |
+| --------------------------------------------------------------------------------------- |
+| get(): service                             |                                            |
+| --------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                          |                                                        Thread 2                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): service                                                                                                                                            |                                                                                                                         |
+|   doGet(): "service" at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)                                  |                                                                                                                         |
+|     manager ➜ NacosServiceManager#1 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                                  |                                                                                                                         |
+|     manager.getNamingService(): NacosNamingService#1 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                 |                                                                                                                         |
+|       namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)                                                           |                                                                                                                         |
+|       nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                          |                                                                                                                         |
+|       nacosDiscoveryProperties.getNacosProperties(): Properties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                    |                                                                                                                         |
+|         modCount = 0 at Hashtable.<init>(Hashtable.java:171)                                                                                              |                                                                                                                         |
+|         ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:900)                                                    |                                                                                                                         |
+|         sizeCtl = 16 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:901)                                                                              |                                                                                                                         |
+|         map = ConcurrentHashMap#1 at Properties.<init>(Properties.java:211)                                                                               |                                                                                                                         |
+|         defaults = null at Properties.<init>(Properties.java:212)                                                                                         |                                                                                                                         |
+|         Properties.UNSAFE ➜ Unsafe#1 at Properties.<init>(Properties.java:215)                                                                            |                                                                                                                         |
+|         UNSAFE.storeFence() at Properties.<init>(Properties.java:215)                                                                                     |                                                                                                                         |
+|       buildNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                         |                                                                                                                         |
+|         namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)                                                       |                                                                                                                         |
+|         MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)                                                               |                                                                                                                         |
+|         namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)                                                       |                                                                                                                         |
+|         createNewNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)                 |                                                                                                                         |
+|           NacosFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99) |                                                                                                                         |
+|             NamingFactory.createNamingService(Properties#1): NacosNamingService#1 at NacosFactory.createNamingService(NacosFactory.java:79)               |                                                                                                                         |
+|               Array<Class>#1[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)                                            |                                                                                                                         |
+|               Array<Object>#1[0] = Properties#1 at NamingFactory.createNamingService(NamingFactory.java:59)                                               |                                                                                                                         |
+|         namingService = NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)                                       |                                                                                                                         |
+|         MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)                                                                |                                                                                                                         |
+|         namingService ➜ NacosNamingService#1 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)                                       |                                                                                                                         |
+|       namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)                                           |                                                                                                                         |
+|   result: service                                                                                                                                         |                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): null                                                                                                                                               |                                                                                                                         |
+|   doGet(): "null" at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)                                     |                                                                                                                         |
+|     switch                                                                                                                                                |                                                                                                                         |
+|                                                                                                                                                           | shutdown()                                                                                                              |
+|                                                                                                                                                           |   switch                                                                                                                |
+|     manager ➜ NacosServiceManager#1 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                                  |                                                                                                                         |
+|     manager.getNamingService(): null at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                                 |                                                                                                                         |
+|       switch                                                                                                                                              |                                                                                                                         |
+|                                                                                                                                                           |   doShutdown() at FindingServiceManagerGetDuringShutdownTest.shutdown(FindingServiceManagerGetDuringShutdownTest.kt:15) |
+|                                                                                                                                                           |     switch                                                                                                              |
+|       namingService ➜ NacosNamingService#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:45)                                           |                                                                                                                         |
+|       switch                                                                                                                                              |                                                                                                                         |
+|                                                                                                                                                           |     manager ➜ NacosServiceManager#1 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:45)                |
+|                                                                                                                                                           |     manager.nacosServiceShutDown() at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:45)                 |
+|                                                                                                                                                           |       namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)    |
+|                                                                                                                                                           |       namingService ➜ NacosNamingService#1 at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)    |
+|                                                                                                                                                           |       namingService.shutDown() at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)                |
+|                                                                                                                                                           |       namingService = null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)                    |
+|                                                                                                                                                           |       switch                                                                                                            |
+|       namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:48)                                                           |                                                                                                                         |
+|   result: null                                                                                                                                            |                                                                                                                         |
+|                                                                                                                                                           |       namingMaintainService ➜ null at NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)            |
+|                                                                                                                                                           |   result: void                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): service                                                                                                                                            |                                                                                                                         |
+|   doGet(): "service" at FindingServiceManagerGetDuringShutdownTest.get(FindingServiceManagerGetDuringShutdownTest.kt:14)                                  |                                                                                                                         |
+|     manager ➜ NacosServiceManager#1 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                                  |                                                                                                                         |
+|     manager.getNamingService(): NacosNamingService#3 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)                                 |                                                                                                                         |
+|       namingService ➜ null at NacosServiceManager.getNamingService(NacosServiceManager.java:45)                                                           |                                                                                                                         |
+|       nacosDiscoveryProperties ➜ FixedDiscoveryProperties#1 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                          |                                                                                                                         |
+|       nacosDiscoveryProperties.getNacosProperties(): Properties#2 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                    |                                                                                                                         |
+|         modCount = 0 at Hashtable.<init>(Hashtable.java:171)                                                                                              |                                                                                                                         |
+|         ConcurrentHashMap.tableSizeFor(11): 16 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:900)                                                    |                                                                                                                         |
+|         sizeCtl = 16 at ConcurrentHashMap.<init>(ConcurrentHashMap.java:901)                                                                              |                                                                                                                         |
+|         map = ConcurrentHashMap#2 at Properties.<init>(Properties.java:211)                                                                               |                                                                                                                         |
+|         defaults = null at Properties.<init>(Properties.java:212)                                                                                         |                                                                                                                         |
+|         Properties.UNSAFE ➜ Unsafe#1 at Properties.<init>(Properties.java:215)                                                                            |                                                                                                                         |
+|         UNSAFE.storeFence() at Properties.<init>(Properties.java:215)                                                                                     |                                                                                                                         |
+|       buildNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:46)                         |                                                                                                                         |
+|         namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:87)                                                       |                                                                                                                         |
+|         MONITORENTER at NacosServiceManager.buildNamingService(NacosServiceManager.java:88)                                                               |                                                                                                                         |
+|         namingService ➜ null at NacosServiceManager.buildNamingService(NacosServiceManager.java:89)                                                       |                                                                                                                         |
+|         createNewNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)                 |                                                                                                                         |
+|           NacosFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosServiceManager.createNewNamingService(NacosServiceManager.java:99) |                                                                                                                         |
+|             NamingFactory.createNamingService(Properties#2): NacosNamingService#3 at NacosFactory.createNamingService(NacosFactory.java:79)               |                                                                                                                         |
+|               Array<Class>#2[0] = Properties.class at NamingFactory.createNamingService(NamingFactory.java:58)                                            |                                                                                                                         |
+|               Array<Object>#2[0] = Properties#2 at NamingFactory.createNamingService(NamingFactory.java:59)                                               |                                                                                                                         |
+|         namingService = NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:90)                                       |                                                                                                                         |
+|         MONITOREXIT at NacosServiceManager.buildNamingService(NacosServiceManager.java:92)                                                                |                                                                                                                         |
+|         namingService ➜ NacosNamingService#3 at NacosServiceManager.buildNamingService(NacosServiceManager.java:94)                                       |                                                                                                                         |
+|       namingService ➜ NacosNamingService#3 at NacosServiceManager.getNamingService(NacosServiceManager.java:48)                                           |                                                                                                                         |
+|   result: service                                                                                                                                         |                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingServiceManagerGetDuringShutdownTest#1
+    hb: T-1:0
+  T0:3: Alloc NacosServiceManager#2
+    hb: T-1:0
+  T0:4: Alloc FixedDiscoveryProperties#3
+    hb: T-1:0
+  T0:5: Alloc HashMap#4
+    hb: T-1:0
+  T0:6: Actor Start get()
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:3
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0
+  T0:13: Alloc Properties#5
+    hb: T-1:0
+  T0:14: Write Plain (as Volatile) Properties#5.Hashtable.modCount write=0 at java/util/Hashtable.<init>(Hashtable.java:171)
+    hb: T-1:0
+  T0:15: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:16: Write Volatile ConcurrentHashMap#6.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.<init>(ConcurrentHashMap.java:901)
+    hb: T-1:0
+  T0:17: Write Volatile Properties#5.map write=ConcurrentHashMap#6 at java/util/Properties.<init>(Properties.java:211)
+    hb: T-1:0
+  T0:18: Write Volatile Properties#5.defaults write=null at java/util/Properties.<init>(Properties.java:212)
+    hb: T-1:0
+  T0:19: Read^req Plain (as Volatile) Properties.UNSAFE final at java/util/Properties.<init>(Properties.java:215)
+    hb: T-1:0
+  T0:20: Read^rsp Plain (as Volatile) Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.<init>(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Fence Release
+    hb: T-1:0
+  T0:22: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Lock^req Class#8
+    hb: T-1:0
+  T0:25: Lock^rsp Class#8
+    senders: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T0:3
+    hb: T-1:0
+  T0:28: Alloc Class[]#9
+    hb: T-1:0
+  T0:29: Write Plain (as Volatile) Class[]#9[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0
+  T0:30: Alloc Object[]#11
+    hb: T-1:0
+  T0:31: Write Plain (as Volatile) Object[]#11[0] write=Properties#5 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0
+  T0:32: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0
+  T0:33: Unlock Class#8
+    hb: T-1:0
+  T0:34: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:32
+    hb: T-1:0
+  T0:36: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:32
+    hb: T-1:0
+  T0:38: Actor End get()
+    hb: T-1:0
+  T0:39: ThreadFinish [0]
+    hb: T-1:0
+  T0:40: ThreadFork [1]
+    hb: T-1:0
+  T0:41: Actor Start get()
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0
+  T0:44: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T0:32
+    hb: T-1:0
+  T0:46: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T1:9
+    hb: T-1:0, T1:9
+  T0:48: Actor End get()
+    hb: T-1:0, T1:9
+  T0:49: ThreadFinish [0]
+    hb: T-1:0, T1:9
+  T0:50: ThreadJoin^req [1]
+    hb: T-1:0, T1:9
+  T0:51: ThreadJoin^rsp []
+    senders: T1:13
+    hb: T-1:0, T1:13
+  T0:52: Actor Start get()
+    hb: T-1:0, T1:13
+  T0:53: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    hb: T-1:0, T1:13
+  T0:54: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:43)
+    rf: T0:2
+    hb: T-1:0, T1:13
+  T0:55: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    hb: T-1:0, T1:13
+  T0:56: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:45)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:57: Read^req Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    hb: T-1:0, T1:13
+  T0:58: Read^rsp Plain (as Volatile) NacosServiceManager#2.nacosDiscoveryProperties read=FixedDiscoveryProperties#3 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:46)
+    rf: T0:3
+    hb: T-1:0, T1:13
+  T0:59: Alloc Properties#13
+    hb: T-1:0, T1:13
+  T0:60: Write Plain (as Volatile) Properties#13.Hashtable.modCount write=0 at java/util/Hashtable.<init>(Hashtable.java:171)
+    hb: T-1:0, T1:13
+  T0:61: Alloc ConcurrentHashMap#14
+    hb: T-1:0, T1:13
+  T0:62: Write Volatile ConcurrentHashMap#14.sizeCtl write=16 at java/util/concurrent/ConcurrentHashMap.<init>(ConcurrentHashMap.java:901)
+    hb: T-1:0, T1:13
+  T0:63: Write Volatile Properties#13.map write=ConcurrentHashMap#14 at java/util/Properties.<init>(Properties.java:211)
+    hb: T-1:0, T1:13
+  T0:64: Write Volatile Properties#13.defaults write=null at java/util/Properties.<init>(Properties.java:212)
+    hb: T-1:0, T1:13
+  T0:65: Read^req Plain (as Volatile) Properties.UNSAFE final at java/util/Properties.<init>(Properties.java:215)
+    hb: T-1:0, T1:13
+  T0:66: Read^rsp Plain (as Volatile) Properties.UNSAFE final read=Unsafe#7 at java/util/Properties.<init>(Properties.java:215)
+    rf: T-1:0
+    hb: T-1:0, T1:13
+  T0:67: Fence Release
+    hb: T-1:0, T1:13
+  T0:68: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    hb: T-1:0, T1:13
+  T0:69: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:87)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:70: Lock^req Class#8
+    hb: T-1:0, T1:13
+  T0:71: Lock^rsp Class#8
+    senders: T0:33
+    hb: T-1:0, T1:13
+  T0:72: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    hb: T-1:0, T1:13
+  T0:73: Read^rsp Volatile NacosServiceManager#2.namingService read=null at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:89)
+    rf: T1:9
+    hb: T-1:0, T1:13
+  T0:74: Alloc Class[]#15
+    hb: T-1:0, T1:13
+  T0:75: Write Plain (as Volatile) Class[]#15[0] write=Class#10 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:58)
+    hb: T-1:0, T1:13
+  T0:76: Alloc Object[]#16
+    hb: T-1:0, T1:13
+  T0:77: Write Plain (as Volatile) Object[]#16[0] write=Properties#13 at com/alibaba/nacos/api/naming/NamingFactory.createNamingService(NamingFactory.java:59)
+    hb: T-1:0, T1:13
+  T0:78: Write Volatile NacosServiceManager#2.namingService write=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:90)
+    hb: T-1:0, T1:13
+  T0:79: Unlock Class#8
+    hb: T-1:0, T1:13
+  T0:80: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    hb: T-1:0, T1:13
+  T0:81: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.buildNamingService(NacosServiceManager.java:94)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:82: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    hb: T-1:0, T1:13
+  T0:83: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#17 at com/alibaba/cloud/nacos/NacosServiceManager.getNamingService(NacosServiceManager.java:48)
+    rf: T0:78
+    hb: T-1:0, T1:13
+  T0:84: Actor End get()
+    hb: T-1:0, T1:13
+  T0:85: ThreadFinish [0]
+    hb: T-1:0, T1:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:40
+    hb: T-1:0, T0:40
+  T1:2: Actor Start shutdown()
+    hb: T-1:0, T0:40
+  T1:3: Read^req Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:45)
+    hb: T-1:0, T0:40
+  T1:4: Read^rsp Plain (as Volatile) FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager final read=NacosServiceManager#2 at ServiceManagerOps.<unknown method>(NacosServiceManagerTest.kt:45)
+    rf: T0:2
+    hb: T-1:0, T0:40
+  T1:5: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    hb: T-1:0, T0:40
+  T1:6: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:116)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:7: Read^req Volatile NacosServiceManager#2.namingService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    hb: T-1:0, T0:40
+  T1:8: Read^rsp Volatile NacosServiceManager#2.namingService read=NacosNamingService#12 at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:117)
+    rf: T0:32
+    hb: T-1:0, T0:40
+  T1:9: Write Volatile NacosServiceManager#2.namingService write=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:118)
+    hb: T-1:0, T0:40
+  T1:10: Read^req Volatile NacosServiceManager#2.namingMaintainService at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    hb: T-1:0, T0:40
+  T1:11: Read^rsp Volatile NacosServiceManager#2.namingMaintainService read=null at com/alibaba/cloud/nacos/NacosServiceManager.nacosServiceShutDown(NacosServiceManager.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:40
+  T1:12: Actor End shutdown()
+    hb: T-1:0, T0:40
+  T1:13: ThreadFinish [1]
+    hb: T-1:0, T0:40
+Coherence (adjacent atomic writes, including initialization):
+  Class[]#15[0]: T0:74 -> T0:75
+  Class[]#9[0]: T0:28 -> T0:29
+  ConcurrentHashMap#14.sizeCtl: T0:61 -> T0:62
+  ConcurrentHashMap#6.sizeCtl: T0:15 -> T0:16
+  FindingServiceManagerGetDuringShutdownTest#1.ServiceManagerOps.manager: T0:2
+  NacosServiceManager#2.nacosDiscoveryProperties: T0:3
+  NacosServiceManager#2.namingService: T0:3 -> T0:32 -> T1:9 -> T0:78
+  Object[]#11[0]: T0:30 -> T0:31
+  Object[]#16[0]: T0:76 -> T0:77
+  Properties#13.Hashtable.modCount: T0:59 -> T0:60
+  Properties#13.defaults: T0:59 -> T0:64
+  Properties#13.map: T0:59 -> T0:63
+  Properties#5.Hashtable.modCount: T0:13 -> T0:14
+  Properties#5.defaults: T0:13 -> T0:18
+  Properties#5.map: T0:13 -> T0:17
+  Properties.UNSAFE: T-1:0
+
+---- FAILURE: sc(FindingServiceManagerGetDuringShutdownTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingServiceManagerGetDuringShutdownTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingServiceManagerGetDuringShutdownTest method=sc status=FAIL millis=16017

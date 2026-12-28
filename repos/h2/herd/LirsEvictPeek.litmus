@@ -1,0 +1,15 @@
+AArch64 LirsEvictPeek
+"CacheLongKeyLIRS eviction racing with peek() as HotSpot compiles it. Writer, evictBlock() (CacheLongKeyLIRS.java:909-910): plain store of the new WeakReference into Entry.reference (ref = 1), then plain store of null into Entry.value (val = 0); no allocation and no barrier between the two stores (no GC post-write barrier fence: Serial/Parallel/ZGC, or G1 when the card is young or the entry and the WeakReference share a region). Reader, Entry.getValue() (line 1182): load value; if null, load reference (control dependency only). Outcome: value seen null and reference seen null, i.e. the NullPointerException."
+{
+val=1; ref=0;
+0:X1=val; 0:X2=ref;
+1:X1=val; 1:X2=ref;
+0:X5=1; 0:X6=0;
+1:X4=1;
+}
+ P0             | P1              ;
+ STR W5,[X2]    | LDR W3,[X1]     ;
+ STR W6,[X1]    | CBNZ W3,LC00    ;
+                | LDR W4,[X2]     ;
+                | LC00:           ;
+exists (1:X3=0 /\ 1:X4=0)

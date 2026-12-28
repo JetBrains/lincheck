@@ -1,0 +1,16 @@
+AArch64 SkipListStaleForwardPointerFence
+"Control (verifier): the writer of SkipListStaleForwardPointer.litmus as the interpreter or C1 compile it, with a full DMB ISH after the volatile store; the outcome must become Never"
+{
+slot=0; maxp=0; link=0;
+0:X1=slot; 0:X2=maxp; 0:X3=link;
+1:X1=slot; 1:X2=maxp; 1:X3=link;
+}
+ P0               | P1                   ;
+ MOV W5,#1        | LDR W4,[X3]          ;
+ STR W5,[X1]      | EOR W6,W4,W4         ;
+ STLR W5,[X2]     | LDR W7,[X1,W6,SXTW]  ;
+ DMB ISH          | LDAR W8,[X2]         ;
+ STR W5,[X3]      | LDR W10,[X1]         ;
+ MOV W9,#2        |                      ;
+ STLR W9,[X2]     |                      ;
+exists (1:X4=1 /\ 1:X7=0 /\ 1:X8=0 /\ 1:X10=0)

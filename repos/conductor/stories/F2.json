@@ -1,0 +1,37 @@
+{
+  "finding": "F2",
+  "caption": "AgentStreamRegistry with one execution whose stream an embedded client opened before any event; threads 1 and 2 each send one event, then the client reads one event and reconnects with its id.",
+  "threads": [
+    {"id": "T1", "name": "sender of event 1"},
+    {"id": "T2", "name": "sender of event 2"}
+  ],
+  "state": [
+    {"key": "seq", "label": "id counter", "kind": "value"},
+    {"key": "buffer", "label": "buffer (event ids)", "kind": "array"},
+    {"key": "queue", "label": "first stream's queue", "kind": "array"},
+    {"key": "last", "label": "client's last event id", "kind": "value"},
+    {"key": "replay", "label": "replay after reconnect", "kind": "text"}
+  ],
+  "initial": {"seq": 0, "buffer": [], "queue": [], "last": "null", "replay": ""},
+  "steps": [
+    {"thread": "init", "op": "openStream(id, null)", "action": "creates the empty buffer and registers the first stream; nothing to replay",
+     "src": "AgentStreamRegistry.java:116, 119"},
+    {"thread": "T1", "op": "send(e1)", "action": "takes the next id from the counter and sets it on event 1, outside the buffer monitor",
+     "src": "AgentStreamRegistry.java:151-152", "set": {"seq": 1}},
+    {"thread": "T1", "op": "send(e1)", "action": "looks up the buffer and is paused before entering its monitor",
+     "src": "AgentStreamRegistry.java:155-157"},
+    {"thread": "T2", "op": "send(e2)", "action": "takes id 2, enters the monitor, adds event 2 to the buffer and offers it to the stream",
+     "src": "AgentStreamRegistry.java:151, 157-162", "set": {"seq": 2, "buffer": ["2"], "queue": ["2"]}, "result": "id 2"},
+    {"thread": "T1", "op": "send(e1)", "action": "enters the monitor and adds event 1 after event 2, in the buffer and in the stream",
+     "src": "AgentStreamRegistry.java:157-162", "set": {"buffer": ["2", "1"], "queue": ["2", "1"]}, "result": "id 1", "mark": "bad"},
+    {"thread": "after", "op": "nextEvent()", "action": "returns event 2 and remembers its id as the last event id",
+     "src": "AgentStreamRegistry.java:392, 398", "set": {"queue": ["1"], "last": "2"}, "result": "event 2"},
+    {"thread": "after", "op": "close(); complete(id)", "action": "the client disconnects and the execution completes",
+     "src": "AgentStreamRegistry.java:412-417, 198-207", "set": {"queue": []}},
+    {"thread": "after", "op": "openStream(id, \"2\")", "action": "replays the buffered events with an id above 2: event 1 is skipped; the execution is complete, so the stream ends",
+     "src": "AgentStreamRegistry.java:120-126, 354", "reads": "buffer → [2, 1], keeps id > 2", "set": {"replay": "(empty)"}, "mark": "bad"},
+    {"thread": "after", "op": "nextEvent()", "action": "the new stream has nothing to deliver",
+     "src": "AgentStreamRegistry.java:393-396", "result": "null"}
+  ],
+  "outcome": "The client received event 2 and then an empty replay, so event 1 never reached it. In any sequential order of the two sends, the first send gets id 1 and is buffered first, so the client reads event 1 first and the replay after id 1 holds event 2."
+}

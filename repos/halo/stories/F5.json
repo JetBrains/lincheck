@@ -1,0 +1,117 @@
+{
+ "finding": "F5",
+ "caption": "An empty DefaultQueue with a test clock at 1000 ms; T1 adds request r2 immediately while T2 advances the clock by 10 ms and adds r2 immediately.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "watcher event 1"
+  },
+  {
+   "id": "T2",
+   "name": "watcher event 2"
+  }
+ ],
+ "state": [
+  {
+   "key": "clock",
+   "label": "clock (ms)",
+   "kind": "value"
+  },
+  {
+   "key": "e1",
+   "label": "T1's entry",
+   "kind": "value"
+  },
+  {
+   "key": "queue",
+   "label": "delay queue",
+   "kind": "array"
+  },
+  {
+   "key": "dirty",
+   "label": "dirty",
+   "kind": "value"
+  }
+ ],
+ "initial": {
+  "clock": 1000,
+  "e1": "-",
+  "queue": [],
+  "dirty": "{}"
+ },
+ "steps": [
+  {
+   "thread": "T1",
+   "op": "addImmediately(r2)",
+   "action": "builds the entry before taking the lock: ready at the current time",
+   "src": "DefaultQueue.java:47; RequestQueue.java:37",
+   "reads": "clock → 1000",
+   "set": {
+    "e1": "r2@1000"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "addImmediately(r2)",
+   "action": "calls add and is switched out in lock.lock()",
+   "src": "DefaultQueue.java:48, 53"
+  },
+  {
+   "thread": "T2",
+   "op": "advance(10)",
+   "action": "the clock moves",
+   "set": {
+    "clock": 1010
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "addImmediately(r2)",
+   "action": "builds r2@1010; r2 is not dirty, so it marks it dirty and queues it",
+   "src": "DefaultQueue.java:47, 67, 78-83",
+   "set": {
+    "queue": [
+     "r2@1010"
+    ],
+    "dirty": "{r2}"
+   },
+   "result": "true"
+  },
+  {
+   "thread": "T1",
+   "op": "addImmediately(r2)",
+   "action": "gets the lock; r2 is dirty, so it looks up the queued entry",
+   "src": "DefaultQueue.java:67-68",
+   "reads": "queued entry → r2@1010"
+  },
+  {
+   "thread": "T1",
+   "op": "addImmediately(r2)",
+   "action": "its own entry, built before the clock moved, is ready at 1000, which is before 1010, so the duplicate check passes",
+   "src": "DefaultQueue.java:72-74",
+   "mark": "stale"
+  },
+  {
+   "thread": "T1",
+   "op": "addImmediately(r2)",
+   "action": "queues a second entry for r2",
+   "src": "DefaultQueue.java:78-83",
+   "set": {
+    "queue": [
+     "r2@1000",
+     "r2@1010"
+    ]
+   },
+   "result": "true",
+   "mark": "bad"
+  },
+  {
+   "thread": "after",
+   "op": "size()",
+   "action": "counts the entries of the delay queue",
+   "src": "DefaultQueue.java:125-127",
+   "result": "2"
+  }
+ ],
+ "outcome": "Both calls returned true and r2 is queued twice. Sequentially the later call reads the clock under the same conditions as the check and is rejected, leaving one entry."
+}

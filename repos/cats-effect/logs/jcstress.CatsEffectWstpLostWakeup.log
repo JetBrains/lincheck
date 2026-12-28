@@ -1,0 +1,943 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "CatsEffectWstpLostWakeup"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-16-07-47.bin.gz"
+    Test results: "./repos/cats-effect/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1366627467]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,813    0.24%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    411,912   16.84%   Acceptable  one of the two saw the other
+   true, false  2,014,397   82.38%   Acceptable  one of the two saw the other
+    true, true     13,209    0.54%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:44; at Wed, 2026-11-18 16:08:37)
+(Sampling Rate: 1.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2028923319]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    717,624   19.53%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,964,466   53.47%   Acceptable  one of the two saw the other
+   true, false    954,909   25.99%   Acceptable  one of the two saw the other
+    true, true     37,132    1.01%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:44; at Wed, 2026-11-18 16:08:39)
+(Sampling Rate: 1.73 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=714909488]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    826,689   21.54%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,057,337   53.60%   Acceptable  one of the two saw the other
+   true, false    918,837   23.94%   Acceptable  one of the two saw the other
+    true, true     35,108    0.91%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:40; at Wed, 2026-11-18 16:08:36)
+(Sampling Rate: 1.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     11,874    0.32%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    347,918    9.24%   Acceptable  one of the two saw the other
+   true, false  3,382,415   89.81%   Acceptable  one of the two saw the other
+    true, true     24,084    0.64%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 16:08:35)
+(Sampling Rate: 2.08 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=411451924]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,997    0.20%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    147,458    4.92%   Acceptable  one of the two saw the other
+   true, false  2,828,904   94.35%   Acceptable  one of the two saw the other
+    true, true     15,932    0.53%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:35; at Wed, 2026-11-18 16:08:35)
+(Sampling Rate: 2.05 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,502    0.05%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  3,140,229   98.67%   Acceptable  one of the two saw the other
+   true, false     34,423    1.08%   Acceptable  one of the two saw the other
+    true, true      6,457    0.20%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:33; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.05 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1798611317]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    919,138   20.88%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,033,270   46.20%   Acceptable  one of the two saw the other
+   true, false  1,356,433   30.82%   Acceptable  one of the two saw the other
+    true, true     92,330    2.10%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:32; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.17 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,099    0.22%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,339,002   84.98%   Acceptable  one of the two saw the other
+   true, false    329,482   11.97%   Acceptable  one of the two saw the other
+    true, true     77,948    2.83%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:30; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1771538555]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    389,423   14.93%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,400,427   53.67%   Acceptable  one of the two saw the other
+   true, false    745,602   28.58%   Acceptable  one of the two saw the other
+    true, true     73,719    2.83%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.08 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,031    0.04%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,593,493   97.49%   Acceptable  one of the two saw the other
+   true, false     60,210    2.26%   Acceptable  one of the two saw the other
+    true, true      5,637    0.21%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.03 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,599    0.05%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  3,147,238   97.63%   Acceptable  one of the two saw the other
+   true, false     68,211    2.12%   Acceptable  one of the two saw the other
+    true, true      6,523    0.20%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.03 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=193293279]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        637    0.03%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,482,403   97.44%   Acceptable  one of the two saw the other
+   true, false     59,300    2.33%   Acceptable  one of the two saw the other
+    true, true      5,391    0.21%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 1.99 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    856,944   19.98%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,482,771   57.89%   Acceptable  one of the two saw the other
+   true, false    911,309   21.25%   Acceptable  one of the two saw the other
+    true, true     37,507    0.87%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 16:08:33)
+(Sampling Rate: 2.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1581849536]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        703    0.03%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,736,447   98.32%   Acceptable  one of the two saw the other
+   true, false     40,156    1.44%   Acceptable  one of the two saw the other
+    true, true      5,945    0.21%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:20; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.02 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false  1,382,823   35.09%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,667,048   42.31%   Acceptable  one of the two saw the other
+   true, false    840,557   21.33%   Acceptable  one of the two saw the other
+    true, true     49,943    1.27%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false  1,600,169   32.91%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,925,792   39.61%   Acceptable  one of the two saw the other
+   true, false  1,278,129   26.29%   Acceptable  one of the two saw the other
+    true, true     57,881    1.19%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:17; at Wed, 2026-11-18 16:08:33)
+(Sampling Rate: 2.13 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false        478    0.02%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,138,433   98.13%   Acceptable  one of the two saw the other
+   true, false     35,580    1.63%   Acceptable  one of the two saw the other
+    true, true      4,600    0.21%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:15; at Wed, 2026-11-18 16:08:33)
+(Sampling Rate: 2.09 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    398,157   15.63%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,489,425   58.46%   Acceptable  one of the two saw the other
+   true, false    623,124   24.46%   Acceptable  one of the two saw the other
+    true, true     37,025    1.45%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.04 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      9,727    0.31%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    188,586    6.00%   Acceptable  one of the two saw the other
+   true, false  2,921,163   92.98%   Acceptable  one of the two saw the other
+    true, true     22,175    0.71%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:12; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.04 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      1,827    0.06%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,655,728   85.93%   Acceptable  one of the two saw the other
+   true, false    355,201   11.49%   Acceptable  one of the two saw the other
+    true, true     77,695    2.51%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:11; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.03 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=988428609]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    732,758   17.54%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,173,149   52.01%   Acceptable  one of the two saw the other
+   true, false  1,203,801   28.81%   Acceptable  one of the two saw the other
+    true, true     68,348    1.64%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:09; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.06 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    758,332   26.19%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,390,515   48.02%   Acceptable  one of the two saw the other
+   true, false    710,599   24.54%   Acceptable  one of the two saw the other
+    true, true     36,445    1.26%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:08; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.04 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      8,093    0.25%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    204,828    6.42%   Acceptable  one of the two saw the other
+   true, false  2,962,053   92.77%   Acceptable  one of the two saw the other
+    true, true     17,877    0.56%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:06; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.04 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=609872982]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false  1,016,315   27.82%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  1,571,147   43.00%   Acceptable  one of the two saw the other
+   true, false  1,014,773   27.77%   Acceptable  one of the two saw the other
+    true, true     51,416    1.41%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.05 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: Interpreter
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,240    0.08%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true    248,579    6.46%   Acceptable  one of the two saw the other
+   true, false  3,579,931   93.03%   Acceptable  one of the two saw the other
+    true, true     16,461    0.43%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false  1,282,212   28.15%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,137,728   46.93%   Acceptable  one of the two saw the other
+   true, false  1,080,916   23.73%   Acceptable  one of the two saw the other
+    true, true     53,915    1.18%   Acceptable  one of the two saw the other
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 16:08:34)
+(Sampling Rate: 2.10 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C2
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    987,442   24.12%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,237,260   54.65%   Acceptable  one of the two saw the other
+   true, false    834,915   20.39%   Acceptable  one of the two saw the other
+    true, true     34,354    0.84%   Acceptable  one of the two saw the other
+
+(ETA: now)
+(Sampling Rate: 2.13 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Scheduling class:
+    submitter: package group 0, core group 0
+    parker: package group 0, core group 1
+
+  CPU allocation: 
+    submitter: CPU #0 (package #0, core #0, thread #0)
+    parker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    submitter: C1
+    parker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false    821,136   19.62%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  2,378,667   56.82%   Acceptable  one of the two saw the other
+   true, false    933,139   22.29%   Acceptable  one of the two saw the other
+    true, true     53,189    1.27%   Acceptable  one of the two saw the other
+
+(ETA: now)
+(Sampling Rate: 2.15 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 2.10 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.CatsEffectWstpLostWakeup
+
+  Results across all configurations:
+
+        RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false  12,747,782   13.34%  Interesting  lost wakeup: no notification and the parking worker saw a...
+   false, true  49,691,256   52.01%   Acceptable  one of the two saw the other
+   true, false  32,078,469   33.58%   Acceptable  one of the two saw the other
+    true, true   1,018,246    1.07%   Acceptable  one of the two saw the other
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/cats-effect/out/jcstress/results/index.html

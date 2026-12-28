@@ -1,0 +1,30 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(1)    | reserve(1) |
+| setSession(1) | snapshot() |
+| -------------------------- |
+| snapshot()    |            |
+| -------------------------- |
+
+[WARN] Cannot reproduce the interleaving: trying to switch the execution to thread 0, but only the following threads are eligible to switch: []
+[WARN] Cannot reproduce the interleaving: trying to switch the execution to thread 1, but only the following threads are eligible to switch: []
+[WARN] Cannot reproduce the interleaving: trying to switch the execution to thread 0, but only the following threads are eligible to switch: []
+
+= Scenario 2 / 10 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| reserve(2)    |            |
+| setSession(2) |            |
+| -------------------------- |
+| reserve(1)    | drain()    |
+| release(2)    | reserve(2) |
+| -------------------------- |
+| snapshot()    |            |
+| -------------------------- |
+
+HUNT_RESULT class=LocalGridModelTest method=classic status=TIMEOUT millis=120000

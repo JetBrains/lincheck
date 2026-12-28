@@ -1,0 +1,19 @@
+AArch64 CslmSbOneSided-llsc
+"As CslmSbCasPlain-llsc, but P0's CAS is followed by two volatile loads (LDAR), as after an insert or remove (LongAdder.add); only P1 replaces a value"
+{
+x=1; y=2; c=0; b=0;
+0:X1=x; 0:X2=y; 0:X6=10; 0:X3=99; 0:X9=c; 0:X10=b;
+1:X1=y; 1:X2=x; 1:X6=20; 1:X3=99;
+}
+ P0                  | P1                  ;
+ LDAXR W5,[X1]       | LDAXR W5,[X1]       ;
+ CMP W5,#1           | CMP W5,#2           ;
+ B.NE LfailA         | B.NE LfailB         ;
+ STLXR W8,W6,[X1]    | STLXR W8,W6,[X1]    ;
+ CBNZ W8,LfailA      | CBNZ W8,LfailB      ;
+ LDAR W11,[X9]       | DMB ISHLD           ;
+ LDAR W12,[X10]      | LDR W3,[X2]         ;
+ DMB ISHLD           |                     ;
+ LDR W3,[X2]         |                     ;
+ LfailA:             | LfailB:             ;
+exists (0:X3=2 /\ 1:X3=1)

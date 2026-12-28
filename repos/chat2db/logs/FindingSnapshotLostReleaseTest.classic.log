@@ -1,0 +1,140 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| hold()   |           |
+| -------------------- |
+| unhold() | release() |
+| -------------------- |
+| exists() |           |
+| -------------------- |
+
+---- FAILURE: classic(FindingSnapshotLostReleaseTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1    |    Thread 2     |
+| -------------------------------- |
+| hold(): void   |                 |
+| -------------------------------- |
+| unhold(): void | release(): void |
+| -------------------------------- |
+| exists(): true |                 |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------ |
+|    Thread 1    |                     Thread 2                      |
+| ------------------------------------------------------------------ |
+| hold()         |                                                   |
+| ------------------------------------------------------------------ |
+|                | release()                                         |
+|                |   store.release("snapshot-2")                     |
+|                |     snapshots.get("snapshot-2"): ResultSnapshot#1 |
+|                |     leased.hasLease(): true                       |
+|                |     leased.requestRelease()                       |
+|                |       switch                                      |
+| unhold()       |                                                   |
+|                |       releaseRequested = true                     |
+|                |   result: void                                    |
+| ------------------------------------------------------------------ |
+| exists(): true |                                                   |
+| ------------------------------------------------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                       Thread 1                                                        |                                                        Thread 2                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hold()                                                                                                                |                                                                                                                        |
+|   store.hold("snapshot-2") at FindingSnapshotLostReleaseTest.hold(FindingSnapshotLostReleaseTest.kt:13)               |                                                                                                                        |
+|     snapshots.get("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.hold(FileResultSnapshotStore.java:471)   |                                                                                                                        |
+|       spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                            |                                                                                                                        |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                      |                                                                                                                        |
+|       tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                            |                                                                                                                        |
+|         tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                   |                                                                                                                        |
+|       e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                   |                                                                                                                        |
+|     snapshot.lease(): 1 at FileResultSnapshotStore.hold(FileResultSnapshotStore.java:473)                             |                                                                                                                        |
+|       leases.incrementAndGet(): 1 at ResultSnapshot.lease(ResultSnapshot.java:115)                                    |                                                                                                                        |
+|   result: void                                                                                                        |                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                       | release()                                                                                                              |
+|                                                                                                                       |   store.release("snapshot-2") at FindingSnapshotLostReleaseTest.release(FindingSnapshotLostReleaseTest.kt:15)          |
+|                                                                                                                       |     snapshots.get("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.release(FileResultSnapshotStore.java:498) |
+|                                                                                                                       |       spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                             |
+|                                                                                                                       |       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                       |
+|                                                                                                                       |       tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                             |
+|                                                                                                                       |         tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                    |
+|                                                                                                                       |       e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                    |
+|                                                                                                                       |     leased.hasLease(): true at FileResultSnapshotStore.release(FileResultSnapshotStore.java:499)                       |
+|                                                                                                                       |       leases.get(): 1 at ResultSnapshot.hasLease(ResultSnapshot.java:123)                                              |
+|                                                                                                                       |     leased.requestRelease() at FileResultSnapshotStore.release(FileResultSnapshotStore.java:501)                       |
+|                                                                                                                       |       switch                                                                                                           |
+| unhold()                                                                                                              |                                                                                                                        |
+|   store.unhold("snapshot-2") at FindingSnapshotLostReleaseTest.unhold(FindingSnapshotLostReleaseTest.kt:14)           |                                                                                                                        |
+|     snapshots.get("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.unhold(FileResultSnapshotStore.java:479) |                                                                                                                        |
+|       spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                            |                                                                                                                        |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                      |                                                                                                                        |
+|       tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                            |                                                                                                                        |
+|         tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                   |                                                                                                                        |
+|       e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                   |                                                                                                                        |
+|     snapshot.releaseLease(): 0 at FileResultSnapshotStore.unhold(FileResultSnapshotStore.java:483)                    |                                                                                                                        |
+|       leases.updateAndGet(Lambda#1): 0 at ResultSnapshot.releaseLease(ResultSnapshot.java:119)                        |                                                                                                                        |
+|         AtomicInteger#1.get(): 1 at AtomicInteger.updateAndGet(AtomicInteger.java:278)                                |                                                                                                                        |
+|         updateFunction.applyAsInt(1): 0 at AtomicInteger.updateAndGet(AtomicInteger.java:281)                         |                                                                                                                        |
+|         AtomicInteger#1.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.updateAndGet(AtomicInteger.java:282)   |                                                                                                                        |
+|     snapshot.isReleaseRequested(): false at FileResultSnapshotStore.unhold(FileResultSnapshotStore.java:484)          |                                                                                                                        |
+|       releaseRequested ➜ false at ResultSnapshot.isReleaseRequested(ResultSnapshot.java:127)                          |                                                                                                                        |
+|   result: void                                                                                                        |                                                                                                                        |
+|                                                                                                                       |       releaseRequested = true at ResultSnapshot.requestRelease(ResultSnapshot.java:131)                                |
+|                                                                                                                       |   result: void                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| exists(): true                                                                                                        |                                                                                                                        |
+|   store.exists("snapshot-2"): true at FindingSnapshotLostReleaseTest.exists(FindingSnapshotLostReleaseTest.kt:16)     |                                                                                                                        |
+|     snapshots.containsKey("snapshot-2"): true at FileResultSnapshotStore.exists(FileResultSnapshotStore.java:451)     |                                                                                                                        |
+|       get("snapshot-2"): ResultSnapshot#1 at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                |                                                                                                                        |
+|         spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                          |                                                                                                                        |
+|         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                    |                                                                                                                        |
+|         tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                          |                                                                                                                        |
+|           tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                 |                                                                                                                        |
+|         e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                 |                                                                                                                        |
+|   result: true                                                                                                        |                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingSnapshotLostReleaseTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSnapshotLostReleaseTest method=classic status=FAIL millis=16780

@@ -1,0 +1,618 @@
+[
+ {
+  "id": "F01",
+  "key": "jctools-mpsc-offer",
+  "cls": "BUG-JMM-SB",
+  "file": "MpscOfferFull.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F03",
+  "key": "rxjava-unicast-subject",
+  "cls": "BUG-JMM-SB",
+  "file": "UnicastSubjectStaleObserver.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F03",
+  "key": "rxjava-unicast-subject",
+  "cls": "BUG-JMM-SB",
+  "file": "UnicastProcessorVolatileSet.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "cls": "BUG-JMM-SB",
+  "file": "WstpLostWakeup.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "cls": "BUG-JMM-SB",
+  "file": "WstpLostWakeupTokio.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "cls": "BUG-JMM-SB",
+  "file": "WstpLostWakeupVolatileTail.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "cls": "BUG-JMM-SB",
+  "file": "WstpLostWakeup-lse.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F04",
+  "key": "cats-effect-lost-wakeup",
+  "cls": "BUG-JMM-SB",
+  "file": "WstpLostWakeup-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F05",
+  "key": "caffeine-put-get",
+  "cls": "BUG-JMM-SB",
+  "file": "PutGetSb.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F05",
+  "key": "caffeine-put-get",
+  "cls": "BUG-JMM-SB",
+  "file": "PutGetSb-biased.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F05",
+  "key": "caffeine-put-get",
+  "cls": "BUG-JMM-SB",
+  "file": "PutGetSb-stacklock-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F05",
+  "key": "caffeine-put-get",
+  "cls": "BUG-JMM-SB",
+  "file": "PutGetSb-stacklock-casl.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F06",
+  "key": "disruptor-capacity-check",
+  "cls": "BUG-JMM-SB",
+  "file": "AddGatingCapacityCheck.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F07",
+  "key": "jctools-mpmc-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "MpmcPeek.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F07",
+  "key": "jctools-mpmc-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "MpmcPeekAtomicTwin.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F07",
+  "key": "jctools-mpmc-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "MpmcPeek-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F07",
+  "key": "jctools-mpmc-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "MpmcPeek-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbCasPlain.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbOneSided.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbCasPlain-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbCasPlain-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbCasPlainPower.ppc-litmus",
+  "model": "POWER (ppc.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F08",
+  "key": "jdk-skiplist-stale-get",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CslmSbInsertBothSides.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F09",
+  "key": "guava-immutable-network",
+  "cls": "BUG-JMM-WEAK",
+  "file": "NetworkCachePublish.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F09",
+  "key": "guava-immutable-network",
+  "cls": "BUG-JMM-WEAK",
+  "file": "NetworkCachePublish.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F09",
+  "key": "guava-immutable-network",
+  "cls": "BUG-JMM-WEAK",
+  "file": "NetworkCachePublishAddr.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F10",
+  "key": "cassandra-accumulator-add",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AccumulatorLostAdd.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F10",
+  "key": "cassandra-accumulator-add",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AccumulatorLostAdd-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AddGatingDekker.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AddGatingDekkerVolatileGet.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AddGatingDekker-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AddGatingDekker-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F11",
+  "key": "disruptor-add-gating",
+  "cls": "BUG-JMM-WEAK",
+  "file": "AddGatingDekkerPower.ppc-litmus",
+  "model": "POWER (ppc.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F12",
+  "key": "spring-subscriber-error",
+  "cls": "BUG-JMM-WEAK",
+  "file": "SubscriberErrorLost.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F12",
+  "key": "spring-subscriber-error",
+  "cls": "BUG-JMM-WEAK",
+  "file": "SubscriberErrorLost.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PeekNull.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PeekNotHead.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PeekNull-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PeekNotHead-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F13",
+  "key": "agrona-m2m-peek",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PeekNotHead-dmb.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F14",
+  "key": "skywalking-buffer-handoff",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BufferHandoff.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F14",
+  "key": "skywalking-buffer-handoff",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BufferHandoff-arm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F15",
+  "key": "quasar-array-queue-wedge",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ScArrayClearVsEnq.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F15",
+  "key": "quasar-array-queue-wedge",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ScArrayClearVsEnqRelease.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F15",
+  "key": "quasar-array-queue-wedge",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ScArrayClearVsEnq-c2.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F15",
+  "key": "quasar-array-queue-wedge",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ScArrayClearVsEnq-c2-putOrdered.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F16",
+  "key": "quasar-ticker-duplicate",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CircularSeqlock.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F16",
+  "key": "quasar-ticker-duplicate",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CircularSeqlockRelease.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F16",
+  "key": "quasar-ticker-duplicate",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CircularSeqlock-c2.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F17",
+  "key": "pulsar-bitset-get-grow",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BitSetGetGrow.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F17",
+  "key": "pulsar-bitset-get-grow",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BitSetGetGrowLockSeen.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F17",
+  "key": "pulsar-bitset-get-grow",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BitSetGetGrow-arm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F17",
+  "key": "pulsar-bitset-get-grow",
+  "cls": "BUG-JMM-WEAK",
+  "file": "BitSetGetGrowLockSeen-arm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F18",
+  "key": "zio-hub-slide-poll",
+  "cls": "BUG-JMM-WEAK",
+  "file": "HubSlidePoll.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F18",
+  "key": "zio-hub-slide-poll",
+  "cls": "BUG-JMM-WEAK",
+  "file": "HubSlidePoll-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F18",
+  "key": "zio-hub-slide-poll",
+  "cls": "BUG-JMM-WEAK",
+  "file": "HubSlidePoll-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F19",
+  "key": "sentinel-rulemanager-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "RuleManagerPublish.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F19",
+  "key": "sentinel-rulemanager-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "RuleManagerPublish-arm-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F19",
+  "key": "sentinel-rulemanager-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "RuleManagerPublish-arm-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CachedPipelineStaleVolatileTwoWrites.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CachedPipelineStaleVolatileTwoWritesArm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CachedPipelineStaleVolatileDmb.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CachedPipelinePlain.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F20",
+  "key": "ktor-cached-pipeline",
+  "cls": "BUG-JMM-WEAK",
+  "file": "CachedPipelinePlainArm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F21",
+  "key": "druid-expreval-asstring",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ExprEvalAsString.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F21",
+  "key": "druid-expreval-asstring",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ExprEvalAsStringVolatileFlag.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F21",
+  "key": "druid-expreval-asstring",
+  "cls": "BUG-JMM-WEAK",
+  "file": "ExprEvalAsStringArm.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "cls": "BUG-JMM-WEAK",
+  "file": "McCacheRelay2.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "cls": "BUG-JMM-WEAK",
+  "file": "McCacheRelay2VolReadVolWrite.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "cls": "BUG-JMM-WEAK",
+  "file": "McCacheRelay2-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "cls": "BUG-JMM-WEAK",
+  "file": "McCacheRelay2-casal.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Never"
+ },
+ {
+  "id": "F22",
+  "key": "questdb-mcsequence-cache",
+  "cls": "BUG-JMM-WEAK",
+  "file": "McCacheRelay2AcquireTwin.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F23",
+  "key": "hdr-packed-context-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PackedCtxLostAddLastLeaf.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F23",
+  "key": "hdr-packed-context-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PackedCtxLostAddVolatileCtx.java.litmus",
+  "model": "JAM21",
+  "observation": "Never"
+ },
+ {
+  "id": "F23",
+  "key": "hdr-packed-context-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PackedCtxLostAddLastLeaf-lse.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F23",
+  "key": "hdr-packed-context-publication",
+  "cls": "BUG-JMM-WEAK",
+  "file": "PackedCtxLostAddLastLeaf-llsc.litmus",
+  "model": "Arm (aarch64.cat)",
+  "observation": "Sometimes"
+ },
+ {
+  "id": "F44",
+  "key": "sentinel-property-listener",
+  "cls": "BUG-SC",
+  "file": "PropertyListenerSB.java.litmus",
+  "model": "JAM21",
+  "observation": "Sometimes"
+ }
+]

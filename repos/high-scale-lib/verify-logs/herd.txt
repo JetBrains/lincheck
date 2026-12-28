@@ -1,0 +1,24 @@
+NbhmGetMp-c1.litmus: Observation NbhmGetMp-c1 Never 0 12
+NbhmGetMp-casal.litmus: Observation NbhmGetMp-casal Sometimes 4 12
+NbhmGetMp-full-c1reader.litmus: Observation NbhmGetMp-full-c1reader Never 0 112
+NbhmGetMp-full-casal.litmus: Observation NbhmGetMp-full-casal Sometimes 16 240
+NbhmGetMp-full-dmb.litmus: Observation NbhmGetMp-full-dmb Sometimes 16 240
+NbhmGetMp-full-llsc.litmus: Observation NbhmGetMp-full-llsc Sometimes 1 30
+NbhmGetMp-llsc.litmus: Observation NbhmGetMp-llsc Sometimes 1 6
+NbhmGetMp.java.litmus: Observation NbhmGetMp Sometimes 1 3
+NbhmValueReadBackwards.java.litmus: Observation NbhmValueReadBackwards Sometimes 1 3
+NbhmValueReadBackwards.litmus: Observation NbhmValueReadBackwards Never 0 6
+NbhmlValueReadBackwards.java.litmus: Observation NbhmlValueReadBackwards Never 0 10
+NbhmlValueReadBackwards.litmus: Observation NbhmlValueReadBackwards Never 0 18
+NbsiNewReadBackwards.java.litmus: Observation NbsiNewReadBackwards Never 0 5
+NbsiNewReadBackwards.litmus: Observation NbsiNewReadBackwards Never 0 6
+NbsiNpeMp-newtop-control.litmus: Observation NbsiNpeMp-newtop-control Sometimes 8 88
+NbsiNpeMp-newtop.litmus: Observation NbsiNpeMp-newtop Never 0 72
+NbsiNpeMp-oldtop.litmus: Observation NbsiNpeMp-oldtop Never 0 88
+NbsiNpeMp.java.litmus: Observation NbsiNpeMp Never 0 11
+NbsiNpeMpControl.java.litmus: Observation NbsiNpeMpControl Sometimes 3 21
+NbsiPromotedWordStale.java.litmus: Observation NbsiPromotedWordStale Sometimes 1 3
+NbsiPromotedWordStale.litmus: Observation NbsiPromotedWordStale Never 0 12
+NbhmGetMp.x86-litmus (x86tso-mixed): Observation NbhmGetMp Never 0 3
+NbsiNewReadBackwardsNoRmw.java.litmus: Observation NbsiNewReadBackwardsNoRmw Sometimes 1 3
+NbsiNewReadBackwardsRmwOnly.java.litmus: Observation NbsiNewReadBackwardsRmwOnly Never 0 3

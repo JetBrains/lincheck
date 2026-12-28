@@ -1,0 +1,13 @@
+AArch64 ClassInfoPublish
+"ClassInfo.fromType as HotSpot compiles it: the ClassInfo constructor stores the non-final fullName (ClassInfo.java:183); the class has the final field `type`, so the constructor ends with a StoreStore barrier in every tier (interpreter: membar(StoreStore) at `return`; C1/C2: barrier at the exit of a constructor that wrote a final field), modelled as DMB ISHST; the allocation of the HashMap.Node in InfoStorage.putCls -> HashMap.putVal adds another DMB ISHST; then the plain stores of the Node's value and of the Node into the table slot (p = 1 stands for both). InfoStorage.getCls (line 22) -> HashMap.get loads the slot, the Node's value and, through address dependencies, the ClassInfo's fullName."
+{
+f=0; p=0;
+0:X1=p; 0:X2=f;
+1:X1=p; 1:X2=f;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W6,[X1]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

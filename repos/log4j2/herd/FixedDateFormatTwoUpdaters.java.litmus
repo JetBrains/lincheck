@@ -1,0 +1,26 @@
+Java FixedDateFormatTwoUpdaters
+
+{
+d = 0; c = 0; m = 0; l = 0;
+0:D=d; 0:C=c; 0:M=m; 0:L=l;
+1:D=d; 1:C=c; 1:M=m; 1:L=l;
+}
+
+Thread0 {
+  C.set(1);
+  M.setVolatile(1);
+  L.setVolatile(1);
+  int m = M.getVolatile();
+  int c = C.get();
+  int d = D.get();
+}
+
+Thread1 {
+  int l = L.getVolatile();
+  D.set(1);
+  C.set(2);
+  M.setVolatile(2);
+}
+
+exists
+(1:l=1 /\ 0:m=1 /\ 0:c=2 /\ 0:d=0)

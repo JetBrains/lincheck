@@ -1,0 +1,16 @@
+AArch64 BitSetGetGrowLockSeen-arm
+"ConcurrentBitSet.set growing the set: CAS(state); storeStoreFence; plain store words; plain store wordsInUse; volatile store state. ConcurrentBitSet.get: volatile load state; plain load wordsInUse; branch; plain load words"
+{
+s=0; w=0; u=0;
+0:X1=s; 0:X2=w; 0:X3=u;
+1:X1=s; 1:X2=w; 1:X3=u;
+0:X5=0; 0:X6=1; 0:X7=1; 0:X8=2; 0:X9=2;
+}
+ P0                  | P1               ;
+ CASAL W5,W6,[X1]    | LDAR W4,[X1]     ;
+ DMB ISHST           | LDR W10,[X3]     ;
+ STR W7,[X2]         | CMP W10,#2       ;
+ STR W8,[X3]         | B.NE Lend        ;
+ STLR W9,[X1]        | LDR W11,[X2]     ;
+                     | Lend:            ;
+exists (1:X4=1 /\ 1:X10=2 /\ 1:X11=0)

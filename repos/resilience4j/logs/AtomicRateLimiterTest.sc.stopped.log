@@ -1,0 +1,139 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at AtomicRateLimiterTest.limiter$lambda$0(AtomicRateLimiterTest.kt:24)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.currentNanoTime(AtomicRateLimiter.java:117)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.calculateNextState(AtomicRateLimiter.java:232)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.drainPermissions(AtomicRateLimiter.java:166)
+	at AtomicRateLimiterTest.drain(AtomicRateLimiterTest.kt:33)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at AtomicRateLimiterTest.limiter$lambda$0(AtomicRateLimiterTest.kt:24)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.currentNanoTime(AtomicRateLimiter.java:117)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.calculateNextState(AtomicRateLimiter.java:232)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.drainPermissions(AtomicRateLimiter.java:166)
+	at AtomicRateLimiterTest.drain(AtomicRateLimiterTest.kt:33)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution5.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution5.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution5.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at AtomicRateLimiterTest.limiter$lambda$0(AtomicRateLimiterTest.kt:24)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.currentNanoTime(AtomicRateLimiter.java:117)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.calculateNextState(AtomicRateLimiter.java:232)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.drainPermissions(AtomicRateLimiter.java:166)
+	at AtomicRateLimiterTest.drain(AtomicRateLimiterTest.kt:33)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution10.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution10.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution10.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at AtomicRateLimiterTest.limiter$lambda$0(AtomicRateLimiterTest.kt:24)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.currentNanoTime(AtomicRateLimiter.java:117)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.calculateNextState(AtomicRateLimiter.java:232)
+	at io.github.resilience4j.ratelimiter.internal.AtomicRateLimiter.drainPermissions(AtomicRateLimiter.java:166)
+	at AtomicRateLimiterTest.drain(AtomicRateLimiterTest.kt:33)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution14.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+[ERROR] Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 31] Read^req(AtomicRateLimiterTest@4::nanos) but got ActorLabel(spanKind=End, threadId=0, actor=drain())
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution14.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 32] Read^rsp(AtomicRateLimiterTest@4::nanos, 5) but got ThreadFinish
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution14.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	

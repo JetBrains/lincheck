@@ -1,0 +1,10 @@
+X86_64 MpFadd
+"x.setPlain(42); y.setRelease(1) | getAndAdd(y, 1) in any mode: load, then LOCK CMPXCHG | y.getAcquire(); x.getPlain()"
+{ [x]=0; [y]=0; }
+ P0             | P1                      | P2             ;
+ movl $42,(x)   | movl (y),%eax           | movl (y),%ebx  ;
+ movl $1,(y)    | movl %eax,%ebx          | movl (x),%edx  ;
+                | movl $2,%ecx            |                ;
+                | lock cmpxchgl (y),%ecx  |                ;
+locations [1:rax; 1:rbx; 2:rbx; 2:rdx; y;]
+exists (1:rbx=1 /\ 1:rax=1 /\ 2:rbx=2 /\ 2:rdx=0)

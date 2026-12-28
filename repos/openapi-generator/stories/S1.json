@@ -1,0 +1,25 @@
+{
+  "finding": "S1",
+  "caption": "StringUtils' static cache of escaped names, empty; generator A uses the default map (\".\" -> \"Period\"), generator B the Python client's map (\".\" -> \"Dot\"); both run in one JVM within 5 seconds.",
+  "threads": [
+    {"id": "T1", "name": "generator A (default map)"},
+    {"id": "T2", "name": "generator B (Python map)"}
+  ],
+  "state": [
+    {"key": "cache", "label": "escapedWordsCache", "kind": "text"},
+    {"key": "keyA", "label": "A's cache key", "kind": "value"},
+    {"key": "keyB", "label": "B's cache key", "kind": "value"}
+  ],
+  "initial": {"cache": "(empty)", "keyA": "-", "keyB": "-"},
+  "steps": [
+    {"thread": "T1", "op": "escape(\"x.y\", period, [_], \"_\")", "action": "builds the key from the name, the map's key set, the allowed characters and the suffix",
+     "src": "StringUtils.java:264", "set": {"keyA": "(x.y, keys, [_], _)"}},
+    {"thread": "T1", "op": "escape(\"x.y\", period, [_], \"_\")", "action": "no entry: replaces \".\" by its word Period and caches the result",
+     "src": "StringUtils.java:265-271", "set": {"cache": "(x.y, keys, [_], _) → xPeriod_y"}, "result": "\"xPeriod_y\""},
+    {"thread": "T2", "op": "escape(\"x.y\", dot, [_], \"_\")", "action": "builds its key: the Python map has the same key set, only the word for \".\" differs",
+     "src": "StringUtils.java:264", "set": {"keyB": "(x.y, keys, [_], _)"}},
+    {"thread": "T2", "op": "escape(\"x.y\", dot, [_], \"_\")", "action": "the keys are equal, so the cache returns A's result instead of computing xDot_y",
+     "src": "StringUtils.java:235-248, 265", "reads": "cache → xPeriod_y", "result": "\"xPeriod_y\"", "mark": "bad"}
+  ],
+  "outcome": "Generator B gets xPeriod_y, generator A's result. With its own map it would get xDot_y, so the Python client names its enum constant X_PERIOD_Y instead of X_DOT_Y."
+}

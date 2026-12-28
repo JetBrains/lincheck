@@ -1,0 +1,20 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------------------------------- |
+|       Thread 1        |        Thread 2        |
+| ---------------------------------------------- |
+| watch(0)              |                        |
+| markRetained(0)       |                        |
+| ---------------------------------------------- |
+| clearTrackedBefore(0) | isRetained(0)          |
+|                       | isStronglyReachable(0) |
+| ---------------------------------------------- |
+| notifications()       |                        |
+| ---------------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= No failure found: 1 scenario, 5000 invocations (fewest in one scenario: 5000); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=FindingTrackerClearWindowFixedTest method=classic status=PASS millis=84017

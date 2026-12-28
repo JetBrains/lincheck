@@ -1,0 +1,14 @@
+AArch64 TruffleStringLazyPublish-allocbarrier
+"Verifier's control: TruffleStringLazyPublish with the allocation written out. The array's memory holds garbage (arr=1) before the allocation; the allocation zeroes it (STR WZR) and issues the allocation barrier (DMB ISHST: C2 MemBarStoreStore, C1 initialize_object, Graal FenceKind.ALLOCATION_INIT); then the digit store (TStringOps.java:89) and the publishing store (AbstractTruffleString.java:1495, or :296 for a lazy concat). The reader cannot see the garbage (see -allocbarrier-garbage), but it can see the zero: the barrier comes before the digit store, not after it."
+{
+arr=1; p=0;
+0:X1=p; 0:X2=arr;
+1:X1=p; 1:X2=arr;
+0:X5=50; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR WZR,[X2]   | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W5,[X2]    | LDR W4,[X2,W7,SXTW]  ;
+ STR W6,[X1]    |                      ;
+exists (1:X3=1 /\ 1:X4=0)

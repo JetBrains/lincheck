@@ -1,0 +1,16 @@
+Java V4
+{
+p = 0; d = 0; c = 0;
+0:P=p; 0:D=d;
+1:P=p; 1:D=d; 1:C=c;
+}
+Thread0 {
+  P.setVolatile(1);
+  D.set(1);
+}
+Thread1 {
+  int r0 = D.get();
+  int r1 = P.getVolatile();
+}
+exists
+(1:r0=1 /\ 1:r1=0)

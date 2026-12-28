@@ -1,0 +1,30 @@
+START sc subclassThread 20
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+END sc subclassThread 20 13226 ms: exhausted=true completed=1
+values={ran=1}
+exceptions={}
+
+START classic subclassThread 20
+END classic subclassThread 20 4296 ms: kotlin.Unit
+START classic createRelease 5
+END classic createRelease 5 2758 ms: kotlin.Unit
+START sc createRelease 5
+END sc createRelease 5 7912 ms: exhausted=true completed=2
+values={ok=2}
+exceptions={}
+
+START classic queueRelease 5
+END classic queueRelease 5 1412 ms: kotlin.Unit
+START sc queueRelease 5
+END sc queueRelease 5 4058 ms: exhausted=false completed=3
+values={-1=1, 10=2}
+exceptions={}
+
+START classic twoSamplesInOrder 5
+END classic twoSamplesInOrder 5 2169 ms: kotlin.Unit
+START sc twoSamplesInOrder 5
+END sc twoSamplesInOrder 5 3291 ms: exhausted=false completed=0
+values={}
+exceptions={}
+
+HUNT_RESULT class=ProbeTest method=decoder status=PASS millis=40134

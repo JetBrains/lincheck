@@ -1,0 +1,112 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 5) |           |
+| --------------------- |
+| get(2)    | put(2, 5) |
+| keys()    | put(3, 5) |
+| --------------------- |
+| get(3)    |           |
+| --------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| keys()    | keys()    |
+| put(2, 5) | remove(2) |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+
+
+= Scenario 3 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(3) |          |
+| -------------------- |
+| put(2, 4) | keys()   |
+| put(3, 4) | get(3)   |
+| -------------------- |
+| remove(2) |          |
+| -------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 5) |           |
+| --------------------- |
+| keys()    | get(3)    |
+| put(2, 4) | remove(2) |
+| --------------------- |
+| put(3, 4) |           |
+| --------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| remove(2) | put(2, 4) |
+| put(2, 4) | put(2, 4) |
+| --------------------- |
+| remove(2) |           |
+| --------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+| put(2, 5) | remove(2) |
+| remove(2) | get(3)    |
+| --------------------- |
+| keys()    |           |
+| --------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+| keys()    | put(3, 5) |
+| keys()    | keys()    |
+| --------------------- |
+| put(2, 4) |           |
+| --------------------- |
+
+
+= Scenario 8 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(2) |          |
+| -------------------- |
+| keys()    | get(2)   |
+| put(2, 5) | get(2)   |
+| -------------------- |
+| put(2, 4) |          |
+| -------------------- |
+
+
+= No failure found: 8 scenarios, 85 invocations (fewest in one scenario: 3); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=CopyOnWriteMapTest method=sc status=PASS millis=22231

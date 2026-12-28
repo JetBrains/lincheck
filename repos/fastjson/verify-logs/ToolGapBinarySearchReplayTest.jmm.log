@@ -1,0 +1,30 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+JMM: exhausted=true completed=156
+values={41=113, 32=19, 30=12, 0=4, 5=4, 3=4}
+exceptions={}
+
+#Total invocations   = 844         
+    #consistent      = 156    
+    #inconsistent    = 688
+    #blocked         = 0
+#Discarded early     = 9
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 682
+#Final  violations   = 0
+#SeqCst violations   = 6
+    #coher.  phase   = 6
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 286.64
+#Events per event struct (avg) = 340.90
+#Events in exec graph    (max) = 326
+#Events in event struct  (max) = 468
+#Events ratio (struct / graph) = 1.189
+HUNT_RESULT class=ToolGapBinarySearchReplayTest method=jmm status=PASS millis=17558

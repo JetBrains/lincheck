@@ -1,0 +1,128 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the queue's list is corrupted for good ([null, message 3], size 2): message 3 is lost and every later addMessage, the core operation, throws NullPointerException at SnackbarMessageManager.kt:71, uncaught on Dispatchers.Default (no CoroutineExceptionHandler, no default handler in the app), which ends the Android process",
+   "title": "SnackbarMessageManager changes its message list on Dispatchers.Default workers and on the main thread without a lock: a message added while the Snackbar is dismissed is lost, and the list can be left as [null, msg] so that every later addMessage throws NullPointerException (an app crash)",
+   "structure": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "summary": "addMessage runs its body on a Dispatchers.Default worker and appends to the plain ArrayList messages (line 74), while the main thread's dismissal removes from it (line 88), with no lock. When the removal runs between ArrayList.add's read of size (1) and its store, the worker stores the new message in slot 1 and sets size 2 over an emptied slot 0: the list reads [null, msg3], loadNext shows the null, and the next addMessage's find dereferences it (line 71). Two concurrent addMessage bodies race on the same list too (lost store, ConcurrentModificationException; merged F2).",
+   "evidence": "classic FAIL, re-run by the verifier with the agent's interleaving: add(2); dismiss(): 2 || add(3): ok; current(): null, add(4): NullPointerException. Trace: worker reads size -> 1 (ArrayList.java:467), switch, main thread's fastRemove writes size = 0 and slot 0 = null (ArrayList.java:637-642), worker writes slot 1 and size = 2 (ArrayList.java:455-456); SnackbarMessage.getRequestChangeId() throws NPE at SnackbarMessageManager.kt:71. sc and jmm fail the same scenario too (agent's logs: message 3 overwritten by the main thread's stale null in loadNext). No relaxed memory involved.",
+   "contract": "SnackbarMessageManager.kt:34-38 (KDoc): 'A single source of Snackbar messages related to reservations. / Only shows one Snackbar related to one change across all screens / Emits new values on request (when a Snackbar is dismissed and ready to show a new message)'; upstream test mobile/src/test/.../ui/messages/SnackbarMessageManagerTest.kt:65 addTwoMessages_OrderMaintained_NullWhenNoMore (dismissing the first message shows the second). Evident contract: the class itself runs addMessage's body on Dispatchers.Default (line 62; AppModule.kt:72-77, CoroutinesModule.kt:34-36) while its only dismissal path is the UI thread (SnackbarMessageFragmentExtensions.kt:50-52, FadingSnackbar.kt:78-81), so the concurrency is the app's own wiring, not a client breaking a protocol.",
+   "upstream": "not found: google/iosched is archived (archived=true, last push 2023-01-05) and main is still the pinned 738e1e00; issue/PR search for SnackbarMessageManager, snackbar, ConcurrentModificationException, NullPointerException, addMessage: no related result. Introduced by 3ca052cc (2021-05-09, 'Moving from SharedPreferences to DataStore'), which wrapped addMessage's body in coroutineScope.launch.",
+   "checkers": {
+    "classic": "FAIL (re-run by the verifier)",
+    "sc": "FAIL (agent)",
+    "jmm": "FAIL (agent)"
+   },
+   "repro": [
+    {
+     "class": "FindingSnackbarDismissRaceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnackbarDismissRaceTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnackbarDismissRaceTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnackbarConcurrentAddTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSnackbarDismissRaceTest.kt",
+    "FindingSnackbarConcurrentAddTest.kt",
+    "IoschedSupport.kt"
+   ],
+   "logs": [
+    "FindingSnackbarDismissRaceTest.classic.log",
+    "verify-logs/FindingSnackbarDismissRaceTest.classic.log",
+    "FindingSnackbarDismissRaceTest.sc.log",
+    "FindingSnackbarDismissRaceTest.jmm.log",
+    "verify-logs/FindingSnackbarConcurrentAddTest.classic.log",
+    "SnackbarMessageManagerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "F2 merges into F1 (same root cause, the unguarded list and loadNext reached from addMessage's Dispatchers.Default coroutine since 3ca052cc; same fix: confine the updates to the main dispatcher or guard them with one lock); explanations/F1.md now has a section 'Two adds at once'. Threads checked in the pinned sources: the only @ApplicationScope binding is CoroutineScope(SupervisorJob() + Dispatchers.Default); removeMessageAndLoadNext's only caller is FadingSnackbar's postDelayed dismiss listener (UI thread). Severity: critical by the letter of the scale (state corrupted permanently, every later core call throws); the corruption ends with the crash it causes, because the @Singleton is rebuilt with the process. If the lead weighs only the user-visible effect (one crash), high is the alternative. Stubs (R, Timber, AppDatabase, TimeUtils) checked: none touches the tested behaviour; all other copied files are byte-identical to upstream."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an added message is lost (overwritten in slot 0), or addMessage throws ConcurrentModificationException uncaught on Dispatchers.Default (an app crash); the list itself stays consistent",
+   "title": "SnackbarMessageManager: two concurrent addMessage calls (two Dispatchers.Default workers) overwrite one message in the unguarded ArrayList or throw ConcurrentModificationException",
+   "structure": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "summary": "Each addMessage launches its own coroutine on Dispatchers.Default and suspends in the DataStore read, so two bodies overlap on two workers. Both ArrayList.add calls copy size 0 and store into slot 0, so one message is overwritten and never shown; or one body's find iterator sees the other's append and throws ConcurrentModificationException. Same root cause and fix as F1.",
+   "evidence": "classic FAIL, re-run by the verifier with the agent's interleaving: add(2): ok || add(3): ok; dismiss(): 2, current(): null (worker B grows the array and stores msg3 in slot 0, switch, worker A stores msg2 in slot 0 and writes size 1, worker B writes size 1; ArrayList.java:454-456). Agent's random classic run: add(2): ok || add(2): ConcurrentModificationException (switch inside Itr.hasNext before reading size, ArrayList.java:962, then checkForComodification, ArrayList.java:967, 1012-1013).",
+   "contract": "As F1: SnackbarMessageManager.kt:34-38; upstream SnackbarMessageManagerTest.kt:65 adds two messages and expects both shown in turn.",
+   "upstream": "not found: google/iosched is archived (archived=true, last push 2023-01-05) and main is still the pinned 738e1e00; issue/PR search for SnackbarMessageManager, snackbar, ConcurrentModificationException, NullPointerException, addMessage: no related result. Introduced by 3ca052cc (2021-05-09, 'Moving from SharedPreferences to DataStore'), which wrapped addMessage's body in coroutineScope.launch.",
+   "checkers": {
+    "classic": "FAIL (re-run by the verifier)",
+    "sc": "FAIL (agent)",
+    "jmm": "FAIL (agent; the jmm execution itself needs a JAM21-only backwards plain read, irrelevant since classic fails)"
+   },
+   "repro": [
+    {
+     "class": "FindingSnackbarConcurrentAddTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnackbarConcurrentAddTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "SnackbarMessageManagerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSnackbarConcurrentAddTest.kt",
+    "SnackbarMessageManagerTest.kt",
+    "IoschedSupport.kt"
+   ],
+   "logs": [
+    "FindingSnackbarConcurrentAddTest.classic.log",
+    "verify-logs/FindingSnackbarConcurrentAddTest.classic.log",
+    "FindingSnackbarConcurrentAddTest.sc.log",
+    "SnackbarMessageManagerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "merge_into": "F1",
+   "notes": "Merge into F1: same unguarded ArrayList and loadNext, same cause (3ca052cc), same fix; only the racing pair (worker || worker) and the outcome differ, as with easyexcel F2 and telegram F6. The CME needs no distinct messages (two view models reporting the same change suffice); the lost store needs two different changes. explanations/F2.md and stories/F2.json checked and valid if kept apart."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "SnackbarMessageManagerTest.sc timed out (120 s) while minimizing a failure it had found; kotlinx.coroutines' CAS-based launch/JobSupport machinery in every operation is slow under the experimental strategy",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/SnackbarMessageManagerTest.kt (sc)",
+   "log": "SnackbarMessageManagerTest.sc.log",
+   "notes": "Confirmed from the log without a re-run: 'Invalid interleaving found, trying to minimize the scenario.', two minimization steps, then HUNT_RESULT status=TIMEOUT millis=120000. The minimized finding tests take 45 s and 107 s under sc against 8 s under classic. Catalogued (open; GUIDE-RUN3 section 1: partly fixed); not new, not a regression, so no reproducer."
+  }
+ ]
+}

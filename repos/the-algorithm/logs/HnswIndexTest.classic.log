@@ -1,0 +1,39 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 7 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| insert(2) | insert(5) |
+| search(4) | insert(3) |
+| --------------------- |
+| search(4) |           |
+| --------------------- |
+
+
+= Scenario 2 / 7 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| search(4) |           |
+| --------------------- |
+| search(4) | search(4) |
+| insert(5) | insert(4) |
+| --------------------- |
+| insert(3) |           |
+| --------------------- |
+
+
+= Scenario 3 / 7 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| insert(4) |           |
+| --------------------- |
+| search(4) | search(4) |
+| insert(5) | insert(4) |
+| --------------------- |
+| search(3) |           |
+| --------------------- |
+
+HUNT_RESULT class=HnswIndexTest method=classic status=TIMEOUT millis=120000

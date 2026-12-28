@@ -1,0 +1,119 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| putAll(2, 3) |          |
+| ----------------------- |
+| get(2)       | get(3)   |
+| ----------------------- |
+
+[ERROR] Expected to replay event with label [0, 7] Write(Pair[]@6[0], 7) but got Write(Pair[]@6[0], 21)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 7] Write(Pair[]@6[0], 7) but got Write(Pair[]@6[0], 21)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteArrayElement(ManagedStrategy.kt:1495)
+		at sun.nio.ch.lincheck.Injections.beforeWriteArray(Injections.java:761)
+		at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 8] Write(Pair[]@6[1], 8) but got ActorLabel(spanKind=End, threadId=0, actor=putAll(2, 3))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 8] Write(Pair[]@6[1], 8) but got ActorLabel(spanKind=End, threadId=0, actor=putAll(2, 3))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 9] Alloc(LinkedHashMap@9) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 9] Alloc(LinkedHashMap@9) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+---- FAILURE: jmm(FindingReaderMapPutAllTest)
+java.lang.IllegalStateException: Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc).
+== Reporting the first execution without execution trace ==
+= Invalid execution results =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| putAll(2, 3): void |              |
+| --------------------------------- |
+| get(2): null       | get(3): null |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+== Reporting the second execution ==
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 7] Write(Pair[]@6[0], 7) but got Write(Pair[]@6[0], 21)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteArrayElement(ManagedStrategy.kt:1495)
+	at sun.nio.ch.lincheck.Injections.beforeWriteArray(Injections.java:761)
+	at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.tryCollectTrace(ManagedStrategy.kt:329)
+	at org.jetbrains.lincheck.strategy.StrategyKt.verify(Strategy.kt:158)
+	at org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:129)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:126)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:85)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+	at FindingReaderMapPutAllTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingReaderMapPutAllTest method=jmm status=FAIL millis=8528

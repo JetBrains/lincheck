@@ -1,0 +1,159 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| downloading() | finish() |
+| ------------------------ |
+| state()       |          |
+| ------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingPieceListCasOverwriteTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------- |
+|       Thread 1       |    Thread 2    |
+| ------------------------------------- |
+| downloading(): true  | finish(): void |
+| ------------------------------------- |
+| state(): DOWNLOADING |                |
+| ------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------- |
+|                                    Thread 1                                    | Thread 2 |
+| ----------------------------------------------------------------------------------------- |
+| downloading(): true                                                            |          |
+|   f.downloading(): true                                                        |          |
+|     $this$downloading$lambda$2.getByPieceIndex(0): 0                           |          |
+|     $this$downloading$lambda$2.compareAndSetState(0, READY, DOWNLOADING): true |          |
+|       MONITORENTER                                                             |          |
+|       getState(0): READY                                                       |          |
+|       setState(0, DOWNLOADING)                                                 |          |
+|         getIndexInList()                                                       |          |
+|         switch                                                                 |          |
+|                                                                                | finish() |
+|         Array<PieceState>#1[0] = DOWNLOADING                                   |          |
+|         subscriptions.notifyPieceStateChanges(DefaultPieceList#1, 0)           |          |
+|       MONITOREXIT                                                              |          |
+|   result: true                                                                 |          |
+| ----------------------------------------------------------------------------------------- |
+| state(): DOWNLOADING                                                           |          |
+| ----------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                            Thread 1                                                                             |                                                                           Thread 2                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| downloading(): true                                                                                                                                             |                                                                                                                                                               |
+|   f.downloading(): true at FindingPieceListCasOverwriteTest.downloading(FindingPieceListCasOverwriteTest.kt:20)                                                 |                                                                                                                                                               |
+|     $this$downloading$lambda$2.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:32)                                                   |                                                                                                                                                               |
+|       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                       |                                                                                                                                                               |
+|       createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                            |                                                                                                                                                               |
+|         Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                            |                                                                                                                                                               |
+|     $this$downloading$lambda$2.compareAndSetState(0, READY, DOWNLOADING): true at PieceFixture.<unknown method>(PieceListSupport.kt:32)                         |                                                                                                                                                               |
+|       MONITORENTER at DefaultPieceList.<unknown method>(PieceList.kt:224)                                                                                       |                                                                                                                                                               |
+|       getState(0): READY at DefaultPieceList.<unknown method>(PieceList.kt:225)                                                                                 |                                                                                                                                                               |
+|         getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                                 |                                                                                                                                                               |
+|         Array<PieceState>#1[0] ➜ READY at PieceList.<unknown method>(PieceList.kt:66)                                                                           |                                                                                                                                                               |
+|       setState(0, DOWNLOADING) at DefaultPieceList.<unknown method>(PieceList.kt:226)                                                                           |                                                                                                                                                               |
+|         getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                                 |                                                                                                                                                               |
+|         switch                                                                                                                                                  |                                                                                                                                                               |
+|                                                                                                                                                                 | finish()                                                                                                                                                      |
+|                                                                                                                                                                 |   f.finish() at FindingPieceListCasOverwriteTest.finish(FindingPieceListCasOverwriteTest.kt:21)                                                               |
+|                                                                                                                                                                 |     $this$finish$lambda$1.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                      |
+|                                                                                                                                                                 |       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                     |
+|                                                                                                                                                                 |       createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                          |
+|                                                                                                                                                                 |         Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                          |
+|                                                                                                                                                                 |     $this$finish$lambda$1.setState(0, FINISHED) at PieceFixture.<unknown method>(PieceListSupport.kt:28)                                                      |
+|                                                                                                                                                                 |       getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                                 |
+|                                                                                                                                                                 |       Array<PieceState>#1[0] = FINISHED at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                                |
+|                                                                                                                                                                 |       subscriptions.notifyPieceStateChanges(DefaultPieceList#1, 0) at DefaultPieceList.<unknown method>(PieceList.kt:218)                                     |
+|                                                                                                                                                                 |         subscriptions.getValue(): SmallPersistentVector#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)                                 |
+|                                                                                                                                                                 |           _state.get(): SmallPersistentVector#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                           |
+|                                                                                                                                                                 |           <NULL>.unbox() at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                                  |
+|                                                                                                                                                                 |         subscriptions.iterator(): BufferIterator#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                        |
+|                                                                                                                                                                 |           listIterator(): BufferIterator#1 at AbstractPersistentList.<unknown method>(AbstractPersistentList.kt:60) [recursive call x 2 times]                |
+|                                                                                                                                                                 |             size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143)                                                                 |
+|                                                                                                                                                                 |               getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |
+|                                                                                                                                                                 |             ListImplementation.checkPositionIndex$kotlinx_collections_immutable(0, 0) at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143) |
+|                                                                                                                                                                 |             size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)                                                                 |
+|                                                                                                                                                                 |               getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |
+|                                                                                                                                                                 |             BufferIterator.<init>(Array<Object>#1, 0, 0): BufferIterator#1 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)            |
+|                                                                                                                                                                 |               AbstractListIterator.<init>(0, 0): BufferIterator#1 at BufferIterator.<init>(BufferIterator.kt:12)                                              |
+|                                                                                                                                                                 |                 Object.<init>(): BufferIterator#1 at AbstractListIterator.<init>(AbstractListIterator.kt:8)                                                   |
+|                                                                                                                                                                 |         loop(1 iterations) at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                |
+|                                                                                                                                                                 |           <iteration 1> at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                   |
+|                                                                                                                                                                 |             BufferIterator#1.hasNext(): false at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                             |
+|                                                                                                                                                                 |   result: void                                                                                                                                                |
+|         Array<PieceState>#1[0] = DOWNLOADING at DefaultPieceList.<unknown method>(PieceList.kt:217)                                                             |                                                                                                                                                               |
+|         subscriptions.notifyPieceStateChanges(DefaultPieceList#1, 0) at DefaultPieceList.<unknown method>(PieceList.kt:218)                                     |                                                                                                                                                               |
+|           subscriptions.getValue(): SmallPersistentVector#1 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:50)                                 |                                                                                                                                                               |
+|             _state.get(): SmallPersistentVector#1 at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                           |                                                                                                                                                               |
+|             <NULL>.unbox() at StateFlowImpl.<unknown method>(StateFlow.kt:315)                                                                                  |                                                                                                                                                               |
+|           subscriptions.iterator(): BufferIterator#2 at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                        |                                                                                                                                                               |
+|             listIterator(): BufferIterator#2 at AbstractPersistentList.<unknown method>(AbstractPersistentList.kt:60) [recursive call x 2 times]                |                                                                                                                                                               |
+|               size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143)                                                                 |                                                                                                                                                               |
+|                 getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |                                                                                                                                                               |
+|               ListImplementation.checkPositionIndex$kotlinx_collections_immutable(0, 0) at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:143) |                                                                                                                                                               |
+|               size(): 0 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)                                                                 |                                                                                                                                                               |
+|                 getSize(): 0 at AbstractCollection.<unknown method>(AbstractCollection.kt:14)                                                                   |                                                                                                                                                               |
+|               BufferIterator.<init>(Array<Object>#1, 0, 0): BufferIterator#2 at SmallPersistentVector.<unknown method>(SmallPersistentVector.kt:145)            |                                                                                                                                                               |
+|                 AbstractListIterator.<init>(0, 0): BufferIterator#2 at BufferIterator.<init>(BufferIterator.kt:12)                                              |                                                                                                                                                               |
+|                   Object.<init>(): BufferIterator#2 at AbstractListIterator.<init>(AbstractListIterator.kt:8)                                                   |                                                                                                                                                               |
+|           loop(1 iterations) at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                |                                                                                                                                                               |
+|             <iteration 1> at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                                                   |                                                                                                                                                               |
+|               BufferIterator#2.hasNext(): false at PieceListSubscriptions.<unknown method>(PieceSubscribable.kt:51)                                             |                                                                                                                                                               |
+|       MONITOREXIT at DefaultPieceList.<unknown method>(PieceList.kt:227)                                                                                        |                                                                                                                                                               |
+|   result: true                                                                                                                                                  |                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| state(): DOWNLOADING                                                                                                                                            |                                                                                                                                                               |
+|   f.state(): "DOWNLOADING" at FindingPieceListCasOverwriteTest.state(FindingPieceListCasOverwriteTest.kt:22)                                                    |                                                                                                                                                               |
+|     $this$state$lambda$5.getByPieceIndex(0): 0 at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                         |                                                                                                                                                               |
+|       PieceListKt.containsAbsolutePieceIndex(DefaultPieceList#1, 0): true at PieceList.<unknown method>(PieceList.kt:108)                                       |                                                                                                                                                               |
+|       createPieceByListIndexUnsafe() at PieceList.<unknown method>(PieceList.kt:114)                                                                            |                                                                                                                                                               |
+|         Piece.constructor-impl(0): 0 at PieceList.<unknown method>(PieceList.kt:102)                                                                            |                                                                                                                                                               |
+|     $this$state$lambda$5.getState(0): DOWNLOADING at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                      |                                                                                                                                                               |
+|       getIndexInList() at DefaultPieceList.<unknown method>(PieceList.kt:215)                                                                                   |                                                                                                                                                               |
+|       Array<PieceState>#1[0] ➜ DOWNLOADING at PieceList.<unknown method>(PieceList.kt:66)                                                                       |                                                                                                                                                               |
+|     DOWNLOADING.name(): "DOWNLOADING" at PieceFixture.<unknown method>(PieceListSupport.kt:45)                                                                  |                                                                                                                                                               |
+|   result: DOWNLOADING                                                                                                                                           |                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingPieceListCasOverwriteTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPieceListCasOverwriteTest method=classic status=FAIL millis=3827

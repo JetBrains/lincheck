@@ -1,0 +1,34 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| getTask(3) |           |
+| remove(3)  |           |
+| getTask(3) |           |
+| ---------------------- |
+| getTask(4) | remove(3) |
+| getTask(2) | remove(3) |
+| ---------------------- |
+| add(3)     |           |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 10 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(3)     |          |
+| add(4)     |          |
+| add(4)     |          |
+| --------------------- |
+| getTask(4) | add(4)   |
+| remove(4)  | add(4)   |
+| --------------------- |
+| getTask(4) |          |
+| --------------------- |
+
+HUNT_RESULT class=TaskTableTest method=sc status=TIMEOUT millis=120000

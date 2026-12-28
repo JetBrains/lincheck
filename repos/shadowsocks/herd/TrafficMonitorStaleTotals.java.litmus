@@ -1,0 +1,20 @@
+Java TrafficMonitorStaleTotals
+
+{
+tx = 0; dirty = 0;
+0:TX=tx; 0:D=dirty;
+1:TX=tx; 1:D=dirty;
+}
+
+Thread0 {
+  TX.set(5);
+  D.set(1);
+}
+
+Thread1 {
+  int d = D.get();
+  int t = TX.get();
+}
+
+exists
+(1:d=1 /\ 1:t=0)

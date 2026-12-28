@@ -1,0 +1,13 @@
+AArch64 ReleaseFenceMessagePassing
+"plain writes separated by a release fence, plain reads separated by an acquire fence"
+{
+x=0; y=0;
+0:X1=x; 0:X2=y; 0:X3=1; 0:X4=1;
+1:X1=x; 1:X2=y; 1:X3=77; 1:X4=77;
+}
+ P0           | P1           ;
+ STR W3,[X1]  | LDR W3,[X2]  ;
+ DMB ISH      | DMB ISHLD    ;
+ STR W4,[X2]  | LDR W4,[X1]  ;
+locations [1:X3; 1:X4;]
+exists (1:X3=1 /\ 1:X4=0)

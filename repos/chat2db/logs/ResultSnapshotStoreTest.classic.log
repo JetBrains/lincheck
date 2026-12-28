@@ -1,0 +1,728 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() |          |
+| release() |          |
+| -------------------- |
+| hold()    | hold()   |
+| unhold()  | idle()   |
+| -------------------- |
+| idle()    |          |
+| -------------------- |
+
+
+= Scenario 2 / 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  | exists() |
+| -------------------- |
+| idle()    |          |
+| -------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  |          |
+| -------------------- |
+| idle()    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | exists() |
+| exists()  |          |
+| -------------------- |
+| idle()    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  | exists() |
+| -------------------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | exists() |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| unhold()  |          |
+| -------------------- |
+| release() | hold()   |
+|           | exists() |
+| -------------------- |
+
+
+= Scenario 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() |          |
+| unhold() |          |
+| ------------------- |
+| exists() | hold()   |
+|          | exists() |
+| ------------------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  | exists() |
+| -------------------- |
+
+
+= Scenario 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+| release() | hold()   |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+| release() | exists() |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 11 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+| release() | hold()   |
+|           | exists() |
+| -------------------- |
+
+
+= Scenario 12 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() |          |
+| ------------------- |
+| exists() | hold()   |
+|          | exists() |
+| ------------------- |
+
+
+= Scenario 13 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| exists()  | exists() |
+| -------------------- |
+
+
+= Scenario 14 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 15 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 16 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+|           | exists() |
+| -------------------- |
+
+
+= Scenario 17 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() | hold()   |
+|          | exists() |
+| ------------------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| release() |
+| exists()  |
+| --------- |
+
+
+= Scenario 19 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+
+
+= Scenario 20 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() | hold()   |
+| ------------------- |
+
+
+= Scenario 21 =
+| --------- |
+| Thread 1  |
+| --------- |
+| release() |
+| exists()  |
+| --------- |
+
+
+= Scenario 22 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+
+
+= Scenario 23 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() | exists() |
+| ------------------- |
+
+
+= Scenario 24 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+
+
+= Scenario 25 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+
+
+= Scenario 26 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 27 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() | hold()   |
+| ------------------- |
+
+
+= Scenario 28 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| exists() | exists() |
+| ------------------- |
+
+
+= Scenario 29 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 30 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() |          |
+| -------------------- |
+| exists()  | hold()   |
+|           | exists() |
+| -------------------- |
+
+
+= Scenario 31 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| hold()    |          |
+| -------------------- |
+| release() | exists() |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 32 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+|           | exists() |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 33 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 34 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 35 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+|           | exists() |
+| -------------------- |
+
+
+= Scenario 36 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| exists() |
+| -------- |
+
+
+= Scenario 37 =
+| --------- |
+| Thread 1  |
+| --------- |
+| release() |
+| exists()  |
+| --------- |
+
+
+= Scenario 38 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+
+
+= Scenario 39 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 40 =
+| --------- |
+| Thread 1  |
+| --------- |
+| release() |
+| exists()  |
+| --------- |
+
+
+= Scenario 41 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+
+
+= Scenario 42 =
+| -------- |
+| Thread 1 |
+| -------- |
+| exists() |
+| exists() |
+| -------- |
+
+
+= Scenario 43 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+
+
+= Scenario 44 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+
+
+= Scenario 45 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 46 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 47 =
+| -------- |
+| Thread 1 |
+| -------- |
+| hold()   |
+| exists() |
+| -------- |
+
+
+= Scenario 48 =
+| -------- |
+| Thread 1 |
+| -------- |
+| exists() |
+| exists() |
+| -------- |
+
+
+= Scenario 49 =
+| --------- |
+| Thread 1  |
+| --------- |
+| release() |
+| --------- |
+| hold()    |
+| exists()  |
+| --------- |
+| exists()  |
+| --------- |
+
+
+= Scenario 50 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| hold()    |          |
+| -------------------- |
+| release() | exists() |
+| -------------------- |
+| exists()  |          |
+| -------------------- |
+
+
+= Scenario 51 =
+| --------- |
+| Thread 1  |
+| --------- |
+| hold()    |
+| exists()  |
+| --------- |
+| release() |
+| exists()  |
+| --------- |
+
+
+= Scenario 52 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| release() | hold()   |
+| -------------------- |
+| exists()  |          |
+| exists()  |          |
+| -------------------- |
+
+---- FAILURE: classic(ResultSnapshotStoreTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| release(): void | hold(): void   |
+|                 | exists(): true |
+| -------------------------------- |
+| exists(): false |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                           |    Thread 2    |
+| ------------------------------------------------------------------------------------------------------------- |
+| release()                                                                                    |                |
+|   store.release("snapshot-2")                                                                |                |
+|     snapshots.get("snapshot-2"): ResultSnapshot#1                                            |                |
+|     leased.hasLease(): false                                                                 |                |
+|     snapshots.remove("snapshot-2"): ResultSnapshot#1                                         |                |
+|       replaceNode("snapshot-2", null, null): ResultSnapshot#1                                |                |
+|         spread(-1113818519): 1033684981                                                      |                |
+|         table ➜ Array<Node>#1                                                                |                |
+|         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)     |                |
+|           <iteration 1>                                                                      |                |
+|             tabAt(Array<Node>#1, 5): Node#1                                                  |                |
+|             MONITORENTER                                                                     |                |
+|             tabAt(Array<Node>#1, 5): Node#1                                                  |                |
+|               switch                                                                         |                |
+|                                                                                              | hold()         |
+|                                                                                              | exists(): true |
+|               tab[5].getReferenceAcquire(): Node#1                                           |                |
+|             loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128) |                |
+|             e.val ➜ ResultSnapshot#1                                                         |                |
+|             e.next ➜ null                                                                    |                |
+|             setTabAt(Array<Node>#1, 5, null)                                                 |                |
+|             MONITOREXIT                                                                      |                |
+|         addCount(-1, -1)                                                                     |                |
+|     snapshot.getCells(): ConcurrentHashMap#2                                                 |                |
+|     ConcurrentHashMap#2.clear()                                                              |                |
+|     snapshot.getMemoryBytes(): AtomicLong#1                                                  |                |
+|     AtomicLong#1.set(0)                                                                      |                |
+|     leasedCellReader.discard("snapshot-2")                                                   |                |
+|     snapshot.closeCursorHolds()                                                              |                |
+|   result: void                                                                               |                |
+| ------------------------------------------------------------------------------------------------------------- |
+| exists(): false                                                                              |                |
+| ------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                      Thread 1                                                                       |                                                      Thread 2                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| release()                                                                                                                                           |                                                                                                                     |
+|   store.release("snapshot-2") at ResultSnapshotStoreTest.release(ResultSnapshotStoreTest.kt:19)                                                     |                                                                                                                     |
+|     snapshots.get("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.release(FileResultSnapshotStore.java:498)                              |                                                                                                                     |
+|       spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                          |                                                                                                                     |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                    |                                                                                                                     |
+|       tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                          |                                                                                                                     |
+|         tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                     |
+|       e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                 |                                                                                                                     |
+|     leased.hasLease(): false at FileResultSnapshotStore.release(FileResultSnapshotStore.java:499)                                                   |                                                                                                                     |
+|       leases.get(): 0 at ResultSnapshot.hasLease(ResultSnapshot.java:123)                                                                           |                                                                                                                     |
+|     snapshots.remove("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.release(FileResultSnapshotStore.java:504)                           |                                                                                                                     |
+|       replaceNode("snapshot-2", null, null): ResultSnapshot#1 at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                              |                                                                                                                     |
+|         spread(-1113818519): 1033684981 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                               |                                                                                                                     |
+|         table ➜ Array<Node>#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                                         |                                                                                                                     |
+|         loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                            |                                                                                                                     |
+|           <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                               |                                                                                                                     |
+|             tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1115)                                           |                                                                                                                     |
+|               tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |                                                                                                                     |
+|             MONITORENTER at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1122)                                                              |                                                                                                                     |
+|             tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1123)                                           |                                                                                                                     |
+|               switch                                                                                                                                |                                                                                                                     |
+|                                                                                                                                                     | hold()                                                                                                              |
+|                                                                                                                                                     |   store.hold("snapshot-2") at ResultSnapshotStoreTest.hold(ResultSnapshotStoreTest.kt:17)                           |
+|                                                                                                                                                     |     snapshots.get("snapshot-2"): ResultSnapshot#1 at FileResultSnapshotStore.hold(FileResultSnapshotStore.java:471) |
+|                                                                                                                                                     |       spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                          |
+|                                                                                                                                                     |       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                    |
+|                                                                                                                                                     |       tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                          |
+|                                                                                                                                                     |         tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                 |
+|                                                                                                                                                     |       e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                 |
+|                                                                                                                                                     |     snapshot.lease(): 1 at FileResultSnapshotStore.hold(FileResultSnapshotStore.java:473)                           |
+|                                                                                                                                                     |       leases.incrementAndGet(): 1 at ResultSnapshot.lease(ResultSnapshot.java:115)                                  |
+|                                                                                                                                                     |   result: void                                                                                                      |
+|                                                                                                                                                     | exists(): true                                                                                                      |
+|                                                                                                                                                     |   store.exists("snapshot-2"): true at ResultSnapshotStoreTest.exists(ResultSnapshotStoreTest.kt:20)                 |
+|                                                                                                                                                     |     snapshots.containsKey("snapshot-2"): true at FileResultSnapshotStore.exists(FileResultSnapshotStore.java:451)   |
+|                                                                                                                                                     |       get("snapshot-2"): ResultSnapshot#1 at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)              |
+|                                                                                                                                                     |         spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                        |
+|                                                                                                                                                     |         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                  |
+|                                                                                                                                                     |         tabAt(Array<Node>#1, 5): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                        |
+|                                                                                                                                                     |           tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)               |
+|                                                                                                                                                     |         e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                               |
+|                                                                                                                                                     |   result: true                                                                                                      |
+|               tab[5].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |                                                                                                                     |
+|             loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                        |                                                                                                                     |
+|               <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)                                                           |                                                                                                                     |
+|             e.val ➜ ResultSnapshot#1 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)                                                  |                                                                                                                     |
+|             e.next ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                                             |                                                                                                                     |
+|             setTabAt(Array<Node>#1, 5, null) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)                                          |                                                                                                                     |
+|               tab[5].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                            |                                                                                                                     |
+|             MONITOREXIT at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1169)                                                               |                                                                                                                     |
+|         addCount(-1, -1) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1173)                                                              |                                                                                                                     |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                            |                                                                                                                     |
+|           baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                  |                                                                                                                     |
+|           baseCount.compareAndSetLong(1, 0): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                        |                                                                                                                     |
+|     snapshot.getCells(): ConcurrentHashMap#2 at FileResultSnapshotStore.release(FileResultSnapshotStore.java:508)                                   |                                                                                                                     |
+|     ConcurrentHashMap#2.clear() at FileResultSnapshotStore.release(FileResultSnapshotStore.java:508)                                                |                                                                                                                     |
+|       table ➜ null at ConcurrentHashMap.clear(ConcurrentHashMap.java:1189)                                                                          |                                                                                                                     |
+|       loop(1 iterations) at ConcurrentHashMap.clear(ConcurrentHashMap.java:1190)                                                                    |                                                                                                                     |
+|         <iteration 1> at ConcurrentHashMap.clear(ConcurrentHashMap.java:1190)                                                                       |                                                                                                                     |
+|     snapshot.getMemoryBytes(): AtomicLong#1 at FileResultSnapshotStore.release(FileResultSnapshotStore.java:509)                                    |                                                                                                                     |
+|     AtomicLong#1.set(0) at FileResultSnapshotStore.release(FileResultSnapshotStore.java:509)                                                        |                                                                                                                     |
+|     leasedCellReader.discard("snapshot-2") at FileResultSnapshotStore.release(FileResultSnapshotStore.java:510)                                     |                                                                                                                     |
+|       textReaders.remove("snapshot-2"): null at LeasedCellReader.discard(LeasedCellReader.java:65)                                                  |                                                                                                                     |
+|         replaceNode("snapshot-2", null, null): null at ConcurrentHashMap.remove(ConcurrentHashMap.java:1102)                                        |                                                                                                                     |
+|           spread(-1113818519): 1033684981 at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1111)                                             |                                                                                                                     |
+|           table ➜ null at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)                                                                |                                                                                                                     |
+|           loop(1 iterations) at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                          |                                                                                                                     |
+|             <iteration 1> at ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1114)                                                             |                                                                                                                     |
+|     snapshot.closeCursorHolds() at FileResultSnapshotStore.release(FileResultSnapshotStore.java:512)                                                |                                                                                                                     |
+|       cursorHolds.iterator(): COWIterator#1 at ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)                                              |                                                                                                                     |
+|         getArray(): Array<Object>#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024)                                                |                                                                                                                     |
+|           array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                                                   |                                                                                                                     |
+|         CopyOnWriteArrayList.COWIterator.<init>(Array<Object>#1, 0): COWIterator#1 at CopyOnWriteArrayList.iterator(CopyOnWriteArrayList.java:1024) |                                                                                                                     |
+|           Object.<init>(): COWIterator#1 at CopyOnWriteArrayList.COWIterator.<init>(CopyOnWriteArrayList.java:1083)                                 |                                                                                                                     |
+|       loop(1 iterations) at ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)                                                                 |                                                                                                                     |
+|         <iteration 1> at ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)                                                                    |                                                                                                                     |
+|           COWIterator#1.hasNext(): false at ResultSnapshot.closeCursorHolds(ResultSnapshot.java:97)                                                 |                                                                                                                     |
+|       cursorHolds.clear() at ResultSnapshot.closeCursorHolds(ResultSnapshot.java:100)                                                               |                                                                                                                     |
+|         MONITORENTER at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:722)                                                                   |                                                                                                                     |
+|         setArray(Array<Object>#2) at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:723)                                                      |                                                                                                                     |
+|           array = Array<Object>#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                                   |                                                                                                                     |
+|         MONITOREXIT at CopyOnWriteArrayList.clear(CopyOnWriteArrayList.java:724)                                                                    |                                                                                                                     |
+|   result: void                                                                                                                                      |                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| exists(): false                                                                                                                                     |                                                                                                                     |
+|   store.exists("snapshot-2"): false at ResultSnapshotStoreTest.exists(ResultSnapshotStoreTest.kt:20)                                                |                                                                                                                     |
+|     snapshots.containsKey("snapshot-2"): false at FileResultSnapshotStore.exists(FileResultSnapshotStore.java:451)                                  |                                                                                                                     |
+|       get("snapshot-2"): null at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                                          |                                                                                                                     |
+|         spread(-1113818519): 1033684981 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                        |                                                                                                                     |
+|         table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                  |                                                                                                                     |
+|         tabAt(Array<Node>#1, 5): null at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                          |                                                                                                                     |
+|           tab[5].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                     |
+|   result: false                                                                                                                                     |                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ResultSnapshotStoreTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ResultSnapshotStoreTest method=classic status=FAIL millis=95851

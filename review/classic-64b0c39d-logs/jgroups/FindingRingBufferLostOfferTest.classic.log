@@ -1,0 +1,170 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) |          |
+| offer(2) |          |
+| ------------------- |
+| poll()   | offer(3) |
+| ------------------- |
+| poll()   |          |
+| poll()   |          |
+| offer(4) |          |
+| poll()   |          |
+| offer(5) |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingRingBufferLostOfferTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| offer(1): true  |                |
+| offer(2): true  |                |
+| -------------------------------- |
+| poll(): 1       | offer(3): true |
+| -------------------------------- |
+| poll(): 2       |                |
+| poll(): null    |                |
+| offer(4): true  |                |
+| poll(): null    |                |
+| offer(5): false |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------- |
+|              Thread 1              |    Thread 2    |
+| --------------------------------------------------- |
+| offer(1): true                     |                |
+| offer(2): true                     |                |
+| --------------------------------------------------- |
+| poll(): 1                          |                |
+|   q.poll(): 1                      |                |
+|     ri ➜ 0                         |                |
+|     array[0].get(): 1              |                |
+|     size.getAndUpdate(Lambda#3): 2 |                |
+|     switch                         |                |
+|                                    | offer(3): true |
+|     ri ➜ 0                         |                |
+|     array[0].set(null)             |                |
+|     ri ➜ 0                         |                |
+|     advance(0): 1                  |                |
+|     ri = 1                         |                |
+|   result: 1                        |                |
+| --------------------------------------------------- |
+| poll(): 2                          |                |
+| poll(): null                       |                |
+| offer(4): true                     |                |
+| poll(): null                       |                |
+| offer(5): false                    |                |
+| --------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                    Thread 1                                                     |                                                    Thread 2                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                  |                                                                                                                 |
+|   q.offer(1): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)                |                                                                                                                 |
+|     size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |                                                                                                                 |
+|     wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |                                                                                                                 |
+|     array[0].set(1) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |                                                                                                                 |
+|   result: true                                                                                                  |                                                                                                                 |
+| offer(2): true                                                                                                  |                                                                                                                 |
+|   q.offer(2): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)                |                                                                                                                 |
+|     size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |                                                                                                                 |
+|     wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |                                                                                                                 |
+|     array[1].set(2) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |                                                                                                                 |
+|   result: true                                                                                                  |                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 1                                                                                                       |                                                                                                                 |
+|   q.poll(): 1 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)                      |                                                                                                                 |
+|     ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                          |                                                                                                                 |
+|     array[0].get(): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)               |                                                                                                                 |
+|     size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)  |                                                                                                                 |
+|     switch                                                                                                      |                                                                                                                 |
+|                                                                                                                 | offer(3): true                                                                                                  |
+|                                                                                                                 |   q.offer(3): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)                |
+|                                                                                                                 |     size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |
+|                                                                                                                 |     wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |
+|                                                                                                                 |     array[0].set(3) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |
+|                                                                                                                 |   result: true                                                                                                  |
+|     ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)                          |                                                                                                                 |
+|     array[0].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)              |                                                                                                                 |
+|     ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                          |                                                                                                                 |
+|     advance(0): 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                   |                                                                                                                 |
+|     ri = 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                          |                                                                                                                 |
+|   result: 1                                                                                                     |                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 2                                                                                                       |                                                                                                                 |
+|   q.poll(): 2 at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)                      |                                                                                                                 |
+|     ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                          |                                                                                                                 |
+|     array[1].get(): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)               |                                                                                                                 |
+|     size.getAndUpdate(Lambda#3): 2 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:151)  |                                                                                                                 |
+|     ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)                          |                                                                                                                 |
+|     array[1].set(null) at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:156)              |                                                                                                                 |
+|     ri ➜ 1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                          |                                                                                                                 |
+|     advance(1): 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                   |                                                                                                                 |
+|     ri = 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:157)                          |                                                                                                                 |
+|   result: 2                                                                                                     |                                                                                                                 |
+| poll(): null                                                                                                    |                                                                                                                 |
+|   q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)                   |                                                                                                                 |
+|     ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                          |                                                                                                                 |
+|     array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)            |                                                                                                                 |
+|   result: null                                                                                                  |                                                                                                                 |
+| offer(4): true                                                                                                  |                                                                                                                 |
+|   q.offer(4): true at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)                |                                                                                                                 |
+|     size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |                                                                                                                 |
+|     wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |                                                                                                                 |
+|     array[1].set(4) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |                                                                                                                 |
+|   result: true                                                                                                  |                                                                                                                 |
+| poll(): null                                                                                                    |                                                                                                                 |
+|   q.poll(): null at FindingRingBufferLostOfferTest.poll(FindingRingBufferLostOfferTest.kt:15)                   |                                                                                                                 |
+|     ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                          |                                                                                                                 |
+|     array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)            |                                                                                                                 |
+|   result: null                                                                                                  |                                                                                                                 |
+| offer(5): false                                                                                                 |                                                                                                                 |
+|   q.offer(5): false at FindingRingBufferLostOfferTest.offer(FindingRingBufferLostOfferTest.kt:14)               |                                                                                                                 |
+|     size.getAndUpdate(Lambda#1): 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |                                                                                                                 |
+|   result: false                                                                                                 |                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingRingBufferLostOfferTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRingBufferLostOfferTest method=classic status=FAIL millis=11890

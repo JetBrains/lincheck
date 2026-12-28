@@ -1,0 +1,1 @@
+dev.failsafe:failsafe:3.3.2

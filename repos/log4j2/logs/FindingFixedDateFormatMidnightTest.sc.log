@@ -1,0 +1,31 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------------------- |
+|        Thread 1        |     Thread 2     |
+| ----------------------------------------- |
+| formatBeforeMidnight() | formatMidnight() |
+| ----------------------------------------- |
+
+[INFO] Iteration finished: 1 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3364.00
+#Events per event struct (avg) = 3364.00
+#Events in exec graph    (max) = 3364
+#Events in event struct  (max) = 3364
+#Events ratio (struct / graph) = 1.000
+HUNT_RESULT class=FindingFixedDateFormatMidnightTest method=sc status=PASS millis=25895

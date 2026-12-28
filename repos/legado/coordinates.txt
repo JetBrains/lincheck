@@ -1,0 +1,3 @@
+github:gedoor/legado@9bb0569269ed557753fc3866250970de6d454fcf
+# The pinned commit is the only commit of the only branch (main) and holds README.md and one PNG: no JVM source.
+# No tags, no releases, no Maven artifact (https://repo1.maven.org/maven2/io/legado/ -> 404). Nothing was fetched.

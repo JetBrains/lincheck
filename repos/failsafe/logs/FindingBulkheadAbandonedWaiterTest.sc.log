@@ -1,0 +1,769 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------------------------- |
+|          Thread 1          |      Thread 2      |
+| ----------------------------------------------- |
+| tryAcquirePermit()         |                    |
+| tryAcquirePermitZeroWait() |                    |
+| ----------------------------------------------- |
+| releasePermit()            | tryAcquirePermit() |
+| ----------------------------------------------- |
+| tryAcquirePermit()         |                    |
+| ----------------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ------------------------------------------------------------- |
+|             Thread 1              |         Thread 2          |
+| ------------------------------------------------------------- |
+| tryAcquirePermit(): true          |                           |
+| tryAcquirePermitZeroWait(): false |                           |
+| ------------------------------------------------------------- |
+| releasePermit(): void             | tryAcquirePermit(): false |
+| ------------------------------------------------------------- |
+| tryAcquirePermit(): false         |                           |
+| ------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------- |
+|             Thread 1              |         Thread 2          |
+| ------------------------------------------------------------- |
+| tryAcquirePermit(): true          |                           |
+| tryAcquirePermitZeroWait(): false |                           |
+| ------------------------------------------------------------- |
+| releasePermit()                   |                           |
+|                                   | tryAcquirePermit(): false |
+| ------------------------------------------------------------- |
+| tryAcquirePermit(): false         |                           |
+| ------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                          |                                                               Thread 2                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tryAcquirePermit(): true                                                                                                                                   |                                                                                                                                       |
+|   bulkhead ➜ BulkheadImpl#1 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)                               |                                                                                                                                       |
+|   bulkhead.tryAcquirePermit(): true at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)                       |                                                                                                                                       |
+|     MONITORENTER at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:0)                                                                                     |                                                                                                                                       |
+|     permits ➜ 1 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)                                                                                     |                                                                                                                                       |
+|     permits ➜ 1 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:64)                                                                                     |                                                                                                                                       |
+|     permits = 0 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:64)                                                                                     |                                                                                                                                       |
+|     MONITOREXIT at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:65)                                                                                     |                                                                                                                                       |
+|   result: true                                                                                                                                             |                                                                                                                                       |
+| tryAcquirePermitZeroWait(): false                                                                                                                          |                                                                                                                                       |
+|   bulkhead ➜ BulkheadImpl#1 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)                       |                                                                                                                                       |
+|   zero ➜ Duration#1 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)                               |                                                                                                                                       |
+|   bulkhead.tryAcquirePermit(Duration#1): false at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)    |                                                                                                                                       |
+|     acquirePermitAsync(): CompletableFuture#4 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:72)                                                       |                                                                                                                                       |
+|       MONITORENTER at BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:0)                                                                                 |                                                                                                                                       |
+|       permits ➜ 0 at BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:89)                                                                                 |                                                                                                                                       |
+|       futures ➜ FutureLinkedList#1 at BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:93)                                                                |                                                                                                                                       |
+|       futures.add(): CompletableFuture#4 at BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:93)                                                          |                                                                                                                                       |
+|         MONITORENTER at FutureLinkedList.add(FutureLinkedList.java:0)                                                                                      |                                                                                                                                       |
+|         node.future = CompletableFuture#4 at FutureLinkedList.add(FutureLinkedList.java:44)                                                                |                                                                                                                                       |
+|         node.future ➜ CompletableFuture#4 at FutureLinkedList.add(FutureLinkedList.java:45)                                                                |                                                                                                                                       |
+|         node.future.whenComplete(Lambda#2): CompletableFuture#5 at FutureLinkedList.add(FutureLinkedList.java:45)                                          |                                                                                                                                       |
+|           uniWhenCompleteStage(null, Lambda#2): CompletableFuture#5 at CompletableFuture.whenComplete(CompletableFuture.java:2325)                         |                                                                                                                                       |
+|             newIncompleteFuture(): CompletableFuture#5 at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:882)                               |                                                                                                                                       |
+|             result ➜ null at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)                                                            |                                                                                                                                       |
+|             executor = null at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                          |                                                                                                                                       |
+|             dep = CompletableFuture#5 at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                |                                                                                                                                       |
+|             src = CompletableFuture#4 at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                |                                                                                                                                       |
+|             fn = Lambda#2 at CompletableFuture.UniWhenComplete.<init>(CompletableFuture.java:834)                                                          |                                                                                                                                       |
+|             unipush(UniWhenComplete#2) at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:885)                                               |                                                                                                                                       |
+|               loop(1 iterations) at CompletableFuture.unipush(CompletableFuture.java:586)                                                                  |                                                                                                                                       |
+|                 <iteration 1> at CompletableFuture.unipush(CompletableFuture.java:586)                                                                     |                                                                                                                                       |
+|                   tryPushStack(UniWhenComplete#2): true at CompletableFuture.unipush(CompletableFuture.java:586)                                           |                                                                                                                                       |
+|                     stack ➜ null at CompletableFuture.tryPushStack(CompletableFuture.java:274)                                                             |                                                                                                                                       |
+|                     NEXT ➜ FieldInstanceReadWrite#1 at CompletableFuture.tryPushStack(CompletableFuture.java:275)                                          |                                                                                                                                       |
+|                     c.next.set(null) at CompletableFuture.tryPushStack(CompletableFuture.java:275)                                                         |                                                                                                                                       |
+|                     STACK ➜ FieldInstanceReadWrite#2 at CompletableFuture.tryPushStack(CompletableFuture.java:276)                                         |                                                                                                                                       |
+|                     stack.compareAndSet(null, UniWhenComplete#2): true at CompletableFuture.tryPushStack(CompletableFuture.java:276)                       |                                                                                                                                       |
+|               result ➜ null at CompletableFuture.unipush(CompletableFuture.java:592)                                                                       |                                                                                                                                       |
+|         head ➜ null at FutureLinkedList.add(FutureLinkedList.java:47)                                                                                      |                                                                                                                                       |
+|         tail = Node#2 at FutureLinkedList.add(FutureLinkedList.java:48)                                                                                    |                                                                                                                                       |
+|         head = Node#2 at FutureLinkedList.add(FutureLinkedList.java:48)                                                                                    |                                                                                                                                       |
+|         node.future ➜ CompletableFuture#4 at FutureLinkedList.add(FutureLinkedList.java:54)                                                                |                                                                                                                                       |
+|         MONITOREXIT at FutureLinkedList.add(FutureLinkedList.java:54)                                                                                      |                                                                                                                                       |
+|       MONITOREXIT at BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:93)                                                                                 |                                                                                                                                       |
+|     NULL_FUTURE ➜ CompletableFuture#3 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:73)                                                               |                                                                                                                                       |
+|     maxWaitTime.toNanos(): 0 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:77)                                                                        |                                                                                                                                       |
+|     TimeUnit.NANOSECONDS ➜ NANOSECONDS at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:77)                                                              |                                                                                                                                       |
+|     future.get(0, NANOSECONDS): threw TimeoutException at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:77)                                              |                                                                                                                                       |
+|       unit.toNanos(0): 0 at CompletableFuture.get(CompletableFuture.java:2092)                                                                             |                                                                                                                                       |
+|         scale ➜ 1 at TimeUnit.toNanos(TimeUnit.java:253)                                                                                                   |                                                                                                                                       |
+|       result ➜ null at CompletableFuture.get(CompletableFuture.java:2094)                                                                                  |                                                                                                                                       |
+|       timedGet(0): threw TimeoutException at CompletableFuture.get(CompletableFuture.java:2095)                                                            |                                                                                                                                       |
+|         System.nanoTime(): 1337 at CompletableFuture.timedGet(CompletableFuture.java:1918)                                                                 |                                                                                                                                       |
+|         loop(1 iterations) at CompletableFuture.timedGet(CompletableFuture.java:1924)                                                                      |                                                                                                                                       |
+|           <iteration 1> at CompletableFuture.timedGet(CompletableFuture.java:1924)                                                                         |                                                                                                                                       |
+|             Thread.interrupted(): false at CompletableFuture.timedGet(CompletableFuture.java:1924)                                                         |                                                                                                                                       |
+|             result ➜ null at CompletableFuture.timedGet(CompletableFuture.java:1926)                                                                       |                                                                                                                                       |
+|   result: false                                                                                                                                            |                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| releasePermit()                                                                                                                                            |                                                                                                                                       |
+|   bulkhead ➜ BulkheadImpl#1 at FindingBulkheadAbandonedWaiterTest.releasePermit(FindingBulkheadAbandonedWaiterTest.kt:20)                                  |                                                                                                                                       |
+|   bulkhead.releasePermit() at FindingBulkheadAbandonedWaiterTest.releasePermit(FindingBulkheadAbandonedWaiterTest.kt:20)                                   |                                                                                                                                       |
+|     MONITORENTER at BulkheadImpl.releasePermit(BulkheadImpl.java:0)                                                                                        |                                                                                                                                       |
+|     permits ➜ 0 at BulkheadImpl.releasePermit(BulkheadImpl.java:99)                                                                                        |                                                                                                                                       |
+|     maxPermits ➜ 1 at BulkheadImpl.releasePermit(BulkheadImpl.java:99)                                                                                     |                                                                                                                                       |
+|     permits ➜ 0 at BulkheadImpl.releasePermit(BulkheadImpl.java:100)                                                                                       |                                                                                                                                       |
+|     permits = 1 at BulkheadImpl.releasePermit(BulkheadImpl.java:100)                                                                                       |                                                                                                                                       |
+|     futures ➜ FutureLinkedList#1 at BulkheadImpl.releasePermit(BulkheadImpl.java:101)                                                                      |                                                                                                                                       |
+|     futures.pollFirst(): CompletableFuture#4 at BulkheadImpl.releasePermit(BulkheadImpl.java:101)                                                          |                                                                                                                                       |
+|       MONITORENTER at FutureLinkedList.pollFirst(FutureLinkedList.java:0)                                                                                  |                                                                                                                                       |
+|       head ➜ Node#2 at FutureLinkedList.pollFirst(FutureLinkedList.java:61)                                                                                |                                                                                                                                       |
+|       head ➜ Node#2 at FutureLinkedList.pollFirst(FutureLinkedList.java:62)                                                                                |                                                                                                                                       |
+|       head ➜ Node#2 at FutureLinkedList.pollFirst(FutureLinkedList.java:63)                                                                                |                                                                                                                                       |
+|       head.next ➜ null at FutureLinkedList.pollFirst(FutureLinkedList.java:63)                                                                             |                                                                                                                                       |
+|       head = null at FutureLinkedList.pollFirst(FutureLinkedList.java:63)                                                                                  |                                                                                                                                       |
+|       head ➜ null at FutureLinkedList.pollFirst(FutureLinkedList.java:64)                                                                                  |                                                                                                                                       |
+|       previousHead.future ➜ CompletableFuture#4 at FutureLinkedList.pollFirst(FutureLinkedList.java:67)                                                    |                                                                                                                                       |
+|       MONITOREXIT at FutureLinkedList.pollFirst(FutureLinkedList.java:67)                                                                                  |                                                                                                                                       |
+|     permits ➜ 1 at BulkheadImpl.releasePermit(BulkheadImpl.java:103)                                                                                       |                                                                                                                                       |
+|     permits = 0 at BulkheadImpl.releasePermit(BulkheadImpl.java:103)                                                                                       |                                                                                                                                       |
+|     future.complete(null): true at BulkheadImpl.releasePermit(BulkheadImpl.java:104)                                                                       |                                                                                                                                       |
+|       completeValue(null): true at CompletableFuture.complete(CompletableFuture.java:2146)                                                                 |                                                                                                                                       |
+|         RESULT ➜ FieldInstanceReadWrite#3 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                   |                                                                                                                                       |
+|         NIL ➜ AltResult#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                   |                                                                                                                                       |
+|         result.compareAndSet(null, AltResult#1): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                       |                                                                                                                                       |
+|       postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                                            |                                                                                                                                       |
+|         loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                   |                                                                                                                                       |
+|           <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                      |                                                                                                                                       |
+|             stack ➜ UniWhenComplete#2 at CompletableFuture.postComplete(CompletableFuture.java:499)                                                        |                                                                                                                                       |
+|             STACK ➜ FieldInstanceReadWrite#2 at CompletableFuture.postComplete(CompletableFuture.java:502)                                                 |                                                                                                                                       |
+|             h.next ➜ null at CompletableFuture.postComplete(CompletableFuture.java:502)                                                                    |                                                                                                                                       |
+|             stack.compareAndSet(UniWhenComplete#2, null): true at CompletableFuture.postComplete(CompletableFuture.java:502)                               |                                                                                                                                       |
+|             h.tryFire(-1): null at CompletableFuture.postComplete(CompletableFuture.java:510)                                                              |                                                                                                                                       |
+|               src ➜ CompletableFuture#4 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                           |                                                                                                                                       |
+|               a.result ➜ AltResult#1 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                              |                                                                                                                                       |
+|               dep ➜ CompletableFuture#5 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                           |                                                                                                                                       |
+|               fn ➜ Lambda#2 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                       |                                                                                                                                       |
+|               dep.uniWhenComplete(AltResult#1, Lambda#2, UniWhenComplete#2): true at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:841) |                                                                                                                                       |
+|                 result ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:852)                                                             |                                                                                                                                       |
+|                 c.claim(): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:854)                                                           |                                                                                                                                       |
+|                   executor ➜ null at CompletableFuture.UniCompletion.claim(CompletableFuture.java:567)                                                     |                                                                                                                                       |
+|                   compareAndSetForkJoinTaskTag(0, 1): true at CompletableFuture.UniCompletion.claim(CompletableFuture.java:568)                            |                                                                                                                                       |
+|                     loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                |                                                                                                                                       |
+|                       <iteration 1> at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                   |                                                                                                                                       |
+|                         status ➜ 0 at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                    |                                                                                                                                       |
+|                         casStatus(0, 1): true at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1331)                                         |                                                                                                                                       |
+|                           ForkJoinTask.STATUS ➜ FieldInstanceReadWrite#1 at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                  |                                                                                                                                       |
+|                           status.compareAndSet(0, 1): true at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                                |                                                                                                                                       |
+|                 r.ex ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:857)                                                               |                                                                                                                                       |
+|                 f.accept(null, null) at CompletableFuture.uniWhenComplete(CompletableFuture.java:863)                                                      |                                                                                                                                       |
+|                   remove(Node#2) at FutureLinkedList.lambda$add$0(FutureLinkedList.java:45)                                                                |                                                                                                                                       |
+|                     MONITORENTER at FutureLinkedList.remove(FutureLinkedList.java:0)                                                                       |                                                                                                                                       |
+|                     node.previous ➜ null at FutureLinkedList.remove(FutureLinkedList.java:71)                                                              |                                                                                                                                       |
+|                     node.next ➜ null at FutureLinkedList.remove(FutureLinkedList.java:73)                                                                  |                                                                                                                                       |
+|                     head ➜ null at FutureLinkedList.remove(FutureLinkedList.java:75)                                                                       |                                                                                                                                       |
+|                     tail ➜ Node#2 at FutureLinkedList.remove(FutureLinkedList.java:77)                                                                     |                                                                                                                                       |
+|                     node.previous ➜ null at FutureLinkedList.remove(FutureLinkedList.java:78)                                                              |                                                                                                                                       |
+|                     tail = null at FutureLinkedList.remove(FutureLinkedList.java:78)                                                                       |                                                                                                                                       |
+|                     MONITOREXIT at FutureLinkedList.remove(FutureLinkedList.java:79)                                                                       |                                                                                                                                       |
+|                 internalComplete(AltResult#1): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:865)                                       |                                                                                                                                       |
+|                   RESULT ➜ FieldInstanceReadWrite#3 at CompletableFuture.internalComplete(CompletableFuture.java:269)                                      |                                                                                                                                       |
+|                   result.compareAndSet(null, AltResult#1): true at CompletableFuture.internalComplete(CompletableFuture.java:269)                          |                                                                                                                                       |
+|               src = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                          |                                                                                                                                       |
+|               dep = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                          |                                                                                                                                       |
+|               fn = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                           |                                                                                                                                       |
+|               d.postFire(CompletableFuture#4, -1): null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:844)                           |                                                                                                                                       |
+|                 a.stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:603)                                                                   |                                                                                                                                       |
+|                 result ➜ AltResult#1 at CompletableFuture.postFire(CompletableFuture.java:610)                                                             |                                                                                                                                       |
+|                 stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:610)                                                                     |                                                                                                                                       |
+|           <iteration 2> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                      |                                                                                                                                       |
+|             stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                     |                                                                                                                                       |
+|     MONITOREXIT at BulkheadImpl.releasePermit(BulkheadImpl.java:107)                                                                                       |                                                                                                                                       |
+|   result: void                                                                                                                                             |                                                                                                                                       |
+|                                                                                                                                                            | tryAcquirePermit(): false                                                                                                             |
+|                                                                                                                                                            |   bulkhead ➜ BulkheadImpl#1 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)          |
+|                                                                                                                                                            |   bulkhead.tryAcquirePermit(): false at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18) |
+|                                                                                                                                                            |     MONITORENTER at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:0)                                                                |
+|                                                                                                                                                            |     permits ➜ 0 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)                                                                |
+|                                                                                                                                                            |     MONITOREXIT at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:67)                                                                |
+|                                                                                                                                                            |   result: false                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tryAcquirePermit(): false                                                                                                                                  |                                                                                                                                       |
+|   bulkhead ➜ BulkheadImpl#1 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)                               |                                                                                                                                       |
+|   bulkhead.tryAcquirePermit(): false at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)                      |                                                                                                                                       |
+|     MONITORENTER at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:0)                                                                                     |                                                                                                                                       |
+|     permits ➜ 0 at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)                                                                                     |                                                                                                                                       |
+|     MONITOREXIT at BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:67)                                                                                     |                                                                                                                                       |
+|   result: false                                                                                                                                            |                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBulkheadAbandonedWaiterTest#1
+    hb: T-1:0
+  T0:3: Actor Start tryAcquirePermit()
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final read=BulkheadImpl#2 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Lock^req BulkheadImpl#2
+    hb: T-1:0
+  T0:7: Lock^rsp BulkheadImpl#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile BulkheadImpl#2.permits read=1 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:64)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile BulkheadImpl#2.permits read=1 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Volatile BulkheadImpl#2.permits write=0 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:64)
+    hb: T-1:0
+  T0:13: Unlock BulkheadImpl#2
+    hb: T-1:0
+  T0:14: Actor End tryAcquirePermit()
+    hb: T-1:0
+  T0:15: Actor Start tryAcquirePermitZeroWait()
+    hb: T-1:0
+  T0:16: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final read=BulkheadImpl#2 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.zero final at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.zero final read=Duration#3 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermitZeroWait(FindingBulkheadAbandonedWaiterTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:20: Lock^req BulkheadImpl#2
+    hb: T-1:0
+  T0:21: Lock^rsp BulkheadImpl#2
+    senders: T0:13
+    hb: T-1:0
+  T0:22: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:89)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile BulkheadImpl#2.permits read=0 at dev/failsafe/internal/BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:89)
+    rf: T0:12
+    hb: T-1:0
+  T0:24: Read^req Volatile BulkheadImpl#2.futures final at dev/failsafe/internal/BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:93)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile BulkheadImpl#2.futures final read=FutureLinkedList#4 at dev/failsafe/internal/BulkheadImpl.acquirePermitAsync(BulkheadImpl.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Lock^req FutureLinkedList#4
+    hb: T-1:0
+  T0:27: Lock^rsp FutureLinkedList#4
+    senders: T-1:0
+    hb: T-1:0
+  T0:28: Alloc Node#5
+    hb: T-1:0
+  T0:29: Alloc CompletableFuture#6
+    hb: T-1:0
+  T0:30: Write Volatile Node#5.FutureLinkedList$Node.future write=CompletableFuture#6 at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:44)
+    hb: T-1:0
+  T0:31: Read^req Volatile Node#5.FutureLinkedList$Node.future at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:45)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile Node#5.FutureLinkedList$Node.future read=CompletableFuture#6 at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:45)
+    rf: T0:30
+    hb: T-1:0
+  T0:33: Alloc FutureLinkedList$$Lambda$188#7
+    hb: T-1:0
+  T0:34: Alloc CompletableFuture#8
+    hb: T-1:0
+  T0:35: Read^req Volatile CompletableFuture#6.result at java/util/concurrent/CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile CompletableFuture#6.result read=null at java/util/concurrent/CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)
+    rf: T0:29
+    hb: T-1:0
+  T0:37: Alloc UniWhenComplete#9
+    hb: T-1:0
+  T0:38: Write Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.executor write=null at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0
+  T0:39: Write Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.dep write=CompletableFuture#8 at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0
+  T0:40: Write Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.src write=CompletableFuture#6 at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0
+  T0:41: Write Volatile UniWhenComplete#9.CompletableFuture$UniWhenComplete.fn write=FutureLinkedList$$Lambda$188#7 at java/util/concurrent/CompletableFuture$UniWhenComplete.<init>(CompletableFuture.java:834)
+    hb: T-1:0
+  T0:42: Read^req Volatile CompletableFuture#6.stack at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:274)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile CompletableFuture#6.stack read=null at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:274)
+    rf: T0:29
+    hb: T-1:0
+  T0:44: Read^req Volatile CompletableFuture.NEXT final at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile CompletableFuture.NEXT final read=FieldInstanceReadWrite#10 at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Write Volatile UniWhenComplete#9.CompletableFuture$Completion.next write=null at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    hb: T-1:0
+  T0:47: Read^req Volatile CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile CompletableFuture.STACK final read=FieldInstanceReadWrite#11 at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile CompletableFuture#6.stack compareAndSet(null, UniWhenComplete#9) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile CompletableFuture#6.stack read=null compareAndSet(null, UniWhenComplete#9) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    rf: T0:29
+    hb: T-1:0
+  T0:51: Write Volatile CompletableFuture#6.stack write=UniWhenComplete#9 compareAndSet(null, UniWhenComplete#9) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0
+  T0:52: Read^req Volatile CompletableFuture#6.result at java/util/concurrent/CompletableFuture.unipush(CompletableFuture.java:592)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile CompletableFuture#6.result read=null at java/util/concurrent/CompletableFuture.unipush(CompletableFuture.java:592)
+    rf: T0:29
+    hb: T-1:0
+  T0:54: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:47)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile FutureLinkedList#4.head read=null at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:47)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Volatile FutureLinkedList#4.tail write=Node#5 at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:48)
+    hb: T-1:0
+  T0:57: Write Volatile FutureLinkedList#4.head write=Node#5 at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:48)
+    hb: T-1:0
+  T0:58: Read^req Volatile Node#5.FutureLinkedList$Node.future at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:54)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile Node#5.FutureLinkedList$Node.future read=CompletableFuture#6 at dev/failsafe/internal/util/FutureLinkedList.add(FutureLinkedList.java:54)
+    rf: T0:30
+    hb: T-1:0
+  T0:60: Unlock FutureLinkedList#4
+    hb: T-1:0
+  T0:61: Unlock BulkheadImpl#2
+    hb: T-1:0
+  T0:62: Read^req Volatile BulkheadImpl.NULL_FUTURE final at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:73)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile BulkheadImpl.NULL_FUTURE final read=CompletableFuture#12 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Volatile TimeUnit.NANOSECONDS final at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:77)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#13 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile TimeUnit#13.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile TimeUnit#13.scale final read=1 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile CompletableFuture#6.result at java/util/concurrent/CompletableFuture.get(CompletableFuture.java:2094)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile CompletableFuture#6.result read=null at java/util/concurrent/CompletableFuture.get(CompletableFuture.java:2094)
+    rf: T0:29
+    hb: T-1:0
+  T0:70: Read^req Volatile CompletableFuture#6.result at java/util/concurrent/CompletableFuture.timedGet(CompletableFuture.java:1926)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile CompletableFuture#6.result read=null at java/util/concurrent/CompletableFuture.timedGet(CompletableFuture.java:1926)
+    rf: T0:29
+    hb: T-1:0
+  T0:72: Alloc TimeoutException#14
+    hb: T-1:0
+  T0:73: Write Volatile TimeoutException#14.Throwable.cause write=TimeoutException#14 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0
+  T0:74: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Write Volatile TimeoutException#14.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:77: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Write Volatile TimeoutException#14.Throwable.suppressedExceptions write=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:80: Lock^req TimeoutException#14
+    hb: T-1:0
+  T0:81: Lock^rsp TimeoutException#14
+    senders: T0:72
+    hb: T-1:0
+  T0:82: Read^req Volatile TimeoutException#14.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile TimeoutException#14.Throwable.stackTrace read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:76
+    hb: T-1:0
+  T0:84: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Write Volatile TimeoutException#14.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:87: Unlock TimeoutException#14
+    hb: T-1:0
+  T0:88: Actor End tryAcquirePermitZeroWait()
+    hb: T-1:0
+  T0:89: ThreadFinish [0]
+    hb: T-1:0
+  T0:90: ThreadFork [1]
+    hb: T-1:0
+  T0:91: Actor Start releasePermit()
+    hb: T-1:0
+  T0:92: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final at FindingBulkheadAbandonedWaiterTest.releasePermit(FindingBulkheadAbandonedWaiterTest.kt:20)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final read=BulkheadImpl#2 at FindingBulkheadAbandonedWaiterTest.releasePermit(FindingBulkheadAbandonedWaiterTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:94: Lock^req BulkheadImpl#2
+    hb: T-1:0
+  T0:95: Lock^rsp BulkheadImpl#2
+    senders: T0:61
+    hb: T-1:0
+  T0:96: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:99)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile BulkheadImpl#2.permits read=0 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:99)
+    rf: T0:12
+    hb: T-1:0
+  T0:98: Read^req Volatile BulkheadImpl#2.maxPermits final at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:99)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile BulkheadImpl#2.maxPermits final read=1 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:99)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:100)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile BulkheadImpl#2.permits read=0 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:100)
+    rf: T0:12
+    hb: T-1:0
+  T0:102: Write Volatile BulkheadImpl#2.permits write=1 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:100)
+    hb: T-1:0
+  T0:103: Read^req Volatile BulkheadImpl#2.futures final at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:101)
+    hb: T-1:0
+  T0:104: Read^rsp Volatile BulkheadImpl#2.futures final read=FutureLinkedList#4 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:101)
+    rf: T-1:0
+    hb: T-1:0
+  T0:105: Lock^req FutureLinkedList#4
+    hb: T-1:0
+  T0:106: Lock^rsp FutureLinkedList#4
+    senders: T0:60
+    hb: T-1:0
+  T0:107: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:61)
+    hb: T-1:0
+  T0:108: Read^rsp Volatile FutureLinkedList#4.head read=Node#5 at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:61)
+    rf: T0:57
+    hb: T-1:0
+  T0:109: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:62)
+    hb: T-1:0
+  T0:110: Read^rsp Volatile FutureLinkedList#4.head read=Node#5 at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:62)
+    rf: T0:57
+    hb: T-1:0
+  T0:111: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:63)
+    hb: T-1:0
+  T0:112: Read^rsp Volatile FutureLinkedList#4.head read=Node#5 at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:63)
+    rf: T0:57
+    hb: T-1:0
+  T0:113: Read^req Volatile Node#5.FutureLinkedList$Node.next at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:63)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile Node#5.FutureLinkedList$Node.next read=null at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:63)
+    rf: T0:28
+    hb: T-1:0
+  T0:115: Write Volatile FutureLinkedList#4.head write=null at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:63)
+    hb: T-1:0
+  T0:116: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:64)
+    hb: T-1:0
+  T0:117: Read^rsp Volatile FutureLinkedList#4.head read=null at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:64)
+    rf: T0:115
+    hb: T-1:0
+  T0:118: Read^req Volatile Node#5.FutureLinkedList$Node.future at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:67)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile Node#5.FutureLinkedList$Node.future read=CompletableFuture#6 at dev/failsafe/internal/util/FutureLinkedList.pollFirst(FutureLinkedList.java:67)
+    rf: T0:30
+    hb: T-1:0
+  T0:120: Unlock FutureLinkedList#4
+    hb: T-1:0
+  T0:121: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:103)
+    hb: T-1:0
+  T0:122: Read^rsp Volatile BulkheadImpl#2.permits read=1 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:103)
+    rf: T0:102
+    hb: T-1:0
+  T0:123: Write Volatile BulkheadImpl#2.permits write=0 at dev/failsafe/internal/BulkheadImpl.releasePermit(BulkheadImpl.java:103)
+    hb: T-1:0
+  T0:124: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#17 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:126: Read^req Volatile CompletableFuture.NIL final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:127: Read^rsp Volatile CompletableFuture.NIL final read=AltResult#18 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:128: Read^req Volatile CompletableFuture#6.result compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile CompletableFuture#6.result read=null compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T0:29
+    hb: T-1:0
+  T0:130: Write Volatile CompletableFuture#6.result write=AltResult#18 compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:131: Read^req Volatile CompletableFuture#6.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0
+  T0:132: Read^rsp Volatile CompletableFuture#6.stack read=UniWhenComplete#9 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:51
+    hb: T-1:0
+  T0:133: Read^req Volatile CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:134: Read^rsp Volatile CompletableFuture.STACK final read=FieldInstanceReadWrite#11 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T-1:0
+    hb: T-1:0
+  T0:135: Read^req Volatile UniWhenComplete#9.CompletableFuture$Completion.next at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:136: Read^rsp Volatile UniWhenComplete#9.CompletableFuture$Completion.next read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:46
+    hb: T-1:0
+  T0:137: Read^req Volatile CompletableFuture#6.stack compareAndSet(UniWhenComplete#9, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:138: Read^rsp Volatile CompletableFuture#6.stack read=UniWhenComplete#9 compareAndSet(UniWhenComplete#9, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:51
+    hb: T-1:0
+  T0:139: Write Volatile CompletableFuture#6.stack write=null compareAndSet(UniWhenComplete#9, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:140: Read^req Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.src at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:141: Read^rsp Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.src read=CompletableFuture#6 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:40
+    hb: T-1:0
+  T0:142: Read^req Volatile CompletableFuture#6.result at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:143: Read^rsp Volatile CompletableFuture#6.result read=AltResult#18 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:130
+    hb: T-1:0
+  T0:144: Read^req Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.dep at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:145: Read^rsp Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.dep read=CompletableFuture#8 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:39
+    hb: T-1:0
+  T0:146: Read^req Volatile UniWhenComplete#9.CompletableFuture$UniWhenComplete.fn at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:147: Read^rsp Volatile UniWhenComplete#9.CompletableFuture$UniWhenComplete.fn read=FutureLinkedList$$Lambda$188#7 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:41
+    hb: T-1:0
+  T0:148: Read^req Volatile CompletableFuture#8.result at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    hb: T-1:0
+  T0:149: Read^rsp Volatile CompletableFuture#8.result read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    rf: T0:34
+    hb: T-1:0
+  T0:150: Read^req Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.executor at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.executor read=null at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    rf: T0:38
+    hb: T-1:0
+  T0:152: Read^req Volatile UniWhenComplete#9.ForkJoinTask.status at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile UniWhenComplete#9.ForkJoinTask.status read=0 at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    rf: T0:37
+    hb: T-1:0
+  T0:154: Read^req Volatile ForkJoinTask.STATUS final at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:155: Read^rsp Volatile ForkJoinTask.STATUS final read=FieldInstanceReadWrite#19 at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T-1:0
+    hb: T-1:0
+  T0:156: Read^req Volatile UniWhenComplete#9.ForkJoinTask.status compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:157: Read^rsp Volatile UniWhenComplete#9.ForkJoinTask.status read=0 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T0:37
+    hb: T-1:0
+  T0:158: Write Volatile UniWhenComplete#9.ForkJoinTask.status write=1 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:159: Read^req Volatile AltResult#18.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    hb: T-1:0
+  T0:160: Read^rsp Volatile AltResult#18.CompletableFuture$AltResult.ex final read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    rf: T-1:0
+    hb: T-1:0
+  T0:161: Lock^req FutureLinkedList#4
+    hb: T-1:0
+  T0:162: Lock^rsp FutureLinkedList#4
+    senders: T0:120
+    hb: T-1:0
+  T0:163: Read^req Volatile Node#5.FutureLinkedList$Node.previous at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:71)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile Node#5.FutureLinkedList$Node.previous read=null at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:71)
+    rf: T0:28
+    hb: T-1:0
+  T0:165: Read^req Volatile Node#5.FutureLinkedList$Node.next at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:73)
+    hb: T-1:0
+  T0:166: Read^rsp Volatile Node#5.FutureLinkedList$Node.next read=null at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:73)
+    rf: T0:28
+    hb: T-1:0
+  T0:167: Read^req Volatile FutureLinkedList#4.head at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:75)
+    hb: T-1:0
+  T0:168: Read^rsp Volatile FutureLinkedList#4.head read=null at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:75)
+    rf: T0:115
+    hb: T-1:0
+  T0:169: Read^req Volatile FutureLinkedList#4.tail at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:77)
+    hb: T-1:0
+  T0:170: Read^rsp Volatile FutureLinkedList#4.tail read=Node#5 at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:77)
+    rf: T0:56
+    hb: T-1:0
+  T0:171: Read^req Volatile Node#5.FutureLinkedList$Node.previous at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:78)
+    hb: T-1:0
+  T0:172: Read^rsp Volatile Node#5.FutureLinkedList$Node.previous read=null at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:78)
+    rf: T0:28
+    hb: T-1:0
+  T0:173: Write Volatile FutureLinkedList#4.tail write=null at dev/failsafe/internal/util/FutureLinkedList.remove(FutureLinkedList.java:78)
+    hb: T-1:0
+  T0:174: Unlock FutureLinkedList#4
+    hb: T-1:0
+  T0:175: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:176: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#17 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0
+  T0:177: Read^req Volatile CompletableFuture#8.result compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:178: Read^rsp Volatile CompletableFuture#8.result read=null compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:34
+    hb: T-1:0
+  T0:179: Write Volatile CompletableFuture#8.result write=AltResult#18 compareAndSet(null, AltResult#18) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:180: Write Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.src write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0
+  T0:181: Write Volatile UniWhenComplete#9.CompletableFuture$UniCompletion.dep write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0
+  T0:182: Write Volatile UniWhenComplete#9.CompletableFuture$UniWhenComplete.fn write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0
+  T0:183: Read^req Volatile CompletableFuture#6.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    hb: T-1:0
+  T0:184: Read^rsp Volatile CompletableFuture#6.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    rf: T0:139
+    hb: T-1:0
+  T0:185: Read^req Volatile CompletableFuture#8.result at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0
+  T0:186: Read^rsp Volatile CompletableFuture#8.result read=AltResult#18 at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T0:179
+    hb: T-1:0
+  T0:187: Read^req Volatile CompletableFuture#8.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0
+  T0:188: Read^rsp Volatile CompletableFuture#8.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T0:34
+    hb: T-1:0
+  T0:189: Read^req Volatile CompletableFuture#6.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0
+  T0:190: Read^rsp Volatile CompletableFuture#6.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:139
+    hb: T-1:0
+  T0:191: Unlock BulkheadImpl#2
+    hb: T-1:0
+  T0:192: Actor End releasePermit()
+    hb: T-1:0
+  T0:193: ThreadFinish [0]
+    hb: T-1:0
+  T0:194: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:195: ThreadJoin^rsp []
+    senders: T1:11
+    hb: T-1:0, T1:11
+  T0:196: Actor Start tryAcquirePermit()
+    hb: T-1:0, T1:11
+  T0:197: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    hb: T-1:0, T1:11
+  T0:198: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final read=BulkheadImpl#2 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:11
+  T0:199: Lock^req BulkheadImpl#2
+    hb: T-1:0, T1:11
+  T0:200: Lock^rsp BulkheadImpl#2
+    senders: T1:9
+    hb: T-1:0, T1:11
+  T0:201: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    hb: T-1:0, T1:11
+  T0:202: Read^rsp Volatile BulkheadImpl#2.permits read=0 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    rf: T0:123
+    hb: T-1:0, T1:11
+  T0:203: Unlock BulkheadImpl#2
+    hb: T-1:0, T1:11
+  T0:204: Actor End tryAcquirePermit()
+    hb: T-1:0, T1:11
+  T0:205: ThreadFinish [0]
+    hb: T-1:0, T1:11
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:90
+    hb: T-1:0, T0:90
+  T1:2: Actor Start tryAcquirePermit()
+    hb: T-1:0, T0:90
+  T1:3: Read^req Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    hb: T-1:0, T0:90
+  T1:4: Read^rsp Volatile FindingBulkheadAbandonedWaiterTest#1.bulkhead final read=BulkheadImpl#2 at FindingBulkheadAbandonedWaiterTest.tryAcquirePermit(FindingBulkheadAbandonedWaiterTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:90
+  T1:5: Lock^req BulkheadImpl#2
+    hb: T-1:0, T0:90
+  T1:6: Lock^rsp BulkheadImpl#2
+    senders: T0:191
+    hb: T-1:0, T0:191
+  T1:7: Read^req Volatile BulkheadImpl#2.permits at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    hb: T-1:0, T0:191
+  T1:8: Read^rsp Volatile BulkheadImpl#2.permits read=0 at dev/failsafe/internal/BulkheadImpl.tryAcquirePermit(BulkheadImpl.java:63)
+    rf: T0:123
+    hb: T-1:0, T0:191
+  T1:9: Unlock BulkheadImpl#2
+    hb: T-1:0, T0:191
+  T1:10: Actor End tryAcquirePermit()
+    hb: T-1:0, T0:191
+  T1:11: ThreadFinish [1]
+    hb: T-1:0, T0:191
+Coherence (adjacent atomic writes, including initialization):
+  BulkheadImpl#2.permits: T-1:0 -> T0:12 -> T0:102 -> T0:123
+  CompletableFuture#6.result: T0:29 -> T0:130
+  CompletableFuture#6.stack: T0:29 -> T0:51 -> T0:139
+  CompletableFuture#8.result: T0:34 -> T0:179
+  FutureLinkedList#4.head: T-1:0 -> T0:57 -> T0:115
+  FutureLinkedList#4.tail: T-1:0 -> T0:56 -> T0:173
+  Node#5.FutureLinkedList$Node.future: T0:28 -> T0:30
+  TimeoutException#14.Throwable.cause: T0:72 -> T0:73
+  TimeoutException#14.Throwable.stackTrace: T0:72 -> T0:76 -> T0:86
+  TimeoutException#14.Throwable.suppressedExceptions: T0:72 -> T0:79
+  UniWhenComplete#9.CompletableFuture$Completion.next: T0:37 -> T0:46
+  UniWhenComplete#9.CompletableFuture$UniCompletion.dep: T0:37 -> T0:39 -> T0:181
+  UniWhenComplete#9.CompletableFuture$UniCompletion.executor: T0:37 -> T0:38
+  UniWhenComplete#9.CompletableFuture$UniCompletion.src: T0:37 -> T0:40 -> T0:180
+  UniWhenComplete#9.CompletableFuture$UniWhenComplete.fn: T0:37 -> T0:41 -> T0:182
+  UniWhenComplete#9.ForkJoinTask.status: T0:37 -> T0:158
+
+---- FAILURE: sc(FindingBulkheadAbandonedWaiterTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBulkheadAbandonedWaiterTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBulkheadAbandonedWaiterTest method=sc status=FAIL millis=13602

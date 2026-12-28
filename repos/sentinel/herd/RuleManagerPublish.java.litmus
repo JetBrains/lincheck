@@ -1,0 +1,20 @@
+Java RuleManagerPublish
+
+{
+t = 0; s = 0;
+0:T=t; 0:S=s;
+1:T=t; 1:S=s;
+}
+
+Thread0 {
+  T.set(1);
+  S.set(1);
+}
+
+Thread1 {
+  int s = S.get();
+  int t = T.get();
+}
+
+exists
+(1:s=1 /\ 1:t=0)

@@ -1,0 +1,379 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| acquire() |           |
+| acquire() |           |
+| --------------------- |
+| create()  | acquire() |
+| --------------------- |
+| acquire() |           |
+| --------------------- |
+
+
+= Scenario 2 / 6 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| acquire()        |                  |
+| ----------------------------------- |
+| acquireRelease() | acquire()        |
+|                  | acquireRelease() |
+| ----------------------------------- |
+| acquire()        |                  |
+| ----------------------------------- |
+
+---- FAILURE: classic(ConcurrentPoolTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------------- |
+|           Thread 1           |        Thread 2        |
+| ----------------------------------------------------- |
+| acquire(): ok                |                        |
+| ----------------------------------------------------- |
+| acquireRelease(): [ok, true] | acquire(): null        |
+|                              | acquireRelease(): null |
+| ----------------------------------------------------- |
+| acquire(): ok                |                        |
+| ----------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |        Thread 2        |
+| --------------------------------------------------------------------------------------------------------------------------- |
+| acquire(): ok                                                                                      |                        |
+| --------------------------------------------------------------------------------------------------------------------------- |
+| acquireRelease(): [ok, true]                                                                       |                        |
+|   pool.acquire(): ConcurrentEntry#2                                                                |                        |
+|     terminated ➜ false                                                                             |                        |
+|     entries.size(): 2                                                                              |                        |
+|     startIndex(2): 0                                                                               |                        |
+|     loop(2 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                          |                        |
+|       <iteration 1>                                                                                |                        |
+|       <iteration 2>                                                                                |                        |
+|         entries.get(1): Holder#2                                                                   |                        |
+|         holder.getEntry(): ConcurrentEntry#2                                                       |                        |
+|         entry.tryAcquire(): true                                                                   |                        |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522) |                        |
+|           getHolder(): Holder#2                                                                    |                        |
+|           holder.acquired()                                                                        |                        |
+|             _weak.get(): ConcurrentEntry#2                                                         |                        |
+|             loop(1 iterations) at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)          |                        |
+|             switch                                                                                 |                        |
+|                                                                                                    | acquire(): null        |
+|                                                                                                    | acquireRelease(): null |
+|             _strong = null                                                                         |                        |
+|   pooled(ConcurrentEntry#2): "ok"                                                                  |                        |
+|   entry.release(): true                                                                            |                        |
+|   CollectionsKt.listOf(Array<Object>#2): ArrayList#1                                               |                        |
+|   result: [ok, true]                                                                               |                        |
+| --------------------------------------------------------------------------------------------------------------------------- |
+| acquire(): ok                                                                                      |                        |
+| --------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                        |                                                    Thread 2                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquire(): ok                                                                                                          |                                                                                                                 |
+|   pool.acquire(): ConcurrentEntry#1 at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:42)                            |                                                                                                                 |
+|     terminated ➜ false at ConcurrentPool.acquire(ConcurrentPool.java:181)                                              |                                                                                                                 |
+|     entries.size(): 2 at ConcurrentPool.acquire(ConcurrentPool.java:184)                                               |                                                                                                                 |
+|       getArray(): Array<Object>#1 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                          |                                                                                                                 |
+|         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                        |                                                                                                                 |
+|     startIndex(2): 0 at ConcurrentPool.acquire(ConcurrentPool.java:188)                                                |                                                                                                                 |
+|       strategyType.ordinal(): 0 at ConcurrentPool.startIndex(ConcurrentPool.java:237)                                  |                                                                                                                 |
+|     loop(1 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                                              |                                                                                                                 |
+|       <iteration 1> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                                 |                                                                                                                 |
+|         entries.get(0): Holder#1 at ConcurrentPool.acquire(ConcurrentPool.java:194)                                    |                                                                                                                 |
+|           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                       |                                                                                                                 |
+|             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                    |                                                                                                                 |
+|           elementAt(Array<Object>#1, 0): Holder#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)           |                                                                                                                 |
+|             Array<Object>#1[0] ➜ Holder#1 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)             |                                                                                                                 |
+|         holder.getEntry(): ConcurrentEntry#1 at ConcurrentPool.acquire(ConcurrentPool.java:197)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)                    |                                                                                                                 |
+|         entry.tryAcquire(): true at ConcurrentPool.acquire(ConcurrentPool.java:209)                                    |                                                                                                                 |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                        |                                                                                                                 |
+|               state.get(): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|               AtomicBiInteger.getHi(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524)        |                                                                                                                 |
+|               AtomicBiInteger.getLo(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527)        |                                                                                                                 |
+|               pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                         |                                                                                                                 |
+|               pool.getMaxMultiplex(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)         |                                                                                                                 |
+|                 maxMultiplex.applyAsInt(1): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)               |                                                                                                                 |
+|               state.compareAndSet(0, 0, 1): true at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:541) |                                                                                                                 |
+|           getHolder(): Holder#1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                  |                                                                                                                 |
+|           holder.acquired() at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                      |                                                                                                                 |
+|             _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:709)                  |                                                                                                                 |
+|             loop(1 iterations) at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                              |                                                                                                                 |
+|               <iteration 1> at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                                 |                                                                                                                 |
+|                 _strong ➜ ConcurrentEntry#1 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                 |                                                                                                                 |
+|             _strong = null at ConcurrentPool.Holder.acquired(ConcurrentPool.java:716)                                  |                                                                                                                 |
+|   kept.getAndIncrement(): 0 at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:43)                                    |                                                                                                                 |
+|   keep[0].set(ConcurrentEntry#1) at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:43)                               |                                                                                                                 |
+|   pooled(ConcurrentEntry#1): "ok" at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:44)                              |                                                                                                                 |
+|     entry.getPooled(): 1 at ConcurrentPoolTest.pooled(ConcurrentPoolTest.kt:38)                                        |                                                                                                                 |
+|       pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.getPooled(ConcurrentPool.java:479)                                  |                                                                                                                 |
+|   result: ok                                                                                                           |                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquireRelease(): [ok, true]                                                                                           |                                                                                                                 |
+|   pool.acquire(): ConcurrentEntry#2 at ConcurrentPoolTest.acquireRelease(ConcurrentPoolTest.kt:49)                     |                                                                                                                 |
+|     terminated ➜ false at ConcurrentPool.acquire(ConcurrentPool.java:181)                                              |                                                                                                                 |
+|     entries.size(): 2 at ConcurrentPool.acquire(ConcurrentPool.java:184)                                               |                                                                                                                 |
+|       getArray(): Array<Object>#1 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                          |                                                                                                                 |
+|         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                        |                                                                                                                 |
+|     startIndex(2): 0 at ConcurrentPool.acquire(ConcurrentPool.java:188)                                                |                                                                                                                 |
+|       strategyType.ordinal(): 0 at ConcurrentPool.startIndex(ConcurrentPool.java:237)                                  |                                                                                                                 |
+|     loop(2 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                                              |                                                                                                                 |
+|       <iteration 1> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                                 |                                                                                                                 |
+|         entries.get(0): Holder#1 at ConcurrentPool.acquire(ConcurrentPool.java:194)                                    |                                                                                                                 |
+|           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                       |                                                                                                                 |
+|             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                    |                                                                                                                 |
+|           elementAt(Array<Object>#1, 0): Holder#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)           |                                                                                                                 |
+|             Array<Object>#1[0] ➜ Holder#1 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)             |                                                                                                                 |
+|         holder.getEntry(): ConcurrentEntry#1 at ConcurrentPool.acquire(ConcurrentPool.java:197)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)                    |                                                                                                                 |
+|         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                                   |                                                                                                                 |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                        |                                                                                                                 |
+|               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524)        |                                                                                                                 |
+|               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527)        |                                                                                                                 |
+|               pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                         |                                                                                                                 |
+|               pool.getMaxMultiplex(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)         |                                                                                                                 |
+|                 maxMultiplex.applyAsInt(1): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)               |                                                                                                                 |
+|       <iteration 2> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                                 |                                                                                                                 |
+|         entries.get(1): Holder#2 at ConcurrentPool.acquire(ConcurrentPool.java:194)                                    |                                                                                                                 |
+|           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                       |                                                                                                                 |
+|             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                    |                                                                                                                 |
+|           elementAt(Array<Object>#1, 1): Holder#2 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)           |                                                                                                                 |
+|             Array<Object>#1[1] ➜ Holder#2 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)             |                                                                                                                 |
+|         holder.getEntry(): ConcurrentEntry#2 at ConcurrentPool.acquire(ConcurrentPool.java:197)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)                    |                                                                                                                 |
+|         entry.tryAcquire(): true at ConcurrentPool.acquire(ConcurrentPool.java:209)                                    |                                                                                                                 |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                        |                                                                                                                 |
+|               state.get(): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|               AtomicBiInteger.getHi(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524)        |                                                                                                                 |
+|               AtomicBiInteger.getLo(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527)        |                                                                                                                 |
+|               pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                         |                                                                                                                 |
+|               pool.getMaxMultiplex(2): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)         |                                                                                                                 |
+|                 maxMultiplex.applyAsInt(2): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)               |                                                                                                                 |
+|               state.compareAndSet(0, 0, 1): true at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:541) |                                                                                                                 |
+|           getHolder(): Holder#2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                  |                                                                                                                 |
+|           holder.acquired() at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                      |                                                                                                                 |
+|             _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:709)                  |                                                                                                                 |
+|             loop(1 iterations) at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                              |                                                                                                                 |
+|               <iteration 1> at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                                 |                                                                                                                 |
+|                 _strong ➜ ConcurrentEntry#2 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                 |                                                                                                                 |
+|             switch                                                                                                     |                                                                                                                 |
+|                                                                                                                        | acquire(): null                                                                                                 |
+|                                                                                                                        |   pool.acquire(): null at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:42)                                  |
+|                                                                                                                        |     terminated ➜ false at ConcurrentPool.acquire(ConcurrentPool.java:181)                                       |
+|                                                                                                                        |     entries.size(): 2 at ConcurrentPool.acquire(ConcurrentPool.java:184)                                        |
+|                                                                                                                        |       getArray(): Array<Object>#1 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                   |
+|                                                                                                                        |         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                 |
+|                                                                                                                        |     startIndex(2): 0 at ConcurrentPool.acquire(ConcurrentPool.java:188)                                         |
+|                                                                                                                        |       strategyType.ordinal(): 0 at ConcurrentPool.startIndex(ConcurrentPool.java:237)                           |
+|                                                                                                                        |     loop(3 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                                       |
+|                                                                                                                        |       <iteration 1> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |         entries.get(0): Holder#1 at ConcurrentPool.acquire(ConcurrentPool.java:194)                             |
+|                                                                                                                        |           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                |
+|                                                                                                                        |             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)             |
+|                                                                                                                        |           elementAt(Array<Object>#1, 0): Holder#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)    |
+|                                                                                                                        |             Array<Object>#1[0] ➜ Holder#1 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)      |
+|                                                                                                                        |         holder.getEntry(): ConcurrentEntry#1 at ConcurrentPool.acquire(ConcurrentPool.java:197)                 |
+|                                                                                                                        |           _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)             |
+|                                                                                                                        |         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                            |
+|                                                                                                                        |           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                 |
+|                                                                                                                        |               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524) |
+|                                                                                                                        |               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527) |
+|                                                                                                                        |               pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                  |
+|                                                                                                                        |               pool.getMaxMultiplex(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)  |
+|                                                                                                                        |                 maxMultiplex.applyAsInt(1): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)        |
+|                                                                                                                        |       <iteration 2> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |         entries.get(1): Holder#2 at ConcurrentPool.acquire(ConcurrentPool.java:194)                             |
+|                                                                                                                        |           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                |
+|                                                                                                                        |             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)             |
+|                                                                                                                        |           elementAt(Array<Object>#1, 1): Holder#2 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)    |
+|                                                                                                                        |             Array<Object>#1[1] ➜ Holder#2 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)      |
+|                                                                                                                        |         holder.getEntry(): ConcurrentEntry#2 at ConcurrentPool.acquire(ConcurrentPool.java:197)                 |
+|                                                                                                                        |           _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)             |
+|                                                                                                                        |         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                            |
+|                                                                                                                        |           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                 |
+|                                                                                                                        |               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524) |
+|                                                                                                                        |               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527) |
+|                                                                                                                        |               pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                  |
+|                                                                                                                        |               pool.getMaxMultiplex(2): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)  |
+|                                                                                                                        |                 maxMultiplex.applyAsInt(2): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)        |
+|                                                                                                                        |       <iteration 3> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |   result: null                                                                                                  |
+|                                                                                                                        | acquireRelease(): null                                                                                          |
+|                                                                                                                        |   pool.acquire(): null at ConcurrentPoolTest.acquireRelease(ConcurrentPoolTest.kt:49)                           |
+|                                                                                                                        |     terminated ➜ false at ConcurrentPool.acquire(ConcurrentPool.java:181)                                       |
+|                                                                                                                        |     entries.size(): 2 at ConcurrentPool.acquire(ConcurrentPool.java:184)                                        |
+|                                                                                                                        |       getArray(): Array<Object>#1 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                   |
+|                                                                                                                        |         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                 |
+|                                                                                                                        |     startIndex(2): 0 at ConcurrentPool.acquire(ConcurrentPool.java:188)                                         |
+|                                                                                                                        |       strategyType.ordinal(): 0 at ConcurrentPool.startIndex(ConcurrentPool.java:237)                           |
+|                                                                                                                        |     loop(3 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                                       |
+|                                                                                                                        |       <iteration 1> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |         entries.get(0): Holder#1 at ConcurrentPool.acquire(ConcurrentPool.java:194)                             |
+|                                                                                                                        |           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                |
+|                                                                                                                        |             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)             |
+|                                                                                                                        |           elementAt(Array<Object>#1, 0): Holder#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)    |
+|                                                                                                                        |             Array<Object>#1[0] ➜ Holder#1 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)      |
+|                                                                                                                        |         holder.getEntry(): ConcurrentEntry#1 at ConcurrentPool.acquire(ConcurrentPool.java:197)                 |
+|                                                                                                                        |           _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)             |
+|                                                                                                                        |         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                            |
+|                                                                                                                        |           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                 |
+|                                                                                                                        |               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524) |
+|                                                                                                                        |               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527) |
+|                                                                                                                        |               pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                  |
+|                                                                                                                        |               pool.getMaxMultiplex(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)  |
+|                                                                                                                        |                 maxMultiplex.applyAsInt(1): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)        |
+|                                                                                                                        |       <iteration 2> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |         entries.get(1): Holder#2 at ConcurrentPool.acquire(ConcurrentPool.java:194)                             |
+|                                                                                                                        |           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                |
+|                                                                                                                        |             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)             |
+|                                                                                                                        |           elementAt(Array<Object>#1, 1): Holder#2 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)    |
+|                                                                                                                        |             Array<Object>#1[1] ➜ Holder#2 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)      |
+|                                                                                                                        |         holder.getEntry(): ConcurrentEntry#2 at ConcurrentPool.acquire(ConcurrentPool.java:197)                 |
+|                                                                                                                        |           _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)             |
+|                                                                                                                        |         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                            |
+|                                                                                                                        |           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                 |
+|                                                                                                                        |               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)              |
+|                                                                                                                        |               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524) |
+|                                                                                                                        |               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527) |
+|                                                                                                                        |               pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                  |
+|                                                                                                                        |               pool.getMaxMultiplex(2): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)  |
+|                                                                                                                        |                 maxMultiplex.applyAsInt(2): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)        |
+|                                                                                                                        |       <iteration 3> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                          |
+|                                                                                                                        |   result: null                                                                                                  |
+|             _strong = null at ConcurrentPool.Holder.acquired(ConcurrentPool.java:716)                                  |                                                                                                                 |
+|   pooled(ConcurrentEntry#2): "ok" at ConcurrentPoolTest.acquireRelease(ConcurrentPoolTest.kt:50)                       |                                                                                                                 |
+|     entry.getPooled(): 2 at ConcurrentPoolTest.pooled(ConcurrentPoolTest.kt:38)                                        |                                                                                                                 |
+|       pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.getPooled(ConcurrentPool.java:479)                                  |                                                                                                                 |
+|   entry.release(): true at ConcurrentPoolTest.acquireRelease(ConcurrentPoolTest.kt:50)                                 |                                                                                                                 |
+|     pool.release(ConcurrentEntry#2): true at ConcurrentPool.ConcurrentEntry.release(ConcurrentPool.java:485)           |                                                                                                                 |
+|       entry.tryRelease(): true at ConcurrentPool.release(ConcurrentPool.java:248)                                      |                                                                                                                 |
+|         loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:560)                       |                                                                                                                 |
+|           <iteration 1> at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:560)                          |                                                                                                                 |
+|             state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:560)                       |                                                                                                                 |
+|             AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:561)          |                                                                                                                 |
+|             AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:564)          |                                                                                                                 |
+|             state.compareAndSet(1, 0, 0): true at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:568)   |                                                                                                                 |
+|         getHolder(): Holder#2 at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:571)                    |                                                                                                                 |
+|         holder.released() at ConcurrentPool.ConcurrentEntry.tryRelease(ConcurrentPool.java:571)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.released(ConcurrentPool.java:701)                    |                                                                                                                 |
+|           _strong = ConcurrentEntry#2 at ConcurrentPool.Holder.released(ConcurrentPool.java:701)                       |                                                                                                                 |
+|   CollectionsKt.listOf(Array<Object>#2): ArrayList#1 at ConcurrentPoolTest.acquireRelease(ConcurrentPoolTest.kt:50)    |                                                                                                                 |
+|     ArraysKt.asList(Array<Object>#2): ArrayList#1 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)  |                                                                                                                 |
+|       ArraysUtilJVM.asList(Array<Object>#2): ArrayList#1 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133) |                                                                                                                 |
+|         Arrays.asList(Array<Object>#2): ArrayList#1 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                     |                                                                                                                 |
+|   result: [ok, true]                                                                                                   |                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| acquire(): ok                                                                                                          |                                                                                                                 |
+|   pool.acquire(): ConcurrentEntry#2 at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:42)                            |                                                                                                                 |
+|     terminated ➜ false at ConcurrentPool.acquire(ConcurrentPool.java:181)                                              |                                                                                                                 |
+|     entries.size(): 2 at ConcurrentPool.acquire(ConcurrentPool.java:184)                                               |                                                                                                                 |
+|       getArray(): Array<Object>#1 at CopyOnWriteArrayList.size(CopyOnWriteArrayList.java:166)                          |                                                                                                                 |
+|         array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                        |                                                                                                                 |
+|     startIndex(2): 0 at ConcurrentPool.acquire(ConcurrentPool.java:188)                                                |                                                                                                                 |
+|       strategyType.ordinal(): 0 at ConcurrentPool.startIndex(ConcurrentPool.java:237)                                  |                                                                                                                 |
+|     loop(2 iterations) at ConcurrentPool.acquire(ConcurrentPool.java:190)                                              |                                                                                                                 |
+|       <iteration 1> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                                 |                                                                                                                 |
+|         entries.get(0): Holder#1 at ConcurrentPool.acquire(ConcurrentPool.java:194)                                    |                                                                                                                 |
+|           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                       |                                                                                                                 |
+|             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                    |                                                                                                                 |
+|           elementAt(Array<Object>#1, 0): Holder#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)           |                                                                                                                 |
+|             Array<Object>#1[0] ➜ Holder#1 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)             |                                                                                                                 |
+|         holder.getEntry(): ConcurrentEntry#1 at ConcurrentPool.acquire(ConcurrentPool.java:197)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#1 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)                    |                                                                                                                 |
+|         entry.tryAcquire(): false at ConcurrentPool.acquire(ConcurrentPool.java:209)                                   |                                                                                                                 |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                        |                                                                                                                 |
+|               state.get(): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|               AtomicBiInteger.getHi(1): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524)        |                                                                                                                 |
+|               AtomicBiInteger.getLo(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527)        |                                                                                                                 |
+|               pooled ➜ 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                         |                                                                                                                 |
+|               pool.getMaxMultiplex(1): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)         |                                                                                                                 |
+|                 maxMultiplex.applyAsInt(1): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)               |                                                                                                                 |
+|       <iteration 2> at ConcurrentPool.acquire(ConcurrentPool.java:190)                                                 |                                                                                                                 |
+|         entries.get(1): Holder#2 at ConcurrentPool.acquire(ConcurrentPool.java:194)                                    |                                                                                                                 |
+|           getArray(): Array<Object>#1 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)                       |                                                                                                                 |
+|             array ➜ Array<Object>#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)                    |                                                                                                                 |
+|           elementAt(Array<Object>#1, 1): Holder#2 at CopyOnWriteArrayList.get(CopyOnWriteArrayList.java:398)           |                                                                                                                 |
+|             Array<Object>#1[1] ➜ Holder#2 at CopyOnWriteArrayList.elementAt(CopyOnWriteArrayList.java:385)             |                                                                                                                 |
+|         holder.getEntry(): ConcurrentEntry#2 at ConcurrentPool.acquire(ConcurrentPool.java:197)                        |                                                                                                                 |
+|           _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.getEntry(ConcurrentPool.java:693)                    |                                                                                                                 |
+|         entry.tryAcquire(): true at ConcurrentPool.acquire(ConcurrentPool.java:209)                                    |                                                                                                                 |
+|           loop(1 iterations) at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|             <iteration 1> at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                        |                                                                                                                 |
+|               state.get(): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:522)                     |                                                                                                                 |
+|               AtomicBiInteger.getHi(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:524)        |                                                                                                                 |
+|               AtomicBiInteger.getLo(0): 0 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:527)        |                                                                                                                 |
+|               pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)                         |                                                                                                                 |
+|               pool.getMaxMultiplex(2): 1 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:532)         |                                                                                                                 |
+|                 maxMultiplex.applyAsInt(2): 1 at ConcurrentPool.getMaxMultiplex(ConcurrentPool.java:114)               |                                                                                                                 |
+|               state.compareAndSet(0, 0, 1): true at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:541) |                                                                                                                 |
+|           getHolder(): Holder#2 at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                  |                                                                                                                 |
+|           holder.acquired() at ConcurrentPool.ConcurrentEntry.tryAcquire(ConcurrentPool.java:544)                      |                                                                                                                 |
+|             _weak.get(): ConcurrentEntry#2 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:709)                  |                                                                                                                 |
+|             loop(1 iterations) at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                              |                                                                                                                 |
+|               <iteration 1> at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                                 |                                                                                                                 |
+|                 _strong ➜ ConcurrentEntry#2 at ConcurrentPool.Holder.acquired(ConcurrentPool.java:714)                 |                                                                                                                 |
+|             _strong = null at ConcurrentPool.Holder.acquired(ConcurrentPool.java:716)                                  |                                                                                                                 |
+|   kept.getAndIncrement(): 1 at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:43)                                    |                                                                                                                 |
+|   keep[1].set(ConcurrentEntry#2) at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:43)                               |                                                                                                                 |
+|   pooled(ConcurrentEntry#2): "ok" at ConcurrentPoolTest.acquire(ConcurrentPoolTest.kt:44)                              |                                                                                                                 |
+|     entry.getPooled(): 2 at ConcurrentPoolTest.pooled(ConcurrentPoolTest.kt:38)                                        |                                                                                                                 |
+|       pooled ➜ 2 at ConcurrentPool.ConcurrentEntry.getPooled(ConcurrentPool.java:479)                                  |                                                                                                                 |
+|   result: ok                                                                                                           |                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at ConcurrentPoolTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentPoolTest method=classic status=FAIL millis=9486

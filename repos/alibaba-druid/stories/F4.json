@@ -1,0 +1,30 @@
+{
+  "finding": "F4",
+  "caption": "WebAppStat with two recorded sessions s2 and s3; two threads call reset() at the same time.",
+  "threads": [
+    {"id": "T1", "name": "reset()"},
+    {"id": "T2", "name": "reset()"}
+  ],
+  "state": [
+    {"key": "map", "label": "sessionStatMap", "kind": "text"},
+    {"key": "modCount", "label": "map modification count", "kind": "value"},
+    {"key": "readers", "label": "read lock held by", "kind": "text"},
+    {"key": "iter2", "label": "T2 iterator position", "kind": "text"}
+  ],
+  "initial": {"map": "s2 → s3", "modCount": 2, "readers": "nobody", "iter2": "none"},
+  "steps": [
+    {"thread": "T2", "op": "reset()", "action": "resets the counters, takes the read lock and makes an iterator over the sessions",
+     "src": "WebAppStat.java:151-153", "set": {"readers": "T2", "iter2": "before s2 (expects modCount 2)"}},
+    {"thread": "T2", "op": "reset()", "action": "takes s2 and starts to reset its statistics",
+     "src": "WebAppStat.java:155-156", "set": {"iter2": "at s2, next s3"}},
+    {"thread": "T1", "op": "reset()", "action": "takes the read lock as well: readers do not exclude each other",
+     "src": "WebAppStat.java:151", "set": {"readers": "T1, T2"}},
+    {"thread": "T1", "op": "reset()", "action": "walks both sessions and clears the map under the read lock",
+     "src": "WebAppStat.java:153-158", "set": {"map": "empty", "modCount": 3}, "mark": "bad"},
+    {"thread": "T2", "op": "reset()", "action": "asks for the next session; the iterator sees the changed modification count",
+     "src": "WebAppStat.java:155", "reads": "modCount → 3, expected 2", "result": "ConcurrentModificationException", "mark": "bad"},
+    {"thread": "T2", "op": "reset()", "action": "releases the read lock on the way out", "src": "WebAppStat.java:160", "set": {"readers": "T1"}},
+    {"thread": "T1", "op": "reset()", "action": "finishes the reset", "src": "WebAppStat.java:160-163", "set": {"readers": "nobody"}, "result": "ok"}
+  ],
+  "outcome": "One reset() threw ConcurrentModificationException. In any sequential order both resets return normally."
+}

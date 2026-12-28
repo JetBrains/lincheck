@@ -1,0 +1,129 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the reachable effect is the nacosconfig actuator read failing with ConcurrentModificationException (an auxiliary diagnostic read); the permanent lost count in the diagnostic history needs two notification threads, which the Nacos 3.1.1 client only uses with configs in more than one sync task (>3000 by default)",
+   "title": "NacosRefreshHistory shares a plain LinkedList between the Nacos config listener and the nacosconfig actuator endpoint: a read during an add throws ConcurrentModificationException, and two concurrent adds leave a record the list does not count",
+   "structure": "com.alibaba.cloud.nacos.refresh.NacosRefreshHistory",
+   "summary": "addRefreshRecord (NacosRefreshHistory.java:71-77) calls addFirst/size/removeLast on the plain LinkedList records (line 40) with no lock, and getRecords() (lines 79-81) hands the live list to NacosConfigEndpoint (line 70), whose JSON writer iterates it on a web thread while the Nacos listener (NacosContextRefresher.java:125) adds on a Nacos client thread. An add between two iterator steps changes modCount (LinkedList.java:138) and the next next() throws ConcurrentModificationException (lines 892, 969-970); two adds that read the same size (line 137) leave two linked nodes with size 1, so one record stays invisible.",
+   "evidence": "classic (mature checker, plain interleavings), re-run by the verifier: FindingRefreshHistoryReadDuringAddTest add2 | add3 || records() -> records(): ConcurrentModificationException, size 2 (FAIL, 17 s); FindingRefreshHistoryLostRecordTest add2 || add3 -> records() [3], size 1 (FAIL, 10 s). The traces show the JDK LinkedList steps of the explanation. sc/jmm are not evidence (they fail on the SimpleDateFormat constructor: tool gaps 1 and 2).",
+   "contract": "No Javadoc on NacosRefreshHistory. Evident contract: the library itself wires one instance to a writer thread (NacosContextRefresher.java:125) and to request threads (NacosConfigEndpoint.java:70; class Javadoc lines 34-35: 'Endpoint for Nacos, contains config data and refresh history.'); the maintainers treat concurrent use as a bug: issue #652 'Thread-unsafe may happen in spring-cloud-alibaba-nacos-config module' and merged PR #668 'fix thread-unsafe in NacosRefreshHistory' ('Fixed thread-unsafe may happen ... Specific in NacosRefreshHistory class'), which fixed only the DateFormat.",
+   "upstream": "not found (searched NacosRefreshHistory / RefreshHistory ConcurrentModificationException / nacosconfig ConcurrentModificationException); related #652/#668 (DateFormat only, 2019) and #3853 (md5 length); same code on the default branch 2025.1.x at 9bb0335d (NacosRefreshHistory.java:41, 73-81)",
+   "repro": [
+    {
+     "class": "com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryReadDuringAddTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryLostRecordTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRefreshHistoryReadDuringAddTest.kt",
+    "FindingRefreshHistoryLostRecordTest.kt",
+    "NacosRefreshHistoryTest.kt"
+   ],
+   "logs": [
+    "verify-logs/com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryReadDuringAddTest.classic.log",
+    "verify-logs/com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryLostRecordTest.classic.log",
+    "com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryReadDuringAddTest.classic.log",
+    "com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryLostRecordTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "Reachability checked in nacos-client 3.1.1 (GitHub tag): AbstractSharedListener.getExecutor() returns null (nacos-api AbstractSharedListener.java:44-46), so CacheData.safeNotifyListener runs the listener on the calling thread (CacheData.java:495-506): the single listen-executor thread or a per-task single-thread executor (ClientWorker.java:1001-1010); the server push only signals (ClientWorker.java:746-764). The read-during-add race needs only a config change during an exposed nacosconfig endpoint request. Two concurrent adds need configs spread over two sync tasks (PER_TASK_CONFIG_SIZE default 3000, ParamUtil.java:49): practically unreachable for the refresher's few property sources unless PER_TASK_CONFIG_SIZE is lowered. Not tested: with non-empty content two concurrent adds also share the MessageDigest md (NacosRefreshHistory.java:45, 95). explanations/F1.md: the lost-node/NPE outcome that no run showed was removed; steps 2 and 5 corrected to the trace."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the core getter every Nacos discovery component uses returns null instead of the old or a new NamingService, so the caller's lookup throws (NPE, wrapped as RuntimeException by NacosDiscoveryClient); only while the registry closes (context close or restart after a discovery-properties change)",
+   "title": "NacosServiceManager.getNamingService() returns null when nacosServiceShutDown() clears the field between its null check and its return",
+   "structure": "com.alibaba.cloud.nacos.NacosServiceManager",
+   "summary": "getNamingService() (NacosServiceManager.java:44-49) reads the volatile namingService twice outside the class lock of buildNamingService (lines 86-95): the null check at line 45 and the return at line 48. nacosServiceShutDown() (lines 115-124) checks the field (116), shuts the service down (117) and clears it (118) without the lock, so a clear between the two reads makes the getter return null, which no sequential order allows (before the shutdown it returns the service, after it builds a new one).",
+   "evidence": "classic re-run by the verifier: get() | get() || shutdown() | get() -> get(): service | get(): null || shutdown(): void | get(): service (FAIL, 17 s); the trace shows namingService read as the service at line 45, the whole shutdown, then null at line 48. The agent's sc and jmm runs fail with the same outcome.",
+   "contract": "No Javadoc. getNamingService() is the accessor NacosServiceRegistry, NacosServiceDiscovery, NacosWatch, NacosDiscoveryHealthIndicator and NacosDiscoveryEndpoint all dereference at once (e.g. NacosServiceDiscovery.java:58 namingService().selectInstances(...)); the volatile field and double-checked locking show it is built for concurrent callers; the default branch (9bb0335d, NacosServiceManager.java:53-55) rejects a null result with throw new IllegalStateException(\"NamingService is not initialized\").",
+   "upstream": "not found for the concurrent case; #1981, #2185, #2283 are sequential double-shutdown NPEs fixed by the null checks of lines 116/120; #4081/#4082 and PRs #4283/#4286 (closed unmerged) are NotifyCenter NPEs inside the shutdown. On the default branch 2025.1.x (9bb0335d, lines 45-57) the getter reads the field three times (46, 53, 56): the same interleaving throws IllegalStateException('NamingService is not initialized') or returns null (by reading, not run).",
+   "repro": [
+    {
+     "class": "FindingServiceManagerGetDuringShutdownTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingServiceManagerGetDuringShutdownTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingServiceManagerGetDuringShutdownTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingServiceManagerGetDuringShutdownTest.kt",
+    "NacosServiceManagerTest.kt",
+    "FakeNacosNamingService.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingServiceManagerGetDuringShutdownTest.classic.log",
+    "FindingServiceManagerGetDuringShutdownTest.classic.log",
+    "FindingServiceManagerGetDuringShutdownTest.sc.log",
+    "FindingServiceManagerGetDuringShutdownTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "The fake com.alibaba.nacos.client.naming.NacosNamingService is faithful for this race: nacos-api's NamingFactory.createNamingService (NamingFactory.java:55-63) loads that class by name and calls its Properties constructor, and the manager uses only the constructor and shutDown(); the real shutDown() is slower, which only widens the window between lines 116 and 118. Concurrent callers during close: request threads through NacosDiscoveryClient.getInstances (NacosDiscoveryClient.java:60-74, which wraps the NPE as RuntimeException or returns ServiceCache with failure tolerance), actuator health checks (NacosDiscoveryHealthIndicator.java:62) and NacosDiscoveryEndpoint. The shutdown runs from NacosServiceRegistry.close() (lines 118-125) via AbstractAutoServiceRegistration.stop() (spring-cloud-commons 5.0.0, line 310): NacosGracefulShutdownDelegate stops the registration and then sleeps while requests are still served (lines 69-72), and NacosAutoServiceRegistration.restart() (lines 110-117) runs on NacosDiscoveryInfoChangedEvent (NacosDiscoveryProperties.java:325-327) while the application keeps serving. Distinct from #1981/#2185/#2283 (sequential double shutdown)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "sc/jmm replay divergence on the real clock: java.text is not instrumented, so System.currentTimeMillis() in SimpleDateFormat.initializeDefaultCentury is not replaced by Lincheck's constant, and the value reaches a tracked write of java.util.Date.fastTime (via Calendar.getTime), which differs on the next execution ('Expected to replay event ... Write(Date::fastTime, t1) but got ... t2', 'You've caught a bug in Lincheck')",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapClockReplayMinTest.kt",
+   "log": "verify-logs/ToolGapClockReplayMinTest.variants.log",
+   "notes": "No library code: add() { last = SimpleDateFormat(p).format(Date()) } || read() of the volatile field fails under sc in all three variants, also with no guarantee at all (threadLocal/none), so the agent's ignore() guarantee is not needed; ToolGapClockReplayHistoryTest reproduces it with a Kotlin copy of the history (copy, copyNoList). Mechanism from the stack and the sources: TransformationProfile.kt:364-373 instruments java.* only for java.util, Thread and Throwable; DeterministicTimeMethodDescriptor.kt:18-21 replaces the clock only at intercepted call sites; SimpleDateFormat.java:905-907 (JDK 17) reads the clock and calls Calendar.getTime(), whose new Date(...) write (Date.java:181) is recorded. Classic is unaffected (its trace shows getTimeImpl(): -727513553444, the real clock). Not every shape diverges: five shapes without the format call passed (ToolGapIgnoredClockWriteTest, copyNoFormat; 2-3 executions each); what decides it was not isolated. The agent's premise is wrong: its ThreadLocal.get guarantee never matched (gap 4). Same family as the java.time wall-clock pitfall of GUIDE-RUN3 §6 (spotube ToolGapWallClockReplayTest) and the uninstrumented-code mechanism of L15; no catalogue entry."
+  },
+  {
+   "title": "sc/jmm: Locale.getDefault() inside the SimpleDateFormat constructor throws NullPointerException in Locale.initDefault (Locale.java:1012): a JDK static created before the run is read as null",
+   "defect": "new",
+   "genuine": true,
+   "test": "../easyexcel/tests/ToolGapStaticPreRunObjectTest.kt (easyexcel G2, verified there)",
+   "log": "verify-logs/com.alibaba.cloud.nacos.refresh.ToolGapClockReplayHistoryTest.variants.log",
+   "notes": "The easyexcel verifier's G2 (initial value of a JDK static resolves to an object of the current execution, null for a thread that reads before the allocation; family of L15/L16). Not re-run separately; it struck again in this verifier's library/agentSet and library/sdfOnly variants (NPE at Locale.initDefault, Locale.java:1012) and in the agent's FindingRefreshHistoryReadDuringAddTest/FindingRefreshHistoryLostRecordTest v1 sc/jmm runs, also in the single-threaded init part."
+  },
+  {
+   "title": "classic did not reach the two-add lost count in 10 000 invocations (not exhausted) when each thread's SimpleDateFormat constructor ran analysed before the racing LinkedList.addFirst",
+   "defect": "L24",
+   "genuine": false,
+   "test": "tests/ToolGapLoopSwitchLostRecordTest.kt",
+   "log": "verify-logs/com.alibaba.cloud.nacos.refresh.ToolGapLoopSwitchLostRecordTest.classicSwitch100.log",
+   "notes": "The agent's L24 (b) attribution is not confirmed: with loopIterationsBeforeThreadSwitch = 100 (loopBound 300) the same scenario still PASSES classic (10 000 invocations, exploration not exhausted, 130 s), as v1 did (out/logs/v1-format-ignored/, 97 s). A non-exhausted pass is an incomplete search, not a missed interleaving the checker excludes: the constructor's JDK code adds many switch points in both threads before the racing addFirst, and with it ignored (v2) classic finds the outcome in 10-20 s. No defect shown."
+  },
+  {
+   "title": "The ignore() guarantees on java.text.DateFormat.format and java.lang.ThreadLocal.get did not take effect: test mistake, not a Lincheck defect",
+   "defect": "new",
+   "genuine": false,
+   "test": "tests/NacosRefreshHistoryTest.kt (ignoreFormatAndDigest, ignoreTimestampAndDigest)",
+   "log": "verify-logs/com.alibaba.cloud.nacos.refresh.FindingRefreshHistoryReadDuringAddTest.classic.log",
+   "notes": "Lincheck matches a guarantee's class predicate against the receiver's runtime class: methodAnalysisSectionType uses owner?.javaClass?.canonicalName ?: className (lincheck-src ShadowStack.kt:126). DateFormat.format(Date) is called on a SimpleDateFormat, so forClasses { it == \"java.text.DateFormat\" } never matches (the classic trace shows SimpleDateFormat#1.format(Date#3) analysed), while the first set, which names java.text.SimpleDateFormat, hides it (v2 trace). Likewise ThreadLocal.withInitial returns a ThreadLocal.SuppliedThreadLocal (canonical name java.lang.ThreadLocal.SuppliedThreadLocal), so the agent's ThreadLocal.get guarantee never matched (the sc stack of tool gap 1 passes through ThreadLocal.get with tracking on). Working as implemented; at most a documentation gap: the KDoc of forClasses ('for classes with a name listed') does not say that the receiver's runtime class is used."
+  }
+ ]
+}

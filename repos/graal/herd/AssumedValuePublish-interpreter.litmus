@@ -1,0 +1,16 @@
+AArch64 AssumedValuePublish-interpreter
+"Verifier's variant: AssumedValuePublish as HotSpot's template interpreter runs it (jdk17u templateTable_aarch64.cpp). Reader: volatile getfield of assumption = DMB ISH (leading barrier, line 2424) + LDR + DMB ISHLD (line 2564), then plain getfield of value and box.x. Writer: putfield box.x and putfield value are plain STRs with no barrier (no void return and no allocation between them in the reproducer: value = newValue is the first statement of set); the getAndSet is a full-fence swap (DMB ISH around it). Expected Sometimes: the interpreter does not order the two plain stores either."
+{
+x=0; v=0; a=0;
+0:X1=x; 0:X2=v; 0:X3=a;
+1:X1=x; 1:X2=v; 1:X3=a;
+0:X5=42; 0:X6=1; 0:X7=1;
+}
+ P0             | P1                     ;
+ STR W5,[X1]    | DMB ISH                ;
+ STR W6,[X2]    | LDR W8,[X3]            ;
+ DMB ISH        | DMB ISHLD              ;
+ STR W7,[X3]    | LDR W9,[X2]            ;
+ DMB ISH        | EOR W10,W9,W9          ;
+                | LDR W11,[X1,W10,SXTW]  ;
+exists (1:X8=0 /\ 1:X9=1 /\ 1:X11=0)

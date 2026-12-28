@@ -1,0 +1,675 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 1 / 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.lincheck.strategy.managed.MemoryLocationKt.getAtomicAccessMemoryLocation(MemoryLocation.kt:88)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1815)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	at CachedSupplierTest.supplier$lambda$1$lambda$0(CachedSupplierTest.kt:26)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.lambda$jitteredPrefetchValueSupplier$8(CachedSupplier.java:300)
+	at software.amazon.awssdk.utils.cache.CachedSupplier$PrefetchStrategy.fetch(CachedSupplier.java:460)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.refreshCache(CachedSupplier.java:208)
+	at software.amazon.awssdk.utils.cache.CachedSupplier.get(CachedSupplier.java:135)
+	at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CachedSupplierTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start get()
+    hb: T-1:0
+  T0:5: Read^req Plain CachedSupplierTest#1.supplier final at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    hb: T-1:0
+  T0:6: Read^rsp Plain CachedSupplierTest#1.supplier final read=CachedSupplier#2 at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    hb: T-1:0
+  T0:10: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc CachedSupplier$$Lambda$212#4
+    hb: T-1:0
+  T0:12: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0
+  T0:13: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0
+  T0:15: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0
+  T0:17: Read^rsp Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final read=Duration#7 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain TimeUnit.SECONDS final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TimeUnit.SECONDS final read=TimeUnit#8 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    hb: T-1:0
+  T0:21: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain TimeUnit#8.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0
+  T0:23: Read^rsp Plain TimeUnit#8.scale final read=1000000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain TimeUnit#8.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0
+  T0:25: Read^rsp Plain TimeUnit#8.maxNanos final read=9223372036 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:27: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#10 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:29: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:33: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#11 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:34: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    hb: T-1:0
+  T0:37: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Alloc CachedSupplier$$Lambda$215#12
+    hb: T-1:0
+  T0:39: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0
+  T0:40: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain CachedSupplier#2.prefetchStrategyInitialized final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0
+  T0:42: Read^rsp Plain CachedSupplier#2.prefetchStrategyInitialized final read=AtomicBoolean#13 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile AtomicBoolean#13.value compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile AtomicBoolean#13.value read=false compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Write Volatile AtomicBoolean#13.value write=true compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0
+  T0:46: Read^req Plain CachedSupplier#2.prefetchStrategy final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:204)
+    hb: T-1:0
+  T0:47: Read^rsp Plain CachedSupplier#2.prefetchStrategy final read=OneCallerBlocks#14 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:204)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain CachedSupplier#2.prefetchStrategy final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0
+  T0:49: Read^rsp Plain CachedSupplier#2.prefetchStrategy final read=OneCallerBlocks#14 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain CachedSupplier#2.valueSupplier final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0
+  T0:51: Read^rsp Plain CachedSupplier#2.valueSupplier final read=CachedSupplier$$Lambda$196#15 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    hb: T-1:0
+  T0:53: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Alloc CachedSupplier$$Lambda$222#16
+    hb: T-1:0
+  T0:55: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    hb: T-1:0
+  T0:56: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    hb: T-1:0
+  T0:60: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:62: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:32
+    hb: T-1:0
+  T0:65: Read^req Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:66: Read^rsp Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#11 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:33
+    hb: T-1:0
+  T0:67: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:68: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:69: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Actor End get()
+    hb: T-1:0
+  T0:72: ThreadFinish [0]
+    hb: T-1:0
+  T0:73: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:74: ThreadJoin^rsp []
+    senders: T1:67
+    hb: T-1:0, T1:67
+  T0:75: Actor Start get()
+    hb: T-1:0, T1:67
+  T0:76: Read^req Plain CachedSupplierTest#1.supplier final at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    hb: T-1:0, T1:67
+  T0:77: Read^rsp Plain CachedSupplierTest#1.supplier final read=CachedSupplier#2 at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    rf: T0:2
+    hb: T-1:0, T1:67
+  T0:78: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0, T1:67
+  T0:79: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:80: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    hb: T-1:0, T1:67
+  T0:81: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:82: Alloc CachedSupplier$$Lambda$212#17
+    hb: T-1:0, T1:67
+  T0:83: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0, T1:67
+  T0:84: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:85: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T1:67
+  T0:86: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:87: Read^req Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T1:67
+  T0:88: Read^rsp Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final read=Duration#7 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:89: Read^req Plain TimeUnit.SECONDS final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T1:67
+  T0:90: Read^rsp Plain TimeUnit.SECONDS final read=TimeUnit#8 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:91: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    hb: T-1:0, T1:67
+  T0:92: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:93: Read^req Plain TimeUnit#8.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0, T1:67
+  T0:94: Read^rsp Plain TimeUnit#8.scale final read=1000000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:95: Read^req Plain TimeUnit#8.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0, T1:67
+  T0:96: Read^rsp Plain TimeUnit#8.maxNanos final read=9223372036 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:97: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:67
+  T0:98: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#10 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:99: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:67
+  T0:100: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:101: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:67
+  T0:102: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:63
+    hb: T-1:0, T1:67
+  T0:103: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:67
+  T0:104: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#11 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:67
+  T0:105: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0, T1:67
+  T0:106: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:107: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    hb: T-1:0, T1:67
+  T0:108: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:109: Alloc CachedSupplier$$Lambda$215#18
+    hb: T-1:0, T1:67
+  T0:110: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0, T1:67
+  T0:111: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:112: Read^req Plain CachedSupplier#2.prefetchStrategyInitialized final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0, T1:67
+  T0:113: Read^rsp Plain CachedSupplier#2.prefetchStrategyInitialized final read=AtomicBoolean#13 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:114: Read^req Volatile AtomicBoolean#13.value compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0, T1:67
+  T0:115: Read^rsp Volatile AtomicBoolean#13.value read=true compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T0:45
+    hb: T-1:0, T1:67
+  T0:116: Read^req Plain CachedSupplier#2.prefetchStrategy final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0, T1:67
+  T0:117: Read^rsp Plain CachedSupplier#2.prefetchStrategy final read=OneCallerBlocks#14 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:118: Read^req Plain CachedSupplier#2.valueSupplier final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0, T1:67
+  T0:119: Read^rsp Plain CachedSupplier#2.valueSupplier final read=CachedSupplier$$Lambda$196#15 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:120: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    hb: T-1:0, T1:67
+  T0:121: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:122: Alloc CachedSupplier$$Lambda$222#19
+    hb: T-1:0, T1:67
+  T0:123: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    hb: T-1:0, T1:67
+  T0:124: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:125: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    hb: T-1:0, T1:67
+  T0:126: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:127: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    hb: T-1:0, T1:67
+  T0:128: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:129: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:67
+  T0:130: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:131: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:67
+  T0:132: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:103
+    hb: T-1:0, T1:67
+  T0:133: Read^req Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:67
+  T0:134: Read^rsp Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#11 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:104
+    hb: T-1:0, T1:67
+  T0:135: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:67
+  T0:136: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:67
+  T0:137: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:67
+  T0:138: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:67
+  T0:139: Actor End get()
+    hb: T-1:0, T1:67
+  T0:140: ThreadFinish [0]
+    hb: T-1:0, T1:67
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start get()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain CachedSupplierTest#1.supplier final at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain CachedSupplierTest#1.supplier final read=CachedSupplier#2 at CachedSupplierTest.get(CachedSupplierTest.kt:33)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.get(CachedSupplier.java:134)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Alloc CachedSupplier$$Lambda$212#20
+    hb: T-1:0, T0:3
+  T1:10: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain CachedSupplier.BLOCKING_REFRESH_MAX_WAIT final read=Duration#7 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Read^req Plain TimeUnit.SECONDS final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Plain TimeUnit.SECONDS final read=TimeUnit#8 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:194)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    hb: T-1:0, T0:3
+  T1:19: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.tryLock(ReentrantLock.java:479)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:20: Read^req Plain TimeUnit#8.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Plain TimeUnit#8.scale final read=1000000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:22: Read^req Plain TimeUnit#8.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Plain TimeUnit#8.maxNanos final read=9223372036 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#10 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:28: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:68
+    hb: T-1:0, T0:68
+  T1:30: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:68
+  T1:31: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#21 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:68
+  T1:32: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    hb: T-1:0, T0:68
+  T1:33: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.cacheIsStale(CachedSupplier.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:34: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    hb: T-1:0, T0:68
+  T1:35: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:199)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:36: Alloc CachedSupplier$$Lambda$215#22
+    hb: T-1:0, T0:68
+  T1:37: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    hb: T-1:0, T0:68
+  T1:38: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:39: Read^req Plain CachedSupplier#2.prefetchStrategyInitialized final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0, T0:68
+  T1:40: Read^rsp Plain CachedSupplier#2.prefetchStrategyInitialized final read=AtomicBoolean#13 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:41: Read^req Volatile AtomicBoolean#13.value compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    hb: T-1:0, T0:68
+  T1:42: Read^rsp Volatile AtomicBoolean#13.value read=true compareAndSet(false, true) at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:203)
+    rf: T0:45
+    hb: T-1:0, T0:68
+  T1:43: Read^req Plain CachedSupplier#2.prefetchStrategy final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0, T0:68
+  T1:44: Read^rsp Plain CachedSupplier#2.prefetchStrategy final read=OneCallerBlocks#14 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:45: Read^req Plain CachedSupplier#2.valueSupplier final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    hb: T-1:0, T0:68
+  T1:46: Read^rsp Plain CachedSupplier#2.valueSupplier final read=CachedSupplier$$Lambda$196#15 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:208)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:47: Read^req Plain CachedSupplier.log final at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    hb: T-1:0, T0:68
+  T1:48: Read^rsp Plain CachedSupplier.log final read=Logger#3 at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:263)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:49: Alloc CachedSupplier$$Lambda$222#23
+    hb: T-1:0, T0:68
+  T1:50: Read^req Plain Logger#3.log final at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    hb: T-1:0, T0:68
+  T1:51: Read^rsp Plain Logger#3.log final read=NOPLogger#5 at software/amazon/awssdk/utils/Logger.debug(Logger.java:95)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:52: Read^req Volatile CachedSupplier#2.cachedValue at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    hb: T-1:0, T0:68
+  T1:53: Read^rsp Volatile CachedSupplier#2.cachedValue read=null at software/amazon/awssdk/utils/cache/CachedSupplier.handleFetchFailure(CachedSupplier.java:265)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:54: Read^req Plain CachedSupplier#2.refreshLock final at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    hb: T-1:0, T0:68
+  T1:55: Read^rsp Plain CachedSupplier#2.refreshLock final read=ReentrantLock#6 at software/amazon/awssdk/utils/cache/CachedSupplier.refreshCache(CachedSupplier.java:219)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:56: Read^req Plain ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:68
+  T1:57: Read^rsp Plain ReentrantLock#6.sync final read=NonfairSync#9 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:58: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:68
+  T1:59: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:30
+    hb: T-1:0, T0:68
+  T1:60: Read^req Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:68
+  T1:61: Read^rsp Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#21 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:31
+    hb: T-1:0, T0:68
+  T1:62: Write Plain NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:68
+  T1:63: Write Volatile NonfairSync#9.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:68
+  T1:64: Read^req Volatile NonfairSync#9.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:68
+  T1:65: Read^rsp Volatile NonfairSync#9.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T0:68
+  T1:66: Actor End get()
+    hb: T-1:0, T0:68
+  T1:67: ThreadFinish [1]
+    hb: T-1:0, T0:68
+Coherence (adjacent atomic writes, including initialization):
+  AtomicBoolean#13.value: T-1:0 -> T0:45
+  NonfairSync#9.AbstractQueuedSynchronizer.state: T-1:0 -> T0:32 -> T0:68 -> T1:30 -> T1:63 -> T0:103 -> T0:136
+Additional coherence edges involving plain writes:
+  NonfairSync#9.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:33, T-1:0 -> T0:67, T-1:0 -> T0:104, T-1:0 -> T0:135, T-1:0 -> T1:31, T-1:0 -> T1:62, T0:33 -> T0:67, T0:33 -> T0:104, T0:33 -> T0:135, T0:33 -> T1:31, T0:33 -> T1:62, T0:67 -> T0:104, T0:67 -> T0:135, T0:67 -> T1:31, T0:67 -> T1:62, T0:104 -> T0:135, T1:31 -> T0:104, T1:31 -> T0:135, T1:31 -> T1:62, T1:62 -> T0:104, T1:62 -> T0:135
+
+---- FAILURE: jmm(CachedSupplierTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at CachedSupplierTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=CachedSupplierTest method=jmm status=FAIL millis=23242

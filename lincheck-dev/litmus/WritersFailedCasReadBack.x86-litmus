@@ -1,0 +1,13 @@
+X86_64 WritersFailedCasReadBack
+"PlainAccessMemoryModelTest.TestIndependentRmwChainsWithPlainSources, outcome (false, false): each CAS fails because it reads the other thread's value after its own write"
+{
+[x]=0;
+}
+ P0                      | P1                      ;
+ movl $1,(x)             | movl $3,(x)             ;
+ movl $1,%eax            | movl $3,%eax            ;
+ movl $2,%ecx            | movl $4,%ecx            ;
+ lock cmpxchgl (x),%ecx  | lock cmpxchgl (x),%ecx  ;
+ movl %eax,%ebx          | movl %eax,%ebx          ;
+locations [0:rbx; 1:rbx;]
+exists (0:rbx=3 /\ 1:rbx=1)

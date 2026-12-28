@@ -1,0 +1,322 @@
+TOOLGAP before the run: Integer.class.hashCode()=1229416514 GREEN.hashCode()=1746572565
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| classHashStable() |
+| enumHashStable()  |
+| lookup()          |
+| ----------------- |
+
+
+= Invalid execution results =
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- |
+| classHashStable(): false                                                                                                            |
+| enumHashStable(): false                                                                                                             |
+| lookup(): missing                                                                                                                   |
+|   PreRunTypeKey.<init>(Integer.class): PreRunTypeKey#1 at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33) |
+|     Object.<init>(): PreRunTypeKey#1 at PreRunTypeKey.<init>(ToolGapPreRunIdentityHashTest.kt:15)                                   |
+|   TABLE.get(PreRunTypeKey#1): null at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)                     |
+|     getNode(PreRunTypeKey#1): null at HashMap.get(HashMap.java:556)                                                                 |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                    |
+|       hash(PreRunTypeKey#1): 0 at HashMap.getNode(HashMap.java:568)                                                                 |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                                                  |
+|   result: missing                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------- |
+
+TOOLGAP checker=classic outcome=FAIL
+
+= Scenario 1 / 1 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| classHashStable() |
+| enumHashStable()  |
+| lookup()          |
+| ----------------- |
+
+= Invalid execution results =
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                     |
+| ---------------------------------------------------------------------------------------------------------------- |
+| classHashStable(): false                                                                                         |
+|   TYPE_HASH ➜ 1229416514 at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)   |
+|   result: false                                                                                                  |
+| enumHashStable(): false                                                                                          |
+|   PreRunColor.GREEN ➜ GREEN at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32) |
+|   COLOR_HASH ➜ 1746572565 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)   |
+|   result: false                                                                                                  |
+| lookup(): missing                                                                                                |
+|   TABLE ➜ HashMap#1 at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)                 |
+|   type = Integer.class at PreRunTypeKey.<init>(ToolGapPreRunIdentityHashTest.kt:15)                              |
+|   TABLE.get(PreRunTypeKey#1): null at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)  |
+|     getNode(PreRunTypeKey#1): null at HashMap.get(HashMap.java:556)                                              |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                 |
+|       hash(PreRunTypeKey#1): 0 at HashMap.getNode(HashMap.java:568)                                              |
+|         type ➜ Integer.class at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)                       |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                               |
+|   result: missing                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapPreRunIdentityHashTest#1
+    hb: T-1:0
+  T0:3: Actor Start classHashStable()
+    hb: T-1:0
+  T0:4: Read^req Plain (as Volatile) ToolGapPreRunIdentityHashTest.TYPE_HASH final at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Plain (as Volatile) ToolGapPreRunIdentityHashTest.TYPE_HASH final read=1229416514 at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:6: Actor End classHashStable()
+    hb: T-1:0
+  T0:7: Actor Start enumHashStable()
+    hb: T-1:0
+  T0:8: Read^req Plain (as Volatile) PreRunColor.GREEN final at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    hb: T-1:0
+  T0:9: Read^rsp Plain (as Volatile) PreRunColor.GREEN final read=PreRunColor#2 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) ToolGapPreRunIdentityHashTest.COLOR_HASH final at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) ToolGapPreRunIdentityHashTest.COLOR_HASH final read=1746572565 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Actor End enumHashStable()
+    hb: T-1:0
+  T0:13: Actor Start lookup()
+    hb: T-1:0
+  T0:14: Read^req Plain (as Volatile) ToolGapPreRunIdentityHashTest.TABLE final at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)
+    hb: T-1:0
+  T0:15: Read^rsp Plain (as Volatile) ToolGapPreRunIdentityHashTest.TABLE final read=HashMap#3 at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Alloc PreRunTypeKey#4
+    hb: T-1:0
+  T0:17: Write Plain (as Volatile) PreRunTypeKey#4.type final write=Class#5 at PreRunTypeKey.<init>(ToolGapPreRunIdentityHashTest.kt:15)
+    hb: T-1:0
+  T0:18: Read^req Plain (as Volatile) HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:19: Read^rsp Plain (as Volatile) HashMap#3.table read=Node[]#6 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) PreRunTypeKey#4.type final at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) PreRunTypeKey#4.type final read=Class#5 at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)
+    rf: T0:17
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) Node[]#6[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) Node[]#6[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Actor End lookup()
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  PreRunTypeKey#4.type: T0:16 -> T0:17
+
+Lincheck found a failure, see the report above
+TOOLGAP checker=sc outcome=FAIL
+
+= Scenario 1 / 1 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| classHashStable() |
+| enumHashStable()  |
+| lookup()          |
+| ----------------- |
+
+= Invalid execution results =
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| classHashStable(): false |
+| enumHashStable(): false  |
+| lookup(): missing        |
+| ------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                     |
+| ---------------------------------------------------------------------------------------------------------------- |
+| classHashStable(): false                                                                                         |
+|   TYPE_HASH ➜ 1229416514 at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)   |
+|   result: false                                                                                                  |
+| enumHashStable(): false                                                                                          |
+|   PreRunColor.GREEN ➜ GREEN at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32) |
+|   COLOR_HASH ➜ 1746572565 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)   |
+|   result: false                                                                                                  |
+| lookup(): missing                                                                                                |
+|   TABLE ➜ HashMap#1 at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)                 |
+|   type = Integer.class at PreRunTypeKey.<init>(ToolGapPreRunIdentityHashTest.kt:15)                              |
+|   TABLE.get(PreRunTypeKey#1): null at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)  |
+|     getNode(PreRunTypeKey#1): null at HashMap.get(HashMap.java:556)                                              |
+|       table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                 |
+|       hash(PreRunTypeKey#1): 0 at HashMap.getNode(HashMap.java:568)                                              |
+|         type ➜ Integer.class at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)                       |
+|       Array<Node>#1[0] ➜ null at HashMap.getNode(HashMap.java:568)                                               |
+|   result: missing                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapPreRunIdentityHashTest#1
+    hb: T-1:0
+  T0:3: Actor Start classHashStable()
+    hb: T-1:0
+  T0:4: Read^req Plain ToolGapPreRunIdentityHashTest.TYPE_HASH final at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)
+    hb: T-1:0
+  T0:5: Read^rsp Plain ToolGapPreRunIdentityHashTest.TYPE_HASH final read=1229416514 at ToolGapPreRunIdentityHashTest.classHashStable(ToolGapPreRunIdentityHashTest.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:6: Actor End classHashStable()
+    hb: T-1:0
+  T0:7: Actor Start enumHashStable()
+    hb: T-1:0
+  T0:8: Read^req Plain PreRunColor.GREEN final at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    hb: T-1:0
+  T0:9: Read^rsp Plain PreRunColor.GREEN final read=PreRunColor#2 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain ToolGapPreRunIdentityHashTest.COLOR_HASH final at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    hb: T-1:0
+  T0:11: Read^rsp Plain ToolGapPreRunIdentityHashTest.COLOR_HASH final read=1746572565 at ToolGapPreRunIdentityHashTest.enumHashStable(ToolGapPreRunIdentityHashTest.kt:32)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Actor End enumHashStable()
+    hb: T-1:0
+  T0:13: Actor Start lookup()
+    hb: T-1:0
+  T0:14: Read^req Plain ToolGapPreRunIdentityHashTest.TABLE final at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)
+    hb: T-1:0
+  T0:15: Read^rsp Plain ToolGapPreRunIdentityHashTest.TABLE final read=HashMap#3 at ToolGapPreRunIdentityHashTest.lookup(ToolGapPreRunIdentityHashTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Alloc PreRunTypeKey#4
+    hb: T-1:0
+  T0:17: Write Plain PreRunTypeKey#4.type final write=Class#5 at PreRunTypeKey.<init>(ToolGapPreRunIdentityHashTest.kt:15)
+    hb: T-1:0
+  T0:18: Freeze PreRunTypeKey#4.type
+    hb: T-1:0
+  T0:19: Read^req Plain HashMap#3.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:20: Read^rsp Plain HashMap#3.table read=Node[]#6 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain PreRunTypeKey#4.type final at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)
+    hb: T-1:0
+  T0:22: Read^rsp Plain PreRunTypeKey#4.type final read=Class#5 at PreRunTypeKey.hashCode(ToolGapPreRunIdentityHashTest.kt:0)
+    rf: T0:17
+    hb: T-1:0
+  T0:23: Read^req Plain Node[]#6[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Node[]#6[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Actor End lookup()
+    hb: T-1:0
+  T0:26: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  PreRunTypeKey#4.type: T0:16 -> T0:17
+
+Lincheck found a failure, see the report above
+TOOLGAP checker=jmm outcome=FAIL
+---- FAILURE: all(ToolGapPreRunIdentityHashTest)
+java.lang.AssertionError: tool gap G1 reproduced under [classic, sc, jmm]
+	at ToolGapPreRunIdentityHashTest.all(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapPreRunIdentityHashTest method=all status=FAIL millis=8113

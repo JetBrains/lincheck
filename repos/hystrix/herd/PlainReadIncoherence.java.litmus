@@ -1,0 +1,19 @@
+Java PlainReadIncoherence
+
+{
+s = 1;
+0:S=s;
+1:S=s;
+}
+
+Thread0 {
+  S.set(0);
+}
+
+Thread1 {
+  int a = S.get();
+  int b = S.get();
+}
+
+exists
+(1:a=0 /\ 1:b=1)

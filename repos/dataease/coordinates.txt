@@ -1,0 +1,7 @@
+github:dataease/dataease@22b2fe0ea91ca630e1190fee6652dd68805ce501
+jakarta.annotation:jakarta.annotation-api:2.1.1
+jakarta.persistence:jakarta.persistence-api:3.1.0
+org.springframework.data:spring-data-jpa:3.5.12
+org.springframework.data:spring-data-redis:3.5.12
+org.springframework:spring-context:6.2.19
+org.springframework:spring-tx:6.2.19

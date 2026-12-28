@@ -1,0 +1,27 @@
+{
+  "finding": "F2",
+  "caption": "A fresh ThreadUtils.SyncValue<String>; thread T1 sets \"v\" while thread T2 calls the blocking getValue().",
+  "threads": [
+    {"id": "T1", "name": "setter: setValue(\"v\")"},
+    {"id": "T2", "name": "getter: getValue()"}
+  ],
+  "state": [
+    {"key": "flag", "label": "mFlag (AtomicBoolean)", "kind": "value"},
+    {"key": "value", "label": "mValue", "kind": "value"},
+    {"key": "latch", "label": "mLatch count", "kind": "value"}
+  ],
+  "initial": {"flag": "false", "value": "null", "latch": 1},
+  "steps": [
+    {"thread": "T1", "op": "setValue(\"v\")", "action": "claims the value: compare-and-set of the flag from false to true succeeds",
+     "src": "ThreadUtils.java:1350", "set": {"flag": "true"}},
+    {"thread": "T2", "op": "getValue()", "action": "the flag is set, so it skips the latch",
+     "src": "ThreadUtils.java:1357", "reads": "mFlag → true"},
+    {"thread": "T2", "op": "getValue()", "action": "returns mValue, which T1 has not stored yet",
+     "src": "ThreadUtils.java:1364", "reads": "mValue → null", "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "setValue(\"v\")", "action": "stores the value",
+     "src": "ThreadUtils.java:1351", "set": {"value": "\"v\""}},
+    {"thread": "T1", "op": "setValue(\"v\")", "action": "counts the latch down; no thread is waiting",
+     "src": "ThreadUtils.java:1352", "set": {"latch": 0}, "result": "void"}
+  ],
+  "outcome": "The blocking getValue() returned null although the only setValue call stores \"v\". Had it waited on the latch, it would have read \"v\": the latch is counted down only after the store."
+}

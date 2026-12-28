@@ -1,0 +1,10 @@
+github:librepods-org/librepods@89356c08cea3db0b6b54792d9329d09a87cc85fa
+# android/app/src/main/java/me/kavishdevar/librepods/bluetooth/AACPManager.kt -> kotlin-src/ (unmodified)
+# android/app/src/main/java/me/kavishdevar/librepods/bluetooth/ATTManager.kt -> kotlin-src/ (unmodified)
+# android/app/src/main/java/me/kavishdevar/librepods/bluetooth/BluetoothConnectionManager.kt -> kotlin-src/ (unmodified)
+# android/app/src/main/java/me/kavishdevar/librepods/data/ControlCommandRepository.kt -> kotlin-src/ (unmodified)
+# android/app/src/main/java/me/kavishdevar/librepods/data/AirPods.kt -> kotlin-src/ (unmodified; defines the Capability enum AACPManager uses)
+# android/app/src/main/java/me/kavishdevar/librepods/data/CustomEq.kt -> kotlin-src/ (unmodified)
+# no Maven dependencies fetched: the files need only kotlin-stdlib 2.2.0 (Lincheck classpath); LibrePods builds with Kotlin 2.3.21
+# stubs: java-src/android/util/Log.java, java-src/android/bluetooth/{BluetoothSocket,BluetoothAdapter,BluetoothDevice}.java,
+#        java-src/android/os/ParcelUuid.java, java-src/me/kavishdevar/librepods/R.java (listed in RESULT.md)

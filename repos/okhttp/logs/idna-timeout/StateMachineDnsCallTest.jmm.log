@@ -1,0 +1,118 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| setUp()       |            |
+| -------------------------- |
+| respondAAAA() | respondA() |
+| -------------------------- |
+| isCanceled()  |            |
+| -------------------------- |
+
+[WARN] Failed to retransform classes in batch of size 3, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at StateMachineDnsCallTest.setUp(StateMachineDnsCallTest.kt:75)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+WATCHDOG thread dump after 105 s
+"Common-Cleaner" TIMED_WAITING
+    at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+    at java.base@17.0.21.1/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:162)
+"main" RUNNABLE
+    at java.base@17.0.21.1/java.util.HashMap.hash(HashMap.java:338)
+    at java.base@17.0.21.1/java.util.HashMap.getNode(HashMap.java:568)
+    at java.base@17.0.21.1/java.util.LinkedHashMap.getOrDefault(LinkedHashMap.java:453)
+    at app//org.jetbrains.lincheck.util.ThreadMapClock.get(VectorClock.kt:146)
+    at app//org.jetbrains.lincheck.util.VectorClockKt.observes(VectorClock.kt:38)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventKt.causalityOrder$lambda$12(Event.kt:478)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventKt$$Lambda$183/0x000071014420c440.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$189/0x000071014420dbe0.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$189/0x000071014420dbe0.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExecutionOrder.compute(ExecutionOrder.kt:178)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.RealTimeOrderKt.sequentialConsistencyWitness(RealTimeOrder.kt:39)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.sequentialConsistencyWitness(EventStructure.kt:97)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.patchResultsClock(EventStructureStrategy.kt:388)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runNextExploration(EventStructureStrategy.kt:184)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runInvocationImpl(EventStructureStrategy.kt:138)
+    at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocation(ManagedStrategy.kt:248)
+    at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:149)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+    at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+    at app//StateMachineDnsCallTest.jmm(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+    at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+    at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+    at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+    at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+    at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+    at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+    at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+    at app//org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+"Signal Dispatcher" RUNNABLE
+"Finalizer" WAITING
+    at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:176)
+    at java.base@17.0.21.1/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:172)
+"Attach Listener" RUNNABLE
+"hunt-watchdog" RUNNABLE
+    at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+    at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+    at app//ThreadDumpWatchdog.start$lambda$0(OkHttpSupport.kt:90)
+    at app//ThreadDumpWatchdog$$Lambda$38/0x0000710144031208.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+"Notification Thread" RUNNABLE
+"Lincheck-StateMachineDnsCallTest-1" WAITING
+    at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+    at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getTask(ActiveThreadPoolExecutor.kt:212)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:189)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$175/0x00007101441eee40.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+"Lincheck-StateMachineDnsCallTest-0" WAITING
+    at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+    at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getTask(ActiveThreadPoolExecutor.kt:212)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:189)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$175/0x00007101441eee40.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+"Reference Handler" RUNNABLE
+    at java.base@17.0.21.1/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.Reference.processPendingReferences(Reference.java:253)
+    at java.base@17.0.21.1/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:215)
+
+HUNT_RESULT class=StateMachineDnsCallTest method=jmm status=TIMEOUT millis=120000

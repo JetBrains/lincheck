@@ -1,0 +1,14 @@
+AArch64 AccountInstanceDcl-art-interp
+"As AccountInstanceDcl-art-opt, but with AccountInstance.<init> run by ART's interpreter (verifier): nterp's return-void executes DMB ISHST ('Thread fence for constructor', mterp/arm64ng/control_flow.S op_return), and the switch interpreter's RETURN_VOID calls QuasiAtomic::ThreadFenceForConstructor (interpreter_switch_impl-inl.h). That barrier sits between the constructor's store of currentAccount and the aastore of getInstance."
+{
+acc=0; dummy=7; slot=dummy; arr=1;
+0:X1=slot; 0:X2=acc;
+1:X1=slot; 1:X6=arr;
+0:X5=1;
+}
+ P0             | P1            ;
+ DMB ISHST      | LDAR X7,[X6]  ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ DMB ISHST      | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X3=acc /\ 1:X4=0)

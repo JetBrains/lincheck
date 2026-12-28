@@ -1,0 +1,50 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 4 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 72.50
+#Events per event struct (avg) = 84.25
+#Events in exec graph    (max) = 75
+#Events in event struct  (max) = 97
+#Events ratio (struct / graph) = 1.162
+HUNT_CASE class=CachedSupplierTest case=two-threads checker=JMM status=PASS millis=2200
+[INFO] Iteration finished: 20 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 20         
+    #consistent      = 20    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 63.00
+#Events per event struct (avg) = 81.60
+#Events in exec graph    (max) = 67
+#Events in event struct  (max) = 97
+#Events ratio (struct / graph) = 1.295
+HUNT_CASE class=CachedSupplierTest case=three-threads checker=JMM status=PASS millis=381
+HUNT_RESULT class=CachedSupplierTest method=jmm status=PASS millis=2754

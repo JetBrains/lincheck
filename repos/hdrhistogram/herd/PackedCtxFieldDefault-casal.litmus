@@ -1,0 +1,14 @@
+AArch64 PackedCtxFieldDefault-casal
+"HdrHistogram ConcurrentPackedLongArray.resizeStorageArray: plain store of a field of the new array context [STR], a compareAndSet on the new storage [CASAL], plain store of the reference [STR]. Victim: plain load of the reference, dependent plain load of the field"
+{
+len=0; old=7; entry=0; ctx=old;
+0:X1=len; 0:X2=entry; 0:X3=ctx;
+1:X3=ctx;
+0:X11=0; 0:X12=1;
+}
+ P0                    | P1                ;
+ MOV W5,#256           | LDR X5,[X3]       ;
+ STR W5,[X1]           | LDR W6,[X5]       ;
+ CASAL W11,W12,[X2]    |                   ;
+ STR X1,[X3]           |                   ;
+exists (1:X5=len /\ 1:X6=0)

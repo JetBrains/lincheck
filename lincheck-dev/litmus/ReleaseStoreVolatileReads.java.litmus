@@ -1,0 +1,22 @@
+Java ReleaseStoreVolatileReads
+
+{
+bin = 0; val = 0; tbl = 0;
+0:BIN=bin; 0:VAL=val; 0:TBL=tbl;
+1:BIN=bin; 1:VAL=val; 1:TBL=tbl;
+}
+
+Thread0 {
+  BIN.setRelease(7);
+  int r01 = TBL.getVolatile();
+  int r02 = VAL.getVolatile();
+}
+
+Thread1 {
+  VAL.setVolatile(5);
+  int r11 = TBL.getVolatile();
+  int r12 = BIN.getAcquire();
+}
+
+locations [0:r01; 0:r02; 1:r11; 1:r12;]
+exists (0:r02=0 /\ 1:r12=0)

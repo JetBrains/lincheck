@@ -1,0 +1,25 @@
+Java HzOneToOneOfferFull
+
+{
+h = 0; s0 = 1; s1 = 0; t = 1;
+0:H=h; 0:S0=s0; 0:S1=s1;
+1:H=h; 1:S1=s1; 1:T=t;
+}
+
+Thread0 {
+  S0.setRelease(0);
+  H.setRelease(1);
+  int a = H.getVolatile();
+  int b = S1.getVolatile();
+}
+
+Thread1 {
+  int t0 = T.getVolatile();
+  S1.setRelease(1);
+  T.setRelease(2);
+  int t1 = T.getVolatile();
+  int d = H.getVolatile();
+}
+
+exists
+(0:a=1 /\ 0:b=0 /\ 1:t1=2 /\ 1:d=0)

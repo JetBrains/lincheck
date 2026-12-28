@@ -1,0 +1,33 @@
+{
+  "finding": "F3",
+  "caption": "NekoBox's TrafficLooper for a selector group with profiles 2, 3 and 4 (outbound tags tag2, tag3, tag4), profile 2 selected; two selections run selectMain at the same time.",
+  "threads": [
+    {"id": "T1", "name": "selection callback: selectMain(3)"},
+    {"id": "T2", "name": "selection callback: selectMain(4)"}
+  ],
+  "state": [
+    {"key": "nowId", "label": "selectorNowId", "kind": "value"},
+    {"key": "fakeTag", "label": "selectorNowFakeTag", "kind": "value"},
+    {"key": "item2", "label": "item 2 (tag, counted?)", "kind": "value"},
+    {"key": "item3", "label": "item 3 (tag, counted?)", "kind": "value"},
+    {"key": "item4", "label": "item 4 (tag, counted?)", "kind": "value"}
+  ],
+  "initial": {"nowId": 2, "fakeTag": "tag2", "item2": "proxy, counted", "item3": "tag3, ignored", "item4": "tag4, ignored"},
+  "steps": [
+    {"thread": "T2", "op": "select(4)", "action": "reads the selected id: the old item is item 2, the new item is item 4",
+     "src": "TrafficLooper.kt:59-60", "reads": "selectorNowId → 2"},
+    {"thread": "T2", "op": "select(4)", "action": "gives item 2 its own tag back and ignores it; then pauses before line 75",
+     "src": "TrafficLooper.kt:62-63", "set": {"item2": "tag2, ignored"}},
+    {"thread": "T1", "op": "select(3)", "action": "reads the selected id: still 2, so its old item is item 2 too",
+     "src": "TrafficLooper.kt:59-60", "reads": "selectorNowId → 2", "mark": "stale"},
+    {"thread": "T1", "op": "select(3)", "action": "restores item 2 again, saves tag3 as the selected profile's own tag, selects 3 and gives item 3 the tag proxy",
+     "src": "TrafficLooper.kt:62-63, 75-79", "set": {"nowId": 3, "fakeTag": "tag3", "item3": "proxy, counted"}, "result": "void"},
+    {"thread": "T2", "op": "select(4)", "action": "continues: overwrites the saved tag3 with tag4, selects 4 and gives item 4 the tag proxy; item 3 is never restored",
+     "src": "TrafficLooper.kt:75-79", "set": {"nowId": 4, "fakeTag": "tag4", "item4": "proxy, counted"}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "reselect(3)", "action": "restores item 4 to tag4 and saves item 3's current tag, proxy, as its own tag",
+     "src": "TrafficLooper.kt:59-63, 75-79", "set": {"nowId": 3, "fakeTag": "proxy", "item4": "tag4, ignored"}, "mark": "bad", "result": "\"proxy\""},
+    {"thread": "after", "op": "reselect(4)", "action": "restores item 3 with the saved tag, proxy: tag3 is lost for good",
+     "src": "TrafficLooper.kt:59-63, 75-79", "set": {"nowId": 4, "fakeTag": "tag4", "item3": "proxy, ignored", "item4": "proxy, counted"}, "result": "\"tag4\""}
+  ],
+  "outcome": "After the two overlapping selections both item 3 and item 4 carried the tag proxy and were counted, and reselecting profile 3 saved proxy instead of tag3 as its own tag. In either sequential order one profile is selected and the other keeps its own tag."
+}

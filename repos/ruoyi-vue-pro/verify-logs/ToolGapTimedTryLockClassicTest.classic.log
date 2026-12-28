@@ -1,0 +1,38 @@
+START untimed lock()
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| hold()   | waiter() |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200) =
+DONE untimed lock() millis=1898
+START tryLock(0 ms)
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| hold()   | waiter() |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200) =
+DONE tryLock(0 ms) millis=134
+START tryLock(1000 ms)
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| hold()   | waiter() |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200) =
+DONE tryLock(1000 ms) millis=103
+HUNT_RESULT class=ToolGapTimedTryLockClassicTest method=classic status=PASS millis=2338

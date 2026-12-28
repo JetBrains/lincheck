@@ -1,0 +1,168 @@
+{
+ "slug": "eladmin",
+ "repo": "elunez/eladmin",
+ "source": "upstream",
+ "commit": "248ebd3268631727e2fccf8aacf66b7bf03e462e",
+ "artifacts": [
+  "github:elunez/eladmin@248ebd3268631727e2fccf8aacf66b7bf03e462e"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "vip.eladmin.common.websocket.WebSocketServer",
+   "kind": "registry",
+   "mechanism": "static CopyOnWriteArraySet of endpoints; plain fields written before add; add-then-check in onOpen against delete-then-scan in closeSession; synchronized(session) around send and close",
+   "tested": "tests/WebSocketKickLightTest.kt, tests/WebSocketKickTest.kt (too slow: tool gaps G1, G2)"
+  },
+  {
+   "fqn": "vip.eladmin.system.auth.service.WebSocketTicketService",
+   "kind": "other (one-time ticket)",
+   "mechanism": "Redis Lua script GET + DEL (atomic, lines 27-30), then session-key check",
+   "tested": "tests/WebSocketKickTest.kt (real class); replaced by FakeTicketService in tests/WebSocketKickLightTest.kt"
+  },
+  {
+   "fqn": "vip.eladmin.system.auth.service.OnlineUserService",
+   "kind": "registry (online sessions)",
+   "mechanism": "Redis keys online_session:v2:...; SCAN/DEL, then WebSocketServer.closeSession",
+   "tested": "its in-JVM half is the kick() operation of both WebSocket tests; the rest no: state in Redis"
+  },
+  {
+   "fqn": "vip.eladmin.common.utils.SpringBeanHolder",
+   "kind": "registry (callbacks), lazy init (static context)",
+   "mechanism": "volatile static context; static ArrayList + flag under synchronized(SpringBeanHolder.class); parked callbacks run outside the lock",
+   "tested": "tests/SpringBeanHolderCallbackTest.kt"
+  },
+  {
+   "fqn": "vip.eladmin.service.impl.MonitorServiceImpl",
+   "kind": "cache (TTL snapshot)",
+   "mechanism": "volatile snapshot and time stamp, double-checked synchronized(sampleLock/redisSampleLock), System.currentTimeMillis, TTL 1.5 s",
+   "tested": "no: the cached call collects oshi probes of the real OS (/proc, JNA) and Redis INFO; monitoring data, fresh only within the TTL by design; textbook volatile DCL"
+  },
+  {
+   "fqn": "vip.eladmin.gen.utils.ColUtil",
+   "kind": "lazy init",
+   "mechanism": "static volatile Properties + double-checked synchronized(ColUtil.class), class-path resource",
+   "tested": "no: textbook volatile DCL, static, resource I/O"
+  },
+  {
+   "fqn": "vip.eladmin.common.utils.StringUtils",
+   "kind": "lazy init",
+   "mechanism": "static synchronized getter of a Spring bean (ipSearcher, lines 44-55)",
+   "tested": "no: fully synchronized"
+  },
+  {
+   "fqn": "vip.eladmin.system.auth.service.LoginSecurityService",
+   "kind": "rate limiter (login lockout)",
+   "mechanism": "Redis INCR, EXPIRE, then SET lock / DEL counter; checked by AuthController before the password check",
+   "tested": "no: state in Redis (race between Redis commands, described in RESULT.md Notes)"
+  },
+  {
+   "fqn": "vip.eladmin.common.aspect.LimitAspect",
+   "kind": "rate limiter",
+   "mechanism": "one Redis Lua script: GET, INCR, EXPIRE",
+   "tested": "no: atomic in Redis, nothing in JVM memory"
+  },
+  {
+   "fqn": "vip.eladmin.controller.AuthController",
+   "kind": "other (single-use captcha)",
+   "mechanism": "Redis GET then DEL (lines 107-109)",
+   "tested": "no: Redis (described in RESULT.md Notes)"
+  },
+  {
+   "fqn": "vip.eladmin.system.service.impl.VerifyServiceImpl",
+   "kind": "other (single-use email code)",
+   "mechanism": "Redis GET, compare, DEL; GET then SET",
+   "tested": "no: Redis (described in RESULT.md Notes)"
+  },
+  {
+   "fqn": "vip.eladmin.system.auth.service.UserCacheManager",
+   "kind": "cache",
+   "mechanism": "Redis values guarded by an authorization revision counter (INCR)",
+   "tested": "no: Redis"
+  },
+  {
+   "fqn": "vip.eladmin.system.service.impl.SysConfigServiceImpl",
+   "kind": "cache",
+   "mechanism": "Redis cache-aside over MySQL with a null marker",
+   "tested": "no: Redis + database"
+  },
+  {
+   "fqn": "vip.eladmin.system.auth.token.TokenProvider",
+   "kind": "other (session renewal)",
+   "mechanism": "Redis TTL read, then EXPIRE (checkRenewal)",
+   "tested": "no: Redis; an EXPIRE of a deleted key is a no-op"
+  },
+  {
+   "fqn": "vip.eladmin.quartz.service.impl.QuartzJobServiceImpl",
+   "kind": "scheduler",
+   "mechanism": "Quartz; sub-job result in Redis polled with Thread.sleep(5000) (executionSubJob; with ExecutionJob)",
+   "tested": "no: Quartz scheduler, Redis, 5-second sleeps"
+  },
+  {
+   "fqn": "vip.eladmin.common.config.AsyncExecutor",
+   "kind": "scheduler (thread pools)",
+   "mechanism": "Spring ThreadPoolTaskExecutor configuration; @Async listeners LoginLogListener, LogRecordListener",
+   "tested": "no: configuration of JDK/Spring pools only"
+  },
+  {
+   "fqn": "vip.eladmin.quartz.task.QuartzTaskRegistry",
+   "kind": "registry",
+   "mechanism": "two HashMaps filled in the constructor, final fields, read-only afterwards",
+   "tested": "no: immutable after construction"
+  },
+  {
+   "fqn": "vip.eladmin.common.model.DataScopeContextHolder",
+   "kind": "other (thread-local)",
+   "mechanism": "ThreadLocal (also FileUtil.DF)",
+   "tested": "no: per-thread state"
+  },
+  {
+   "fqn": "vip.eladmin.tools.repository.AliPayRepository",
+   "kind": "lock",
+   "mechanism": "JPA @Lock(PESSIMISTIC_WRITE) (also EmailRepository)",
+   "tested": "no: database row lock"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "vip.eladmin.common.websocket.WebSocketServer",
+   "test": "tests/WebSocketKickTest.kt",
+   "operations": "real WebSocketTicketService, RedisUtils, TokenProvider on a fake Redis: open(0) || kick(); open(0), open(1) || kick(); open(0) || open(1); post openConnections(). v1 (out/logs/v1/): 3 scenarios x 3000 invocations; v2: the two kick scenarios x 300",
+   "classic": "TIMEOUT (v1 and v2: scenario 1 unfinished in 120 s)",
+   "sc": "FAIL (v1 and v2: checker NullPointerException in ExecutionImpl.add at a thread start, then 'hung'; tool gap G1)",
+   "jmm": "FAIL (v1 and v2: 'The execution has hung' with the active thread inside Lincheck's own code; tool gap G2)",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "vip.eladmin.common.websocket.WebSocketServer",
+   "test": "tests/WebSocketKickLightTest.kt",
+   "operations": "WebSocketServer + SpringBeanHolder.getBean with FakeTicketService (WebSocketTicketService.consumeTicket/isSessionActive without format checks): open(0) || kick(); open(0), open(1) || kick(); open(0) || open(1); post openConnections(); up to 2000 invocations each",
+   "classic": "PASS (6000 invocations)",
+   "sc": "PASS (118 executions, fewest 15, exhausted 3 of 3)",
+   "jmm": "TIMEOUT (kick scenarios 1-2 passed; stopped in scenario 3, open(0) || open(1))",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "vip.eladmin.common.utils.SpringBeanHolder",
+   "test": "tests/SpringBeanHolderCallbackTest.kt",
+   "operations": "register(0|1) (addCallBacks), inject() (setApplicationContext), runs(); 2 custom + 8 random scenarios x 1000",
+   "classic": "TIMEOUT (scenarios 1-7 passed, both custom ones included)",
+   "sc": "not run",
+   "jmm": "PASS (10 scenarios, 37 executions, fewest 1, exhausted 10 of 10)",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [],
+ "tool_gaps": [
+  {
+   "title": "G1 (sc): NullPointerException in ExecutionImpl.add (Execution.kt:198, threadMap[event.threadId]!!) on a thread-start event; the second thread never starts and the report says 'The execution has hung'. Seen with the full WebSocketKickTest (Spring Data RedisTemplate constructors, regular expressions per execution), not with the light test. Not reduced; not in LINCHECK-OPEN-DEFECTS.md.",
+   "effect": "crash",
+   "test": "tests/WebSocketKickTest.kt (out/logs/v1/WebSocketKickTest.sc.log, out/logs/WebSocketKickTest.sc.log)"
+  },
+  {
+   "title": "G2 (jmm, classic): the full WebSocketKickTest is too slow: jmm reports 'hung' with the active thread in Lincheck's own code (class loading under Injections.beforeWriteField; LinkedHashMap.getOrDefault under Injections.lock), sc's dump shows SequentialConsistencyChecker during a monitor acquisition, classic does not finish 300 invocations in 120 s. Shape of L26 and of the invocation timeout of L33; machine load 19-25 on 8 CPUs.",
+   "effect": "false failure (hang), timeout",
+   "test": "tests/WebSocketKickTest.kt (out/logs/v1/WebSocketKickTest.jmm.log, out/logs/WebSocketKickTest.jmm.log, *.classic.log)"
+  }
+ ]
+}

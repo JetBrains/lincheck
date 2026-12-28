@@ -1,0 +1,13 @@
+X86_64 VolatileFencePrivateFlags
+"the same when each thread writes and reads its own volatile flag"
+{
+[x]=0; [y]=0; [f]=0; [g]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl $1,(y)    ;
+ movl $1,(f)    | movl $1,(g)    ;
+ mfence         | mfence         ;
+ movl (f),%ebx  | movl (g),%ebx  ;
+ movl (y),%edx  | movl (x),%edx  ;
+locations [0:rbx; 0:rdx; 1:rbx; 1:rdx;]
+exists (0:rdx=0 /\ 1:rdx=0)

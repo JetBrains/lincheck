@@ -1,0 +1,12 @@
+X86_64 HzManyToOneOfferFull
+"Hazelcast ManyToOneConcurrentArrayQueue as HotSpot compiles it on x86-64: lazySet = plain MOV store, volatile load = MOV, CAS = lock cmpxchg (written as xchgq, the locked RMW this herd7 front end parses). Run with: herd7 -model x86tso-mixed.cat"
+{ [h]=0; [s0]=1; [s1]=0; [c]=0; [t]=1; 1:rcx=2; }
+ P0               | P1                ;
+ movq $0,(s0)     | movq (c),%rsi     ;
+ movq $1,(h)      | movq (t),%rdi     ;
+ movq (h),%rax    | xchgq %rcx,(t)    ;
+ movq (s1),%rbx   | movq $1,(s1)      ;
+                  | movq (c),%r8      ;
+                  | movq (t),%r9      ;
+                  | movq (h),%rbx     ;
+exists (0:rax=1 /\ 0:rbx=0 /\ 1:rcx=1 /\ 1:r9=2 /\ 1:rbx=0)

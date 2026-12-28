@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "An empty PersistentBitTreeLongSet; one writer adds key 1 while one reader takes a snapshot with beginRead().",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "tree", "label": "published tree root (volatile)", "kind": "text"},
+    {"key": "size", "label": "Root.size (plain)", "kind": "value"},
+    {"key": "wtree", "label": "writer's private tree", "kind": "text"},
+    {"key": "wsize", "label": "writer's private size", "kind": "value"},
+    {"key": "snap", "label": "reader's snapshot", "kind": "text"}
+  ],
+  "initial": {"tree": "empty", "size": 0, "wtree": "-", "wsize": "-", "snap": "-"},
+  "steps": [
+    {"thread": "T1", "op": "add(1)", "action": "beginWrite() copies the published tree root and the size into a private mutable set",
+     "src": "PersistentBitTreeLongSet.kt:53", "reads": "tree → empty, size → 0", "set": {"wtree": "empty", "wsize": 0}},
+    {"thread": "T1", "op": "add(1)", "action": "creates the bit block for keys 0..1023 in the private tree, counts one key and sets bit 1",
+     "src": "PersistentBitTreeLongSet.kt:148-151, 162", "set": {"wtree": "{1}", "wsize": 1}},
+    {"thread": "T1", "op": "add(1)", "action": "endWrite(): the published root is still the starting root, so the new tree is published",
+     "src": "Persistent23Tree.java:52-55", "set": {"tree": "{1}"}},
+    {"thread": "T2", "op": "snapshot()", "action": "beginRead() loads the tree root and then the size, which the writer has not stored yet",
+     "src": "PersistentBitTreeLongSet.kt:45", "reads": "tree → {1}, size → 0", "mark": "stale", "set": {"snap": "tree {1}, size 0"}},
+    {"thread": "T2", "op": "snapshot()", "action": "contains(1) finds bit 1; size() returns the copied size",
+     "src": "PersistentBitTreeLongSet.kt:66-69, 95-97", "mark": "bad", "result": "size=0 keys=[1]"},
+    {"thread": "T1", "op": "add(1)", "action": "stores the size into the plain field and returns true; the reader's snapshot keeps size 0",
+     "src": "PersistentBitTreeLongSet.kt:194", "set": {"size": 1}, "result": "true"}
+  ],
+  "outcome": "The reader's snapshot contains key 1 but reports size 0 (and isEmpty() true). Before the add the set had no keys and after it the set has one key with size 1, so no point in time matches what the snapshot shows."
+}

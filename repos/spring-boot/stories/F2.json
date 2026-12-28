@@ -1,0 +1,28 @@
+{
+  "finding": "F2",
+  "caption": "BufferingApplicationStartup (capacity 8) holding one recorded step s1; two threads call drainBufferedTimeline() at the same time.",
+  "threads": [
+    {"id": "T1", "name": "drain 1"},
+    {"id": "T2", "name": "drain 2"}
+  ],
+  "state": [
+    {"key": "node", "label": "queue node of s1 (item)", "kind": "value"},
+    {"key": "it2", "label": "T2 iterator: held element", "kind": "value"},
+    {"key": "out1", "label": "T1 drained list", "kind": "array"},
+    {"key": "out2", "label": "T2 drained list", "kind": "array"}
+  ],
+  "initial": {"node": "s1", "it2": "-", "out1": [], "out2": []},
+  "steps": [
+    {"thread": "init", "op": "start(\"s1\").end()", "action": "s1 is recorded and added to the ConcurrentLinkedQueue",
+     "src": "BufferingApplicationStartup.java:113-115", "result": "void"},
+    {"thread": "T2", "op": "drainBufferedTimeline()", "action": "creates an iterator, which holds s1 as its next element, and copies s1 into its list",
+     "src": "BufferingApplicationStartup.java:154-156", "set": {"it2": "s1", "out2": ["s1"]}},
+    {"thread": "T2", "op": "drainBufferedTimeline()", "action": "calls iterator.remove() and stops before remove() clears the node",
+     "src": "BufferingApplicationStartup.java:157"},
+    {"thread": "T1", "op": "drainBufferedTimeline()", "action": "its own iterator still finds s1 in the node: copies it, clears the node, resets the size and returns",
+     "src": "BufferingApplicationStartup.java:154-160", "reads": "node item → s1", "set": {"node": null, "out1": ["s1"]}, "result": "s1"},
+    {"thread": "T2", "op": "drainBufferedTimeline()", "action": "remove() clears the already cleared node and reports nothing; the loop ends and the drain returns its list",
+     "src": "ConcurrentLinkedQueue.java:797-803 (JDK 17); BufferingApplicationStartup.java:159-160", "mark": "bad", "result": "s1"}
+  ],
+  "outcome": "Both drains returned s1. A drain removes the steps it returns, so in either order the second drain would find an empty buffer and return nothing."
+}

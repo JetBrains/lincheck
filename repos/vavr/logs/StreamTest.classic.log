@@ -1,0 +1,101 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(1)   |
+|          | get(3)   |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| length() | length() |
+| length() | get(2)   |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+
+
+= Scenario 3 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(3)   |
+| length() | length() |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+
+
+= Scenario 4 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(3)   | length() |
+| length() | get(2)   |
+| ------------------- |
+| get(3)   |          |
+| ------------------- |
+
+
+= Scenario 5 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| length() | get(2)   |
+| get(3)   | get(2)   |
+| ------------------- |
+| length() |          |
+| ------------------- |
+
+
+= Scenario 6 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(3)   | length() |
+| length() | get(3)   |
+| ------------------- |
+| length() |          |
+| ------------------- |
+
+
+= Scenario 7 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(2)   |
+| get(2)   | length() |
+| ------------------- |
+| length() |          |
+| ------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(2)   |
+| get(2)   | length() |
+| ------------------- |
+| length() |          |
+| ------------------- |
+
+
+= Scenario 9 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   | get(2)   |
+| length() | get(3)   |
+| ------------------- |
+| length() |          |
+| ------------------- |
+
+HUNT_RESULT class=StreamTest method=classic status=PASS millis=71341

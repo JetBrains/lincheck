@@ -1,0 +1,139 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 10 invocations run
+---- FAILURE: classic(StringCacheResetTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------------- |
+|               Thread 1                |   Thread 2    |
+| ----------------------------------------------------- |
+| toStringAb(): NullPointerException #1 | reset(): void |
+| ----------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------- |
+|                                  Thread 1                                   | Thread 2 |
+| -------------------------------------------------------------------------------------- |
+| toStringAb(): NullPointerException #1                                       |          |
+|   lookup('a'): threw NullPointerException                                   |          |
+|     CharChunk.<init>(): CharChunk#1                                         |          |
+|     chunk.setChars(CharArray#1, 0, 2)                                       |          |
+|     StringCache.toString(CharChunk#1): threw NullPointerException           |          |
+|       StringCache.ccCache ➜ Array<CharEntry>#1                              |          |
+|       StringCache.accessCount ➜ 0                                           |          |
+|       StringCache.accessCount = 1                                           |          |
+|       StringCache.find(CharChunk#1): threw NullPointerException             |          |
+|         StringCache.ccCache ➜ Array<CharEntry>#1                            |          |
+|         StringCache.ccCache ➜ Array<CharEntry>#1                            |          |
+|         StringCache.findClosest(CharChunk#1, Array<CharEntry>#1, 1): 0      |          |
+|           Array<CharEntry>#1[0] ➜ CharEntry#1                               |          |
+|           CharEntry#1.name ➜ CharArray#2                                    |          |
+|           StringCache.compare(CharChunk#1, CharArray#2): 0                  |          |
+|             name.getBuffer(): CharArray#1                                   |          |
+|             name.getStart(): 0                                              |          |
+|             name.getEnd(): 2                                                |          |
+|             loop(3 iterations) at StringCache.compare(StringCache.java:629) |          |
+|               <iteration 1>                                                 |          |
+|                 CharArray#2[0] ➜ 'a'                                        |          |
+|                 switch                                                      |          |
+|                                                                             | reset()  |
+|                 CharArray#2[0] ➜ 'a'                                        |          |
+|               <iteration 2>                                                 |          |
+|               <iteration 3>                                                 |          |
+|         StringCache.ccCache ➜ null                                          |          |
+|   result: NullPointerException #1                                           |          |
+| -------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot load from object array because "<local20>" is null
+	at org.apache.tomcat.util.buf.StringCache.find(StringCache.java:656)
+	at org.apache.tomcat.util.buf.StringCache.toString(StringCache.java:485)
+	at StringCacheTestBase.lookup(StringCacheTests.kt:36)
+	at StringCacheResetTest.toStringAb(StringCacheTests.kt:42)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                        Thread 1                                                         |                                     Thread 2                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| toStringAb(): NullPointerException #1                                                                                   |                                                                                   |
+|   lookup('a'): threw NullPointerException at StringCacheResetTest.toStringAb(StringCacheTests.kt:42)                    |                                                                                   |
+|     CharChunk.<init>(): CharChunk#1 at StringCacheTestBase.lookup(StringCacheTests.kt:34)                               |                                                                                   |
+|       AbstractChunk.<init>(): CharChunk#1 at CharChunk.<init>(CharChunk.java:79)                                        |                                                                                   |
+|         Object.<init>(): CharChunk#1 at AbstractChunk.<init>(AbstractChunk.java:80)                                     |                                                                                   |
+|     chunk.setChars(CharArray#1, 0, 2) at StringCacheTestBase.lookup(StringCacheTests.kt:35)                             |                                                                                   |
+|     StringCache.toString(CharChunk#1): threw NullPointerException at StringCacheTestBase.lookup(StringCacheTests.kt:36) |                                                                                   |
+|       StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.toString(StringCache.java:397)                            |                                                                                   |
+|       StringCache.accessCount ➜ 0 at StringCache.toString(StringCache.java:483)                                         |                                                                                   |
+|       StringCache.accessCount = 1 at StringCache.toString(StringCache.java:483)                                         |                                                                                   |
+|       StringCache.find(CharChunk#1): threw NullPointerException at StringCache.toString(StringCache.java:485)           |                                                                                   |
+|         StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.find(StringCache.java:655)                              |                                                                                   |
+|         StringCache.ccCache ➜ Array<CharEntry>#1 at StringCache.find(StringCache.java:655)                              |                                                                                   |
+|         StringCache.findClosest(CharChunk#1, Array<CharEntry>#1, 1): 0 at StringCache.find(StringCache.java:655)        |                                                                                   |
+|           Array<CharEntry>#1[0] ➜ CharEntry#1 at StringCache.findClosest(StringCache.java:684)                          |                                                                                   |
+|           CharEntry#1.name ➜ CharArray#2 at StringCache.findClosest(StringCache.java:684)                               |                                                                                   |
+|           StringCache.compare(CharChunk#1, CharArray#2): 0 at StringCache.findClosest(StringCache.java:684)             |                                                                                   |
+|             name.getBuffer(): CharArray#1 at StringCache.compare(StringCache.java:621)                                  |                                                                                   |
+|             name.getStart(): 0 at StringCache.compare(StringCache.java:622)                                             |                                                                                   |
+|             name.getEnd(): 2 at StringCache.compare(StringCache.java:623)                                               |                                                                                   |
+|             loop(3 iterations) at StringCache.compare(StringCache.java:629)                                             |                                                                                   |
+|               <iteration 1> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|                 CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 switch                                                                                                  |                                                                                   |
+|                                                                                                                         | reset()                                                                           |
+|                                                                                                                         |   getCache(): StringCache#1 at StringCacheResetTest.reset(StringCacheTests.kt:43) |
+|                                                                                                                         |   cache.reset() at StringCacheResetTest.reset(StringCacheTests.kt:43)             |
+|                                                                                                                         |     hitCount = 0 at StringCache.reset(StringCache.java:240)                       |
+|                                                                                                                         |     accessCount = 0 at StringCache.reset(StringCache.java:241)                    |
+|                                                                                                                         |     MONITORENTER at StringCache.reset(StringCache.java:242)                       |
+|                                                                                                                         |     bcCache = null at StringCache.reset(StringCache.java:243)                     |
+|                                                                                                                         |     bcCount = 0 at StringCache.reset(StringCache.java:244)                        |
+|                                                                                                                         |     MONITOREXIT at StringCache.reset(StringCache.java:245)                        |
+|                                                                                                                         |     MONITORENTER at StringCache.reset(StringCache.java:246)                       |
+|                                                                                                                         |     ccCache = null at StringCache.reset(StringCache.java:247)                     |
+|                                                                                                                         |     ccCount = 0 at StringCache.reset(StringCache.java:248)                        |
+|                                                                                                                         |     MONITOREXIT at StringCache.reset(StringCache.java:249)                        |
+|                                                                                                                         |   result: void                                                                    |
+|                 CharArray#2[0] ➜ 'a' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|               <iteration 2> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|                 CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:630)                                       |                                                                                   |
+|                 CharArray#2[1] ➜ 'b' at StringCache.compare(StringCache.java:632)                                       |                                                                                   |
+|               <iteration 3> at StringCache.compare(StringCache.java:629)                                                |                                                                                   |
+|         StringCache.ccCache ➜ null at StringCache.find(StringCache.java:656)                                            |                                                                                   |
+|   result: NullPointerException #1                                                                                       |                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at StringCacheResetTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StringCacheResetTest method=classic status=FAIL millis=2197

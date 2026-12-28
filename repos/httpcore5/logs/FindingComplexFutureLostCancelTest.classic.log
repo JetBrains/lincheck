@@ -1,0 +1,126 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------------- |
+|       Thread 1        | Thread 2 |
+| -------------------------------- |
+| setDependency()       | cancel() |
+| -------------------------------- |
+| dependencyCancelled() |          |
+| -------------------------------- |
+
+---- FAILURE: classic(FindingComplexFutureLostCancelTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------------------- |
+|           Thread 1           |    Thread 2    |
+| --------------------------------------------- |
+| setDependency(): void        | cancel(): true |
+| --------------------------------------------- |
+| dependencyCancelled(): false |                |
+| --------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------- |
+|                           Thread 1                           |    Thread 2    |
+| ----------------------------------------------------------------------------- |
+| setDependency()                                              |                |
+|   future.setDependency(BasicFuture#1)                        |                |
+|     Args.notNull(BasicFuture#1, "dependency"): BasicFuture#1 |                |
+|     isDone(): false                                          |                |
+|     switch                                                   |                |
+|                                                              | cancel(): true |
+|     dependencyRef.set(BasicFuture#1)                         |                |
+|   result: void                                               |                |
+| ----------------------------------------------------------------------------- |
+| dependencyCancelled(): false                                 |                |
+| ----------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                                |                                                                 Thread 2                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setDependency()                                                                                                                       |                                                                                                                                           |
+|   future.setDependency(BasicFuture#1) at FindingComplexFutureLostCancelTest.setDependency(FindingComplexFutureLostCancelTest.kt:18)   |                                                                                                                                           |
+|     Args.notNull(BasicFuture#1, "dependency"): BasicFuture#1 at ComplexFuture.setDependency(ComplexFuture.java:53)                    |                                                                                                                                           |
+|     isDone(): false at ComplexFuture.setDependency(ComplexFuture.java:54)                                                             |                                                                                                                                           |
+|       completed ➜ false at BasicFuture.isDone(BasicFuture.java:79)                                                                    |                                                                                                                                           |
+|     switch                                                                                                                            |                                                                                                                                           |
+|                                                                                                                                       | cancel(): true                                                                                                                            |
+|                                                                                                                                       |   future.cancel(): true at FindingComplexFutureLostCancelTest.cancel(FindingComplexFutureLostCancelTest.kt:19)                            |
+|                                                                                                                                       |     cancel(true): true at BasicFuture.cancel(BasicFuture.java:198) [recursive call x 2 times]                                             |
+|                                                                                                                                       |       lock.lock() at BasicFuture.cancel(BasicFuture.java:179)                                                                             |
+|                                                                                                                                       |         sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                         |
+|                                                                                                                                       |           initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                       |
+|                                                                                                                                       |             Thread.currentThread(): Thread#2 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                          |
+|                                                                                                                                       |             compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                            |
+|                                                                                                                                       |               state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |
+|                                                                                                                                       |             setExclusiveOwnerThread(Thread#2) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                         |
+|                                                                                                                                       |               exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74) |
+|                                                                                                                                       |       completed ➜ false at BasicFuture.cancel(BasicFuture.java:181)                                                                       |
+|                                                                                                                                       |       completed = true at BasicFuture.cancel(BasicFuture.java:184)                                                                        |
+|                                                                                                                                       |       cancelled = true at BasicFuture.cancel(BasicFuture.java:185)                                                                        |
+|                                                                                                                                       |       condition.signalAll() at BasicFuture.cancel(BasicFuture.java:186)                                                                   |
+|                                                                                                                                       |         firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)                  |
+|                                                                                                                                       |         isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)           |
+|                                                                                                                                       |           getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                             |
+|                                                                                                                                       |             exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)   |
+|                                                                                                                                       |           Thread.currentThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                |
+|                                                                                                                                       |       lock.unlock() at BasicFuture.cancel(BasicFuture.java:188)                                                                           |
+|                                                                                                                                       |         sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                             |
+|                                                                                                                                       |           tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                 |
+|                                                                                                                                       |             getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                        |
+|                                                                                                                                       |               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                       |
+|                                                                                                                                       |             getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                  |
+|                                                                                                                                       |               exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84) |
+|                                                                                                                                       |             Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                     |
+|                                                                                                                                       |             setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                        |
+|                                                                                                                                       |               exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)     |
+|                                                                                                                                       |             setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                          |
+|                                                                                                                                       |               state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                       |
+|                                                                                                                                       |           head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                         |
+|                                                                                                                                       |           AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)         |
+|                                                                                                                                       |       dependencyRef.getAndSet(null): null at ComplexFuture.cancel(ComplexFuture.java:87)                                                  |
+|                                                                                                                                       |   result: true                                                                                                                            |
+|     dependencyRef.set(BasicFuture#1) at ComplexFuture.setDependency(ComplexFuture.java:57)                                            |                                                                                                                                           |
+|   result: void                                                                                                                        |                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dependencyCancelled(): false                                                                                                          |                                                                                                                                           |
+|   dependency.isCancelled(): false at FindingComplexFutureLostCancelTest.dependencyCancelled(FindingComplexFutureLostCancelTest.kt:20) |                                                                                                                                           |
+|     cancelled ➜ false at BasicFuture.isCancelled(BasicFuture.java:74)                                                                 |                                                                                                                                           |
+|   result: false                                                                                                                       |                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingComplexFutureLostCancelTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingComplexFutureLostCancelTest method=classic status=FAIL millis=4433

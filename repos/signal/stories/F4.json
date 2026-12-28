@@ -1,0 +1,29 @@
+{
+  "finding": "F4",
+  "caption": "A KeyValueStore with an empty database, a direct executor and one change listener on k1 (default 0); two threads write k1 = 1 and k1 = 2 at the same time.",
+  "threads": [{"id": "T1", "name": "writer of 1"}, {"id": "T2", "name": "writer of 2"}],
+  "state": [
+    {"key": "lock", "label": "store lock held by", "kind": "value"},
+    {"key": "k1", "label": "cache k1", "kind": "value"},
+    {"key": "inflight", "label": "notifications not yet delivered", "kind": "pending"},
+    {"key": "heard", "label": "values the listener heard", "kind": "text"}
+  ],
+  "initial": {"lock": "-", "k1": "absent (0)", "inflight": [], "heard": "[]"},
+  "steps": [
+    {"thread": "T2", "op": "put(2)", "action": "takes the store lock; findChanges sees k1 change 0 → 2; the cache gets k1 = 2",
+     "src": "KeyValueStore.kt:166-170", "set": {"lock": "T2", "k1": 2}},
+    {"thread": "T2", "op": "put(2)", "action": "queues the database write and leaves the lock with one change to report",
+     "src": "KeyValueStore.kt:173-176", "set": {"lock": "-", "inflight": ["T2: tell 2"]}},
+    {"thread": "T2", "op": "put(2)", "action": "starts the notification loop and calls the listener with 2, then is paused before the listener records it",
+     "src": "KeyValueStore.kt:178-179, 304"},
+    {"thread": "T1", "op": "put(1)", "action": "takes the lock; findChanges sees k1 change 2 → 1; the cache gets k1 = 1; leaves the lock",
+     "src": "KeyValueStore.kt:166-176", "set": {"k1": 1, "inflight": ["T2: tell 2", "T1: tell 1"]}},
+    {"thread": "T1", "op": "put(1)", "action": "notifies the listener, which records 1",
+     "src": "KeyValueStore.kt:178-180", "set": {"heard": "[1]", "inflight": ["T2: tell 2"]}, "result": "void"},
+    {"thread": "T2", "op": "put(2)", "action": "resumes: the listener records 2, a value the cache no longer holds",
+     "src": "KeyValueStore.kt:304", "set": {"heard": "[1, 2]", "inflight": []}, "result": "void", "mark": "stale"},
+    {"thread": "after", "op": "get(); notified()", "action": "the store returns 1, the listener's last value is 2",
+     "src": "KeyValueStore.kt:59-61", "result": "1; [1, 2]", "mark": "bad"}
+  ],
+  "outcome": "The store holds 1 but the listener last heard 2. Sequentially the listener hears [1, 2] with 2 stored or [2, 1] with 1 stored; here the writes took the lock in one order and the notifications, made after the lock was released, arrived in the other."
+}

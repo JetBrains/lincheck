@@ -1,0 +1,29 @@
+{
+  "verdicts": [],
+  "tool_gaps": [
+    {
+      "title": "G1: a timed Object.wait(t) returns at once without releasing the monitor under every checker (MonitorTransformers.kt:264-316 drops the timeout and calls Injections.waitWithTimeout; ManagedStrategy.kt:1226 'if (withTimeout) return // timeouts occur instantly' runs before monitorTracker.waitOnMonitor at line 1232), so 'while (!c) m.wait(t)' is a false livelock and every interleaving in which another thread enters the monitor during the wait is missed; a timed Thread.join returns at once and then blocks natively under classic, and crashes the experimental checker",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapTimedWaitMonitorTest.kt",
+      "log": "out/verify-logs/ToolGapDrainTimeoutTest.timedWaitThenJmm.log",
+      "notes": "This is the GUIDE-RUN3 §6 pitfall 'timed Object.wait', which was recorded from this report; now verified. Not in L01-L37; not L34 (timed park, which waited forever). Re-run: the agent's handoff livelocks under classic, sc and jmm, and its untimed control passes. waitOnce (W reads x, wait(50) once, reads x again; M sets x under the lock) never gives 0,1 under any checker (classic 200 invocations; sc and jmm exhausted with {0,0; 1,1}), while real threads give 0,1 in 81 of 100 runs and the untimed control finds it under all three. Timed join: classic reports isAlive=true after join(500) (JVM: false in 20 of 20), because the hook returns at once (ManagedStrategy.kt:755) and the original join(500) is kept (ThreadTransformers.kt:185); sc throws IllegalStateException 'Check failed' into the tested code (EventStructureStrategy.onThreadJoin:599 -> addThreadJoinEvent, 'TODO: handle case when ThreadJoin is not ready yet', EventStructure.kt:1397, check at :1058). The agent's original reproducer is tests/ToolGapTimedWaitTest.kt (out/logs/ToolGapTimedWaitTest.{classic,sc,jmm}.log)."
+    },
+    {
+      "title": "G2: sc and jmm report 'Concurrent test has hung' with no trace on FileLogWriterDrainTest: it is the 30 s invocation timeout (TimeoutFailure, whose thread dump the lambda-form report drops) of the first execution, which the experimental checker had not finished after 25 s of execution time and 3,939 events",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/ToolGapDrainTimeoutTest.kt",
+      "log": "out/verify-logs/ToolGapDrainTimeoutTest.sc.log",
+      "notes": "Probe of the agent's 'slots' program with its settings, sc, invocation timeout 25 s: the first invocation timed out after 116 s of wall time, of which about 91 s were class transformation, which the deadline excludes (the L33 fix works, ActiveThreadPoolExecutor.kt:137-156). At the timeout the graph had 3,939 events and was consistent, with no internal error; the main thread was in the modelled untimed wait of LogDirectory.awaitStopped. Not G1 (no timed wait in the program), not caused by the self-wakeup (graph consistent; a self-woken spin would be reported as a livelock with a trace). Matches canal's G3 (about 4,300 events, L26). Not established: a run long enough to see one sc execution finish was not made, and the worker thread is not in the dump, because Runner.kt:106-108 keeps only Lincheck's test threads. New report defect: in the lambda form a TimeoutFailure prints only its title (Reporter.kt:361-376), hence 'no trace'. Also, the worker's notifyAll (FileLogWriter.kt:243) followed by its wait (line 196) is the shape of the canal self-wakeup defect, so even a fast sc run of this class would lose executions. The jmm probe (second part of out/verify-logs/ToolGapDrainTimeoutTest.timedWaitThenJmm.log) ran after internal errors of the timed-join exploration in the same JVM; its worker died of internal 'Check failed' errors (EventStructure.inReplayPhase), which the agent's clean jmm log does not show, so it is not used."
+    },
+    {
+      "title": "G3 (limitation): java.nio.file calls made in analysed code are faked and throw 'File operations are not supported in Lincheck'",
+      "defect": "pitfall:file operations unsupported (same descriptor family as vhr's Principal pitfall)",
+      "genuine": true,
+      "test": "n/a",
+      "log": "out/logs/first-run/FileLogWriterDrainTest.classic.nio-crash.log",
+      "notes": "Confirmed by reading the code, not re-run: a deliberate limitation, notSupportedInLincheck()/throwUnsupportedFileError() in DeterministicFileMethodDescriptor.kt:49-53, raised from ManagedStrategy.processDeterministicMethodCall (ManagedStrategy.kt:2105), in the agent's log at the test's own directory listing. The report wraps it in 'Wow! You've caught a bug in Lincheck', which is misleading for an intended limitation. FileLogWriter uses only java.io.File, which works. Not in the catalogue."
+    }
+  ]
+}

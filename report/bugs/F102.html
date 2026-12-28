@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F102 apache/activemq-artemis · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=artemis">apache/activemq-artemis</a>
+  <span class="pager">
+    <a href="F101.html" id="prev" title="Previous (F101) — key ←">←&nbsp;F101</a>
+    <a href="F148.html" id="next" title="Next (F148) — key →">F148&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F102</span>SizeAwareMetric stays over (isOver() true, over() without under()) with size 0 after a concurrent addSize(1) and addSize(-1)</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/activemq-artemis">apache/activemq-artemis</a> <span class="muted">★ 1,077</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.activemq:artemis-commons:2.57.0, org.apache.artemis:artemis-commons:2.57.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.activemq.artemis.utils.SizeAwareMetric</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSizeAwareMetricStuckOverTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSizeAwareMetricStuckOverTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSizeAwareMetricStuckOverTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">VerifySizeAwareMetricCallbacksTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">VerifySizeAwareMetricCallbacksTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log5" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingSizeAwareMetricStuckOverTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log6" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingSizeAwareMetricStuckOverTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSizeAwareMetricStuckOverTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">VerifySizeAwareMetricCallbacksTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/artemis/logs/FindingSizeAwareMetricStuckOverTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>isOver()</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0'>          maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/artemis/verify-logs/FindingSizeAwareMetricStuckOverTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>isOver()</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0'>          maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/artemis/FindingSizeAwareMetricStuckOverTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>isOver()</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0'>          maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/artemis/verify-logs/VerifySizeAwareMetricCallbacksTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>state()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0'>        maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at VerifySizeAwareMetricCallbacksTest.add(VerifySizeAwareMetricCallbacksTest.kt:21) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at VerifySizeAwareMetricCallbacksTest.remove(VerifySizeAwareMetricCallbacksTest.kt:22) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ Lambda#1 at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ Lambda#1 at SizeAwareMetric.over(SizeAwareMetric.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback.run() at SizeAwareMetric.over(SizeAwareMetric.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>          full = true at VerifySizeAwareMetricCallbacksTest.metric$lambda$0(VerifySizeAwareMetricCallbacksTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AtomicInteger#1.incrementAndGet(): 1 at VerifySizeAwareMetricCallbacksTest.metric$lambda$0(VerifySizeAwareMetricCallbacksTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  full ➜ true at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  overCalls.get(): 1 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  underCalls.get(): 0 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  CollectionsKt.listOf(Array&lt;Object&gt;#1): ArrayList#1 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArraysKt.asList(Array&lt;Object&gt;#1): ArrayList#1 at CollectionsKt__CollectionsKt.&lt;unknown method&gt;(Collections.kt:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ArraysUtilJVM.asList(Array&lt;Object&gt;#1): ArrayList#1 at ArraysKt___ArraysJvmKt.&lt;unknown method&gt;(_ArraysJvm.kt:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Arrays.asList(Array&lt;Object&gt;#1): ArrayList#1 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/artemis/VerifySizeAwareMetricCallbacksTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>state()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-text'>[WARN] Failed to get object field offset for field arg$1</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0'>        maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at VerifySizeAwareMetricCallbacksTest.add(VerifySizeAwareMetricCallbacksTest.kt:21) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at VerifySizeAwareMetricCallbacksTest.remove(VerifySizeAwareMetricCallbacksTest.kt:22) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ Lambda#1 at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ Lambda#1 at SizeAwareMetric.over(SizeAwareMetric.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback.run() at SizeAwareMetric.over(SizeAwareMetric.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>          full = true at VerifySizeAwareMetricCallbacksTest.metric$lambda$0(VerifySizeAwareMetricCallbacksTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AtomicInteger#1.incrementAndGet(): 1 at VerifySizeAwareMetricCallbacksTest.metric$lambda$0(VerifySizeAwareMetricCallbacksTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>state(): [0, true, true, 1, 0]</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  full ➜ true at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  overCalls.get(): 1 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  underCalls.get(): 0 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>  CollectionsKt.listOf(Array&lt;Object&gt;#1): ArrayList#1 at VerifySizeAwareMetricCallbacksTest.state(VerifySizeAwareMetricCallbacksTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ArraysKt.asList(Array&lt;Object&gt;#1): ArrayList#1 at CollectionsKt__CollectionsKt.&lt;unknown method&gt;(Collections.kt:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ArraysUtilJVM.asList(Array&lt;Object&gt;#1): ArrayList#1 at ArraysKt___ArraysJvmKt.&lt;unknown method&gt;(_ArraysJvm.kt:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Arrays.asList(Array&lt;Object&gt;#1): ArrayList#1 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [0, true, true, 1, 0]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log5" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/artemis/logs/FindingSizeAwareMetricStuckOverTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>isOver()</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  metric ➜ SizeAwareMetric#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    sizeUpdater ➜ CASUpdater#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementsUpdater ➜ CASUpdater#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger ➜ NOPLogger#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        overCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    sizeUpdater ➜ CASUpdater#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementsUpdater ➜ CASUpdater#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false</td></tr><tr><td class='t0 e'></td><td class='t1'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    sizeUpdater ➜ CASUpdater#1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementsUpdater ➜ CASUpdater#2 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger ➜ NOPLogger#1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    sizeUpdater ➜ CASUpdater#1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementsUpdater ➜ CASUpdater#2 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSizeAwareMetricStuckOverTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start add()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile SizeAwareMetric#2.flag read=-1 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Volatile SizeAwareMetric#2.flag write=1 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:12: Read^req Volatile SizeAwareMetric#2.onSizeCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile SizeAwareMetric#2.onSizeCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile SizeAwareMetric.sizeUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile SizeAwareMetric.sizeUpdater final read=CASUpdater#4 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile SizeAwareMetric#2.size fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile SizeAwareMetric#2.size read=0 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Volatile SizeAwareMetric#2.size write=1 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:19: Read^req Volatile SizeAwareMetric.elementsUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile SizeAwareMetric.elementsUpdater final read=CASUpdater#5 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile SizeAwareMetric#2.elements fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile SizeAwareMetric#2.elements read=0 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile SizeAwareMetric#2.elements write=1 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:24: Read^req Volatile SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile SizeAwareMetric#2.flag read=1 compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:11
+    hb: T-1:0
+  T0:32: Write Volatile SizeAwareMetric#2.flag write=2 compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:33: Read^req Volatile SizeAwareMetric.logger final at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile SizeAwareMetric.logger final read=NOPLogger#6 at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile SizeAwareMetric#2.overCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.over(SizeAwareMetric.java:123)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile SizeAwareMetric#2.overCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.over(SizeAwareMetric.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0
+  T0:43: Write Volatile SizeAwareMetric#2.flag write=3 compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:44: Read^req Volatile SizeAwareMetric#2.maxElements at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile SizeAwareMetric#2.maxElements read=-1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Actor End add()
+    hb: T-1:0
+  T0:47: ThreadFinish [0]
+    hb: T-1:0
+  T0:48: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:49: ThreadJoin^rsp []
+    senders: T1:32
+    hb: T-1:0, T1:32
+  T0:50: Actor Start isOver()
+    hb: T-1:0, T1:32
+  T0:51: Read^req Volatile FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)
+    hb: T-1:0, T1:32
+  T0:52: Read^rsp Volatile FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:32
+  T0:53: Read^req Volatile SizeAwareMetric#2.flag at org/apache/activemq/artemis/utils/SizeAwareMetric.isOver(SizeAwareMetric.java:80)
+    hb: T-1:0, T1:32
+  T0:54: Read^rsp Volatile SizeAwareMetric#2.flag read=3 at org/apache/activemq/artemis/utils/SizeAwareMetric.isOver(SizeAwareMetric.java:80)
+    rf: T0:43
+    hb: T-1:0, T1:32
+  T0:55: Actor End isOver()
+    hb: T-1:0, T1:32
+  T0:56: Actor Start getSize()
+    hb: T-1:0, T1:32
+  T0:57: Read^req Volatile FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)
+    hb: T-1:0, T1:32
+  T0:58: Read^rsp Volatile FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:32
+  T0:59: Read^req Volatile SizeAwareMetric#2.size at org/apache/activemq/artemis/utils/SizeAwareMetric.getSize(SizeAwareMetric.java:92)
+    hb: T-1:0, T1:32
+  T0:60: Read^rsp Volatile SizeAwareMetric#2.size read=0 at org/apache/activemq/artemis/utils/SizeAwareMetric.getSize(SizeAwareMetric.java:92)
+    rf: T1:15
+    hb: T-1:0, T1:32
+  T0:61: Actor End getSize()
+    hb: T-1:0, T1:32
+  T0:62: ThreadFinish [0]
+    hb: T-1:0, T1:32
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start remove()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0, T0:32
+  T1:9: Read^req Volatile SizeAwareMetric#2.onSizeCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    hb: T-1:0, T0:32
+  T1:10: Read^rsp Volatile SizeAwareMetric#2.onSizeCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:11: Read^req Volatile SizeAwareMetric.sizeUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:12: Read^rsp Volatile SizeAwareMetric.sizeUpdater final read=CASUpdater#4 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:13: Read^req Volatile SizeAwareMetric#2.size fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:14: Read^rsp Volatile SizeAwareMetric#2.size read=1 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T0:18
+    hb: T-1:0, T0:32
+  T1:15: Write Volatile SizeAwareMetric#2.size write=0 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:16: Read^req Volatile SizeAwareMetric.elementsUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:17: Read^rsp Volatile SizeAwareMetric.elementsUpdater final read=CASUpdater#5 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:18: Read^req Volatile SizeAwareMetric#2.elements fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:19: Read^rsp Volatile SizeAwareMetric#2.elements read=1 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    rf: T0:23
+    hb: T-1:0, T0:32
+  T1:20: Write Volatile SizeAwareMetric#2.elements write=0 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:21: Read^req Volatile SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    hb: T-1:0, T0:32
+  T1:22: Read^rsp Volatile SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:23: Read^req Volatile SizeAwareMetric#2.lowerMarkSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)
+    hb: T-1:0, T0:32
+  T1:24: Read^rsp Volatile SizeAwareMetric#2.lowerMarkSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:25: Read^req Volatile SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:32
+  T1:26: Read^rsp Volatile SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:27: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(3, 0) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:32
+  T1:28: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(3, 0) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0, T0:32
+  T1:29: Read^req Volatile SizeAwareMetric#2.maxElements at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    hb: T-1:0, T0:32
+  T1:30: Read^rsp Volatile SizeAwareMetric#2.maxElements read=-1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:31: Actor End remove()
+    hb: T-1:0, T0:32
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:32
+Coherence (adjacent atomic writes, including initialization):
+  FindingSizeAwareMetricStuckOverTest#1.metric: T0:2
+  SizeAwareMetric#2.elements: T-1:0 -&gt; T0:23 -&gt; T1:20
+  SizeAwareMetric#2.flag: T-1:0 -&gt; T0:11 -&gt; T0:32 -&gt; T0:43
+  SizeAwareMetric#2.lowerMarkSize: T-1:0
+  SizeAwareMetric#2.maxElements: T-1:0
+  SizeAwareMetric#2.maxSize: T-1:0
+  SizeAwareMetric#2.onSizeCallback: T-1:0
+  SizeAwareMetric#2.overCallback: T-1:0
+  SizeAwareMetric#2.size: T-1:0 -&gt; T0:18 -&gt; T1:15
+  SizeAwareMetric.elementsUpdater: T-1:0
+  SizeAwareMetric.flagUpdater: T-1:0
+  SizeAwareMetric.logger: T-1:0
+  SizeAwareMetric.sizeUpdater: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log6" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/artemis/logs/FindingSizeAwareMetricStuckOverTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add()</td><td class='t1'>remove()</td></tr></tbody><tbody><tr><td class='t0'>isOver()</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1'>remove(): 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    sizeUpdater ➜ CASUpdater#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementsUpdater ➜ CASUpdater#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true [W27]</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger ➜ NOPLogger#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>      over()</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric ➜ SizeAwareMetric#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false</td></tr><tr><td class='t0 e'></td><td class='t1'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false [reads-from W27]</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>    sizeUpdater ➜ CASUpdater#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementsUpdater ➜ CASUpdater#2</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false</td></tr><tr><td class='t0 e'></td><td class='t1'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false [reads-from W27]</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>add(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.addSize(1): 1 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15) [recursive call x 3 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    changeFlag(-1, 1): true at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      flag.compareAndSet(-1, 1): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>    sizeUpdater ➜ CASUpdater#1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size.addAndGet(1): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elementsUpdater ➜ CASUpdater#2 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    elements.incrementAndGet(): 1 at SizeAwareMetric.addSize(SizeAwareMetric.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    checkOver(1, 1) at SizeAwareMetric.addSize(SizeAwareMetric.java:184)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverSize(1): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isSizeEnabled(): true at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td><td class='t1 e'></td></tr><tr><td class='t0'>        maxSize ➜ 1 at SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(1, 2): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:252)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(1, 2): true [W27] at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      logger ➜ NOPLogger#1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      maxSize ➜ 1 at SizeAwareMetric.checkOver(SizeAwareMetric.java:254)</td><td class='t1 e'></td></tr><tr><td class='t0'>      over() at SizeAwareMetric.checkOver(SizeAwareMetric.java:255)</td><td class='t1 e'></td></tr><tr><td class='t0'>        overCallback ➜ null at SizeAwareMetric.over(SizeAwareMetric.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      changeFlag(2, 3): true at SizeAwareMetric.checkOver(SizeAwareMetric.java:257)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>        flag.compareAndSet(2, 3): true at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isOverElements(1): false at SizeAwareMetric.checkOver(SizeAwareMetric.java:261)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isElementsEnabled(): false at SizeAwareMetric.isOverElements(SizeAwareMetric.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>remove(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>  metric.addSize(-1): 0 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16) [recursive call x 3 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    changeFlag(-1, 1): false at SizeAwareMetric.addSize(SizeAwareMetric.java:162)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      flag.compareAndSet(-1, 1): false [reads-from W27] at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>    onSizeCallback ➜ null at SizeAwareMetric.addSize(SizeAwareMetric.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>    sizeUpdater ➜ CASUpdater#1 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    size.addAndGet(-1): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:172)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elementsUpdater ➜ CASUpdater#2 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    elements.decrementAndGet(): 0 at SizeAwareMetric.addSize(SizeAwareMetric.java:180)</td></tr><tr><td class='t0 e'></td><td class='t1'>    checkUnder(0, 0) at SizeAwareMetric.addSize(SizeAwareMetric.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderSize(0): true at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isSizeEnabled(): true at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxSize ➜ 1 at SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lowerMarkSize ➜ 1 at SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>      changeFlag(3, 0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flagUpdater ➜ AtomicIntegerFieldUpdaterImpl#1 at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>        flag.compareAndSet(3, 0): false [reads-from W27] at SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isUnderElements(0): false at SizeAwareMetric.checkUnder(SizeAwareMetric.java:219)</td></tr><tr><td class='t0 e'></td><td class='t1'>        isElementsEnabled(): false at SizeAwareMetric.isUnderElements(SizeAwareMetric.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>          maxElements ➜ -1 at SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>isOver(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.isOver(): true at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    flag ➜ 3 at SizeAwareMetric.isOver(SizeAwareMetric.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>getSize(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric ➜ SizeAwareMetric#1 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  metric.getSize(): 0 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    size ➜ 0 at SizeAwareMetric.getSize(SizeAwareMetric.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSizeAwareMetricStuckOverTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start add()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.add(FindingSizeAwareMetricStuckOverTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:8: Read^rsp Plain SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile SizeAwareMetric#2.flag read=-1 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Volatile SizeAwareMetric#2.flag write=1 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:12: Read^req Plain SizeAwareMetric#2.onSizeCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    hb: T-1:0
+  T0:13: Read^rsp Plain SizeAwareMetric#2.onSizeCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain SizeAwareMetric.sizeUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:15: Read^rsp Plain SizeAwareMetric.sizeUpdater final read=CASUpdater#4 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile SizeAwareMetric#2.size fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile SizeAwareMetric#2.size read=0 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Volatile SizeAwareMetric#2.size write=1 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0
+  T0:19: Read^req Plain SizeAwareMetric.elementsUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:20: Read^rsp Plain SizeAwareMetric.elementsUpdater final read=CASUpdater#5 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile SizeAwareMetric#2.elements fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile SizeAwareMetric#2.elements read=0 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile SizeAwareMetric#2.elements write=1 fetchAndAdd(1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:178)
+    hb: T-1:0
+  T0:24: Read^req Plain SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    hb: T-1:0
+  T0:25: Read^rsp Plain SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)
+    hb: T-1:0
+  T0:27: Read^rsp Plain SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isOverSize(SizeAwareMetric.java:240)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:29: Read^rsp Plain SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile SizeAwareMetric#2.flag read=1 compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:11
+    hb: T-1:0
+  T0:32: Write Volatile SizeAwareMetric#2.flag write=2 compareAndSet(1, 2) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:33: Read^req Plain SizeAwareMetric.logger final at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    hb: T-1:0
+  T0:34: Read^rsp Plain SizeAwareMetric.logger final read=NOPLogger#6 at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    hb: T-1:0
+  T0:36: Read^rsp Plain SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.checkOver(SizeAwareMetric.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain SizeAwareMetric#2.overCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.over(SizeAwareMetric.java:123)
+    hb: T-1:0
+  T0:38: Read^rsp Plain SizeAwareMetric#2.overCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.over(SizeAwareMetric.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:40: Read^rsp Plain SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0
+  T0:43: Write Volatile SizeAwareMetric#2.flag write=3 compareAndSet(2, 3) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0
+  T0:44: Read^req Plain SizeAwareMetric#2.maxElements at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    hb: T-1:0
+  T0:45: Read^rsp Plain SizeAwareMetric#2.maxElements read=-1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Actor End add()
+    hb: T-1:0
+  T0:47: ThreadFinish [0]
+    hb: T-1:0
+  T0:48: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:49: ThreadJoin^rsp []
+    senders: T1:32
+    hb: T-1:0, T1:32
+  T0:50: Actor Start isOver()
+    hb: T-1:0, T1:32
+  T0:51: Read^req Plain FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)
+    hb: T-1:0, T1:32
+  T0:52: Read^rsp Plain FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.isOver(FindingSizeAwareMetricStuckOverTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:32
+  T0:53: Read^req Volatile SizeAwareMetric#2.flag at org/apache/activemq/artemis/utils/SizeAwareMetric.isOver(SizeAwareMetric.java:80)
+    hb: T-1:0, T1:32
+  T0:54: Read^rsp Volatile SizeAwareMetric#2.flag read=3 at org/apache/activemq/artemis/utils/SizeAwareMetric.isOver(SizeAwareMetric.java:80)
+    rf: T0:43
+    hb: T-1:0, T1:32
+  T0:55: Actor End isOver()
+    hb: T-1:0, T1:32
+  T0:56: Actor Start getSize()
+    hb: T-1:0, T1:32
+  T0:57: Read^req Plain FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)
+    hb: T-1:0, T1:32
+  T0:58: Read^rsp Plain FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.getSize(FindingSizeAwareMetricStuckOverTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:32
+  T0:59: Read^req Volatile SizeAwareMetric#2.size at org/apache/activemq/artemis/utils/SizeAwareMetric.getSize(SizeAwareMetric.java:92)
+    hb: T-1:0, T1:32
+  T0:60: Read^rsp Volatile SizeAwareMetric#2.size read=0 at org/apache/activemq/artemis/utils/SizeAwareMetric.getSize(SizeAwareMetric.java:92)
+    rf: T1:15
+    hb: T-1:0, T1:32
+  T0:61: Actor End getSize()
+    hb: T-1:0, T1:32
+  T0:62: ThreadFinish [0]
+    hb: T-1:0, T1:32
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start remove()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingSizeAwareMetricStuckOverTest#1.metric final at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingSizeAwareMetricStuckOverTest#1.metric final read=SizeAwareMetric#2 at FindingSizeAwareMetricStuckOverTest.remove(FindingSizeAwareMetricStuckOverTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(-1, 1) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0, T0:32
+  T1:9: Read^req Plain SizeAwareMetric#2.onSizeCallback at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    hb: T-1:0, T0:32
+  T1:10: Read^rsp Plain SizeAwareMetric#2.onSizeCallback read=null at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:164)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:11: Read^req Plain SizeAwareMetric.sizeUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:12: Read^rsp Plain SizeAwareMetric.sizeUpdater final read=CASUpdater#4 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:13: Read^req Volatile SizeAwareMetric#2.size fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:14: Read^rsp Volatile SizeAwareMetric#2.size read=1 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    rf: T0:18
+    hb: T-1:0, T0:32
+  T1:15: Write Volatile SizeAwareMetric#2.size write=0 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:172)
+    hb: T-1:0, T0:32
+  T1:16: Read^req Plain SizeAwareMetric.elementsUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:17: Read^rsp Plain SizeAwareMetric.elementsUpdater final read=CASUpdater#5 at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:18: Read^req Volatile SizeAwareMetric#2.elements fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:19: Read^rsp Volatile SizeAwareMetric#2.elements read=1 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    rf: T0:23
+    hb: T-1:0, T0:32
+  T1:20: Write Volatile SizeAwareMetric#2.elements write=0 fetchAndAdd(-1, Post) at org/apache/activemq/artemis/utils/SizeAwareMetric.addSize(SizeAwareMetric.java:180)
+    hb: T-1:0, T0:32
+  T1:21: Read^req Plain SizeAwareMetric#2.maxSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    hb: T-1:0, T0:32
+  T1:22: Read^rsp Plain SizeAwareMetric#2.maxSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isSizeEnabled(SizeAwareMetric.java:104)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:23: Read^req Plain SizeAwareMetric#2.lowerMarkSize at org/apache/activemq/artemis/utils/SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)
+    hb: T-1:0, T0:32
+  T1:24: Read^rsp Plain SizeAwareMetric#2.lowerMarkSize read=1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isUnderSize(SizeAwareMetric.java:236)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:25: Read^req Plain SizeAwareMetric.flagUpdater final at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:32
+  T1:26: Read^rsp Plain SizeAwareMetric.flagUpdater final read=AtomicIntegerFieldUpdaterImpl#3 at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:27: Read^req Volatile SizeAwareMetric#2.flag compareAndSet(3, 0) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    hb: T-1:0, T0:32
+  T1:28: Read^rsp Volatile SizeAwareMetric#2.flag read=2 compareAndSet(3, 0) at org/apache/activemq/artemis/utils/SizeAwareMetric.changeFlag(SizeAwareMetric.java:143)
+    rf: T0:32
+    hb: T-1:0, T0:32
+  T1:29: Read^req Plain SizeAwareMetric#2.maxElements at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    hb: T-1:0, T0:32
+  T1:30: Read^rsp Plain SizeAwareMetric#2.maxElements read=-1 at org/apache/activemq/artemis/utils/SizeAwareMetric.isElementsEnabled(SizeAwareMetric.java:96)
+    rf: T-1:0
+    hb: T-1:0, T0:32
+  T1:31: Actor End remove()
+    hb: T-1:0, T0:32
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:32
+Coherence (adjacent atomic writes, including initialization):
+  FindingSizeAwareMetricStuckOverTest#1.metric: T0:2
+  SizeAwareMetric#2.elements: T-1:0 -&gt; T0:23 -&gt; T1:20
+  SizeAwareMetric#2.flag: T-1:0 -&gt; T0:11 -&gt; T0:32 -&gt; T0:43
+  SizeAwareMetric#2.lowerMarkSize: T-1:0
+  SizeAwareMetric#2.maxElements: T-1:0
+  SizeAwareMetric#2.maxSize: T-1:0
+  SizeAwareMetric#2.onSizeCallback: T-1:0
+  SizeAwareMetric#2.overCallback: T-1:0
+  SizeAwareMetric#2.size: T-1:0 -&gt; T0:18 -&gt; T1:15
+  SizeAwareMetric.elementsUpdater: T-1:0
+  SizeAwareMetric.flagUpdater: T-1:0
+  SizeAwareMetric.logger: T-1:0
+  SizeAwareMetric.sizeUpdater: T-1:0
+Additional coherence edges involving plain writes:
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/artemis/tests/FindingSizeAwareMetricStuckOverTest.kt</span><a class="raw" href="../../repos/artemis/tests/FindingSizeAwareMetricStuckOverTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Artemis 2.57.0 — SizeAwareMetric stays "over" with size 0 after a concurrent increase and decrease.</span>
+<span class="c1">// Same configuration as the upstream SizeAwareMetricTest.testMTOverAndUnder: max size 1, lower mark 1,</span>
+<span class="c1">// message-count limit disabled. One thread adds 1 while another removes 1; afterwards the size is 0.</span>
+<span class="c1">// In both sequential orders isOver() is then false.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.activemq.artemis.utils.SizeAwareMetric</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSizeAwareMetricStuckOverTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">metric</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SizeAwareMetric</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">remove</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isOver</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">isOver</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getSize</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">getSize</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSizeAwareMetricStuckOverTest</span><span class="o">::</span><span class="n">add</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSizeAwareMetricStuckOverTest</span><span class="o">::</span><span class="n">remove</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSizeAwareMetricStuckOverTest</span><span class="o">::</span><span class="n">isOver</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSizeAwareMetricStuckOverTest</span><span class="o">::</span><span class="n">getSize</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads and initialises the class and its SLF4J logger once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SizeAwareMetric</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">isOver</span><span class="p">())</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">warm</span><span class="p">.</span><span class="na">isOver</span><span class="p">())</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/artemis/tests/VerifySizeAwareMetricCallbacksTest.kt</span><a class="raw" href="../../repos/artemis/tests/VerifySizeAwareMetricCallbacksTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Verifier's test for F2. SizeAwareMetric wired the way PagingStoreImpl wires it (lower mark = limit,</span>
+<span class="c1">// over -&gt; full = true, under -&gt; full = false; PagingStoreImpl.java:220-221, 263-270 on apache/artemis main),</span>
+<span class="c1">// with counters for the callbacks. One thread adds 1 while another removes 1; afterwards the state is read.</span>
+<span class="c1">// Sequentially: add first -&gt; [0, false, false, 1, 1]; remove first -&gt; [0, false, false, 0, 0].</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.activemq.artemis.utils.SizeAwareMetric</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">VerifySizeAwareMetricCallbacksTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">overCalls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">underCalls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Volatile</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">metric</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SizeAwareMetric</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">setOverCallback</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="n">overCalls</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">setUnderCallback</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span><span class="w"> </span><span class="n">underCalls</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">remove</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// [size, isOver, full, over() calls, under() calls]</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">state</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">listOf</span><span class="p">(</span><span class="n">metric</span><span class="p">.</span><span class="na">getSize</span><span class="p">(),</span><span class="w"> </span><span class="n">metric</span><span class="p">.</span><span class="na">isOver</span><span class="p">(),</span><span class="w"> </span><span class="n">full</span><span class="p">,</span><span class="w"> </span><span class="n">overCalls</span><span class="p">.</span><span class="na">get</span><span class="p">(),</span><span class="w"> </span><span class="n">underCalls</span><span class="p">.</span><span class="na">get</span><span class="p">())</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifySizeAwareMetricCallbacksTest</span><span class="o">::</span><span class="n">add</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifySizeAwareMetricCallbacksTest</span><span class="o">::</span><span class="n">remove</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifySizeAwareMetricCallbacksTest</span><span class="o">::</span><span class="n">state</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads and initialises the class and its SLF4J logger once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SizeAwareMetric</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">isOver</span><span class="p">())</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">addSize</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">warm</span><span class="p">.</span><span class="na">isOver</span><span class="p">())</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F102</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

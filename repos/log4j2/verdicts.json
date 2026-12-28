@@ -1,0 +1,169 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the core formatting operation returns a wrong result: a log line of 8 December is printed with the date of 9 December",
+      "title": "FixedDateFormat.format prints the next day's date for a time just before midnight while another thread moves the cache to the new day",
+      "structure": "org.apache.logging.log4j.core.util.datetime.FixedDateFormat",
+      "summary": "millisSinceMidnight compares the time with the volatile midnights and takes the lock only for a time outside the cached day (FixedDateFormat.java:555-563); the updater writes the plain cachedDate/dateLength (604-605) before the new midnights (565-566). A thread formatting 23:59:59.999 passes the check with the old midnights, computes the time against the old midnight (558) and copies cachedDate without the lock (652-653), which already holds the next day's text.",
+      "evidence": "classic re-run FAIL in 15.7 s: formatBeforeMidnight(): 2026-12-09 23:59:59,999 | formatMidnight(): 2026-12-09 00:00:00,000; the trace shows cachedDate = CharArray#2 (604) by Thread 2, then Thread 1 reading midnightTomorrow 1796774400000 and midnightToday 1796688000000 (555, 558) and cachedDate CharArray#2 (652-653), then Thread 2's midnightToday write (565). Plain interleaving, real memory.",
+      "contract": "'Date: Outputs the instant of the log event' (https://logging.apache.org/log4j/2.x/manual/pattern-layout.html, section Date); log4j2.instantFormatter 'legacy: Enables the usage of legacy formatters (i.e., FixedDateFormat and FastDateFormat)' (manual/systemproperties.html); one instance shared by all threads: DatePatternConverter.java:52, InstantPatternFormatter.java:42-43,125-127, InstantPatternLegacyFormatter.java:58,64-73; field comment FixedDateFormat.java:423-428 claims cross-thread visibility",
+      "upstream": "not found (GitHub issues, ASF JIRA LOG4J2); 2.x branch has the identical FixedDateFormat.java; main (3.x) has no FixedDateFormat; 2.26.1 is the newest 2.x release",
+      "repro": [
+        {
+          "class": "FindingFixedDateFormatMidnightTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingFixedDateFormatMidnightTest.kt",
+        "FixedDateFormatInOrderTest.kt"
+      ],
+      "logs": [
+        "FindingFixedDateFormatMidnightTest.classic.log",
+        "verify-logs/FindingFixedDateFormatMidnightTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [
+        "sc/jmm false negative (agent's T1, not catalogued): FindingFixedDateFormatMidnightTest.sc explores 1 execution, event struct = exec graph = 3364 events; the reader is Thread 1 and runs first under the fixed experimental scheduler, and no backward revisit of its reads by the writer's later writes is created. Unverified hypothesis: EventStructure.kt:551-552 makes every write depend on the allocation of the object numbered like the written value, primitives included, which can make the writer causally after the reader's late allocation and drop all revisits (isCausalityViolated, EventStructure.kt:654-671)",
+        "writer-first order (verifier's tests/VerifyFixedDateFormatWriterFirstTest.kt, verify-logs/VerifyFixedDateFormatWriterFirstTest.sc.log): sc reports the impossible result formatBeforeMidnight(): 2026-12-08 00:00:00,000, then the trace replay diverges in ConcurrentHashMap.get <- LocaleProviderAdapter.getAdapter <- Calendar.getInstance (14 'Expected to replay' errors, 273,998 'Check failed.'): L29 shape, in uninstrumented JDK locale-provider state (L15/L20 shape)"
+      ],
+      "notes": "Exposure in 2.26.1: only with log4j2.instantFormatter=legacy (FixedDateFormat is deprecated and 'assumed to be internal' since 2.25.0, FixedDateFormat.java:31, but it is the documented legacy %d formatter). In 2.24.3 and earlier it is shared whenever thread locals are off, the default in Web-app mode (DatePatternConverter 2.24.3 formatWithoutThreadLocals/CachedTime, lines 161-171, 326-336; log4j2.enableThreadlocals defaults to false in Web-app mode). The same race also yields '2026-12-09 00:00:00,00/' and '2026-12-08 00:00:00,000' for other interleavings (derived from source, not run). Do not use the sc/jmm results of this scenario either way (see lincheck_issues)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the class's only operation returns a value its supplier never computes; in Log4j only when the supplier answers true (a security manager denies getClassLoader) and a thread races the first call",
+      "title": "LazyBoolean.getAsBoolean() returns the default false to one of two concurrent first callers although the supplier answers true",
+      "structure": "org.apache.logging.log4j.util.LazyBoolean",
+      "summary": "getAsBoolean copies the volatile value into a local before taking the lock (LazyBoolean.java:38-41). A thread that waits for the lock while the other thread runs the supplier finds initialized == true (43), skips the supplier and returns its stale local (52), the field's default false; the local is refreshed only at 45.",
+      "evidence": "re-run jmm, sc and classic all FAIL with get(): true | get(): false; the classic trace shows Thread 2 reading initialized false and value false (38-39), waiting in lock.lock(), Thread 1 writing value = true and initialized = true, Thread 2 reading initialized true and returning false",
+      "contract": "no Javadoc on LazyBoolean (internal package: 'Internal utility classes for the Log4j 2 API. Note that the use of any classes in this package is not supported.' (log4j-api org/apache/logging/log4j/util/package-info.java:19)); production caller LoaderUtil.GET_CLASS_LOADER_DISABLED (LoaderUtil.java:59-80), whose consumer documents 'If this class does not have the runtime permission getClassLoader, then the only ClassLoader this attempts to look up is the loader behind this class' (LoaderUtil.java:136-139); sibling Lazy.lazy: 'all threads will see the same published value when this returns' (Lazy.java:62-64)",
+      "upstream": "not found (GitHub issues: only #1964, unrelated; JIRA: none); 2.x branch has the identical LazyBoolean.java; main has none",
+      "repro": [
+        {
+          "class": "FindingLazyBooleanStaleDefaultTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingLazyBooleanStaleDefaultTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingLazyBooleanStaleDefaultTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingLazyBooleanStaleDefaultTest.kt",
+        "LazyBooleanTest.kt"
+      ],
+      "logs": [
+        "FindingLazyBooleanStaleDefaultTest.classic.log",
+        "verify-logs/FindingLazyBooleanStaleDefaultTest.classic.log",
+        "verify-logs/FindingLazyBooleanStaleDefaultTest.sc.log",
+        "verify-logs/FindingLazyBooleanStaleDefaultTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Internal class; a finding only through LoaderUtil.GET_CLASS_LOADER_DISABLED (static). Effect at the caller (derived from source, not run): a thread that loses the first-call race takes the 'permission granted' branch: getThreadContextClassLoader asks for the TCCL via runPrivileged(TCCL_GETTER) instead of returning Log4j's loader (LoaderUtil.java:148, null on SecurityException at 149-150), getClassLoader(Class, Class) calls Thread.getContextClassLoader() (104-106), findUrlResources calls ClassLoader.getSystemClassLoader() (475). Needs a SecurityManager that denies getClassLoader (deprecated since Java 17); with no security manager the supplier answers false and the stale default is accidentally right."
+    },
+    {
+      "key": "F3",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "not a finding",
+      "title": "Lazy.pure publishes the computed value through a plain field: another thread can get the table and read its default contents",
+      "structure": "org.apache.logging.log4j.util.LazyUtil$PureLazy",
+      "summary": "PureLazy.value reads and writes the plain field value (LazyUtil.java:145, 153, 156), so a reader can see the reference before the supplier's stores into the object. Real under JAM21 and the Arm model, but Lazy.pure has no caller in Log4j and the package is internal.",
+      "evidence": "re-run jmm FAIL (T1:10 Read int[]#4[0] read=0 after T1:6 read the published reference), sc PASS; herd/PureLazyPublish.java.litmus JAM21 Sometimes; herd/PureLazyPublish.litmus Arm Sometimes (checked: allocation barrier DMB ISHST before the slot store, no allocation and no void return between slot store and publishing STR, address-dependent reader); herd/PureLazyPublish.x86-litmus x86-TSO Never",
+      "contract": "Lazy.java:86-88 'The supplier may be invoked more than once ... This is useful for building cache tables and other pure computations.'; internal package: 'Internal utility classes for the Log4j 2 API. Note that the use of any classes in this package is not supported.' (log4j-api org/apache/logging/log4j/util/package-info.java:19)",
+      "upstream": "not found; 2.x has the identical LazyUtil.java",
+      "repro": [
+        {
+          "class": "FindingPureLazyUnsafePublicationTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingPureLazyUnsafePublicationTest",
+          "method": "sc",
+          "expect": "PASS"
+        }
+      ],
+      "tests": [
+        "FindingPureLazyUnsafePublicationTest.kt",
+        "SafeLazyPublicationTest.kt"
+      ],
+      "logs": [
+        "FindingPureLazyUnsafePublicationTest.jmm.log",
+        "verify-logs/FindingPureLazyUnsafePublicationTest.jmm.log"
+      ],
+      "litmus": [
+        "herd/PureLazyPublish.java.litmus",
+        "herd/PureLazyPublish.litmus",
+        "herd/PureLazyPublish-folded.litmus",
+        "herd/PureLazyPublish.x86-litmus",
+        "herd/SafeLazyPublishTwin.java.litmus"
+      ],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "internal class, no caller exposes it: Lazy.pure is not called anywhere in log4j-api or log4j-core 2.26.1 (only its declaration, Lazy.java:90-93); all production Lazy fields use Lazy.lazy. Would be BUG-JMM-WEAK if a caller published a filled mutable object this way."
+    },
+    {
+      "key": "F4",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "not a finding",
+      "title": "Lazy.lazy(...).set(x) is lost when it runs during the first value(): value() overwrites it after set returned",
+      "structure": "org.apache.logging.log4j.util.LazyUtil$SafeLazy",
+      "summary": "SafeLazy.value runs the supplier under the lock and stores its result (LazyUtil.java:109-114), while set is a lone volatile write without the lock (124-126), so a set between lines 111 and 114 is overwritten. The only production call of set is a test hook, and the package is internal.",
+      "evidence": "re-run classic FAIL: first(): 7 | set(5): void, then first(): 7",
+      "contract": "Lazy.java:55-60 'Sets this lazy value to the provided value.' (no statement about concurrent first value()); internal package: 'Internal utility classes for the Log4j 2 API. Note that the use of any classes in this package is not supported.' (log4j-api org/apache/logging/log4j/util/package-info.java:19)",
+      "upstream": "not found; 2.x has the identical LazyUtil.java",
+      "repro": [
+        {
+          "class": "FindingSafeLazyLostSetTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingSafeLazyLostSetTest.kt"
+      ],
+      "logs": [
+        "FindingSafeLazyLostSetTest.classic.log",
+        "verify-logs/FindingSafeLazyLostSetTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "internal class, no caller exposes it: the only production Lazy.set call is Log4jProvider.resetThreadContextMap() (core/impl/Log4jProvider.java:146-149, commented 'Used in tests', package-private, called from no main source of log4j-api/core)."
+    }
+  ]
+}

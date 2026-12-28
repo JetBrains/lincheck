@@ -1,0 +1,338 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| getValue()  |             |
+| ------------------------- |
+| isDefault() | isDefault() |
+| ------------------------- |
+| isDefault() |             |
+| ------------------------- |
+
+= Invalid execution results =
+| -------------------------------------- |
+|     Thread 1      |      Thread 2      |
+| -------------------------------------- |
+| getValue(): dflt  |                    |
+| -------------------------------------- |
+| isDefault(): true | isDefault(): false |
+| -------------------------------------- |
+| isDefault(): true |                    |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------- |
+|     Thread 1      |      Thread 2      |
+| -------------------------------------- |
+| getValue(): dflt  |                    |
+| -------------------------------------- |
+| isDefault(): true |                    |
+|                   | isDefault(): false |
+| -------------------------------------- |
+| isDefault(): true |                    |
+| -------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                             Thread 1                                                                              |                                                                      Thread 2                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getValue(): dflt                                                                                                                                                  |                                                                                                                                                    |
+|   attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)                         |                                                                                                                                                    |
+|   attribute.getValue(): "dflt" at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)                                       |                                                                                                                                                    |
+|     valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)                                                           |                                                                                                                                                    |
+|     MONITORENTER at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:48)                                                                   |                                                                                                                                                    |
+|     valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)                                                           |                                                                                                                                                    |
+|     valueInvoked = true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)                                                            |                                                                                                                                                    |
+|     annotation ➜ $Proxy1#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)                                                         |                                                                                                                                                    |
+|     attribute ➜ Method#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)                                                           |                                                                                                                                                    |
+|     ReflectUtil.invoke($Proxy1#1, Method#1, Array<Object>#1): "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)               |                                                                                                                                                    |
+|       ReflectUtil.invokeRaw($Proxy1#1, Method#1, Array<Object>#1): "dflt" at ReflectUtil.invoke(ReflectUtil.java:1055)                                            |                                                                                                                                                    |
+|         ReflectUtil.setAccessible(Method#1): Method#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1086)                                                             |                                                                                                                                                    |
+|           accessibleObject.isAccessible(): false at ReflectUtil.setAccessible(ReflectUtil.java:1160)                                                              |                                                                                                                                                    |
+|           accessibleObject.setAccessible(true) at ReflectUtil.setAccessible(ReflectUtil.java:1161)                                                                |                                                                                                                                                    |
+|         method.getParameterTypes(): Array<Class>#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1094)                                                                |                                                                                                                                                    |
+|         loop(1 iterations) at ReflectUtil.invokeRaw(ReflectUtil.java:1097)                                                                                        |                                                                                                                                                    |
+|           <iteration 1> at ReflectUtil.invokeRaw(ReflectUtil.java:1097)                                                                                           |                                                                                                                                                    |
+|         method.isDefault(): false at ReflectUtil.invokeRaw(ReflectUtil.java:1118)                                                                                 |                                                                                                                                                    |
+|         ClassUtil.isStatic(Method#1): false at ReflectUtil.invokeRaw(ReflectUtil.java:1124)                                                                       |                                                                                                                                                    |
+|           Assert.notNull(Method#1, "Method to provided is null.", Array<Object>#3): Method#1 at ClassUtil.isStatic(ClassUtil.java:880) [recursive call x 2 times] |                                                                                                                                                    |
+|           method.getModifiers(): 1025 at ClassUtil.isStatic(ClassUtil.java:881)                                                                                   |                                                                                                                                                    |
+|           Modifier.isStatic(1025): false at ClassUtil.isStatic(ClassUtil.java:881)                                                                                |                                                                                                                                                    |
+|         Method#1.invoke($Proxy1#1, Array<Object>#2): "dflt" at ReflectUtil.invokeRaw(ReflectUtil.java:1124)                                                       |                                                                                                                                                    |
+|     value = "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)                                                                 |                                                                                                                                                    |
+|     MONITOREXIT at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:53)                                                                    |                                                                                                                                                    |
+|     value ➜ "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)                                                                 |                                                                                                                                                    |
+|   result: dflt                                                                                                                                                    |                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isDefault(): true                                                                                                                                                 |                                                                                                                                                    |
+|   attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)                        |                                                                                                                                                    |
+|   attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)                 |                                                                                                                                                    |
+|     defaultValueInvoked ➜ false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)                             |                                                                                                                                                    |
+|     attribute ➜ Method#1 at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)                                    |                                                                                                                                                    |
+|     attribute.getDefaultValue(): "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)                     |                                                                                                                                                    |
+|     defaultValue = "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)                                   |                                                                                                                                                    |
+|     defaultValueInvoked = true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)                              |                                                                                                                                                    |
+|     getValue(): "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                                      |                                                                                                                                                    |
+|       valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)                                                          |                                                                                                                                                    |
+|       value ➜ "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)                                                               |                                                                                                                                                    |
+|     defaultValue ➜ "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                                   |                                                                                                                                                    |
+|     ObjectUtil.equals("dflt", "dflt"): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                 |                                                                                                                                                    |
+|       ObjectUtil.equal("dflt", "dflt"): true at ObjectUtil.equals(ObjectUtil.java:38)                                                                             |                                                                                                                                                    |
+|   result: true                                                                                                                                                    |                                                                                                                                                    |
+|                                                                                                                                                                   | isDefault(): false                                                                                                                                 |
+|                                                                                                                                                                   |   attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)         |
+|                                                                                                                                                                   |   attribute.isValueEquivalentToDefaultValue(): false at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21) |
+|                                                                                                                                                                   |     defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)               |
+|                                                                                                                                                                   |     getValue(): "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                       |
+|                                                                                                                                                                   |       valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)                                           |
+|                                                                                                                                                                   |       value ➜ "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)                                                |
+|                                                                                                                                                                   |     defaultValue ➜ null at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                      |
+|                                                                                                                                                                   |     ObjectUtil.equals("dflt", null): false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)   |
+|                                                                                                                                                                   |       ObjectUtil.equal("dflt", null): false at ObjectUtil.equals(ObjectUtil.java:38)                                                               |
+|                                                                                                                                                                   |   result: false                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isDefault(): true                                                                                                                                                 |                                                                                                                                                    |
+|   attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)                        |                                                                                                                                                    |
+|   attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)                 |                                                                                                                                                    |
+|     defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)                              |                                                                                                                                                    |
+|     getValue(): "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                                      |                                                                                                                                                    |
+|       valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)                                                          |                                                                                                                                                    |
+|       value ➜ "dflt" at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)                                                               |                                                                                                                                                    |
+|     defaultValue ➜ "dflt" at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                                   |                                                                                                                                                    |
+|     ObjectUtil.equals("dflt", "dflt"): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)                 |                                                                                                                                                    |
+|       ObjectUtil.equal("dflt", "dflt"): true at ObjectUtil.equals(ObjectUtil.java:38)                                                                             |                                                                                                                                                    |
+|   result: true                                                                                                                                                    |                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCacheableAttributeDefaultTest#1
+    hb: T-1:0
+  T0:3: Alloc CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:4: Alloc Method#3
+    hb: T-1:0
+  T0:5: Actor Start getValue()
+    hb: T-1:0
+  T0:6: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:3
+    hb: T-1:0
+  T0:10: Lock^req CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:11: Lock^rsp CacheableAnnotationAttribute#2
+    senders: T0:3
+    hb: T-1:0
+  T0:12: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Write Volatile CacheableAnnotationAttribute#2.valueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)
+    hb: T-1:0
+  T0:15: Read^req Plain CacheableAnnotationAttribute#2.annotation final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CacheableAnnotationAttribute#2.annotation final read=$Proxy1#4 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:18: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Alloc Object[]#5
+    hb: T-1:0
+  T0:20: Alloc Object[]#6
+    hb: T-1:0
+  T0:21: Alloc Object[]#7
+    hb: T-1:0
+  T0:22: Alloc Assert$$Lambda#8
+    hb: T-1:0
+  T0:23: Write Volatile CacheableAnnotationAttribute#2.value write=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:24: Unlock CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:25: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:27: Actor End getValue()
+    hb: T-1:0
+  T0:28: ThreadFinish [0]
+    hb: T-1:0
+  T0:29: ThreadFork [1]
+    hb: T-1:0
+  T0:30: Actor Start isDefault()
+    hb: T-1:0
+  T0:31: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:33: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0
+  T0:34: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:3
+    hb: T-1:0
+  T0:35: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:36: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:37: Write Plain CacheableAnnotationAttribute#2.defaultValue write=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:38: Write Plain CacheableAnnotationAttribute#2.defaultValueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)
+    hb: T-1:0
+  T0:39: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0
+  T0:41: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:43: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0
+  T0:44: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Actor End isDefault()
+    hb: T-1:0
+  T0:46: ThreadFinish [0]
+    hb: T-1:0
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:48: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:49: Actor Start isDefault()
+    hb: T-1:0, T1:14
+  T0:50: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T1:14
+  T0:51: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:14
+  T0:52: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T1:14
+  T0:53: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T1:14
+  T0:54: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T1:14
+  T0:55: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T1:14
+  T0:56: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T1:14
+  T0:57: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T1:14
+  T0:58: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T1:14
+  T0:59: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0, T1:14
+  T0:60: Actor End isDefault()
+    hb: T-1:0, T1:14
+  T0:61: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:29
+    hb: T-1:0, T0:29
+  T1:2: Actor Start isDefault()
+    hb: T-1:0, T0:29
+  T1:3: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T0:29
+  T1:4: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:29
+  T1:5: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T0:29
+  T1:6: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T0:29
+  T1:7: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T0:29
+  T1:8: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T0:29
+  T1:9: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T0:29
+  T1:10: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9("dflt") at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T0:29
+  T1:11: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T0:29
+  T1:12: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=null at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:13: Actor End isDefault()
+    hb: T-1:0, T0:29
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:29
+Coherence (adjacent atomic writes, including initialization):
+  CacheableAnnotationAttribute#2.annotation: T0:3
+  CacheableAnnotationAttribute#2.attribute: T0:3
+  CacheableAnnotationAttribute#2.defaultValue: T0:3
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3
+  CacheableAnnotationAttribute#2.value: T0:3 -> T0:23
+  CacheableAnnotationAttribute#2.valueInvoked: T0:3 -> T0:14
+  FindingCacheableAttributeDefaultTest#1.attribute: T0:2
+Additional coherence edges involving plain writes:
+  CacheableAnnotationAttribute#2.defaultValue: T0:3 -> T0:37
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3 -> T0:38
+
+---- FAILURE: jmm(FindingCacheableAttributeDefaultTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCacheableAttributeDefaultTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCacheableAttributeDefaultTest method=jmm status=FAIL millis=11636

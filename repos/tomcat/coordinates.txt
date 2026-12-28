@@ -1,0 +1,3 @@
+org.apache.tomcat:tomcat-coyote:11.0.29
+org.apache.tomcat:tomcat-jdbc:11.0.29
+org.apache.tomcat:tomcat-util:11.0.29

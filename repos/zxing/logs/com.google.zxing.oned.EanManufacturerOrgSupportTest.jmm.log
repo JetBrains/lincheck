@@ -1,0 +1,58 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| lookup(0) | lookup(2) |
+| --------------------- |
+| lookup(1) |           |
+| --------------------- |
+
+
+= Scenario 2 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| lookup(1) | lookup(1) |
+| lookup(1) | lookup(2) |
+| --------------------- |
+| lookup(1) |           |
+| --------------------- |
+
+
+= Scenario 3 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| lookup(2) | lookup(1) |
+| lookup(2) | lookup(2) |
+| --------------------- |
+| lookup(0) |           |
+| --------------------- |
+
+
+= Scenario 4 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| lookup(1) | lookup(2) |
+| lookup(2) | lookup(2) |
+| --------------------- |
+| lookup(2) |           |
+| --------------------- |
+
+
+= Scenario 5 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| lookup(1) | lookup(1) |
+| lookup(1) | lookup(1) |
+| --------------------- |
+| lookup(1) |           |
+| --------------------- |
+
+
+= No failure found: 5 scenarios, 27 invocations (fewest in one scenario: 3); exploration exhausted in 5 of 5 scenarios =
+HUNT_RESULT class=com.google.zxing.oned.EanManufacturerOrgSupportTest method=jmm status=PASS millis=82148

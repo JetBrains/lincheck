@@ -1,0 +1,26 @@
+Java ObjectsMapHashCache
+"ObjectsMap.hasheq (objects_map.cljc:379-382): (when-not hash (set! hash (Murmur3/hashUnordered this))) hash. hash is a plain field; 0 stands for nil, 128 for the computed hash"
+{
+h = 0;
+0:H=h;
+1:H=h;
+}
+
+Thread0 {
+  int a = H.get();
+  if (a == 0) {
+    H.set(128);
+  }
+  int b = H.get();
+}
+
+Thread1 {
+  int r1 = H.get();
+  if (r1 == 0) {
+    H.set(128);
+  }
+  int r2 = H.get();
+}
+
+exists
+(1:r1=128 /\ 1:r2=0)

@@ -1,0 +1,20 @@
+Java OpenComponentTokenMp
+
+{
+t = 0; e = 0;
+0:T=t; 0:E=e;
+1:T=t; 1:E=e;
+}
+
+Thread0 {
+  T.set(1);
+  E.set(1);
+}
+
+Thread1 {
+  int r1 = E.get();
+  int r2 = T.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

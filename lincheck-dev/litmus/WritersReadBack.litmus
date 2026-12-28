@@ -1,0 +1,12 @@
+AArch64 WritersReadBack
+"two writers each read back only the other's value"
+{
+x=0;
+0:X1=x; 0:X2=1; 0:X3=77;
+1:X1=x; 1:X2=2; 1:X3=77;
+}
+ P0           | P1           ;
+ STR W2,[X1]  | STR W2,[X1]  ;
+ LDR W3,[X1]  | LDR W3,[X1]  ;
+locations [0:X3; 1:X3;]
+exists (0:X3=2 /\ 1:X3=1)

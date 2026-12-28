@@ -1,0 +1,83 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "ConfigFile.getContent(), the core read of a .properties namespace file, returns null during a release, and after a race with the first read it returns the previous release's content until a release with different properties (asProperties() already returns the new one; the change event can carry the old text as the new value)",
+      "title": "PropertiesConfigFile.getContent() returns null during a release, and its first read can cache the previous release's content until the next release",
+      "structure": "com.ctrip.framework.apollo.internals.PropertiesConfigFile",
+      "summary": "getContent() checks the AtomicReference content cache (PropertiesConfigFile.java:53), fills it with an unconditional set (line 54) and reads it again to return it (line 56), without the monitor that the repository thread's synchronized AbstractConfigFile.onRepositoryChange holds; that method empties the cache in update() (PropertiesConfigFile.java:47-48) and refills it only at AbstractConfigFile.java:117. A reader whose second read falls in that window returns null; a first reader that rendered the old properties before update() and stores them after it puts the old text back into the cache, where nothing removes it until a release with different properties (equal ones return at line 106).",
+      "evidence": "classic: FindingPropertiesConfigFileNullContentTest FAIL (re-run 102 s; T1 reads \"k=1\\n\" at line 53, T2 runs update() and starts rendering at line 117, T1's line 56 reads null). Real threads, no Lincheck: FindingPropertiesConfigFileStaleRealThreadsTest.realThreads holds the reader inside Properties.store (after doGetContent's read at line 65) and the changer in getSourceType (line 115): (A) reader returns \"k=1\\n\", listener gets k=1 -> k=2, every later getContent() returns \"k=1\\n\" while asProperties().k = 2, the same release again leaves it, release k=3 ends it; (B) store before line 117: listener gets k=1 -> k=1, cache keeps \"k=1\\n\". The stale variant also fails sc and jmm (agent's logs); its classic run timed out.",
+      "contract": "ConfigFile.java:26-30 (apollo-client 2.5.0): \"Get file content of the namespace / @return file content, {@code null} if there is no content\"; docs/en/client/java-sdk-user-guide.md:550 (apolloconfig/apollo@8e025b1d): \"The API approach is flexible, fully functional, configuration values are updated in real time (hot release)\"; maintainer's guidance in apollo-java#63 (nobodyiam, 2024-05-12): read ConfigFile.getContent() from the ConfigFileChangeListener for consistent data",
+      "upstream": "not found; unchanged on apollo-java main b2299494 (2026-11-28, formatting-only diff); apollo#4545 and apollo-java#63 are about Config and ConfigFile being updated separately, not this race",
+      "repro": [
+        {"class": "FindingPropertiesConfigFileNullContentTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingPropertiesConfigFileStaleRealThreadsTest", "method": "realThreads", "expect": "PASS"},
+        {"class": "FindingPropertiesConfigFileStaleContentTest", "method": "sc", "expect": "FAIL"}
+      ],
+      "tests": ["FindingPropertiesConfigFileNullContentTest.kt", "FindingPropertiesConfigFileStaleContentTest.kt", "FindingPropertiesConfigFileStaleRealThreadsTest.kt"],
+      "logs": ["verify-logs/FindingPropertiesConfigFileNullContentTest.classic.log", "verify-logs/FindingPropertiesConfigFileStaleRealThreadsTest.realThreads.log", "FindingPropertiesConfigFileNullContentTest.classic.log", "FindingPropertiesConfigFileStaleContentTest.sc.log", "FindingPropertiesConfigFileStaleContentTest.jmm.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "realThreads asserts the stale outcome, so PASS means the bug was shown (it prints the observed values). Its pauses sit in test-owned callbacks that the library calls inside the racing methods (Properties.store of the repository's Properties, ConfigRepository.getSourceType); no library code is changed. In production releases are delivered by the static single-thread pool Apollo-RemoteConfigRepository (RemoteConfigRepository.java:92-93, 144, 158-169, 371) through LocalFileConfigRepository.java:145, and DefaultConfigManager.java:93-113 hands one PropertiesConfigFile to every caller. The null return can happen on every release; the stale cache only when the reader finds the cache empty before update(), i.e. the first reads of a file not yet read (the constructor does not fill the cache). The agent's text called the store at line 54 a plain set: it is AtomicReference.set; corrected in explanations/F1.md, which now also reports the real-thread results."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a change notification's cache invalidation is lost: getPropertyNames(), the operation the class exists for, returns the previous release's names until the next change, so Spring Boot's binder misses added keys and still sees removed ones (opt-in option, default false; property values themselves are read live)",
+      "title": "CachedCompositePropertySource keeps the property names of the previous release when a change notification lands during getPropertyNames()",
+      "structure": "com.ctrip.framework.apollo.spring.config.CachedCompositePropertySource",
+      "summary": "getPropertyNames() reads the volatile names cache (CachedCompositePropertySource.java:38) and, when it is null, computes the names from the sources and stores them (line 40); onChange(), registered on every Apollo source, clears it (line 64). When the release and its onChange run between the computation and the store, the store writes names of the old release after the clearing, and they stay cached until the next change.",
+      "evidence": "classic: FindingCachedCompositeStaleNamesTest FAIL (re-run 23.5 s): T1 reads names = null at line 38 and computes [a], T2 publishes [a, b] and runs onChange, T1 stores [a] at line 40; post names() = \"a\" instead of \"a,b\". Also fails sc and jmm (agent's logs) and the classic run of CachedCompositePropertySourceTest (random scenario 5).",
+      "contract": "docs/en/client/java-sdk-user-guide.md:339 (apolloconfig/apollo@8e025b1d), section 1.2.4.6 on apollo.property.names.cache.enable: \"This configuration can be turned on to significantly improve startup speed, and the cache will be automatically cleared when the configuration changes, default is `false`\"; Spring EnumerablePropertySource.java:77-81 (spring-core 5.3.31): \"Return the names of all properties contained by the source object\"",
+      "upstream": "not found; unchanged on apollo-java main b2299494. apollo-java#88 (same symptom: @ConfigurationProperties misses added/removed keys with the names cache on) had another cause, listener de-duplication by equals, fixed by PR #121 (merged 2026-02-19, present in 2.5.0 as containsListenerInstance, AbstractConfig.java:104); the maintainer's workaround there, apollo.property.names.cache.enable=false, also avoids this race",
+      "repro": [
+        {"class": "FindingCachedCompositeStaleNamesTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingCachedCompositeStaleNamesTest", "method": "sc", "expect": "FAIL"}
+      ],
+      "tests": ["FindingCachedCompositeStaleNamesTest.kt", "CachedCompositePropertySourceTest.kt"],
+      "logs": ["verify-logs/FindingCachedCompositeStaleNamesTest.classic.log", "FindingCachedCompositeStaleNamesTest.classic.log", "FindingCachedCompositeStaleNamesTest.sc.log", "FindingCachedCompositeStaleNamesTest.jmm.log", "CachedCompositePropertySourceTest.classic.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Only with apollo.property.names.cache.enable=true (ConfigUtil.java:71, default false; used at PropertySourcesProcessor.java:99-100 and ApolloApplicationContextInitializer.java:145-146). The test's SnapshotPropertySource stands in for ConfigPropertySource (whose getPropertyNames reads the Config's current snapshot, ConfigPropertySource.java:44-50); its update() publishes the snapshot and then calls onChange, which is the production order: DefaultConfig publishes the properties (DefaultConfig.java:288) before fireConfigChange (line 262 -> AbstractConfig.java:475-514), which runs onChange on the Apollo-Config pool. The race is entirely inside CachedCompositePropertySource. explanations/F2.md and stories/F2.json checked: lines and values match; no change needed."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: sc and jmm report 'The execution has hung' for change(2) || change(3) on one DefaultConfig (synchronized onRepositoryChange); the dumps show a thread running inside Lincheck's monitor hooks",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/DefaultConfigConcurrentChangeTest.kt",
+      "log": "out/logs/DefaultConfigConcurrentChangeTest.sc.log",
+      "notes": "Dumps only (no re-run). sc: thread 0 finished and idles (LockSupport.park in Thread.run), thread 1 runs ArrayList$Itr.next inside Injections.lock at the monitor of Properties.equals (DefaultConfig.java:246). jmm: thread 0 runs HashMap.getNode inside Injections.unlock at DefaultConfig.java:265 (end of the synchronized method), thread 1 waits in Injections.lock for that monitor. Nobody is blocked forever: the 30 s invocation timeout (LincheckSettings.kt:947) fires while a thread is in the checker's own lock bookkeeping, where every non-reentrant acquisition copies the graph and runs a full consistency check (canAppendLockResponse, EventStructure.kt:1297-1306). Same signature as jeecgboot G1: a false hang from L26's slowness, not L33 (no retransformClasses frame)."
+    },
+    {
+      "title": "G2: sc passes (exploration exhausted, 23 invocations) the scenario update(2); names(), names() || names(), update(3); update(2) that classic fails with a real-time-order violation of CachedCompositePropertySource",
+      "defect": "L23",
+      "genuine": true,
+      "test": "tests/ToolGapScRealTimeOrderTest.kt",
+      "log": "out/verify-logs/ToolGapScRealTimeOrderTest.sc.log",
+      "notes": "classic FAIL (verify-logs/ToolGapScRealTimeOrderTest.classic.log, minimization off): T1 names() = a,b, names() = a,b [1,2]; T2 names() = a,b, update(3) - T1's second call started after both T2 operations had completed, and these results have a sequential witness only if it is placed before update(3). Cause, from lincheck-src (experimental build): since the experimental change patchResultsClock (EventStructureStrategy.kt:369-414) adds real-time precedence from one witness order per explored execution (sequentialConsistencyWitness, line 388; RealTimeOrder.kt:29-42, 55-71; none at all when no witness is found), and the exploration branches only on reads-from choices (responses created per read/write pair in addBinarySynchronizedEvents, EventStructure.kt:980; writes are added without alternatives, addWriteEvent -> addSendEvent -> addEvent, lines 1434, 1104, 1092). The failing interleaving (T2's names = null before T1's stale store) and a benign one (T1's store and second names() before T2's names = null) have the same reads-from graph and differ only in the coherence order of two writes to names that no read observes, so only one of them is checked. That is the remainder recorded with the experimental change ('only one interleaving per execution is checked', the experimental run); it holds under sc too. Not a regression; L23 is listed as fixed in GUIDE-RUN3.md section 1 but is only partly fixed. jmm not run."
+    },
+    {
+      "title": "G3: jmm crashes with the checker's own ConcurrentModificationException in WritesBeforeOrder.compute (WritesBeforeOrder.kt:99) <- JmmConsistencyChecker.findInconsistency (JmmConsistencyChecker.kt:112)",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/DefaultConfigTest.kt",
+      "log": "out/logs/DefaultConfigTest.jmm.log",
+      "notes": "Log only (no re-run). The same defect as jeecgboot G2 (and the zxing G1 family): below the consistency checker the stack is identical (ExtendedExecutionImpl.checkConsistency:248 <- EventStructure.checkConsistency:388 <- EventStructureStrategy.runNextExploration:181, the check after super.runInvocationImpl()), here through the JMM checker, whose line 112 calls writesBeforeOrder.compute(). Nothing in that loop modifies relations, so the modification comes from a test thread that outlived the invocation timeout (30 s default) and still adds events. It happened in random scenario 2 (two concurrent change() calls on DefaultConfig, the G1 lock path), 116.7 s into the run; sc on the same scenario ended in an unfinished minimization. Not in data/lincheck-issues.json."
+    }
+  ]
+}

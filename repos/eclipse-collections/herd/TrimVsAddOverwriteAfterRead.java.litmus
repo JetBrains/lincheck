@@ -1,0 +1,24 @@
+Java TrimVsAddOverwriteAfterRead
+
+{
+x = 0; f = 0;
+0:X=x; 0:F=f;
+1:X=x; 1:F=f;
+}
+
+Thread0 {
+  X.set(1);
+  int f = F.getVolatile();
+  int x = X.get();
+}
+
+Thread1 {
+  int r = X.get();
+  if (r == 1) {
+    X.set(2);
+    F.setVolatile(1);
+  }
+}
+
+exists
+(1:r=1 /\ 0:f=1 /\ 0:x=1)

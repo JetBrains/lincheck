@@ -1,0 +1,34 @@
+{
+  "finding": "F4",
+  "caption": "WxOpenComponentServiceImpl over the default WxOpenInMemoryConfigStorage with no component token yet; T1 and T2 both call getComponentAccessToken(false). The fake transport hands out component-1, component-2, ...",
+  "threads": [
+    {"id": "T1", "name": "API call"},
+    {"id": "T2", "name": "API call"}
+  ],
+  "state": [
+    {"key": "token", "label": "componentAccessToken in memory", "kind": "value"},
+    {"key": "expiry", "label": "componentExpiresTime in memory", "kind": "value"},
+    {"key": "lock", "label": "component lock held by", "kind": "value"},
+    {"key": "pending", "label": "T1 writes not visible to T2", "kind": "pending"}
+  ],
+  "initial": {"token": null, "expiry": 0, "lock": "-", "pending": []},
+  "steps": [
+    {"thread": "T1", "op": "getComponentAccessToken(false)", "action": "finds the token expired, takes the component lock and asks WeChat for a token",
+     "src": "WxOpenComponentServiceImpl.java:173, 177-187; WxOpenInMemoryConfigStorage.java:88", "reads": "componentExpiresTime → 0", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "getComponentAccessToken(false)", "action": "plain write of the token; on a weakly ordered CPU it is not yet visible to T2",
+     "src": "WxOpenInMemoryConfigStorage.java:133", "set": {"pending": ["componentAccessToken = component-1"]}},
+    {"thread": "T1", "op": "getComponentAccessToken(false)", "action": "plain write of the expiry time; this one becomes visible first",
+     "src": "WxOpenInMemoryConfigStorage.java:134", "set": {"expiry": "now + 7000 s"}},
+    {"thread": "T1", "op": "getComponentAccessToken(false)", "action": "reads its own token back, releases the lock and returns",
+     "src": "WxOpenComponentServiceImpl.java:190, 192", "set": {"lock": "-"}, "result": "component-1"},
+    {"thread": "T2", "op": "getComponentAccessToken(false)", "action": "reads the new expiry time: the token counts as valid, so it takes the fast path without the lock",
+     "src": "WxOpenComponentServiceImpl.java:173; WxOpenInMemoryConfigStorage.java:88", "reads": "componentExpiresTime → now + 7000 s"},
+    {"thread": "T2", "op": "getComponentAccessToken(false)", "action": "reads the token field; nothing orders this plain read after T1's plain write",
+     "src": "WxOpenComponentServiceImpl.java:174; WxOpenInMemoryConfigStorage.java:35", "reads": "componentAccessToken → null", "mark": "stale"},
+    {"thread": "T2", "op": "getComponentAccessToken(false)", "action": "returns the token it read as the valid component token",
+     "src": "WxOpenComponentServiceImpl.java:174", "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "", "action": "the token write becomes visible, too late for T2",
+     "set": {"token": "component-1", "pending": []}}
+  ],
+  "outcome": "T2 returned null although the expiry time it read was written after the token. In any interleaving T2 either sees the expiry time 0 and waits for the lock, or sees the new expiry time and then the token component-1; it can never return null."
+}

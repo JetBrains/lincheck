@@ -1,0 +1,1039 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 5 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| failFirst() | cancel() |
+| ---------------------- |
+| state()     |          |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| --------------------------------------------------------------------------------------------- |
+|                                   Thread 1                                   |    Thread 2    |
+| --------------------------------------------------------------------------------------------- |
+| failFirst(): true                                                            | cancel(): true |
+| --------------------------------------------------------------------------------------------- |
+| state(): result=cancelled first=failed:401 first second=pending recoveries=0 |                |
+| --------------------------------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                        Thread 1                                        |                       Thread 2                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+| failFirst(): true                                                                      |                                                      |
+|   first ➜ CompletableFuture#1                                                          |                                                      |
+|   failure1 ➜ IllegalStateException#1                                                   |                                                      |
+|   first.completeExceptionally(IllegalStateException#1): true                           |                                                      |
+|     ex = IllegalStateException#1                                                       |                                                      |
+|     internalComplete(AltResult#9): true                                                |                                                      |
+|     postComplete()                                                                     |                                                      |
+|       loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499) |                                                      |
+|         <iteration 1>                                                                  |                                                      |
+|           stack ➜ UniWhenComplete#1                                                    |                                                      |
+|           STACK ➜ FieldInstanceReadWrite#2                                             |                                                      |
+|           h.next ➜ null                                                                |                                                      |
+|           stack.compareAndSet(UniWhenComplete#1, null): true                           |                                                      |
+|           h.tryFire(-1): null                                                          |                                                      |
+|             src ➜ CompletableFuture#1                                                  |                                                      |
+|             a.result ➜ AltResult#9                                                     |                                                      |
+|             dep ➜ CompletableFuture#4                                                  |                                                      |
+|             fn ➜ Lambda#1                                                              |                                                      |
+|             dep.uniWhenComplete(AltResult#9, Lambda#1, UniWhenComplete#1): true        |                                                      |
+|               result ➜ null                                                            |                                                      |
+|               c.claim(): true                                                          |                                                      |
+|               r.ex ➜ IllegalStateException#1                                           |                                                      |
+|               f.accept(null, IllegalStateException#1)                                  |                                                      |
+|                 result.isDone(): true                                                  |                                                      |
+|                   switch                                                               |                                                      |
+|                                                                                        | cancel(): true                                       |
+|                                                                                        |   result ➜ CompletableFuture#3                       |
+|                                                                                        |   result.cancel(true): true                          |
+|                                                                                        |     result ➜ null                                    |
+|                                                                                        |     ex = CancellationException#1                     |
+|                                                                                        |     internalComplete(AltResult#10): true             |
+|                                                                                        |       RESULT ➜ FieldInstanceReadWrite#1              |
+|                                                                                        |       switch                                         |
+|                   result ➜ AltResult#10                                                |                                                      |
+|               completeThrowable(IllegalStateException#1, AltResult#9): true            |                                                      |
+|             src = null                                                                 |                                                      |
+|             dep = null                                                                 |                                                      |
+|             fn = null                                                                  |                                                      |
+|             d.postFire(CompletableFuture#1, -1): null                                  |                                                      |
+|         <iteration 2>                                                                  |                                                      |
+|   result: true                                                                         |                                                      |
+|                                                                                        |       result.compareAndSet(null, AltResult#10): true |
+|                                                                                        |     postComplete()                                   |
+|                                                                                        |   result: true                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+| state(): result=cancelled first=failed:401 first second=pending recoveries=0           |                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                         |                                                                         Thread 2                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| failFirst(): true                                                                                                                                        |                                                                                                                                                           |
+|   first ➜ CompletableFuture#1 at RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)                                                                      |                                                                                                                                                           |
+|   failure1 ➜ IllegalStateException#1 at RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)                                                               |                                                                                                                                                           |
+|   first.completeExceptionally(IllegalStateException#1): true at RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)                                       |                                                                                                                                                           |
+|     ex = IllegalStateException#1 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                                       |                                                                                                                                                           |
+|     internalComplete(AltResult#9): true at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)                                          |                                                                                                                                                           |
+|       RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                                                |                                                                                                                                                           |
+|       result.compareAndSet(null, AltResult#9): true at CompletableFuture.internalComplete(CompletableFuture.java:269)                                    |                                                                                                                                                           |
+|     postComplete() at CompletableFuture.completeExceptionally(CompletableFuture.java:2162)                                                               |                                                                                                                                                           |
+|       loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                   |                                                                                                                                                           |
+|         <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                      |                                                                                                                                                           |
+|           stack ➜ UniWhenComplete#1 at CompletableFuture.postComplete(CompletableFuture.java:499)                                                        |                                                                                                                                                           |
+|           STACK ➜ FieldInstanceReadWrite#2 at CompletableFuture.postComplete(CompletableFuture.java:502)                                                 |                                                                                                                                                           |
+|           h.next ➜ null at CompletableFuture.postComplete(CompletableFuture.java:502)                                                                    |                                                                                                                                                           |
+|           stack.compareAndSet(UniWhenComplete#1, null): true at CompletableFuture.postComplete(CompletableFuture.java:502)                               |                                                                                                                                                           |
+|           h.tryFire(-1): null at CompletableFuture.postComplete(CompletableFuture.java:510)                                                              |                                                                                                                                                           |
+|             src ➜ CompletableFuture#1 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                           |                                                                                                                                                           |
+|             a.result ➜ AltResult#9 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                              |                                                                                                                                                           |
+|             dep ➜ CompletableFuture#4 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                           |                                                                                                                                                           |
+|             fn ➜ Lambda#1 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                       |                                                                                                                                                           |
+|             dep.uniWhenComplete(AltResult#9, Lambda#1, UniWhenComplete#1): true at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:841) |                                                                                                                                                           |
+|               result ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:852)                                                             |                                                                                                                                                           |
+|               c.claim(): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:854)                                                           |                                                                                                                                                           |
+|                 executor ➜ null at CompletableFuture.UniCompletion.claim(CompletableFuture.java:567)                                                     |                                                                                                                                                           |
+|                 compareAndSetForkJoinTaskTag(0, 1): true at CompletableFuture.UniCompletion.claim(CompletableFuture.java:568)                            |                                                                                                                                                           |
+|                   loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                |                                                                                                                                                           |
+|                     <iteration 1> at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                   |                                                                                                                                                           |
+|                       status ➜ 0 at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                    |                                                                                                                                                           |
+|                       casStatus(0, 1): true at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1331)                                         |                                                                                                                                                           |
+|                         ForkJoinTask.STATUS ➜ FieldInstanceReadWrite#1 at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                  |                                                                                                                                                           |
+|                         status.compareAndSet(0, 1): true at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                                |                                                                                                                                                           |
+|               r.ex ➜ IllegalStateException#1 at CompletableFuture.uniWhenComplete(CompletableFuture.java:857)                                            |                                                                                                                                                           |
+|               f.accept(null, IllegalStateException#1) at CompletableFuture.uniWhenComplete(CompletableFuture.java:863)                                   |                                                                                                                                                           |
+|                 result.isDone(): true at DelegatingHttpClient.lambda$recoverAsync$2(DelegatingHttpClient.java:75)                                        |                                                                                                                                                           |
+|                   switch                                                                                                                                 |                                                                                                                                                           |
+|                                                                                                                                                          | cancel(): true                                                                                                                                            |
+|                                                                                                                                                          |   result ➜ CompletableFuture#3 at RecoverAsyncTest.cancel(RecoverAsyncTest.kt:59)                                                                         |
+|                                                                                                                                                          |   result.cancel(true): true at RecoverAsyncTest.cancel(RecoverAsyncTest.kt:59)                                                                            |
+|                                                                                                                                                          |     result ➜ null at CompletableFuture.cancel(CompletableFuture.java:2478)                                                                                |
+|                                                                                                                                                          |     ex = CancellationException#1 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                                        |
+|                                                                                                                                                          |     internalComplete(AltResult#10): true at CompletableFuture.cancel(CompletableFuture.java:2479)                                                         |
+|                                                                                                                                                          |       RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                                                 |
+|                                                                                                                                                          |       switch                                                                                                                                              |
+|                   result ➜ AltResult#10 at CompletableFuture.isDone(CompletableFuture.java:2055)                                                         |                                                                                                                                                           |
+|               completeThrowable(IllegalStateException#1, AltResult#9): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:874)             |                                                                                                                                                           |
+|                 RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeThrowable(CompletableFuture.java:347)                                     |                                                                                                                                                           |
+|                 encodeThrowable(IllegalStateException#1, AltResult#9): AltResult#11 at CompletableFuture.completeThrowable(CompletableFuture.java:347)   |                                                                                                                                                           |
+|                   ex = CompletionException#1 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                           |                                                                                                                                                           |
+|                 result.compareAndSet(null, AltResult#11): true at CompletableFuture.completeThrowable(CompletableFuture.java:347)                        |                                                                                                                                                           |
+|             src = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                          |                                                                                                                                                           |
+|             dep = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                          |                                                                                                                                                           |
+|             fn = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                           |                                                                                                                                                           |
+|             d.postFire(CompletableFuture#1, -1): null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:844)                           |                                                                                                                                                           |
+|               a.stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:603)                                                                   |                                                                                                                                                           |
+|               result ➜ AltResult#11 at CompletableFuture.postFire(CompletableFuture.java:610)                                                            |                                                                                                                                                           |
+|               stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:610)                                                                     |                                                                                                                                                           |
+|         <iteration 2> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                      |                                                                                                                                                           |
+|           stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                     |                                                                                                                                                           |
+|   result: true                                                                                                                                           |                                                                                                                                                           |
+|                                                                                                                                                          |       result.compareAndSet(null, AltResult#10): true at CompletableFuture.internalComplete(CompletableFuture.java:269)                                    |
+|                                                                                                                                                          |     postComplete() at CompletableFuture.cancel(CompletableFuture.java:2480)                                                                               |
+|                                                                                                                                                          |       loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                    |
+|                                                                                                                                                          |         <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                       |
+|                                                                                                                                                          |           stack ➜ UniWhenComplete#2 at CompletableFuture.postComplete(CompletableFuture.java:499)                                                         |
+|                                                                                                                                                          |           STACK ➜ FieldInstanceReadWrite#2 at CompletableFuture.postComplete(CompletableFuture.java:502)                                                  |
+|                                                                                                                                                          |           h.next ➜ null at CompletableFuture.postComplete(CompletableFuture.java:502)                                                                     |
+|                                                                                                                                                          |           stack.compareAndSet(UniWhenComplete#2, null): true at CompletableFuture.postComplete(CompletableFuture.java:502)                                |
+|                                                                                                                                                          |           h.tryFire(-1): null at CompletableFuture.postComplete(CompletableFuture.java:510)                                                               |
+|                                                                                                                                                          |             src ➜ CompletableFuture#3 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                            |
+|                                                                                                                                                          |             a.result ➜ AltResult#10 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                              |
+|                                                                                                                                                          |             dep ➜ CompletableFuture#5 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                            |
+|                                                                                                                                                          |             fn ➜ Lambda#2 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                        |
+|                                                                                                                                                          |             dep.uniWhenComplete(AltResult#10, Lambda#2, UniWhenComplete#2): true at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:841) |
+|                                                                                                                                                          |               result ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:852)                                                              |
+|                                                                                                                                                          |               c.claim(): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:854)                                                            |
+|                                                                                                                                                          |                 executor ➜ null at CompletableFuture.UniCompletion.claim(CompletableFuture.java:567)                                                      |
+|                                                                                                                                                          |                 compareAndSetForkJoinTaskTag(0, 1): true at CompletableFuture.UniCompletion.claim(CompletableFuture.java:568)                             |
+|                                                                                                                                                          |                   loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                 |
+|                                                                                                                                                          |                     <iteration 1> at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                    |
+|                                                                                                                                                          |                       status ➜ 0 at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                     |
+|                                                                                                                                                          |                       casStatus(0, 1): true at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1331)                                          |
+|                                                                                                                                                          |                         ForkJoinTask.STATUS ➜ FieldInstanceReadWrite#1 at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                   |
+|                                                                                                                                                          |                         status.compareAndSet(0, 1): true at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                                 |
+|                                                                                                                                                          |               r.ex ➜ CancellationException#1 at CompletableFuture.uniWhenComplete(CompletableFuture.java:857)                                             |
+|                                                                                                                                                          |               f.accept(null, CancellationException#1) at CompletableFuture.uniWhenComplete(CompletableFuture.java:863)                                    |
+|                                                                                                                                                          |                 result.isCancelled(): true at DelegatingHttpClient.lambda$recoverAsync$0(DelegatingHttpClient.java:66)                                    |
+|                                                                                                                                                          |                   result ➜ AltResult#10 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                     |
+|                                                                                                                                                          |                   r.ex ➜ CancellationException#1 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                            |
+|                                                                                                                                                          |                 arg$2.get(): CompletableFuture#1 at DelegatingHttpClient.lambda$recoverAsync$0(DelegatingHttpClient.java:67)                              |
+|                                                                                                                                                          |                 CompletableFuture#1.cancel(true): false at DelegatingHttpClient.lambda$recoverAsync$0(DelegatingHttpClient.java:67)                       |
+|                                                                                                                                                          |                   result ➜ AltResult#9 at CompletableFuture.cancel(CompletableFuture.java:2478)                                                           |
+|                                                                                                                                                          |                   postComplete() at CompletableFuture.cancel(CompletableFuture.java:2480)                                                                 |
+|                                                                                                                                                          |                     loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                      |
+|                                                                                                                                                          |                       <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                         |
+|                                                                                                                                                          |                         stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                        |
+|                                                                                                                                                          |                   isCancelled(): false at CompletableFuture.cancel(CompletableFuture.java:2481)                                                           |
+|                                                                                                                                                          |                     result ➜ AltResult#9 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                    |
+|                                                                                                                                                          |                     r.ex ➜ IllegalStateException#1 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                          |
+|                                                                                                                                                          |               completeThrowable(CancellationException#1, AltResult#10): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:874)             |
+|                                                                                                                                                          |                 RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeThrowable(CompletableFuture.java:347)                                      |
+|                                                                                                                                                          |                 encodeThrowable(CancellationException#1, AltResult#10): AltResult#12 at CompletableFuture.completeThrowable(CompletableFuture.java:347)   |
+|                                                                                                                                                          |                   ex = CompletionException#2 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                            |
+|                                                                                                                                                          |                 result.compareAndSet(null, AltResult#12): true at CompletableFuture.completeThrowable(CompletableFuture.java:347)                         |
+|                                                                                                                                                          |             src = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                           |
+|                                                                                                                                                          |             dep = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                           |
+|                                                                                                                                                          |             fn = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                            |
+|                                                                                                                                                          |             d.postFire(CompletableFuture#3, -1): null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:844)                            |
+|                                                                                                                                                          |               a.stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:603)                                                                    |
+|                                                                                                                                                          |               result ➜ AltResult#12 at CompletableFuture.postFire(CompletableFuture.java:610)                                                             |
+|                                                                                                                                                          |               stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:610)                                                                      |
+|                                                                                                                                                          |         <iteration 2> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                       |
+|                                                                                                                                                          |           stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                      |
+|                                                                                                                                                          |   result: true                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| state(): result=cancelled first=failed:401 first second=pending recoveries=0                                                                             |                                                                                                                                                           |
+|   result ➜ CompletableFuture#3 at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                                         |                                                                                                                                                           |
+|   describe(CompletableFuture#3): "cancelled" at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                           |                                                                                                                                                           |
+|     f.isDone(): true at RecoverAsyncTest.describe(RecoverAsyncTest.kt:66)                                                                                |                                                                                                                                                           |
+|       result ➜ AltResult#10 at CompletableFuture.isDone(CompletableFuture.java:2055)                                                                     |                                                                                                                                                           |
+|     f.isCancelled(): true at RecoverAsyncTest.describe(RecoverAsyncTest.kt:67)                                                                           |                                                                                                                                                           |
+|       result ➜ AltResult#10 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                                |                                                                                                                                                           |
+|       r.ex ➜ CancellationException#1 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                       |                                                                                                                                                           |
+|   first ➜ CompletableFuture#1 at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                                          |                                                                                                                                                           |
+|   describe(CompletableFuture#1): "failed:401 first" at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                    |                                                                                                                                                           |
+|     f.isDone(): true at RecoverAsyncTest.describe(RecoverAsyncTest.kt:66)                                                                                |                                                                                                                                                           |
+|       result ➜ AltResult#9 at CompletableFuture.isDone(CompletableFuture.java:2055)                                                                      |                                                                                                                                                           |
+|     f.isCancelled(): false at RecoverAsyncTest.describe(RecoverAsyncTest.kt:67)                                                                          |                                                                                                                                                           |
+|       result ➜ AltResult#9 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                                 |                                                                                                                                                           |
+|       r.ex ➜ IllegalStateException#1 at CompletableFuture.isCancelled(CompletableFuture.java:2493)                                                       |                                                                                                                                                           |
+|     f.isCompletedExceptionally(): true at RecoverAsyncTest.describe(RecoverAsyncTest.kt:68)                                                              |                                                                                                                                                           |
+|       result ➜ AltResult#9 at CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)                                                    |                                                                                                                                                           |
+|       NIL ➜ AltResult#8 at CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)                                                       |                                                                                                                                                           |
+|     f.handle(Lambda#5): CompletableFuture#6 at RecoverAsyncTest.describe(RecoverAsyncTest.kt:68)                                                         |                                                                                                                                                           |
+|       uniHandleStage(null, Lambda#5): CompletableFuture#6 at CompletableFuture.handle(CompletableFuture.java:2340)                                       |                                                                                                                                                           |
+|         newIncompleteFuture(): CompletableFuture#6 at CompletableFuture.uniHandleStage(CompletableFuture.java:945)                                       |                                                                                                                                                           |
+|         result ➜ AltResult#9 at CompletableFuture.uniHandleStage(CompletableFuture.java:947)                                                             |                                                                                                                                                           |
+|         d.uniHandle(AltResult#9, Lambda#5, null): true at CompletableFuture.uniHandleStage(CompletableFuture.java:950)                                   |                                                                                                                                                           |
+|           result ➜ null at CompletableFuture.uniHandle(CompletableFuture.java:922)                                                                       |                                                                                                                                                           |
+|           r.ex ➜ IllegalStateException#1 at CompletableFuture.uniHandle(CompletableFuture.java:927)                                                      |                                                                                                                                                           |
+|           f.apply(null, IllegalStateException#1): "401 first" at CompletableFuture.uniHandle(CompletableFuture.java:934)                                 |                                                                                                                                                           |
+|             $tmp0.invoke(null, IllegalStateException#1): "401 first" at RecoverAsyncTest.describe$lambda$2(RecoverAsyncTest.kt:68)                       |                                                                                                                                                           |
+|               rootMessage(IllegalStateException#1): "401 first" at RecoverAsyncTest.describe$lambda$1(RecoverAsyncTest.kt:68)                            |                                                                                                                                                           |
+|                 loop(1 iterations) at RecoverAsyncTest.rootMessage(RecoverAsyncTest.kt:74)                                                               |                                                                                                                                                           |
+|                   <iteration 1> at RecoverAsyncTest.rootMessage(RecoverAsyncTest.kt:74)                                                                  |                                                                                                                                                           |
+|                 c.getMessage(): "401 first" at RecoverAsyncTest.rootMessage(RecoverAsyncTest.kt:75)                                                      |                                                                                                                                                           |
+|           completeValue("401 first"): true at CompletableFuture.uniHandle(CompletableFuture.java:934)                                                    |                                                                                                                                                           |
+|             RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                             |                                                                                                                                                           |
+|             result.compareAndSet(null, "401 first"): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                 |                                                                                                                                                           |
+|     CompletableFuture#6.join(): "401 first" at RecoverAsyncTest.describe(RecoverAsyncTest.kt:68)                                                         |                                                                                                                                                           |
+|       result ➜ "401 first" at CompletableFuture.join(CompletableFuture.java:2116)                                                                        |                                                                                                                                                           |
+|       reportJoin("401 first"): "401 first" at CompletableFuture.join(CompletableFuture.java:2118)                                                        |                                                                                                                                                           |
+|   second ➜ CompletableFuture#2 at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                                         |                                                                                                                                                           |
+|   describe(CompletableFuture#2): "pending" at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                             |                                                                                                                                                           |
+|     f.isDone(): false at RecoverAsyncTest.describe(RecoverAsyncTest.kt:66)                                                                               |                                                                                                                                                           |
+|       result ➜ null at CompletableFuture.isDone(CompletableFuture.java:2055)                                                                             |                                                                                                                                                           |
+|   recoveries ➜ AtomicInteger#1 at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                                         |                                                                                                                                                           |
+|   recoveries.get(): 0 at RecoverAsyncTest.state(RecoverAsyncTest.kt:63)                                                                                  |                                                                                                                                                           |
+|   result: result=cancelled first=failed:401 first second=pending recoveries=0                                                                            |                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc RecoverAsyncTest#1
+    hb: T-1:0
+  T0:3: Alloc CompletableFuture#2
+    hb: T-1:0
+  T0:4: Alloc CompletableFuture#3
+    hb: T-1:0
+  T0:5: Alloc AtomicInteger#4
+    hb: T-1:0
+  T0:6: Alloc SuccessfulHttpResponse#5
+    hb: T-1:0
+  T0:7: Alloc SuccessfulHttpResponse#6
+    hb: T-1:0
+  T0:8: Alloc IllegalStateException#7
+    hb: T-1:0
+  T0:9: Alloc IllegalStateException#8
+    hb: T-1:0
+  T0:10: Alloc CompletableFuture#9
+    hb: T-1:0
+  T0:11: Alloc UniWhenComplete#10
+    hb: T-1:0
+  T0:12: Alloc MapN#11
+    hb: T-1:0
+  T0:13: Alloc byte[]#12
+    hb: T-1:0
+  T0:14: Alloc byte[]#13
+    hb: T-1:0
+  T0:15: Alloc Object[]#14
+    hb: T-1:0
+  T0:16: Alloc StackTraceElement[]#15
+    hb: T-1:0
+  T0:17: Alloc EmptyList#16
+    hb: T-1:0
+  T0:18: Alloc Object[]#17
+    hb: T-1:0
+  T0:19: Alloc UniWhenComplete#18
+    hb: T-1:0
+  T0:20: Alloc DelegatingHttpClient$$Lambda#19
+    hb: T-1:0
+  T0:21: Alloc CompletableFuture#20
+    hb: T-1:0
+  T0:22: Alloc Object[]#21
+    hb: T-1:0
+  T0:23: Alloc short[]#22
+    hb: T-1:0
+  T0:24: Alloc int[]#23
+    hb: T-1:0
+  T0:25: Alloc Object[]#24
+    hb: T-1:0
+  T0:26: Alloc long[]#25
+    hb: T-1:0
+  T0:27: Alloc Object[]#26
+    hb: T-1:0
+  T0:28: Alloc short[]#27
+    hb: T-1:0
+  T0:29: Alloc int[]#28
+    hb: T-1:0
+  T0:30: Alloc Object[]#29
+    hb: T-1:0
+  T0:31: Alloc long[]#30
+    hb: T-1:0
+  T0:32: Alloc Object[]#31
+    hb: T-1:0
+  T0:33: Alloc DelegatingHttpClient$$Lambda#32
+    hb: T-1:0
+  T0:34: Alloc CompletableFuture#33
+    hb: T-1:0
+  T0:35: Alloc RecoverAsyncTest$$Lambda#34
+    hb: T-1:0
+  T0:36: Alloc AtomicReference#35
+    hb: T-1:0
+  T0:37: Alloc short[]#36
+    hb: T-1:0
+  T0:38: Alloc int[]#37
+    hb: T-1:0
+  T0:39: Alloc Object[]#38
+    hb: T-1:0
+  T0:40: Alloc long[]#39
+    hb: T-1:0
+  T0:41: Alloc short[]#40
+    hb: T-1:0
+  T0:42: Alloc int[]#41
+    hb: T-1:0
+  T0:43: Alloc Object[]#42
+    hb: T-1:0
+  T0:44: Alloc long[]#43
+    hb: T-1:0
+  T0:45: ThreadFork [1]
+    hb: T-1:0
+  T0:46: Actor Start failFirst()
+    hb: T-1:0
+  T0:47: Read^req Plain RecoverAsyncTest#1.first final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)
+    hb: T-1:0
+  T0:48: Read^rsp Plain RecoverAsyncTest#1.first final read=CompletableFuture#2 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)
+    rf: T0:2
+    hb: T-1:0
+  T0:49: Read^req Plain RecoverAsyncTest#1.failure1 final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)
+    hb: T-1:0
+  T0:50: Read^rsp Plain RecoverAsyncTest#1.failure1 final read=IllegalStateException#7 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.failFirst(RecoverAsyncTest.kt:55)
+    rf: T0:2
+    hb: T-1:0
+  T0:51: Alloc AltResult#44
+    hb: T-1:0
+  T0:52: Write Plain AltResult#44.CompletableFuture$AltResult.ex final write=IllegalStateException#7 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0
+  T0:53: Freeze AltResult#44.CompletableFuture$AltResult.ex
+    hb: T-1:0
+  T0:54: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:55: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#45 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile CompletableFuture#2.result compareAndSet(null, AltResult#44) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile CompletableFuture#2.result read=null compareAndSet(null, AltResult#44) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:3
+    hb: T-1:0
+  T0:58: Write Volatile CompletableFuture#2.result write=AltResult#44 compareAndSet(null, AltResult#44) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0
+  T0:59: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile CompletableFuture#2.stack read=UniWhenComplete#10 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:3
+    hb: T-1:0
+  T0:61: Read^req Plain CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:62: Read^rsp Plain CompletableFuture.STACK final read=FieldInstanceReadWrite#46 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Volatile UniWhenComplete#10.CompletableFuture$Completion.next at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile UniWhenComplete#10.CompletableFuture$Completion.next read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:11
+    hb: T-1:0
+  T0:65: Read^req Volatile CompletableFuture#2.stack compareAndSet(UniWhenComplete#10, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile CompletableFuture#2.stack read=UniWhenComplete#10 compareAndSet(UniWhenComplete#10, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:3
+    hb: T-1:0
+  T0:67: Write Volatile CompletableFuture#2.stack write=null compareAndSet(UniWhenComplete#10, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0
+  T0:68: Read^req Plain UniWhenComplete#10.CompletableFuture$UniCompletion.src at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:69: Read^rsp Plain UniWhenComplete#10.CompletableFuture$UniCompletion.src read=CompletableFuture#2 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:11
+    hb: T-1:0
+  T0:70: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:58
+    hb: T-1:0
+  T0:72: Read^req Plain UniWhenComplete#10.CompletableFuture$UniCompletion.dep at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:73: Read^rsp Plain UniWhenComplete#10.CompletableFuture$UniCompletion.dep read=CompletableFuture#20 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:11
+    hb: T-1:0
+  T0:74: Read^req Plain UniWhenComplete#10.CompletableFuture$UniWhenComplete.fn at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0
+  T0:75: Read^rsp Plain UniWhenComplete#10.CompletableFuture$UniWhenComplete.fn read=DelegatingHttpClient$$Lambda#19 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:11
+    hb: T-1:0
+  T0:76: Read^req Volatile CompletableFuture#20.result at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile CompletableFuture#20.result read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    rf: T0:21
+    hb: T-1:0
+  T0:78: Read^req Plain UniWhenComplete#10.CompletableFuture$UniCompletion.executor at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    hb: T-1:0
+  T0:79: Read^rsp Plain UniWhenComplete#10.CompletableFuture$UniCompletion.executor read=null at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    rf: T0:11
+    hb: T-1:0
+  T0:80: Read^req Volatile UniWhenComplete#10.ForkJoinTask.status at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile UniWhenComplete#10.ForkJoinTask.status read=0 at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    rf: T0:11
+    hb: T-1:0
+  T0:82: Read^req Plain ForkJoinTask.STATUS final at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:83: Read^rsp Plain ForkJoinTask.STATUS final read=FieldInstanceReadWrite#47 at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Volatile UniWhenComplete#10.ForkJoinTask.status compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile UniWhenComplete#10.ForkJoinTask.status read=0 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T0:11
+    hb: T-1:0
+  T0:86: Write Volatile UniWhenComplete#10.ForkJoinTask.status write=1 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0
+  T0:87: Read^req Plain AltResult#44.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    hb: T-1:0
+  T0:88: Read^rsp Plain AltResult#44.CompletableFuture$AltResult.ex final read=IllegalStateException#7 at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    rf: T0:52
+    hb: T-1:0
+  T0:89: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile CompletableFuture#9.result read=AltResult#48 at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T1:30
+    hb: T-1:0, T1:30
+  T0:91: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T1:30
+  T0:92: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#45 at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:93: Alloc CompletionException#49
+    hb: T-1:0, T1:30
+  T0:94: Write Plain CompletionException#49.Throwable.cause write=CompletionException#49 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:30
+  T0:95: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:30
+  T0:96: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:97: Write Plain CompletionException#49.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:30
+  T0:98: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:30
+  T0:99: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:100: Write Plain CompletionException#49.Throwable.suppressedExceptions write=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:30
+  T0:101: Lock^req CompletionException#49
+    hb: T-1:0, T1:30
+  T0:102: Lock^rsp CompletionException#49
+    senders: T0:93
+    hb: T-1:0, T1:30
+  T0:103: Read^req Plain CompletionException#49.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:30
+  T0:104: Read^rsp Plain CompletionException#49.Throwable.stackTrace read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:97
+    hb: T-1:0, T1:30
+  T0:105: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:30
+  T0:106: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:107: Write Plain CompletionException#49.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:30
+  T0:108: Unlock CompletionException#49
+    hb: T-1:0, T1:30
+  T0:109: Read^req Plain IllegalStateException#7.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:30
+  T0:110: Read^rsp Plain IllegalStateException#7.Throwable.detailMessage read=String#50("401 first") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T0:8
+    hb: T-1:0, T1:30
+  T0:111: Alloc StringBuilder#51
+    hb: T-1:0, T1:30
+  T0:112: Write Plain CompletionException#49.Throwable.detailMessage write=String#52("java.lang.IllegalStateException: 401 first") at java/lang/Throwable.<init>(Throwable.java:317)
+    hb: T-1:0, T1:30
+  T0:113: Write Plain CompletionException#49.Throwable.cause write=IllegalStateException#7 at java/lang/Throwable.<init>(Throwable.java:318)
+    hb: T-1:0, T1:30
+  T0:114: Alloc AltResult#53
+    hb: T-1:0, T1:30
+  T0:115: Write Plain AltResult#53.CompletableFuture$AltResult.ex final write=CompletionException#49 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T1:30
+  T0:116: Freeze AltResult#53.CompletableFuture$AltResult.ex
+    hb: T-1:0, T1:30
+  T0:117: Read^req Volatile CompletableFuture#20.result compareAndSet(null, AltResult#53) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T1:30
+  T0:118: Read^rsp Volatile CompletableFuture#20.result read=null compareAndSet(null, AltResult#53) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    rf: T0:21
+    hb: T-1:0, T1:30
+  T0:119: Write Volatile CompletableFuture#20.result write=AltResult#53 compareAndSet(null, AltResult#53) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T1:30
+  T0:120: Write Plain UniWhenComplete#10.CompletableFuture$UniCompletion.src write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:30
+  T0:121: Write Plain UniWhenComplete#10.CompletableFuture$UniCompletion.dep write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:30
+  T0:122: Write Plain UniWhenComplete#10.CompletableFuture$UniWhenComplete.fn write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:30
+  T0:123: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    hb: T-1:0, T1:30
+  T0:124: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    rf: T0:67
+    hb: T-1:0, T1:30
+  T0:125: Read^req Volatile CompletableFuture#20.result at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T1:30
+  T0:126: Read^rsp Volatile CompletableFuture#20.result read=AltResult#53 at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T0:119
+    hb: T-1:0, T1:30
+  T0:127: Read^req Volatile CompletableFuture#20.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T1:30
+  T0:128: Read^rsp Volatile CompletableFuture#20.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T0:21
+    hb: T-1:0, T1:30
+  T0:129: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T1:30
+  T0:130: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:67
+    hb: T-1:0, T1:30
+  T0:131: Actor End failFirst()
+    hb: T-1:0, T1:30
+  T0:132: ThreadFinish [0]
+    hb: T-1:0, T1:30
+  T0:133: ThreadJoin^req [1]
+    hb: T-1:0, T1:30
+  T0:134: ThreadJoin^rsp []
+    senders: T1:115
+    hb: T-1:0, T1:115
+  T0:135: Actor Start state()
+    hb: T-1:0, T1:115
+  T0:136: Read^req Plain RecoverAsyncTest#1.result final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    hb: T-1:0, T1:115
+  T0:137: Read^rsp Plain RecoverAsyncTest#1.result final read=CompletableFuture#9 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:115
+  T0:138: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0, T1:115
+  T0:139: Read^rsp Volatile CompletableFuture#9.result read=AltResult#48 at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T1:30
+    hb: T-1:0, T1:115
+  T0:140: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T1:115
+  T0:141: Read^rsp Volatile CompletableFuture#9.result read=AltResult#48 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T1:30
+    hb: T-1:0, T1:115
+  T0:142: Read^req Plain AltResult#48.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T1:115
+  T0:143: Read^rsp Plain AltResult#48.CompletableFuture$AltResult.ex final read=CancellationException#54 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T1:24
+    hb: T-1:0, T1:115
+  T0:144: Read^req Plain RecoverAsyncTest#1.first final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    hb: T-1:0, T1:115
+  T0:145: Read^rsp Plain RecoverAsyncTest#1.first final read=CompletableFuture#2 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:115
+  T0:146: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0, T1:115
+  T0:147: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T0:58
+    hb: T-1:0, T1:115
+  T0:148: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T1:115
+  T0:149: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T0:58
+    hb: T-1:0, T1:115
+  T0:150: Read^req Plain AltResult#44.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T1:115
+  T0:151: Read^rsp Plain AltResult#44.CompletableFuture$AltResult.ex final read=IllegalStateException#7 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T0:52
+    hb: T-1:0, T1:115
+  T0:152: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)
+    hb: T-1:0, T1:115
+  T0:153: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)
+    rf: T0:58
+    hb: T-1:0, T1:115
+  T0:154: Read^req Plain CompletableFuture.NIL final at java/util/concurrent/CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)
+    hb: T-1:0, T1:115
+  T0:155: Read^rsp Plain CompletableFuture.NIL final read=AltResult#55 at java/util/concurrent/CompletableFuture.isCompletedExceptionally(CompletableFuture.java:2509)
+    rf: T-1:0
+    hb: T-1:0, T1:115
+  T0:156: Alloc RecoverAsyncTest$$Lambda#56
+    hb: T-1:0, T1:115
+  T0:157: Alloc RecoverAsyncTest$$Lambda#57
+    hb: T-1:0, T1:115
+  T0:158: Alloc CompletableFuture#58
+    hb: T-1:0, T1:115
+  T0:159: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.uniHandleStage(CompletableFuture.java:947)
+    hb: T-1:0, T1:115
+  T0:160: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.uniHandleStage(CompletableFuture.java:947)
+    rf: T0:58
+    hb: T-1:0, T1:115
+  T0:161: Read^req Volatile CompletableFuture#58.result at java/util/concurrent/CompletableFuture.uniHandle(CompletableFuture.java:922)
+    hb: T-1:0, T1:115
+  T0:162: Read^rsp Volatile CompletableFuture#58.result read=null at java/util/concurrent/CompletableFuture.uniHandle(CompletableFuture.java:922)
+    rf: T0:158
+    hb: T-1:0, T1:115
+  T0:163: Read^req Plain AltResult#44.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.uniHandle(CompletableFuture.java:927)
+    hb: T-1:0, T1:115
+  T0:164: Read^rsp Plain AltResult#44.CompletableFuture$AltResult.ex final read=IllegalStateException#7 at java/util/concurrent/CompletableFuture.uniHandle(CompletableFuture.java:927)
+    rf: T0:52
+    hb: T-1:0, T1:115
+  T0:165: Read^req Plain IllegalStateException#7.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:115
+  T0:166: Read^rsp Plain IllegalStateException#7.Throwable.detailMessage read=String#50("401 first") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T0:8
+    hb: T-1:0, T1:115
+  T0:167: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:115
+  T0:168: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#45 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0, T1:115
+  T0:169: Read^req Volatile CompletableFuture#58.result compareAndSet(null, String#50("401 first")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:115
+  T0:170: Read^rsp Volatile CompletableFuture#58.result read=null compareAndSet(null, String#50("401 first")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T0:158
+    hb: T-1:0, T1:115
+  T0:171: Write Volatile CompletableFuture#58.result write=String#50("401 first") compareAndSet(null, String#50("401 first")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:115
+  T0:172: Read^req Volatile CompletableFuture#58.result at java/util/concurrent/CompletableFuture.join(CompletableFuture.java:2116)
+    hb: T-1:0, T1:115
+  T0:173: Read^rsp Volatile CompletableFuture#58.result read=String#50("401 first") at java/util/concurrent/CompletableFuture.join(CompletableFuture.java:2116)
+    rf: T0:171
+    hb: T-1:0, T1:115
+  T0:174: Alloc String#59("failed:401 first")
+    hb: T-1:0, T1:115
+  T0:175: Read^req Plain RecoverAsyncTest#1.second final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    hb: T-1:0, T1:115
+  T0:176: Read^rsp Plain RecoverAsyncTest#1.second final read=CompletableFuture#3 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:115
+  T0:177: Read^req Volatile CompletableFuture#3.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0, T1:115
+  T0:178: Read^rsp Volatile CompletableFuture#3.result read=null at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T0:4
+    hb: T-1:0, T1:115
+  T0:179: Read^req Plain RecoverAsyncTest#1.recoveries final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    hb: T-1:0, T1:115
+  T0:180: Read^rsp Plain RecoverAsyncTest#1.recoveries final read=AtomicInteger#4 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:115
+  T0:181: Read^req Volatile AtomicInteger#4.value at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    hb: T-1:0, T1:115
+  T0:182: Read^rsp Volatile AtomicInteger#4.value read=0 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.state(RecoverAsyncTest.kt:63)
+    rf: T0:5
+    hb: T-1:0, T1:115
+  T0:183: Alloc String#60("result=cancelled first=failed:401 first second=pending recoveries=0")
+    hb: T-1:0, T1:115
+  T0:184: Actor End state()
+    hb: T-1:0, T1:115
+  T0:185: ThreadFinish [0]
+    hb: T-1:0, T1:115
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:45
+    hb: T-1:0, T0:45
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:45
+  T1:3: Read^req Plain RecoverAsyncTest#1.result final at com/comet/opik/infrastructure/llm/RecoverAsyncTest.cancel(RecoverAsyncTest.kt:59)
+    hb: T-1:0, T0:45
+  T1:4: Read^rsp Plain RecoverAsyncTest#1.result final read=CompletableFuture#9 at com/comet/opik/infrastructure/llm/RecoverAsyncTest.cancel(RecoverAsyncTest.kt:59)
+    rf: T0:2
+    hb: T-1:0, T0:45
+  T1:5: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    hb: T-1:0, T0:45
+  T1:6: Read^rsp Volatile CompletableFuture#9.result read=null at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    rf: T0:10
+    hb: T-1:0, T0:45
+  T1:7: Alloc CancellationException#54
+    hb: T-1:0, T0:45
+  T1:8: Write Plain CancellationException#54.Throwable.cause write=CancellationException#54 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:45
+  T1:9: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:45
+  T1:10: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:11: Write Plain CancellationException#54.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:45
+  T1:12: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:45
+  T1:13: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:14: Write Plain CancellationException#54.Throwable.suppressedExceptions write=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:45
+  T1:15: Lock^req CancellationException#54
+    hb: T-1:0, T0:45
+  T1:16: Lock^rsp CancellationException#54
+    senders: T1:7
+    hb: T-1:0, T0:45
+  T1:17: Read^req Plain CancellationException#54.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:45
+  T1:18: Read^rsp Plain CancellationException#54.Throwable.stackTrace read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:11
+    hb: T-1:0, T0:45
+  T1:19: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:45
+  T1:20: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:21: Write Plain CancellationException#54.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:45
+  T1:22: Unlock CancellationException#54
+    hb: T-1:0, T0:45
+  T1:23: Alloc AltResult#48
+    hb: T-1:0, T0:45
+  T1:24: Write Plain AltResult#48.CompletableFuture$AltResult.ex final write=CancellationException#54 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:45
+  T1:25: Freeze AltResult#48.CompletableFuture$AltResult.ex
+    hb: T-1:0, T0:45
+  T1:26: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:45
+  T1:27: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#45 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:28: Read^req Volatile CompletableFuture#9.result compareAndSet(null, AltResult#48) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:45
+  T1:29: Read^rsp Volatile CompletableFuture#9.result read=null compareAndSet(null, AltResult#48) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:10
+    hb: T-1:0, T0:45
+  T1:30: Write Volatile CompletableFuture#9.result write=AltResult#48 compareAndSet(null, AltResult#48) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:45
+  T1:31: Read^req Volatile CompletableFuture#9.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:45
+  T1:32: Read^rsp Volatile CompletableFuture#9.stack read=UniWhenComplete#18 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:10
+    hb: T-1:0, T0:45
+  T1:33: Read^req Plain CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T0:45
+  T1:34: Read^rsp Plain CompletableFuture.STACK final read=FieldInstanceReadWrite#46 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:35: Read^req Volatile UniWhenComplete#18.CompletableFuture$Completion.next at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T0:45
+  T1:36: Read^rsp Volatile UniWhenComplete#18.CompletableFuture$Completion.next read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:37: Read^req Volatile CompletableFuture#9.stack compareAndSet(UniWhenComplete#18, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T0:45
+  T1:38: Read^rsp Volatile CompletableFuture#9.stack read=UniWhenComplete#18 compareAndSet(UniWhenComplete#18, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T0:10
+    hb: T-1:0, T0:45
+  T1:39: Write Volatile CompletableFuture#9.stack write=null compareAndSet(UniWhenComplete#18, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T0:45
+  T1:40: Read^req Plain UniWhenComplete#18.CompletableFuture$UniCompletion.src at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:41: Read^rsp Plain UniWhenComplete#18.CompletableFuture$UniCompletion.src read=CompletableFuture#9 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:42: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:43: Read^rsp Volatile CompletableFuture#9.result read=AltResult#48 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:30
+    hb: T-1:0, T0:45
+  T1:44: Read^req Plain UniWhenComplete#18.CompletableFuture$UniCompletion.dep at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:45: Read^rsp Plain UniWhenComplete#18.CompletableFuture$UniCompletion.dep read=CompletableFuture#33 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:46: Read^req Plain UniWhenComplete#18.CompletableFuture$UniWhenComplete.fn at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:47: Read^rsp Plain UniWhenComplete#18.CompletableFuture$UniWhenComplete.fn read=DelegatingHttpClient$$Lambda#32 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:48: Read^req Volatile CompletableFuture#33.result at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    hb: T-1:0, T0:45
+  T1:49: Read^rsp Volatile CompletableFuture#33.result read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    rf: T0:34
+    hb: T-1:0, T0:45
+  T1:50: Read^req Plain UniWhenComplete#18.CompletableFuture$UniCompletion.executor at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    hb: T-1:0, T0:45
+  T1:51: Read^rsp Plain UniWhenComplete#18.CompletableFuture$UniCompletion.executor read=null at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:52: Read^req Volatile UniWhenComplete#18.ForkJoinTask.status at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    hb: T-1:0, T0:45
+  T1:53: Read^rsp Volatile UniWhenComplete#18.ForkJoinTask.status read=0 at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:54: Read^req Plain ForkJoinTask.STATUS final at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T0:45
+  T1:55: Read^rsp Plain ForkJoinTask.STATUS final read=FieldInstanceReadWrite#47 at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T-1:0
+    hb: T-1:0, T0:45
+  T1:56: Read^req Volatile UniWhenComplete#18.ForkJoinTask.status compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T0:45
+  T1:57: Read^rsp Volatile UniWhenComplete#18.ForkJoinTask.status read=0 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T0:19
+    hb: T-1:0, T0:45
+  T1:58: Write Volatile UniWhenComplete#18.ForkJoinTask.status write=1 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T0:45
+  T1:59: Read^req Plain AltResult#48.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    hb: T-1:0, T0:45
+  T1:60: Read^rsp Plain AltResult#48.CompletableFuture$AltResult.ex final read=CancellationException#54 at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:857)
+    rf: T1:24
+    hb: T-1:0, T0:45
+  T1:61: Read^req Volatile CompletableFuture#9.result at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T0:45
+  T1:62: Read^rsp Volatile CompletableFuture#9.result read=AltResult#48 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T1:30
+    hb: T-1:0, T0:45
+  T1:63: Read^req Plain AltResult#48.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T0:45
+  T1:64: Read^rsp Plain AltResult#48.CompletableFuture$AltResult.ex final read=CancellationException#54 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T1:24
+    hb: T-1:0, T0:45
+  T1:65: Read^req Volatile AtomicReference#35.value at com/comet/opik/infrastructure/llm/DelegatingHttpClient.lambda$recoverAsync$0(DelegatingHttpClient.java:67)
+    hb: T-1:0, T0:45
+  T1:66: Read^rsp Volatile AtomicReference#35.value read=CompletableFuture#2 at com/comet/opik/infrastructure/llm/DelegatingHttpClient.lambda$recoverAsync$0(DelegatingHttpClient.java:67)
+    rf: T0:36
+    hb: T-1:0, T0:45
+  T1:67: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    hb: T-1:0, T0:45
+  T1:68: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    rf: T0:58
+    hb: T-1:0, T0:58
+  T1:69: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:58
+  T1:70: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:67
+    hb: T-1:0, T0:67
+  T1:71: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T0:67
+  T1:72: Read^rsp Volatile CompletableFuture#2.result read=AltResult#44 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T0:58
+    hb: T-1:0, T0:67
+  T1:73: Read^req Plain AltResult#44.CompletableFuture$AltResult.ex final at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    hb: T-1:0, T0:67
+  T1:74: Read^rsp Plain AltResult#44.CompletableFuture$AltResult.ex final read=IllegalStateException#7 at java/util/concurrent/CompletableFuture.isCancelled(CompletableFuture.java:2493)
+    rf: T0:52
+    hb: T-1:0, T0:67
+  T1:75: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T0:67
+  T1:76: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#45 at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:77: Alloc CompletionException#61
+    hb: T-1:0, T0:67
+  T1:78: Write Plain CompletionException#61.Throwable.cause write=CompletionException#61 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:67
+  T1:79: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:67
+  T1:80: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:81: Write Plain CompletionException#61.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:67
+  T1:82: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:67
+  T1:83: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:84: Write Plain CompletionException#61.Throwable.suppressedExceptions write=EmptyList#16 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:67
+  T1:85: Lock^req CompletionException#61
+    hb: T-1:0, T0:67
+  T1:86: Lock^rsp CompletionException#61
+    senders: T1:77
+    hb: T-1:0, T0:67
+  T1:87: Read^req Plain CompletionException#61.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:67
+  T1:88: Read^rsp Plain CompletionException#61.Throwable.stackTrace read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:81
+    hb: T-1:0, T0:67
+  T1:89: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:67
+  T1:90: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:67
+  T1:91: Write Plain CompletionException#61.Throwable.stackTrace write=StackTraceElement[]#15 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:67
+  T1:92: Unlock CompletionException#61
+    hb: T-1:0, T0:67
+  T1:93: Read^req Plain CancellationException#54.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T0:67
+  T1:94: Read^rsp Plain CancellationException#54.Throwable.detailMessage read=null at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T1:7
+    hb: T-1:0, T0:67
+  T1:95: Write Plain CompletionException#61.Throwable.detailMessage write=String#62("java.util.concurrent.CancellationException") at java/lang/Throwable.<init>(Throwable.java:317)
+    hb: T-1:0, T0:67
+  T1:96: Write Plain CompletionException#61.Throwable.cause write=CancellationException#54 at java/lang/Throwable.<init>(Throwable.java:318)
+    hb: T-1:0, T0:67
+  T1:97: Alloc AltResult#63
+    hb: T-1:0, T0:67
+  T1:98: Write Plain AltResult#63.CompletableFuture$AltResult.ex final write=CompletionException#61 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:67
+  T1:99: Freeze AltResult#63.CompletableFuture$AltResult.ex
+    hb: T-1:0, T0:67
+  T1:100: Read^req Volatile CompletableFuture#33.result compareAndSet(null, AltResult#63) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T0:67
+  T1:101: Read^rsp Volatile CompletableFuture#33.result read=null compareAndSet(null, AltResult#63) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    rf: T0:34
+    hb: T-1:0, T0:67
+  T1:102: Write Volatile CompletableFuture#33.result write=AltResult#63 compareAndSet(null, AltResult#63) at java/util/concurrent/CompletableFuture.completeThrowable(CompletableFuture.java:347)
+    hb: T-1:0, T0:67
+  T1:103: Write Plain UniWhenComplete#18.CompletableFuture$UniCompletion.src write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T0:67
+  T1:104: Write Plain UniWhenComplete#18.CompletableFuture$UniCompletion.dep write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T0:67
+  T1:105: Write Plain UniWhenComplete#18.CompletableFuture$UniWhenComplete.fn write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T0:67
+  T1:106: Read^req Volatile CompletableFuture#9.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    hb: T-1:0, T0:67
+  T1:107: Read^rsp Volatile CompletableFuture#9.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    rf: T1:39
+    hb: T-1:0, T0:67
+  T1:108: Read^req Volatile CompletableFuture#33.result at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T0:67
+  T1:109: Read^rsp Volatile CompletableFuture#33.result read=AltResult#63 at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T1:102
+    hb: T-1:0, T0:67
+  T1:110: Read^req Volatile CompletableFuture#33.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T0:67
+  T1:111: Read^rsp Volatile CompletableFuture#33.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T0:34
+    hb: T-1:0, T0:67
+  T1:112: Read^req Volatile CompletableFuture#9.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:67
+  T1:113: Read^rsp Volatile CompletableFuture#9.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T1:39
+    hb: T-1:0, T0:67
+  T1:114: Actor End cancel()
+    hb: T-1:0, T0:67
+  T1:115: ThreadFinish [1]
+    hb: T-1:0, T0:67
+Coherence (adjacent atomic writes, including initialization):
+  AltResult#44.CompletableFuture$AltResult.ex: T0:51
+  AltResult#48.CompletableFuture$AltResult.ex: T1:23
+  CancellationException#54.Throwable.cause: T1:7
+  CancellationException#54.Throwable.stackTrace: T1:7
+  CancellationException#54.Throwable.suppressedExceptions: T1:7
+  CompletableFuture#2.result: T0:3 -> T0:58
+  CompletableFuture#2.stack: T0:3 -> T0:67
+  CompletableFuture#20.result: T0:21 -> T0:119
+  CompletableFuture#33.result: T0:34 -> T1:102
+  CompletableFuture#58.result: T0:158 -> T0:171
+  CompletableFuture#9.result: T0:10 -> T1:30
+  CompletableFuture#9.stack: T0:10 -> T1:39
+  CompletableFuture.RESULT: T-1:0
+  CompletableFuture.STACK: T-1:0
+  ForkJoinTask.STATUS: T-1:0
+  RecoverAsyncTest#1.failure1: T0:2
+  RecoverAsyncTest#1.first: T0:2
+  RecoverAsyncTest#1.result: T0:2
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  UniWhenComplete#10.CompletableFuture$Completion.next: T0:11
+  UniWhenComplete#10.CompletableFuture$UniCompletion.dep: T0:11
+  UniWhenComplete#10.CompletableFuture$UniCompletion.executor: T0:11
+  UniWhenComplete#10.CompletableFuture$UniCompletion.src: T0:11
+  UniWhenComplete#10.CompletableFuture$UniWhenComplete.fn: T0:11
+  UniWhenComplete#10.ForkJoinTask.status: T0:11 -> T0:86
+  UniWhenComplete#18.ForkJoinTask.status: T0:19 -> T1:58
+Additional coherence edges involving plain writes:
+  AltResult#44.CompletableFuture$AltResult.ex: T0:51 -> T0:52
+  AltResult#48.CompletableFuture$AltResult.ex: T1:23 -> T1:24
+  AltResult#53.CompletableFuture$AltResult.ex: T0:114 -> T0:115
+  AltResult#63.CompletableFuture$AltResult.ex: T1:97 -> T1:98
+  CancellationException#54.Throwable.cause: T1:7 -> T1:8
+  CancellationException#54.Throwable.stackTrace: T1:7 -> T1:11, T1:7 -> T1:21, T1:11 -> T1:21
+  CancellationException#54.Throwable.suppressedExceptions: T1:7 -> T1:14
+  CompletionException#49.Throwable.cause: T0:93 -> T0:94, T0:93 -> T0:113, T0:94 -> T0:113
+  CompletionException#49.Throwable.detailMessage: T0:93 -> T0:112
+  CompletionException#49.Throwable.stackTrace: T0:93 -> T0:97, T0:93 -> T0:107, T0:97 -> T0:107
+  CompletionException#49.Throwable.suppressedExceptions: T0:93 -> T0:100
+  CompletionException#61.Throwable.cause: T1:77 -> T1:78, T1:77 -> T1:96, T1:78 -> T1:96
+  CompletionException#61.Throwable.detailMessage: T1:77 -> T1:95
+  CompletionException#61.Throwable.stackTrace: T1:77 -> T1:81, T1:77 -> T1:91, T1:81 -> T1:91
+  CompletionException#61.Throwable.suppressedExceptions: T1:77 -> T1:84
+  UniWhenComplete#10.CompletableFuture$UniCompletion.dep: T0:11 -> T0:121
+  UniWhenComplete#10.CompletableFuture$UniCompletion.src: T0:11 -> T0:120
+  UniWhenComplete#10.CompletableFuture$UniWhenComplete.fn: T0:11 -> T0:122
+  UniWhenComplete#18.CompletableFuture$UniCompletion.dep: T0:19 -> T1:104
+  UniWhenComplete#18.CompletableFuture$UniCompletion.src: T0:19 -> T1:103
+  UniWhenComplete#18.CompletableFuture$UniWhenComplete.fn: T0:19 -> T1:105
+
+---- FAILURE: jmm(com.comet.opik.infrastructure.llm.RecoverAsyncTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.comet.opik.infrastructure.llm.RecoverAsyncTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.comet.opik.infrastructure.llm.RecoverAsyncTest method=jmm status=FAIL millis=23911

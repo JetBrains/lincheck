@@ -1,0 +1,48 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a dispatched patch-bundle/downloader action (add, remove, reload, reset, update check, auto-update flag) is silently dropped: dispatch returned normally, no error is logged, the change never happens; nothing stored is corrupted and the next dispatch works",
+   "title": "ReVanced Manager's Store.dispatch() returns, but the action never runs when the runner's 200 ms withTimeoutOrNull fires after receive() has taken it",
+   "structure": "app.revanced.manager.data.redux.Store",
+   "summary": "The Store's single runner waits for the next action with withTimeoutOrNull(200L) { queueChannel.receive() } (Redux.kt:41). When dispatch() hands an action to the waiting receive() (BufferedChannel.kt:472-482) and the DefaultExecutor timer cancels the timeout block (Timeout.kt:156-158) before a Dispatchers.Default worker runs the resumed runner, DispatchedTask.run drops the element under the prompt cancellation guarantee (DispatchedTask.kt:91-95; no onUndeliveredElement), withTimeoutOrNull returns null, and the runner finds the channel empty and stops (Redux.kt:43-47). dispatch() had already returned (Redux.kt:31), so the action is lost for good.",
+   "evidence": "classic FAIL re-run (state=a sent=true waiting=0; app dispatch -> timer -> worker; trace shows tryResumeReceiver true, cancelCoroutine, job.isActive false, cancelCompletedResult(Append#2), queueChannel.isEmpty true); same order on one thread without any checker gives state=a (Store) vs ab (FixedStore); without Lincheck on the real Dispatchers.Default + DefaultExecutor with all 8 workers blocked across the deadline: 10/10 lost, then dispatch(c) gives 'ac' (FixedStore with select/onTimeout 0/10); agent's timed real-dispatcher demo re-run 6/40 lost (agent 3/40), FixedStore 0/40; FixedStore classic PASS",
+   "contract": "Evident, the app's own code: Redux.kt:16 'This file implements React Redux-like state management.'; Redux.kt:45-46 '// New actions may be dispatched during the timeout.' followed by 'isRunningActions = !queueChannel.isEmpty' (the runner is meant to run actions that arrive during the timeout); dispatch returns normally and callers (SourceManager.kt:94-104, 133-286) never check. The drop itself is documented kotlinx.coroutines behaviour, so the app misuses it: Channel.kt:436-438 'even if receive managed to retrieve the element from the channel, but was cancelled while suspended, CancellationException will be thrown, and, if the channel has an onUndeliveredElement callback installed, the retrieved element will be passed to it'; Channel.kt:1180-1181 'it can be successfully extracted from the channel, but still be lost if the receiving operation is cancelled in parallel'; Timeout.kt:86-87 'The timeout event is asynchronous ... may happen at any time, even right before the return from inside the timeout block'; Kotlin/kotlinx.coroutines#1813 (1.4.0) and #1355 (withTimeoutOrNull { channel.receive() } suspected of losing a value; reporter switched to select)",
+   "upstream": "not found (ReVanced/revanced-manager issue/PR search); Redux.kt unchanged since af8e2b44 (PR #1951, 2025-10-01), identical on main (= pinned 2a88257b), dev (329e14f0), v2.6.0 and v2.7.0-dev.11; kotlinx.coroutines: documented behaviour (#1813, #1355), same DispatchedTask.run code in 1.11.0",
+   "repro": [
+    {"class": "FindingStoreLostActionTest", "method": "classic", "expect": "FAIL"},
+    {"class": "VerifyStoreBlockedPoolTest", "method": "realThreads", "expect": "FAIL"},
+    {"class": "FixedStoreLostActionTest", "method": "classic", "expect": "PASS"}
+   ],
+   "tests": ["FindingStoreLostActionTest.kt", "StoreSupport.kt", "VerifyStoreBlockedPoolTest.kt", "StoreRealDispatcherDemoTest.kt", "FixedStore.kt", "FixedStoreLostActionTest.kt"],
+   "logs": [
+    "FindingStoreLostActionTest.classic.log",
+    "verify-logs/FindingStoreLostActionTest.classic.log",
+    "verify-logs/VerifyStoreBlockedPoolTest.realThreads.log",
+    "StoreRealDispatcherDemoTest.realThreads.log",
+    "verify-logs/StoreRealDispatcherDemoTest.realThreads.log",
+    "verify-logs/FixedStoreLostActionTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": ["L19"],
+   "notes": "Interleaving bug in the app's use of kotlinx.coroutines, not a kotlinx bug. kotlinx-coroutines-core-jvm 1.10.2 in lib-first (SHA-1 matches Maven Central) is the version the app resolves: highest request among its dependencies (ktor 3.4.3, ackpine-ktx 0.22.7, revanced-library 4.0.0); 1.11.0 exists but nothing requests it. ManualDispatcher is no more permissive than Dispatchers.Default + DefaultExecutor (same isDispatchNeeded/dispatch path, timer on its own thread); VerifyStoreBlockedPoolTest reproduces the order on the real pair deterministically. Fix: select { queueChannel.onReceive { it }; onTimeout(200L) { null } } (tests/FixedStore.kt). sc/jmm of this repository hit TG1 (L19) and are not evidence. Untested side observation: dispatch holds the mutex while send can suspend on the full channel (capacity 10) and the runner's timeout branch needs the mutex, so a burst of 11 dispatches right after a timeout could deadlock the store. Explanation: line ranges corrected (runner snippet 40-50, DefaultExecutor.kt 10-14), kotlinx documentation paragraph and verifier's real-dispatcher result added."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "TG1: sc/jmm diverge on replay when a coroutine launched from plain code runs through the test's dispatcher: 'Expected to replay event ... Read^req(CombinedContext@61::element) but got Read^req(CombinedContext@210::element)' at CombinedContext.get <- DispatchedTask.run <- ManualDispatcher.runTasks, in the deterministic initial part on the thread that launched the coroutine; then 'Check failed', 'but got ThreadFinish', 'You've caught a bug in Lincheck', impossible outcomes and hangs",
+   "defect": "L19",
+   "genuine": true,
+   "test": "n/a: not distinct, already reduced in repos/magisk/tests/ToolGapRunBlockingMinTest.kt (RbInit: same thread creates and runs the coroutine in the initial part) and repos/v2rayng/tests/ToolGapCoroutineLaunchReplayTest.kt (cross-thread)",
+   "log": "out/logs/FindingStoreLostActionTest.sc.log",
+   "notes": "Mechanism of L15: a CombinedContext allocated in uninstrumented kotlin.coroutines code gets a new object number on replay. The agent's new detail (launch and run on the same thread) is magisk G2's shape, so no new defect and no new reproducer. L19 is listed as fixed in the kit (the experimental change/the experimental change) but coroutine dispatch/runBlocking is not covered. Also out/logs/FindingStoreLostActionTest.jmm.log, StoreTest.{sc,jmm}.run1.log (impossible 'launched=1 state= sent=true waiting=0' at StoreTest.sc.run1.log:108)."
+  }
+ ]
+}

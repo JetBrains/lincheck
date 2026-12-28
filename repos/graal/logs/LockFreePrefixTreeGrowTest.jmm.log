@@ -1,0 +1,25 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| inc(2)   |          |
+| inc(3)   |          |
+| inc(4)   |          |
+| inc(5)   |          |
+| inc(6)   |          |
+| inc(7)   |          |
+| inc(8)   |          |
+| inc(9)   |          |
+| ------------------- |
+| inc(10)  | inc(11)  |
+| get(9)   | inc(10)  |
+| ------------------- |
+| get(11)  |          |
+| get(2)   |          |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 52 invocations (fewest in one scenario: 52); exploration exhausted in 1 of 1 scenarios =
+HUNT_RESULT class=LockFreePrefixTreeGrowTest method=jmm status=PASS millis=29876

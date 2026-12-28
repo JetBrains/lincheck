@@ -1,0 +1,138 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| get()    | reset()  |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingResettableLazyResetTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------------- |
+|           Thread 1           |   Thread 2    |
+| -------------------------------------------- |
+| get(): 1                     |               |
+| -------------------------------------------- |
+| get(): ClassCastException #1 | reset(): void |
+| -------------------------------------------- |
+| get(): 2                     |               |
+| -------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------- |
+|                                     Thread 1                                      | Thread 2 |
+| -------------------------------------------------------------------------------------------- |
+| get(): 1                                                                          |          |
+| -------------------------------------------------------------------------------------------- |
+| get(): ClassCastException #1                                                      |          |
+|   getValue(): threw ClassCastException                                            |          |
+|     Array<KProperty>#1[0] ➜ KProperty1Impl#1                                      |          |
+|     holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 |          |
+|       value ➜ 1                                                                   |          |
+|       switch                                                                      |          |
+|                                                                                   | reset()  |
+|       value ➜ Object#1                                                            |          |
+|   result: ClassCastException #1                                                   |          |
+| -------------------------------------------------------------------------------------------- |
+| get(): 2                                                                          |          |
+| -------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Number (java.lang.Object and java.lang.Number are in module java.base of loader 'bootstrap')
+	at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)
+	at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                              Thread 1                                                                              |                                            Thread 2                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): 1                                                                                                                                                           |                                                                                                |
+|   getValue(): 1 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)                                                                        |                                                                                                |
+|     Array<KProperty>#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)                                      |                                                                                                |
+|     holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)        |                                                                                                |
+|       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)                                                                                            |                                                                                                |
+|       MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)                                                                                                |                                                                                                |
+|       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)                                                                                            |                                                                                                |
+|       initializer.invoke(): 1 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                                                     |                                                                                                |
+|         created ➜ 0 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|         created = 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|         created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|       value = 1 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                                                                   |                                                                                                |
+|       MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)                                                                                                 |                                                                                                |
+|       value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:38)                                                                                                   |                                                                                                |
+|   result: 1                                                                                                                                                        |                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): ClassCastException #1                                                                                                                                       |                                                                                                |
+|   getValue(): threw ClassCastException at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)                                                 |                                                                                                |
+|     Array<KProperty>#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)                                      |                                                                                                |
+|     holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): Object#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14) |                                                                                                |
+|       value ➜ 1 at ResettableLazy.getValue(ResettableLazy.kt:29)                                                                                                   |                                                                                                |
+|       switch                                                                                                                                                       |                                                                                                |
+|                                                                                                                                                                    | reset()                                                                                        |
+|                                                                                                                                                                    |   holder.reset() at FindingResettableLazyResetTest.reset(FindingResettableLazyResetTest.kt:17) |
+|                                                                                                                                                                    |     value = Object#1 at ResettableLazy.reset(ResettableLazy.kt:42)                             |
+|                                                                                                                                                                    |   result: void                                                                                 |
+|       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:38)                                                                                            |                                                                                                |
+|   result: ClassCastException #1                                                                                                                                    |                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(): 2                                                                                                                                                           |                                                                                                |
+|   getValue(): 2 at FindingResettableLazyResetTest.get(FindingResettableLazyResetTest.kt:16)                                                                        |                                                                                                |
+|     Array<KProperty>#1[0] ➜ KProperty1Impl#1 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)                                      |                                                                                                |
+|     holder.getValue(FindingResettableLazyResetTest#1, KProperty1Impl#1): 2 at FindingResettableLazyResetTest.getValue(FindingResettableLazyResetTest.kt:14)        |                                                                                                |
+|       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:29)                                                                                            |                                                                                                |
+|       MONITORENTER at ResettableLazy.getValue(ResettableLazy.kt:30)                                                                                                |                                                                                                |
+|       value ➜ Object#1 at ResettableLazy.getValue(ResettableLazy.kt:31)                                                                                            |                                                                                                |
+|       initializer.invoke(): 2 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                                                     |                                                                                                |
+|         created ➜ 1 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|         created = 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|         created ➜ 2 at FindingResettableLazyResetTest.holder$lambda$0(FindingResettableLazyResetTest.kt:13)                                                        |                                                                                                |
+|       value = 2 at ResettableLazy.getValue(ResettableLazy.kt:32)                                                                                                   |                                                                                                |
+|       MONITOREXIT at ResettableLazy.getValue(ResettableLazy.kt:30)                                                                                                 |                                                                                                |
+|       value ➜ 2 at ResettableLazy.getValue(ResettableLazy.kt:38)                                                                                                   |                                                                                                |
+|   result: 2                                                                                                                                                        |                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingResettableLazyResetTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingResettableLazyResetTest method=classic status=FAIL millis=10301

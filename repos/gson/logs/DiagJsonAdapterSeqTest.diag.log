@@ -1,0 +1,112 @@
+DIAG manual ftr -> [4125, 2125, 3125]
+DIAG manual tfr -> [2125, 4125, 3125]
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| foreignDelegate() |
+| toJson()          |
+| ----------------- |
+| fromTree()        |
+| ----------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+DIAG classic one thread, foreignDelegate first -> = Invalid execution results =
+| ---------------------------------- |
+|              Thread 1              |
+| ---------------------------------- |
+| foreignDelegate(): 4017            |
+| toJson(): 2017                     |
+| ---------------------------------- |
+| fromTree(): JsonSyntaxException #1 |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------- |
+|              Thread 1              |
+| ---------------------------------- |
+| foreignDelegate(): 4017            |
+| toJson(): 2017                     |
+| ---------------------------------- |
+| fromTree(): JsonSyntaxException #1 |
+| ---------------------------------- |
+
+Exception stack traces:
+#1: com.google.gson.JsonSyntaxException: java.lang.IllegalStateException: Expected BEGIN_OBJECT but was BEGIN_ARRAY at path $
+	at com.google.gson.internal.bind.ReflectiveTypeAdapterFactory$Adapter.read(ReflectiveTypeAdapterFactory.java:545)
+	at com.google.gson.Gson.fromJson(Gson.java:1103)
+	at com.google.gson.Gson.fromJson(Gson.java:1216)
+	at com.google.gson.Gson.fromJson(Gson.java:1160)
+	at JsonAdapterFactoryMapTest.fromTree(JsonAdapterFactoryMapTest.kt:29)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                    Thread 1                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| foreignDelegate(): 4017                                                                                                                                                                                                                                                                                        |
+|   SumWriter.<init>(): SumWriter#1 at JsonAdapterFactoryMapTest.foreignDelegate(JsonAdapterFactoryMapTest.kt:35)                                                                                                                                                                                                |
+|     Writer.nullWriter(): Writer$1 at SumWriter.<init>(GsonSupport.kt:25)                                                                                                                                                                                                                                       |
+|     JsonWriter.<init>(Writer$1): SumWriter#1 at SumWriter.<init>(GsonSupport.kt:25)                                                                                                                                                                                                                            |
+|       Object.<init>(): SumWriter#1 at JsonWriter.<init>(JsonWriter.java:231)                                                                                                                                                                                                                                   |
+|       push(6) at JsonWriter.<init>(JsonWriter.java:208)                      null
+
+= Scenario 1 / 1 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| toJson()          |
+| foreignDelegate() |
+| ----------------- |
+| fromTree()        |
+| ----------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+DIAG classic one thread, toJson first -> = Invalid execution results =
+| ----------------------- |
+|        Thread 1         |
+| ----------------------- |
+| toJson(): 2125          |
+| foreignDelegate(): 4125 |
+| ----------------------- |
+| fromTree(): 3125        |
+| ----------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------- |
+|        Thread 1         |
+| ----------------------- |
+| toJson(): 2125          |
+| foreignDelegate(): 4125 |
+| ----------------------- |
+| fromTree(): 3125        |
+| ----------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                           Thread 1                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| toJson(): 2125                                                                                                                                                                                                                                                                                                               |
+|   Tagged.<init>(2): Tagged#1 at JsonAdapterFactoryMapTest.toJson(JsonAdapterFactoryMapTest.kt:26) [recursive call x 2 times]                                                                                                                                                                                                 |
+|     Object.<init>(): Tagged#1 at Tagged.<init>(GsonSupport.kt:135)                                                                                                                                                                                                                                                           |
+|   GsonSupportKt.sum(Gson#1, Tagged#1, Tagged.class): 2125 at JsonAdapterFactoryMapTest.toJson(JsonAdapterFactoryMapTest.kt:26)                                                                                                                                                                                               |
+|     SumWriter.<init>(): SumWriter#1 at GsonSupportKt.<unknown method>(GsonSupport.kt:39)                                                                                                                                                                                                                                     |
+|       Writer.nullWriter(): Writer$1 at SumWriter.<init>(GsonSupport.kt:25)                                                                                                                                                                                                                                                   |
+|       JsonWriter.<init>(Writer$1): SumWriter#1 at SumWriter.<init>(GsonSupport.kt:25)                                                                                                                                                                                                                                        |
+|         Object.<init>(): SumWriter#1 at JsonWriter.<init>(JsonWriter.java:231)                                                                         null
+HUNT_RESULT class=DiagJsonAdapterSeqTest method=diag status=PASS millis=53565

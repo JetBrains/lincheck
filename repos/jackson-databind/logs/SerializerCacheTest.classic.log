@@ -1,0 +1,444 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ----------------------------------- |
+|     Thread 1     |     Thread 2     |
+| ----------------------------------- |
+| addTyped(0, 1)   |                  |
+| readOnlyTyped(0) |                  |
+| ----------------------------------- |
+| addTyped(1, 2)   | readOnlyTyped(1) |
+|                  | sharedTyped(1)   |
+| ----------------------------------- |
+| readOnlyTyped(1) |                  |
+| ----------------------------------- |
+
+---- FAILURE: classic(SerializerCacheTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= The execution has hung =
+| ------------------------ |
+|         Thread 1         |
+| ------------------------ |
+| addTyped(0, 1): void     |
+| readOnlyTyped(0): <hung> |
+| ------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+
+The following interleaving leads to the error:
+| ----------------------------------- |
+|         Thread 1         | Thread 2 |
+| ----------------------------------- |
+| addTyped(0, 1)           |          |
+| readOnlyTyped(0): <hung> |          |
+| ----------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                             Thread 1                                                                                             | Thread 2 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addTyped(0, 1)                                                                                                                                                                                   |          |
+|   cls(0): ArrayList.class at SerializerCacheTest.addTyped(SerializerCacheTest.kt:35)                                                                                                             |          |
+|   ser(1): IdSerializer#1 at SerializerCacheTest.addTyped(SerializerCacheTest.kt:35)                                                                                                              |          |
+|   cache.addTypedSerializer(ArrayList.class, IdSerializer#1) at SerializerCacheTest.addTyped(SerializerCacheTest.kt:35)                                                                           |          |
+|     MONITORENTER at SerializerCache.addTypedSerializer(SerializerCache.java:159)                                                                                                                 |          |
+|     TypeKey.<init>(ArrayList.class, true): TypeKey#1 at SerializerCache.addTypedSerializer(SerializerCache.java:160)                                                                             |          |
+|       Object.<init>(): TypeKey#1 at TypeKey.<init>(TypeKey.java:34)                                                                                                                              |          |
+|       TypeKey.typedHash(ArrayList.class): -1114099496 at TypeKey.<init>(TypeKey.java:38)                                                                                                         |          |
+|         cls.getName(): "java.util.ArrayList" at TypeKey.typedHash(TypeKey.java:53)                                                                                                               |          |
+|     _sharedMap.put(TypeKey#1, IdSerializer#1): null at SerializerCache.addTypedSerializer(SerializerCache.java:160)                                                                              |          |
+|       _map.put(TypeKey#1, IdSerializer#1): null at LRUMap.put(LRUMap.java:56) [recursive call x 2 times]                                                                                         |          |
+|         checkNotNull(TypeKey#1) at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:647)                                                                                                       |          |
+|         checkNotNull(IdSerializer#1) at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:648)                                                                                                  |          |
+|         PrivateMaxEntriesMap.WeightedValue.<init>(IdSerializer#1, 1): WeightedValue#1 at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:651)                                                 |          |
+|           Object.<init>(): WeightedValue#1 at PrivateMaxEntriesMap.WeightedValue.<init>(PrivateMaxEntriesMap.java:838)                                                                           |          |
+|         PrivateMaxEntriesMap.Node.<init>(TypeKey#1, WeightedValue#1): Node#1 at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:652)                                                          |          |
+|           AtomicReference.<init>(WeightedValue#1): Node#1 at PrivateMaxEntriesMap.Node.<init>(PrivateMaxEntriesMap.java:870)                                                                     |          |
+|         loop(1 iterations) at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:655)                                                                                                            |          |
+|           <iteration 1> at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:655)                                                                                                               |          |
+|             data.putIfAbsent(TypeKey#1, Node#1): null at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:655)                                                                                 |          |
+|               putVal(TypeKey#1, Node#1, true): null at ConcurrentHashMap.putIfAbsent(ConcurrentHashMap.java:1541)                                                                                |          |
+|                 spread(-1114099496): 1033407808 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                         |          |
+|                 table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                                                            |          |
+|                 loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                      |          |
+|                   <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                         |          |
+|                     initTable(): Array<Node>#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                                                          |          |
+|                       loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                             |          |
+|                         <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                                |          |
+|                           table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                               |          |
+|                           sizeCtl ➜ 64 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                                               |          |
+|                           sizeCtl.compareAndSetInt(64, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                     |          |
+|                       table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                                                   |          |
+|                       table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                                                          |          |
+|                       sizeCtl = 48 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                                                   |          |
+|                   <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                                         |          |
+|                     tabAt(Array<Node>#1, 0): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                                                       |          |
+|                       tab[0].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                                  |          |
+|                     ConcurrentHashMap.Node.<init>(1033407808, TypeKey#1, Node#1): Node#1 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                |          |
+|                       Object.<init>(): Node#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                                                       |          |
+|                     casTabAt(Array<Node>#1, 0, null, Node#1): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                                                      |          |
+|                       tab[0].compareAndSetReference(null, Node#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                |          |
+|                 addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                                                          |          |
+|                   counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                                                 |          |
+|                   baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                                                       |          |
+|                   baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                                             |          |
+|                   loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                  |          |
+|                     <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                     |          |
+|                       sizeCtl ➜ 48 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                                                    |          |
+|         PrivateMaxEntriesMap.AddTask.<init>(PrivateMaxEntriesMap#1, Node#1, 1): AddTask#1 at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:657)                                             |          |
+|           Object.<init>(): AddTask#1 at PrivateMaxEntriesMap.AddTask.<init>(PrivateMaxEntriesMap.java:507)                                                                                       |          |
+|         afterWrite(AddTask#1) at PrivateMaxEntriesMap.put(PrivateMaxEntriesMap.java:657)                                                                                                         |          |
+|           writeBuffer.add(AddTask#1): true at PrivateMaxEntriesMap.afterWrite(PrivateMaxEntriesMap.java:368)                                                                                     |          |
+|             offer(AddTask#1): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)                                                                                                  |          |
+|               ConcurrentLinkedQueue.Node.<init>(AddTask#1): Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)                                                                |          |
+|                 Object.<init>(): Node#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                                                                                     |          |
+|                 item.set(AddTask#1) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                                                         |          |
+|               tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                                                       |          |
+|               loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                  |          |
+|                 <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                     |          |
+|                   p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                   |          |
+|                   p.next.compareAndSet(null, Node#1): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                                        |          |
+|           drainStatus.lazySet(REQUIRED) at PrivateMaxEntriesMap.afterWrite(PrivateMaxEntriesMap.java:369)                                                                                        |          |
+|           tryToDrainBuffers() at PrivateMaxEntriesMap.afterWrite(PrivateMaxEntriesMap.java:370)                                                                                                  |          |
+|             evictionLock.tryLock(): true at PrivateMaxEntriesMap.tryToDrainBuffers(PrivateMaxEntriesMap.java:378)                                                                                |          |
+|               sync.tryLock(): true at ReentrantLock.tryLock(ReentrantLock.java:402)                                                                                                              |          |
+|                 Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryLock(ReentrantLock.java:126)                                                                                           |          |
+|                 getState(): 0 at ReentrantLock.Sync.tryLock(ReentrantLock.java:127)                                                                                                              |          |
+|                   state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                                                          |          |
+|                 compareAndSetState(0, 1): true at ReentrantLock.Sync.tryLock(ReentrantLock.java:129)                                                                                             |          |
+|                   state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                                                       |          |
+|                 setExclusiveOwnerThread(Thread#1) at ReentrantLock.Sync.tryLock(ReentrantLock.java:130)                                                                                          |          |
+|                   exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                                                    |          |
+|             drainStatus.lazySet(PROCESSING) at PrivateMaxEntriesMap.tryToDrainBuffers(PrivateMaxEntriesMap.java:380)                                                                             |          |
+|             drainBuffers() at PrivateMaxEntriesMap.tryToDrainBuffers(PrivateMaxEntriesMap.java:381)                                                                                              |          |
+|               drainReadBuffers() at PrivateMaxEntriesMap.drainBuffers(PrivateMaxEntriesMap.java:392)                                                                                             |          |
+|                 Thread.currentThread(): Thread#1 at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:399)                                                                         |          |
+|                 Thread#1.getId(): 14 at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:399)                                                                                     |          |
+|                 loop(2 iterations) at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:401)                                                                                       |          |
+|                   <iteration 1> at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:401)                                                                                          |          |
+|                     drainReadBuffer(0) at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:402)                                                                                   |          |
+|                       readBufferWriteCount[0].get(): 0 at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:409)                                                                    |          |
+|                       loop(1 iterations) at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:410)                                                                                  |          |
+|                         <iteration 1> at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:410)                                                                                     |          |
+|                           LongArray#1[0] ➜ 0 at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:411)                                                                              |          |
+|                           readBufferIndex(0, 0): 0 at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:412)                                                                        |          |
+|                           readBuffers[0].get(): null at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:413)                                                                      |          |
+|                       readBufferDrainAtWriteCount[0].lazySet(0) at PrivateMaxEntriesMap.drainReadBuffer(PrivateMaxEntriesMap.java:422)                                                           |          |
+|                   <iteration 2> at PrivateMaxEntriesMap.drainReadBuffers(PrivateMaxEntriesMap.java:401)                                                                                          |          |
+|               drainWriteBuffer() at PrivateMaxEntriesMap.drainBuffers(PrivateMaxEntriesMap.java:393)                                                                                             |          |
+|                 loop(2 iterations) at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:440)                                                                                       |          |
+|                   <iteration 1> at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:440)                                                                                          |          |
+|                     writeBuffer.poll(): AddTask#1 at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:441)                                                                        |          |
+|                       loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                           |          |
+|                         <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                              |          |
+|                           head ➜ Node#2 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                            |          |
+|                           loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                       |          |
+|                             <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                          |          |
+|                               p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                        |          |
+|                               p.next ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                                                      |          |
+|                             <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                          |          |
+|                               p.item ➜ AddTask#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                   |          |
+|                               p.casItem(AddTask#1, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                     |          |
+|                                 item.compareAndSet(AddTask#1, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                                                  |          |
+|                       p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                                                                |          |
+|                       updateHead(Node#2, Node#1) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                                                   |          |
+|                         head.compareAndSet(Node#2, Node#1): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                                             |          |
+|                         h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                                                            |          |
+|                     task.run() at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:445)                                                                                           |          |
+|                       AtomicLong#1.get(): 0 at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:515)                                                                                   |          |
+|                       AtomicLong#1.lazySet(1) at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:515)                                                                                 |          |
+|                       node.get(): WeightedValue#1 at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:518)                                                                             |          |
+|                       WeightedValue#1.isAlive(): true at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:518)                                                                         |          |
+|                       evictionDeque.add(Node#1): true at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:519)                                                                         |          |
+|                         offerLast(Node#1): true at LinkedDeque.add(LinkedDeque.java:286)                                                                                                         |          |
+|                           contains(Node#1): false at LinkedDeque.offerLast(LinkedDeque.java:277)                                                                                                 |          |
+|                             e.getPrevious(): null at LinkedDeque.contains(LinkedDeque.java:198)                                                                                                  |          |
+|                               getPrevious(): null at PrivateMaxEntriesMap.Node.getPrevious(PrivateMaxEntriesMap.java:859)                                                                        |          |
+|                                 prev ➜ null at PrivateMaxEntriesMap.Node.getPrevious(PrivateMaxEntriesMap.java:877)                                                                              |          |
+|                             e.getNext(): null at LinkedDeque.contains(LinkedDeque.java:199)                                                                                                      |          |
+|                               getNext(): null at PrivateMaxEntriesMap.Node.getNext(PrivateMaxEntriesMap.java:859)                                                                                |          |
+|                                 next ➜ null at PrivateMaxEntriesMap.Node.getNext(PrivateMaxEntriesMap.java:889)                                                                                  |          |
+|                             first ➜ null at LinkedDeque.contains(LinkedDeque.java:199)                                                                                                           |          |
+|                           linkLast(Node#1) at LinkedDeque.offerLast(LinkedDeque.java:280)                                                                                                        |          |
+|                             last ➜ null at LinkedDeque.linkLast(LinkedDeque.java:94)                                                                                                             |          |
+|                             last = Node#1 at LinkedDeque.linkLast(LinkedDeque.java:95)                                                                                                           |          |
+|                             first = Node#1 at LinkedDeque.linkLast(LinkedDeque.java:98)                                                                                                          |          |
+|                       evict() at PrivateMaxEntriesMap.AddTask.run(PrivateMaxEntriesMap.java:520)                                                                                                 |          |
+|                         loop(1 iterations) at PrivateMaxEntriesMap.evict(PrivateMaxEntriesMap.java:292)                                                                                          |          |
+|                           <iteration 1> at PrivateMaxEntriesMap.evict(PrivateMaxEntriesMap.java:292)                                                                                             |          |
+|                             hasOverflowed(): false at PrivateMaxEntriesMap.evict(PrivateMaxEntriesMap.java:292)                                                                                  |          |
+|                               weightedSize.get(): 1 at PrivateMaxEntriesMap.hasOverflowed(PrivateMaxEntriesMap.java:277)                                                                         |          |
+|                               capacity.get(): 100 at PrivateMaxEntriesMap.hasOverflowed(PrivateMaxEntriesMap.java:277)                                                                           |          |
+|                   <iteration 2> at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:440)                                                                                          |          |
+|                     writeBuffer.poll(): null at PrivateMaxEntriesMap.drainWriteBuffer(PrivateMaxEntriesMap.java:441)                                                                             |          |
+|                       loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                           |          |
+|                         <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                              |          |
+|                           head ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                            |          |
+|                           loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                       |          |
+|                             <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                          |          |
+|                               p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                        |          |
+|                               p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                                                        |          |
+|                       updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:395)                                                                                   |          |
+|             drainStatus.compareAndSet(PROCESSING, IDLE): true at PrivateMaxEntriesMap.tryToDrainBuffers(PrivateMaxEntriesMap.java:383)                                                           |          |
+|             evictionLock.unlock() at PrivateMaxEntriesMap.tryToDrainBuffers(PrivateMaxEntriesMap.java:384)                                                                                       |          |
+|               sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                                              |          |
+|                 tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                                                  |          |
+|                   getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                                                         |          |
+|                     state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                                                        |          |
+|                   getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                                                   |          |
+|                     exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                                                  |          |
+|                   Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                                                      |          |
+|                   setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                                                         |          |
+|                     exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                                                      |          |
+|                   setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                                                           |          |
+|                     state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                                                        |          |
+|                 head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                                                          |          |
+|                 AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                          |          |
+|     _readOnlyMap.set(null) at SerializerCache.addTypedSerializer(SerializerCache.java:162)                                                                                                       |          |
+|     MONITOREXIT at SerializerCache.addTypedSerializer(SerializerCache.java:164)                                                                                                                  |          |
+|   result: void                                                                                                                                                                                   |          |
+| readOnlyTyped(0): <hung>                                                                                                                                                                         |          |
+|   cache.getReadOnlyLookupMap() at SerializerCacheTest.readOnlyTyped(SerializerCacheTest.kt:41)                                                                                                   |          |
+|     _readOnlyMap.get(): null at SerializerCache.getReadOnlyLookupMap(SerializerCache.java:76)                                                                                                    |          |
+|     _makeReadOnlyLookupMap() at SerializerCache.getReadOnlyLookupMap(SerializerCache.java:80)                                                                                                    |          |
+|       MONITORENTER at SerializerCache._makeReadOnlyLookupMap(SerializerCache.java:0)                                                                                                             |          |
+|       _readOnlyMap.get(): null at SerializerCache._makeReadOnlyLookupMap(SerializerCache.java:86)                                                                                                |          |
+|       ReadOnlyClassToSerializerMap.from(LRUMap#1) at SerializerCache._makeReadOnlyLookupMap(SerializerCache.java:88)                                                                             |          |
+|         ReadOnlyClassToSerializerMap.<init>(LRUMap#1) at ReadOnlyClassToSerializerMap.from(ReadOnlyClassToSerializerMap.java:52)                                                                 |          |
+|           Object.<init>(): ReadOnlyClassToSerializerMap#1 at ReadOnlyClassToSerializerMap.<init>(ReadOnlyClassToSerializerMap.java:26)                                                           |          |
+|           src.size(): 1 at ReadOnlyClassToSerializerMap.<init>(ReadOnlyClassToSerializerMap.java:27)                                                                                             |          |
+|             _map.size(): 1 at LRUMap.size(LRUMap.java:75)                                                                                                                                        |          |
+|               data.size(): 1 at PrivateMaxEntriesMap.size(PrivateMaxEntriesMap.java:570)                                                                                                         |          |
+|                 sumCount(): 1 at ConcurrentHashMap.size(ConcurrentHashMap.java:910)                                                                                                              |          |
+|                   counterCells ➜ null at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)                                                                                                 |          |
+|                   baseCount ➜ 1 at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)                                                                                                       |          |
+|           ReadOnlyClassToSerializerMap.findSize(1): 8 at ReadOnlyClassToSerializerMap.<init>(ReadOnlyClassToSerializerMap.java:27)                                                               |          |
+|             loop(1 iterations) at ReadOnlyClassToSerializerMap.findSize(ReadOnlyClassToSerializerMap.java:42)                                                                                    |          |
+|               <iteration 1> at ReadOnlyClassToSerializerMap.findSize(ReadOnlyClassToSerializerMap.java:42)                                                                                       |          |
+|           src.contents(Lambda#1) at ReadOnlyClassToSerializerMap.<init>(ReadOnlyClassToSerializerMap.java:30)                                                                                    |          |
+|             _map.entrySet(): EntrySet#1 at LRUMap.contents(LRUMap.java:79)                                                                                                                       |          |
+|               entrySet ➜ null at PrivateMaxEntriesMap.entrySet(PrivateMaxEntriesMap.java:795)                                                                                                    |          |
+|               PrivateMaxEntriesMap.EntrySet.<init>(PrivateMaxEntriesMap#1): EntrySet#1 at PrivateMaxEntriesMap.entrySet(PrivateMaxEntriesMap.java:796)                                           |          |
+|                 AbstractSet.<init>(): EntrySet#1 at PrivateMaxEntriesMap.EntrySet.<init>(PrivateMaxEntriesMap.java:1017)                                                                         |          |
+|                   AbstractCollection.<init>(): EntrySet#1 at AbstractSet.<init>(AbstractSet.java:63)                                                                                             |          |
+|                     Object.<init>(): EntrySet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                                         |          |
+|               entrySet = EntrySet#1 at PrivateMaxEntriesMap.entrySet(PrivateMaxEntriesMap.java:796)                                                                                              |          |
+|             EntrySet#1.iterator(): EntryIterator#1 at LRUMap.contents(LRUMap.java:79)                                                                                                            |          |
+|               PrivateMaxEntriesMap.EntryIterator.<init>(PrivateMaxEntriesMap#1): EntryIterator#1 at PrivateMaxEntriesMap.EntrySet.iterator(PrivateMaxEntriesMap.java:1032)                       |          |
+|                 Object.<init>(): EntryIterator#1 at PrivateMaxEntriesMap.EntryIterator.<init>(PrivateMaxEntriesMap.java:1061)                                                                    |          |
+|                 data.values(): ValuesView#1 at PrivateMaxEntriesMap.EntryIterator.<init>(PrivateMaxEntriesMap.java:1062)                                                                         |          |
+|                   values ➜ null at ConcurrentHashMap.values(ConcurrentHashMap.java:1262)                                                                                                         |          |
+|                   ConcurrentHashMap.ValuesView.<init>(ConcurrentHashMap#1): ValuesView#1 at ConcurrentHashMap.values(ConcurrentHashMap.java:1263)                                                |          |
+|                     ConcurrentHashMap$CollectionView.<init>(ConcurrentHashMap#1): ValuesView#1 at ConcurrentHashMap.ValuesView.<init>(ConcurrentHashMap.java:4719)                               |          |
+|                       Object.<init>(): ValuesView#1 at ConcurrentHashMap.CollectionView.<init>(ConcurrentHashMap.java:4423)                                                                      |          |
+|                   values = ValuesView#1 at ConcurrentHashMap.values(ConcurrentHashMap.java:1263)                                                                                                 |          |
+|                 ValuesView#1.iterator(): ValueIterator#1 at PrivateMaxEntriesMap.EntryIterator.<init>(PrivateMaxEntriesMap.java:1062)                                                            |          |
+|                   m.table ➜ Array<Node>#1 at ConcurrentHashMap.ValuesView.iterator(ConcurrentHashMap.java:4739)                                                                                  |          |
+|                   ConcurrentHashMap.ValueIterator.<init>(Array<Node>#1, 64, 0, 64, ConcurrentHashMap#1): ValueIterator#1 at ConcurrentHashMap.ValuesView.iterator(ConcurrentHashMap.java:4740)   |          |
+|                     ConcurrentHashMap$BaseIterator.<init>(Array<Node>#1, 64, 0, 64, ConcurrentHashMap#1): ValueIterator#1 at ConcurrentHashMap.ValueIterator.<init>(ConcurrentHashMap.java:3474) |          |
+|                       ConcurrentHashMap$Traverser.<init>(Array<Node>#1, 64, 0, 64): ValueIterator#1 at ConcurrentHashMap.BaseIterator.<init>(ConcurrentHashMap.java:3433)                        |          |
+|                         Object.<init>(): ValueIterator#1 at ConcurrentHashMap.Traverser.<init>(ConcurrentHashMap.java:3345)                                                                      |          |
+|                       advance(): Node#1 at ConcurrentHashMap.BaseIterator.<init>(ConcurrentHashMap.java:3435)                                                                                    |          |
+|                         loop(2 iterations) at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                   |          |
+|                           <iteration 1> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 0): Node#1 at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                |          |
+|                               tab[0].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                        |          |
+|                           <iteration 2> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|             loop(1 iterations) at LRUMap.contents(LRUMap.java:79)                                                                                                                                |          |
+|               <iteration 1> at LRUMap.contents(LRUMap.java:79)                                                                                                                                   |          |
+|                 EntryIterator#1.hasNext(): true at LRUMap.contents(LRUMap.java:79) [recursive call x 2 times]                                                                                    |          |
+|                 EntryIterator#1.next() at LRUMap.contents(LRUMap.java:79)                                                                                                                        |          |
+|                   next() at PrivateMaxEntriesMap.EntryIterator.next(PrivateMaxEntriesMap.java:1061)                                                                                              |          |
+|                     iterator.next() at PrivateMaxEntriesMap.EntryIterator.next(PrivateMaxEntriesMap.java:1072)                                                                                   |          |
+|                       p.val ➜ Node#1 at ConcurrentHashMap.ValueIterator.next(ConcurrentHashMap.java:3481)                                                                                        |          |
+|                       advance() at ConcurrentHashMap.ValueIterator.next(ConcurrentHashMap.java:3483)                                                                                             |          |
+|                         e.next ➜ null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3359)                                                                                        |          |
+|                         loop(51 iterations) at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                  |          |
+|                           <iteration 1> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 1): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[1].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 2> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 2): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[2].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 3> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 3): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[3].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 4> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 4): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[4].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 5> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 5): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[5].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 6> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 6): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[6].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 7> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 7): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[7].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 8> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 8): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[8].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 9> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                      |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 9): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                  |          |
+|                               tab[9].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |          |
+|                           <iteration 10> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 10): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[10].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 11> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 11): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[11].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 12> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 12): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[12].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 13> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 13): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 14> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 14): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[14].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 15> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 15): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[15].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 16> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 16): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[16].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 17> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 17): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[17].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 18> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 18): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[18].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 19> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 19): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[19].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 20> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 20): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[20].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 21> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 21): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[21].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 22> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 22): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[22].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 23> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 23): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[23].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 24> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 24): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[24].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 25> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 25): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[25].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 26> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 26): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[26].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 27> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 27): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[27].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 28> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 28): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[28].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 29> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 29): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[29].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 30> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 30): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[30].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 31> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 31): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[31].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 32> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 32): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[32].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 33> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 33): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[33].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 34> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 34): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[34].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 35> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 35): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[35].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 36> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 36): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[36].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 37> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 37): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[37].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 38> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 38): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[38].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 39> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 39): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[39].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 40> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 40): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[40].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 41> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 41): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[41].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 42> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 42): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[42].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 43> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 43): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[43].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 44> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 44): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[44].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 45> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 45): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[45].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 46> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 46): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[46].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 47> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 47): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[47].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 48> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 48): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[48].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 49> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 49): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[49].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 50> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                             ConcurrentHashMap.tabAt(Array<Node>#1, 50): null at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3367)                                                 |          |
+|                               tab[50].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                         |          |
+|                           <iteration 51> at ConcurrentHashMap.Traverser.advance(ConcurrentHashMap.java:3362)                                                                                     |          |
+|                                                                                                                                                                                                  |          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at SerializerCacheTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=SerializerCacheTest method=classic status=FAIL millis=7196

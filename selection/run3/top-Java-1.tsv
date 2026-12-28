@@ -1,0 +1,100 @@
+NationalSecurityAgency/ghidra	102815	Java	false	Ghidra is a software reverse engineering (SRE) framework
+iluwatar/java-design-patterns	94914	Java	false	Design patterns implemented in Java
+macrozheng/mall	85109	Java	false	mall项目是一套电商系统，包括前台商城系统及后台管理系统，基于Spring Boot+MyBatis实现，采用Docker容器化部署。 前台商城系统包含首页门户、商品推荐、商品搜索、商品展示、购物车、订单流程、会员中心、客户服务、帮助中心等模块。 后台管理系统包含商品管理、订单
+spring-projects/spring-boot	81902	Java	false	Spring Boot helps you to create Spring-powered, production-grade applications and services with absolute minimum fuss.
+elastic/elasticsearch	79485	Java	false	Free and Open Source, Distributed, RESTful Search Engine
+doocs/advanced-java	79201	Java	false	😮 Core Interview Questions & Answers For Experienced Java(Backend) Developers | 互联网 Java 工程师进阶知识完全扫盲：涵盖高并发、分布式、高可用、微服务、海量数据处理等领域知识
+MisterBooo/LeetCodeAnimation	76701	Java	false	Demonstrate all the questions on LeetCode in the form of animation.（用动画的形式呈现解LeetCode题目的思路,完整单步/回看/变速/语音讲解在 algomooc.com）
+TheAlgorithms/Java	67480	Java	false	All Algorithms implemented in Java
+termux/termux-app	66828	Java	false	Termux - a terminal emulator application for Android OS extendible by variety of packages.
+kdn251/interviews	65568	Java	false	Everything you need to know to get the job.
+spring-projects/spring-framework	60350	Java	false	Spring Framework
+dbeaver/dbeaver	52676	Java	false	Free universal database tool and SQL client
+skylot/jadx	52291	Java	false	Dex to Java decompiler
+google/guava	51920	Java	false	Google core libraries for Java
+jeecgboot/JeecgBoot	48783	Java	false	一款免费开源的 AI 低代码平台，也是 AI 时代构建复杂业务系统的开源基座！权限、多租户、工作流、报表、大屏、AI 知识库等通用能力开箱即用，AI 只需生成业务差异部分。AI Skills 一句话生成完整系统——建表、前后端代码、菜单权限、BPM 流程、表单、报表、大屏全自动。
+ReactiveX/RxJava	48135	Java	false	RxJava – Reactive Extensions for the JVM – a library for composing asynchronous and event-based programs using observable sequences for the 
+lysine-dev/retrofit	43943	Java	false	A type-safe HTTP client for Android and the JVM
+ashishps1/awesome-system-design-resources	43887	Java	false	Learn System Design concepts and prepare for interviews using free resources.
+apache/dubbo	41567	Java	false	The java implementation of Apache Dubbo. An RPC and microservice framework.
+TeamNewPipe/NewPipe	41356	Java	false	A libre lightweight streaming front-end for Android.
+YunaiV/ruoyi-vue-pro	40948	Java	false	🔥 官方推荐 🔥 RuoYi-Vue 全新 Pro 版本，优化重构所有功能。基于 Spring Boot + MyBatis Plus + Vue & Element 实现的后台管理系统 + 微信小程序，支持 RBAC 动态权限、数据权限、SaaS 多租户、Flowable 工作
+halo-dev/halo	40646	Java	false	Halo 是一款强大易用的开源建站工具，从个人博客、知识库，到企业官网、在线商城，Halo 都能助您轻松实现，一站式满足您的多样化建站需求。
+keycloak/keycloak	38345	Java	false	Open Source Identity and Access Management For Modern Applications and Services
+alibaba/arthas	37650	Java	false	Alibaba Java Diagnostic Tool Arthas/Alibaba Java诊断利器Arthas
+eugenp/tutorials	37300	Java	false	Getting Started with Spring Boot 3: 
+yuliskov/SmartTube	37138	Java	false	Browse media content with your own rules on Android TV
+doocs/leetcode	36812	Java	false	🔥LeetCode solutions in any programming language | 多种编程语言实现 LeetCode、《剑指 Offer（第 2 版）》、《程序员面试金典（第 6 版）》题解
+geekxh/hello-algorithm	36111	Java	false	🌍 针对小白的算法训练 | 包括四部分：①.大厂面经 ②.力扣图解  ③.千本开源电子书 ④.百张技术思维导图（项目花了上百小时，希望可以点 star 支持，🌹感谢~）推荐免费ChatGPT使用网站
+airbnb/lottie-android	35797	Java	false	Render After Effects animations natively on Android and iOS, Web, and React Native
+netty/netty	35069	Java	false	Netty project - an event-driven asynchronous network application framework
+bumptech/glide	34988	Java	false	An image loading and caching library for Android focused on smooth scrolling
+SeleniumHQ/selenium	34658	Java	false	A browser automation framework and ecosystem.
+apache/kafka	34474	Java	false	Apache Kafka - A distributed event streaming platform
+zxing/zxing	34394	Java	false	ZXing ("Zebra Crossing") barcode scanning library for Java, Android
+xkcoding/spring-boot-demo	34008	Java	false	🚀一个用来深入学习并实战 Spring Boot 的项目。
+Blankj/AndroidUtilCode	33585	Java	false	:fire: Android developers should collect the following utils(updating).
+alibaba/nacos	33568	Java	false	an easy-to-use dynamic service discovery, configuration and service management platform for building AI cloud native applications.
+alibaba/easyexcel	33497	Java	true	快速、简洁、解决大文件内存溢出的java处理Excel工具
+binarywang/WxJava	33238	Java	false	微信开发 Java SDK ，支持包括微信支付，开放平台，小程序，企业微信，视频号，公众号等的后端开发
+conductor-oss/conductor	32580	Java	false	Durable workflow and agent orchestration. Open-source durable execution for workflows, microservices, and AI agents. Created at Netflix.
+floci-io/floci	32493	Java	false	Light, fluffy, and always free - The AWS Local Emulator alternative
+xuxueli/xxl-job	30711	Java	false	A distributed task scheduling framework.（分布式任务调度平台XXL-JOB）
+TelegramMessenger/Telegram-Android	30637	Java	false	Telegram for Android source
+kestra-io/kestra	30493	Java	false	Orchestrate everything, everywhere. The open-source control plane for workflows across data, infrastructure, business processes and AI agent
+opendataloader-project/opendataloader-pdf	30447	Java	false	PDF Parser for AI-ready data. Open-source.
+ityouknow/spring-boot-examples	30399	Java	false	about learning Spring Boot via examples. Spring Boot 教程、技术栈示例代码，快速简单上手教程。 
+chinabugotech/hutool	30210	Java	false	🍬A set of tools that keep Java sweet.
+Anuken/Mindustry	30112	Java	false	The automation tower defense RTS
+apolloconfig/apollo	29815	Java	false	Apollo is a reliable configuration management system suitable for microservice configuration management scenarios.
+alibaba/canal	29749	Java	false	阿里巴巴 MySQL binlog 增量订阅&消费组件 
+alibaba/spring-cloud-alibaba	29150	Java	false	Spring Cloud Alibaba provides a one-stop solution for application development for the distributed solutions of Alibaba middleware.
+wuyouzhuguli/SpringAll	28891	Java	false	循序渐进，学习Spring Boot、Spring Boot & Shiro、Spring Batch、Spring Cloud、Spring Cloud Alibaba、Spring Security & Spring Security OAuth2，博客Spring系列源码：
+ashishps1/awesome-low-level-design	28489	Java	false	Learn Low Level Design (LLD) and prepare for interviews using free resources.
+OtterMind/Chat2DB	28390	Java	false	Chat2DB is a free, cross-platform, local-first database client and SQL workspace for developers, DBAs, analysts, and data teams. Connect to 
+alibaba/druid	28126	Java	false	阿里云计算平台DataWorks(https://help.aliyun.com/document_detail/137663.html) 团队出品，为监控而生的数据库连接池
+lenve/vhr	27996	Java	false	微人事是一个前后端分离的人力资源管理系统，项目采用SpringBoot+Vue开发。
+iBotPeaches/Apktool	27566	Java	false	A tool for reverse engineering Android apk files
+OpenAPITools/openapi-generator	26903	Java	false	OpenAPI Generator allows generation of API client libraries (SDK generation), server stubs, documentation and configuration automatically gi
+jenkinsci/jenkins	26845	Java	false	Jenkins automation server
+crossoverJie/JCSprout	26763	Java	false	👨‍🎓 Java Core Sprout : basic, concurrent, algorithm 
+qiurunze123/miaosha	26541	Java	false	⭐⭐⭐⭐秒杀系统设计与实现.互联网工程师进阶与分析🙋🐓
+apache/flink	26518	Java	false	Apache Flink
+bazelbuild/bazel	26205	Java	false	a fast, scalable, multi-language and extensible build system
+apache/incubator-seata	26003	Java	false	:fire: Seata is an easy-to-use, high-performance, open source distributed transaction solution.
+LSPosed/LSPosed	25923	Java	false	LSPosed Framework
+libgdx/libgdx	25612	Java	false	Desktop/Android/HTML5/iOS Java game development framework
+alibaba/fastjson	25539	Java	true	FASTJSON 2.0.x has been released, faster and more secure, recommend you upgrade.
+JakeWharton/butterknife	25292	Java	false	Bind Android views and callbacks to fields and methods.
+hollischuang/toBeTopJavaer	25252	Java	false	To Be Top Javaer - Java工程师成神之路
+scwang90/SmartRefreshLayout	25072	Java	false	🔥下拉刷新、上拉加载、二级刷新、淘宝二楼、RefreshLayout、OverScroll，Android智能下拉刷新框架，支持越界回弹、越界拖动，具有极强的扩展性，集成了几十种炫酷的Header和 Footer。
+apache/skywalking	25044	Java	false	APM, Application Performance Monitoring System
+dataease/dataease	24782	Java	false	🔥 人人可用的开源 BI 工具，数据可视化神器。An open-source BI tool alternative to Tableau.
+greenrobot/EventBus	24664	Java	false	Event bus for Android and Java that simplifies communication between Activities, Fragments, Threads, Services, etc. Less code, better qualit
+proxyee-down-org/proxyee-down	24575	Java	true	http下载工具，基于http代理，支持多连接分块下载
+Netflix/Hystrix	24473	Java	false	Hystrix is a latency and fault tolerance library designed to isolate points of access to remote systems, services and 3rd party libraries, s
+redisson/redisson	24442	Java	false	Redisson: Valkey & Redis Java Client and Real-Time Data Platform. Sync/Async/RxJava/Reactive API. Extends Valkey and Redis with over 60 obje
+kunal-kushwaha/DSA-Bootcamp-Java	24271	Java	false	This repository consists of the code samples, assignments, and notes for the Java data structures & algorithms + interview preparation bootc
+google/gson	24239	Java	false	A Java serialization/deserialization library to convert Java Objects into JSON and back
+EnterpriseQualityCoding/FizzBuzzEnterpriseEdition	23962	Java	false	FizzBuzz Enterprise Edition is a no-nonsense implementation of FizzBuzz made by serious businessmen for serious business purposes.
+openjdk/jdk	23625	Java	false	JDK main-line development https://openjdk.org/projects/jdk
+comet-ml/opik	23606	Java	false	Debug, evaluate, and monitor your LLM applications, RAG systems, and agentic workflows with comprehensive tracing, automated evaluations, an
+alibaba/Sentinel	23145	Java	false	A powerful flow control component enabling reliability, resilience and monitoring for microservices. (面向云原生微服务的高可用流控防护组件)
+doocs/source-code-hunter	23116	Java	false	😱 从源码层面，剖析挖掘互联网行业主流技术的底层实现原理，为广大开发者 “提升技术深度” 提供便利。目前开放 Spring 全家桶，Mybatis、Netty、Dubbo 框架，及 Redis、Tomcat 中间件等
+thingsboard/thingsboard	22778	Java	false	All-in-one IoT Platform - Device management, data collection, processing and visualization.
+apache/rocketmq	22667	Java	false	Apache RocketMQ is a cloud native messaging and streaming platform, making it simple to build event-driven applications.
+google/ExoPlayer	21928	Java	false	This project is deprecated and stale. The latest ExoPlayer code is available in https://github.com/androidx/media
+elunez/eladmin	21877	Java	false	eladmin jpa 版本：项目基于 Spring Boot 2.7.18、 Jpa、 Spring Security、Redis、Vue的前后端分离的后台管理系统，项目采用分模块开发方式， 权限控制采用 RBAC，支持数据字典与数据权限管理，支持一键生成前后端代码，支持动态路
+oracle/graal	21770	Java	false	GraalVM compiles applications into native executables that start instantly, scale fast, and use fewer compute resources 🚀
+CarGuo/GSYVideoPlayer	21532	Java	false	Video players (IJKplayer, ExoPlayer, MediaPlayer), HTTPS, 16k page size, danmaku (bullet chat) support, external subtitles, support for filt
+brettwooldridge/HikariCP	21261	Java	false	光 HikariCP・A solid, high-performance, JDBC connection pool at last.
+apache/shardingsphere	20847	Java	false	Empowering Data Intelligence with Distributed SQL for Sharding, Scalability, and Security Across All Databases.
+mybatis/mybatis-3	20431	Java	false	MyBatis SQL mapper framework for Java
+linlinjava/litemall	20422	Java	false	又一个小商城。litemall = Spring Boot后端 + Vue管理员前端 + 微信小程序用户前端 + Vue用户移动端
+didi/DoKit	20408	Java	false	一款面向泛前端产品研发全生命周期的效率平台。
+yudaocode/SpringBoot-Labs	20106	Java	false	一个涵盖六个专栏：Spring Boot 2.X、Spring Cloud、Spring Cloud Alibaba、Dubbo、分布式消息队列、分布式事务的仓库。希望胖友小手一抖，右上角来个 Star，感恩 1024
+YunaiV/yudao-cloud	19890	Java	false	ruoyi-vue-pro 全新 Cloud 版本，优化重构所有功能。基于 Spring Cloud Alibaba + MyBatis Plus + Vue & Element 实现的后台管理系统 + 用户小程序，支持 RBAC 动态权限、多租户、数据权限、工作流、三方登录、支
+ReactiveX/RxAndroid	19877	Java	false	RxJava bindings for Android
+dromara/Sa-Token	19135	Java	false	✨ 开源、免费、一站式 Java 权限认证框架，让鉴权变得简单、优雅！—— 登录认证、权限认证、分布式 Session 会话、微服务网关鉴权、SSO 单点登录、OAuth2.0 统一认证、jwt 集成、API Key 秘钥授权、API 参数签名
+antlr/antlr4	19055	Java	false	ANTLR (ANother Tool for Language Recognition) is a powerful parser generator for reading, processing, executing, or translating structured t
+williamfiset/algorithms	18926	Java	false	A collection of algorithms and data structures

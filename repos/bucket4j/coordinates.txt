@@ -1,0 +1,1 @@
+com.bucket4j:bucket4j_jdk17-core:8.23.0

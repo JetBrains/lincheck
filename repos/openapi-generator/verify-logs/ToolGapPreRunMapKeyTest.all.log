@@ -1,0 +1,82 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| render() | render() |
+| ------------------- |
+| render() |          |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=render/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| render() | render() |
+| ------------------- |
+| render() |          |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=render/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| renderLambda() | renderLambda() |
+| ------------------------------- |
+| renderLambda() |                |
+| ------------------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=renderLambda/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| renderLambda() | renderLambda() |
+| ------------------------------- |
+| renderLambda() |                |
+| ------------------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=renderLambda/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| renderLambdaLocked() | renderLambdaLocked() |
+| ------------------------------------------- |
+| renderLambdaLocked() |                      |
+| ------------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=renderLambdaLocked/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| renderLambdaLocked() | renderLambdaLocked() |
+| ------------------------------------------- |
+| renderLambdaLocked() |                      |
+| ------------------------------------------- |
+
+
+= No failure found: 1 scenario, 200 invocations (fewest in one scenario: 200); exploration exhausted in 0 of 1 scenarios =
+TOOLGAP run=renderLambdaLocked/classic outcome=PASS
+HUNT_RESULT class=ToolGapPreRunMapKeyTest method=all status=PASS millis=137863

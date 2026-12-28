@@ -1,0 +1,12 @@
+github:zxing/zxing@1ef99b74a35fd8bd9ab509359fd1083f221e1a63
+com.google.zxing:core:3.5.4
+# Maven Central, the newest release on 2026-12-12 (tag zxing-3.5.4 = f651b0a0375676e47144f73397dddff8868b0e4c).
+# core: bin/hunt-fetch (jar in lib/, sources unpacked into sources/).
+# zxingorg (the zxing.org web application) is published as a war. Downloaded with curl (GET); its WEB-INF/classes
+# were packed into lib/zxingorg-3.5.4-classes.jar (class files version 52) and its sources jar unpacked into sources/:
+https://repo1.maven.org/maven2/com/google/zxing/zxingorg/3.5.4/zxingorg-3.5.4.war
+https://repo1.maven.org/maven2/com/google/zxing/zxingorg/3.5.4/zxingorg-3.5.4-sources.jar
+# The tested zxingorg classes (DoSTracker, LRUMap) use only the JDK; the war's other jars were not needed.
+# github line: the pinned master commit, read for the survey (android/, javase/, zxingorg/, core/) and the source of
+# the test-only copy java-src/com/google/zxing/common/ECIEncoderSetFixed.java (master's ECIEncoderSet, renamed),
+# compiled with bin/hunt-javac into lib/local-src.jar.

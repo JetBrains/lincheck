@@ -1,0 +1,27 @@
+Java WrcReleaseAcquire
+
+{
+v = 0; p = 0;
+0:V=v;
+1:V=v; 1:P=p;
+2:V=v; 2:P=p;
+}
+
+Thread0 {
+  V.set(1);
+}
+
+Thread1 {
+  int r1 = V.get();
+  if (r1 == 1) {
+    P.setRelease(1);
+  }
+}
+
+Thread2 {
+  int r2 = P.getAcquire();
+  int r3 = V.get();
+}
+
+exists
+(1:r1=1 /\ 2:r2=1 /\ 2:r3=0)

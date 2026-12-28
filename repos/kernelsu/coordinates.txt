@@ -1,0 +1,13 @@
+github:tiann/KernelSU@fdd2012b811825045f757d6dc502707558f140f7
+# manager/app/src/main/java/me/weishu/kernelsu/ui/util/DownloadManager.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/data/registry/DownloadIntegrity.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/data/registry/RegistryUrls.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/ui/webui/file/KsuIO.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/ui/webui/file/FileInterface.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/ui/webui/file/FileInputStreamInterface.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/ui/webui/file/FileOutputStreamInterface.kt -> kotlin-src/ (unmodified)
+# manager/app/src/main/java/me/weishu/kernelsu/ui/webui/file/RandomAccessFileInterface.kt -> kotlin-src/ (unmodified)
+# stubs and fakes (Android, androidx, libsu, org.json, DownloadService constants, RegistryFormatException): java-src/, kotlin-src/*Stub.kt (listed in RESULT.md)
+# no Maven dependencies fetched: kotlinx-coroutines-core 1.7.3 and kotlin-stdlib 2.2.0 come from the Lincheck classpath (KernelSU builds with Kotlin 2.5.0, kotlinx-coroutines 1.11.0, libsu 6.0.0: manager/gradle/libs.versions.toml)
+# the brief's commit; tiann/KernelSU main was at bc3c423f98791c7c8e0932a9a7f2dd084351fd4d on 2026-12-12 (two commits later, neither touches the tested files)
+# compile: bin/hunt-javac repos/kernelsu; tests: HUNT_KOTLINC_ARGS="-Xfriend-paths=<repo>/lib/local-src.jar" bin/hunt-compile repos/kernelsu (DownloadManager.markCompleted is internal)

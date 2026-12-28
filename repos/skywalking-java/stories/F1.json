@@ -1,0 +1,29 @@
+{
+  "finding": "F1",
+  "caption": "The SkyWalking Java agent's SamplingService after boot with the default configuration (sampling off); the configuration thread switches agent.sample_n_per_3_secs to 2 while an application thread starts a trace.",
+  "threads": [
+    {"id": "T1", "name": "configuration thread"},
+    {"id": "T2", "name": "application thread"}
+  ],
+  "state": [
+    {"key": "rate", "label": "samplingRate (watcher)", "kind": "value"},
+    {"key": "on", "label": "on", "kind": "value"},
+    {"key": "holder", "label": "samplingFactorHolder", "kind": "value"}
+  ],
+  "initial": {"rate": -1, "on": false, "holder": null},
+  "steps": [
+    {"thread": "T1", "op": "setRate(2)", "action": "SamplingRateWatcher.notify stores the new rate and calls handleSamplingRateChanged",
+     "src": "SamplingRateWatcher.java:45, 50", "set": {"rate": 2}},
+    {"thread": "T1", "op": "setRate(2)", "action": "the rate is above 0 and sampling is off, so the flag is set first",
+     "reads": "rate → 2, on → false", "src": "SamplingService.java:120-122", "set": {"on": true}},
+    {"thread": "T1", "op": "setRate(2)", "action": "resetSamplingFactor creates the new counter; the thread is paused before it stores it in the field",
+     "src": "SamplingService.java:123, 113"},
+    {"thread": "T2", "op": "trySampling()", "action": "sees sampling switched on",
+     "reads": "on → true", "src": "SamplingService.java:91"},
+    {"thread": "T2", "op": "trySampling()", "action": "reads the counter field, which is still null, and calls get() on it",
+     "reads": "samplingFactorHolder → null", "src": "SamplingService.java:92", "mark": "bad", "result": "NullPointerException"},
+    {"thread": "T1", "op": "setRate(2)", "action": "resumes and stores the counter; later calls of trySampling work",
+     "src": "SamplingService.java:113", "set": {"holder": "AtomicInteger(0)"}, "result": "void"}
+  ],
+  "outcome": "trySampling() threw a NullPointerException. Run before the change it returns true (sampling off), run after it returns true (counter 0 below the limit 2): no order of the two calls throws."
+}

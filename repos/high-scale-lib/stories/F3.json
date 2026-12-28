@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "An empty NonBlockingHashMapLong; threads T1 and T2 call putIfAbsent on key 0 at the same time.",
+  "threads": [
+    {"id": "T1", "name": "putIfAbsent(0, 1)"},
+    {"id": "T2", "name": "putIfAbsent(0, 2)"}
+  ],
+  "state": [
+    {"key": "val1", "label": "_val_1 (value of key 0)", "kind": "value"},
+    {"key": "cur2", "label": "T2 curVal", "kind": "value"},
+    {"key": "cur1", "label": "T1 curVal", "kind": "value"}
+  ],
+  "initial": {"val1": "TOMBSTONE", "cur2": "-", "cur1": "-"},
+  "steps": [
+    {"thread": "T2", "op": "putIfAbsent(0, 2)", "action": "reads _val_1: no mapping; the match check passes, then T2 is switched out before its CAS",
+     "src": "NonBlockingHashMapLong.java:307-311", "reads": "_val_1 → TOMBSTONE", "set": {"cur2": "TOMBSTONE"}},
+    {"thread": "T1", "op": "putIfAbsent(0, 1)", "action": "reads _val_1: no mapping",
+     "src": "NonBlockingHashMapLong.java:307", "reads": "_val_1 → TOMBSTONE", "set": {"cur1": "TOMBSTONE"}},
+    {"thread": "T1", "op": "putIfAbsent(0, 1)", "action": "its one-shot CAS changes _val_1 from TOMBSTONE to 1; returns null",
+     "src": "NonBlockingHashMapLong.java:312-313", "set": {"val1": 1}, "result": "null"},
+    {"thread": "T2", "op": "putIfAbsent(0, 2)", "action": "its CAS expects TOMBSTONE, finds 1 and fails; the result is ignored",
+     "src": "NonBlockingHashMapLong.java:312"},
+    {"thread": "T2", "op": "putIfAbsent(0, 2)", "action": "returns null because the value it read was TOMBSTONE, as if it had created the mapping",
+     "src": "NonBlockingHashMapLong.java:313", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "get(0)", "action": "reads _val_1: the map holds T1's value, T2's value 2 was never stored",
+     "src": "NonBlockingHashMapLong.java:354-356", "reads": "_val_1 → 1", "result": "1"}
+  ],
+  "outcome": "Both putIfAbsent calls returned null, but only one mapping was created. In any sequential order the second putIfAbsent returns the first one's value."
+}

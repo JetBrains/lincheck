@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "One usingClickHouseFuture query over a ClickHouse v2 client future (reactor-core 3.8.5); thread 1 subscribes, thread 2 cancels through the subscription the subscriber published, then ClickHouse answers.",
+  "threads": [
+    {"id": "T1", "name": "subscriber"},
+    {"id": "T2", "name": "canceller"}
+  ],
+  "state": [
+    {"key": "future", "label": "client future", "kind": "value"},
+    {"key": "published", "label": "subscription seen downstream", "kind": "value"},
+    {"key": "cancelled", "label": "MonoCompletionStage cancelled", "kind": "value"},
+    {"key": "handler", "label": "handler on the future", "kind": "value"},
+    {"key": "closes", "label": "response closes", "kind": "value"}
+  ],
+  "initial": {"future": "not created", "published": "no", "cancelled": false, "handler": "none", "closes": 0},
+  "steps": [
+    {"thread": "T1", "op": "subscribe()", "action": "usingWhen subscribes the resource Mono; fromFuture's defer calls the supplier, so the query is sent",
+     "src": "Mono.java:681", "set": {"future": "pending (query sent)"}},
+    {"thread": "T1", "op": "subscribe()", "action": "ResourceSubscriber.onSubscribe hands its subscription downstream before requesting; the subscriber stores it and requests everything",
+     "src": "MonoUsingWhen.java:221-223", "set": {"published": "yes"}},
+    {"thread": "T2", "op": "cancel()", "action": "no resource yet, so ResourceSubscriber.cancel() cancels the future's subscription, which only sets the flag (suppressCancel: the future is not cancelled)",
+     "src": "MonoUsingWhen.java:230-231; MonoCompletionStage.java:150-153", "set": {"cancelled": true}},
+    {"thread": "T1", "op": "subscribe()", "action": "the request for the future's value comes after the cancel and returns at once; future.handle(this) is never called",
+     "src": "MonoUsingWhen.java:224; MonoCompletionStage.java:137-139, 145", "reads": "cancelled → true", "mark": "bad",
+     "set": {"handler": "none, for good"}},
+    {"thread": "after", "op": "complete()", "action": "ClickHouse answers; the future accepts the response but has no dependent action to run, so neither the discard handler nor usingWhen's cleanup sees it",
+     "src": "MonoCompletionStage.java:96-101 (never reached)", "set": {"future": "completed with the response"}, "result": "true"},
+    {"thread": "after", "op": "closes()", "action": "the response is never closed: for a query response its pooled connection stays taken",
+     "mark": "bad", "result": "0"}
+  ],
+  "outcome": "complete() returned true and the response was closed 0 times. A cancel before the subscription does nothing and the query's response is closed by usingWhen's cleanup; a cancel after it leaves the handler in place and the discard handler closes the response; only the cancel between onSubscribe and request loses it, against the promise to close it \"exactly once, whatever happens to the subscriber\"."
+}

@@ -1,0 +1,44 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| current() |           |
+| --------------------- |
+| current() | current() |
+| add(2)    | add(2)    |
+| --------------------- |
+| current() |           |
+| --------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| current() |           |
+| --------------------- |
+| current() | current() |
+| add(2)    |           |
+| --------------------- |
+| current() |           |
+| --------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| current() |          |
+| -------------------- |
+| current() | add(2)   |
+| add(2)    |          |
+| -------------------- |
+| current() |          |
+| -------------------- |
+
+HUNT_RESULT class=SnackbarMessageManagerTest method=sc status=TIMEOUT millis=120000

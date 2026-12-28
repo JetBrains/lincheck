@@ -1,0 +1,1428 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| complete() |            |
+| ----------------------- |
+| complete() | closeKey() |
+| closeKey() | connect()  |
+| ----------------------- |
+| closes()   |            |
+| ----------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| closes()   |            |
+| ----------------------- |
+| closeAll() | connect()  |
+| complete() | closeKey() |
+| ----------------------- |
+| closeAll() |            |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closes()   |           |
+| ---------------------- |
+| closeAll() | connect() |
+| complete() |           |
+| ---------------------- |
+| closeAll() |           |
+| ---------------------- |
+
+
+= Scenario 2 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closes()   |
+| closeAll() |
+| complete() |
+| closeAll() |
+| ---------- |
+
+
+= Scenario 3 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closes()   |           |
+| ---------------------- |
+| closeAll() | connect() |
+| complete() |           |
+| ---------------------- |
+
+
+= Scenario 4 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closes()   |
+| closeAll() |
+| complete() |
+| ---------- |
+
+
+= Scenario 5 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closes()   |           |
+| ---------------------- |
+| closeAll() | connect() |
+| ---------------------- |
+
+
+= Scenario 6 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closes()   |           |
+| ---------------------- |
+| complete() | connect() |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closeAll() | connect() |
+| complete() |           |
+| ---------------------- |
+
+
+= Scenario 8 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closeAll() |
+| complete() |
+| ---------- |
+
+
+= Scenario 9 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closeAll() | connect() |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 10 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| complete() | connect() |
+| ---------------------- |
+
+
+= Scenario 11 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closeAll() |
+| ---------- |
+
+
+= Scenario 12 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| complete() |
+| ---------- |
+
+
+= Scenario 13 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closeAll() |
+| ---------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| connect() |
+| --------- |
+
+
+= Scenario 15 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| complete() |
+| ---------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| connect() |
+| --------- |
+
+
+= Scenario 17 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closeAll() |           |
+| ---------------------- |
+| complete() | connect() |
+| ---------------------- |
+
+
+= Scenario 18 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| connect()  |
+| ---------- |
+| closeAll() |
+| complete() |
+| ---------- |
+
+
+= Scenario 19 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| closeAll() | connect() |
+| ---------------------- |
+| complete() |           |
+| ---------------------- |
+
+
+= Scenario 20 =
+| ---------- |
+|  Thread 1  |
+| ---------- |
+| closeAll() |
+| complete() |
+| ---------- |
+| connect()  |
+| ---------- |
+
+= Invalid execution results =
+| -------------------------------------------------- |
+|     Thread 1     |            Thread 2             |
+| -------------------------------------------------- |
+| closeAll(): ok   | connect(): NullPointerException |
+| complete(): true |                                 |
+| -------------------------------------------------- |
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                             |                                                         Thread 2                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| closeAll(): ok                                                                                  |                                                                                                                           |
+|   outcome()                                                                                     |                                                                                                                           |
+|     outcome$Lambda()                                                                            |                                                                                                                           |
+|       switch                                                                                    |                                                                                                                           |
+|                                                                                                 | connect(): NullPointerException                                                                                           |
+|                                                                                                 |   switch                                                                                                                  |
+|       provider ➜ AsyncConnectionProvider#1                                                      |                                                                                                                           |
+|       provider.close(): CompletableFuture#41                                                    |                                                                                                                           |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |   outcome()                                                                                                               |
+|                                                                                                 |     outcome$Lambda(): threw NullPointerException                                                                          |
+|                                                                                                 |       provider ➜ AsyncConnectionProvider#1                                                                                |
+|                                                                                                 |       provider.getConnection("k"): threw NullPointerException                                                             |
+|                                                                                                 |         getSynchronizer("k"): threw NullPointerException                                                                  |
+|                                                                                                 |           closed ➜ false                                                                                                  |
+|                                                                                                 |           switch                                                                                                          |
+|         closed = true                                                                           |                                                                                                                           |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |           connections ➜ ConcurrentHashMap#1                                                                               |
+|                                                                                                 |           connections.get("k"): null                                                                                      |
+|                                                                                                 |             spread(107): 107                                                                                              |
+|                                                                                                 |             switch                                                                                                        |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |             table ➜ null                                                                                                  |
+|                                                                                                 |           switch                                                                                                          |
+|         modCount = 0                                                                            |                                                                                                                           |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |           switch                                                                                                          |
+|         ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1                           |                                                                                                                           |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |           connections ➜ ConcurrentHashMap#1                                                                               |
+|                                                                                                 |           switch                                                                                                          |
+|         elementData = Array<Object>#1                                                           |                                                                                                                           |
+|         switch                                                                                  |                                                                                                                           |
+|                                                                                                 |           connections.computeIfAbsent("k", Lambda#62): threw NullPointerException                                         |
+|                                                                                                 |             spread(107): 107                                                                                              |
+|                                                                                                 |             switch                                                                                                        |
+|         forEach(Lambda#63)                                                                      |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |             table ➜ null                                                                                                  |
+|                                                                                                 |             loop(2 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                          |
+|                                                                                                 |               <iteration 1>                                                                                               |
+|                                                                                                 |                 initTable(): Array<Node>#11                                                                               |
+|                                                                                                 |                   loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                          |
+|                                                                                                 |                     <iteration 1>                                                                                         |
+|                                                                                                 |                       switch                                                                                              |
+|           connections ➜ ConcurrentHashMap#1                                                     |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                       table ➜ null                                                                                        |
+|                                                                                                 |                       switch                                                                                              |
+|           connections.forEach(Lambda#64)                                                        |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                       sizeCtl ➜ 0                                                                                         |
+|                                                                                                 |                       switch                                                                                              |
+|             table ➜ null                                                                        |                                                                                                                           |
+|         Futures.allOf(ArrayList#12): CompletableFuture#41                                       |                                                                                                                           |
+|           LettuceAssert.notNull(ArrayList#12, "Futures must not be null")                       |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                       U ➜ Unsafe#1                                                                                        |
+|                                                                                                 |                       switch                                                                                              |
+|           stages.toArray(Array<CompletionStage>#12): Array<CompletionStage>#12                  |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                       SIZECTL ➜ 20                                                                                        |
+|                                                                                                 |                       switch                                                                                              |
+|             size ➜ 0                                                                            |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                       switch                                                                                              |
+|             elementData ➜ Array<Object>#1                                                       |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                       sizeCtl.compareAndSetInt(0, -1): true                                                               |
+|                                                                                                 |                   table ➜ null                                                                                            |
+|                                                                                                 |                   switch                                                                                                  |
+|             size ➜ 0                                                                            |                                                                                                                           |
+|             System.arraycopy(Array<Object>#1, 0, Array<CompletionStage>#12, 0, 0)               |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                   switch                                                                                                  |
+|             size ➜ 0                                                                            |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                   table = Array<Node>#11                                                                                  |
+|                                                                                                 |                   switch                                                                                                  |
+|           loop(1 iterations) at Futures.allOf(Futures.java:40)                                  |                                                                                                                           |
+|           CompletableFuture.allOf(Array<CompletableFuture>#12): CompletableFuture#41            |                                                                                                                           |
+|             CompletableFuture.andTree(Array<CompletableFuture>#12, 0, -1): CompletableFuture#41 |                                                                                                                           |
+|               switch                                                                            |                                                                                                                           |
+|                                                                                                 |                   sizeCtl = 12                                                                                            |
+|                                                                                                 |               <iteration 2>                                                                                               |
+|                                                                                                 |                 tabAt(Array<Node>#11, 11): null                                                                           |
+|                                                                                                 |                   switch                                                                                                  |
+|               switch                                                                            |                                                                                                                           |
+|                                                                                                 |                   ConcurrentHashMap.U ➜ Unsafe#1                                                                          |
+|                                                                                                 |                   switch                                                                                                  |
+|               CompletableFuture.NIL ➜ AltResult#1                                               |                                                                                                                           |
+|               switch                                                                            |                                                                                                                           |
+|                                                                                                 |                   ConcurrentHashMap.ASHIFT ➜ 2                                                                            |
+|                                                                                                 |                   switch                                                                                                  |
+|               d.result = AltResult#1                                                            |                                                                                                                           |
+|   switch                                                                                        |                                                                                                                           |
+|                                                                                                 |                   ConcurrentHashMap.ABASE ➜ 16                                                                            |
+|                                                                                                 |                   switch                                                                                                  |
+|   result: ok                                                                                    |                                                                                                                           |
+| complete(): true                                                                                |                                                                                                                           |
+|   switch                                                                                        |                                                                                                                           |
+|                                                                                                 |                   switch                                                                                                  |
+|   switch                                                                                        |                                                                                                                           |
+|                                                                                                 |                   tab[11].getReferenceAcquire(): null                                                                     |
+|                                                                                                 |                 switch                                                                                                    |
+|   factory ➜ PendingConnectionFactory#1                                                          |                                                                                                                           |
+|   factory.getPending(): CompletableFuture#2                                                     |                                                                                                                           |
+|     switch                                                                                      |                                                                                                                           |
+|                                                                                                 |                 hash = -3                                                                                                 |
+|                                                                                                 |                 switch                                                                                                    |
+|     pending ➜ CompletableFuture#2                                                               |                                                                                                                           |
+|   switch                                                                                        |                                                                                                                           |
+|                                                                                                 |                 key = null                                                                                                |
+|                                                                                                 |                 switch                                                                                                    |
+|   connection ➜ TestConnection#1                                                                 |                                                                                                                           |
+|   CompletableFuture#2.complete(TestConnection#1): true                                          |                                                                                                                           |
+|     completeValue(TestConnection#1): true                                                       |                                                                                                                           |
+|       switch                                                                                    |                                                                                                                           |
+|                                                                                                 |                 val = null                                                                                                |
+|                                                                                                 |                 switch                                                                                                    |
+|       RESULT ➜ FieldInstanceReadWrite#1                                                         |                                                                                                                           |
+|       switch                                                                                    |                                                                                                                           |
+|                                                                                                 |                 MONITORENTER                                                                                              |
+|                                                                                                 |                 casTabAt(Array<Node>#11, 11, null, ReservationNode#11): true                                              |
+|                                                                                                 |                 mappingFunction.apply("k"): threw NullPointerException [recursive call x 2 times]                         |
+|                                                                                                 |                   connectionFactory ➜ PendingConnectionFactory#1                                                          |
+|                                                                                                 |                   apply("k"): CompletableFuture#2                                                                         |
+|                                                                                                 |                   phase = 0                                                                                               |
+|                                                                                                 |                   key = "k"                                                                                               |
+|                                                                                                 |                   future.whenComplete(Lambda#65): CompletableFuture#42                                                    |
+|                                                                                                 |                     whenComplete(Lambda#65): CompletableFuture#42                                                         |
+|                                                                                                 |                       uniWhenCompleteStage(null, Lambda#65): CompletableFuture#42                                         |
+|                                                                                                 |                         newIncompleteFuture(): CompletableFuture#42                                                       |
+|                                                                                                 |                         result ➜ null                                                                                     |
+|                                                                                                 |                         switch                                                                                            |
+|       switch                                                                                    |                                                                                                                           |
+|                                                                                                 |                         executor = null                                                                                   |
+|                                                                                                 |                         dep = CompletableFuture#42                                                                        |
+|                                                                                                 |                         src = CompletableFuture#2                                                                         |
+|                                                                                                 |                         fn = Lambda#65                                                                                    |
+|                                                                                                 |                         unipush(UniWhenComplete#10)                                                                       |
+|                                                                                                 |                           loop(1 iterations) at CompletableFuture.unipush(CompletableFuture.java:586)                     |
+|                                                                                                 |                             <iteration 1>                                                                                 |
+|                                                                                                 |                               tryPushStack(UniWhenComplete#10): true                                                      |
+|                                                                                                 |                                 stack ➜ null                                                                              |
+|                                                                                                 |                                 NEXT ➜ FieldInstanceReadWrite#2                                                           |
+|                                                                                                 |                                 c.next.set(null)                                                                          |
+|                                                                                                 |                                 STACK ➜ FieldInstanceReadWrite#3                                                          |
+|                                                                                                 |                                 switch                                                                                    |
+|       result.compareAndSet(null, TestConnection#1): true                                        |                                                                                                                           |
+|     postComplete()                                                                              |                                                                                                                           |
+|       loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)          |                                                                                                                           |
+|         <iteration 1>                                                                           |                                                                                                                           |
+|           stack ➜ UniWhenComplete#10                                                            |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                                 stack.compareAndSet(null, UniWhenComplete#10): true                                       |
+|                                                                                                 |                           result ➜ TestConnection#1                                                                       |
+|                                                                                                 |                           c.tryFire(0): null                                                                              |
+|                                                                                                 |                             switch                                                                                        |
+|           STACK ➜ FieldInstanceReadWrite#3                                                      |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                             src ➜ CompletableFuture#2                                                                     |
+|                                                                                                 |                             switch                                                                                        |
+|           h.next ➜ null                                                                         |                                                                                                                           |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                             a.result ➜ TestConnection#1                                                                   |
+|                                                                                                 |                             switch                                                                                        |
+|           switch                                                                                |                                                                                                                           |
+|                                                                                                 |                             dep ➜ CompletableFuture#42                                                                    |
+|                                                                                                 |                             switch                                                                                        |
+|           stack.compareAndSet(UniWhenComplete#10, null): true                                   |                                                                                                                           |
+|           h.tryFire(-1): null                                                                   |                                                                                                                           |
+|             src ➜ CompletableFuture#2                                                           |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                             fn ➜ Lambda#65                                                                                |
+|                                                                                                 |                             dep.uniWhenComplete(TestConnection#1, Lambda#65, UniWhenComplete#10): false                   |
+|                                                                                                 |                               switch                                                                                      |
+|             a.result ➜ TestConnection#1                                                         |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                               result ➜ null                                                                               |
+|                                                                                                 |                               c.claim(): false                                                                            |
+|                                                                                                 |                                 switch                                                                                    |
+|             dep ➜ CompletableFuture#42                                                          |                                                                                                                           |
+|             switch                                                                              |                                                                                                                           |
+|                                                                                                 |                                 executor ➜ null                                                                           |
+|                                                                                                 |                                 compareAndSetForkJoinTaskTag(0, 1): false                                                 |
+|                                                                                                 |                                   loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329) |
+|                                                                                                 |                                     <iteration 1>                                                                         |
+|                                                                                                 |                                       switch                                                                              |
+|             fn ➜ Lambda#65                                                                      |                                                                                                                           |
+|             dep.uniWhenComplete(TestConnection#1, Lambda#65, UniWhenComplete#10): true          |                                                                                                                           |
+|               result ➜ null                                                                     |                                                                                                                           |
+|               c.claim(): true                                                                   |                                                                                                                           |
+|               f.accept(TestConnection#1, null)                                                  |                                                                                                                           |
+|                 AsyncConnectionProvider$Sync.PHASE ➜ AtomicIntegerFieldUpdaterImpl#1            |                                                                                                                           |
+|                 switch                                                                          |                                                                                                                           |
+|                                                                                                 |                                       status ➜ 1                                                                          |
+|                                                                                                 |                   switch                                                                                                  |
+|                 switch                                                                          |                                                                                                                           |
+|                                                                                                 |                   future = CompletableFuture#42                                                                           |
+|                                                                                                 |                   closed ➜ true                                                                                           |
+|                                                                                                 |                   createdSync.cancel(): threw NullPointerException                                                        |
+|                                                                                                 |                     future ➜ CompletableFuture#42                                                                         |
+|                                                                                                 |                     future.toCompletableFuture(): CompletableFuture#42                                                    |
+|                                                                                                 |                     future.cancel(false): true                                                                            |
+|                                                                                                 |                     doWithConnection(Lambda#66): threw NullPointerException                                               |
+|                                                                                                 |                       isComplete(): true                                                                                  |
+|                                                                                                 |                       connection ➜ null                                                                                   |
+|                                                                                                 |                       action.accept(null): threw NullPointerException                                                     |
+|                                                                                                 |                         switch                                                                                            |
+|                 phase.compareAndSet(0, 1): true                                                 |                                                                                                                           |
+|                 connection = TestConnection#1                                                   |                                                                                                                           |
+|               internalComplete(TestConnection#1): false                                         |                                                                                                                           |
+|             src = null                                                                          |                                                                                                                           |
+|             dep = null                                                                          |                                                                                                                           |
+|             fn = null                                                                           |                                                                                                                           |
+|             d.postFire(CompletableFuture#2, -1): null                                           |                                                                                                                           |
+|         <iteration 2>                                                                           |                                                                                                                           |
+|   result: true                                                                                  |                                                                                                                           |
+|                                                                                                 |             setTabAt(Array<Node>#11, 11, null)                                                                            |
+|                                                                                                 |             MONITOREXIT                                                                                                   |
+|                                                                                                 |   result: NullPointerException                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                              Thread 1                                                                               |                                                                                     Thread 2                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| closeAll(): ok                                                                                                                                                      |                                                                                                                                                                                  |
+|   outcome() at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:19)                                                                      |                                                                                                                                                                                  |
+|     outcome$Lambda() at LettuceSupportKt.<unknown method>(LettuceSupport.kt:7)                                                                                      |                                                                                                                                                                                  |
+|       switch                                                                                                                                                        |                                                                                                                                                                                  |
+|                                                                                                                                                                     | connect(): NullPointerException                                                                                                                                                  |
+|                                                                                                                                                                     |   switch                                                                                                                                                                         |
+|       provider ➜ AsyncConnectionProvider#1 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:19)                                       |                                                                                                                                                                                  |
+|       provider.close(): CompletableFuture#41 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:19)                                     |                                                                                                                                                                                  |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |   outcome() at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:16)                                                                                   |
+|                                                                                                                                                                     |     outcome$Lambda(): threw NullPointerException at LettuceSupportKt.<unknown method>(LettuceSupport.kt:7)                                                                       |
+|                                                                                                                                                                     |       provider ➜ AsyncConnectionProvider#1 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:16)                                                    |
+|                                                                                                                                                                     |       provider.getConnection("k"): threw NullPointerException at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:16)                                 |
+|                                                                                                                                                                     |         getSynchronizer("k"): threw NullPointerException at AsyncConnectionProvider.getConnection(AsyncConnectionProvider.java:60)                                               |
+|                                                                                                                                                                     |           closed ➜ false at AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:71)                                                                             |
+|                                                                                                                                                                     |           switch                                                                                                                                                                 |
+|         closed = true at AsyncConnectionProvider.close(AsyncConnectionProvider.java:141)                                                                            |                                                                                                                                                                                  |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |           connections ➜ ConcurrentHashMap#1 at AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:75)                                                          |
+|                                                                                                                                                                     |           connections.get("k"): null at AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:75)                                                                 |
+|                                                                                                                                                                     |             spread(107): 107 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                                                |
+|                                                                                                                                                                     |             switch                                                                                                                                                               |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |             table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                                                    |
+|                                                                                                                                                                     |           switch                                                                                                                                                                 |
+|         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                  |                                                                                                                                                                                  |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |           switch                                                                                                                                                                 |
+|         ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                       |                                                                                                                                                                                  |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |           connections ➜ ConcurrentHashMap#1 at AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:83)                                                          |
+|                                                                                                                                                                     |           switch                                                                                                                                                                 |
+|         elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                                       |                                                                                                                                                                                  |
+|         switch                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |           connections.computeIfAbsent("k", Lambda#62): threw NullPointerException at AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:83)                    |
+|                                                                                                                                                                     |             spread(107): 107 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                                                   |
+|                                                                                                                                                                     |             switch                                                                                                                                                               |
+|         forEach(Lambda#63) at AsyncConnectionProvider.close(AsyncConnectionProvider.java:145)                                                                       |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |             table ➜ null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                                                       |
+|                                                                                                                                                                     |             loop(2 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                                 |
+|                                                                                                                                                                     |               <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                                    |
+|                                                                                                                                                                     |                 initTable(): Array<Node>#11 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1700)                                                                    |
+|                                                                                                                                                                     |                   loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                 |
+|                                                                                                                                                                     |                     <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                    |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|           connections ➜ ConcurrentHashMap#1 at AsyncConnectionProvider.forEach(AsyncConnectionProvider.java:192)                                                    |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                                   |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|           connections.forEach(Lambda#64) at AsyncConnectionProvider.forEach(AsyncConnectionProvider.java:192)                                                       |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                                    |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|             table ➜ null at ConcurrentHashMap.forEach(ConcurrentHashMap.java:1600)                                                                                  |                                                                                                                                                                                  |
+|         Futures.allOf(ArrayList#12): CompletableFuture#41 at AsyncConnectionProvider.close(AsyncConnectionProvider.java:151)                                        |                                                                                                                                                                                  |
+|           LettuceAssert.notNull(ArrayList#12, "Futures must not be null") at Futures.allOf(Futures.java:34)                                                         |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                                   |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|           stages.toArray(Array<CompletionStage>#12): Array<CompletionStage>#12 at Futures.allOf(Futures.java:36)                                                    |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                                                   |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|             size ➜ 0 at ArrayList.toArray(ArrayList.java:398)                                                                                                       |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       switch                                                                                                                                                     |
+|             elementData ➜ Array<Object>#1 at ArrayList.toArray(ArrayList.java:401)                                                                                  |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                       sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                          |
+|                                                                                                                                                                     |                   table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                                       |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|             size ➜ 0 at ArrayList.toArray(ArrayList.java:401)                                                                                                       |                                                                                                                                                                                  |
+|             System.arraycopy(Array<Object>#1, 0, Array<CompletionStage>#12, 0, 0) at ArrayList.toArray(ArrayList.java:401)                                          |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|             size ➜ 0 at ArrayList.toArray(ArrayList.java:402)                                                                                                       |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   table = Array<Node>#11 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                                             |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|           loop(1 iterations) at Futures.allOf(Futures.java:40)                                                                                                      |                                                                                                                                                                                  |
+|             <iteration 1> at Futures.allOf(Futures.java:40)                                                                                                         |                                                                                                                                                                                  |
+|           CompletableFuture.allOf(Array<CompletableFuture>#12): CompletableFuture#41 at Futures.allOf(Futures.java:44)                                              |                                                                                                                                                                                  |
+|             CompletableFuture.andTree(Array<CompletableFuture>#12, 0, -1): CompletableFuture#41 at CompletableFuture.allOf(CompletableFuture.java:2419)             |                                                                                                                                                                                  |
+|               switch                                                                                                                                                |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                                       |
+|                                                                                                                                                                     |               <iteration 2> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                                    |
+|                                                                                                                                                                     |                 tabAt(Array<Node>#11, 11): null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                                                |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|               switch                                                                                                                                                |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                          |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|               CompletableFuture.NIL ➜ AltResult#1 at CompletableFuture.andTree(CompletableFuture.java:1512)                                                         |                                                                                                                                                                                  |
+|               switch                                                                                                                                                |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                            |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|               d.result = AltResult#1 at CompletableFuture.andTree(CompletableFuture.java:1512)                                                                      |                                                                                                                                                                                  |
+|   switch                                                                                                                                                            |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                            |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|   result: ok                                                                                                                                                        |                                                                                                                                                                                  |
+| complete(): true                                                                                                                                                    |                                                                                                                                                                                  |
+|   switch                                                                                                                                                            |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|   switch                                                                                                                                                            |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   tab[11].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                                     |
+|                                                                                                                                                                     |                 switch                                                                                                                                                           |
+|   factory ➜ PendingConnectionFactory#1 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)                                           |                                                                                                                                                                                  |
+|   factory.getPending(): CompletableFuture#2 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)                                      |                                                                                                                                                                                  |
+|     switch                                                                                                                                                          |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                 hash = -3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                                           |
+|                                                                                                                                                                     |                 switch                                                                                                                                                           |
+|     pending ➜ CompletableFuture#2 at PendingConnectionFactory.getPending(LettuceSupport.kt:34)                                                                      |                                                                                                                                                                                  |
+|   switch                                                                                                                                                            |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                 key = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                                          |
+|                                                                                                                                                                     |                 switch                                                                                                                                                           |
+|   connection ➜ TestConnection#1 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)                                                  |                                                                                                                                                                                  |
+|   CompletableFuture#2.complete(TestConnection#1): true at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)                           |                                                                                                                                                                                  |
+|     completeValue(TestConnection#1): true at CompletableFuture.complete(CompletableFuture.java:2146)                                                                |                                                                                                                                                                                  |
+|       switch                                                                                                                                                        |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                 val = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                                          |
+|                                                                                                                                                                     |                 switch                                                                                                                                                           |
+|       RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                              |                                                                                                                                                                                  |
+|       switch                                                                                                                                                        |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                 MONITORENTER at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1703)                                                                                   |
+|                                                                                                                                                                     |                 casTabAt(Array<Node>#11, 11, null, ReservationNode#11): true at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1704)                                   |
+|                                                                                                                                                                     |                   ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                       |
+|                                                                                                                                                                     |                   ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                         |
+|                                                                                                                                                                     |                   ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                                         |
+|                                                                                                                                                                     |                   tab[11].compareAndSetReference(null, ReservationNode#11): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                       |
+|                                                                                                                                                                     |                 mappingFunction.apply("k"): threw NullPointerException at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708) [recursive call x 2 times]              |
+|                                                                                                                                                                     |                   connectionFactory ➜ PendingConnectionFactory#1 at AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:85)                            |
+|                                                                                                                                                                     |                   apply("k"): CompletableFuture#2 at PendingConnectionFactory.apply(LettuceSupport.kt:33)                                                                        |
+|                                                                                                                                                                     |                     pending ➜ CompletableFuture#2 at PendingConnectionFactory.apply(LettuceSupport.kt:35)                                                                        |
+|                                                                                                                                                                     |                   phase = 0 at AsyncConnectionProvider.Sync.<init>(AsyncConnectionProvider.java:209)                                                                             |
+|                                                                                                                                                                     |                   key = "k" at AsyncConnectionProvider.Sync.<init>(AsyncConnectionProvider.java:221)                                                                             |
+|                                                                                                                                                                     |                   future.whenComplete(Lambda#65): CompletableFuture#42 at AsyncConnectionProvider.Sync.<init>(AsyncConnectionProvider.java:222)                                  |
+|                                                                                                                                                                     |                     whenComplete(Lambda#65): CompletableFuture#42 at CompletableFuture.whenComplete(CompletableFuture.java:144)                                                  |
+|                                                                                                                                                                     |                       uniWhenCompleteStage(null, Lambda#65): CompletableFuture#42 at CompletableFuture.whenComplete(CompletableFuture.java:2325)                                 |
+|                                                                                                                                                                     |                         newIncompleteFuture(): CompletableFuture#42 at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:882)                                        |
+|                                                                                                                                                                     |                         result ➜ null at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)                                                                      |
+|                                                                                                                                                                     |                         switch                                                                                                                                                   |
+|       switch                                                                                                                                                        |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                         executor = null at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                                    |
+|                                                                                                                                                                     |                         dep = CompletableFuture#42 at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                         |
+|                                                                                                                                                                     |                         src = CompletableFuture#2 at CompletableFuture.UniCompletion.<init>(CompletableFuture.java:557)                                                          |
+|                                                                                                                                                                     |                         fn = Lambda#65 at CompletableFuture.UniWhenComplete.<init>(CompletableFuture.java:834)                                                                   |
+|                                                                                                                                                                     |                         unipush(UniWhenComplete#10) at CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:885)                                                        |
+|                                                                                                                                                                     |                           loop(1 iterations) at CompletableFuture.unipush(CompletableFuture.java:586)                                                                            |
+|                                                                                                                                                                     |                             <iteration 1> at CompletableFuture.unipush(CompletableFuture.java:586)                                                                               |
+|                                                                                                                                                                     |                               tryPushStack(UniWhenComplete#10): true at CompletableFuture.unipush(CompletableFuture.java:586)                                                    |
+|                                                                                                                                                                     |                                 stack ➜ null at CompletableFuture.tryPushStack(CompletableFuture.java:274)                                                                       |
+|                                                                                                                                                                     |                                 NEXT ➜ FieldInstanceReadWrite#2 at CompletableFuture.tryPushStack(CompletableFuture.java:275)                                                    |
+|                                                                                                                                                                     |                                 c.next.set(null) at CompletableFuture.tryPushStack(CompletableFuture.java:275)                                                                   |
+|                                                                                                                                                                     |                                 STACK ➜ FieldInstanceReadWrite#3 at CompletableFuture.tryPushStack(CompletableFuture.java:276)                                                   |
+|                                                                                                                                                                     |                                 switch                                                                                                                                           |
+|       result.compareAndSet(null, TestConnection#1): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                             |                                                                                                                                                                                  |
+|     postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                                                       |                                                                                                                                                                                  |
+|       loop(2 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                              |                                                                                                                                                                                  |
+|         <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                 |                                                                                                                                                                                  |
+|           stack ➜ UniWhenComplete#10 at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                  |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                                 stack.compareAndSet(null, UniWhenComplete#10): true at CompletableFuture.tryPushStack(CompletableFuture.java:276)                                |
+|                                                                                                                                                                     |                           result ➜ TestConnection#1 at CompletableFuture.unipush(CompletableFuture.java:592)                                                                     |
+|                                                                                                                                                                     |                           c.tryFire(0): null at CompletableFuture.unipush(CompletableFuture.java:593)                                                                            |
+|                                                                                                                                                                     |                             switch                                                                                                                                               |
+|           STACK ➜ FieldInstanceReadWrite#3 at CompletableFuture.postComplete(CompletableFuture.java:502)                                                            |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                             src ➜ CompletableFuture#2 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                   |
+|                                                                                                                                                                     |                             switch                                                                                                                                               |
+|           h.next ➜ null at CompletableFuture.postComplete(CompletableFuture.java:502)                                                                               |                                                                                                                                                                                  |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                             a.result ➜ TestConnection#1 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                 |
+|                                                                                                                                                                     |                             switch                                                                                                                                               |
+|           switch                                                                                                                                                    |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                             dep ➜ CompletableFuture#42 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                  |
+|                                                                                                                                                                     |                             switch                                                                                                                                               |
+|           stack.compareAndSet(UniWhenComplete#10, null): true at CompletableFuture.postComplete(CompletableFuture.java:502)                                         |                                                                                                                                                                                  |
+|           h.tryFire(-1): null at CompletableFuture.postComplete(CompletableFuture.java:510)                                                                         |                                                                                                                                                                                  |
+|             src ➜ CompletableFuture#2 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                      |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                             fn ➜ Lambda#65 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                              |
+|                                                                                                                                                                     |                             dep.uniWhenComplete(TestConnection#1, Lambda#65, UniWhenComplete#10): false at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:841) |
+|                                                                                                                                                                     |                               switch                                                                                                                                             |
+|             a.result ➜ TestConnection#1 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                    |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                               result ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:852)                                                                     |
+|                                                                                                                                                                     |                               c.claim(): false at CompletableFuture.uniWhenComplete(CompletableFuture.java:854)                                                                  |
+|                                                                                                                                                                     |                                 switch                                                                                                                                           |
+|             dep ➜ CompletableFuture#42 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                     |                                                                                                                                                                                  |
+|             switch                                                                                                                                                  |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                                 executor ➜ null at CompletableFuture.UniCompletion.claim(CompletableFuture.java:567)                                                             |
+|                                                                                                                                                                     |                                 compareAndSetForkJoinTaskTag(0, 1): false at CompletableFuture.UniCompletion.claim(CompletableFuture.java:568)                                   |
+|                                                                                                                                                                     |                                   loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                        |
+|                                                                                                                                                                     |                                     <iteration 1> at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                           |
+|                                                                                                                                                                     |                                       switch                                                                                                                                     |
+|             fn ➜ Lambda#65 at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:839)                                                                 |                                                                                                                                                                                  |
+|             dep.uniWhenComplete(TestConnection#1, Lambda#65, UniWhenComplete#10): true at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:841)     |                                                                                                                                                                                  |
+|               result ➜ null at CompletableFuture.uniWhenComplete(CompletableFuture.java:852)                                                                        |                                                                                                                                                                                  |
+|               c.claim(): true at CompletableFuture.uniWhenComplete(CompletableFuture.java:854)                                                                      |                                                                                                                                                                                  |
+|                 executor ➜ null at CompletableFuture.UniCompletion.claim(CompletableFuture.java:567)                                                                |                                                                                                                                                                                  |
+|                 compareAndSetForkJoinTaskTag(0, 1): true at CompletableFuture.UniCompletion.claim(CompletableFuture.java:568)                                       |                                                                                                                                                                                  |
+|                   loop(1 iterations) at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                           |                                                                                                                                                                                  |
+|                     <iteration 1> at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                              |                                                                                                                                                                                  |
+|                       status ➜ 0 at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                               |                                                                                                                                                                                  |
+|                       casStatus(0, 1): true at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1331)                                                    |                                                                                                                                                                                  |
+|                         ForkJoinTask.STATUS ➜ FieldInstanceReadWrite#1 at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                             |                                                                                                                                                                                  |
+|                         status.compareAndSet(0, 1): true at ForkJoinTask.casStatus(ForkJoinTask.java:279)                                                           |                                                                                                                                                                                  |
+|               f.accept(TestConnection#1, null) at CompletableFuture.uniWhenComplete(CompletableFuture.java:863)                                                     |                                                                                                                                                                                  |
+|                 AsyncConnectionProvider$Sync.PHASE ➜ AtomicIntegerFieldUpdaterImpl#1 at AsyncConnectionProvider.Sync.lambda$new$0(AsyncConnectionProvider.java:233) |                                                                                                                                                                                  |
+|                 switch                                                                                                                                              |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                                       status ➜ 1 at ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)                                                            |
+|                                                                                                                                                                     |                   switch                                                                                                                                                         |
+|                 switch                                                                                                                                              |                                                                                                                                                                                  |
+|                                                                                                                                                                     |                   future = CompletableFuture#42 at AsyncConnectionProvider.Sync.<init>(AsyncConnectionProvider.java:222)                                                         |
+|                                                                                                                                                                     |                   closed ➜ true at AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:87)                                                             |
+|                                                                                                                                                                     |                   createdSync.cancel(): threw NullPointerException at AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:88)                          |
+|                                                                                                                                                                     |                     future ➜ CompletableFuture#42 at AsyncConnectionProvider.Sync.cancel(AsyncConnectionProvider.java:252)                                                       |
+|                                                                                                                                                                     |                     future.toCompletableFuture(): CompletableFuture#42 at AsyncConnectionProvider.Sync.cancel(AsyncConnectionProvider.java:252)                                  |
+|                                                                                                                                                                     |                     future.cancel(false): true at AsyncConnectionProvider.Sync.cancel(AsyncConnectionProvider.java:252)                                                          |
+|                                                                                                                                                                     |                       result ➜ null at CompletableFuture.cancel(CompletableFuture.java:2478)                                                                                     |
+|                                                                                                                                                                     |                       ex = CancellationException#4 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                                             |
+|                                                                                                                                                                     |                       internalComplete(AltResult#6): true at CompletableFuture.cancel(CompletableFuture.java:2479)                                                               |
+|                                                                                                                                                                     |                         RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                                                      |
+|                                                                                                                                                                     |                         result.compareAndSet(null, AltResult#6): true at CompletableFuture.internalComplete(CompletableFuture.java:269)                                          |
+|                                                                                                                                                                     |                       postComplete() at CompletableFuture.cancel(CompletableFuture.java:2480)                                                                                    |
+|                                                                                                                                                                     |                         loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                         |
+|                                                                                                                                                                     |                           <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                            |
+|                                                                                                                                                                     |                             stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                           |
+|                                                                                                                                                                     |                     doWithConnection(Lambda#66): threw NullPointerException at AsyncConnectionProvider.Sync.cancel(AsyncConnectionProvider.java:253)                             |
+|                                                                                                                                                                     |                       isComplete(): true at AsyncConnectionProvider.Sync.doWithConnection(AsyncConnectionProvider.java:262)                                                      |
+|                                                                                                                                                                     |                         PHASE ➜ AtomicIntegerFieldUpdaterImpl#1 at AsyncConnectionProvider.Sync.isComplete(AsyncConnectionProvider.java:279)                                     |
+|                                                                                                                                                                     |                         phase.get(): 1 at AsyncConnectionProvider.Sync.isComplete(AsyncConnectionProvider.java:279)                                                              |
+|                                                                                                                                                                     |                       connection ➜ null at AsyncConnectionProvider.Sync.doWithConnection(AsyncConnectionProvider.java:263)                                                       |
+|                                                                                                                                                                     |                       action.accept(null): threw NullPointerException at AsyncConnectionProvider.Sync.doWithConnection(AsyncConnectionProvider.java:263)                         |
+|                                                                                                                                                                     |                         switch                                                                                                                                                   |
+|                 phase.compareAndSet(0, 1): true at AsyncConnectionProvider.Sync.lambda$new$0(AsyncConnectionProvider.java:233)                                      |                                                                                                                                                                                  |
+|                 connection = TestConnection#1 at AsyncConnectionProvider.Sync.lambda$new$0(AsyncConnectionProvider.java:236)                                        |                                                                                                                                                                                  |
+|               internalComplete(TestConnection#1): false at CompletableFuture.uniWhenComplete(CompletableFuture.java:865)                                            |                                                                                                                                                                                  |
+|                 RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                                                 |                                                                                                                                                                                  |
+|                 result.compareAndSet(null, TestConnection#1): false at CompletableFuture.internalComplete(CompletableFuture.java:269)                               |                                                                                                                                                                                  |
+|             src = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                                     |                                                                                                                                                                                  |
+|             dep = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                                     |                                                                                                                                                                                  |
+|             fn = null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:843)                                                                      |                                                                                                                                                                                  |
+|             d.postFire(CompletableFuture#2, -1): null at CompletableFuture.UniWhenComplete.tryFire(CompletableFuture.java:844)                                      |                                                                                                                                                                                  |
+|               a.stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:603)                                                                              |                                                                                                                                                                                  |
+|               result ➜ AltResult#6 at CompletableFuture.postFire(CompletableFuture.java:610)                                                                        |                                                                                                                                                                                  |
+|               stack ➜ null at CompletableFuture.postFire(CompletableFuture.java:610)                                                                                |                                                                                                                                                                                  |
+|         <iteration 2> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                 |                                                                                                                                                                                  |
+|           stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                |                                                                                                                                                                                  |
+|   result: true                                                                                                                                                      |                                                                                                                                                                                  |
+|                                                                                                                                                                     |             setTabAt(Array<Node>#11, 11, null) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1711)                                                                 |
+|                                                                                                                                                                     |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                           |
+|                                                                                                                                                                     |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                             |
+|                                                                                                                                                                     |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                             |
+|                                                                                                                                                                     |               tab[11].putReferenceRelease(null) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                                        |
+|                                                                                                                                                                     |             MONITOREXIT at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1714)                                                                                        |
+|                                                                                                                                                                     |   result: NullPointerException                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc AsyncConnectionProviderTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start closeAll()
+    hb: T-1:0
+  T0:5: Read^req Volatile AsyncConnectionProviderTest#1.provider final at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:19)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile AsyncConnectionProviderTest#1.provider final read=AsyncConnectionProvider#2 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Write Volatile AsyncConnectionProvider#2.closed write=true at io/lettuce/core/internal/AsyncConnectionProvider.close(AsyncConnectionProvider.java:141)
+    hb: T-1:0
+  T0:8: Alloc ArrayList#3
+    hb: T-1:0
+  T0:9: Write Volatile ArrayList#3.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:10: Read^req Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#4 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Volatile ArrayList#3.elementData write=Object[]#4 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:13: Alloc AsyncConnectionProvider$$Lambda$228#5
+    hb: T-1:0
+  T0:14: Read^req Volatile AsyncConnectionProvider#2.connections final at io/lettuce/core/internal/AsyncConnectionProvider.forEach(AsyncConnectionProvider.java:192)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AsyncConnectionProvider#2.connections final read=ConcurrentHashMap#6 at io/lettuce/core/internal/AsyncConnectionProvider.forEach(AsyncConnectionProvider.java:192)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Alloc AsyncConnectionProvider$$Lambda$229#7
+    hb: T-1:0
+  T0:17: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.forEach(ConcurrentHashMap.java:1600)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.forEach(ConcurrentHashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Alloc CompletionStage[]#8
+    hb: T-1:0
+  T0:20: Read^req Volatile ArrayList#3.size at java/util/ArrayList.toArray(ArrayList.java:398)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile ArrayList#3.size read=0 at java/util/ArrayList.toArray(ArrayList.java:398)
+    rf: T0:8
+    hb: T-1:0
+  T0:22: Read^req Volatile ArrayList#3.elementData at java/util/ArrayList.toArray(ArrayList.java:401)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.toArray(ArrayList.java:401)
+    rf: T0:12
+    hb: T-1:0
+  T0:24: Read^req Volatile ArrayList#3.size at java/util/ArrayList.toArray(ArrayList.java:401)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile ArrayList#3.size read=0 at java/util/ArrayList.toArray(ArrayList.java:401)
+    rf: T0:8
+    hb: T-1:0
+  T0:26: Read^req Volatile ArrayList#3.size at java/util/ArrayList.toArray(ArrayList.java:402)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile ArrayList#3.size read=0 at java/util/ArrayList.toArray(ArrayList.java:402)
+    rf: T0:8
+    hb: T-1:0
+  T0:28: Alloc CompletableFuture[]#9
+    hb: T-1:0
+  T0:29: Alloc CompletableFuture#10
+    hb: T-1:0
+  T0:30: Read^req Volatile CompletableFuture.NIL final at java/util/concurrent/CompletableFuture.andTree(CompletableFuture.java:1512)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile CompletableFuture.NIL final read=AltResult#11 at java/util/concurrent/CompletableFuture.andTree(CompletableFuture.java:1512)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Volatile CompletableFuture#10.result write=AltResult#11 at java/util/concurrent/CompletableFuture.andTree(CompletableFuture.java:1512)
+    hb: T-1:0
+  T0:33: Actor End closeAll()
+    hb: T-1:0
+  T0:34: Actor Start complete()
+    hb: T-1:0
+  T0:35: Read^req Volatile AsyncConnectionProviderTest#1.factory final at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AsyncConnectionProviderTest#1.factory final read=PendingConnectionFactory#12 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:37: Read^req Volatile PendingConnectionFactory#12.pending final at PendingConnectionFactory.getPending(LettuceSupport.kt:34)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile PendingConnectionFactory#12.pending final read=CompletableFuture#13 at PendingConnectionFactory.getPending(LettuceSupport.kt:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile AsyncConnectionProviderTest#1.connection final at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile AsyncConnectionProviderTest#1.connection final read=TestConnection#14 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:41: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#15 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile CompletableFuture#13.result compareAndSet(null, TestConnection#14) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile CompletableFuture#13.result read=null compareAndSet(null, TestConnection#14) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Write Volatile CompletableFuture#13.result write=TestConnection#14 compareAndSet(null, TestConnection#14) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:46: Read^req Volatile CompletableFuture#13.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile CompletableFuture#13.stack read=UniWhenComplete#16 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T1:81
+    hb: T-1:0, T1:81
+  T0:48: Read^req Volatile CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T1:81
+  T0:49: Read^rsp Volatile CompletableFuture.STACK final read=FieldInstanceReadWrite#17 at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T-1:0
+    hb: T-1:0, T1:81
+  T0:50: Read^req Volatile UniWhenComplete#16.CompletableFuture$Completion.next at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T1:81
+  T0:51: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$Completion.next read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T1:76
+    hb: T-1:0, T1:81
+  T0:52: Read^req Volatile CompletableFuture#13.stack compareAndSet(UniWhenComplete#16, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T1:81
+  T0:53: Read^rsp Volatile CompletableFuture#13.stack read=UniWhenComplete#16 compareAndSet(UniWhenComplete#16, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    rf: T1:81
+    hb: T-1:0, T1:81
+  T0:54: Write Volatile CompletableFuture#13.stack write=null compareAndSet(UniWhenComplete#16, null) at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:502)
+    hb: T-1:0, T1:81
+  T0:55: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T1:81
+  T0:56: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src read=CompletableFuture#13 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:70
+    hb: T-1:0, T1:81
+  T0:57: Read^req Volatile CompletableFuture#13.result at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T1:81
+  T0:58: Read^rsp Volatile CompletableFuture#13.result read=TestConnection#14 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:45
+    hb: T-1:0, T1:81
+  T0:59: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T1:81
+  T0:60: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep read=CompletableFuture#18 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:69
+    hb: T-1:0, T1:81
+  T0:61: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T1:81
+  T0:62: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn read=AsyncConnectionProvider$Sync$$Lambda$206#19 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:71
+    hb: T-1:0, T1:81
+  T0:63: Read^req Volatile CompletableFuture#18.result at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    hb: T-1:0, T1:81
+  T0:64: Read^rsp Volatile CompletableFuture#18.result read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    rf: T1:64
+    hb: T-1:0, T1:81
+  T0:65: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.executor at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    hb: T-1:0, T1:81
+  T0:66: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.executor read=null at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    rf: T1:68
+    hb: T-1:0, T1:81
+  T0:67: Read^req Volatile UniWhenComplete#16.ForkJoinTask.status at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    hb: T-1:0, T1:81
+  T0:68: Read^rsp Volatile UniWhenComplete#16.ForkJoinTask.status read=0 at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    rf: T1:67
+    hb: T-1:0, T1:81
+  T0:69: Read^req Volatile ForkJoinTask.STATUS final at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T1:81
+  T0:70: Read^rsp Volatile ForkJoinTask.STATUS final read=FieldInstanceReadWrite#20 at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T-1:0
+    hb: T-1:0, T1:81
+  T0:71: Read^req Volatile UniWhenComplete#16.ForkJoinTask.status compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T1:81
+  T0:72: Read^rsp Volatile UniWhenComplete#16.ForkJoinTask.status read=0 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    rf: T1:67
+    hb: T-1:0, T1:81
+  T0:73: Write Volatile UniWhenComplete#16.ForkJoinTask.status write=1 compareAndSet(0, 1) at java/util/concurrent/ForkJoinTask.casStatus(ForkJoinTask.java:279)
+    hb: T-1:0, T1:81
+  T0:74: Read^req Volatile AsyncConnectionProvider$Sync.PHASE final at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:233)
+    hb: T-1:0, T1:81
+  T0:75: Read^rsp Volatile AsyncConnectionProvider$Sync.PHASE final read=AtomicIntegerFieldUpdaterImpl#21 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:81
+  T0:76: Read^req Volatile Sync#22.AsyncConnectionProvider$Sync.phase compareAndSet(0, 1) at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:233)
+    hb: T-1:0, T1:81
+  T0:77: Read^rsp Volatile Sync#22.AsyncConnectionProvider$Sync.phase read=0 compareAndSet(0, 1) at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:233)
+    rf: T1:61
+    hb: T-1:0, T1:81
+  T0:78: Write Volatile Sync#22.AsyncConnectionProvider$Sync.phase write=1 compareAndSet(0, 1) at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:233)
+    hb: T-1:0, T1:81
+  T0:79: Write Volatile Sync#22.AsyncConnectionProvider$Sync.connection write=TestConnection#14 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.lambda$new$0(AsyncConnectionProvider.java:236)
+    hb: T-1:0, T1:81
+  T0:80: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T1:81
+  T0:81: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#15 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T1:81
+  T0:82: Read^req Volatile CompletableFuture#18.result compareAndSet(null, TestConnection#14) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T1:81
+  T0:83: Read^rsp Volatile CompletableFuture#18.result read=AltResult#23 compareAndSet(null, TestConnection#14) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T1:127
+    hb: T-1:0, T1:127
+  T0:84: Write Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:127
+  T0:85: Write Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:127
+  T0:86: Write Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn write=null at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:843)
+    hb: T-1:0, T1:127
+  T0:87: Read^req Volatile CompletableFuture#13.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    hb: T-1:0, T1:127
+  T0:88: Read^rsp Volatile CompletableFuture#13.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:603)
+    rf: T0:54
+    hb: T-1:0, T1:127
+  T0:89: Read^req Volatile CompletableFuture#18.result at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T1:127
+  T0:90: Read^rsp Volatile CompletableFuture#18.result read=AltResult#23 at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T1:127
+    hb: T-1:0, T1:127
+  T0:91: Read^req Volatile CompletableFuture#18.stack at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    hb: T-1:0, T1:127
+  T0:92: Read^rsp Volatile CompletableFuture#18.stack read=null at java/util/concurrent/CompletableFuture.postFire(CompletableFuture.java:610)
+    rf: T1:64
+    hb: T-1:0, T1:127
+  T0:93: Read^req Volatile CompletableFuture#13.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T1:127
+  T0:94: Read^rsp Volatile CompletableFuture#13.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:54
+    hb: T-1:0, T1:127
+  T0:95: Actor End complete()
+    hb: T-1:0, T1:127
+  T0:96: ThreadFinish [0]
+    hb: T-1:0, T1:127
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start connect()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile AsyncConnectionProviderTest#1.provider final at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile AsyncConnectionProviderTest#1.provider final read=AsyncConnectionProvider#2 at AsyncConnectionProviderTest.<unknown method>(AsyncConnectionProviderTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile AsyncConnectionProvider#2.closed at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:71)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile AsyncConnectionProvider#2.closed read=false at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AsyncConnectionProvider#2.connections final at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:75)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AsyncConnectionProvider#2.connections final read=ConcurrentHashMap#6 at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Alloc AtomicBoolean#24
+    hb: T-1:0, T0:3
+  T1:12: Read^req Volatile AsyncConnectionProvider#2.connections final at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:83)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Volatile AsyncConnectionProvider#2.connections final read=ConcurrentHashMap#6 at io/lettuce/core/internal/AsyncConnectionProvider.getSynchronizer(AsyncConnectionProvider.java:83)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:14: Alloc AsyncConnectionProvider$$Lambda$184#25
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile ConcurrentHashMap#6.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile ConcurrentHashMap#6.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#26 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile ConcurrentHashMap#6.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile ConcurrentHashMap#6.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Write Volatile ConcurrentHashMap#6.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0, T0:3
+  T1:28: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Alloc Node[]#27
+    hb: T-1:0, T0:3
+  T1:31: Write Volatile ConcurrentHashMap#6.table write=Node[]#27 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0, T0:3
+  T1:32: Write Volatile ConcurrentHashMap#6.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0, T0:3
+  T1:33: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#26 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:37: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:39: Read^req Volatile Node[]#27[11] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:3
+  T1:40: Read^rsp Volatile Node[]#27[11] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:41: Alloc ReservationNode#28
+    hb: T-1:0, T0:3
+  T1:42: Write Volatile ReservationNode#28.ConcurrentHashMap$Node.hash final write=-3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T0:3
+  T1:43: Write Volatile ReservationNode#28.ConcurrentHashMap$Node.key final write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T0:3
+  T1:44: Write Volatile ReservationNode#28.ConcurrentHashMap$Node.val write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T0:3
+  T1:45: Lock^req ReservationNode#28
+    hb: T-1:0, T0:3
+  T1:46: Lock^rsp ReservationNode#28
+    senders: T1:41
+    hb: T-1:0, T0:3
+  T1:47: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#26 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:49: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:51: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:53: Read^req Volatile Node[]#27[11] compareAndSet(null, ReservationNode#28) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Volatile Node[]#27[11] read=null compareAndSet(null, ReservationNode#28) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:55: Write Volatile Node[]#27[11] write=ReservationNode#28 compareAndSet(null, ReservationNode#28) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:3
+  T1:56: Read^req Volatile AsyncConnectionProvider#2.connectionFactory final at io/lettuce/core/internal/AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:85)
+    hb: T-1:0, T0:3
+  T1:57: Read^rsp Volatile AsyncConnectionProvider#2.connectionFactory final read=PendingConnectionFactory#12 at io/lettuce/core/internal/AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:85)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:58: Read^req Volatile PendingConnectionFactory#12.pending final at PendingConnectionFactory.apply(LettuceSupport.kt:35)
+    hb: T-1:0, T0:3
+  T1:59: Read^rsp Volatile PendingConnectionFactory#12.pending final read=CompletableFuture#13 at PendingConnectionFactory.apply(LettuceSupport.kt:35)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:60: Alloc Sync#22
+    hb: T-1:0, T0:3
+  T1:61: Write Volatile Sync#22.AsyncConnectionProvider$Sync.phase write=0 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.<init>(AsyncConnectionProvider.java:209)
+    hb: T-1:0, T0:3
+  T1:62: Write Volatile Sync#22.AsyncConnectionProvider$Sync.key final write=String#29("k") at io/lettuce/core/internal/AsyncConnectionProvider$Sync.<init>(AsyncConnectionProvider.java:221)
+    hb: T-1:0, T0:3
+  T1:63: Alloc AsyncConnectionProvider$Sync$$Lambda$206#19
+    hb: T-1:0, T0:3
+  T1:64: Alloc CompletableFuture#18
+    hb: T-1:0, T0:3
+  T1:65: Read^req Volatile CompletableFuture#13.result at java/util/concurrent/CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)
+    hb: T-1:0, T0:3
+  T1:66: Read^rsp Volatile CompletableFuture#13.result read=null at java/util/concurrent/CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:884)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:67: Alloc UniWhenComplete#16
+    hb: T-1:0, T0:3
+  T1:68: Write Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.executor write=null at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0, T0:3
+  T1:69: Write Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep write=CompletableFuture#18 at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0, T0:3
+  T1:70: Write Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src write=CompletableFuture#13 at java/util/concurrent/CompletableFuture$UniCompletion.<init>(CompletableFuture.java:557)
+    hb: T-1:0, T0:3
+  T1:71: Write Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn write=AsyncConnectionProvider$Sync$$Lambda$206#19 at java/util/concurrent/CompletableFuture$UniWhenComplete.<init>(CompletableFuture.java:834)
+    hb: T-1:0, T0:3
+  T1:72: Read^req Volatile CompletableFuture#13.stack at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:274)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Volatile CompletableFuture#13.stack read=null at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:274)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:74: Read^req Volatile CompletableFuture.NEXT final at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    hb: T-1:0, T0:3
+  T1:75: Read^rsp Volatile CompletableFuture.NEXT final read=FieldInstanceReadWrite#30 at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:76: Write Volatile UniWhenComplete#16.CompletableFuture$Completion.next write=null at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:275)
+    hb: T-1:0, T0:3
+  T1:77: Read^req Volatile CompletableFuture.STACK final at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0, T0:3
+  T1:78: Read^rsp Volatile CompletableFuture.STACK final read=FieldInstanceReadWrite#17 at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:79: Read^req Volatile CompletableFuture#13.stack compareAndSet(null, UniWhenComplete#16) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0, T0:3
+  T1:80: Read^rsp Volatile CompletableFuture#13.stack read=null compareAndSet(null, UniWhenComplete#16) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:81: Write Volatile CompletableFuture#13.stack write=UniWhenComplete#16 compareAndSet(null, UniWhenComplete#16) at java/util/concurrent/CompletableFuture.tryPushStack(CompletableFuture.java:276)
+    hb: T-1:0, T0:3
+  T1:82: Read^req Volatile CompletableFuture#13.result at java/util/concurrent/CompletableFuture.unipush(CompletableFuture.java:592)
+    hb: T-1:0, T0:3
+  T1:83: Read^rsp Volatile CompletableFuture#13.result read=TestConnection#14 at java/util/concurrent/CompletableFuture.unipush(CompletableFuture.java:592)
+    rf: T0:45
+    hb: T-1:0, T0:45
+  T1:84: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:85: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.src read=CompletableFuture#13 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:70
+    hb: T-1:0, T0:45
+  T1:86: Read^req Volatile CompletableFuture#13.result at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:87: Read^rsp Volatile CompletableFuture#13.result read=TestConnection#14 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T0:45
+    hb: T-1:0, T0:45
+  T1:88: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:89: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.dep read=CompletableFuture#18 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:69
+    hb: T-1:0, T0:45
+  T1:90: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    hb: T-1:0, T0:45
+  T1:91: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn read=AsyncConnectionProvider$Sync$$Lambda$206#19 at java/util/concurrent/CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:839)
+    rf: T1:71
+    hb: T-1:0, T0:45
+  T1:92: Read^req Volatile CompletableFuture#18.result at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    hb: T-1:0, T0:45
+  T1:93: Read^rsp Volatile CompletableFuture#18.result read=null at java/util/concurrent/CompletableFuture.uniWhenComplete(CompletableFuture.java:852)
+    rf: T1:64
+    hb: T-1:0, T0:45
+  T1:94: Read^req Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.executor at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    hb: T-1:0, T0:45
+  T1:95: Read^rsp Volatile UniWhenComplete#16.CompletableFuture$UniCompletion.executor read=null at java/util/concurrent/CompletableFuture$UniCompletion.claim(CompletableFuture.java:567)
+    rf: T1:68
+    hb: T-1:0, T0:45
+  T1:96: Read^req Volatile UniWhenComplete#16.ForkJoinTask.status at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    hb: T-1:0, T0:45
+  T1:97: Read^rsp Volatile UniWhenComplete#16.ForkJoinTask.status read=1 at java/util/concurrent/ForkJoinTask.compareAndSetForkJoinTaskTag(ForkJoinTask.java:1329)
+    rf: T0:73
+    hb: T-1:0, T0:73
+  T1:98: Write Volatile Sync#22.AsyncConnectionProvider$Sync.future final write=CompletableFuture#18 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.<init>(AsyncConnectionProvider.java:222)
+    hb: T-1:0, T0:73
+  T1:99: Read^req Volatile AsyncConnectionProvider#2.closed at io/lettuce/core/internal/AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:87)
+    hb: T-1:0, T0:73
+  T1:100: Read^rsp Volatile AsyncConnectionProvider#2.closed read=true at io/lettuce/core/internal/AsyncConnectionProvider.lambda$getSynchronizer$0(AsyncConnectionProvider.java:87)
+    rf: T0:7
+    hb: T-1:0, T0:73
+  T1:101: Read^req Volatile Sync#22.AsyncConnectionProvider$Sync.future final at io/lettuce/core/internal/AsyncConnectionProvider$Sync.cancel(AsyncConnectionProvider.java:252)
+    hb: T-1:0, T0:73
+  T1:102: Read^rsp Volatile Sync#22.AsyncConnectionProvider$Sync.future final read=CompletableFuture#18 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.cancel(AsyncConnectionProvider.java:252)
+    rf: T1:98
+    hb: T-1:0, T0:73
+  T1:103: Read^req Volatile CompletableFuture#18.result at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    hb: T-1:0, T0:73
+  T1:104: Read^rsp Volatile CompletableFuture#18.result read=null at java/util/concurrent/CompletableFuture.cancel(CompletableFuture.java:2478)
+    rf: T1:64
+    hb: T-1:0, T0:73
+  T1:105: Alloc CancellationException#31
+    hb: T-1:0, T0:73
+  T1:106: Write Volatile CancellationException#31.Throwable.cause write=CancellationException#31 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:73
+  T1:107: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:73
+  T1:108: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#32 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:73
+  T1:109: Write Volatile CancellationException#31.Throwable.stackTrace write=StackTraceElement[]#32 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:73
+  T1:110: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:73
+  T1:111: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#33 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:73
+  T1:112: Write Volatile CancellationException#31.Throwable.suppressedExceptions write=EmptyList#33 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:73
+  T1:113: Lock^req CancellationException#31
+    hb: T-1:0, T0:73
+  T1:114: Lock^rsp CancellationException#31
+    senders: T1:105
+    hb: T-1:0, T0:73
+  T1:115: Read^req Volatile CancellationException#31.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:73
+  T1:116: Read^rsp Volatile CancellationException#31.Throwable.stackTrace read=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:109
+    hb: T-1:0, T0:73
+  T1:117: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:73
+  T1:118: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:73
+  T1:119: Write Volatile CancellationException#31.Throwable.stackTrace write=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:73
+  T1:120: Unlock CancellationException#31
+    hb: T-1:0, T0:73
+  T1:121: Alloc AltResult#23
+    hb: T-1:0, T0:73
+  T1:122: Write Volatile AltResult#23.CompletableFuture$AltResult.ex final write=CancellationException#31 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:73
+  T1:123: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:73
+  T1:124: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#15 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:73
+  T1:125: Read^req Volatile CompletableFuture#18.result compareAndSet(null, AltResult#23) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:73
+  T1:126: Read^rsp Volatile CompletableFuture#18.result read=null compareAndSet(null, AltResult#23) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T1:64
+    hb: T-1:0, T0:73
+  T1:127: Write Volatile CompletableFuture#18.result write=AltResult#23 compareAndSet(null, AltResult#23) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:73
+  T1:128: Read^req Volatile CompletableFuture#18.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:73
+  T1:129: Read^rsp Volatile CompletableFuture#18.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T1:64
+    hb: T-1:0, T0:73
+  T1:130: Alloc AsyncConnectionProvider$Sync$$Lambda$230#34
+    hb: T-1:0, T0:73
+  T1:131: Read^req Volatile AsyncConnectionProvider$Sync.PHASE final at io/lettuce/core/internal/AsyncConnectionProvider$Sync.isComplete(AsyncConnectionProvider.java:279)
+    hb: T-1:0, T0:73
+  T1:132: Read^rsp Volatile AsyncConnectionProvider$Sync.PHASE final read=AtomicIntegerFieldUpdaterImpl#21 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.isComplete(AsyncConnectionProvider.java:279)
+    rf: T-1:0
+    hb: T-1:0, T0:73
+  T1:133: Read^req Volatile Sync#22.AsyncConnectionProvider$Sync.phase at io/lettuce/core/internal/AsyncConnectionProvider$Sync.isComplete(AsyncConnectionProvider.java:279)
+    hb: T-1:0, T0:73
+  T1:134: Read^rsp Volatile Sync#22.AsyncConnectionProvider$Sync.phase read=1 at io/lettuce/core/internal/AsyncConnectionProvider$Sync.isComplete(AsyncConnectionProvider.java:279)
+    rf: T0:78
+    hb: T-1:0, T0:78
+  T1:135: Read^req Volatile Sync#22.AsyncConnectionProvider$Sync.connection at io/lettuce/core/internal/AsyncConnectionProvider$Sync.doWithConnection(AsyncConnectionProvider.java:263)
+    hb: T-1:0, T0:78
+  T1:136: Read^rsp Volatile Sync#22.AsyncConnectionProvider$Sync.connection read=null at io/lettuce/core/internal/AsyncConnectionProvider$Sync.doWithConnection(AsyncConnectionProvider.java:263)
+    rf: T1:60
+    hb: T-1:0, T0:78
+  T1:137: Alloc NullPointerException#35
+    hb: T-1:0, T0:78
+  T1:138: Write Volatile NullPointerException#35.Throwable.cause write=NullPointerException#35 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:78
+  T1:139: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:78
+  T1:140: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#32 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:141: Write Volatile NullPointerException#35.Throwable.stackTrace write=StackTraceElement[]#32 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:78
+  T1:142: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:78
+  T1:143: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#33 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:144: Write Volatile NullPointerException#35.Throwable.suppressedExceptions write=EmptyList#33 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:78
+  T1:145: Lock^req NullPointerException#35
+    hb: T-1:0, T0:78
+  T1:146: Lock^rsp NullPointerException#35
+    senders: T1:137
+    hb: T-1:0, T0:78
+  T1:147: Read^req Volatile NullPointerException#35.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:78
+  T1:148: Read^rsp Volatile NullPointerException#35.Throwable.stackTrace read=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:141
+    hb: T-1:0, T0:78
+  T1:149: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:78
+  T1:150: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:151: Write Volatile NullPointerException#35.Throwable.stackTrace write=StackTraceElement[]#32 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:78
+  T1:152: Unlock NullPointerException#35
+    hb: T-1:0, T0:78
+  T1:153: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:78
+  T1:154: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#26 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:155: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:78
+  T1:156: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:157: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:78
+  T1:158: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:159: Write Volatile Node[]#27[11] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T0:78
+  T1:160: Unlock ReservationNode#28
+    hb: T-1:0, T0:78
+  T1:161: Actor End connect()
+    hb: T-1:0, T0:78
+  T1:162: ThreadFinish [1]
+    hb: T-1:0, T0:78
+Coherence (adjacent atomic writes, including initialization):
+  AltResult#23.CompletableFuture$AltResult.ex: T1:121 -> T1:122
+  ArrayList#3.AbstractList.modCount: T0:8 -> T0:9
+  ArrayList#3.elementData: T0:8 -> T0:12
+  ArrayList#3.size: T0:8
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AsyncConnectionProvider#2.closed: T-1:0 -> T0:7
+  AsyncConnectionProvider#2.connectionFactory: T-1:0
+  AsyncConnectionProvider#2.connections: T-1:0
+  AsyncConnectionProvider$Sync.PHASE: T-1:0
+  AsyncConnectionProviderTest#1.connection: T0:2
+  AsyncConnectionProviderTest#1.factory: T0:2
+  AsyncConnectionProviderTest#1.provider: T0:2
+  CancellationException#31.Throwable.cause: T1:105 -> T1:106
+  CancellationException#31.Throwable.stackTrace: T1:105 -> T1:109 -> T1:119
+  CancellationException#31.Throwable.suppressedExceptions: T1:105 -> T1:112
+  CompletableFuture#10.result: T0:29 -> T0:32
+  CompletableFuture#13.result: T-1:0 -> T0:45
+  CompletableFuture#13.stack: T-1:0 -> T1:81 -> T0:54
+  CompletableFuture#18.result: T1:64 -> T1:127
+  CompletableFuture#18.stack: T1:64
+  CompletableFuture.NEXT: T-1:0
+  CompletableFuture.NIL: T-1:0
+  CompletableFuture.RESULT: T-1:0
+  CompletableFuture.STACK: T-1:0
+  ConcurrentHashMap#6.sizeCtl: T-1:0 -> T1:27 -> T1:32
+  ConcurrentHashMap#6.table: T-1:0 -> T1:31
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  ForkJoinTask.STATUS: T-1:0
+  Node[]#27[11]: T1:30 -> T1:55 -> T1:159
+  NullPointerException#35.Throwable.cause: T1:137 -> T1:138
+  NullPointerException#35.Throwable.stackTrace: T1:137 -> T1:141 -> T1:151
+  NullPointerException#35.Throwable.suppressedExceptions: T1:137 -> T1:144
+  PendingConnectionFactory#12.pending: T-1:0
+  ReservationNode#28.ConcurrentHashMap$Node.hash: T1:41 -> T1:42
+  ReservationNode#28.ConcurrentHashMap$Node.key: T1:41 -> T1:43
+  ReservationNode#28.ConcurrentHashMap$Node.val: T1:41 -> T1:44
+  Sync#22.AsyncConnectionProvider$Sync.connection: T1:60 -> T0:79
+  Sync#22.AsyncConnectionProvider$Sync.future: T1:60 -> T1:98
+  Sync#22.AsyncConnectionProvider$Sync.key: T1:60 -> T1:62
+  Sync#22.AsyncConnectionProvider$Sync.phase: T1:60 -> T1:61 -> T0:78
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  UniWhenComplete#16.CompletableFuture$Completion.next: T1:67 -> T1:76
+  UniWhenComplete#16.CompletableFuture$UniCompletion.dep: T1:67 -> T1:69 -> T0:85
+  UniWhenComplete#16.CompletableFuture$UniCompletion.executor: T1:67 -> T1:68
+  UniWhenComplete#16.CompletableFuture$UniCompletion.src: T1:67 -> T1:70 -> T0:84
+  UniWhenComplete#16.CompletableFuture$UniWhenComplete.fn: T1:67 -> T1:71 -> T0:86
+  UniWhenComplete#16.ForkJoinTask.status: T1:67 -> T0:73
+
+---- FAILURE: sc(AsyncConnectionProviderTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at AsyncConnectionProviderTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AsyncConnectionProviderTest method=sc status=FAIL millis=56538

@@ -1,0 +1,296 @@
+{
+  "slug": "thingsboard",
+  "repo": "thingsboard/thingsboard",
+  "source": "upstream",
+  "commit": "03fddb466b015e4b2e8899e6154260e0633a7e7e",
+  "artifacts": [
+    "github:thingsboard/thingsboard@03fddb466b015e4b2e8899e6154260e0633a7e7e"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "org.thingsboard.server.actors.TbActorMailbox",
+      "kind": "queue",
+      "mechanism": "two ConcurrentLinkedQueues; AtomicBoolean busy, ready, destroyInProgress; volatile stopReason; tasks on the dispatcher's executor",
+      "tested": "tests/TbActorMailboxTest.kt, tests/FindingMailboxLostMessageTest.kt"
+    },
+    {
+      "fqn": "org.thingsboard.server.actors.DefaultTbActorSystem",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap of mailboxes; per-actor-id ReentrantLock from computeIfAbsent, removed from the map after unlock; parent-child key sets",
+      "tested": "no: its constructor builds a scheduler through ThingsBoardExecutors; the creation lock removed after unlock (lines 89-116) lets two creators of one id hold different locks, which matters only after a concurrent stop or a failed creation, and children are created on their parent actor's thread"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.TbMsgPackProcessingContext",
+      "kind": "counter",
+      "mechanism": "ConcurrentHashMap pending/success/failed maps, AtomicInteger pending count, CountDownLatch",
+      "tested": "tests/TbMsgPackProcessingContextTest.kt, tests/FindingPackCommitsFailedMessageTest.kt"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.util.TbPackProcessingContext",
+      "kind": "counter",
+      "mechanism": "same pattern: AtomicInteger countdown before failedMap.put (lines 53-69), CountDownLatch",
+      "tested": "no: same race as F2, but its users (DefaultTbCoreConsumerService, DefaultTbEdgeConsumerService, ...) only log the failed map after a timeout"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.processing.BatchTbRuleEngineSubmitStrategy",
+      "kind": "queue",
+      "mechanism": "synchronized LinkedHashMap pending pack, AtomicInteger pack index, volatile consumer",
+      "tested": "no: budget; update() needs the generated TransportProtos builders"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.processing.SequentialTbRuleEngineSubmitStrategy",
+      "kind": "queue",
+      "mechanism": "AtomicInteger index, volatile expected id and consumer",
+      "tested": "no: budget; update() needs the generated TransportProtos builders"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.processing.SequentialByEntityIdTbRuleEngineSubmitStrategy",
+      "kind": "queue",
+      "mechanism": "per-entity LinkedLists in volatile ConcurrentHashMaps, each drained under synchronized",
+      "tested": "no: budget; update() needs the generated TransportProtos builders"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.common.MultipleTbQueueCallbackWrapper",
+      "kind": "counter",
+      "mechanism": "AtomicInteger countdown, the last one calls the callback",
+      "tested": "no: one decrementAndGet, nothing to race"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.common.MultipleTbQueueTbMsgCallbackWrapper",
+      "kind": "counter",
+      "mechanism": "AtomicInteger countdown, the last one calls the callback",
+      "tested": "no: one decrementAndGet, nothing to race"
+    },
+    {
+      "fqn": "org.thingsboard.rule.engine.transform.MultipleTbMsgsCallbackWrapper",
+      "kind": "counter",
+      "mechanism": "AtomicInteger countdown, the last one calls the callback",
+      "tested": "no: one decrementAndGet, nothing to race"
+    },
+    {
+      "fqn": "org.thingsboard.server.actors.calculatedField.MultipleTbCallback",
+      "kind": "counter",
+      "mechanism": "AtomicInteger countdown, the last one calls the callback",
+      "tested": "no: one decrementAndGet, nothing to race"
+    },
+    {
+      "fqn": "org.thingsboard.mqtt.MqttOrderedAcknowledgementCtx",
+      "kind": "queue",
+      "mechanism": "ConcurrentLinkedQueue of wrappers with volatile ack flags; drain of the acked prefix under ReentrantLock.tryLock()",
+      "tested": "tests/MqttOrderedAcknowledgementCtxTest.kt"
+    },
+    {
+      "fqn": "org.thingsboard.mqtt.MqttClientImpl",
+      "kind": "other",
+      "mechanism": "volatile channel and flags, AtomicInteger message ids, Netty event loop",
+      "tested": "no: needs Netty channels and a broker"
+    },
+    {
+      "fqn": "org.thingsboard.server.cache.CaffeineTbTransactionalCache",
+      "kind": "cache",
+      "mechanism": "one ReentrantLock over HashMaps of open transactions; plain failed flag of CaffeineTbCacheTransaction written and read under it; Caffeine cache",
+      "tested": "tests/CaffeineTbTransactionalCacheTest.kt, tests/CaffeineTbTransactionalCacheScenarioTest.kt"
+    },
+    {
+      "fqn": "org.thingsboard.server.cache.VersionedCaffeineTbCache",
+      "kind": "cache",
+      "mechanism": "the same ReentrantLock, plus a version comparison under it",
+      "tested": "no: the tested protocol plus one comparison under the same lock"
+    },
+    {
+      "fqn": "org.thingsboard.server.cache.RedisTbTransactionalCache",
+      "kind": "cache",
+      "mechanism": "Redis WATCH/MULTI transactions",
+      "tested": "no: needs a Redis server"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.memory.DefaultInMemoryStorage",
+      "kind": "queue",
+      "mechanism": "ConcurrentHashMap of LinkedBlockingQueues",
+      "tested": "no: delegates to JDK collections"
+    },
+    {
+      "fqn": "org.thingsboard.server.common.msg.tools.TbRateLimits",
+      "kind": "rate limiter",
+      "mechanism": "bucket4j LocalBucket",
+      "tested": "no: delegates to bucket4j"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.ai.transport.TbAiChannelPool",
+      "kind": "pool",
+      "mechanism": "synchronized groups, AtomicInteger slot count (CAS loop), CompletableFuture handshakes, sweeper thread",
+      "tested": "no: needs the private org.thingsboard.ai:common artifact (channel client, sessions) and Reactor/WebSocket"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.ai.transport.TbAiPooledConnection",
+      "kind": "state machine",
+      "mechanism": "synchronized reservation count and flags, AtomicBooleans, volatile session",
+      "tested": "no: needs the private org.thingsboard.ai:common artifact"
+    },
+    {
+      "fqn": "org.thingsboard.server.common.transport.activity.AbstractActivityManager",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap.compute per activity; the reporting pass reads volatile state outside compute and removes expired keys",
+      "tested": "no: budget; a removal racing with a new activity self-corrects on the next activity event"
+    },
+    {
+      "fqn": "org.thingsboard.server.common.transport.activity.strategy.FirstEventActivityStrategy",
+      "kind": "state machine",
+      "mechanism": "synchronized methods over a flag",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "org.thingsboard.server.common.transport.activity.strategy.FirstAndLastEventActivityStrategy",
+      "kind": "state machine",
+      "mechanism": "synchronized methods over flags",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.common.consumer.TbQueueConsumerTask",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking (synchronized (this)) on volatile consumer/consumerSupplier",
+      "tested": "no: correct pattern"
+    },
+    {
+      "fqn": "org.thingsboard.integration.api.converter.AbstractScriptEvaluator",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking on volatile scriptId/isErrorScript",
+      "tested": "no: correct pattern; needs a script engine"
+    },
+    {
+      "fqn": "org.thingsboard.server.queue.common.DefaultTbQueueRequestTemplate",
+      "kind": "future",
+      "mechanism": "ConcurrentHashMap of pending requests, volatile stopped, own poll thread with LockSupport.parkNanos",
+      "tested": "no: starts its own thread and needs queue producers/consumers"
+    },
+    {
+      "fqn": "org.thingsboard.server.dao.util.AbstractBufferedRateExecutor",
+      "kind": "queue",
+      "mechanism": "LinkedBlockingDeque, dispatcher/callback thread pools, rate limits",
+      "tested": "no: starts thread pools in the constructor"
+    },
+    {
+      "fqn": "org.thingsboard.server.dao.sql.TbSqlBlockingQueueWrapper",
+      "kind": "queue",
+      "mechanism": "LinkedBlockingQueues drained by executor threads",
+      "tested": "no: starts threads; delegates to JDK queues"
+    },
+    {
+      "fqn": "org.thingsboard.server.edqs.util.VersionsStore",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap.compute version gate, scheduled cleaner thread",
+      "tested": "no: delegates to compute; starts a scheduled thread"
+    },
+    {
+      "fqn": "org.thingsboard.common.util.DeduplicationUtil",
+      "kind": "cache",
+      "mechanism": "static Spring ConcurrentReferenceHashMap.compute with the wall clock",
+      "tested": "no: static state and wall clock"
+    },
+    {
+      "fqn": "org.thingsboard.server.edqs.repo.KeyDictionary",
+      "kind": "id generator",
+      "mechanism": "static ConcurrentHashMap.computeIfAbsent + AtomicInteger",
+      "tested": "no: static state; delegates to computeIfAbsent"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.TbMsgProfilerInfo",
+      "kind": "other",
+      "mechanism": "ReentrantLock around its state, AtomicLong total",
+      "tested": "no: one lock; profiler only (debug logging)"
+    },
+    {
+      "fqn": "org.thingsboard.server.cache.logexternal.LogChunkCaffeineBuffer",
+      "kind": "buffer",
+      "mechanism": "Caffeine asMap().compute + ConcurrentSkipListMap",
+      "tested": "no: delegates to Caffeine and the JDK"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "org.thingsboard.server.actors.TbActorMailbox",
+      "test": "tests/TbActorMailboxTest.kt, tests/FindingMailboxLostMessageTest.kt",
+      "operations": "tell(v), tellHigh(v), work() (a dispatcher pool thread runs the queued tasks), stop() (destroy once); @Validate every message processed or stopped once; random 10 x 1000, 2 threads x 2 ops, 1 before, 1 after; custom: work(); tell(2) || stop(), work(); report() (5000)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.thingsboard.server.service.queue.TbMsgPackProcessingContext",
+      "test": "tests/TbMsgPackProcessingContextTest.kt, tests/FindingPackCommitsFailedMessageTest.kt",
+      "operations": "success(i), failure(i), analyze() (the consumer's await(0) + TbRuleEngineProcessingResult); random 8 x 500, 3 threads x 1 op, 0 before, 1 after: jmm PASS (121 executions, exhausted in 8 of 8; no scenario had the F2 shape); first version 2 threads x 2 ops, 10 x 1000: classic PASS, sc/jmm TIMEOUT; custom: failure(0) || success(1) || analyze() (5000): FAIL under all three",
+      "classic": "FAIL (custom); not run (random)",
+      "sc": "FAIL (custom); not run (random)",
+      "jmm": "FAIL (custom); PASS (random)",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.thingsboard.mqtt.MqttOrderedAcknowledgementCtx",
+      "test": "tests/MqttOrderedAcknowledgementCtxTest.kt",
+      "operations": "receive() (event loop, non-parallel group), ack(m); @Validate the queue holds the received messages from the first unacked one; random 8 x 500, 2 threads x 2 ops, 1 before, 1 after; sendAck = false",
+      "classic": "PASS (4000 executions, exhausted in 0 of 8; run because tryLock makes only classic evidence)",
+      "sc": "not run",
+      "jmm": "PASS (531 executions, exhausted in 7 of 8)",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.thingsboard.server.cache.CaffeineTbTransactionalCache",
+      "test": "tests/CaffeineTbTransactionalCacheTest.kt, tests/CaffeineTbTransactionalCacheScenarioTest.kt",
+      "operations": "read() (getAndPutInTransaction from a fake database), update(v) (database write + evict), cached(); random 6 x 400, 2 threads x 2 ops, 1 before, 1 after; scenario test: read(); update(1), read() || read(), update(1); read()",
+      "classic": "PASS (random: 2400 executions, exhausted in 0 of 6)",
+      "sc": "TIMEOUT (random; first run: 'Invalid interleaving found' in scenario 1, then timeout in the minimizer, not reproduced: the re-run passed scenarios 1-2 and timed out in 3); PASS (scenario test: 42 executions, exhausted)",
+      "jmm": "TIMEOUT (random, in scenario 1)",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "TbActorMailbox loses a message told while the actor is being stopped: it is neither processed nor passed to onTbActorStopped, so a rule-engine message never fails its callback and its pack waits for the processing timeout",
+      "structure": "org.thingsboard.server.actors.TbActorMailbox",
+      "class": "BUG-SC",
+      "test": "tests/FindingMailboxLostMessageTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "enqueue reads destroyInProgress (TbActorMailbox.java:96, AtomicBoolean.get) and only then adds the message (lines 98/100, ConcurrentLinkedQueue.add) and calls tryProcessQueue, which schedules processing only if ready.get() (line 121). destroy sets destroyInProgress (line 229) and queues a task that sets ready to NOT_READY (line 232) and drains both queues into onTbActorStopped (lines 234-241). If the destroy task runs between the check and the add, the message is added after the drain, finds ready false, and nothing reads the queue again (the system removed the mailbox, DefaultTbActorSystem.java:198-201). The classic trace switches inside normalPriorityMsgs.add; check-then-act on atomics, no reordering.",
+      "contract": "TbActorMsg.java:12-17: \"Executed when the target TbActor is stopped or destroyed. For example, rule node failed to initialize or removed from rule chain. Implementation should cleanup the resources.\" (the mailbox implements it on both sides of the race, TbActorMailbox.java:114-116 and 234-241; rule-engine messages fail their TbMsgCallback there, e.g. QueueToRuleEngineMsg.java:52)",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "TbMsgPackProcessingContext: the consumer commits a rule-engine pack although one of its messages failed, so the failed message is not retried under the retry strategies (the default HighPriority queue)",
+      "structure": "org.thingsboard.server.service.queue.TbMsgPackProcessingContext",
+      "class": "BUG-SC",
+      "test": "tests/FindingPackCommitsFailedMessageTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "onFailure removes the message from pendingMap (TbMsgPackProcessingContext.java:81, ConcurrentHashMap.remove), decrements pendingCount (line 83, AtomicInteger.decrementAndGet) and only then puts it into failedMap (line 84). A concurrent onSuccess of the last other message decrements to 0 and opens the latch (lines 69, 73-75); the consumer's await returns and TbRuleEngineProcessingResult computes success = !timeout && pendingMap.isEmpty() && failedMap.isEmpty() (TbRuleEngineProcessingResult.java:30) as true, so every strategy commits (TbRuleEngineProcessingStrategyFactory.java:74-76, TbRuleEngineQueueConsumerManager.java:149-152). The classic trace preempts the failing thread inside failedMap.put; a plain interleaving with a two-statement window.",
+      "contract": "https://thingsboard.io/docs/user-guide/rule-engine-2-5/queues/: \"Processing strategy collects all results for the pack. If all succeeded — ack the pack and commit the queue offset. If any failed/timed out — loop back to submit strategy to resubmit only the failed messages.\"; the default HighPriority queue uses \"Retry failed and timeout\" (DefaultSystemDataLoaderService.java:288-293), which \"retries until success\"",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Experimental checker slow on lock-heavy code (L26, known, partly fixed): CaffeineTbTransactionalCacheTest (one ReentrantLock, HashMaps, Caffeine over ConcurrentHashMap, Spring's cache wrapper) did not finish 6 x 400 in 120 s under sc and jmm while classic passed in 113 s; the first TbMsgPackProcessingContextTest (2 threads x 2 ops, 10 x 1000) also timed out under sc and jmm (classic passed)",
+      "effect": "hang",
+      "test": "tests/CaffeineTbTransactionalCacheTest.kt; tests/TbMsgPackProcessingContextTest.kt (first version, out/logs/first-run/)"
+    },
+    {
+      "title": "Suspected false failure, not reproduced: the first sc run of CaffeineTbTransactionalCacheTest printed 'Invalid interleaving found, trying to minimize the scenario.' on read(); update(1), read() || read(), update(1); read() and timed out in the minimizer without a report; a re-run without the minimizer passed that scenario, the scenario alone passed with the exploration exhausted (42 executions), classic passed it 400 times, and by hand it cannot fail. Run-to-run difference suspected (random UUID transaction ids key HashMaps/HashSets); not investigated further",
+      "effect": "false failure",
+      "test": "tests/CaffeineTbTransactionalCacheTest.kt (out/logs/first-run/CaffeineTbTransactionalCacheTest.sc.log), tests/CaffeineTbTransactionalCacheScenarioTest.kt"
+    }
+  ]
+}

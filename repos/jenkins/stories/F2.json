@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "A CopyOnWriteList that holds 2; T1 calls add(3) while T2 calls clear(), then the list is read.",
+  "threads": [
+    {"id": "T1", "name": "add(3)"},
+    {"id": "T2", "name": "clear()"}
+  ],
+  "state": [
+    {"key": "core", "label": "core (volatile, published list)", "kind": "array"},
+    {"key": "copy", "label": "T1's private copy", "kind": "array"},
+    {"key": "lock", "label": "monitor of the list", "kind": "value"}
+  ],
+  "initial": {"core": [], "copy": [], "lock": "free"},
+  "steps": [
+    {"thread": "init", "op": "add(2)", "action": "copies the empty list, adds 2 and publishes the copy under the monitor",
+     "src": "CopyOnWriteList.java:69-73", "set": {"core": ["2"]}, "result": "void"},
+    {"thread": "T1", "op": "add(3)", "action": "takes the monitor and copies the published list",
+     "src": "CopyOnWriteList.java:69-70", "reads": "core → [2]", "set": {"lock": "T1", "copy": ["2"]}},
+    {"thread": "T1", "op": "add(3)", "action": "adds 3 to its private copy; nothing is published yet",
+     "src": "CopyOnWriteList.java:71", "set": {"copy": ["2", "3"]}},
+    {"thread": "T2", "op": "clear()", "action": "does not take the monitor: publishes a new empty list and returns",
+     "src": "CopyOnWriteList.java:142-143", "set": {"core": []}, "result": "void"},
+    {"thread": "T1", "op": "add(3)", "action": "publishes its copy, made before the clear, and releases the monitor",
+     "src": "CopyOnWriteList.java:72", "set": {"core": ["2", "3"], "lock": "free", "copy": []}, "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "snapshot()", "action": "reads the published list",
+     "src": "CopyOnWriteList.java:174-176", "result": "[2, 3]", "mark": "bad"}
+  ],
+  "outcome": "The list ends as [2, 3]: the clear() returned but removed nothing. Clear-then-add gives [3] and add-then-clear gives [], so no order of the two calls explains the element 2."
+}

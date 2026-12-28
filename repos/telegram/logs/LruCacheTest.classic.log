@@ -1,0 +1,493 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(1)         |                |
+| ------------------------------- |
+| moveToFront(1) | get(1)         |
+| put(2, 0)      | moveToFront(1) |
+| ------------------------------- |
+| moveToFront(0) |                |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| moveToFront(1) |           |
+| -------------------------- |
+| moveToFront(1) | remove(1) |
+| remove(2)      | get(1)    |
+| -------------------------- |
+| put(0, 0)      |           |
+| -------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| filters()      |          |
+| ------------------------- |
+| filters()      | get(1)   |
+| moveToFront(1) | get(1)   |
+| ------------------------- |
+| put(1, 0)      |          |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------------- |
+| Thread 1  |    Thread 2    |
+| -------------------------- |
+| get(1)    |                |
+| -------------------------- |
+| get(1)    | moveToFront(1) |
+| put(1, 0) | moveToFront(1) |
+| -------------------------- |
+| get(2)    |                |
+| -------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| remove(1)      |          |
+| ------------------------- |
+| get(2)         | get(1)   |
+| moveToFront(1) | get(2)   |
+| ------------------------- |
+| put(2, 1)      |          |
+| ------------------------- |
+
+
+= Scenario 6 / 8 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| filters()      |           |
+| -------------------------- |
+| put(2, -1)     | remove(1) |
+| remove(0)      | put(1, 1) |
+| -------------------------- |
+| moveToFront(3) |           |
+| -------------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| remove(2)      |           |
+| -------------------------- |
+| filters()      | put(2, 2) |
+| moveToFront(1) | get(0)    |
+| -------------------------- |
+| remove(0)      |           |
+| -------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| remove(2)      |           |
+| -------------------------- |
+| filters()      | put(2, 2) |
+| moveToFront(1) |           |
+| -------------------------- |
+| remove(0)      |           |
+| -------------------------- |
+
+
+= Scenario 2 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| remove(2)      |
+| filters()      |
+| moveToFront(1) |
+| remove(0)      |
+| -------------- |
+
+
+= Scenario 3 =
+| -------------------------- |
+|    Thread 1    | Thread 2  |
+| -------------------------- |
+| remove(2)      |           |
+| -------------------------- |
+| filters()      | put(2, 2) |
+| moveToFront(1) |           |
+| -------------------------- |
+
+
+= Scenario 4 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| remove(2)      |
+| filters()      |
+| moveToFront(1) |
+| -------------- |
+
+
+= Scenario 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| remove(2) |           |
+| --------------------- |
+| filters() | put(2, 2) |
+| --------------------- |
+
+
+= Scenario 6 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| filters() |
+| --------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| put(2, 2) |
+| --------- |
+
+
+= Scenario 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| filters() | put(2, 2) |
+| --------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| filters() |
+| --------- |
+
+
+= Scenario 10 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 2) |
+| --------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| filters() |
+| --------- |
+| put(2, 2) |
+| --------- |
+
+
+= Scenario 12 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 2) |
+| --------- |
+| filters() |
+| --------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 2) |
+| --------- |
+| filters() |
+| --------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| filters() |
+| --------- |
+| put(2, 2) |
+| --------- |
+
+---- FAILURE: classic(LruCacheTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------- |
+|  Thread 1   |    Thread 2     |
+| ----------------------------- |
+| filters():  | put(2, 2): null |
+| ----------------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------- |
+|  Thread 1   |                            Thread 2                             |
+| ----------------------------------------------------------------------------- |
+|             | put(2, 2): null                                                 |
+|             |   f.getCache(): LruCache#1                                      |
+|             |   Companion.getKEYS(): Array<String>#1                          |
+|             |   Array<String>#1[2] ➜ "a@1"                                    |
+|             |   LruCache#1.put("a@1", "v2"): null                             |
+|             |     MONITORENTER                                                |
+|             |     size ➜ 0                                                    |
+|             |     safeSizeOf("a@1", "v2"): 1                                  |
+|             |     size = 1                                                    |
+|             |     map.put("a@1", "v2"): null                                  |
+|             |     MONITOREXIT                                                 |
+|             |     AbstractList.<init>(): ArrayList#1                          |
+|             |     add("a", Array<Object>#1, 0)                                |
+|             |     add("1", Array<Object>#2, 1)                                |
+|             |     elementData(1): "1"                                         |
+|             |     ArrayList.subListRangeCheck(0, 2, 2)                        |
+|             |     ArrayList.SubList.<init>(ArrayList#1, 0, 2): SubList#1      |
+|             |     checkForComodification()                                    |
+|             |     System.arraycopy(Array<Object>#2, 0, Array<String>#2, 0, 2) |
+|             |     Array<String>#2[0] ➜ "a"                                    |
+|             |     mapFilters.get("a"): null                                   |
+|             |     ArrayList.<init>(): ArrayList#2                             |
+|             |     Array<String>#2[0] ➜ "a"                                    |
+|             |     mapFilters.put("a", ArrayList#2): null                      |
+|             |     Array<String>#2[1] ➜ "1"                                    |
+|             |     arr.contains("1"): false                                    |
+|             |       indexOf("1"): -1                                          |
+|             |         switch                                                  |
+| filters():  |                                                                 |
+|             |         size ➜ 0                                                |
+|             |         indexOfRange("1", 0, 0): -1                             |
+|             |     Array<String>#2[1] ➜ "1"                                    |
+|             |     arr.add("1"): true [recursive call x 2 times]               |
+|             |     maxSize ➜ 2                                                 |
+|             |     trimToSize(2, "a@1")                                        |
+|             |   result: null                                                  |
+| ----------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                               Thread 1                                                |                                                                           Thread 2                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                       | put(2, 2): null                                                                                                                                               |
+|                                                                                                       |   f.getCache(): LruCache#1 at LruCacheTest.put(LruCacheTest.kt:21)                                                                                            |
+|                                                                                                       |   Companion.getKEYS(): Array<String>#1 at LruCacheTest.put(LruCacheTest.kt:21)                                                                                |
+|                                                                                                       |     LruCacheFixture.getKEYS(): Array<String>#1 at LruCacheFixture.Companion.getKEYS(LruCacheSupport.kt:17)                                                    |
+|                                                                                                       |   Array<String>#1[2] ➜ "a@1" at LruCacheTest.put(LruCacheTest.kt:21)                                                                                          |
+|                                                                                                       |   LruCache#1.put("a@1", "v2"): null at LruCacheTest.put(LruCacheTest.kt:21)                                                                                   |
+|                                                                                                       |     MONITORENTER at LruCache.put(LruCache.java:95)                                                                                                            |
+|                                                                                                       |     size ➜ 0 at LruCache.put(LruCache.java:96)                                                                                                                |
+|                                                                                                       |     safeSizeOf("a@1", "v2"): 1 at LruCache.put(LruCache.java:96)                                                                                              |
+|                                                                                                       |       sizeOf("a@1", "v2"): 1 at LruCache.safeSizeOf(LruCache.java:218)                                                                                        |
+|                                                                                                       |     size = 1 at LruCache.put(LruCache.java:96)                                                                                                                |
+|                                                                                                       |     map.put("a@1", "v2"): null at LruCache.put(LruCache.java:97)                                                                                              |
+|                                                                                                       |       HashMap.hash("a@1"): 95251 at HashMap.put(HashMap.java:610)                                                                                             |
+|                                                                                                       |       putVal(95251, "a@1", "v2", false, true): null at HashMap.put(HashMap.java:610)                                                                          |
+|                                                                                                       |         table ➜ null at HashMap.putVal(HashMap.java:626)                                                                                                      |
+|                                                                                                       |         resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                                                                           |
+|                                                                                                       |           table ➜ null at HashMap.resize(HashMap.java:676)                                                                                                    |
+|                                                                                                       |           threshold ➜ 1 at HashMap.resize(HashMap.java:678)                                                                                                   |
+|                                                                                                       |           threshold = 0 at HashMap.resize(HashMap.java:700)                                                                                                   |
+|                                                                                                       |           table = Array<Node>#1 at HashMap.resize(HashMap.java:703)                                                                                           |
+|                                                                                                       |         Array<Node>#1[0] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                           |
+|                                                                                                       |         newNode(95251, "a@1", "v2", null): Entry#1 at HashMap.putVal(HashMap.java:629)                                                                        |
+|                                                                                                       |           LinkedHashMap.Entry.<init>(95251, "a@1", "v2", null): Entry#1 at LinkedHashMap.newNode(LinkedHashMap.java:257)                                      |
+|                                                                                                       |             HashMap$Node.<init>(95251, "a@1", "v2", null): Entry#1 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)                                      |
+|                                                                                                       |               Object.<init>(): Entry#1 at HashMap.Node.<init>(HashMap.java:287)                                                                               |
+|                                                                                                       |           linkNodeLast(Entry#1) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                                                              |
+|                                                                                                       |             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                                                 |
+|                                                                                                       |             tail = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                                                              |
+|                                                                                                       |             head = Entry#1 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                                                              |
+|                                                                                                       |         Array<Node>#1[0] = Entry#1 at HashMap.putVal(HashMap.java:629)                                                                                        |
+|                                                                                                       |         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                                                      |
+|                                                                                                       |         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                                                      |
+|                                                                                                       |         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                          |
+|                                                                                                       |         size = 1 at HashMap.putVal(HashMap.java:660)                                                                                                          |
+|                                                                                                       |         threshold ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                     |
+|                                                                                                       |         resize(): Array<Node>#2 at HashMap.putVal(HashMap.java:661)                                                                                           |
+|                                                                                                       |           table ➜ Array<Node>#1 at HashMap.resize(HashMap.java:676)                                                                                           |
+|                                                                                                       |           threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                                   |
+|                                                                                                       |           threshold = 1 at HashMap.resize(HashMap.java:700)                                                                                                   |
+|                                                                                                       |           table = Array<Node>#2 at HashMap.resize(HashMap.java:703)                                                                                           |
+|                                                                                                       |           loop(2 iterations) at HashMap.resize(HashMap.java:705)                                                                                              |
+|                                                                                                       |             <iteration 1> at HashMap.resize(HashMap.java:705)                                                                                                 |
+|                                                                                                       |               Array<Node>#1[0] ➜ Entry#1 at HashMap.resize(HashMap.java:707)                                                                                  |
+|                                                                                                       |               Array<Node>#1[0] = null at HashMap.resize(HashMap.java:708)                                                                                     |
+|                                                                                                       |               e.next ➜ null at HashMap.resize(HashMap.java:709)                                                                                               |
+|                                                                                                       |               Array<Node>#2[1] = Entry#1 at HashMap.resize(HashMap.java:710)                                                                                  |
+|                                                                                                       |             <iteration 2> at HashMap.resize(HashMap.java:705)                                                                                                 |
+|                                                                                                       |         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                          |
+|                                                                                                       |           head ➜ Entry#1 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                                          |
+|                                                                                                       |           removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                       |
+|                                                                                                       |     MONITOREXIT at LruCache.put(LruCache.java:101)                                                                                                            |
+|                                                                                                       |     AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                                                |
+|                                                                                                       |       AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                                   |
+|                                                                                                       |         Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                 |
+|                                                                                                       |     add("a", Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                                         |
+|                                                                                                       |       grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                                 |
+|                                                                                                       |         Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                                             |
+|                                                                                                       |     add("1", Array<Object>#2, 1) at ArrayList.add(ArrayList.java:467)                                                                                         |
+|                                                                                                       |     elementData(1): "1" at ArrayList.get(ArrayList.java:428)                                                                                                  |
+|                                                                                                       |     ArrayList.subListRangeCheck(0, 2, 2) at ArrayList.subList(ArrayList.java:1108)                                                                            |
+|                                                                                                       |     ArrayList.SubList.<init>(ArrayList#1, 0, 2): SubList#1 at ArrayList.subList(ArrayList.java:1109)                                                          |
+|                                                                                                       |       AbstractList.<init>(): SubList#1 at ArrayList.SubList.<init>(ArrayList.java:1121)                                                                       |
+|                                                                                                       |         AbstractCollection.<init>(): SubList#1 at AbstractList.<init>(AbstractList.java:78)                                                                   |
+|                                                                                                       |           Object.<init>(): SubList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                 |
+|                                                                                                       |     checkForComodification() at ArrayList.SubList.toArray(ArrayList.java:1233)                                                                                |
+|                                                                                                       |     System.arraycopy(Array<Object>#2, 0, Array<String>#2, 0, 2) at ArrayList.SubList.toArray(ArrayList.java:1237)                                             |
+|                                                                                                       |     Array<String>#2[0] ➜ "a" at LruCache.put(LruCache.java:105)                                                                                               |
+|                                                                                                       |     mapFilters.get("a"): null at LruCache.put(LruCache.java:105)                                                                                              |
+|                                                                                                       |       getNode("a"): null at LinkedHashMap.get(LinkedHashMap.java:441)                                                                                         |
+|                                                                                                       |         table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                                     |
+|                                                                                                       |     ArrayList.<init>(): ArrayList#2 at LruCache.put(LruCache.java:107)                                                                                        |
+|                                                                                                       |       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:168)                                                                              |
+|                                                                                                       |         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                                                 |
+|                                                                                                       |           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                               |
+|                                                                                                       |     Array<String>#2[0] ➜ "a" at LruCache.put(LruCache.java:108)                                                                                               |
+|                                                                                                       |     mapFilters.put("a", ArrayList#2): null at LruCache.put(LruCache.java:108)                                                                                 |
+|                                                                                                       |       HashMap.hash("a"): 97 at HashMap.put(HashMap.java:610)                                                                                                  |
+|                                                                                                       |       putVal(97, "a", ArrayList#2, false, true): null at HashMap.put(HashMap.java:610)                                                                        |
+|                                                                                                       |         table ➜ null at HashMap.putVal(HashMap.java:626)                                                                                                      |
+|                                                                                                       |         resize(): Array<Node>#3 at HashMap.putVal(HashMap.java:627)                                                                                           |
+|                                                                                                       |           table ➜ null at HashMap.resize(HashMap.java:676)                                                                                                    |
+|                                                                                                       |           threshold ➜ 0 at HashMap.resize(HashMap.java:678)                                                                                                   |
+|                                                                                                       |           threshold = 12 at HashMap.resize(HashMap.java:700)                                                                                                  |
+|                                                                                                       |           table = Array<Node>#3 at HashMap.resize(HashMap.java:703)                                                                                           |
+|                                                                                                       |         Array<Node>#3[1] ➜ null at HashMap.putVal(HashMap.java:628)                                                                                           |
+|                                                                                                       |         newNode(97, "a", ArrayList#2, null): Entry#2 at HashMap.putVal(HashMap.java:629)                                                                      |
+|                                                                                                       |           LinkedHashMap.Entry.<init>(97, "a", ArrayList#2, null): Entry#2 at LinkedHashMap.newNode(LinkedHashMap.java:257)                                    |
+|                                                                                                       |             HashMap$Node.<init>(97, "a", ArrayList#2, null): Entry#2 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)                                    |
+|                                                                                                       |               Object.<init>(): Entry#2 at HashMap.Node.<init>(HashMap.java:287)                                                                               |
+|                                                                                                       |           linkNodeLast(Entry#2) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                                                              |
+|                                                                                                       |             tail ➜ null at LinkedHashMap.linkNodeLast(LinkedHashMap.java:224)                                                                                 |
+|                                                                                                       |             tail = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:225)                                                                              |
+|                                                                                                       |             head = Entry#2 at LinkedHashMap.linkNodeLast(LinkedHashMap.java:227)                                                                              |
+|                                                                                                       |         Array<Node>#3[1] = Entry#2 at HashMap.putVal(HashMap.java:629)                                                                                        |
+|                                                                                                       |         modCount ➜ 0 at HashMap.putVal(HashMap.java:659)                                                                                                      |
+|                                                                                                       |         modCount = 1 at HashMap.putVal(HashMap.java:659)                                                                                                      |
+|                                                                                                       |         size ➜ 0 at HashMap.putVal(HashMap.java:660)                                                                                                          |
+|                                                                                                       |         size = 1 at HashMap.putVal(HashMap.java:660)                                                                                                          |
+|                                                                                                       |         threshold ➜ 12 at HashMap.putVal(HashMap.java:660)                                                                                                    |
+|                                                                                                       |         afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                                                          |
+|                                                                                                       |           head ➜ Entry#2 at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                                          |
+|                                                                                                       |           removeEldestEntry(Entry#2): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)                                                       |
+|                                                                                                       |     Array<String>#2[1] ➜ "1" at LruCache.put(LruCache.java:110)                                                                                               |
+|                                                                                                       |     arr.contains("1"): false at LruCache.put(LruCache.java:110)                                                                                               |
+|                                                                                                       |       indexOf("1"): -1 at ArrayList.contains(ArrayList.java:275)                                                                                              |
+|                                                                                                       |         switch                                                                                                                                                |
+| filters():                                                                                            |                                                                                                                                                               |
+|   f.filters("a"): "" at LruCacheTest.filters(LruCacheTest.kt:25)                                      |                                                                                                                                                               |
+|     cache.getFilterKeys("a"): ArrayList#3 at LruCacheFixture.filters(LruCacheSupport.kt:10)           |                                                                                                                                                               |
+|       mapFilters.get("a"): ArrayList#2 at LruCache.getFilterKeys(LruCache.java:69)                    |                                                                                                                                                               |
+|         getNode("a"): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                            |                                                                                                                                                               |
+|           table ➜ Array<Node>#3 at HashMap.getNode(HashMap.java:567)                                  |                                                                                                                                                               |
+|           HashMap.hash("a"): 97 at HashMap.getNode(HashMap.java:568)                                  |                                                                                                                                                               |
+|           Array<Node>#3[1] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                             |                                                                                                                                                               |
+|           key.equals("a"): true at HashMap.getNode(HashMap.java:570)                                  |                                                                                                                                                               |
+|         e.value ➜ ArrayList#2 at LinkedHashMap.get(LinkedHashMap.java:445)                            |                                                                                                                                                               |
+|       ArrayList.<init>(ArrayList#2): ArrayList#3 at LruCache.getFilterKeys(LruCache.java:71)          |                                                                                                                                                               |
+|         AbstractList.<init>(): ArrayList#3 at ArrayList.<init>(ArrayList.java:180)                    |                                                                                                                                                               |
+|           AbstractCollection.<init>(): ArrayList#3 at AbstractList.<init>(AbstractList.java:78)       |                                                                                                                                                               |
+|             Object.<init>(): ArrayList#3 at AbstractCollection.<init>(AbstractCollection.java:68)     |                                                                                                                                                               |
+|         c.toArray(): Array<Object>#3 at ArrayList.<init>(ArrayList.java:181)                          |                                                                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.toArray(ArrayList.java:369)                      |                                                                                                                                                               |
+|           size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                           |                                                                                                                                                               |
+|           Arrays.copyOf(Array<Object>#1, 0): Array<Object>#3 at ArrayList.toArray(ArrayList.java:369) |                                                                                                                                                               |
+|     list.contains("1"): false at LruCacheFixture.filters(LruCacheSupport.kt:11)                       |                                                                                                                                                               |
+|       indexOf("1"): -1 at ArrayList.contains(ArrayList.java:275)                                      |                                                                                                                                                               |
+|         indexOfRange("1", 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                          |                                                                                                                                                               |
+|           loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                            |                                                                                                                                                               |
+|             <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                               |                                                                                                                                                               |
+|     list.contains("2"): false at LruCacheFixture.filters(LruCacheSupport.kt:12)                       |                                                                                                                                                               |
+|       indexOf("2"): -1 at ArrayList.contains(ArrayList.java:275)                                      |                                                                                                                                                               |
+|         indexOfRange("2", 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                          |                                                                                                                                                               |
+|           loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                            |                                                                                                                                                               |
+|             <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                               |                                                                                                                                                               |
+|   result:                                                                                             |                                                                                                                                                               |
+|                                                                                                       |         size ➜ 0 at ArrayList.indexOf(ArrayList.java:286)                                                                                                     |
+|                                                                                                       |         indexOfRange("1", 0, 0): -1 at ArrayList.indexOf(ArrayList.java:286)                                                                                  |
+|                                                                                                       |           elementData ➜ Array<Object>#1 at ArrayList.indexOfRange(ArrayList.java:290)                                                                         |
+|                                                                                                       |           loop(1 iterations) at ArrayList.indexOfRange(ArrayList.java:298)                                                                                    |
+|                                                                                                       |             <iteration 1> at ArrayList.indexOfRange(ArrayList.java:298)                                                                                       |
+|                                                                                                       |     Array<String>#2[1] ➜ "1" at LruCache.put(LruCache.java:111)                                                                                               |
+|                                                                                                       |     arr.add("1"): true at LruCache.put(LruCache.java:111) [recursive call x 2 times]                                                                          |
+|                                                                                                       |       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                                       |
+|                                                                                                       |       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                                       |
+|                                                                                                       |       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                                      |
+|                                                                                                       |       size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                                           |
+|                                                                                                       |       grow(): Array<Object>#5 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                                 |
+|                                                                                                       |         size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                                        |
+|                                                                                                       |         elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                                                   |
+|                                                                                                       |         elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                                                   |
+|                                                                                                       |         Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                                             |
+|                                                                                                       |         elementData = Array<Object>#5 at ArrayList.grow(ArrayList.java:239)                                                                                   |
+|                                                                                                       |       Array<Object>#5[0] = "1" at ArrayList.add(ArrayList.java:455)                                                                                           |
+|                                                                                                       |       size = 1 at ArrayList.add(ArrayList.java:456)                                                                                                           |
+|                                                                                                       |     maxSize ➜ 2 at LruCache.put(LruCache.java:119)                                                                                                            |
+|                                                                                                       |     trimToSize(2, "a@1") at LruCache.put(LruCache.java:119)                                                                                                   |
+|                                                                                                       |       MONITORENTER at LruCache.trimToSize(LruCache.java:128)                                                                                                  |
+|                                                                                                       |       map.entrySet(): LinkedEntrySet#1 at LruCache.trimToSize(LruCache.java:129)                                                                              |
+|                                                                                                       |         entrySet ➜ null at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                                                                     |
+|                                                                                                       |         LinkedHashMap.LinkedEntrySet.<init>(LinkedHashMap#1): LinkedEntrySet#1 at LinkedHashMap.entrySet(LinkedHashMap.java:674)                              |
+|                                                                                                       |           AbstractSet.<init>(): LinkedEntrySet#1 at LinkedHashMap.LinkedEntrySet.<init>(LinkedHashMap.java:677)                                               |
+|                                                                                                       |             AbstractCollection.<init>(): LinkedEntrySet#1 at AbstractSet.<init>(AbstractSet.java:63)                                                          |
+|                                                                                                       |               Object.<init>(): LinkedEntrySet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                      |
+|                                                                                                       |         entrySet = LinkedEntrySet#1 at LinkedHashMap.entrySet(LinkedHashMap.java:674)                                                                         |
+|                                                                                                       |       LinkedEntrySet#1.iterator(): LinkedEntryIterator#1 at LruCache.trimToSize(LruCache.java:129)                                                            |
+|                                                                                                       |         LinkedHashMap.LinkedEntryIterator.<init>(LinkedHashMap#1): LinkedEntryIterator#1 at LinkedHashMap.LinkedEntrySet.iterator(LinkedHashMap.java:681)     |
+|                                                                                                       |           LinkedHashMap$LinkedHashIterator.<init>(LinkedHashMap#1): LinkedEntryIterator#1 at LinkedHashMap.LinkedEntryIterator.<init>(LinkedHashMap.java:786) |
+|                                                                                                       |             Object.<init>(): LinkedEntryIterator#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:743)                                         |
+|                                                                                                       |             head ➜ Entry#1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:744)                                                                 |
+|                                                                                                       |             modCount ➜ 1 at LinkedHashMap.LinkedHashIterator.<init>(LinkedHashMap.java:745)                                                                   |
+|                                                                                                       |       loop(1 iterations) at LruCache.trimToSize(LruCache.java:130)                                                                                            |
+|                                                                                                       |         <iteration 1> at LruCache.trimToSize(LruCache.java:130)                                                                                               |
+|                                                                                                       |           iterator.hasNext(): true at LruCache.trimToSize(LruCache.java:130)                                                                                  |
+|                                                                                                       |           size ➜ 1 at LruCache.trimToSize(LruCache.java:131)                                                                                                  |
+|                                                                                                       |       MONITOREXIT at LruCache.trimToSize(LruCache.java:157)                                                                                                   |
+|                                                                                                       |   result: null                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at LruCacheTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LruCacheTest method=classic status=FAIL millis=31392

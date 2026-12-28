@@ -1,0 +1,8 @@
+# Lead verification — typelevel/cats-effect 3.7.1
+
+Checked on 2026-11-18 against the agent's `RESULT.md` (a scouting pass), the logs, the sources and the litmus files.
+
+| Agent candidate | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 A worker parks although a fiber was just scheduled on another worker's local queue, and nobody is notified | Confirmed: BUG-JMM-SB, reproduced on x86 by the lead: **12,747,782 of 95,535,753 jcstress samples (13.34%), in all 28 configurations** (`jcstress/CatsEffectWstpLostWakeup.java` — the agent's draft, compiled and run unchanged; log `out/logs/jcstress.CatsEffectWstpLostWakeup.log`). `WorkerThread.schedule` publishes the tail of its local queue with `lazySet` and then reads the pool state with a volatile *read*; the last searching worker updates the state with `getAndAdd` and then reads the queues. Nothing orders the tail store before the state read, so each side can miss the other. tokio, which the pool is ported from, reads the state with a read-modify-write at this point for exactly this reason. Limits: the test runs the real `LocalQueue` but transcribes the pool's two accesses to `state` (the pool cannot be created without starting its threads), and the effect is a missed wake-up — a fiber waits while a worker sleeps — not a wrong result. | `WorkerThread.scala` lines 146–150 and 461–478; `WorkStealingThreadPool.scala` lines 302–308, 360–363, 373–390, 442–448; `LocalQueue.scala` lines 196–224 and 718–722; herd files re-run (JAM21: Sometimes; Never with tokio's read-modify-write and with a volatile tail store; Arm: Sometimes with and without LSE); log statuses (`sc` PASS exhaustive, `jmm` FAIL exhaustive, control PASS). The tokio quotations were not re-read by the lead. |
+| No tool gap | — | — |

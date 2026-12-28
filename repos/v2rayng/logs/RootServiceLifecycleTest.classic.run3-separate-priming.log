@@ -1,0 +1,6 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/v2rayng/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+HUNT_CLASSIC stopDuringSetup: 200 invocations passed in 29670 ms
+HUNT_CLASSIC secondStartVersusStop: 200 invocations passed in 23281 ms
+HUNT_CLASSIC setupFailureVersusDestroy: 200 invocations passed in 20578 ms
+HUNT_RESULT class=RootServiceLifecycleTest method=classic status=PASS millis=74027

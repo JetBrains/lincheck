@@ -1,0 +1,240 @@
+Sentinel Logger SPI loaded for <sentinelRecordLogger>: NoopSentinelLogger
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------------- |
+|      Thread 1       |     Thread 2     |
+| -------------------------------------- |
+| update(): true      | register(): void |
+| -------------------------------------- |
+| everGotOne(): false |                  |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc PropertyListenerMissedUpdateTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start update()
+    hb: T-1:0
+  T0:5: Read^req Plain PropertyListenerMissedUpdateTest#1.property final at PropertyListenerMissedUpdateTest.update(PropertyListenerTests.kt:61)
+    hb: T-1:0
+  T0:6: Read^rsp Plain PropertyListenerMissedUpdateTest#1.property final read=DynamicSentinelProperty#2 at PropertyListenerMissedUpdateTest.update(PropertyListenerTests.kt:61)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain DynamicSentinelProperty#2.value at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)
+    hb: T-1:0
+  T0:8: Read^rsp Plain DynamicSentinelProperty#2.value read=null at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Alloc Object[]#3
+    hb: T-1:0
+  T0:10: Write Plain Object[]#3[0] write=Integer#4(1) at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:52)
+    hb: T-1:0
+  T0:11: Read^req Plain RecordLog.logger at com/alibaba/csp/sentinel/log/RecordLog.info(RecordLog.java:48)
+    hb: T-1:0
+  T0:12: Read^rsp Plain RecordLog.logger read=NoopSentinelLogger#5 at com/alibaba/csp/sentinel/log/RecordLog.info(RecordLog.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Plain DynamicSentinelProperty#2.value write=Integer#4(1) at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:54)
+    hb: T-1:0
+  T0:14: Read^req Plain DynamicSentinelProperty#2.listeners at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)
+    hb: T-1:0
+  T0:15: Read^rsp Plain DynamicSentinelProperty#2.listeners read=CopyOnWriteArraySet#6 at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.updateValue(DynamicSentinelProperty.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain CopyOnWriteArraySet#6.al final at java/util/concurrent/CopyOnWriteArraySet.iterator(CopyOnWriteArraySet.java:396)
+    hb: T-1:0
+  T0:17: Read^rsp Plain CopyOnWriteArraySet#6.al final read=CopyOnWriteArrayList#7 at java/util/concurrent/CopyOnWriteArraySet.iterator(CopyOnWriteArraySet.java:396)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile CopyOnWriteArrayList#7.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile CopyOnWriteArrayList#7.array read=Object[]#8 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Alloc COWIterator#9
+    hb: T-1:0
+  T0:21: Write Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.cursor write=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1084)
+    hb: T-1:0
+  T0:22: Write Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot final write=Object[]#8 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1085)
+    hb: T-1:0
+  T0:23: Freeze COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot
+    hb: T-1:0
+  T0:24: Read^req Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:25: Read^rsp Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:21
+    hb: T-1:0
+  T0:26: Read^req Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:27: Read^rsp Plain COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#8 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:22
+    hb: T-1:0
+  T0:28: Actor End update()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:31: ThreadJoin^rsp []
+    senders: T1:30
+    hb: T-1:0, T1:30
+  T0:32: Actor Start everGotOne()
+    hb: T-1:0, T1:30
+  T0:33: Read^req Plain PropertyListenerMissedUpdateTest#1.listener final at PropertyListenerMissedUpdateTest.everGotOne(PropertyListenerTests.kt:63)
+    hb: T-1:0, T1:30
+  T0:34: Read^rsp Plain PropertyListenerMissedUpdateTest#1.listener final read=InstallingListener#10 at PropertyListenerMissedUpdateTest.everGotOne(PropertyListenerTests.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:30
+  T0:35: Lock^req InstallingListener#10
+    hb: T-1:0, T1:30
+  T0:36: Lock^rsp InstallingListener#10
+    senders: T1:28
+    hb: T-1:0, T1:30
+  T0:37: Read^req Plain InstallingListener#10.gotOne at InstallingListener.everGotOne(PropertyListenerTests.kt:49)
+    hb: T-1:0, T1:30
+  T0:38: Read^rsp Plain InstallingListener#10.gotOne read=false at InstallingListener.everGotOne(PropertyListenerTests.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:39: Unlock InstallingListener#10
+    hb: T-1:0, T1:30
+  T0:40: Actor End everGotOne()
+    hb: T-1:0, T1:30
+  T0:41: ThreadFinish [0]
+    hb: T-1:0, T1:30
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start register()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain PropertyListenerMissedUpdateTest#1.property final at PropertyListenerMissedUpdateTest.register(PropertyListenerTests.kt:62)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain PropertyListenerMissedUpdateTest#1.property final read=DynamicSentinelProperty#2 at PropertyListenerMissedUpdateTest.register(PropertyListenerTests.kt:62)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain PropertyListenerMissedUpdateTest#1.listener final at PropertyListenerMissedUpdateTest.register(PropertyListenerTests.kt:62)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain PropertyListenerMissedUpdateTest#1.listener final read=InstallingListener#10 at PropertyListenerMissedUpdateTest.register(PropertyListenerTests.kt:62)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain DynamicSentinelProperty#2.listeners at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain DynamicSentinelProperty#2.listeners read=CopyOnWriteArraySet#6 at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:38)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain CopyOnWriteArraySet#6.al final at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain CopyOnWriteArraySet#6.al final read=CopyOnWriteArrayList#7 at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile CopyOnWriteArrayList#7.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile CopyOnWriteArrayList#7.array read=Object[]#8 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain CopyOnWriteArrayList#7.lock final at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain CopyOnWriteArrayList#7.lock final read=Object#11 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Lock^req Object#11
+    hb: T-1:0, T0:3
+  T1:16: Lock^rsp Object#11
+    senders: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile CopyOnWriteArrayList#7.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile CopyOnWriteArrayList#7.array read=Object[]#8 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Alloc Object[]#12
+    hb: T-1:0, T0:3
+  T1:20: Write Plain Object[]#12[0] write=InstallingListener#10 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:611)
+    hb: T-1:0, T0:3
+  T1:21: Write Volatile CopyOnWriteArrayList#7.array write=Object[]#12 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T0:3
+  T1:22: Unlock Object#11
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain DynamicSentinelProperty#2.value at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain DynamicSentinelProperty#2.value read=null at com/alibaba/csp/sentinel/property/DynamicSentinelProperty.addListener(DynamicSentinelProperty.java:39)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Lock^req InstallingListener#10
+    hb: T-1:0, T0:3
+  T1:26: Lock^rsp InstallingListener#10
+    senders: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Write Plain InstallingListener#10.current write=0 at InstallingListener.install(PropertyListenerTests.kt:44)
+    hb: T-1:0, T0:3
+  T1:28: Unlock InstallingListener#10
+    hb: T-1:0, T0:3
+  T1:29: Actor End register()
+    hb: T-1:0, T0:3
+  T1:30: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  COWIterator#9.CopyOnWriteArrayList$COWIterator.cursor: T0:20
+  COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot: T0:20
+  CopyOnWriteArrayList#7.array: T-1:0 -> T1:21
+  CopyOnWriteArrayList#7.lock: T-1:0
+  CopyOnWriteArraySet#6.al: T-1:0
+  DynamicSentinelProperty#2.listeners: T-1:0
+  DynamicSentinelProperty#2.value: T-1:0
+  Object[]#12[0]: T1:19
+  Object[]#3[0]: T0:9
+  PropertyListenerMissedUpdateTest#1.listener: T0:2
+  PropertyListenerMissedUpdateTest#1.property: T0:2
+  RecordLog.logger: T-1:0
+Additional coherence edges involving plain writes:
+  COWIterator#9.CopyOnWriteArrayList$COWIterator.cursor: T0:20 -> T0:21
+  COWIterator#9.CopyOnWriteArrayList$COWIterator.snapshot: T0:20 -> T0:22
+  DynamicSentinelProperty#2.value: T-1:0 -> T0:13
+  InstallingListener#10.current: T-1:0 -> T1:27
+  Object[]#12[0]: T1:19 -> T1:20
+  Object[]#3[0]: T0:9 -> T0:10
+
+---- FAILURE: jmm(PropertyListenerMissedUpdateTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at PropertyListenerMissedUpdateTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=PropertyListenerMissedUpdateTest method=jmm status=FAIL millis=4270

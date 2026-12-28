@@ -1,0 +1,25 @@
+{
+  "finding": "S2",
+  "caption": "DefaultCodegen's static cache of sanitized names, empty; generator A allows Unicode identifiers, generator B does not; both run in one JVM within 10 seconds.",
+  "threads": [
+    {"id": "T1", "name": "generator A (Unicode identifiers)"},
+    {"id": "T2", "name": "generator B (no Unicode identifiers)"}
+  ],
+  "state": [
+    {"key": "cache", "label": "sanitizedNameCache", "kind": "text"},
+    {"key": "keyA", "label": "A's cache key", "kind": "value"},
+    {"key": "keyB", "label": "B's cache key", "kind": "value"}
+  ],
+  "initial": {"cache": "(empty)", "keyA": "-", "keyB": "-"},
+  "steps": [
+    {"thread": "T1", "op": "sanitizeName(\"café\")", "action": "builds the key from the name, the pattern \\W and the exceptions",
+     "src": "DefaultCodegen.java:6984", "set": {"keyA": "(café, \\W, [])"}},
+    {"thread": "T1", "op": "sanitizeName(\"café\")", "action": "no entry: with Unicode identifiers \\W keeps é; the result is cached",
+     "src": "DefaultCodegen.java:6986, 7022", "set": {"cache": "(café, \\W, []) → café"}, "result": "\"café\""},
+    {"thread": "T2", "op": "sanitizeName(\"café\")", "action": "builds its key: the option allowUnicodeIdentifiers is not part of it",
+     "src": "DefaultCodegen.java:6984", "set": {"keyB": "(café, \\W, [])"}},
+    {"thread": "T2", "op": "sanitizeName(\"café\")", "action": "the keys are equal, so the cache returns A's result instead of removing é",
+     "src": "DefaultCodegen.java:6986, 7028", "reads": "cache → café", "result": "\"café\"", "mark": "bad"}
+  ],
+  "outcome": "Generator B, which does not allow Unicode identifiers, gets café. Its own rule removes é and gives caf."
+}

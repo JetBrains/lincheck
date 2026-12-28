@@ -1,0 +1,192 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(FindingUnboundedHubPollUnsubscribeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------------- |
+|     Thread 1     |       Thread 2       |
+| --------------------------------------- |
+| publish(1): true |                      |
+| --------------------------------------- |
+| poll2(): 1       | unsubscribe2(): void |
+| --------------------------------------- |
+| poll1(): -1      |                      |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                   |    Thread 2    |
+| -------------------------------------------------------------------------------------------- |
+| publish(1): true                                                            |                |
+| -------------------------------------------------------------------------------------------- |
+| poll2(): 1                                                                  |                |
+|   s2.poll(-1): 1                                                            |                |
+|     loop(2 iterations) at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206) |                |
+|       <iteration 1>                                                         |                |
+|         unsubscribed.get(): false                                           |                |
+|         subscriberHead.get(): Node#1                                        |                |
+|         AtomicReference#1.get(): Node#2                                     |                |
+|         currentSubscriberHead.pointer(): AtomicReference#2                  |                |
+|         switch                                                              |                |
+|                                                                             | unsubscribe2() |
+|         AtomicReference#2.get(): Pointer#5                                  |                |
+|         Pointer#5.node(): Node#2                                            |                |
+|         subscriberHead.get(): Node#1                                        |                |
+|         currentNode.value(): 1                                              |                |
+|         subscriberHead.compareAndSet(Node#1, Node#2): true                  |                |
+|         currentSubscriberHead.pointer(): AtomicReference#2                  |                |
+|         AtomicReference#2.updateAndGet(Lambda#2): Pointer#6                 |                |
+|         Pointer#6.subscribers(): 0                                          |                |
+|         currentNode.value_$eq(null)                                         |                |
+|         AtomicReference#5.lazySet(Node#2)                                   |                |
+|       <iteration 2>                                                         |                |
+|   result: 1                                                                 |                |
+| -------------------------------------------------------------------------------------------- |
+| poll1(): -1                                                                 |                |
+| -------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                              Thread 1                                                               |                                                              Thread 2                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| publish(1): true                                                                                                                    |                                                                                                                                    |
+|   hub.publish(1): true at FindingUnboundedHubPollUnsubscribeTest.publish(FindingUnboundedHubPollUnsubscribeTest.kt:17)              |                                                                                                                                    |
+|     loop(2 iterations) at UnboundedHub.publish(UnboundedHub.scala:72)                                                               |                                                                                                                                    |
+|       <iteration 1> at UnboundedHub.publish(UnboundedHub.scala:72)                                                                  |                                                                                                                                    |
+|         zio$internal$UnboundedHub$$publisherTail.get(): Node#1 at UnboundedHub.publish(UnboundedHub.scala:73)                       |                                                                                                                                    |
+|         currentPublisherTail.pointer(): AtomicReference#2 at UnboundedHub.publish(UnboundedHub.scala:74)                            |                                                                                                                                    |
+|         AtomicReference#2.get(): Pointer#1 at UnboundedHub.publish(UnboundedHub.scala:74)                                           |                                                                                                                                    |
+|         currentPointer.node(): null at UnboundedHub.publish(UnboundedHub.scala:75)                                                  |                                                                                                                                    |
+|         currentPointer.subscribers(): 2 at UnboundedHub.publish(UnboundedHub.scala:76)                                              |                                                                                                                                    |
+|         zio$internal$UnboundedHub$$publisherTail.get(): Node#1 at UnboundedHub.publish(UnboundedHub.scala:77)                       |                                                                                                                                    |
+|         UnboundedHub.Pointer.<init>(null, 2): Pointer#2 at UnboundedHub.publish(UnboundedHub.scala:82)                              |                                                                                                                                    |
+|           Object.<init>(): Pointer#2 at UnboundedHub.Pointer.<init>(UnboundedHub.scala:312)                                         |                                                                                                                                    |
+|         AtomicReference.<init>(Pointer#2): AtomicReference#3 at UnboundedHub.publish(UnboundedHub.scala:82)                         |                                                                                                                                    |
+|         UnboundedHub.Node.<init>(1, AtomicReference#3): Node#2 at UnboundedHub.publish(UnboundedHub.scala:82)                       |                                                                                                                                    |
+|           Object.<init>(): Node#2 at UnboundedHub.Node.<init>(UnboundedHub.scala:311)                                               |                                                                                                                                    |
+|         UnboundedHub.Pointer.<init>(Node#2, 2): Pointer#3 at UnboundedHub.publish(UnboundedHub.scala:83)                            |                                                                                                                                    |
+|           Object.<init>(): Pointer#3 at UnboundedHub.Pointer.<init>(UnboundedHub.scala:312)                                         |                                                                                                                                    |
+|         currentPublisherTail.pointer(): AtomicReference#2 at UnboundedHub.publish(UnboundedHub.scala:84)                            |                                                                                                                                    |
+|         AtomicReference#2.compareAndSet(Pointer#1, Pointer#3): true at UnboundedHub.publish(UnboundedHub.scala:84)                  |                                                                                                                                    |
+|         zio$internal$UnboundedHub$$publisherTail.compareAndSet(Node#1, Node#2): true at UnboundedHub.publish(UnboundedHub.scala:85) |                                                                                                                                    |
+|       <iteration 2> at UnboundedHub.publish(UnboundedHub.scala:72)                                                                  |                                                                                                                                    |
+|   result: true                                                                                                                      |                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| poll2(): 1                                                                                                                          |                                                                                                                                    |
+|   s2.poll(-1): 1 at FindingUnboundedHubPollUnsubscribeTest.poll2(FindingUnboundedHubPollUnsubscribeTest.kt:19)                      |                                                                                                                                    |
+|     loop(2 iterations) at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                         |                                                                                                                                    |
+|       <iteration 1> at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                            |                                                                                                                                    |
+|         unsubscribed.get(): false at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                              |                                                                                                                                    |
+|         subscriberHead.get(): Node#1 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)                                           |                                                                                                                                    |
+|         AtomicReference#1.get(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)                                        |                                                                                                                                    |
+|         currentSubscriberHead.pointer(): AtomicReference#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                     |                                                                                                                                    |
+|         switch                                                                                                                      |                                                                                                                                    |
+|                                                                                                                                     | unsubscribe2()                                                                                                                     |
+|                                                                                                                                     |   s2.unsubscribe() at FindingUnboundedHubPollUnsubscribeTest.unsubscribe2(FindingUnboundedHubPollUnsubscribeTest.kt:20)            |
+|                                                                                                                                     |     unsubscribed.compareAndSet(false, true): true at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)                      |
+|                                                                                                                                     |     subscriberHead.get(): Node#1 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:275)                                       |
+|                                                                                                                                     |     loop(2 iterations) at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:278)                                                 |
+|                                                                                                                                     |       <iteration 1> at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:278)                                                    |
+|                                                                                                                                     |         AtomicReference#1.get(): Node#2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)                                |
+|                                                                                                                                     |         currentPublisherTail.pointer(): AtomicReference#3 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:280)              |
+|                                                                                                                                     |         AtomicReference#3.get(): Pointer#2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:280)                             |
+|                                                                                                                                     |         currentPointer.node(): null at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:281)                                    |
+|                                                                                                                                     |         AtomicReference#1.get(): Node#2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)                                |
+|                                                                                                                                     |         currentPointer.subscribers(): 2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:284)                                |
+|                                                                                                                                     |         currentPointer.node(): null at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:312)                                    |
+|                                                                                                                                     |         UnboundedHub.Pointer.<init>(null, 1): Pointer#4 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:312)                |
+|                                                                                                                                     |           Object.<init>(): Pointer#4 at UnboundedHub.Pointer.<init>(UnboundedHub.scala:312)                                        |
+|                                                                                                                                     |         currentPublisherTail.pointer(): AtomicReference#3 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:285)              |
+|                                                                                                                                     |         AtomicReference#3.compareAndSet(Pointer#2, Pointer#4): true at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:285)    |
+|                                                                                                                                     |       <iteration 2> at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:278)                                                    |
+|                                                                                                                                     |     loop(2 iterations) at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:293)                                                 |
+|                                                                                                                                     |       <iteration 1> at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:293)                                                    |
+|                                                                                                                                     |         currentSubscriberHead.pointer(): AtomicReference#2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:294)             |
+|                                                                                                                                     |         AtomicReference#2.updateAndGet(Lambda#1): Pointer#5 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:294)            |
+|                                                                                                                                     |           currentPointer.subscribers(): 2 at UnboundedHub$$anon$1.$anonfun$unsubscribe$1(UnboundedHub.scala:295)                   |
+|                                                                                                                                     |           currentPointer.node(): Node#2 at UnboundedHub$$anon$1.$anonfun$unsubscribe$1(UnboundedHub.scala:312)                     |
+|                                                                                                                                     |           UnboundedHub.Pointer.<init>(Node#2, 1): Pointer#5 at UnboundedHub$$anon$1.$anonfun$unsubscribe$1(UnboundedHub.scala:312) |
+|                                                                                                                                     |             Object.<init>(): Pointer#5 at UnboundedHub.Pointer.<init>(UnboundedHub.scala:312)                                      |
+|                                                                                                                                     |         currentPointer.node(): Node#2 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:297)                                  |
+|                                                                                                                                     |         currentPointer.subscribers(): 1 at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:298)                                |
+|                                                                                                                                     |       <iteration 2> at UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:293)                                                    |
+|                                                                                                                                     |   result: void                                                                                                                     |
+|         AtomicReference#2.get(): Pointer#5 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                     |                                                                                                                                    |
+|         Pointer#5.node(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                               |                                                                                                                                    |
+|         subscriberHead.get(): Node#1 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)                                           |                                                                                                                                    |
+|         currentNode.value(): 1 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:218)                                                 |                                                                                                                                    |
+|           value ➜ 1 at UnboundedHub.Node.value(UnboundedHub.scala:311)                                                              |                                                                                                                                    |
+|         subscriberHead.compareAndSet(Node#1, Node#2): true at UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)                     |                                                                                                                                    |
+|         currentSubscriberHead.pointer(): AtomicReference#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:221)                     |                                                                                                                                    |
+|         AtomicReference#2.updateAndGet(Lambda#2): Pointer#6 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:221)                    |                                                                                                                                    |
+|           pointer.subscribers(): 1 at UnboundedHub$$anon$1.$anonfun$poll$1(UnboundedHub.scala:222)                                  |                                                                                                                                    |
+|           pointer.node(): Node#2 at UnboundedHub$$anon$1.$anonfun$poll$1(UnboundedHub.scala:312)                                    |                                                                                                                                    |
+|           UnboundedHub.Pointer.<init>(Node#2, 0): Pointer#6 at UnboundedHub$$anon$1.$anonfun$poll$1(UnboundedHub.scala:312)         |                                                                                                                                    |
+|             Object.<init>(): Pointer#6 at UnboundedHub.Pointer.<init>(UnboundedHub.scala:312)                                       |                                                                                                                                    |
+|         Pointer#6.subscribers(): 0 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:224)                                             |                                                                                                                                    |
+|         currentNode.value_$eq(null) at UnboundedHub$$anon$1.poll(UnboundedHub.scala:226)                                            |                                                                                                                                    |
+|           value = null at UnboundedHub.Node.value_$eq(UnboundedHub.scala:311)                                                       |                                                                                                                                    |
+|         AtomicReference#5.lazySet(Node#2) at UnboundedHub$$anon$1.poll(UnboundedHub.scala:227)                                      |                                                                                                                                    |
+|       <iteration 2> at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                            |                                                                                                                                    |
+|   result: 1                                                                                                                         |                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| poll1(): -1                                                                                                                         |                                                                                                                                    |
+|   s1.poll(-1): -1 at FindingUnboundedHubPollUnsubscribeTest.poll1(FindingUnboundedHubPollUnsubscribeTest.kt:18)                     |                                                                                                                                    |
+|     loop(3 iterations) at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                         |                                                                                                                                    |
+|       <iteration 1> at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                            |                                                                                                                                    |
+|         unsubscribed.get(): false at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                              |                                                                                                                                    |
+|         subscriberHead.get(): Node#1 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)                                           |                                                                                                                                    |
+|         AtomicReference#1.get(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)                                        |                                                                                                                                    |
+|         currentSubscriberHead.pointer(): AtomicReference#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                     |                                                                                                                                    |
+|         AtomicReference#2.get(): Pointer#6 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                     |                                                                                                                                    |
+|         Pointer#6.node(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                               |                                                                                                                                    |
+|         subscriberHead.get(): Node#1 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)                                           |                                                                                                                                    |
+|         currentNode.value(): null at UnboundedHub$$anon$1.poll(UnboundedHub.scala:218)                                              |                                                                                                                                    |
+|           value ➜ null at UnboundedHub.Node.value(UnboundedHub.scala:311)                                                           |                                                                                                                                    |
+|         subscriberHead.compareAndSet(Node#1, Node#2): true at UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)                     |                                                                                                                                    |
+|       <iteration 2> at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                            |                                                                                                                                    |
+|         unsubscribed.get(): false at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                              |                                                                                                                                    |
+|         subscriberHead.get(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)                                           |                                                                                                                                    |
+|         AtomicReference#1.get(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)                                        |                                                                                                                                    |
+|         currentSubscriberHead.pointer(): AtomicReference#3 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                     |                                                                                                                                    |
+|         AtomicReference#3.get(): Pointer#4 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                     |                                                                                                                                    |
+|         Pointer#4.node(): null at UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)                                                 |                                                                                                                                    |
+|         subscriberHead.get(): Node#2 at UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)                                           |                                                                                                                                    |
+|       <iteration 3> at UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)                                                            |                                                                                                                                    |
+|   result: -1                                                                                                                        |                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at FindingUnboundedHubPollUnsubscribeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingUnboundedHubPollUnsubscribeTest method=classic status=FAIL millis=4008

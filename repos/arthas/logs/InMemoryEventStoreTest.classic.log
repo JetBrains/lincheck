@@ -1,0 +1,355 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| events()        |          |
+| -------------------------- |
+| store()         | store()  |
+| removeSession() | store()  |
+| -------------------------- |
+| events()        |          |
+| -------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| events()        |          |
+| -------------------------- |
+| store()         | store()  |
+| removeSession() |          |
+| -------------------------- |
+| events()        |          |
+| -------------------------- |
+
+
+= Scenario 2 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| events()        |
+| store()         |
+| removeSession() |
+| events()        |
+| --------------- |
+
+
+= Scenario 3 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| events()        |          |
+| -------------------------- |
+| store()         | store()  |
+| removeSession() |          |
+| -------------------------- |
+
+
+= Scenario 4 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| events()        |
+| store()         |
+| removeSession() |
+| --------------- |
+
+
+= Scenario 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| events() |          |
+| ------------------- |
+| store()  | store()  |
+| ------------------- |
+
+
+= Scenario 6 =
+| -------- |
+| Thread 1 |
+| -------- |
+| events() |
+| store()  |
+| -------- |
+
+
+= Scenario 7 =
+| -------- |
+| Thread 1 |
+| -------- |
+| events() |
+| store()  |
+| -------- |
+
+
+= Scenario 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| store()  | store()  |
+| ------------------- |
+
+
+= Scenario 9 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+| store()  |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+| store()  |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+| store()  |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| store()  |
+| -------- |
+| store()  |
+| -------- |
+
+---- FAILURE: classic(InMemoryEventStoreTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------- |
+|  Thread 1  |                  Thread 2                  |
+| ------------------------------------------------------- |
+| store(): 2 | store(): ArrayIndexOutOfBoundsException #1 |
+| ------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------- |
+|  Thread 1  |                                           Thread 2                                           |
+| --------------------------------------------------------------------------------------------------------- |
+|            | store(): ArrayIndexOutOfBoundsException #1                                                   |
+|            |   ArthasSupportKt.progressNotification(): JSONRPCNotification#1                              |
+|            |   store.storeEvent("s", JSONRPCNotification#1): threw ArrayIndexOutOfBoundsException         |
+|            |     globalEventIdCounter.incrementAndGet(): 1                                                |
+|            |     Instant.now(): Instant#1                                                                 |
+|            |     EventStore.StoredEvent.<init>("1", "s", JSONRPCNotification#1, Instant#1): StoredEvent#1 |
+|            |     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1                                |
+|            |     ArrayList#1.add(StoredEvent#1): threw ArrayIndexOutOfBoundsException                     |
+|            |       modCount ➜ 0                                                                           |
+|            |       modCount = 1                                                                           |
+|            |       elementData ➜ Array<Object>#1                                                          |
+|            |       switch                                                                                 |
+| store(): 2 |                                                                                              |
+|            |       size ➜ 1                                                                               |
+|            |       add(StoredEvent#1, Array<Object>#1, 1): threw ArrayIndexOutOfBoundsException           |
+|            |   result: ArrayIndexOutOfBoundsException #1                                                  |
+| --------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ArrayIndexOutOfBoundsException: null
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                            Thread 1                                                                             |                                                                            Thread 2                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                 | store(): ArrayIndexOutOfBoundsException #1                                                                                                                      |
+|                                                                                                                                                                 |   ArthasSupportKt.progressNotification(): JSONRPCNotification#1 at InMemoryEventStoreTest.store(InMemoryEventStoreTest.kt:16)                                   |
+|                                                                                                                                                                 |     McpSchema.JSONRPCNotification.<init>("2.0", "notifications/progress", null): JSONRPCNotification#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:46) |
+|                                                                                                                                                                 |       Object.<init>(): JSONRPCNotification#1 at McpSchema.JSONRPCNotification.<init>(McpSchema.java:266)                                                        |
+|                                                                                                                                                                 |   store.storeEvent("s", JSONRPCNotification#1): threw ArrayIndexOutOfBoundsException at InMemoryEventStoreTest.store(InMemoryEventStoreTest.kt:16)              |
+|                                                                                                                                                                 |     globalEventIdCounter.incrementAndGet(): 1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                                      |
+|                                                                                                                                                                 |     Instant.now(): Instant#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:62)                                                                       |
+|                                                                                                                                                                 |     EventStore.StoredEvent.<init>("1", "s", JSONRPCNotification#1, Instant#1): StoredEvent#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:64)       |
+|                                                                                                                                                                 |       Object.<init>(): StoredEvent#1 at EventStore.StoredEvent.<init>(EventStore.java:22)                                                                       |
+|                                                                                                                                                                 |     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                      |
+|                                                                                                                                                                 |       spread(115): 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                                        |
+|                                                                                                                                                                 |       table ➜ null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                                            |
+|                                                                                                                                                                 |       loop(2 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                      |
+|                                                                                                                                                                 |         <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                         |
+|                                                                                                                                                                 |           initTable(): Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1700)                                                          |
+|                                                                                                                                                                 |             loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                      |
+|                                                                                                                                                                 |               <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                         |
+|                                                                                                                                                                 |                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                        |
+|                                                                                                                                                                 |                 sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                         |
+|                                                                                                                                                                 |                 sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                               |
+|                                                                                                                                                                 |             table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                            |
+|                                                                                                                                                                 |             table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                                   |
+|                                                                                                                                                                 |             sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                            |
+|                                                                                                                                                                 |         <iteration 2> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                         |
+|                                                                                                                                                                 |           tabAt(Array<Node>#1, 3): null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                                       |
+|                                                                                                                                                                 |             tab[3].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                           |
+|                                                                                                                                                                 |           ConcurrentHashMap.ReservationNode.<init>(): ReservationNode#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1702)                       |
+|                                                                                                                                                                 |             ConcurrentHashMap$Node.<init>(-3, null, null): ReservationNode#1 at ConcurrentHashMap.ReservationNode.<init>(ConcurrentHashMap.java:2270)           |
+|                                                                                                                                                                 |               Object.<init>(): ReservationNode#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                   |
+|                                                                                                                                                                 |           MONITORENTER at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1703)                                                                        |
+|                                                                                                                                                                 |           casTabAt(Array<Node>#1, 3, null, ReservationNode#1): true at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1704)                           |
+|                                                                                                                                                                 |             tab[3].compareAndSetReference(null, ReservationNode#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                              |
+|                                                                                                                                                                 |           mappingFunction.apply("s"): ArrayList#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)                                             |
+|                                                                                                                                                                 |             ArrayList.<init>(): ArrayList#1 at InMemoryEventStore.lambda$storeEvent$0(InMemoryEventStore.java:66)                                               |
+|                                                                                                                                                                 |               AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                                        |
+|                                                                                                                                                                 |                 AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                           |
+|                                                                                                                                                                 |                   Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                         |
+|                                                                                                                                                                 |           ConcurrentHashMap.Node.<init>(115, "s", ArrayList#1): Node#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1709)                        |
+|                                                                                                                                                                 |             Object.<init>(): Node#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                                |
+|                                                                                                                                                                 |           setTabAt(Array<Node>#1, 3, Node#1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1711)                                                  |
+|                                                                                                                                                                 |             tab[3].putReferenceRelease(Node#1) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                        |
+|                                                                                                                                                                 |           MONITOREXIT at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1714)                                                                         |
+|                                                                                                                                                                 |       addCount(1, 1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1776)                                                                          |
+|                                                                                                                                                                 |         counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                          |
+|                                                                                                                                                                 |         baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                                |
+|                                                                                                                                                                 |         baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                      |
+|                                                                                                                                                                 |         loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                           |
+|                                                                                                                                                                 |           <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                              |
+|                                                                                                                                                                 |             sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                             |
+|                                                                                                                                                                 |     ArrayList#1.add(StoredEvent#1): threw ArrayIndexOutOfBoundsException at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                           |
+|                                                                                                                                                                 |       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                                         |
+|                                                                                                                                                                 |       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                                         |
+|                                                                                                                                                                 |       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                                        |
+|                                                                                                                                                                 |       switch                                                                                                                                                    |
+| store(): 2                                                                                                                                                      |                                                                                                                                                                 |
+|   ArthasSupportKt.progressNotification(): JSONRPCNotification#2 at InMemoryEventStoreTest.store(InMemoryEventStoreTest.kt:16)                                   |                                                                                                                                                                 |
+|     McpSchema.JSONRPCNotification.<init>("2.0", "notifications/progress", null): JSONRPCNotification#2 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:46) |                                                                                                                                                                 |
+|       Object.<init>(): JSONRPCNotification#2 at McpSchema.JSONRPCNotification.<init>(McpSchema.java:266)                                                        |                                                                                                                                                                 |
+|   store.storeEvent("s", JSONRPCNotification#2): "2" at InMemoryEventStoreTest.store(InMemoryEventStoreTest.kt:16)                                               |                                                                                                                                                                 |
+|     globalEventIdCounter.incrementAndGet(): 2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                                      |                                                                                                                                                                 |
+|     Instant.now(): Instant#2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:62)                                                                       |                                                                                                                                                                 |
+|     EventStore.StoredEvent.<init>("2", "s", JSONRPCNotification#2, Instant#2): StoredEvent#2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:64)       |                                                                                                                                                                 |
+|       Object.<init>(): StoredEvent#2 at EventStore.StoredEvent.<init>(EventStore.java:22)                                                                       |                                                                                                                                                                 |
+|     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                      |                                                                                                                                                                 |
+|       spread(115): 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                                        |                                                                                                                                                                 |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                                   |                                                                                                                                                                 |
+|       loop(1 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                      |                                                                                                                                                                 |
+|         <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                                         |                                                                                                                                                                 |
+|           tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                                     |                                                                                                                                                                 |
+|             tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                         |                                                                                                                                                                 |
+|           f.val ➜ ArrayList#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)                                                                 |                                                                                                                                                                 |
+|     ArrayList#1.add(StoredEvent#2): true at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                                           |                                                                                                                                                                 |
+|       modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                                                         |                                                                                                                                                                 |
+|       modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                                                         |                                                                                                                                                                 |
+|       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                                        |                                                                                                                                                                 |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                                             |                                                                                                                                                                 |
+|       add(StoredEvent#2, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                               |                                                                                                                                                                 |
+|         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                                 |                                                                                                                                                                 |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                                        |                                                                                                                                                                 |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                                                   |                                                                                                                                                                 |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                                                   |                                                                                                                                                                 |
+|           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                                             |                                                                                                                                                                 |
+|           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                                                   |                                                                                                                                                                 |
+|         Array<Object>#2[0] = StoredEvent#2 at ArrayList.add(ArrayList.java:455)                                                                                 |                                                                                                                                                                 |
+|         size = 1 at ArrayList.add(ArrayList.java:456)                                                                                                           |                                                                                                                                                                 |
+|     eventIdToSession.put("2", "s"): null at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                                           |                                                                                                                                                                 |
+|       putVal("2", "s", false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                                                       |                                                                                                                                                                 |
+|         spread(50): 50 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                                 |                                                                                                                                                                 |
+|         table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                                   |                                                                                                                                                                 |
+|         loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                             |                                                                                                                                                                 |
+|           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                |                                                                                                                                                                 |
+|             initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                                 |                                                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                    |                                                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                       |                                                                                                                                                                 |
+|                   table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                                      |                                                                                                                                                                 |
+|                   sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                                       |                                                                                                                                                                 |
+|                   sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                             |                                                                                                                                                                 |
+|               table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                                          |                                                                                                                                                                 |
+|               table = Array<Node>#2 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                                 |                                                                                                                                                                 |
+|               sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                                          |                                                                                                                                                                 |
+|           <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                                |                                                                                                                                                                 |
+|             tabAt(Array<Node>#2, 2): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                              |                                                                                                                                                                 |
+|               tab[2].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                         |                                                                                                                                                                 |
+|             ConcurrentHashMap.Node.<init>(50, "2", "s"): Node#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                        |                                                                                                                                                                 |
+|               Object.<init>(): Node#2 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:631)                                                              |                                                                                                                                                                 |
+|             casTabAt(Array<Node>#2, 2, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                                             |                                                                                                                                                                 |
+|               tab[2].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                       |                                                                                                                                                                 |
+|         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                                 |                                                                                                                                                                 |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                        |                                                                                                                                                                 |
+|           baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                              |                                                                                                                                                                 |
+|           baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                                    |                                                                                                                                                                 |
+|           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                         |                                                                                                                                                                 |
+|             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                            |                                                                                                                                                                 |
+|               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                           |                                                                                                                                                                 |
+|     sessionEvents.get("s"): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                                            |                                                                                                                                                                 |
+|       spread(115): 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                                     |                                                                                                                                                                 |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                                |                                                                                                                                                                 |
+|       tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                                      |                                                                                                                                                                 |
+|         tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                             |                                                                                                                                                                 |
+|       e.val ➜ ArrayList#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                                  |                                                                                                                                                                 |
+|     events.size(): 1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                                               |                                                                                                                                                                 |
+|       size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                                            |                                                                                                                                                                 |
+|   result: 2                                                                                                                                                     |                                                                                                                                                                 |
+|                                                                                                                                                                 |       size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                                             |
+|                                                                                                                                                                 |       add(StoredEvent#1, Array<Object>#1, 1): threw ArrayIndexOutOfBoundsException at ArrayList.add(ArrayList.java:467)                                         |
+|                                                                                                                                                                 |   result: ArrayIndexOutOfBoundsException #1                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at InMemoryEventStoreTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=InMemoryEventStoreTest method=classic status=FAIL millis=22085

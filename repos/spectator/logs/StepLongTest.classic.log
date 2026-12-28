@@ -1,0 +1,261 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| poll(1)  | poll(1)  |
+| inc(2)   | inc(1)   |
+| ------------------- |
+| inc(0)   |          |
+| ------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| poll(1)  | poll(1)  |
+| inc(2)   |          |
+| ------------------- |
+| inc(0)   |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| poll(1)  | inc(1)   |
+| inc(2)   |          |
+| ------------------- |
+| inc(0)   |          |
+| ------------------- |
+
+
+= Scenario 3 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll(1)  |
+| poll(1)  |
+| inc(2)   |
+| inc(0)   |
+| -------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| poll(1)  | inc(1)   |
+| inc(2)   |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll(1)  |
+| poll(1)  |
+| inc(2)   |
+| -------- |
+
+
+= Scenario 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| poll(1)  | inc(1)   |
+| ------------------- |
+
+
+= Scenario 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll(1)  |          |
+| ------------------- |
+| inc(2)   | inc(1)   |
+| ------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll(1)  |
+| inc(2)   |
+| -------- |
+
+
+= Scenario 9 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll(1)  |
+| inc(1)   |
+| -------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| inc(2)   | inc(1)   |
+| ------------------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(2)   |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(1)   |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(2)   |
+| -------- |
+| inc(1)   |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(1)   |
+| -------- |
+| inc(2)   |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(1)   |
+| -------- |
+| inc(2)   |
+| -------- |
+
+
+= Scenario 16 =
+| -------- |
+| Thread 1 |
+| -------- |
+| inc(2)   |
+| -------- |
+| inc(1)   |
+| -------- |
+
+---- FAILURE: classic(StepLongTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| inc(2): 2 | inc(1): 1 |
+| --------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------- |
+|                       Thread 1                        | Thread 2  |
+| ----------------------------------------------------------------- |
+| inc(2): 2                                             |           |
+|   v.incrementAndGet(20): 2                            |           |
+|     rollCount(20)                                     |           |
+|       nextStepBoundary ➜ 10                           |           |
+|       rollCountSlow(20)                               |           |
+|         nextStepBoundary ➜ 10                         |           |
+|         switch                                        |           |
+|                                                       | inc(1): 1 |
+|         nextStepBoundary.compareAndSet(10, 30): false |           |
+|     current.incrementAndGet(): 2                      |           |
+|   result: 2                                           |           |
+| ----------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                             Thread 1                                              |                                             Thread 2                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inc(2): 2                                                                                         |                                                                                                  |
+|   v.incrementAndGet(20): 2 at StepLongTest.inc(StepLongTest.kt:20)                                |                                                                                                  |
+|     rollCount(20) at StepLong.incrementAndGet(StepLong.java:107)                                  |                                                                                                  |
+|       nextStepBoundary ➜ 10 at StepLong.rollCount(StepLong.java:66)                               |                                                                                                  |
+|       rollCountSlow(20) at StepLong.rollCount(StepLong.java:67)                                   |                                                                                                  |
+|         nextStepBoundary ➜ 10 at StepLong.rollCountSlow(StepLong.java:75)                         |                                                                                                  |
+|         switch                                                                                    |                                                                                                  |
+|                                                                                                   | inc(1): 1                                                                                        |
+|                                                                                                   |   v.incrementAndGet(10): 1 at StepLongTest.inc(StepLongTest.kt:20)                               |
+|                                                                                                   |     rollCount(10) at StepLong.incrementAndGet(StepLong.java:107)                                 |
+|                                                                                                   |       nextStepBoundary ➜ 10 at StepLong.rollCount(StepLong.java:66)                              |
+|                                                                                                   |       rollCountSlow(10) at StepLong.rollCount(StepLong.java:67)                                  |
+|                                                                                                   |         nextStepBoundary ➜ 10 at StepLong.rollCountSlow(StepLong.java:75)                        |
+|                                                                                                   |         nextStepBoundary.compareAndSet(10, 20): true at StepLong.rollCountSlow(StepLong.java:79) |
+|                                                                                                   |         current.getAndSet(0): 0 at StepLong.rollCountSlow(StepLong.java:80)                      |
+|                                                                                                   |         previous = 0 at StepLong.rollCountSlow(StepLong.java:84)                                 |
+|                                                                                                   |     current.incrementAndGet(): 1 at StepLong.incrementAndGet(StepLong.java:108)                  |
+|                                                                                                   |   result: 1                                                                                      |
+|         nextStepBoundary.compareAndSet(10, 30): false at StepLong.rollCountSlow(StepLong.java:79) |                                                                                                  |
+|     current.incrementAndGet(): 2 at StepLong.incrementAndGet(StepLong.java:108)                   |                                                                                                  |
+|   result: 2                                                                                       |                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at StepLongTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=StepLongTest method=classic status=FAIL millis=4505

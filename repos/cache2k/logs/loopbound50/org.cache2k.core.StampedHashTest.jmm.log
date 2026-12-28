@@ -1,0 +1,1035 @@
+Dec 08, 2026 6:49:59 PM org.cache2k.core.Cache2kCoreProviderImpl
+INFO: cache2k starting. version=2.6.1.Final
+cache2k warm-up: StampedHash segmentMaxFill=2 entryCapacity=40
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| insert(0) |             |
+| insert(1) |             |
+| ----------------------- |
+| insert(2) | contains(0) |
+|           | contains(1) |
+| ----------------------- |
+
+---- FAILURE: jmm(org.cache2k.core.StampedHashTest)
+java.lang.IllegalStateException: Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc).
+== Reporting the first execution without execution trace ==
+= The execution has hung =
+| ------------------------------------- |
+|     Thread 1      |     Thread 2      |
+| ------------------------------------- |
+| insert(0): true   |                   |
+| insert(1): true   |                   |
+| ------------------------------------- |
+| insert(2): <hung> | contains(0): true |
+|                   | contains(1): true |
+| ------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+
+== Reporting the second execution ==
+= Invalid execution results =
+| ----------------------------------- |
+|    Thread 1     |     Thread 2      |
+| ----------------------------------- |
+| insert(0): true |                   |
+| insert(1): true |                   |
+| ----------------------------------- |
+| insert(2): true | contains(0): true |
+|                 | contains(1): true |
+| ----------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------- |
+|                                 Thread 1                                 |     Thread 2      |
+| -------------------------------------------------------------------------------------------- |
+| insert(0): true                                                          |                   |
+| insert(1): true                                                          |                   |
+| -------------------------------------------------------------------------------------------- |
+| insert(2): true                                                          |                   |
+|   keyOf(2): 258                                                          |                   |
+|   CompactEntry.INITIAL_VALUE ➜ InitialValueInEntryNeverReturned#1        |                   |
+|   valueOrException = InitialValueInEntryNeverReturned#1                  |                   |
+|   key = 258                                                              |                   |
+|   hashCode = 258                                                         |                   |
+|   hash ➜ StampedHash#1                                                   |                   |
+|   hash.getSegmentLock(258): StampedLock#1                                |                   |
+|   l.writeLock(): 896                                                     |                   |
+|   hash ➜ StampedHash#1                                                   |                   |
+|   hash.insertWithinLock(Entry#6, 258, 258): Entry#6                      |                   |
+|   l.unlockWrite(896)                                                     |                   |
+|   hash ➜ StampedHash#1                                                   |                   |
+|   hash.checkExpand(258)                                                  |                   |
+|     LOCK_MASK ➜ 15                                                       |                   |
+|     segmentSize ➜ LongArray#1                                            |                   |
+|     LongArray#1[2] ➜ 3                                                   |                   |
+|     segmentMaxFill ➜ 2                                                   |                   |
+|     eventuallyExpand(2)                                                  |                   |
+|       lockAll(): LongArray#3                                             |                   |
+|         locks ➜ Array<StampedLock>#1                                     |                   |
+|         locks ➜ Array<StampedLock>#1                                     |                   |
+|         loop(17 iterations) at StampedHash.lockAll(StampedHash.java:304) |                   |
+|           <iteration 1>                                                  |                   |
+|           <iteration 2>                                                  |                   |
+|           <iteration 3>                                                  |                   |
+|           <iteration 4>                                                  |                   |
+|           <iteration 5>                                                  |                   |
+|           <iteration 6>                                                  |                   |
+|           <iteration 7>                                                  |                   |
+|           <iteration 8>                                                  |                   |
+|           <iteration 9>                                                  |                   |
+|           <iteration 10>                                                 |                   |
+|             switch                                                       |                   |
+|                                                                          | contains(0): true |
+|                                                                          | contains(1): true |
+|             Array<StampedLock>#1[9] ➜ StampedLock#10                     |                   |
+|             l.writeLock(): 384                                           |                   |
+|             LongArray#3[9] = 384                                         |                   |
+|           <iteration 11>                                                 |                   |
+|           <iteration 12>                                                 |                   |
+|           <iteration 13>                                                 |                   |
+|           <iteration 14>                                                 |                   |
+|           <iteration 15>                                                 |                   |
+|           <iteration 16>                                                 |                   |
+|           <iteration 17>                                                 |                   |
+|       segmentSize ➜ LongArray#1                                          |                   |
+|       LongArray#1[2] ➜ 3                                                 |                   |
+|       segmentMaxFill ➜ 2                                                 |                   |
+|       rehash()                                                           |                   |
+|       unlockAll(LongArray#3)                                             |                   |
+|   result: true                                                           |                   |
+| -------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                Thread 1                                                 |                                         Thread 2                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| insert(0): true                                                                                         |                                                                                          |
+|   keyOf(0): 130 at StampedHashTest.insert(StampedHashTest.kt:31)                                        |                                                                                          |
+|   CompactEntry.INITIAL_VALUE ➜ InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57) |                                                                                          |
+|   valueOrException = InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57)           |                                                                                          |
+|   key = 130 at CompactEntry.<init>(Entry.java:80)                                                       |                                                                                          |
+|   hashCode = 130 at CompactEntry.<init>(Entry.java:81)                                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:33)                                 |                                                                                          |
+|   hash.getSegmentLock(130): StampedLock#1 at StampedHashTest.insert(StampedHashTest.kt:33)              |                                                                                          |
+|     locks ➜ Array<StampedLock>#1 at StampedHash.getSegmentLock(StampedHash.java:214)                    |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.getSegmentLock(StampedHash.java:214)                                  |                                                                                          |
+|     Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.getSegmentLock(StampedHash.java:214)         |                                                                                          |
+|   l.writeLock(): 384 at StampedHashTest.insert(StampedHashTest.kt:34)                                   |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                                         |                                                                                          |
+|     STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                           |                                                                                          |
+|     state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                           |                                                                                          |
+|     casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                             |                                                                                          |
+|       U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                                        |                                                                                          |
+|       STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                          |                                                                                          |
+|       state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)             |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                                         |                                                                                          |
+|     U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:35)                                 |                                                                                          |
+|   hash.insertWithinLock(Entry#4, 130, 130): Entry#4 at StampedHashTest.insert(StampedHashTest.kt:35)    |                                                                                          |
+|     e.getKeyObj(): 130 at StampedHash.insertWithinLock(StampedHash.java:177)                            |                                                                                          |
+|       getKeyObj(): 130 at Entry.getKeyObj(Entry.java:156)                                               |                                                                                          |
+|         key ➜ 130 at CompactEntry.getKeyObj(Entry.java:136)                                             |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.insertWithinLock(StampedHash.java:178)                                |                                                                                          |
+|     entries ➜ Array<Entry>#1 at StampedHash.insertWithinLock(StampedHash.java:179)                      |                                                                                          |
+|     Array<Entry>#1[2] ➜ null at StampedHash.insertWithinLock(StampedHash.java:184)                      |                                                                                          |
+|     loop(1 iterations) at StampedHash.insertWithinLock(StampedHash.java:185)                            |                                                                                          |
+|       <iteration 1> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|     Array<Entry>#1[2] ➜ null at StampedHash.insertWithinLock(StampedHash.java:191)                      |                                                                                          |
+|     e.another = null at StampedHash.insertWithinLock(StampedHash.java:191)                              |                                                                                          |
+|     Array<Entry>#1[2] = Entry#4 at StampedHash.insertWithinLock(StampedHash.java:192)                   |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.insertWithinLock(StampedHash.java:193)                     |                                                                                          |
+|     LongArray#1[2] ➜ 0 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|     LongArray#1[2] = 1 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|   l.unlockWrite(384) at StampedHashTest.insert(StampedHashTest.kt:35)                                   |                                                                                          |
+|     state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                                        |                                                                                          |
+|     releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                             |                                                                                          |
+|       unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)                      |                                                                                          |
+|       state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                                     |                                                                                          |
+|       head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                                     |                                                                                          |
+|       signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                                |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:36)                                 |                                                                                          |
+|   hash.checkExpand(130) at StampedHashTest.insert(StampedHashTest.kt:36)                                |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.checkExpand(StampedHash.java:206)                                     |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.checkExpand(StampedHash.java:207)                          |                                                                                          |
+|     LongArray#1[2] ➜ 1 at StampedHash.checkExpand(StampedHash.java:207)                                 |                                                                                          |
+|     segmentMaxFill ➜ 2 at StampedHash.checkExpand(StampedHash.java:208)                                 |                                                                                          |
+|   result: true                                                                                          |                                                                                          |
+| insert(1): true                                                                                         |                                                                                          |
+|   keyOf(1): 194 at StampedHashTest.insert(StampedHashTest.kt:31)                                        |                                                                                          |
+|   CompactEntry.INITIAL_VALUE ➜ InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57) |                                                                                          |
+|   valueOrException = InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57)           |                                                                                          |
+|   key = 194 at CompactEntry.<init>(Entry.java:80)                                                       |                                                                                          |
+|   hashCode = 194 at CompactEntry.<init>(Entry.java:81)                                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:33)                                 |                                                                                          |
+|   hash.getSegmentLock(194): StampedLock#1 at StampedHashTest.insert(StampedHashTest.kt:33)              |                                                                                          |
+|     locks ➜ Array<StampedLock>#1 at StampedHash.getSegmentLock(StampedHash.java:214)                    |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.getSegmentLock(StampedHash.java:214)                                  |                                                                                          |
+|     Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.getSegmentLock(StampedHash.java:214)         |                                                                                          |
+|   l.writeLock(): 640 at StampedHashTest.insert(StampedHashTest.kt:34)                                   |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                                         |                                                                                          |
+|     STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                           |                                                                                          |
+|     state.getLongOpaque(): 512 at StampedLock.writeLock(StampedLock.java:475)                           |                                                                                          |
+|     casState(512, 640): true at StampedLock.writeLock(StampedLock.java:476)                             |                                                                                          |
+|       U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                                        |                                                                                          |
+|       STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                          |                                                                                          |
+|       state.compareAndSetLong(512, 640): true at StampedLock.casState(StampedLock.java:423)             |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                                         |                                                                                          |
+|     U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:35)                                 |                                                                                          |
+|   hash.insertWithinLock(Entry#5, 194, 194): Entry#5 at StampedHashTest.insert(StampedHashTest.kt:35)    |                                                                                          |
+|     e.getKeyObj(): 194 at StampedHash.insertWithinLock(StampedHash.java:177)                            |                                                                                          |
+|       getKeyObj(): 194 at Entry.getKeyObj(Entry.java:156)                                               |                                                                                          |
+|         key ➜ 194 at CompactEntry.getKeyObj(Entry.java:136)                                             |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.insertWithinLock(StampedHash.java:178)                                |                                                                                          |
+|     entries ➜ Array<Entry>#1 at StampedHash.insertWithinLock(StampedHash.java:179)                      |                                                                                          |
+|     Array<Entry>#1[2] ➜ Entry#4 at StampedHash.insertWithinLock(StampedHash.java:184)                   |                                                                                          |
+|     loop(2 iterations) at StampedHash.insertWithinLock(StampedHash.java:185)                            |                                                                                          |
+|       <iteration 1> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|         f.hashCode ➜ 130 at StampedHash.insertWithinLock(StampedHash.java:186)                          |                                                                                          |
+|         f.another ➜ null at StampedHash.insertWithinLock(StampedHash.java:189)                          |                                                                                          |
+|       <iteration 2> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|     Array<Entry>#1[2] ➜ Entry#4 at StampedHash.insertWithinLock(StampedHash.java:191)                   |                                                                                          |
+|     e.another = Entry#4 at StampedHash.insertWithinLock(StampedHash.java:191)                           |                                                                                          |
+|     Array<Entry>#1[2] = Entry#5 at StampedHash.insertWithinLock(StampedHash.java:192)                   |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.insertWithinLock(StampedHash.java:193)                     |                                                                                          |
+|     LongArray#1[2] ➜ 1 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|     LongArray#1[2] = 2 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|   l.unlockWrite(640) at StampedHashTest.insert(StampedHashTest.kt:35)                                   |                                                                                          |
+|     state ➜ 640 at StampedLock.unlockWrite(StampedLock.java:653)                                        |                                                                                          |
+|     releaseWrite(640): 768 at StampedLock.unlockWrite(StampedLock.java:655)                             |                                                                                          |
+|       unlockWriteState(640): 768 at StampedLock.releaseWrite(StampedLock.java:461)                      |                                                                                          |
+|       state = 768 at StampedLock.releaseWrite(StampedLock.java:461)                                     |                                                                                          |
+|       head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                                     |                                                                                          |
+|       signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                                |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:36)                                 |                                                                                          |
+|   hash.checkExpand(194) at StampedHashTest.insert(StampedHashTest.kt:36)                                |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.checkExpand(StampedHash.java:206)                                     |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.checkExpand(StampedHash.java:207)                          |                                                                                          |
+|     LongArray#1[2] ➜ 2 at StampedHash.checkExpand(StampedHash.java:207)                                 |                                                                                          |
+|     segmentMaxFill ➜ 2 at StampedHash.checkExpand(StampedHash.java:208)                                 |                                                                                          |
+|   result: true                                                                                          |                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| insert(2): true                                                                                         |                                                                                          |
+|   keyOf(2): 258 at StampedHashTest.insert(StampedHashTest.kt:31)                                        |                                                                                          |
+|   CompactEntry.INITIAL_VALUE ➜ InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57) |                                                                                          |
+|   valueOrException = InitialValueInEntryNeverReturned#1 at CompactEntry.<init>(Entry.java:57)           |                                                                                          |
+|   key = 258 at CompactEntry.<init>(Entry.java:80)                                                       |                                                                                          |
+|   hashCode = 258 at CompactEntry.<init>(Entry.java:81)                                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:33)                                 |                                                                                          |
+|   hash.getSegmentLock(258): StampedLock#1 at StampedHashTest.insert(StampedHashTest.kt:33)              |                                                                                          |
+|     locks ➜ Array<StampedLock>#1 at StampedHash.getSegmentLock(StampedHash.java:214)                    |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.getSegmentLock(StampedHash.java:214)                                  |                                                                                          |
+|     Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.getSegmentLock(StampedHash.java:214)         |                                                                                          |
+|   l.writeLock(): 896 at StampedHashTest.insert(StampedHashTest.kt:34)                                   |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                                         |                                                                                          |
+|     STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                           |                                                                                          |
+|     state.getLongOpaque(): 768 at StampedLock.writeLock(StampedLock.java:475)                           |                                                                                          |
+|     casState(768, 896): true at StampedLock.writeLock(StampedLock.java:476)                             |                                                                                          |
+|       U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                                        |                                                                                          |
+|       STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                          |                                                                                          |
+|       state.compareAndSetLong(768, 896): true at StampedLock.casState(StampedLock.java:423)             |                                                                                          |
+|     U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                                         |                                                                                          |
+|     U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                                  |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:35)                                 |                                                                                          |
+|   hash.insertWithinLock(Entry#6, 258, 258): Entry#6 at StampedHashTest.insert(StampedHashTest.kt:35)    |                                                                                          |
+|     e.getKeyObj(): 258 at StampedHash.insertWithinLock(StampedHash.java:177)                            |                                                                                          |
+|       getKeyObj(): 258 at Entry.getKeyObj(Entry.java:156)                                               |                                                                                          |
+|         key ➜ 258 at CompactEntry.getKeyObj(Entry.java:136)                                             |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.insertWithinLock(StampedHash.java:178)                                |                                                                                          |
+|     entries ➜ Array<Entry>#1 at StampedHash.insertWithinLock(StampedHash.java:179)                      |                                                                                          |
+|     Array<Entry>#1[2] ➜ Entry#5 at StampedHash.insertWithinLock(StampedHash.java:184)                   |                                                                                          |
+|     loop(3 iterations) at StampedHash.insertWithinLock(StampedHash.java:185)                            |                                                                                          |
+|       <iteration 1> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|         f.hashCode ➜ 194 at StampedHash.insertWithinLock(StampedHash.java:186)                          |                                                                                          |
+|         f.another ➜ Entry#4 at StampedHash.insertWithinLock(StampedHash.java:189)                       |                                                                                          |
+|       <iteration 2> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|         f.hashCode ➜ 130 at StampedHash.insertWithinLock(StampedHash.java:186)                          |                                                                                          |
+|         f.another ➜ null at StampedHash.insertWithinLock(StampedHash.java:189)                          |                                                                                          |
+|       <iteration 3> at StampedHash.insertWithinLock(StampedHash.java:185)                               |                                                                                          |
+|     Array<Entry>#1[2] ➜ Entry#5 at StampedHash.insertWithinLock(StampedHash.java:191)                   |                                                                                          |
+|     e.another = Entry#5 at StampedHash.insertWithinLock(StampedHash.java:191)                           |                                                                                          |
+|     Array<Entry>#1[2] = Entry#6 at StampedHash.insertWithinLock(StampedHash.java:192)                   |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.insertWithinLock(StampedHash.java:193)                     |                                                                                          |
+|     LongArray#1[2] ➜ 2 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|     LongArray#1[2] = 3 at StampedHash.insertWithinLock(StampedHash.java:193)                            |                                                                                          |
+|   l.unlockWrite(896) at StampedHashTest.insert(StampedHashTest.kt:35)                                   |                                                                                          |
+|     state ➜ 896 at StampedLock.unlockWrite(StampedLock.java:653)                                        |                                                                                          |
+|     releaseWrite(896): 1024 at StampedLock.unlockWrite(StampedLock.java:655)                            |                                                                                          |
+|       unlockWriteState(896): 1024 at StampedLock.releaseWrite(StampedLock.java:461)                     |                                                                                          |
+|       state = 1024 at StampedLock.releaseWrite(StampedLock.java:461)                                    |                                                                                          |
+|       head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                                     |                                                                                          |
+|       signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                                |                                                                                          |
+|   hash ➜ StampedHash#1 at StampedHashTest.insert(StampedHashTest.kt:36)                                 |                                                                                          |
+|   hash.checkExpand(258) at StampedHashTest.insert(StampedHashTest.kt:36)                                |                                                                                          |
+|     LOCK_MASK ➜ 15 at StampedHash.checkExpand(StampedHash.java:206)                                     |                                                                                          |
+|     segmentSize ➜ LongArray#1 at StampedHash.checkExpand(StampedHash.java:207)                          |                                                                                          |
+|     LongArray#1[2] ➜ 3 at StampedHash.checkExpand(StampedHash.java:207)                                 |                                                                                          |
+|     segmentMaxFill ➜ 2 at StampedHash.checkExpand(StampedHash.java:208)                                 |                                                                                          |
+|     eventuallyExpand(2) at StampedHash.checkExpand(StampedHash.java:209)                                |                                                                                          |
+|       lockAll(): LongArray#3 at StampedHash.eventuallyExpand(StampedHash.java:285)                      |                                                                                          |
+|         locks ➜ Array<StampedLock>#1 at StampedHash.lockAll(StampedHash.java:301)                       |                                                                                          |
+|         locks ➜ Array<StampedLock>#1 at StampedHash.lockAll(StampedHash.java:303)                       |                                                                                          |
+|         loop(17 iterations) at StampedHash.lockAll(StampedHash.java:304)                                |                                                                                          |
+|           <iteration 1> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[0] ➜ StampedLock#2 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[0] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 2> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[1] ➜ StampedLock#3 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[1] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 3> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 1152 at StampedHash.lockAll(StampedHash.java:306)                            |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 1024 at StampedLock.writeLock(StampedLock.java:475)                |                                                                                          |
+|               casState(1024, 1152): true at StampedLock.writeLock(StampedLock.java:476)                 |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(1024, 1152): true at StampedLock.casState(StampedLock.java:423) |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[2] = 1152 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 4> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[3] ➜ StampedLock#4 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[3] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 5> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[4] ➜ StampedLock#5 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[4] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 6> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[5] ➜ StampedLock#6 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[5] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 7> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[6] ➜ StampedLock#7 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[6] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 8> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[7] ➜ StampedLock#8 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[7] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 9> at StampedHash.lockAll(StampedHash.java:304)                                    |                                                                                          |
+|             Array<StampedLock>#1[8] ➜ StampedLock#9 at StampedHash.lockAll(StampedHash.java:305)        |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[8] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 10> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             switch                                                                                      |                                                                                          |
+|                                                                                                         | contains(0): true                                                                        |
+|                                                                                                         |   keyOf(0): 130 at StampedHashTest.contains(StampedHashTest.kt:41)                       |
+|                                                                                                         |   hash ➜ StampedHash#1 at StampedHashTest.contains(StampedHashTest.kt:42)                |
+|                                                                                                         |   hash.lookup(130, 130, 130): Entry#4 at StampedHashTest.contains(StampedHashTest.kt:42) |
+|                                                                                                         |     locks ➜ Array<StampedLock>#1 at StampedHash.lookup(StampedHash.java:121)             |
+|                                                                                                         |     LOCK_MASK ➜ 15 at StampedHash.lookup(StampedHash.java:122)                           |
+|                                                                                                         |     Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.lookup(StampedHash.java:123)  |
+|                                                                                                         |     l.tryOptimisticRead(): 0 at StampedHash.lookup(StampedHash.java:124)                 |
+|                                                                                                         |       state ➜ 1152 at StampedLock.tryOptimisticRead(StampedLock.java:623)                |
+|                                                                                                         |     entries ➜ Array<Entry>#1 at StampedHash.lookup(StampedHash.java:125)                 |
+|                                                                                                         |     Array<Entry>#1[2] ➜ Entry#6 at StampedHash.lookup(StampedHash.java:133)              |
+|                                                                                                         |     loop(3 iterations) at StampedHash.lookup(StampedHash.java:135)                       |
+|                                                                                                         |       <iteration 1> at StampedHash.lookup(StampedHash.java:135)                          |
+|                                                                                                         |         e.hashCode ➜ 258 at StampedHash.lookup(StampedHash.java:139)                     |
+|                                                                                                         |         e.another ➜ Entry#5 at StampedHash.lookup(StampedHash.java:142)                  |
+|                                                                                                         |       <iteration 2> at StampedHash.lookup(StampedHash.java:135)                          |
+|                                                                                                         |         e.hashCode ➜ 194 at StampedHash.lookup(StampedHash.java:139)                     |
+|                                                                                                         |         e.another ➜ Entry#4 at StampedHash.lookup(StampedHash.java:142)                  |
+|                                                                                                         |       <iteration 3> at StampedHash.lookup(StampedHash.java:135)                          |
+|                                                                                                         |         e.hashCode ➜ 130 at StampedHash.lookup(StampedHash.java:139)                     |
+|                                                                                                         |         keyObjIsEqual(130, Entry#4): true at StampedHash.lookup(StampedHash.java:139)    |
+|                                                                                                         |           e.getKeyObj(): 130 at StampedHash.keyObjIsEqual(StampedHash.java:168)          |
+|                                                                                                         |             getKeyObj(): 130 at Entry.getKeyObj(Entry.java:156)                          |
+|                                                                                                         |               key ➜ 130 at CompactEntry.getKeyObj(Entry.java:136)                        |
+|                                                                                                         |           ek.equals(130): true at StampedHash.keyObjIsEqual(StampedHash.java:168)        |
+|                                                                                                         |   result: true                                                                           |
+|                                                                                                         | contains(1): true                                                                        |
+|                                                                                                         |   keyOf(1): 194 at StampedHashTest.contains(StampedHashTest.kt:41)                       |
+|                                                                                                         |   hash ➜ StampedHash#1 at StampedHashTest.contains(StampedHashTest.kt:42)                |
+|                                                                                                         |   hash.lookup(194, 194, 194): Entry#5 at StampedHashTest.contains(StampedHashTest.kt:42) |
+|                                                                                                         |     locks ➜ Array<StampedLock>#1 at StampedHash.lookup(StampedHash.java:121)             |
+|                                                                                                         |     LOCK_MASK ➜ 15 at StampedHash.lookup(StampedHash.java:122)                           |
+|                                                                                                         |     Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.lookup(StampedHash.java:123)  |
+|                                                                                                         |     l.tryOptimisticRead(): 0 at StampedHash.lookup(StampedHash.java:124)                 |
+|                                                                                                         |       state ➜ 1152 at StampedLock.tryOptimisticRead(StampedLock.java:623)                |
+|                                                                                                         |     entries ➜ Array<Entry>#1 at StampedHash.lookup(StampedHash.java:125)                 |
+|                                                                                                         |     Array<Entry>#1[2] ➜ Entry#6 at StampedHash.lookup(StampedHash.java:133)              |
+|                                                                                                         |     loop(2 iterations) at StampedHash.lookup(StampedHash.java:135)                       |
+|                                                                                                         |       <iteration 1> at StampedHash.lookup(StampedHash.java:135)                          |
+|                                                                                                         |         e.hashCode ➜ 258 at StampedHash.lookup(StampedHash.java:139)                     |
+|                                                                                                         |         e.another ➜ Entry#5 at StampedHash.lookup(StampedHash.java:142)                  |
+|                                                                                                         |       <iteration 2> at StampedHash.lookup(StampedHash.java:135)                          |
+|                                                                                                         |         e.hashCode ➜ 194 at StampedHash.lookup(StampedHash.java:139)                     |
+|                                                                                                         |         keyObjIsEqual(194, Entry#5): true at StampedHash.lookup(StampedHash.java:139)    |
+|                                                                                                         |           e.getKeyObj(): 194 at StampedHash.keyObjIsEqual(StampedHash.java:168)          |
+|                                                                                                         |             getKeyObj(): 194 at Entry.getKeyObj(Entry.java:156)                          |
+|                                                                                                         |               key ➜ 194 at CompactEntry.getKeyObj(Entry.java:136)                        |
+|                                                                                                         |           ek.equals(194): true at StampedHash.keyObjIsEqual(StampedHash.java:168)        |
+|                                                                                                         |   result: true                                                                           |
+|             Array<StampedLock>#1[9] ➜ StampedLock#10 at StampedHash.lockAll(StampedHash.java:305)       |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[9] = 384 at StampedHash.lockAll(StampedHash.java:306)                           |                                                                                          |
+|           <iteration 11> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[10] ➜ StampedLock#11 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[10] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 12> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[11] ➜ StampedLock#12 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[11] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 13> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[12] ➜ StampedLock#13 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[12] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 14> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[13] ➜ StampedLock#14 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[13] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 15> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[14] ➜ StampedLock#15 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[14] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 16> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|             Array<StampedLock>#1[15] ➜ StampedLock#16 at StampedHash.lockAll(StampedHash.java:305)      |                                                                                          |
+|             l.writeLock(): 384 at StampedHash.lockAll(StampedHash.java:306)                             |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                               |                                                                                          |
+|               STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                 |                                                                                          |
+|               state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                 |                                                                                          |
+|               casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                   |                                                                                          |
+|                 U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                              |                                                                                          |
+|                 STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                |                                                                                          |
+|                 state.compareAndSetLong(256, 384): true at StampedLock.casState(StampedLock.java:423)   |                                                                                          |
+|               U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                               |                                                                                          |
+|               U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                        |                                                                                          |
+|             LongArray#3[15] = 384 at StampedHash.lockAll(StampedHash.java:306)                          |                                                                                          |
+|           <iteration 17> at StampedHash.lockAll(StampedHash.java:304)                                   |                                                                                          |
+|       segmentSize ➜ LongArray#1 at StampedHash.eventuallyExpand(StampedHash.java:287)                   |                                                                                          |
+|       LongArray#1[2] ➜ 3 at StampedHash.eventuallyExpand(StampedHash.java:287)                          |                                                                                          |
+|       segmentMaxFill ➜ 2 at StampedHash.eventuallyExpand(StampedHash.java:288)                          |                                                                                          |
+|       rehash() at StampedHash.eventuallyExpand(StampedHash.java:291)                                    |                                                                                          |
+|         entries ➜ Array<Entry>#1 at StampedHash.rehash(StampedHash.java:338)                            |                                                                                          |
+|         loop(65 iterations) at StampedHash.rehash(StampedHash.java:345)                                 |                                                                                          |
+|           <iteration 1> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[0] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 2> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[1] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 3> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[2] ➜ Entry#6 at StampedHash.rehash(StampedHash.java:346)                     |                                                                                          |
+|             loop(4 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|                 e.another ➜ Entry#5 at StampedHash.rehash(StampedHash.java:348)                         |                                                                                          |
+|                 e.hashCode ➜ 258 at StampedHash.rehash(StampedHash.java:348)                            |                                                                                          |
+|                 spreadHashFromEntry(258): 258 at StampedHash.rehash(StampedHash.java:348)               |                                                                                          |
+|                 Array<Entry>#3[2] ➜ null at StampedHash.rehash(StampedHash.java:349)                    |                                                                                          |
+|                 e.another = null at StampedHash.rehash(StampedHash.java:349)                            |                                                                                          |
+|                 Array<Entry>#3[2] = Entry#6 at StampedHash.rehash(StampedHash.java:349)                 |                                                                                          |
+|               <iteration 2> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|                 e.another ➜ Entry#4 at StampedHash.rehash(StampedHash.java:348)                         |                                                                                          |
+|                 e.hashCode ➜ 194 at StampedHash.rehash(StampedHash.java:348)                            |                                                                                          |
+|                 spreadHashFromEntry(194): 194 at StampedHash.rehash(StampedHash.java:348)               |                                                                                          |
+|                 Array<Entry>#3[66] ➜ null at StampedHash.rehash(StampedHash.java:349)                   |                                                                                          |
+|                 e.another = null at StampedHash.rehash(StampedHash.java:349)                            |                                                                                          |
+|                 Array<Entry>#3[66] = Entry#5 at StampedHash.rehash(StampedHash.java:349)                |                                                                                          |
+|               <iteration 3> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|                 e.another ➜ null at StampedHash.rehash(StampedHash.java:348)                            |                                                                                          |
+|                 e.hashCode ➜ 130 at StampedHash.rehash(StampedHash.java:348)                            |                                                                                          |
+|                 spreadHashFromEntry(130): 130 at StampedHash.rehash(StampedHash.java:348)               |                                                                                          |
+|                 Array<Entry>#3[2] ➜ Entry#6 at StampedHash.rehash(StampedHash.java:349)                 |                                                                                          |
+|                 e.another = Entry#6 at StampedHash.rehash(StampedHash.java:349)                         |                                                                                          |
+|                 Array<Entry>#3[2] = Entry#4 at StampedHash.rehash(StampedHash.java:349)                 |                                                                                          |
+|               <iteration 4> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 4> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[3] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 5> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[4] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 6> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[5] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 7> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[6] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 8> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[7] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 9> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[8] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 10> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[9] ➜ null at StampedHash.rehash(StampedHash.java:346)                        |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 11> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[10] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 12> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[11] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 13> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[12] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 14> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[13] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 15> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[14] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 16> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[15] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 17> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[16] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 18> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[17] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 19> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[18] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 20> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[19] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 21> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[20] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 22> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[21] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 23> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[22] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 24> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[23] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 25> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[24] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 26> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[25] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 27> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[26] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 28> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[27] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 29> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[28] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 30> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[29] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 31> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[30] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 32> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[31] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 33> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[32] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 34> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[33] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 35> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[34] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 36> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[35] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 37> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[36] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 38> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[37] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 39> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[38] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 40> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[39] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 41> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[40] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 42> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[41] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 43> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[42] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 44> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[43] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 45> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[44] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 46> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[45] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 47> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[46] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 48> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[47] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 49> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[48] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 50> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[49] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 1> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[50] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 2> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[51] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 3> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[52] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 4> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[53] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 5> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[54] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 6> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[55] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 7> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[56] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 8> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[57] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 9> at StampedHash.rehash(StampedHash.java:345)                                     |                                                                                          |
+|             Array<Entry>#1[58] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 10> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[59] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 11> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[60] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 12> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[61] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 13> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[62] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 14> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|             Array<Entry>#1[63] ➜ null at StampedHash.rehash(StampedHash.java:346)                       |                                                                                          |
+|             loop(1 iterations) at StampedHash.rehash(StampedHash.java:347)                              |                                                                                          |
+|               <iteration 1> at StampedHash.rehash(StampedHash.java:347)                                 |                                                                                          |
+|           <iteration 15> at StampedHash.rehash(StampedHash.java:345)                                    |                                                                                          |
+|         entries = Array<Entry>#3 at StampedHash.rehash(StampedHash.java:353)                            |                                                                                          |
+|         calcMaxFill() at StampedHash.rehash(StampedHash.java:354)                                       |                                                                                          |
+|           getEntryCapacity(): 81 at StampedHash.calcMaxFill(StampedHash.java:114)                       |                                                                                          |
+|             entries ➜ Array<Entry>#3 at StampedHash.getEntryCapacity(StampedHash.java:105)              |                                                                                          |
+|           LOCK_SEGMENTS ➜ 16 at StampedHash.calcMaxFill(StampedHash.java:114)                           |                                                                                          |
+|           segmentMaxFill = 5 at StampedHash.calcMaxFill(StampedHash.java:114)                           |                                                                                          |
+|       unlockAll(LongArray#3) at StampedHash.eventuallyExpand(StampedHash.java:293)                      |                                                                                          |
+|         locks ➜ Array<StampedLock>#1 at StampedHash.unlockAll(StampedHash.java:317)                     |                                                                                          |
+|         loop(17 iterations) at StampedHash.unlockAll(StampedHash.java:319)                              |                                                                                          |
+|           <iteration 1> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[0] ➜ StampedLock#2 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[0] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 2> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[1] ➜ StampedLock#3 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[1] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 3> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[2] ➜ StampedLock#1 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[2] ➜ 1152 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(1152) at StampedHash.unlockAll(StampedHash.java:320)                   |                                                                                          |
+|               state ➜ 1152 at StampedLock.unlockWrite(StampedLock.java:653)                             |                                                                                          |
+|               releaseWrite(1152): 1280 at StampedLock.unlockWrite(StampedLock.java:655)                 |                                                                                          |
+|                 unlockWriteState(1152): 1280 at StampedLock.releaseWrite(StampedLock.java:461)          |                                                                                          |
+|                 state = 1280 at StampedLock.releaseWrite(StampedLock.java:461)                          |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 4> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[3] ➜ StampedLock#4 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[3] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 5> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[4] ➜ StampedLock#5 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[4] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 6> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[5] ➜ StampedLock#6 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[5] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 7> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[6] ➜ StampedLock#7 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[6] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 8> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[7] ➜ StampedLock#8 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[7] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 9> at StampedHash.unlockAll(StampedHash.java:319)                                  |                                                                                          |
+|             Array<StampedLock>#1[8] ➜ StampedLock#9 at StampedHash.unlockAll(StampedHash.java:320)      |                                                                                          |
+|             LongArray#3[8] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 10> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[9] ➜ StampedLock#10 at StampedHash.unlockAll(StampedHash.java:320)     |                                                                                          |
+|             LongArray#3[9] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                         |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 11> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[10] ➜ StampedLock#11 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[10] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 12> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[11] ➜ StampedLock#12 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[11] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 13> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[12] ➜ StampedLock#13 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[12] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 14> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[13] ➜ StampedLock#14 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[13] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 15> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[14] ➜ StampedLock#15 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[14] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 16> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|             Array<StampedLock>#1[15] ➜ StampedLock#16 at StampedHash.unlockAll(StampedHash.java:320)    |                                                                                          |
+|             LongArray#3[15] ➜ 384 at StampedHash.unlockAll(StampedHash.java:320)                        |                                                                                          |
+|             locks[i].unlockWrite(384) at StampedHash.unlockAll(StampedHash.java:320)                    |                                                                                          |
+|               state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                              |                                                                                          |
+|               releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                   |                                                                                          |
+|                 unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)            |                                                                                          |
+|                 state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                           |                                                                                          |
+|                 head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                           |                                                                                          |
+|                 signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                      |                                                                                          |
+|           <iteration 17> at StampedHash.unlockAll(StampedHash.java:319)                                 |                                                                                          |
+|   result: true                                                                                          |                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.tryCollectTrace(ManagedStrategy.kt:329)
+	at org.jetbrains.lincheck.strategy.StrategyKt.verify(Strategy.kt:168)
+	at org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:129)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:126)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:85)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+	at org.cache2k.core.StampedHashTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.cache2k.core.StampedHashTest method=jmm status=FAIL millis=15515

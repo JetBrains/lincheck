@@ -1,0 +1,218 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 4 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| pubValue1() | pubValue2() |
+| ------------------------- |
+| pubAgree()  |             |
+| ------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ------------------------------------ |
+|     Thread 1     |     Thread 2      |
+| ------------------------------------ |
+| pubValue1(): P   | pubValue2(): null |
+| ------------------------------------ |
+| pubAgree(): true |                   |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------ |
+|     Thread 1     |     Thread 2      |
+| ------------------------------------ |
+| pubValue1(): P   |                   |
+|                  | pubValue2(): null |
+| ------------------------------------ |
+| pubAgree(): true |                   |
+| ------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                      Thread 1                                      |                                      Thread 2                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pubValue1(): P                                                                     |                                                                                    |
+|   pub ➜ SafePublicationLazyImpl#1 at LazyOpsBase.<unknown method>(LazyTests.kt:39) |                                                                                    |
+|   pub.getValue(): Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:39)         |                                                                                    |
+|     name = "P" at Token.<init>(LazyTests.kt:25)                                    |                                                                                    |
+|   r1 = Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:39)                    |                                                                                    |
+|   r1.getName(): "P" at LazyOpsBase.<unknown method>(LazyTests.kt:39)               |                                                                                    |
+|     name ➜ "P" at Token.getName(LazyTests.kt:25)                                   |                                                                                    |
+|   result: P                                                                        |                                                                                    |
+|                                                                                    | pubValue2(): null                                                                  |
+|                                                                                    |   pub ➜ SafePublicationLazyImpl#1 at LazyOpsBase.<unknown method>(LazyTests.kt:40) |
+|                                                                                    |   pub.getValue(): Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:40)         |
+|                                                                                    |   r2 = Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:40)                    |
+|                                                                                    |   r1.getName(): null at LazyOpsBase.<unknown method>(LazyTests.kt:40)              |
+|                                                                                    |     name ➜ null at Token.getName(LazyTests.kt:25)                                  |
+|                                                                                    |   result: null                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pubAgree(): true                                                                   |                                                                                    |
+|   r1 ➜ Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)                    |                                                                                    |
+|   r1 ➜ Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)                    |                                                                                    |
+|   r2 ➜ Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)                    |                                                                                    |
+|   r2 ➜ Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)                    |                                                                                    |
+|   pub ➜ SafePublicationLazyImpl#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44) |                                                                                    |
+|   pub.getValue(): Token#1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)         |                                                                                    |
+|   result: true                                                                     |                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LazyShippedTest#1
+    hb: T-1:0
+  T0:3: Alloc SynchronizedLazyImpl#2
+    hb: T-1:0
+  T0:4: Alloc SafePublicationLazyImpl#3
+    hb: T-1:0
+  T0:5: Alloc LazyOpsBase$$Lambda#4
+    hb: T-1:0
+  T0:6: Alloc UNINITIALIZED_VALUE#5
+    hb: T-1:0
+  T0:7: Alloc LazyOpsBase$$Lambda#6
+    hb: T-1:0
+  T0:8: ThreadFork [1]
+    hb: T-1:0
+  T0:9: Actor Start pubValue1()
+    hb: T-1:0
+  T0:10: Read^req Plain LazyShippedTest#1.LazyOpsBase.pub final at LazyOpsBase.<unknown method>(LazyTests.kt:39)
+    hb: T-1:0
+  T0:11: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.pub final read=SafePublicationLazyImpl#3 at LazyOpsBase.<unknown method>(LazyTests.kt:39)
+    rf: T0:2
+    hb: T-1:0
+  T0:12: Alloc Token#7
+    hb: T-1:0
+  T0:13: Write Plain Token#7.name final write=String#8("P") at Token.<init>(LazyTests.kt:25)
+    hb: T-1:0
+  T0:14: Freeze Token#7.name
+    hb: T-1:0
+  T0:15: Write Plain LazyShippedTest#1.LazyOpsBase.r1 write=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:39)
+    hb: T-1:0
+  T0:16: Read^req Plain Token#7.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Token#7.name final read=String#8("P") at Token.getName(LazyTests.kt:25)
+    rf: T0:13
+    hb: T-1:0
+  T0:18: Actor End pubValue1()
+    hb: T-1:0
+  T0:19: ThreadFinish [0]
+    hb: T-1:0
+  T0:20: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:21: ThreadJoin^rsp []
+    senders: T1:9
+    hb: T-1:0, T1:9
+  T0:22: Actor Start pubAgree()
+    hb: T-1:0, T1:9
+  T0:23: Read^req Plain LazyShippedTest#1.LazyOpsBase.r1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    hb: T-1:0, T1:9
+  T0:24: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.r1 read=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    rf: T0:15
+    hb: T-1:0, T1:9
+  T0:25: Read^req Plain LazyShippedTest#1.LazyOpsBase.r1 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    hb: T-1:0, T1:9
+  T0:26: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.r1 read=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    rf: T0:15
+    hb: T-1:0, T1:9
+  T0:27: Read^req Plain LazyShippedTest#1.LazyOpsBase.r2 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    hb: T-1:0, T1:9
+  T0:28: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.r2 read=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    rf: T1:5
+    hb: T-1:0, T1:9
+  T0:29: Read^req Plain LazyShippedTest#1.LazyOpsBase.r2 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    hb: T-1:0, T1:9
+  T0:30: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.r2 read=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    rf: T1:5
+    hb: T-1:0, T1:9
+  T0:31: Read^req Plain LazyShippedTest#1.LazyOpsBase.pub final at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    hb: T-1:0, T1:9
+  T0:32: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.pub final read=SafePublicationLazyImpl#3 at LazyOpsBase.<unknown method>(LazyTests.kt:44)
+    rf: T0:2
+    hb: T-1:0, T1:9
+  T0:33: Actor End pubAgree()
+    hb: T-1:0, T1:9
+  T0:34: ThreadFinish [0]
+    hb: T-1:0, T1:9
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:8
+    hb: T-1:0, T0:8
+  T1:2: Actor Start pubValue2()
+    hb: T-1:0, T0:8
+  T1:3: Read^req Plain LazyShippedTest#1.LazyOpsBase.pub final at LazyOpsBase.<unknown method>(LazyTests.kt:40)
+    hb: T-1:0, T0:8
+  T1:4: Read^rsp Plain LazyShippedTest#1.LazyOpsBase.pub final read=SafePublicationLazyImpl#3 at LazyOpsBase.<unknown method>(LazyTests.kt:40)
+    rf: T0:2
+    hb: T-1:0, T0:8
+  T1:5: Write Plain LazyShippedTest#1.LazyOpsBase.r2 write=Token#7 at LazyOpsBase.<unknown method>(LazyTests.kt:40)
+    hb: T-1:0, T0:8
+  T1:6: Read^req Plain Token#7.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0, T0:8
+  T1:7: Read^rsp Plain Token#7.name final read=null at Token.getName(LazyTests.kt:25)
+    rf: T0:12
+    hb: T-1:0, T0:8
+  T1:8: Actor End pubValue2()
+    hb: T-1:0, T0:8
+  T1:9: ThreadFinish [1]
+    hb: T-1:0, T0:8
+Coherence (adjacent atomic writes, including initialization):
+  LazyShippedTest#1.LazyOpsBase.pub: T0:2
+  LazyShippedTest#1.LazyOpsBase.r1: T0:2
+  LazyShippedTest#1.LazyOpsBase.r2: T0:2
+  Token#7.name: T0:12
+Additional coherence edges involving plain writes:
+  LazyShippedTest#1.LazyOpsBase.r1: T0:2 -> T0:15
+  LazyShippedTest#1.LazyOpsBase.r2: T0:2 -> T1:5
+  Token#7.name: T0:12 -> T0:13
+
+---- FAILURE: jmm(LazyShippedTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ThreeCheckers.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LazyShippedTest method=jmm status=FAIL millis=4532

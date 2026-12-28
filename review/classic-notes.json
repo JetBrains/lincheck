@@ -1,0 +1,12 @@
+{
+ "resilience4j-ratelimiter-config": "Known blind spot of the classic checker, defect L24(a): it has no switch point inside `AtomicReference.updateAndGet`, where the lost update happens. jcstress shows the lost update on x86-64 (1.65% of 143.9 M samples).",
+ "kafka-wakeup-double": "Known blind spot of the classic checker, defect L24(a): `WakeupTrigger` uses `AtomicReference.getAndUpdate`, inside which the classic checker has no switch point. The experimental checker under sequential consistency shows the interleaving.",
+ "airlift-f3": "Known blind spot of the classic checker, defect L24(a): no switch point before `AtomicLong.getAndAccumulate`, so the window between lines 111 and 117 is unreachable. The experimental checker under sequential consistency shows the interleaving.",
+ "resilience4j-time-window": "The test generates random scenarios (no minimized test). The first run of this pass timed out at 300 s (`LockFreeSlidingTimeWindowMetricsTest.classic.timeout-300s.txt`, on a loaded machine); the re-run with a 1500 s timeout failed after 132 s, as in the study (41 s).",
+ "tomcat-limitlatch": "The checker runs time out, as in the study: the two acquirers stay parked. The bug is shown with real threads (`LimitLatchRealThreadsTest`), with the window held open through the latch's own debug-log call.",
+ "xodus-g1": "Expected: defect L31 (a value-based `hashCode()` of 1 becomes 0) is in the instrumentation and affects every checker. `FindingHashMapLostUpdateTest` is the test of a real finding.",
+ "micrometer-f6": "The classic failure is the real interleaving bug F141 (`StepValue` stale poll) in the same test class, not the rejected `LongAdder` report.",
+ "high-scale-lib-l2": "The classic failure is the real interleaving bug F122 (a removed element resurrected while the set grows) in the same test class, not the rejected NullPointerException report.",
+ "high-scale-lib-s2": "The classic failure is the real interleaving bug F122 on the same test, not the rejected relaxed-memory outcome.",
+ "concurrency-limits-f4": "The classic failure is the lost-sample race that the maintainer accepted as noise (concurrency-limits PR #119), documented by the test. The rejected report was the sc/jmm one, caused by the unmodelled `Arrays.sort` (defect L21)."
+}

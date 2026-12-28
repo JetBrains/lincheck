@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F180 oracle/graal · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=graal">oracle/graal</a>
+  <span class="pager">
+    <a href="F179.html" id="prev" title="Previous (F179) — key ←">←&nbsp;F179</a>
+    <a href="F234.html" id="next" title="Next (F234) — key →">F234&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F180</span>AssumedValue is not &#x27;effectively volatile&#x27;: a reader can get the published object without its prepared state</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/oracle/graal">oracle/graal</a> <span class="muted">★ 21,770 · Java · top 100 #123</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.graalvm.sdk:collections:25.6.5.1, org.graalvm.truffle:truffle-api:25.6.5.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.oracle.truffle.api.utilities.AssumedValue</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish.java.litmus">AssumedValuePublish.java.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish.litmus">AssumedValuePublish.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-swpal.litmus">AssumedValuePublish-swpal.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-interpreter.litmus">AssumedValuePublish-interpreter.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-newAssumption.litmus">AssumedValuePublish-newAssumption.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-volatileValue.litmus">AssumedValuePublish-volatileValue.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-volatileValue.java.litmus">AssumedValuePublish-volatileValue.java.litmus</a><a class="mono small" href="../../repos/graal/herd/AssumedValuePublish-storestore.litmus">AssumedValuePublish-storestore.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingAssumedValuePublicationTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck PASS"></b>sc<span class="tab-src">FindingAssumedValuePublicationTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingAssumedValuePublicationTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingAssumedValuePublicationTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck PASS"></b>jmm<span class="tab-src">FindingAssumedValuePublicationFixedTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingAssumedValuePublicationTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">FindingAssumedValuePublicationFixedTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/graal/verify-logs/FindingAssumedValuePublicationTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1'>observe()</td></tr></tbody><tbody><tr><td class='t0'>observe()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>No failure found: 1 scenario, 184 invocations (fewest in one scenario: 184); exploration exhausted in 1 of 1 scenarios</div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/graal/verify-logs/FindingAssumedValuePublicationTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1'>observe()</td></tr></tbody><tbody><tr><td class='t0'>observe()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>No failure found: 1 scenario, 4 invocations (fewest in one scenario: 4); exploration exhausted in 1 of 1 scenarios</div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/graal/logs/FindingAssumedValuePublicationTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1'>observe()</td></tr></tbody><tbody><tr><td class='t0'>observe()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish(): void</td><td class='t1'>observe(): 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>observe(): 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1 e'></td></tr><tr><td class='t0'>  box ➜ Box#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box.x = 42 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box ➜ Box#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value.set(Box#1) at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = Box#1 at AssumedValue.set(AssumedValue.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Truffle.getRuntime(): DefaultTruffleRuntime#1 at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Truffle.RUNTIME ➜ DefaultTruffleRuntime#1 at Truffle.getRuntime(Truffle.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    name ➜ &quot;box&quot; at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DefaultTruffleRuntime#1.createAssumption(&quot;box&quot;): DefaultAssumption#2 at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      name = &quot;box&quot; at AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isValid = true at AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ASSUMPTION_UPDATER ➜ AtomicReferenceFieldUpdaterImpl#1 at AssumedValue.set(AssumedValue.java:124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    assumption.getAndSet(DefaultAssumption#2): DefaultAssumption#1 at AssumedValue.set(AssumedValue.java:124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    oldAssumption.invalidate() at AssumedValue.set(AssumedValue.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>      invalidate(&quot;&quot;) at DefaultAssumption.invalidate(DefaultAssumption.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        name ➜ &quot;box&quot; at DefaultAssumption.invalidate(DefaultAssumption.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>        DefaultAssumption$Lazy.ALWAYS_VALID_NAME ➜ Lazy$1 at DefaultAssumption.invalidate(DefaultAssumption.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isValid = false at DefaultAssumption.invalidate(DefaultAssumption.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>observe(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>  value.get(): Box#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>    assumption ➜ DefaultAssumption#1 at AssumedValue.get(AssumedValue.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>    CompilerDirectives.inCompiledCode(): false at AssumedValue.get(AssumedValue.java:95)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ Box#1 at AssumedValue.get(AssumedValue.java:111)</td></tr><tr><td class='t0 e'></td><td class='t1'>  box.x ➜ 0 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr><tr><td class='t0'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value.get(): Box#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>    assumption ➜ DefaultAssumption#2 at AssumedValue.get(AssumedValue.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompilerDirectives.inCompiledCode(): false at AssumedValue.get(AssumedValue.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ Box#1 at AssumedValue.get(AssumedValue.java:111)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box.x ➜ 42 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 42</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAssumedValuePublicationTest#1
+    hb: T-1:0
+  T0:3: Alloc Box#2
+    hb: T-1:0
+  T0:4: Alloc AssumedValue#3
+    hb: T-1:0
+  T0:5: Alloc DefaultAssumption#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start publish()
+    hb: T-1:0
+  T0:8: Read^req Plain FindingAssumedValuePublicationTest#1.box final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    hb: T-1:0
+  T0:9: Read^rsp Plain FindingAssumedValuePublicationTest#1.box final read=Box#2 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Write Plain Box#2.x write=42 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    hb: T-1:0
+  T0:11: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    hb: T-1:0
+  T0:12: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Read^req Plain FindingAssumedValuePublicationTest#1.box final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    hb: T-1:0
+  T0:14: Read^rsp Plain FindingAssumedValuePublicationTest#1.box final read=Box#2 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:15: Write Plain AssumedValue#3.value write=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:121)
+    hb: T-1:0
+  T0:16: Read^req Plain Truffle.RUNTIME final at com/oracle/truffle/api/Truffle.getRuntime(Truffle.java:72)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Truffle.RUNTIME final read=DefaultTruffleRuntime#5 at com/oracle/truffle/api/Truffle.getRuntime(Truffle.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain AssumedValue#3.name final at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:123)
+    hb: T-1:0
+  T0:19: Read^rsp Plain AssumedValue#3.name final read=String#6(&quot;box&quot;) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:123)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Alloc DefaultAssumption#7
+    hb: T-1:0
+  T0:21: Write Plain DefaultAssumption#7.AbstractAssumption.name final write=String#6(&quot;box&quot;) at com/oracle/truffle/api/impl/AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:51)
+    hb: T-1:0
+  T0:22: Write Volatile DefaultAssumption#7.AbstractAssumption.isValid write=true at com/oracle/truffle/api/impl/AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:52)
+    hb: T-1:0
+  T0:23: Freeze DefaultAssumption#7.AbstractAssumption.name
+    hb: T-1:0
+  T0:24: Read^req Plain AssumedValue.ASSUMPTION_UPDATER final at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:25: Read^rsp Plain AssumedValue.ASSUMPTION_UPDATER final read=AtomicReferenceFieldUpdaterImpl#8 at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile AssumedValue#3.assumption getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#4 getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Write Volatile AssumedValue#3.assumption write=DefaultAssumption#7 getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:29: Read^req Plain DefaultAssumption#4.AbstractAssumption.name final at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    hb: T-1:0
+  T0:30: Read^rsp Plain DefaultAssumption#4.AbstractAssumption.name final read=String#6(&quot;box&quot;) at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    rf: T0:5
+    hb: T-1:0
+  T0:31: Read^req Plain DefaultAssumption$Lazy.ALWAYS_VALID_NAME final at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    hb: T-1:0
+  T0:32: Read^rsp Plain DefaultAssumption$Lazy.ALWAYS_VALID_NAME final read=#9 at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Volatile DefaultAssumption#4.AbstractAssumption.isValid write=false at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:76)
+    hb: T-1:0
+  T0:34: Actor End publish()
+    hb: T-1:0
+  T0:35: ThreadFinish [0]
+    hb: T-1:0
+  T0:36: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:37: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:38: Actor Start observe()
+    hb: T-1:0, T1:12
+  T0:39: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T1:12
+  T0:40: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T1:12
+  T0:41: Read^req Volatile AssumedValue#3.assumption at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    hb: T-1:0, T1:12
+  T0:42: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#7 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    rf: T0:28
+    hb: T-1:0, T1:12
+  T0:43: Read^req Plain AssumedValue#3.value at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    hb: T-1:0, T1:12
+  T0:44: Read^rsp Plain AssumedValue#3.value read=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    rf: T0:15
+    hb: T-1:0, T1:12
+  T0:45: Read^req Plain Box#2.x at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T1:12
+  T0:46: Read^rsp Plain Box#2.x read=42 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:10
+    hb: T-1:0, T1:12
+  T0:47: Actor End observe()
+    hb: T-1:0, T1:12
+  T0:48: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start observe()
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Volatile AssumedValue#3.assumption at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#4 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    rf: T0:4
+    hb: T-1:0, T0:6
+  T1:7: Read^req Plain AssumedValue#3.value at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    hb: T-1:0, T0:6
+  T1:8: Read^rsp Plain AssumedValue#3.value read=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    rf: T0:15
+    hb: T-1:0, T0:6
+  T1:9: Read^req Plain Box#2.x at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T0:6
+  T1:10: Read^rsp Plain Box#2.x read=0 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:3
+    hb: T-1:0, T0:6
+  T1:11: Actor End observe()
+    hb: T-1:0, T0:6
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:6
+Coherence (adjacent atomic writes, including initialization):
+  AssumedValue#3.assumption: T0:4 -&gt; T0:28
+  AssumedValue#3.name: T0:4
+  AssumedValue#3.value: T0:4
+  AssumedValue.ASSUMPTION_UPDATER: T-1:0
+  Box#2.x: T0:3
+  DefaultAssumption#4.AbstractAssumption.isValid: T0:5 -&gt; T0:33
+  DefaultAssumption#4.AbstractAssumption.name: T0:5
+  DefaultAssumption#7.AbstractAssumption.isValid: T0:20 -&gt; T0:22
+  DefaultAssumption#7.AbstractAssumption.name: T0:20
+  DefaultAssumption$Lazy.ALWAYS_VALID_NAME: T-1:0
+  FindingAssumedValuePublicationTest#1.box: T0:2
+  FindingAssumedValuePublicationTest#1.value: T0:2
+  Truffle.RUNTIME: T-1:0
+Additional coherence edges involving plain writes:
+  AssumedValue#3.value: T0:4 -&gt; T0:15
+  Box#2.x: T0:3 -&gt; T0:10
+  DefaultAssumption#7.AbstractAssumption.name: T0:20 -&gt; T0:21
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/graal/verify-logs/FindingAssumedValuePublicationTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1'>observe()</td></tr></tbody><tbody><tr><td class='t0'>observe()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish(): void</td><td class='t1'>observe(): 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>observe(): 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1 e'></td></tr><tr><td class='t0'>  box ➜ Box#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box.x = 42 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box ➜ Box#1 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value.set(Box#1) at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = Box#1 at AssumedValue.set(AssumedValue.java:121)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Truffle.getRuntime(): DefaultTruffleRuntime#1 at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Truffle.RUNTIME ➜ DefaultTruffleRuntime#1 at Truffle.getRuntime(Truffle.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    name ➜ &quot;box&quot; at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DefaultTruffleRuntime#1.createAssumption(&quot;box&quot;): DefaultAssumption#2 at AssumedValue.set(AssumedValue.java:123)</td><td class='t1 e'></td></tr><tr><td class='t0'>      name = &quot;box&quot; at AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isValid = true at AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ASSUMPTION_UPDATER ➜ AtomicReferenceFieldUpdaterImpl#1 at AssumedValue.set(AssumedValue.java:124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    assumption.getAndSet(DefaultAssumption#2): DefaultAssumption#1 at AssumedValue.set(AssumedValue.java:124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    oldAssumption.invalidate() at AssumedValue.set(AssumedValue.java:125)</td><td class='t1 e'></td></tr><tr><td class='t0'>      invalidate(&quot;&quot;) at DefaultAssumption.invalidate(DefaultAssumption.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        name ➜ &quot;box&quot; at DefaultAssumption.invalidate(DefaultAssumption.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>        DefaultAssumption$Lazy.ALWAYS_VALID_NAME ➜ Lazy$1 at DefaultAssumption.invalidate(DefaultAssumption.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isValid = false at DefaultAssumption.invalidate(DefaultAssumption.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>observe(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>  value.get(): Box#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>    assumption ➜ DefaultAssumption#1 at AssumedValue.get(AssumedValue.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>    CompilerDirectives.inCompiledCode(): false at AssumedValue.get(AssumedValue.java:95)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ Box#1 at AssumedValue.get(AssumedValue.java:111)</td></tr><tr><td class='t0 e'></td><td class='t1'>  box.x ➜ 0 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>observe(): 42</td><td class='t1 e'></td></tr><tr><td class='t0'>  value ➜ AssumedValue#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>  value.get(): Box#1 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>    assumption ➜ DefaultAssumption#2 at AssumedValue.get(AssumedValue.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompilerDirectives.inCompiledCode(): false at AssumedValue.get(AssumedValue.java:95)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ Box#1 at AssumedValue.get(AssumedValue.java:111)</td><td class='t1 e'></td></tr><tr><td class='t0'>  box.x ➜ 42 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 42</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAssumedValuePublicationTest#1
+    hb: T-1:0
+  T0:3: Alloc Box#2
+    hb: T-1:0
+  T0:4: Alloc AssumedValue#3
+    hb: T-1:0
+  T0:5: Alloc DefaultAssumption#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start publish()
+    hb: T-1:0
+  T0:8: Read^req Plain FindingAssumedValuePublicationTest#1.box final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    hb: T-1:0
+  T0:9: Read^rsp Plain FindingAssumedValuePublicationTest#1.box final read=Box#2 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Write Plain Box#2.x write=42 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:22)
+    hb: T-1:0
+  T0:11: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    hb: T-1:0
+  T0:12: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Read^req Plain FindingAssumedValuePublicationTest#1.box final at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    hb: T-1:0
+  T0:14: Read^rsp Plain FindingAssumedValuePublicationTest#1.box final read=Box#2 at FindingAssumedValuePublicationTest.publish(FindingAssumedValuePublicationTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:15: Write Plain AssumedValue#3.value write=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:121)
+    hb: T-1:0
+  T0:16: Read^req Plain Truffle.RUNTIME final at com/oracle/truffle/api/Truffle.getRuntime(Truffle.java:72)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Truffle.RUNTIME final read=DefaultTruffleRuntime#5 at com/oracle/truffle/api/Truffle.getRuntime(Truffle.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain AssumedValue#3.name final at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:123)
+    hb: T-1:0
+  T0:19: Read^rsp Plain AssumedValue#3.name final read=String#6(&quot;box&quot;) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:123)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Alloc DefaultAssumption#7
+    hb: T-1:0
+  T0:21: Write Plain DefaultAssumption#7.AbstractAssumption.name final write=String#6(&quot;box&quot;) at com/oracle/truffle/api/impl/AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:51)
+    hb: T-1:0
+  T0:22: Write Volatile DefaultAssumption#7.AbstractAssumption.isValid write=true at com/oracle/truffle/api/impl/AbstractAssumption.&lt;init&gt;(AbstractAssumption.java:52)
+    hb: T-1:0
+  T0:23: Freeze DefaultAssumption#7.AbstractAssumption.name
+    hb: T-1:0
+  T0:24: Read^req Plain AssumedValue.ASSUMPTION_UPDATER final at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:25: Read^rsp Plain AssumedValue.ASSUMPTION_UPDATER final read=AtomicReferenceFieldUpdaterImpl#8 at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile AssumedValue#3.assumption getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#4 getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Write Volatile AssumedValue#3.assumption write=DefaultAssumption#7 getAndSet(DefaultAssumption#7) at com/oracle/truffle/api/utilities/AssumedValue.set(AssumedValue.java:124)
+    hb: T-1:0
+  T0:29: Read^req Plain DefaultAssumption#4.AbstractAssumption.name final at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    hb: T-1:0
+  T0:30: Read^rsp Plain DefaultAssumption#4.AbstractAssumption.name final read=String#6(&quot;box&quot;) at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    rf: T0:5
+    hb: T-1:0
+  T0:31: Read^req Plain DefaultAssumption$Lazy.ALWAYS_VALID_NAME final at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    hb: T-1:0
+  T0:32: Read^rsp Plain DefaultAssumption$Lazy.ALWAYS_VALID_NAME final read=#9 at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Volatile DefaultAssumption#4.AbstractAssumption.isValid write=false at com/oracle/truffle/api/impl/DefaultAssumption.invalidate(DefaultAssumption.java:76)
+    hb: T-1:0
+  T0:34: Actor End publish()
+    hb: T-1:0
+  T0:35: ThreadFinish [0]
+    hb: T-1:0
+  T0:36: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:37: ThreadJoin^rsp []
+    senders: T1:12
+    hb: T-1:0, T1:12
+  T0:38: Actor Start observe()
+    hb: T-1:0, T1:12
+  T0:39: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T1:12
+  T0:40: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T1:12
+  T0:41: Read^req Volatile AssumedValue#3.assumption at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    hb: T-1:0, T1:12
+  T0:42: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#7 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    rf: T0:28
+    hb: T-1:0, T1:12
+  T0:43: Read^req Plain AssumedValue#3.value at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    hb: T-1:0, T1:12
+  T0:44: Read^rsp Plain AssumedValue#3.value read=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    rf: T0:15
+    hb: T-1:0, T1:12
+  T0:45: Read^req Plain Box#2.x at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T1:12
+  T0:46: Read^rsp Plain Box#2.x read=42 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:10
+    hb: T-1:0, T1:12
+  T0:47: Actor End observe()
+    hb: T-1:0, T1:12
+  T0:48: ThreadFinish [0]
+    hb: T-1:0, T1:12
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start observe()
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain FindingAssumedValuePublicationTest#1.value final at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain FindingAssumedValuePublicationTest#1.value final read=AssumedValue#3 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Volatile AssumedValue#3.assumption at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Volatile AssumedValue#3.assumption read=DefaultAssumption#4 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:94)
+    rf: T0:4
+    hb: T-1:0, T0:6
+  T1:7: Read^req Plain AssumedValue#3.value at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    hb: T-1:0, T0:6
+  T1:8: Read^rsp Plain AssumedValue#3.value read=Box#2 at com/oracle/truffle/api/utilities/AssumedValue.get(AssumedValue.java:111)
+    rf: T0:15
+    hb: T-1:0, T0:6
+  T1:9: Read^req Plain Box#2.x at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    hb: T-1:0, T0:6
+  T1:10: Read^rsp Plain Box#2.x read=0 at FindingAssumedValuePublicationTest.observe(FindingAssumedValuePublicationTest.kt:27)
+    rf: T0:3
+    hb: T-1:0, T0:6
+  T1:11: Actor End observe()
+    hb: T-1:0, T0:6
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:6
+Coherence (adjacent atomic writes, including initialization):
+  AssumedValue#3.assumption: T0:4 -&gt; T0:28
+  AssumedValue#3.name: T0:4
+  AssumedValue#3.value: T0:4
+  AssumedValue.ASSUMPTION_UPDATER: T-1:0
+  Box#2.x: T0:3
+  DefaultAssumption#4.AbstractAssumption.isValid: T0:5 -&gt; T0:33
+  DefaultAssumption#4.AbstractAssumption.name: T0:5
+  DefaultAssumption#7.AbstractAssumption.isValid: T0:20 -&gt; T0:22
+  DefaultAssumption#7.AbstractAssumption.name: T0:20
+  DefaultAssumption$Lazy.ALWAYS_VALID_NAME: T-1:0
+  FindingAssumedValuePublicationTest#1.box: T0:2
+  FindingAssumedValuePublicationTest#1.value: T0:2
+  Truffle.RUNTIME: T-1:0
+Additional coherence edges involving plain writes:
+  AssumedValue#3.value: T0:4 -&gt; T0:15
+  Box#2.x: T0:3 -&gt; T0:10
+  DefaultAssumption#7.AbstractAssumption.name: T0:20 -&gt; T0:21
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/graal/verify-logs/FindingAssumedValuePublicationFixedTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>publish()</td><td class='t1'>observe()</td></tr></tbody><tbody><tr><td class='t0'>observe()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>No failure found: 1 scenario, 4 invocations (fewest in one scenario: 4); exploration exhausted in 1 of 1 scenarios</div></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/graal/tests/FindingAssumedValuePublicationTest.kt</span><a class="raw" href="../../repos/graal/tests/FindingAssumedValuePublicationTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// GraalVM Truffle 25.6.5.1 — com.oracle.truffle.api.utilities.AssumedValue: the value is a plain field that</span>
+<span class="c1">// "behaves as volatile by piggybacking on Assumption semantics" (AssumedValue.java:66). set() writes the value and</span>
+<span class="c1">// then swaps the assumption with getAndSet; get() reads the volatile assumption and then the plain value.</span>
+<span class="c1">// The writer prepares an existing object and publishes it with set(); a reader that gets the object must see it</span>
+<span class="c1">// prepared, as it would through a volatile field.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.oracle.truffle.api.utilities.AssumedValue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="cm">/** A mutable language-level object (one plain field). */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Box</span><span class="p">(</span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAssumedValuePublicationTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">box</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Box</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AssumedValue</span><span class="o">&lt;</span><span class="n">Box?</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"box"</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** Prepares the object, then publishes it. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">publish</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">box</span><span class="p">.</span><span class="na">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">42</span>
+<span class="w">        </span><span class="n">value</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** -1: not published yet; otherwise the field of the published object. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">observe</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="o">?.</span><span class="na">x</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationTest</span><span class="o">::</span><span class="n">publish</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationTest</span><span class="o">::</span><span class="n">observe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationTest</span><span class="o">::</span><span class="n">observe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">TruffleWarmUp</span><span class="p">.</span><span class="na">run</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/graal/tests/FindingAssumedValuePublicationFixedTest.kt</span><a class="raw" href="../../repos/graal/tests/FindingAssumedValuePublicationFixedTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Verifier's control for F2: the same scenario as FindingAssumedValuePublicationTest, run on a test-only copy of</span>
+<span class="c1">// com.oracle.truffle.api.utilities.AssumedValue (truffle-api 25.6.5.1) whose only change is that `value` is volatile.</span>
+<span class="c1">// Expected: jmm PASS. It shows that the jmm failure of the original comes from the plain `value` field alone.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.oracle.truffle.api.Assumption</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.oracle.truffle.api.CompilerDirectives</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.oracle.truffle.api.Truffle</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReferenceFieldUpdater</span>
+
+<span class="cm">/** AssumedValue.java:62-128 with `@Volatile` on `value` (line 67); the rest is unchanged. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">AssumedValueFixed</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String?</span><span class="p">,</span><span class="w"> </span><span class="n">initialValue</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Volatile</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">initialValue</span>
+<span class="w">    </span><span class="nd">@Volatile</span><span class="w"> </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">assumption</span><span class="p">:</span><span class="w"> </span><span class="n">Assumption</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Truffle</span><span class="p">.</span><span class="na">getRuntime</span><span class="p">().</span><span class="na">createAssumption</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">assumption</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">assumption</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">CompilerDirectives</span><span class="p">.</span><span class="na">inCompiledCode</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">CompilerDirectives</span><span class="p">.</span><span class="na">isPartialEvaluationConstant</span><span class="p">(</span><span class="n">assumption</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">assumption</span><span class="p">.</span><span class="na">isValid</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">CompilerDirectives</span><span class="p">.</span><span class="na">transferToInterpreterAndInvalidate</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">value</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">newValue</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newValue</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">newAssumption</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Truffle</span><span class="p">.</span><span class="na">getRuntime</span><span class="p">().</span><span class="na">createAssumption</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">oldAssumption</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ASSUMPTION_UPDATER</span><span class="p">.</span><span class="na">getAndSet</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">newAssumption</span><span class="p">)</span>
+<span class="w">        </span><span class="n">oldAssumption</span><span class="p">.</span><span class="na">invalidate</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ASSUMPTION_UPDATER</span><span class="p">:</span><span class="w"> </span><span class="n">AtomicReferenceFieldUpdater</span><span class="o">&lt;</span><span class="n">AssumedValueFixed</span><span class="o">&lt;*&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">Assumption</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">            </span><span class="n">AtomicReferenceFieldUpdater</span><span class="p">.</span><span class="na">newUpdater</span><span class="p">(</span><span class="n">AssumedValueFixed</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="n">Assumption</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">,</span><span class="w"> </span><span class="s">"assumption"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAssumedValuePublicationFixedTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">box</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Box</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AssumedValueFixed</span><span class="o">&lt;</span><span class="n">Box?</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"box"</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">publish</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">box</span><span class="p">.</span><span class="na">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">42</span>
+<span class="w">        </span><span class="n">value</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">observe</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="o">?.</span><span class="na">x</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationFixedTest</span><span class="o">::</span><span class="n">publish</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationFixedTest</span><span class="o">::</span><span class="n">observe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingAssumedValuePublicationFixedTest</span><span class="o">::</span><span class="n">observe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">TruffleWarmUp</span><span class="p">.</span><span class="na">run</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F180</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

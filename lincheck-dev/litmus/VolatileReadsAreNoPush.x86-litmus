@@ -1,0 +1,12 @@
+X86_64 VolatileReadsAreNoPush
+"two volatile reads in a row are a push in JAM21 only"
+{
+[x]=0; [y]=0; [f]=0; [g]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl $1,(y)    ;
+ movl (f),%ebx  | movl (g),%ebx  ;
+ movl (f),%edx  | movl (g),%edx  ;
+ movl (y),%esi  | movl (x),%esi  ;
+locations [0:rbx; 0:rdx; 0:rsi; 1:rbx; 1:rdx; 1:rsi;]
+exists (0:rsi=0 /\ 1:rsi=0)

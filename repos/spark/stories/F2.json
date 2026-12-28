@@ -1,0 +1,36 @@
+{
+  "finding": "F2",
+  "caption": "A TaskContextImpl with one completion listener C, one failure listener F and one interrupt listener I that throws; the task thread completes the task while a kill thread interrupts it.",
+  "threads": [
+    {"id": "T1", "name": "task thread"},
+    {"id": "T2", "name": "kill thread"}
+  ],
+  "state": [
+    {"key": "slot", "label": "listenerInvocationThread", "kind": "value"},
+    {"key": "completed", "label": "completed", "kind": "value"},
+    {"key": "failure", "label": "failureCauseOpt", "kind": "value"},
+    {"key": "cstack", "label": "completion listeners", "kind": "array"},
+    {"key": "fstack", "label": "failure listeners", "kind": "array"},
+    {"key": "ran", "label": "listeners run", "kind": "text"}
+  ],
+  "initial": {"slot": "None", "completed": false, "failure": "None", "cstack": [], "fstack": [], "ran": "-"},
+  "steps": [
+    {"thread": "init", "op": "add listeners", "action": "pushes C, F and I on their stacks",
+     "src": "TaskContextImpl.scala:125-140, 160-181", "set": {"cstack": ["C"], "fstack": ["F"]}},
+    {"thread": "T2", "op": "markInterrupted", "action": "stores the kill reason and runs I, which throws; the exception goes to markTaskFailed",
+     "src": "TaskContextImpl.scala:439-447", "set": {"ran": "I"}},
+    {"thread": "T2", "op": "markInterrupted", "action": "markTaskFailed records the cause; invokeListeners for the failure listeners finds the slot free and takes it",
+     "src": "TaskContextImpl.scala:201-205, 349-358", "set": {"failure": "Some(e)", "slot": "T2"}},
+    {"thread": "T2", "op": "markInterrupted", "action": "pops F and starts running it",
+     "src": "TaskContextImpl.scala:361-377", "set": {"fstack": [], "ran": "I, F (running)"}},
+    {"thread": "T1", "op": "markTaskCompleted", "action": "marks completion as started; no pre-completion listeners, so it sets completed",
+     "src": "TaskContextImpl.scala:209-212, 221-226", "set": {"completed": true}},
+    {"thread": "T1", "op": "markTaskCompleted", "action": "invokeListeners for the completion listeners sees the slot taken by T2 and returns at once",
+     "src": "TaskContextImpl.scala:237, 350-352", "reads": "listenerInvocationThread → T2", "mark": "bad", "result": "void"},
+    {"thread": "T2", "op": "markInterrupted", "action": "F finishes; the failure stack is empty, so T2 frees the slot without looking at the completion listeners",
+     "src": "TaskContextImpl.scala:362-366", "set": {"slot": "None", "ran": "I, F"}, "result": "void"},
+    {"thread": "after", "op": "listenersRun()", "action": "C is still on its stack and will never run",
+     "result": "C=0 F=1 I=1"}
+  ],
+  "outcome": "The task completed but its completion listener C never ran. In any order of the two calls C, F and I each run once: the completion listeners must run 'in all situations - success, failure, or cancellation' (TaskContext.scala:118)."
+}

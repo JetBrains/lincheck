@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejected reports · Lincheck bug hunt</title>
+<link rel="stylesheet" href="static/style.css">
+<link rel="stylesheet" href="static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="index.html">Bugs</a>
+    <a href="defects.html">Lincheck defects</a>
+    <a href="rejected.html" aria-current="page">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="">
+
+<section class="toolbar static">
+  <div class="row">
+    <input type="search" class="table-filter" data-table="rejected" placeholder="Search reports" aria-label="Search reports">
+    <div class="chips" data-table="rejected" data-col="verdict">
+      <button data-v="LINCHECK-FALSE-POSITIVE">Lincheck false positive</button><button data-v="SPEC-ONLY">Allowed by the JMM only</button><button data-v="BY-DESIGN">By design</button><button data-v="WRONG-TEST">Wrong test</button><button data-v="UNVERIFIED">Unverified</button>
+    </div>
+    <span class="count" data-count="rejected"></span>
+  </div>
+</section>
+<div class="card table-card">
+<table class="grid" id="rejected">
+  <thead><tr><th>Verdict</th><th>Repository</th><th>Class</th><th>Report</th><th>Lincheck defects</th></tr></thead>
+  <tbody>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/JetBrains/kotlin">JetBrains/kotlin</a></td>
+    <td class="small">SafePublicationLazyImpl</td>
+    <td>lazy(PUBLICATION) {} returns null, or an object whose final field is null, under sc/jmm because kotlin.SafePublicationLazyImpl is not instrumented</td>
+    <td class="small"><a class="pill" href="defects.html#L43">L43</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/JetBrains/kotlin">JetBrains/kotlin</a></td>
+    <td class="small">SynchronizedLazyImpl</td>
+    <td>Two concurrent first accesses of lazy {} hang under the classic checker because the monitor of kotlin.SynchronizedLazyImpl is not instrumented</td>
+    <td class="small"><a class="pill" href="defects.html#L43">L43</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a></td>
+    <td class="small">VolatileSizeArrayList</td>
+    <td><code>first()</code> returns 1 after a single <code>add(2)</code>, in one thread (the experimental checker under sequential consistency)</td>
+    <td class="small"><a class="pill" href="defects.html#L22">L22</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/apache/skywalking">apache/skywalking</a></td>
+    <td class="small">datacarrier Buffer</td>
+    <td>an element is delivered twice, or as <code>null</code></td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/Netflix/Hystrix">Netflix/Hystrix</a></td>
+    <td class="small">add</td>
+    <td>an add is lost</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/google/gson">google/gson</a></td>
+    <td class="small">JsonAdapterAnnotationTypeAdapterFactory</td>
+    <td>Gson ignores Tagged&#x27;s class-level @JsonAdapter under the checker: in analysed code Lincheck hashes a Class to 0, which corrupts the JDK&#x27;s per-class annotation cache (Class.annotationData)</td>
+    <td class="small"><a class="pill" href="defects.html#L38">L38</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/openjdk/jdk">openjdk/jdk</a></td>
+    <td class="small">ConcurrentHashMap</td>
+    <td>a <code>remove</code> of a bin head and a value replacement in another bin do not see each other</td>
+    <td class="small"><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/openjdk/jdk">openjdk/jdk</a></td>
+    <td class="small">LongAdder</td>
+    <td>an add is lost when it meets a cell another thread has just attached</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/openjdk/jdk">openjdk/jdk</a></td>
+    <td class="small"><code>ReentrantLock</code> + <code>Condition</code> on JDK 17</td>
+    <td>“Concurrent test has hung”</td>
+    <td class="small"><a class="pill" href="defects.html#L03">L03</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/LMAX-Exchange/disruptor">LMAX-Exchange/disruptor</a></td>
+    <td class="small">get</td>
+    <td>two <code>get()</code> calls of one thread go backwards</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/LMAX-Exchange/disruptor">LMAX-Exchange/disruptor</a></td>
+    <td class="small">arrays reset with <code>Arrays.fill</code></td>
+    <td>stale array contents</td>
+    <td class="small"><a class="pill" href="defects.html#L04">L04</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/ben-manes/caffeine">ben-manes/caffeine</a></td>
+    <td class="small">BoundedLocalCache with expiration</td>
+    <td>a read returns a new write time with an old value</td>
+    <td class="small"><a class="pill" href="defects.html#L05">L05</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/apache/pulsar">apache/pulsar</a></td>
+    <td class="small">ConcurrentLongLongPairHashMap (StampedLock)</td>
+    <td>an optimistic read validates a torn pair</td>
+    <td class="small"><a class="pill" href="defects.html#L05">L05</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/apache/pulsar">apache/pulsar</a></td>
+    <td class="small">ConcurrentBitSet (<code>clone</code>), ConcurrentLongHashMap (records), scan during clear (bounds)</td>
+    <td>internal checker errors instead of results</td>
+    <td class="small"><a class="pill" href="defects.html#L07">L07</a><a class="pill" href="defects.html#L08">L08</a><a class="pill" href="defects.html#L09">L09</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/clojure/clojure">clojure/clojure</a></td>
+    <td class="small">LazySeq</td>
+    <td>a lazy sequence is realised more than once / at the wrong time (all three checkers)</td>
+    <td class="small"><a class="pill" href="defects.html#L06">L06</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/resilience4j/resilience4j">resilience4j/resilience4j</a></td>
+    <td class="small">structures updating through <code>updateAndGet</code></td>
+    <td><code>get()</code> returns the value before the update</td>
+    <td class="small"><a class="pill" href="defects.html#L02">L02</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/apache/cassandra">apache/cassandra</a></td>
+    <td class="small">Accumulator.get / snapshot</td>
+    <td><code>get(0)</code> returns <code>null</code> for an index below <code>size()</code></td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/square/okio">square/okio</a></td>
+    <td class="small">Pipe</td>
+    <td>PipeTest.jmm reports &#x27;The execution has hung&#x27; for write(2) || fold() while a thread is inside Lincheck&#x27;s lazy class retransformation</td>
+    <td class="small"><a class="pill" href="defects.html#L33">L33</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/apache/tomcat">apache/tomcat</a></td>
+    <td class="small">BaseModelMBean / BaseNotificationBroadcaster</td>
+    <td><code>addNotificationListener</code> throws <code>ArrayIndexOutOfBoundsException</code> from <code>ArrayList.add</code> (the relaxed model only)</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/micrometer-metrics/micrometer">micrometer-metrics/micrometer</a></td>
+    <td class="small">LongAdder</td>
+    <td>StepValueTest jmm: a LongAdder add is lost inside Striped64.longAccumulate (poll() returns 9 after adds of 3, 3, 3, 4)</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/jetty/jetty.project">jetty/jetty.project</a></td>
+    <td class="small">org.eclipse.jetty.util.AtomicBiInteger (via org.eclipse.jetty.util.ConcurrentPool)</td>
+    <td>The experimental checker models an AtomicLong subclass&#x27;s compareAndSet(long, int, int) (Jetty&#x27;s AtomicBiInteger) as AtomicLong.compareAndSet(expect, update) and writes the wrong value</td>
+    <td class="small"><a class="pill" href="defects.html#L22">L22</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/JCTools/JCTools">JCTools/JCTools</a></td>
+    <td class="small">Unsafe-based queues (MpscArrayQueue and others)</td>
+    <td>wrong results in single-threaded scenarios</td>
+    <td class="small"><a class="pill" href="defects.html#L01">L01</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/Netflix/concurrency-limits">Netflix/concurrency-limits</a></td>
+    <td class="small">ImmutablePercentileSampleWindow</td>
+    <td>sc/jmm failure of PercentileWindowLostSampleTest: the writes of Arrays.sort are not modelled, so the checker reads the unsorted copy</td>
+    <td class="small"><a class="pill" href="defects.html#L21">L21</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/eclipse-collections/eclipse-collections">eclipse-collections/eclipse-collections</a></td>
+    <td class="small">MultiReaderHashBag</td>
+    <td>the classic checker reports a hang</td>
+    <td class="small"><a class="pill" href="defects.html#L06">L06</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/aws/aws-sdk-java-v2">aws/aws-sdk-java-v2</a></td>
+    <td class="small">SimplePublisher</td>
+    <td>SimplePublisher under jmm: an element sent while subscribe() runs is never delivered</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/ehcache/ehcache3">ehcache/ehcache3</a></td>
+    <td class="small">ConcurrentHashMap</td>
+    <td>ConcurrentHashMap fork: remove of a present key during a resize returns null although it removes the key</td>
+    <td class="small"><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/JetBrains/xodus">JetBrains/xodus</a></td>
+    <td class="small">PersistentHashMap</td>
+    <td>Lincheck turns a value-based hashCode() of 1 into 0 for objects created in the analysed code</td>
+    <td class="small"><a class="pill" href="defects.html#L31">L31</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/linkedin/parseq">linkedin/parseq</a></td>
+    <td class="small">BaseTask</td>
+    <td>@Validate function runs without a join of the parallel threads when a scenario has no post part (event-structure checker)</td>
+    <td class="small"><a class="pill" href="defects.html#L35">L35</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">tool</div></td>
+    <td class="small"><a href="https://github.com/cache2k/cache2k">cache2k/cache2k</a></td>
+    <td class="small">StampedHash</td>
+    <td>StampedHash rehash (a 64-iteration loop) reported as a livelock by classic, sc and jmm with the default loop bound 50</td>
+    <td class="small"><a class="pill" href="defects.html#L32">L32</a><a class="pill" href="defects.html#L29">L29</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/conversant/disruptor">conversant/disruptor</a></td>
+    <td class="small">PushPullConcurrentQueue</td>
+    <td>PushPullConcurrentQueue / DisruptorBlockingQueue: offer() reports full and poll() empty in one run (store buffering between the two LongAdder cursors) - checker false positive</td>
+    <td class="small"><a class="pill" href="defects.html#L11">L11</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a></td>
+    <td class="small">NonBlockingHashMapLong</td>
+    <td>NonBlockingHashMapLong: a thread reads its own older CAS value after a newer one (jmm only)</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="LINCHECK-FALSE-POSITIVE">
+    <td><span class="status v-LINCHECK-FALSE-POSITIVE">Lincheck false positive</span><div class="muted small">model</div></td>
+    <td class="small"><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a></td>
+    <td class="small">NonBlockingSetInt</td>
+    <td>NonBlockingSetInt: add(63) throws NullPointerException while the set grows (jmm only)</td>
+    <td class="small"><a class="pill" href="defects.html#L10">L10</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/macrozheng/mall">macrozheng/mall</a></td>
+    <td class="small">DynamicSecurityMetadataSource</td>
+    <td>DynamicSecurityMetadataSource: the update&#x27;s check reads the static rules field as a map and then as the older null (CoRR of two plain reads)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/penpot/penpot">penpot/penpot</a></td>
+    <td class="small">ObjectsMap</td>
+    <td>ObjectsMap.hasheq can throw a NullPointerException under the JMM: its plain hash cache is read twice (the other thread&#x27;s value, then the initial nil)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/spring-projects/spring-framework">spring-projects/spring-framework</a></td>
+    <td class="small">SubscriberInputStream</td>
+    <td><code>read()</code> stays parked after <code>onComplete</code></td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/spring-projects/spring-framework">spring-projects/spring-framework</a></td>
+    <td class="small">SubscriberInputStream</td>
+    <td><code>read()</code> throws an exception without a cause</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/kotlin">JetBrains/kotlin</a></td>
+    <td class="small">SynchronizedLazyImpl</td>
+    <td>A Lazy published through a plain field can return null as its value under the JMM: the single final field covers only itself, not the volatile _value</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/skylot/jadx">skylot/jadx</a></td>
+    <td class="small">InfoStorage</td>
+    <td>ClassInfo.fromType can return a ClassInfo whose fullName is still null (published through the unsynchronized HashMap lookup)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/google/guava">google/guava</a></td>
+    <td class="small">com.google.common.graph.ImmutableNetwork (UndirectedMultiNetworkConnections, DirectedMultiNetworkConnections)</td>
+    <td><code>ImmutableNetwork</code> with parallel edges publishes a lazily built <code>HashMultiset</code> through a data race</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/google/guava">google/guava</a></td>
+    <td class="small">LocalCache.isEmpty / MapMakerInternalMap.isEmpty</td>
+    <td><code>true</code> for a map that is never empty</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/apache/dubbo">apache/dubbo</a></td>
+    <td class="small">quantile</td>
+    <td><code>NullPointerException</code> at a pane rollover</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/alibaba/arthas">alibaba/arthas</a></td>
+    <td class="small">ConcurrentWeakKeyHashMap</td>
+    <td>ConcurrentWeakKeyHashMap: get(3) returns the re-put value 2 and the next get(3) returns null (two plain loads of one table slot going backwards)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/apache/kafka">apache/kafka</a></td>
+    <td class="small">hashCode</td>
+    <td>returns 0 for a partition whose hash is already cached</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/jenkinsci/jenkins">jenkinsci/jenkins</a></td>
+    <td class="small">java.util.Collections$UnmodifiableMap (JDK 21), reached through hudson.util.CopyOnWriteMap$Tree.keySet()</td>
+    <td>keySet() of a CopyOnWriteMap view can return null under the relaxed model: JDK Collections.UnmodifiableMap&#x27;s racy lazy keySet field (JDK code, not Jenkins)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/apache/skywalking">apache/skywalking</a></td>
+    <td class="small">Buffer</td>
+    <td>DataCarrier <code>Buffer</code> hands elements to the consumer through unsynchronized plain array slots</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/Netflix/Hystrix">Netflix/Hystrix</a></td>
+    <td class="small">update</td>
+    <td>an update is lost: <code>max()</code> returns less than a completed <code>update</code></td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/Netflix/Hystrix">Netflix/Hystrix</a></td>
+    <td class="small">HystrixRequestContext</td>
+    <td>a context that was shut down is seen as alive again by the same thread</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/openjdk/jdk">openjdk/jdk</a></td>
+    <td class="small">ConcurrentSkipListMap</td>
+    <td>a key inserted successfully is absent afterwards: a traversal read the default <code>val</code> of a node being inserted and unlinked it</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/alibaba/Sentinel">alibaba/Sentinel</a></td>
+    <td class="small">getOrCreateOriginNode</td>
+    <td><code>NullPointerException</code> through a double-checked lock without <code>volatile</code></td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/google/ExoPlayer">google/ExoPlayer</a></td>
+    <td class="small">RunnableFutureTask</td>
+    <td>RunnableFutureTask.isCancelled(): two plain reads in one thread return true, then false while another thread cancels (read-read incoherence)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/brettwooldridge/HikariCP">brettwooldridge/HikariCP</a></td>
+    <td class="small">schedule</td>
+    <td>a leak-detection task is scheduled with delay 0 when the threshold is changed</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/intellij-community">JetBrains/intellij-community</a></td>
+    <td class="small">isCached</td>
+    <td>returns <code>true</code>, then <code>false</code>, with no <code>drop()</code> in between</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/neo4j/neo4j">neo4j/neo4j</a></td>
+    <td class="small">MemoryPoolImpl</td>
+    <td>a heap and a native reservation each miss the other, so a strict limit could be exceeded</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/akka/akka-core">akka/akka-core</a></td>
+    <td class="small">actorClass</td>
+    <td>returns <code>null</code> to a second thread, for a <code>Props</code> documented as “immutable, so it is thread-safe and fully shareable”</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/clojure/clojure">clojure/clojure</a></td>
+    <td class="small">hashCode</td>
+    <td>returns 0 for a list whose hash is already cached</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/resilience4j/resilience4j">resilience4j/resilience4j</a></td>
+    <td class="small">hasConsumers</td>
+    <td>an event is dropped after an earlier one was delivered</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/micronaut-projects/micronaut-core">micronaut-projects/micronaut-core</a></td>
+    <td class="small">ConcurrentLinkedHashMap</td>
+    <td>ConcurrentLinkedHashMap: a writer&#x27;s drainStatus REQUIRED overwritten by the drainer&#x27;s PROCESSING leaves a write task undrained while reads see IDLE (forbidden on x86 and Arm)</td>
+    <td class="small"><a class="pill" href="defects.html#L26">L26</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/orientechnologies/orientdb">orientechnologies/orientdb</a></td>
+    <td class="small">OReadersWriterSpinLock</td>
+    <td>OReadersWriterSpinLock: a reader and a writer are inside the lock together, because LongAdder.increment() is only a release CAS</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/h2database/h2database">h2database/h2database</a></td>
+    <td class="small">CacheLongKeyLIRS</td>
+    <td>CacheLongKeyLIRS.peek of a key being added can throw NullPointerException under the JMM (Entry.value read as its default)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/qos-ch/logback">qos-ch/logback</a></td>
+    <td class="small">Logger</td>
+    <td>Logger.callAppenders reads the plain field aai twice; under the JMM the second read can return null (NullPointerException)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/apache/commons-lang">apache/commons-lang</a></td>
+    <td class="small">Range</td>
+    <td>A Range published through a plain field can report hashCode() == 0</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/bucket4j/bucket4j">bucket4j/bucket4j</a></td>
+    <td class="small">SynchronizedBucket</td>
+    <td>SynchronizedBucket.getConfiguration() read twice by one thread returns the new and then the old configuration (plain read-read incoherence)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/twitter/util">twitter/util</a></td>
+    <td class="small">Utf8Bytes</td>
+    <td>Utf8Bytes.toString can return null under the JMM: its racy cache reads the plain field str twice (new value, then the initial null)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/eclipse-collections/eclipse-collections">eclipse-collections/eclipse-collections</a></td>
+    <td class="small">size</td>
+    <td><code>size()</code> goes backwards while only insertions are in flight</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/ehcache/ehcache3">ehcache/ehcache3</a></td>
+    <td class="small">ConcurrentHashMap</td>
+    <td>ConcurrentHashMap fork: get of a key that is present all the time returns null while another thread&#x27;s put resizes the table</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/ehcache/ehcache3">ehcache/ehcache3</a></td>
+    <td class="small">ConcurrentHashMap</td>
+    <td>ConcurrentHashMap fork: remove of a key that a concurrent putIfAbsent is inserting reads the new node&#x27;s default val (map: returns null but removes the mapping; OnHeapStore.remove: StoreAccessException wrapping an NPE)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/xodus">JetBrains/xodus</a></td>
+    <td class="small">ConcurrentObjectCache</td>
+    <td>ConcurrentObjectCache.getObject returns null for a cached key while another thread overwrites it (reader sees the new entry&#x27;s default value)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/ben-manes/concurrentlinkedhashmap">ben-manes/concurrentlinkedhashmap</a></td>
+    <td class="small">ConcurrentLinkedHashMap</td>
+    <td>The same lost drain request when the lock holder first polls its own write task (a CAS between its PROCESSING store and the stale load)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a></td>
+    <td class="small">NonBlockingHashMap</td>
+    <td>NonBlockingHashMap: putIfAbsent(2, 2) returns 2 and the same thread&#x27;s next get(2) returns null (jmm only)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="SPEC-ONLY">
+    <td><span class="status v-SPEC-ONLY">Allowed by the JMM only</span></td>
+    <td class="small"><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a></td>
+    <td class="small">NonBlockingSetInt</td>
+    <td>NonBlockingSetInt: remove(1) reads the promoted vector&#x27;s word as 0 and returns false (jmm outcome of the F4 scenario)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/spring-projects/spring-boot">spring-projects/spring-boot</a></td>
+    <td class="small">BufferingApplicationStartup</td>
+    <td>BufferingApplicationStartup buffers more steps than its capacity when steps end concurrently or a drain races a recording</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a></td>
+    <td class="small">SpscArrayQueue.isEmpty, SpscLinkedArrayQueue.isEmpty</td>
+    <td><code>isEmpty()</code> returns <code>false</code> for a queue that a completed <code>poll</code> has emptied</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a></td>
+    <td class="small">SpscArrayQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 10.59%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/YunaiV/ruoyi-vue-pro">YunaiV/ruoyi-vue-pro</a></td>
+    <td class="small">SseEmitterSessionManager</td>
+    <td>SseEmitterSessionManager: a connection refused during shutdown still closes the old connection of the same client with reason REPLACED instead of SHUTDOWN</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/halo-dev/halo">halo-dev/halo</a></td>
+    <td class="small">DefaultQueue</td>
+    <td>DefaultQueue.addImmediately reads the clock before taking the lock: two concurrent events for one request can both queue it</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/keycloak/keycloak">keycloak/keycloak</a></td>
+    <td class="small">RealmCacheManager</td>
+    <td>RealmCacheManager.computeSerialized can run two computations for the same realm at once (accepted limit of its best-effort stampede protection)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/PhilJay/MPAndroidChart">PhilJay/MPAndroidChart</a></td>
+    <td class="small">ObjectPool</td>
+    <td>ObjectPool: two concurrent recycles of one instance into two pools both succeed, and both pools then hand the same instance out</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/netty/netty">netty/netty</a></td>
+    <td class="small">drain</td>
+    <td>returns nothing although an <code>offer</code> of a later slot has completed</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/zxing/zxing">zxing/zxing</a></td>
+    <td class="small">DoSTracker</td>
+    <td>DoSTracker: an access that races with the end of a period is refused, but its count goes to a counter the timer task has just removed, so the refusal is not carried into the next period</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/signalapp/Signal-Android">signalapp/Signal-Android</a></td>
+    <td class="small">KeyValueStore</td>
+    <td>KeyValueStore change listeners can hear two concurrent writes of a key in the opposite order</td>
+    <td class="small"><a class="pill" href="defects.html#L24">L24</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/alibaba/druid">alibaba/druid</a></td>
+    <td class="small">DruidPooledConnection</td>
+    <td>A close() of a pooled handle racing with its owner&#x27;s close() returns before the connection is back in the pool</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/OpenAPITools/openapi-generator">OpenAPITools/openapi-generator</a></td>
+    <td class="small">ValidationResult</td>
+    <td>ValidationResult.getErrors() throws ConcurrentModificationException while addResult() adds a result</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/greenrobot/EventBus">greenrobot/EventBus</a></td>
+    <td class="small">EventBus</td>
+    <td>With event inheritance (the default), a post concurrent with register reaches only some of the registering subscriber&#x27;s handlers</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/greenrobot/EventBus">greenrobot/EventBus</a></td>
+    <td class="small">EventBus</td>
+    <td>A sticky event posted while a sticky subscriber registers is delivered to it twice</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/Droid-Deck/DroidDeck">Droid-Deck/DroidDeck</a></td>
+    <td class="small">FrameStats</td>
+    <td>FrameStats.lows() caches the 1%-low figures of frames that a concurrent reset() has just discarded, and serves them for up to 250 ms</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/LMAX-Exchange/disruptor">LMAX-Exchange/disruptor</a></td>
+    <td class="small">tryPublishEvent</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 1.43%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ben-manes/caffeine">ben-manes/caffeine</a></td>
+    <td class="small">MpscGrowableArrayQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 1.51%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/questdb/questdb">questdb/questdb</a></td>
+    <td class="small">io.questdb.mp.MPSequence / MCSequence</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: not measured</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/neo4j/neo4j">neo4j/neo4j</a></td>
+    <td class="small">takeOrDefault</td>
+    <td>reports “empty” although a value is queued and no offer is in flight — under the relaxed model only (JAM21 and the Arm model allow it; <code>sc</code> passes)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/neo4j/neo4j">neo4j/neo4j</a></td>
+    <td class="small">SeqMpmcLongQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: not measured</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/eclipse-vertx/vert.x">eclipse-vertx/vert.x</a></td>
+    <td class="small">AccessMode.CONCURRENT (context locals)</td>
+    <td>two threads each <code>put</code> one local and <code>get</code> the other, and both read <code>null</code> — under the relaxed model only (store buffering; <code>sc</code> passes)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ktorio/ktor">ktorio/ktor</a></td>
+    <td class="small">unsubscribe</td>
+    <td>returns while the registration is still linked, if another thread is unsubscribing the same handler; the caller&#x27;s next <code>raise</code> still calls it</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/akka/akka-core">akka/akka-core</a></td>
+    <td class="small">isEmpty</td>
+    <td><code>true</code> although the queue holds an element during the whole call</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/dropwizard/metrics">dropwizard/metrics</a></td>
+    <td class="small">SlidingTimeWindowMovingAverages (Meter)</td>
+    <td>a mark that follows a tick is counted in the previous second&#x27;s bucket — under the relaxed model only (store buffering; <code>sc</code> passes)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/hazelcast/hazelcast">hazelcast/hazelcast</a></td>
+    <td class="small">ManyToOneConcurrentArrayQueue</td>
+    <td>ManyToOneConcurrentArrayQueue: offer() reports full and poll() reports empty in one execution (store buffering), as in Agrona&#x27;s original</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/hazelcast/hazelcast">hazelcast/hazelcast</a></td>
+    <td class="small">OneToOneConcurrentArrayQueue</td>
+    <td>OneToOneConcurrentArrayQueue: offer() reports full and poll() reports empty in one execution (store buffering), as in Agrona&#x27;s original</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/hazelcast/hazelcast">hazelcast/hazelcast</a></td>
+    <td class="small">ManyToOneConcurrentArrayQueue</td>
+    <td>ManyToOneConcurrentArrayQueue: poll() returns null right after the polling thread&#x27;s own completed offer while another offer is in progress</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/redis/lettuce">redis/lettuce</a></td>
+    <td class="small">BoundedAsyncPool</td>
+    <td>BoundedAsyncPool with maxTotal = 1 lets two concurrent acquires create two objects</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/reactor/reactor-core">reactor/reactor-core</a></td>
+    <td class="small">reactor.util.concurrent.SpscArrayQueue (<code>Queues.get(n)</code>)</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 8.11% (capacity 2), 1.26% (capacity 8)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/line/armeria">line/armeria</a></td>
+    <td class="small">NonBlockingCircuitBreaker</td>
+    <td><code>SlidingWindowCounter</code> counts a failure that loses the bucket-rotation CAS in the winner&#x27;s sum, so the circuit opens one update early</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/ignite">apache/ignite</a></td>
+    <td class="small">ConcurrentLinkedHashMap</td>
+    <td>Bounded ConcurrentLinkedHashMap: two concurrent inserts into a full map can evict one entry too many</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/h2database/h2database">h2database/h2database</a></td>
+    <td class="small">CacheLongKeyLIRS</td>
+    <td>CacheLongKeyLIRS.get/peek miss a resident key while put overwrites it</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/puniverse/quasar">puniverse/quasar</a></td>
+    <td class="small">SingleConsumerArrayObjectQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 11.00%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/logging-log4j2">apache/logging-log4j2</a></td>
+    <td class="small">LazyUtil$PureLazy</td>
+    <td>Lazy.pure publishes the computed value through a plain field: another thread can get the table and read its default contents</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/logging-log4j2">apache/logging-log4j2</a></td>
+    <td class="small">LazyUtil$SafeLazy</td>
+    <td>Lazy.lazy(...).set(x) is lost when it runs during the first value(): value() overwrites it after set returned</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/Netflix/concurrency-limits">Netflix/concurrency-limits</a></td>
+    <td class="small">ImmutablePercentileSampleWindow</td>
+    <td>ImmutablePercentileSampleWindow.addSample writes into the window&#x27;s shared AtomicLongArray inside updateAndGet: a concurrent RTT sample can be lost and another counted twice</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/lucene">apache/lucene</a></td>
+    <td class="small">BlockingFloatHeap</td>
+    <td>BlockingFloatHeap.poll checks size &gt; 0 before taking the lock: two concurrent polls of a one-element heap both return the element and leave size = -1</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/aeron-io/agrona">aeron-io/agrona</a></td>
+    <td class="small">ManyToOneConcurrentArrayQueue, ManyToManyConcurrentArrayQueue</td>
+    <td><code>poll()</code> returns <code>null</code> although a later <code>offer</code> has completed, while an earlier one is still in progress</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/aeron-io/agrona">aeron-io/agrona</a></td>
+    <td class="small">OneToOneConcurrentArrayQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 11.87%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/aeron-io/agrona">aeron-io/agrona</a></td>
+    <td class="small">ManyToOneConcurrentArrayQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 11.08%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/aeron-io/agrona">aeron-io/agrona</a></td>
+    <td class="small">ManyToManyConcurrentArrayQueue</td>
+    <td><code>offer</code> reports “full” (or <code>poll</code> “empty”) on a queue that is not — store buffering, jcstress on x86-64: 0.05%</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/commons-lang">apache/commons-lang</a></td>
+    <td class="small">EventCountCircuitBreaker</td>
+    <td>EventCountCircuitBreaker.close() racing with the event that trips the breaker leaves it open with an empty check interval</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/mongodb/mongo-java-driver">mongodb/mongo-java-driver</a></td>
+    <td class="small">RoundTripTimeSampler</td>
+    <td>RoundTripTimeSampler: addSample racing reset throws NoSuchElementException inside the RTT monitor thread</td>
+    <td class="small"><a class="pill" href="defects.html#L26">L26</a></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/open-telemetry/opentelemetry-java">open-telemetry/opentelemetry-java</a></td>
+    <td class="small">DeltaSynchronousMetricStorage</td>
+    <td>A delta collection reports a thread&#x27;s later measurement on a bound series but not its earlier one on an unbound series (delayed to the next interval, not lost)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/rsocket/rsocket-java">rsocket/rsocket-java</a></td>
+    <td class="small">UnboundedProcessor</td>
+    <td>UnboundedProcessor can deliver a prioritized frame after a normal frame that the same thread emitted later</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ehcache/ehcache3">ehcache/ehcache3</a></td>
+    <td class="small">ConcurrentHashMap</td>
+    <td>ConcurrentHashMap fork: removeAllWithHash(4) returns two mappings of one key, [4=2, 4=3], against a concurrent compute</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/ratis">apache/ratis</a></td>
+    <td class="small">ReferenceCountedObject</td>
+    <td>ReferenceCountedObject.retainAndReleaseOnClose: a second concurrent close() returns before the first close() has released the reference</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/xodus">JetBrains/xodus</a></td>
+    <td class="small">PersistentHashMap</td>
+    <td>PersistentHashMap: two concurrent writeFinally writers both get endWrite() == true and one update is lost</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/belaban/JGroups">belaban/JGroups</a></td>
+    <td class="small">ConcurrentBlockingRingBuffer</td>
+    <td>ConcurrentBlockingRingBuffer: poll() returns null while another offer() is in flight, and offer() returns false during a concurrent drainTo()</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/belaban/JGroups">belaban/JGroups</a></td>
+    <td class="small">ConcurrentLinkedBlockingQueue</td>
+    <td>ConcurrentLinkedBlockingQueue: drainTo() is a loop of poll() and offer() reserves capacity before linking its node, so the queue is not linearizable</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/apache/skywalking-java">apache/skywalking-java</a></td>
+    <td class="small">SamplingService</td>
+    <td>Two concurrent <code>trySampling</code> calls in a fresh window: the CAS loser is not sampled although the limit is not reached</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/cache2k/cache2k">cache2k/cache2k</a></td>
+    <td class="small">org.cache2k.core.HeapCache / org.cache2k.core.eviction.AbstractEviction</td>
+    <td>Two concurrent puts of new keys can leave one entry per writer above entryCapacity until the next insert (capacity 1 ends with 2 entries)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/airlift/airlift">airlift/airlift</a></td>
+    <td class="small">DynamicSizeBoundQueue</td>
+    <td>DynamicSizeBoundQueue.offer() returns false right after a poll() found the queue empty</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/npgall/concurrent-trees">npgall/concurrent-trees</a></td>
+    <td class="small">ConcurrentInvertedRadixTree</td>
+    <td>ConcurrentInvertedRadixTree.getLongestKeyPrefixing returns a key whose removal overlapped the scan, after a longer match was also removed</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/npgall/concurrent-trees">npgall/concurrent-trees</a></td>
+    <td class="small">ConcurrentSuffixTree</td>
+    <td>ConcurrentSuffixTree.put: key found by getValueForExactKey, then missing from getKeysEndingWith(itself) while the put is in progress</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/npgall/concurrent-trees">npgall/concurrent-trees</a></td>
+    <td class="small">ConcurrentRadixTree</td>
+    <td>ConcurrentRadixTree prefix scan sees a writer&#x27;s later put but not its earlier one</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="BY-DESIGN">
+    <td><span class="status v-BY-DESIGN">By design</span></td>
+    <td class="small"><a href="https://github.com/ben-manes/concurrentlinkedhashmap">ben-manes/concurrentlinkedhashmap</a></td>
+    <td class="small">ConcurrentLinkedHashMap</td>
+    <td>A write&#x27;s drain request can be lost while a reader holds the eviction lock: the write task stays queued with status IDLE and the map stays above capacity until the next write or 32 reads</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/skylot/jadx">skylot/jadx</a></td>
+    <td class="small">AttrNode</td>
+    <td>Attributes added to one jadx node from two threads without the class&#x27;s lock are lost (AttrNode creates and drops its AttributeStorage on a plain field)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/skylot/jadx">skylot/jadx</a></td>
+    <td class="small">AttributeStorage</td>
+    <td>A reader of a node&#x27;s attributes can throw NullPointerException while another thread adds the first attribute (IdentityHashMap published through a plain field)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/shadowsocks/shadowsocks-android">shadowsocks/shadowsocks-android</a></td>
+    <td class="small">TrafficMonitor</td>
+    <td>On stop, TrafficMonitor.persistStats can persist tx from the last report and rx from the one before (or the reverse)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/netty/netty">netty/netty</a></td>
+    <td class="small">RefCnt</td>
+    <td><code>refCnt()</code> of a deallocated object reports 1 while another thread&#x27;s <code>retain()</code> is failing</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/netty/netty">netty/netty</a></td>
+    <td class="small">release</td>
+    <td>two <code>release(2)</code> calls both throw</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/librepods-org/librepods">librepods-org/librepods</a></td>
+    <td class="small">ATTManagerv2</td>
+    <td>ATTManagerv2: two concurrent readCharacteristic calls for different handles can return (and cache) each other&#x27;s values</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="WRONG-TEST">
+    <td><span class="status v-WRONG-TEST">Wrong test</span></td>
+    <td class="small"><a href="https://github.com/alibaba/canal">alibaba/canal</a></td>
+    <td class="small">CanalServerWithEmbedded</td>
+    <td>CanalServerWithEmbedded: an ack(1) and a rollback(2) of the same client in flight at the same time leave the store&#x27;s ack cursor past its read cursor, and the next getWithoutAck hands out the acknowledged batch again</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/spring-projects/spring-framework">spring-projects/spring-framework</a></td>
+    <td class="small"></td>
+    <td><code>ConcurrentLruCache</code>: a drain request (<code>lazySet(REQUIRED)</code>) can be lost against the drainer</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/spring-projects/spring-framework">spring-projects/spring-framework</a></td>
+    <td class="small"></td>
+    <td><code>ConcurrentReferenceHashMap</code>: rebuilt references are stored into plain array slots read without the lock</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a></td>
+    <td class="small"></td>
+    <td><code>ReplaySubject</code> / <code>VolatileSizeArrayList</code>: a reader may see <code>null</code> while the backing <code>ArrayList</code> grows</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/apache/dubbo">apache/dubbo</a></td>
+    <td class="small"></td>
+    <td><code>ReferenceCountedResource.retain()</code> can succeed on a destroyed resource (all three checkers fail the scenario)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/netty/netty">netty/netty</a></td>
+    <td class="small"></td>
+    <td><code>ConcurrentSkipListIntObjMultimap.replace</code> looks only at the first node of a key</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/apache/skywalking">apache/skywalking</a></td>
+    <td class="small"></td>
+    <td><code>AtomicRangeInteger.get()</code> can return the upper bound; <code>ConsumeDriver.begin()</code> can start threads twice</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/apache/rocketmq">apache/rocketmq</a></td>
+    <td class="small"></td>
+    <td><code>ReferenceResource.shutdown()</code>: two concurrent first calls both release the initial reference, and <code>cleanup()</code> runs while a successful <code>hold()</code> is outstanding (all three checkers fail the scenario)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/JetBrains/intellij-community">JetBrains/intellij-community</a></td>
+    <td class="small"></td>
+    <td><code>EventDispatcher.getMulticaster()</code> publishes a <code>java.lang.reflect.Proxy</code> through a plain field (“benign race”); a second thread could see the proxy before its handler</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/ben-manes/caffeine">ben-manes/caffeine</a></td>
+    <td class="small"></td>
+    <td><code>StripedBuffer</code> may publish a new ring buffer (plain array store) before its write counter</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/questdb/questdb">questdb/questdb</a></td>
+    <td class="small">io.questdb.mp.MCSequence (with MPSequence and RingQueue)</td>
+    <td>QuestDB <code>MCSequence</code>: a subscriber can claim a cursor through the plain <code>cache</code> field and read the slot before the publisher&#x27;s write is visible</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/apache/pulsar">apache/pulsar</a></td>
+    <td class="small"></td>
+    <td><code>ConcurrentOpenLongPairRangeSet.size()</code> can cache a stale size (check-then-act on two volatile fields)</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/scala/scala">scala/scala</a></td>
+    <td class="small"></td>
+    <td><code>Enumeration.values</code>: two first callers each build a <code>ValueSet</code>, and a reader could see one before its non-final field</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/akka/akka-core">akka/akka-core</a></td>
+    <td class="small"></td>
+    <td><code>BoundedNodeMessageQueue</code> still carries the <code>MultipleConsumerSemantics</code> marker although the queue is single-consumer, so a <code>BalancingDispatcher</code> may accept it</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/reactor/reactor-core">reactor/reactor-core</a></td>
+    <td class="small"></td>
+    <td><code>NextProcessor.dispose()</code>, <code>ListCompositeDisposable.size()</code>, <code>Operators.MonoSubscriber.cancel()</code></td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/JCTools/JCTools">JCTools/JCTools</a></td>
+    <td class="small">MpmcArrayQueue</td>
+    <td><code>MpmcArrayQueue.peek</code> returns <code>null</code> for a queue that is never empty</td>
+    <td class="small"></td>
+  </tr>
+  
+  
+  <tr data-verdict="UNVERIFIED">
+    <td><span class="status v-UNVERIFIED">Unverified</span></td>
+    <td class="small"><a href="https://github.com/conversant/disruptor">conversant/disruptor</a></td>
+    <td class="small">MultithreadConcurrentQueue</td>
+    <td>MultithreadConcurrentQueue.poll() (DisruptorBlockingQueue) can lose an element: a consumer trusts the plain tailCache written by another consumer, claims the slot and reads it before the producer&#x27;s write is visible</td>
+    <td class="small"></td>
+  </tr>
+  
+  </tbody>
+</table>
+</div>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="static/tables.js"></script>
+</body>
+</html>

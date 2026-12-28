@@ -1,0 +1,107 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the MITM sniff check answers 'no extension wants this URL' for a URL an enabled extension sniffs, so the download is not intercepted (the PAC file losing its domains for a while is the medium part of the same race)",
+   "title": "A request to a URL that an enabled extension sniffs passes unsniffed, and the PAC file lists no domain, while ExtensionContent.refresh() rebuilds the sniff-pattern and PAC-domain sets in place",
+   "structure": "org.pdown.gui.extension.ExtensionContent",
+   "summary": "refresh() clears PROXY_WILDCARDS and SNIFF_REGEXS in place and re-adds the enabled extensions' entries under the class lock (ExtensionContent.java:140, 145, 153, 159), but getSniffRegexs()/getProxyWildCards() hand the live HashSets to readers that take no lock (lines 203-209). SniffIntercept.beforeRequest on the proxy thread (SniffIntercept.java:45-52) scans the set's table while it is cleared and refilled, misses the pattern and hands the request on unsniffed; the PAC endpoint (PacController.java:35-44) reads size 0 and serves an empty domain list.",
+   "evidence": "classic re-run FAIL: refresh(): void || sniff(): passed, post sniff(): sniffed (the reader scans slots 0-8 after clear() emptied slot 4 and slots 9-15 after refresh() put the pattern back into slot 4); classic re-run FAIL on the PAC scenario: refresh(): void || pacDomains(): \"\", post *.example.com; sc and jmm FAIL with the same tables (agent logs)",
+   "contract": "No threading documentation. Evident: every mutator except load() is synchronized (ExtensionContent.java:76, 80, 109, 113, 136) and the class is used from API, proxy and download threads; README.md:19 '支持扩展功能，可以通过安装扩展实现特殊的下载需求' (supports extensions; installing an extension implements special download needs); ExtensionContent.java:26 '需要嗅探下载的url正则表达式列表' (URL patterns to sniff for downloads), :24 '代理服务器域名通配符列表' (proxy domain wildcard list)",
+   "upstream": "not found (repository archived, issue tracker disabled; ExtensionContent unchanged since 50b8e2e, same in the last release 3.4)",
+   "repro": [
+    {"class": "FindingSniffDuringRefreshTest", "method": "classic", "expect": "FAIL"},
+    {"class": "FindingSniffDuringRefreshTest", "method": "sc", "expect": "FAIL"},
+    {"class": "FindingSniffDuringRefreshTest", "method": "jmm", "expect": "FAIL"},
+    {"class": "ExtensionContentTest", "method": "classic", "expect": "FAIL"}
+   ],
+   "tests": ["FindingSniffDuringRefreshTest.kt", "ExtensionContentTest.kt", "ExtensionFixture.kt"],
+   "logs": [
+    "verify-logs/FindingSniffDuringRefreshTest.classic.log",
+    "verify-logs/ExtensionContentTest.classic.log",
+    "FindingSniffDuringRefreshTest.classic.log",
+    "FindingSniffDuringRefreshTest.sc.log",
+    "FindingSniffDuringRefreshTest.jmm.log",
+    "ExtensionContentTest.classic.log",
+    "ExtensionContentTest.sc.log",
+    "ExtensionContentTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Upstream sources at github:proxyee-down-org/proxyee-down@a8f1709 (head of master), compiled unmodified; identical to upstream. The agent's F1 also bundled the download-hook race on load(); split off as F3 (different method, collection, readers and fix). The PAC reader is a copy of PacController.build's loop (same accesses; no quotes, no port substitution, catches CME); SniffIntercept is upstream code. The DownApplication stub is referenced only in SniffIntercept.afterResponse (line 133), never reached. Explanation and story corrected to the logged interleaving (the reader's table scan straddles the clear and the re-add of slot 4)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an extension's registry entry is duplicated, so its hooks run twice per download event and an uninstall leaves the second copy active",
+   "title": "ExtensionContent.load() runs without the class lock: an extension whose install or update ends during a reload is listed twice",
+   "structure": "org.pdown.gui.extension.ExtensionContent",
+   "summary": "load() is the only mutator without synchronized (ExtensionContent.java:31): it clears the live list (line 36) and appends every extension read from disk (line 45). If the synchronized refresh(path) runs between the clear and the append, it finds no entry for the extension (lines 84-92) and appends its own (line 94); load() then appends another, so the list holds the extension twice until the next reload.",
+   "evidence": "classic re-run FAIL: load(): void || install(): void, post extensions(): sniffer,sniffer; sc FAIL (same table), jmm FAIL with another interleaving of the same race (install(): NoSuchElementException at ExtensionContent.java:148), agent logs",
+   "contract": "No threading documentation. Evident: all other mutators are synchronized (ExtensionContent.java:76, 80, 109, 113, 136), load() is not, and getExtensions (NativeController.java:239) and install/update (line 305) run on the native API server's two worker threads (EmbedHttpServer.java:87); README.md:19 '支持扩展功能，可以通过安装扩展实现特殊的下载需求'",
+   "upstream": "not found (archived, issues disabled); c52bdae (2018-09-29, 'fixed: an extension loaded twice after an online update', cited by the agent as c547f90) fixed a different, sequential cause (missing EXT_DIR in refresh(path)'s path, line 81); load() is still unsynchronized at head and in release 3.4",
+   "repro": [
+    {"class": "FindingLoadDuringInstallTest", "method": "classic", "expect": "FAIL"},
+    {"class": "FindingLoadDuringInstallTest", "method": "sc", "expect": "FAIL"},
+    {"class": "FindingLoadDuringInstallTest", "method": "jmm", "expect": "FAIL"}
+   ],
+   "tests": ["FindingLoadDuringInstallTest.kt", "ExtensionLoadTest.kt", "ExtensionFixture.kt"],
+   "logs": [
+    "verify-logs/FindingLoadDuringInstallTest.classic.log",
+    "FindingLoadDuringInstallTest.classic.log",
+    "FindingLoadDuringInstallTest.sc.log",
+    "FindingLoadDuringInstallTest.jmm.log",
+    "ExtensionLoadTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The file reads of load()/refresh(path) run as ignored sections (java.io.File, ContentUtil, parseExtensionDir); they only build fresh ExtensionInfo objects from unchanged files. The classic trace folds refresh(String) -> refresh(String, boolean) -> refresh() as '[recursive call x 3 times]' and drops the events of lines 81-104 (the lookup and the append at line 94); T2's iterator in refresh() reads modCount 9 / size 1 before T1 appends, and the sc execution graph shows the reads at lines 82, 84, 94, so the append happened. Possible trace-display defect, not reduced. Untested: two concurrent load() calls (App.vue start-up and the Extensions page) duplicate entries the same way. Story labels corrected to the log."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the hook loop of a download event throws ConcurrentModificationException out of the download callback, or skips the enabled extension so its hook does not run",
+   "title": "A download hook skips an installed, enabled extension or throws ConcurrentModificationException while ExtensionContent.load() clears and refills the extension list without a lock",
+   "structure": "org.pdown.gui.extension.ExtensionContent",
+   "summary": "load() clears the live extension list and refills it without any lock (ExtensionContent.java:36-45), and get() returns that list (line 200). HttpDownAppCallback.commonHook iterates it for every onStart/onResume/onPause/onError/onDone (HttpDownAppCallback.java:64-65) outside its try (line 71): a walk that overlaps load() sees no extension or its iterator throws ConcurrentModificationException out of the callback.",
+   "evidence": "classic re-run FAIL: load(): void || extensions(): ConcurrentModificationException (iterator created at modCount 7, load() moves it to 9 before next()), post extensions(): sniffer; sc FAIL (extensions(): \"\", the walk sees the empty list), jmm FAIL (NoSuchElementException, also an interleaving), agent logs",
+   "contract": "No threading documentation. Evident: every other mutator is synchronized (ExtensionContent.java:76, 80, 109, 113, 136), and the list is read by the download callbacks while the native API server reloads it (NativeController.java:239); README.md:19 '支持扩展功能，可以通过安装扩展实现特殊的下载需求' (installing an extension implements special download needs)",
+   "upstream": "not found (repository archived, issue tracker disabled; ExtensionContent unchanged since 50b8e2e, same in the last release 3.4)",
+   "repro": [
+    {"class": "FindingHookDuringLoadTest", "method": "classic", "expect": "FAIL"},
+    {"class": "FindingHookDuringLoadTest", "method": "sc", "expect": "FAIL"},
+    {"class": "FindingHookDuringLoadTest", "method": "jmm", "expect": "FAIL"}
+   ],
+   "tests": ["FindingHookDuringLoadTest.kt", "ExtensionFixture.kt"],
+   "logs": [
+    "verify-logs/FindingHookDuringLoadTest.classic.log",
+    "FindingHookDuringLoadTest.classic.log",
+    "FindingHookDuringLoadTest.sc.log",
+    "FindingHookDuringLoadTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Split from the agent's F1 (which bundled it with the refresh()/sets race); explanations/F3.md and stories/F3.json written by the verifier. The reader is a copy of HttpDownAppCallback.commonHook's loop (same accesses: one get(), for-each, getMeta().isEnabled(); it appends the title instead of calling the Nashorn hook and catches the CME that upstream lets escape). Making load() synchronized (the fix of F2) does not fix this one: the readers take no lock. Untested consequence: in onStart the CME leaves HttpDownBootstrap.start() (pdown-core 1.0, line 215) before the connection loop (lines 217-220)."
+  }
+ ],
+ "tool_gaps": []
+}

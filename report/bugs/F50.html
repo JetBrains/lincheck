@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F50 apache/kafka · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=kafka">apache/kafka</a>
+  <span class="pager">
+    <a href="F322.html" id="prev" title="Previous (F322) — key ←">←&nbsp;F322</a>
+    <a href="F51.html" id="next" title="Next (F51) — key →">F51&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F50</span>Kafka consumer <code>WakeupTrigger</code>: a <code>wakeup()</code> that arrives just after a timed wait gives up is lost</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=notification">Lost/duplicate notification</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/kafka">apache/kafka</a> <span class="muted">★ 34,229 · Java · top 100 #51</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.kafka:kafka-clients:4.4.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.kafka.clients.consumer.internals.WakeupTrigger (as used by AsyncKafkaConsumer)</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingWakeupLostAtTimeoutTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingWakeupLostAtTimeoutTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingWakeupLostAtTimeoutTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/kafka/logs/FindingWakeupLostAtTimeoutTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall(): void</td><td class='t1'>wakeup(): void</td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall()</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut()</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#1): CompletableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>wakeup()</td></tr><tr><td class='t0'>    timedOut = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall()</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut() at FindingWakeupLostAtTimeoutTest.timedOutCall(FindingWakeupLostAtTimeoutTest.kt:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#1 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CompletableFuture#1 at CompletableFuture.&lt;init&gt;(CompletableFuture.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#1): CompletableFuture#1 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#1): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>        WakeupTrigger.ActiveFuture.&lt;init&gt;(CompletableFuture#1): ActiveFuture#1 at WakeupTrigger.lambda$setActiveTask$0(WakeupTrigger.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ActiveFuture#1 at WakeupTrigger.ActiveFuture.&lt;init&gt;(WakeupTrigger.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>wakeup()</td></tr><tr><td class='t0 e'></td><td class='t1'>  trigger.wakeup() at FindingWakeupLostAtTimeoutTest.wakeup(FindingWakeupLostAtTimeoutTest.kt:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    pendingTask.getAndUpdate(Lambda#2): ActiveFuture#1 at WakeupTrigger.wakeup(WakeupTrigger.java:41)</td></tr><tr><td class='t0 e'></td><td class='t1'>      active.future(): CompletableFuture#1 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>      WakeupException.&lt;init&gt;(): WakeupException#1 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>        KafkaException.&lt;init&gt;(): WakeupException#1 at WakeupException.&lt;init&gt;(WakeupException.java:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>          RuntimeException.&lt;init&gt;(): WakeupException#1 at KafkaException.&lt;init&gt;(KafkaException.java:43)</td></tr><tr><td class='t0 e'></td><td class='t1'>      CompletableFuture#1.completeExceptionally(WakeupException#1): true at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CompletableFuture.AltResult.&lt;init&gt;(WakeupException#1): AltResult#1 at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): AltResult#1 at CompletableFuture.AltResult.&lt;init&gt;(CompletableFuture.java:288)</td></tr><tr><td class='t0 e'></td><td class='t1'>        internalComplete(AltResult#1): true at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)</td></tr><tr><td class='t0 e'></td><td class='t1'>          result.compareAndSet(null, AltResult#1): true at CompletableFuture.internalComplete(CompletableFuture.java:269)</td></tr><tr><td class='t0 e'></td><td class='t1'>        postComplete() at CompletableFuture.completeExceptionally(CompletableFuture.java:2162)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CompletableFuture.postComplete(CompletableFuture.java:499)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    timedOut = true at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask() at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#3): null at WakeupTrigger.clearTask(WakeupTrigger.java:139)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut() at FindingWakeupLostAtTimeoutTest.nextCallAndWakeupExceptionRaised(FindingWakeupLostAtTimeoutTest.kt:65)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#2 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CompletableFuture#2 at CompletableFuture.&lt;init&gt;(CompletableFuture.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#2): CompletableFuture#2 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#4): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>        WakeupTrigger.ActiveFuture.&lt;init&gt;(CompletableFuture#2): ActiveFuture#2 at WakeupTrigger.lambda$setActiveTask$0(WakeupTrigger.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ActiveFuture#2 at WakeupTrigger.ActiveFuture.&lt;init&gt;(WakeupTrigger.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timedOut = true at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask() at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#3): ActiveFuture#2 at WakeupTrigger.clearTask(WakeupTrigger.java:139)</td><td class='t1 e'></td></tr><tr><td class='t0'>  wakeupExceptionRaised ➜ false at FindingWakeupLostAtTimeoutTest.nextCallAndWakeupExceptionRaised(FindingWakeupLostAtTimeoutTest.kt:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/kafka/FindingWakeupLostAtTimeoutTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall()</td><td class='t1'>wakeup()</td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall(): void</td><td class='t1'>wakeup(): void</td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall()</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut()</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#1): CompletableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>wakeup()</td></tr><tr><td class='t0'>    timedOut = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>timedOutCall()</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut() at FindingWakeupLostAtTimeoutTest.timedOutCall(FindingWakeupLostAtTimeoutTest.kt:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#1 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CompletableFuture#1 at CompletableFuture.&lt;init&gt;(CompletableFuture.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#1): CompletableFuture#1 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#1): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>        WakeupTrigger.ActiveFuture.&lt;init&gt;(CompletableFuture#1): ActiveFuture#1 at WakeupTrigger.lambda$setActiveTask$0(WakeupTrigger.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ActiveFuture#1 at WakeupTrigger.ActiveFuture.&lt;init&gt;(WakeupTrigger.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>wakeup()</td></tr><tr><td class='t0 e'></td><td class='t1'>  trigger.wakeup() at FindingWakeupLostAtTimeoutTest.wakeup(FindingWakeupLostAtTimeoutTest.kt:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    pendingTask.getAndUpdate(Lambda#2): ActiveFuture#1 at WakeupTrigger.wakeup(WakeupTrigger.java:41)</td></tr><tr><td class='t0 e'></td><td class='t1'>      active.future(): CompletableFuture#1 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>      WakeupException.&lt;init&gt;(): WakeupException#1 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>        KafkaException.&lt;init&gt;(): WakeupException#1 at WakeupException.&lt;init&gt;(WakeupException.java:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>          RuntimeException.&lt;init&gt;(): WakeupException#1 at KafkaException.&lt;init&gt;(KafkaException.java:43)</td></tr><tr><td class='t0 e'></td><td class='t1'>      CompletableFuture#1.completeExceptionally(WakeupException#1): true at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CompletableFuture.AltResult.&lt;init&gt;(WakeupException#1): AltResult#1 at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): AltResult#1 at CompletableFuture.AltResult.&lt;init&gt;(CompletableFuture.java:288)</td></tr><tr><td class='t0 e'></td><td class='t1'>        internalComplete(AltResult#1): true at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)</td></tr><tr><td class='t0 e'></td><td class='t1'>          result.compareAndSet(null, AltResult#1): true at CompletableFuture.internalComplete(CompletableFuture.java:269)</td></tr><tr><td class='t0 e'></td><td class='t1'>        postComplete() at CompletableFuture.completeExceptionally(CompletableFuture.java:2162)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at CompletableFuture.postComplete(CompletableFuture.java:499)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>    timedOut = true at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask() at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#3): null at WakeupTrigger.clearTask(WakeupTrigger.java:139)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>nextCallAndWakeupExceptionRaised(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  blockingCallThatTimesOut() at FindingWakeupLostAtTimeoutTest.nextCallAndWakeupExceptionRaised(FindingWakeupLostAtTimeoutTest.kt:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    CompletableFuture.&lt;init&gt;(): CompletableFuture#2 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Object.&lt;init&gt;(): CompletableFuture#2 at CompletableFuture.&lt;init&gt;(CompletableFuture.java:1968)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.setActiveTask(CompletableFuture#2): CompletableFuture#2 at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#4): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>        WakeupTrigger.ActiveFuture.&lt;init&gt;(CompletableFuture#2): ActiveFuture#2 at WakeupTrigger.lambda$setActiveTask$0(WakeupTrigger.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): ActiveFuture#2 at WakeupTrigger.ActiveFuture.&lt;init&gt;(WakeupTrigger.java:178)</td><td class='t1 e'></td></tr><tr><td class='t0'>    future.isDone(): false at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timedOut = true at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:54)</td><td class='t1 e'></td></tr><tr><td class='t0'>    trigger.clearTask() at FindingWakeupLostAtTimeoutTest.blockingCallThatTimesOut(FindingWakeupLostAtTimeoutTest.kt:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>      pendingTask.getAndUpdate(Lambda#3): ActiveFuture#2 at WakeupTrigger.clearTask(WakeupTrigger.java:139)</td><td class='t1 e'></td></tr><tr><td class='t0'>  wakeupExceptionRaised ➜ false at FindingWakeupLostAtTimeoutTest.nextCallAndWakeupExceptionRaised(FindingWakeupLostAtTimeoutTest.kt:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/kafka/tests/FindingWakeupLostAtTimeoutTest.kt</span><a class="raw" href="../../repos/kafka/tests/FindingWakeupLostAtTimeoutTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Kafka 4.4.0 (kafka-clients) — a KafkaConsumer.wakeup() that arrives when a timed wait of the</span>
+<span class="c1">// application thread has just expired raises no WakeupException at all (candidate F3 of RESULT.md).</span>
+<span class="c1">//</span>
+<span class="c1">// The same scenario as WakeupTriggerLostWakeupTest with one addition for the classic checker, which switches</span>
+<span class="c1">// threads only at shared-memory accesses of instrumented code and has no switch point at</span>
+<span class="c1">// AtomicReference.getAndUpdate: the volatile write `timedOut = true` marks the place where the real application</span>
+<span class="c1">// thread leaves CompletableFuture.get(timeout) with a TimeoutException (JDK 17 CompletableFuture.java:1960,</span>
+<span class="c1">// ConsumerUtils.java:230-231) before it reaches `finally { wakeupTrigger.clearTask(); }`</span>
+<span class="c1">// (AsyncKafkaConsumer.java:1819-1823). The marker does not touch the WakeupTrigger or the future.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.kafka.clients.consumer.internals.WakeupTrigger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CompletableFuture</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingWakeupLostAtTimeoutTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Load and initialize every class the operations use before the checker starts.</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">trigger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">WakeupTrigger</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">setActiveTask</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">first</span><span class="p">.</span><span class="na">isDone</span><span class="p">)</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">clearTask</span><span class="p">()</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">wakeup</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">setActiveTask</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">second</span><span class="p">.</span><span class="na">isDone</span><span class="p">)</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">clearTask</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">third</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">setActiveTask</span><span class="p">(</span><span class="n">third</span><span class="p">)</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">wakeup</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">third</span><span class="p">.</span><span class="na">isDone</span><span class="p">)</span>
+<span class="w">            </span><span class="n">trigger</span><span class="p">.</span><span class="na">clearTask</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">trigger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">WakeupTrigger</span><span class="p">()</span>
+
+<span class="w">    </span><span class="cm">/** Whether any blocking call of the application thread has ended with a WakeupException so far. */</span>
+<span class="w">    </span><span class="nd">@Volatile</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">wakeupExceptionRaised</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+
+<span class="w">    </span><span class="cm">/** Set when a blocking call ends with a TimeoutException; never read by the operations. */</span>
+<span class="w">    </span><span class="nd">@Volatile</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">timedOut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+
+<span class="w">    </span><span class="cm">/** One blocking consumer call whose wait runs into its timeout; see WakeupTriggerLostWakeupTest. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">blockingCallThatTimesOut</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">future</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="n">trigger</span><span class="p">.</span><span class="na">setActiveTask</span><span class="p">(</span><span class="n">future</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">future</span><span class="p">.</span><span class="na">isDone</span><span class="p">)</span><span class="w"> </span><span class="n">wakeupExceptionRaised</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">timedOut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="n">trigger</span><span class="p">.</span><span class="na">clearTask</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"application"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">timedOutCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">blockingCallThatTimesOut</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** The next blocking call of the application thread; tells whether a WakeupException has been raised by now. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"application"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">nextCallAndWakeupExceptionRaised</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">blockingCallThatTimesOut</span><span class="p">()</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">wakeupExceptionRaised</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** KafkaConsumer.wakeup(), callable from any thread. */</span>
+<span class="w">    </span><span class="nd">@Operation</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">wakeup</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">trigger</span><span class="p">.</span><span class="na">wakeup</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingWakeupLostAtTimeoutTest</span><span class="o">::</span><span class="n">timedOutCall</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingWakeupLostAtTimeoutTest</span><span class="o">::</span><span class="n">wakeup</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingWakeupLostAtTimeoutTest</span><span class="o">::</span><span class="n">nextCallAndWakeupExceptionRaised</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F50</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

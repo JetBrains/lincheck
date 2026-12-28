@@ -1,0 +1,85 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a service method call throws ClassCastException: for a valid method when an earlier parse failed once, or instead of the parsing error that 2.11.0 promises to every caller",
+   "title": "Retrofit.loadServiceMethod: a caller that waited for a failed parse casts a newer caller's lock to ServiceMethod and throws ClassCastException",
+   "structure": "retrofit2.Retrofit",
+   "summary": "loadServiceMethod caches a lock object while one caller parses a service method; since 2.11.0 a failed parse removes the lock (Retrofit.java:238) so that waiting callers retry. A waiter wakes up, re-reads the map (line 255) and only checks for null, so when another call has already put a new lock it casts that lock to ServiceMethod (line 260) and throws ClassCastException. With one thread calling twice and another once, the waiting thread gets ClassCastException instead of the parsing error, or instead of the model when the parse fails only once.",
+   "evidence": "classic re-run FAIL (19.2 s), same interleaving as the agent's log; sc re-run FAIL. Real threads without Lincheck (FindingServiceMethodCacheRealThreadsTest): thread 2 got ClassCastException at Retrofit.java:260 in 485/500 rounds (parse always fails) and 496/500 rounds (parse fails once, T1 then gets the model). Lincheck classic with a call adapter factory that fails once (FindingServiceMethodCacheTransientTest): T1 IllegalArgumentException, model; T2 ClassCastException.",
+   "contract": "CHANGELOG.md [2.11.0] Fixed (line 60 at tag 3.0.0, line 64 at trunk 4ae48f58): 'Ensure that exceptions thrown from failure to parse method annotations can be observed by multiple threads/callers. Previously only the first caller would see the actual parsing exception and other callers would get a cryptic ClassCastException.' Retrofit.java:237: 'Remove the lock on failure. Any other locked threads will retry as a result.'",
+   "upstream": "known (open PR #4126 'Check the Object from the serviceMethodCache again', since 2024-04-11, with a failing real-thread test and a fix; race first described in a review comment of PR #4114 on 2024-04-02); #4113 (two callers) fixed in 2.11.0; unchanged in 3.0.0 and at trunk 4ae48f58 (2026-12-10)",
+   "repro": [
+    {
+     "class": "retrofit2.FindingServiceMethodCacheCastTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "retrofit2.FindingServiceMethodCacheCastTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "retrofit2.FindingServiceMethodCacheCastTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "retrofit2.FindingServiceMethodCacheTransientTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "retrofit2.FindingServiceMethodCacheRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingServiceMethodCacheCastTest.kt",
+    "FindingServiceMethodCacheTransientTest.kt",
+    "FindingServiceMethodCacheRealThreadsTest.kt",
+    "ServiceMethodCacheTest.kt",
+    "Support.kt"
+   ],
+   "logs": [
+    "verify-logs/retrofit2.FindingServiceMethodCacheCastTest.classic.log",
+    "verify-logs/retrofit2.FindingServiceMethodCacheCastTest.sc.log",
+    "verify-logs/retrofit2.FindingServiceMethodCacheRealThreadsTest.realThreads.log",
+    "verify-logs/retrofit2.FindingServiceMethodCacheTransientTest.classic.log",
+    "retrofit2.FindingServiceMethodCacheCastTest.classic.log",
+    "retrofit2.FindingServiceMethodCacheCastTest.sc.log",
+    "retrofit2.FindingServiceMethodCacheCastTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Tests are in package retrofit2 and call the package-private loadServiceMethod, which the proxy of Retrofit.create calls on every service method call (Retrofit.java:177). ServiceMethodCacheBase (the operations) lives in ServiceMethodCacheTest.kt. PR #4126's shape has three threads (two waiters); F1's third caller is the first thread's retry: same mechanism, same fix. The FindingServiceMethodCacheRealThreadsTest is plain JUnit (no classic method)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Under sc/jmm the instrumentation of retrofit2.RequestFactory$Builder.parseParameterAnnotation (3,048 bytes of bytecode) exceeds the JVM's 64 KB method limit: MethodTooLargeException, and Lincheck leaves the whole class uninstrumented ('Unable to transform ..., proceeding without instrumentation'); classic instruments it",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapMethodTooLargeTest.kt",
+   "log": "verify-logs/retrofit2.ToolGapMethodTooLargeTest.sc.log (warning) vs verify-logs/retrofit2.ToolGapMethodTooLargeTest.classic.log (no warning)",
+   "notes": "Agent's G1. Thrown from ClassWriter.toByteArray in LincheckClassFileTransformer.doTransform. No false result here (the builder touches only its own new objects; classic gives the same F1 results), but any shared accesses of such a class are invisible to sc/jmm. Same symptom in clojure/logseq/penpot (clojure.lang.AFn, RestFn), eclipse-collections (RichIterable), jeecgboot (fastjson2 ObjectReaderCreatorASM)."
+  },
+  {
+   "title": "The experimental checker is slow on Retrofit's annotation parsing: ServiceMethodCacheRacesTest classic PASS (2,000 invocations, 74.7 s) while sc and jmm time out at 120 s; F1 found in 25.0 s classic vs 48.3 s sc and 86.2 s jmm",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/ServiceMethodCacheRacesTest.kt",
+   "log": "retrofit2.ServiceMethodCacheRacesTest.classic.log, retrofit2.ServiceMethodCacheRacesTest.sc.log, retrofit2.ServiceMethodCacheRacesTest.jmm.log",
+   "notes": "Agent's G2, catalogued (partly fixed), not reduced. Weak: a factor of 2-3.5 on F1; the random ServiceMethodCacheTest times out under classic too, so much of the cost is the parsing itself under any instrumentation."
+  }
+ ]
+}

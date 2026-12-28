@@ -1,0 +1,1145 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 15 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| getSnapshot() |               |
+| ----------------------------- |
+| record(1, 3)  | getSnapshot() |
+| getSnapshot() | record(1, 1)  |
+| ----------------------------- |
+| record(1, 1)  |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 15 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(2, 1)       |                    |
+| --------------------------------------- |
+| getSnapshot()      | getSnapshot()      |
+| record(1, 1)       | advanceOneSecond() |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 3 / 15 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| record(2, 3)       |              |
+| --------------------------------- |
+| record(1, 2)       | record(2, 1) |
+| advanceOneSecond() | record(2, 1) |
+| --------------------------------- |
+| record(0, 2)       |              |
+| --------------------------------- |
+
+
+= Scenario 4 / 15 =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| record(1, 2)       |               |
+| ---------------------------------- |
+| advanceOneSecond() | record(2, 1)  |
+| advanceOneSecond() | getSnapshot() |
+| ---------------------------------- |
+| record(2, 3)       |               |
+| ---------------------------------- |
+
+
+= Scenario 5 / 15 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(1, 1)       |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+| record(1, 2)       | getSnapshot()      |
+| --------------------------------------- |
+| getSnapshot()      |                    |
+| --------------------------------------- |
+
+
+= Scenario 6 / 15 =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| record(1, 3)       |               |
+| ---------------------------------- |
+| advanceOneSecond() | record(1, 2)  |
+| getSnapshot()      | getSnapshot() |
+| ---------------------------------- |
+| advanceOneSecond() |               |
+| ---------------------------------- |
+
+
+= Scenario 7 / 15 =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| advanceOneSecond() |               |
+| ---------------------------------- |
+| record(1, 1)       | getSnapshot() |
+| advanceOneSecond() | getSnapshot() |
+| ---------------------------------- |
+| advanceOneSecond() |               |
+| ---------------------------------- |
+
+
+= Scenario 8 / 15 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| getSnapshot()      |                    |
+| --------------------------------------- |
+| record(1, 1)       | getSnapshot()      |
+| getSnapshot()      | advanceOneSecond() |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 9 / 15 =
+| ---------------------------------- |
+|      Thread 1      |   Thread 2    |
+| ---------------------------------- |
+| record(1, 1)       |               |
+| ---------------------------------- |
+| advanceOneSecond() | getSnapshot() |
+| getSnapshot()      | record(1, 3)  |
+| ---------------------------------- |
+| advanceOneSecond() |               |
+| ---------------------------------- |
+
+
+= Scenario 10 / 15 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() | record(1, 3)       |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 2 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 3 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 4 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 5 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 6 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+|                    | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 7 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+|                    | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 9 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 10 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| --------------------------------------- |
+
+
+= Scenario 11 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+| --------------------------------------- |
+
+
+= Scenario 12 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 13 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 14 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 15 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 16 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 17 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| --------------------------------------- |
+
+
+= Scenario 18 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 19 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(1, 3)       |
+| ------------------ |
+
+
+= Scenario 20 =
+| --------------------------------- |
+|   Thread 1   |      Thread 2      |
+| --------------------------------- |
+| record(2, 3) | advanceOneSecond() |
+|              | record(1, 3)       |
+| --------------------------------- |
+
+
+= Scenario 21 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+| --------------------------------------- |
+
+
+= Scenario 22 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 23 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(1, 3)       |
+| ------------------ |
+
+
+= Scenario 24 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+|                    | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 25 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| record(2, 3)       | advanceOneSecond() |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 26 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 27 =
+| --------------------------------- |
+|   Thread 1   |      Thread 2      |
+| --------------------------------- |
+| record(2, 3) | advanceOneSecond() |
+|              | record(1, 3)       |
+| --------------------------------- |
+
+
+= Scenario 28 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+|                    | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 29 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| record(2, 3)       |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+|                    | record(1, 3)       |
+| --------------------------------------- |
+
+
+= Scenario 30 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 31 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 32 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 33 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 34 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 35 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 36 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(2, 3)       |
+| ------------------ |
+
+
+= Scenario 37 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 38 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 39 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 40 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(2, 3)       |
+| ------------------ |
+
+
+= Scenario 41 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(1, 3)       |
+| ------------------ |
+
+
+= Scenario 42 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 43 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 44 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 45 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(1, 3)       |
+| ------------------ |
+
+
+= Scenario 46 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 47 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 48 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 49 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 50 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 51 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 52 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 53 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 54 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 55 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 56 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| advanceOneSecond() |              |
+| record(2, 3)       |              |
+| --------------------------------- |
+| advanceOneSecond() | record(1, 3) |
+| --------------------------------- |
+
+
+= Scenario 57 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| record(1, 3)       |
+| ------------------ |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+
+
+= Scenario 58 =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| advanceOneSecond() |              |
+| --------------------------------- |
+| record(2, 3)       | record(1, 3) |
+| --------------------------------- |
+| advanceOneSecond() |              |
+| --------------------------------- |
+
+
+= Scenario 59 =
+| ------------------ |
+|      Thread 1      |
+| ------------------ |
+| advanceOneSecond() |
+| advanceOneSecond() |
+| ------------------ |
+| record(2, 3)       |
+| advanceOneSecond() |
+| ------------------ |
+| record(1, 3)       |
+| ------------------ |
+
+---- FAILURE: classic(LockFreeSlidingTimeWindowMetricsTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------------------------------------------------------------------------- |
+|                        Thread 1                         |                        Thread 2                         |
+| ----------------------------------------------------------------------------------------------------------------- |
+| advanceOneSecond(): void                                |                                                         |
+| advanceOneSecond(): void                                |                                                         |
+| ----------------------------------------------------------------------------------------------------------------- |
+| record(2, 3): calls=1 failed=0 slow=1 slowFailed=0 ms=3 | record(1, 3): calls=1 failed=1 slow=0 slowFailed=0 ms=3 |
+| advanceOneSecond(): void                                |                                                         |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                        Thread 1                         |                                                            Thread 2                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| advanceOneSecond()                                      |                                                                                                                                |
+| advanceOneSecond()                                      |                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         | record(1, 3): calls=1 failed=1 slow=0 slowFailed=0 ms=3                                                                        |
+|                                                         |   doRecord(1, 3): "calls=1 failed=1 slow=0 slowFailed=0 ms=3"                                                                  |
+|                                                         |     SlidingWindowMetricsTestsKt.outcomeOf(1): ERROR                                                                            |
+|                                                         |     metrics.record(3, MILLISECONDS, ERROR): SnapshotImpl#2                                                                     |
+|                                                         |       loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                  |
+|                                                         |         <iteration 1>                                                                                                          |
+|                                                         |           advanceTimeSlice()                                                                                                   |
+|                                                         |             loop(3 iterations) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126) |
+|                                                         |               <iteration 1>                                                                                                    |
+|                                                         |                 tailRef ➜ Node#1                                                                                               |
+|                                                         |                 switch                                                                                                         |
+| record(2, 3): calls=1 failed=0 slow=1 slowFailed=0 ms=3 |                                                                                                                                |
+| advanceOneSecond()                                      |                                                                                                                                |
+|                                                         |                 tail.timeSlice ➜ TimeSlice#2                                                                                   |
+|                                                         |                 clock.monotonicTime(): 3000000000                                                                              |
+|                                                         |                 Math.min(3, 2): 2                                                                                              |
+|                                                         |                 updateWindow(0, 2000000000)                                                                                    |
+|                                                         |               <iteration 2>                                                                                                    |
+|                                                         |               <iteration 3>                                                                                                    |
+|                                                         |           tailRef ➜ Node#6                                                                                                     |
+|                                                         |           tail.timeSlice ➜ TimeSlice#10                                                                                        |
+|                                                         |           current.copy(): TimeSlice#11                                                                                         |
+|                                                         |           next.record(3, MILLISECONDS, ERROR)                                                                                  |
+|                                                         |           tail.timeSlice.compareAndSet(TimeSlice#10, TimeSlice#11): true                                                       |
+|                                                         |       SnapshotImpl.<init>(PackedAggregation#8): SnapshotImpl#2                                                                 |
+|                                                         |     SlidingWindowMetricsTestsKt.render(SnapshotImpl#2): "calls=1 failed=1 slow=0 slowFailed=0 ms=3"                            |
+|                                                         |   result: calls=1 failed=1 slow=0 slowFailed=0 ms=3                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                          Thread 1                                                                                                           |                                                                                                           Thread 2                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| advanceOneSecond()                                                                                                                                                                                                          |                                                                                                                                                                                                                              |
+|   clock.advanceOneSecond() at LockFreeSlidingTimeWindowMetricsTest.advanceOneSecond(SlidingWindowMetricsTests.kt:112)                                                                                                       |                                                                                                                                                                                                                              |
+|     nanos.addAndGet(1000000000): 1000000000 at ManualNanoClock.advanceOneSecond(SlidingWindowMetricsTests.kt:70)                                                                                                            |                                                                                                                                                                                                                              |
+|   result: void                                                                                                                                                                                                              |                                                                                                                                                                                                                              |
+| advanceOneSecond()                                                                                                                                                                                                          |                                                                                                                                                                                                                              |
+|   clock.advanceOneSecond() at LockFreeSlidingTimeWindowMetricsTest.advanceOneSecond(SlidingWindowMetricsTests.kt:112)                                                                                                       |                                                                                                                                                                                                                              |
+|     nanos.addAndGet(1000000000): 2000000000 at ManualNanoClock.advanceOneSecond(SlidingWindowMetricsTests.kt:70)                                                                                                            |                                                                                                                                                                                                                              |
+|   result: void                                                                                                                                                                                                              |                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                                                             | record(1, 3): calls=1 failed=1 slow=0 slowFailed=0 ms=3                                                                                                                                                                      |
+|                                                                                                                                                                                                                             |   doRecord(1, 3): "calls=1 failed=1 slow=0 slowFailed=0 ms=3" at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:110)                                                                               |
+|                                                                                                                                                                                                                             |     SlidingWindowMetricsTestsKt.outcomeOf(1): ERROR at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                                                                             |
+|                                                                                                                                                                                                                             |     metrics.record(3, MILLISECONDS, ERROR): SnapshotImpl#2 at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                                                                      |
+|                                                                                                                                                                                                                             |       loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                                |
+|                                                                                                                                                                                                                             |         <iteration 1> at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                                   |
+|                                                                                                                                                                                                                             |           advanceTimeSlice() at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                            |
+|                                                                                                                                                                                                                             |             loop(3 iterations) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                               |
+|                                                                                                                                                                                                                             |               <iteration 1> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                  |
+|                                                                                                                                                                                                                             |                 tailRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                             |
+|                                                                                                                                                                                                                             |                 switch                                                                                                                                                                                                       |
+| record(2, 3): calls=1 failed=0 slow=1 slowFailed=0 ms=3                                                                                                                                                                     |                                                                                                                                                                                                                              |
+|   doRecord(2, 3): "calls=1 failed=0 slow=1 slowFailed=0 ms=3" at LockFreeSlidingTimeWindowMetricsTest.record(SlidingWindowMetricsTests.kt:110)                                                                              |                                                                                                                                                                                                                              |
+|     SlidingWindowMetricsTestsKt.outcomeOf(2): SLOW_SUCCESS at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                                                                     |                                                                                                                                                                                                                              |
+|     metrics.record(3, MILLISECONDS, SLOW_SUCCESS): SnapshotImpl#1 at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                                                              |                                                                                                                                                                                                                              |
+|       loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                               |                                                                                                                                                                                                                              |
+|         <iteration 1> at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                                  |                                                                                                                                                                                                                              |
+|           advanceTimeSlice() at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:98)                                                                                                           |                                                                                                                                                                                                                              |
+|             loop(3 iterations) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                              |                                                                                                                                                                                                                              |
+|               <iteration 1> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                 |                                                                                                                                                                                                                              |
+|                 tailRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                            |                                                                                                                                                                                                                              |
+|                 tail.timeSlice ➜ TimeSlice#1 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                |                                                                                                                                                                                                                              |
+|                 clock.monotonicTime(): 2000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                           |                                                                                                                                                                                                                              |
+|                   nanos.get(): 2000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                 |                                                                                                                                                                                                                              |
+|                 LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(1, 0, PackedAggregation#1, true): TimeSlice#2 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:141)             |                                                                                                                                                                                                                              |
+|                   Object.<init>(): TimeSlice#2 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                              |                                                                                                                                                                                                                              |
+|                 tail.timeSlice.compareAndSet(TimeSlice#1, TimeSlice#2): true at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:144)                                                |                                                                                                                                                                                                                              |
+|                 Math.min(2, 2): 2 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:153)                                                                                           |                                                                                                                                                                                                                              |
+|                 updateWindow(0, 1000000000) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:168)                                                                                 |                                                                                                                                                                                                                              |
+|                   loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                            |                                                                                                                                                                                                                              |
+|                     <iteration 1> at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                               |                                                                                                                                                                                                                              |
+|                       headRef ➜ Node#2 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                          |                                                                                                                                                                                                                              |
+|                       head.next ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:175)                                                                                        |                                                                                                                                                                                                                              |
+|                       tailRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:177)                                                                                          |                                                                                                                                                                                                                              |
+|                       tail.next ➜ null at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:178)                                                                                          |                                                                                                                                                                                                                              |
+|                       headRef ➜ Node#2 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:180)                                                                                          |                                                                                                                                                                                                                              |
+|                       tailRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:184)                                                                                          |                                                                                                                                                                                                                              |
+|                       head.timeSlice ➜ TimeSlice#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:188)                                                                              |                                                                                                                                                                                                                              |
+|                       tail.timeSlice ➜ TimeSlice#2 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:189)                                                                              |                                                                                                                                                                                                                              |
+|                       tailTimeSlice.stats.copy(): PackedAggregation#2 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:200)                                                           |                                                                                                                                                                                                                              |
+|                         durations ➜ LongArray#1 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                        |                                                                                                                                                                                                                              |
+|                         durations.clone(): LongArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                 |                                                                                                                                                                                                                              |
+|                         counts ➜ IntArray#1 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                            |                                                                                                                                                                                                                              |
+|                         counts.clone(): IntArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                     |                                                                                                                                                                                                                              |
+|                         PackedAggregation.<init>(LongArray#2, IntArray#2): PackedAggregation#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                         |                                                                                                                                                                                                                              |
+|                           Object.<init>(): PackedAggregation#2 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                       |                                                                                                                                                                                                                              |
+|                       nextStats.discard(PackedAggregation#3) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:201)                                                                    |                                                                                                                                                                                                                              |
+|                         discarded.durations ➜ LongArray#4 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                           |                                                                                                                                                                                                                              |
+|                         LongArray#4[1] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                                          |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#4 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#4[4] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#4 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#4[5] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#4 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#4[6] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#4 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#4[7] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                           |                                                                                                                                                                                                                              |
+|                       LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(0, 1000000000, PackedAggregation#2, false): TimeSlice#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:203) |                                                                                                                                                                                                                              |
+|                         Object.<init>(): TimeSlice#4 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                        |                                                                                                                                                                                                                              |
+|                       LockFreeSlidingTimeWindowMetrics.Node.<init>(TimeSlice#4, null): Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:205)                                   |                                                                                                                                                                                                                              |
+|                         Object.<init>(): Node#3 at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:253)                                                                                  |                                                                                                                                                                                                                              |
+|                         timeSlice.set(TimeSlice#4) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:254)                                                                               |                                                                                                                                                                                                                              |
+|                         next.set(null) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:255)                                                                                           |                                                                                                                                                                                                                              |
+|                       tail.next.compareAndSet(null, Node#3): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:209)                                                               |                                                                                                                                                                                                                              |
+|                       headRef.compareAndSet(Node#2, Node#1): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:210)                                                               |                                                                                                                                                                                                                              |
+|                   tailRef.compareAndSet(Node#1, Node#3): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:213)                                                                   |                                                                                                                                                                                                                              |
+|               <iteration 2> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                 |                                                                                                                                                                                                                              |
+|                 tailRef ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                            |                                                                                                                                                                                                                              |
+|                 tail.timeSlice ➜ TimeSlice#4 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                |                                                                                                                                                                                                                              |
+|                 clock.monotonicTime(): 2000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                           |                                                                                                                                                                                                                              |
+|                   nanos.get(): 2000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                 |                                                                                                                                                                                                                              |
+|                 LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(0, 1000000000, PackedAggregation#2, true): TimeSlice#5 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:141)    |                                                                                                                                                                                                                              |
+|                   Object.<init>(): TimeSlice#5 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                              |                                                                                                                                                                                                                              |
+|                 tail.timeSlice.compareAndSet(TimeSlice#4, TimeSlice#5): true at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:144)                                                |                                                                                                                                                                                                                              |
+|                 Math.min(1, 2): 1 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:153)                                                                                           |                                                                                                                                                                                                                              |
+|                 updateWindow(1, 2000000000) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:168)                                                                                 |                                                                                                                                                                                                                              |
+|                   loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                            |                                                                                                                                                                                                                              |
+|                     <iteration 1> at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                               |                                                                                                                                                                                                                              |
+|                       headRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                          |                                                                                                                                                                                                                              |
+|                       head.next ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:175)                                                                                        |                                                                                                                                                                                                                              |
+|                       tailRef ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:177)                                                                                          |                                                                                                                                                                                                                              |
+|                       tail.next ➜ null at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:178)                                                                                          |                                                                                                                                                                                                                              |
+|                       headRef ➜ Node#1 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:180)                                                                                          |                                                                                                                                                                                                                              |
+|                       tailRef ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:184)                                                                                          |                                                                                                                                                                                                                              |
+|                       head.timeSlice ➜ TimeSlice#2 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:188)                                                                              |                                                                                                                                                                                                                              |
+|                       tail.timeSlice ➜ TimeSlice#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:189)                                                                              |                                                                                                                                                                                                                              |
+|                       tailTimeSlice.stats.copy(): PackedAggregation#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:200)                                                           |                                                                                                                                                                                                                              |
+|                         durations ➜ LongArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                        |                                                                                                                                                                                                                              |
+|                         durations.clone(): LongArray#5 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                 |                                                                                                                                                                                                                              |
+|                         counts ➜ IntArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                            |                                                                                                                                                                                                                              |
+|                         counts.clone(): IntArray#5 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                     |                                                                                                                                                                                                                              |
+|                         PackedAggregation.<init>(LongArray#5, IntArray#5): PackedAggregation#4 at PackedAggregation.copy(PackedAggregation.java:60)                                                                         |                                                                                                                                                                                                                              |
+|                           Object.<init>(): PackedAggregation#4 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                       |                                                                                                                                                                                                                              |
+|                       nextStats.discard(PackedAggregation#1) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:201)                                                                    |                                                                                                                                                                                                                              |
+|                         discarded.durations ➜ LongArray#1 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                           |                                                                                                                                                                                                                              |
+|                         LongArray#1[1] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                                          |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#1[4] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#1[5] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#1[6] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                           |                                                                                                                                                                                                                              |
+|                         discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                               |                                                                                                                                                                                                                              |
+|                         IntArray#1[7] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                           |                                                                                                                                                                                                                              |
+|                       LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(1, 2000000000, PackedAggregation#4, false): TimeSlice#6 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:203) |                                                                                                                                                                                                                              |
+|                         Object.<init>(): TimeSlice#6 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                        |                                                                                                                                                                                                                              |
+|                       LockFreeSlidingTimeWindowMetrics.Node.<init>(TimeSlice#6, null): Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:205)                                   |                                                                                                                                                                                                                              |
+|                         Object.<init>(): Node#4 at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:253)                                                                                  |                                                                                                                                                                                                                              |
+|                         timeSlice.set(TimeSlice#6) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:254)                                                                               |                                                                                                                                                                                                                              |
+|                         next.set(null) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:255)                                                                                           |                                                                                                                                                                                                                              |
+|                       tail.next.compareAndSet(null, Node#4): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:209)                                                               |                                                                                                                                                                                                                              |
+|                       headRef.compareAndSet(Node#1, Node#3): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:210)                                                               |                                                                                                                                                                                                                              |
+|                   tailRef.compareAndSet(Node#3, Node#4): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:213)                                                                   |                                                                                                                                                                                                                              |
+|               <iteration 3> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                 |                                                                                                                                                                                                                              |
+|                 tailRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                            |                                                                                                                                                                                                                              |
+|                 tail.timeSlice ➜ TimeSlice#6 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                |                                                                                                                                                                                                                              |
+|                 clock.monotonicTime(): 2000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                           |                                                                                                                                                                                                                              |
+|                   nanos.get(): 2000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                 |                                                                                                                                                                                                                              |
+|           tailRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:100)                                                                                                            |                                                                                                                                                                                                                              |
+|           tail.timeSlice ➜ TimeSlice#6 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:101)                                                                                                |                                                                                                                                                                                                                              |
+|           current.copy(): TimeSlice#7 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:108)                                                                                                 |                                                                                                                                                                                                                              |
+|             stats.copy(): PackedAggregation#5 at LockFreeSlidingTimeWindowMetrics.TimeSlice.copy(LockFreeSlidingTimeWindowMetrics.java:241)                                                                                 |                                                                                                                                                                                                                              |
+|               durations ➜ LongArray#5 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                                  |                                                                                                                                                                                                                              |
+|               durations.clone(): LongArray#7 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                           |                                                                                                                                                                                                                              |
+|               counts ➜ IntArray#5 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                                      |                                                                                                                                                                                                                              |
+|               counts.clone(): IntArray#7 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                               |                                                                                                                                                                                                                              |
+|               PackedAggregation.<init>(LongArray#7, IntArray#7): PackedAggregation#5 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                   |                                                                                                                                                                                                                              |
+|                 Object.<init>(): PackedAggregation#5 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                                 |                                                                                                                                                                                                                              |
+|             LockFreeSlidingTimeWindowMetrics$TimeSlice.<init>(1, 2000000000, PackedAggregation#5, false): TimeSlice#7 at LockFreeSlidingTimeWindowMetrics.TimeSlice.copy(LockFreeSlidingTimeWindowMetrics.java:241)         |                                                                                                                                                                                                                              |
+|               Object.<init>(): TimeSlice#7 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                                  |                                                                                                                                                                                                                              |
+|           next.record(3, MILLISECONDS, SLOW_SUCCESS) at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:109)                                                                                  |                                                                                                                                                                                                                              |
+|             stats.record(3, MILLISECONDS, SLOW_SUCCESS) at LockFreeSlidingTimeWindowMetrics.TimeSlice.record(LockFreeSlidingTimeWindowMetrics.java:245)                                                                     |                                                                                                                                                                                                                              |
+|               durationUnit.toMillis(3): 3 at PackedAggregation.record(PackedAggregation.java:80)                                                                                                                            |                                                                                                                                                                                                                              |
+|               outcome.ordinal(): 2 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                                   |                                                                                                                                                                                                                              |
+|               IntArray#9[2] ➜ 1 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                                      |                                                                                                                                                                                                                              |
+|           tail.timeSlice.compareAndSet(TimeSlice#6, TimeSlice#7): true at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:112)                                                                |                                                                                                                                                                                                                              |
+|       SnapshotImpl.<init>(PackedAggregation#5): SnapshotImpl#1 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:113)                                                                        |                                                                                                                                                                                                                              |
+|         Object.<init>(): SnapshotImpl#1 at SnapshotImpl.<init>(SnapshotImpl.java:32)                                                                                                                                        |                                                                                                                                                                                                                              |
+|         measurementData.getTotalDurationInMillis(): 3 at SnapshotImpl.<init>(SnapshotImpl.java:33)                                                                                                                          |                                                                                                                                                                                                                              |
+|           durations ➜ LongArray#7 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                                                 |                                                                                                                                                                                                                              |
+|           LongArray#7[0] ➜ 3 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                                                      |                                                                                                                                                                                                                              |
+|         measurementData.getNumberOfSlowCalls(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:34)                                                                                                                              |                                                                                                                                                                                                                              |
+|           counts ➜ IntArray#7 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                                         |                                                                                                                                                                                                                              |
+|           IntArray#7[0] ➜ 1 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                                           |                                                                                                                                                                                                                              |
+|         measurementData.getNumberOfSlowFailedCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:35)                                                                                                                        |                                                                                                                                                                                                                              |
+|           counts ➜ IntArray#7 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                                                   |                                                                                                                                                                                                                              |
+|           IntArray#7[1] ➜ 0 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                                                     |                                                                                                                                                                                                                              |
+|         measurementData.getNumberOfFailedCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:36)                                                                                                                            |                                                                                                                                                                                                                              |
+|           counts ➜ IntArray#7 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                                       |                                                                                                                                                                                                                              |
+|           IntArray#7[2] ➜ 0 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                                         |                                                                                                                                                                                                                              |
+|         measurementData.getNumberOfCalls(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:37)                                                                                                                                  |                                                                                                                                                                                                                              |
+|           counts ➜ IntArray#7 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                                             |                                                                                                                                                                                                                              |
+|           IntArray#7[3] ➜ 1 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                                               |                                                                                                                                                                                                                              |
+|     SlidingWindowMetricsTestsKt.render(SnapshotImpl#1): "calls=1 failed=0 slow=1 slowFailed=0 ms=3" at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                            |                                                                                                                                                                                                                              |
+|       s.getTotalNumberOfCalls(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                                   |                                                                                                                                                                                                                              |
+|       s.getNumberOfFailedCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                                  |                                                                                                                                                                                                                              |
+|       s.getTotalNumberOfSlowCalls(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                               |                                                                                                                                                                                                                              |
+|       s.getNumberOfSlowFailedCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                              |                                                                                                                                                                                                                              |
+|       s.getTotalDuration(): Duration#1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                               |                                                                                                                                                                                                                              |
+|         Duration.ofMillis(3): Duration#1 at SnapshotImpl.getTotalDuration(SnapshotImpl.java:42)                                                                                                                             |                                                                                                                                                                                                                              |
+|       Duration#1.toMillis(): 3 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                                       |                                                                                                                                                                                                                              |
+|   result: calls=1 failed=0 slow=1 slowFailed=0 ms=3                                                                                                                                                                         |                                                                                                                                                                                                                              |
+| advanceOneSecond()                                                                                                                                                                                                          |                                                                                                                                                                                                                              |
+|   clock.advanceOneSecond() at LockFreeSlidingTimeWindowMetricsTest.advanceOneSecond(SlidingWindowMetricsTests.kt:112)                                                                                                       |                                                                                                                                                                                                                              |
+|     nanos.addAndGet(1000000000): 3000000000 at ManualNanoClock.advanceOneSecond(SlidingWindowMetricsTests.kt:70)                                                                                                            |                                                                                                                                                                                                                              |
+|   result: void                                                                                                                                                                                                              |                                                                                                                                                                                                                              |
+|                                                                                                                                                                                                                             |                 tail.timeSlice ➜ TimeSlice#2 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                 |
+|                                                                                                                                                                                                                             |                 clock.monotonicTime(): 3000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                            |
+|                                                                                                                                                                                                                             |                   nanos.get(): 3000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                  |
+|                                                                                                                                                                                                                             |                 Math.min(3, 2): 2 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:153)                                                                                            |
+|                                                                                                                                                                                                                             |                 updateWindow(0, 2000000000) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:168)                                                                                  |
+|                                                                                                                                                                                                                             |                   loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                             |
+|                                                                                                                                                                                                                             |                     <iteration 1> at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                                |
+|                                                                                                                                                                                                                             |                       headRef ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                           |
+|                                                                                                                                                                                                                             |                       head.next ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:175)                                                                                         |
+|                                                                                                                                                                                                                             |                       tailRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:177)                                                                                           |
+|                                                                                                                                                                                                                             |                       tail.next ➜ null at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:178)                                                                                           |
+|                                                                                                                                                                                                                             |                       headRef ➜ Node#3 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:180)                                                                                           |
+|                                                                                                                                                                                                                             |                       tailRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:184)                                                                                           |
+|                                                                                                                                                                                                                             |                       head.timeSlice ➜ TimeSlice#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:188)                                                                               |
+|                                                                                                                                                                                                                             |                       tail.timeSlice ➜ TimeSlice#7 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:189)                                                                               |
+|                                                                                                                                                                                                                             |                       tailTimeSlice.stats.copy(): PackedAggregation#6 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:200)                                                            |
+|                                                                                                                                                                                                                             |                         durations ➜ LongArray#7 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                         |
+|                                                                                                                                                                                                                             |                         durations.clone(): LongArray#9 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                  |
+|                                                                                                                                                                                                                             |                         counts ➜ IntArray#7 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                             |
+|                                                                                                                                                                                                                             |                         counts.clone(): IntArray#10 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                     |
+|                                                                                                                                                                                                                             |                         PackedAggregation.<init>(LongArray#9, IntArray#10): PackedAggregation#6 at PackedAggregation.copy(PackedAggregation.java:60)                                                                         |
+|                                                                                                                                                                                                                             |                           Object.<init>(): PackedAggregation#6 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                        |
+|                                                                                                                                                                                                                             |                       nextStats.discard(PackedAggregation#2) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:201)                                                                     |
+|                                                                                                                                                                                                                             |                         discarded.durations ➜ LongArray#2 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                            |
+|                                                                                                                                                                                                                             |                         LongArray#2[1] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                                           |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#2 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#2[4] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#2 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#2[5] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#2 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#2[6] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#2 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#2[7] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                            |
+|                                                                                                                                                                                                                             |                       LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(0, 2000000000, PackedAggregation#6, false): TimeSlice#8 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:203)  |
+|                                                                                                                                                                                                                             |                         Object.<init>(): TimeSlice#8 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                         |
+|                                                                                                                                                                                                                             |                       LockFreeSlidingTimeWindowMetrics.Node.<init>(TimeSlice#8, null): Node#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:205)                                    |
+|                                                                                                                                                                                                                             |                         Object.<init>(): Node#5 at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:253)                                                                                   |
+|                                                                                                                                                                                                                             |                         timeSlice.set(TimeSlice#8) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:254)                                                                                |
+|                                                                                                                                                                                                                             |                         next.set(null) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:255)                                                                                            |
+|                                                                                                                                                                                                                             |                       tail.next.compareAndSet(null, Node#5): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:209)                                                                |
+|                                                                                                                                                                                                                             |                       headRef.compareAndSet(Node#3, Node#4): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:210)                                                                |
+|                                                                                                                                                                                                                             |                   tailRef.compareAndSet(Node#4, Node#5): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:213)                                                                    |
+|                                                                                                                                                                                                                             |               <iteration 2> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                  |
+|                                                                                                                                                                                                                             |                 tailRef ➜ Node#5 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                             |
+|                                                                                                                                                                                                                             |                 tail.timeSlice ➜ TimeSlice#8 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                 |
+|                                                                                                                                                                                                                             |                 clock.monotonicTime(): 3000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                            |
+|                                                                                                                                                                                                                             |                   nanos.get(): 3000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                  |
+|                                                                                                                                                                                                                             |                 LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(0, 2000000000, PackedAggregation#6, true): TimeSlice#9 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:141)     |
+|                                                                                                                                                                                                                             |                   Object.<init>(): TimeSlice#9 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                               |
+|                                                                                                                                                                                                                             |                 tail.timeSlice.compareAndSet(TimeSlice#8, TimeSlice#9): true at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:144)                                                 |
+|                                                                                                                                                                                                                             |                 Math.min(1, 2): 1 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:153)                                                                                            |
+|                                                                                                                                                                                                                             |                 updateWindow(1, 3000000000) at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:168)                                                                                  |
+|                                                                                                                                                                                                                             |                   loop(1 iterations) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                             |
+|                                                                                                                                                                                                                             |                     <iteration 1> at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                                |
+|                                                                                                                                                                                                                             |                       headRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:174)                                                                                           |
+|                                                                                                                                                                                                                             |                       head.next ➜ Node#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:175)                                                                                         |
+|                                                                                                                                                                                                                             |                       tailRef ➜ Node#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:177)                                                                                           |
+|                                                                                                                                                                                                                             |                       tail.next ➜ null at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:178)                                                                                           |
+|                                                                                                                                                                                                                             |                       headRef ➜ Node#4 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:180)                                                                                           |
+|                                                                                                                                                                                                                             |                       tailRef ➜ Node#5 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:184)                                                                                           |
+|                                                                                                                                                                                                                             |                       head.timeSlice ➜ TimeSlice#7 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:188)                                                                               |
+|                                                                                                                                                                                                                             |                       tail.timeSlice ➜ TimeSlice#9 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:189)                                                                               |
+|                                                                                                                                                                                                                             |                       tailTimeSlice.stats.copy(): PackedAggregation#7 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:200)                                                            |
+|                                                                                                                                                                                                                             |                         durations ➜ LongArray#9 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                         |
+|                                                                                                                                                                                                                             |                         durations.clone(): LongArray#11 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                 |
+|                                                                                                                                                                                                                             |                         counts ➜ IntArray#10 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         counts.clone(): IntArray#12 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                     |
+|                                                                                                                                                                                                                             |                         PackedAggregation.<init>(LongArray#11, IntArray#12): PackedAggregation#7 at PackedAggregation.copy(PackedAggregation.java:60)                                                                        |
+|                                                                                                                                                                                                                             |                           Object.<init>(): PackedAggregation#7 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                        |
+|                                                                                                                                                                                                                             |                       nextStats.discard(PackedAggregation#5) at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:201)                                                                     |
+|                                                                                                                                                                                                                             |                         discarded.durations ➜ LongArray#7 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                            |
+|                                                                                                                                                                                                                             |                         LongArray#7[1] ➜ 3 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                                           |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#7 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#7[4] ➜ 1 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#7 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#7[5] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#7 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#7[6] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                            |
+|                                                                                                                                                                                                                             |                         discarded.counts ➜ IntArray#7 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                |
+|                                                                                                                                                                                                                             |                         IntArray#7[7] ➜ 1 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                            |
+|                                                                                                                                                                                                                             |                       LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(1, 3000000000, PackedAggregation#7, false): TimeSlice#10 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:203) |
+|                                                                                                                                                                                                                             |                         Object.<init>(): TimeSlice#10 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                        |
+|                                                                                                                                                                                                                             |                       LockFreeSlidingTimeWindowMetrics.Node.<init>(TimeSlice#10, null): Node#6 at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:205)                                   |
+|                                                                                                                                                                                                                             |                         Object.<init>(): Node#6 at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:253)                                                                                   |
+|                                                                                                                                                                                                                             |                         timeSlice.set(TimeSlice#10) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:254)                                                                               |
+|                                                                                                                                                                                                                             |                         next.set(null) at LockFreeSlidingTimeWindowMetrics.Node.<init>(LockFreeSlidingTimeWindowMetrics.java:255)                                                                                            |
+|                                                                                                                                                                                                                             |                       tail.next.compareAndSet(null, Node#6): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:209)                                                                |
+|                                                                                                                                                                                                                             |                       headRef.compareAndSet(Node#4, Node#5): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:210)                                                                |
+|                                                                                                                                                                                                                             |                   tailRef.compareAndSet(Node#5, Node#6): true at LockFreeSlidingTimeWindowMetrics.updateWindow(LockFreeSlidingTimeWindowMetrics.java:213)                                                                    |
+|                                                                                                                                                                                                                             |               <iteration 3> at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                                  |
+|                                                                                                                                                                                                                             |                 tailRef ➜ Node#6 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:126)                                                                                             |
+|                                                                                                                                                                                                                             |                 tail.timeSlice ➜ TimeSlice#10 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:127)                                                                                |
+|                                                                                                                                                                                                                             |                 clock.monotonicTime(): 3000000000 at LockFreeSlidingTimeWindowMetrics.advanceTimeSlice(LockFreeSlidingTimeWindowMetrics.java:129)                                                                            |
+|                                                                                                                                                                                                                             |                   nanos.get(): 3000000000 at ManualNanoClock.monotonicTime(SlidingWindowMetricsTests.kt:72)                                                                                                                  |
+|                                                                                                                                                                                                                             |           tailRef ➜ Node#6 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:100)                                                                                                             |
+|                                                                                                                                                                                                                             |           tail.timeSlice ➜ TimeSlice#10 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:101)                                                                                                |
+|                                                                                                                                                                                                                             |           current.copy(): TimeSlice#11 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:108)                                                                                                 |
+|                                                                                                                                                                                                                             |             stats.copy(): PackedAggregation#8 at LockFreeSlidingTimeWindowMetrics.TimeSlice.copy(LockFreeSlidingTimeWindowMetrics.java:241)                                                                                  |
+|                                                                                                                                                                                                                             |               durations ➜ LongArray#11 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                                  |
+|                                                                                                                                                                                                                             |               durations.clone(): LongArray#13 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                           |
+|                                                                                                                                                                                                                             |               counts ➜ IntArray#12 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                                      |
+|                                                                                                                                                                                                                             |               counts.clone(): IntArray#14 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                               |
+|                                                                                                                                                                                                                             |               PackedAggregation.<init>(LongArray#13, IntArray#14): PackedAggregation#8 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                  |
+|                                                                                                                                                                                                                             |                 Object.<init>(): PackedAggregation#8 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                                                  |
+|                                                                                                                                                                                                                             |             LockFreeSlidingTimeWindowMetrics$TimeSlice.<init>(1, 3000000000, PackedAggregation#8, false): TimeSlice#11 at LockFreeSlidingTimeWindowMetrics.TimeSlice.copy(LockFreeSlidingTimeWindowMetrics.java:241)         |
+|                                                                                                                                                                                                                             |               Object.<init>(): TimeSlice#11 at LockFreeSlidingTimeWindowMetrics.TimeSlice.<init>(LockFreeSlidingTimeWindowMetrics.java:233)                                                                                  |
+|                                                                                                                                                                                                                             |           next.record(3, MILLISECONDS, ERROR) at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:109)                                                                                          |
+|                                                                                                                                                                                                                             |             stats.record(3, MILLISECONDS, ERROR) at LockFreeSlidingTimeWindowMetrics.TimeSlice.record(LockFreeSlidingTimeWindowMetrics.java:245)                                                                             |
+|                                                                                                                                                                                                                             |               durationUnit.toMillis(3): 3 at PackedAggregation.record(PackedAggregation.java:80)                                                                                                                             |
+|                                                                                                                                                                                                                             |               outcome.ordinal(): 1 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                                    |
+|                                                                                                                                                                                                                             |               IntArray#9[1] ➜ 3 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                                       |
+|                                                                                                                                                                                                                             |           tail.timeSlice.compareAndSet(TimeSlice#10, TimeSlice#11): true at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:112)                                                               |
+|                                                                                                                                                                                                                             |       SnapshotImpl.<init>(PackedAggregation#8): SnapshotImpl#2 at LockFreeSlidingTimeWindowMetrics.record(LockFreeSlidingTimeWindowMetrics.java:113)                                                                         |
+|                                                                                                                                                                                                                             |         Object.<init>(): SnapshotImpl#2 at SnapshotImpl.<init>(SnapshotImpl.java:32)                                                                                                                                         |
+|                                                                                                                                                                                                                             |         measurementData.getTotalDurationInMillis(): 3 at SnapshotImpl.<init>(SnapshotImpl.java:33)                                                                                                                           |
+|                                                                                                                                                                                                                             |           durations ➜ LongArray#13 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                                                 |
+|                                                                                                                                                                                                                             |           LongArray#13[0] ➜ 3 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                                                      |
+|                                                                                                                                                                                                                             |         measurementData.getNumberOfSlowCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:34)                                                                                                                               |
+|                                                                                                                                                                                                                             |           counts ➜ IntArray#14 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                                         |
+|                                                                                                                                                                                                                             |           IntArray#14[0] ➜ 0 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                                           |
+|                                                                                                                                                                                                                             |         measurementData.getNumberOfSlowFailedCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:35)                                                                                                                         |
+|                                                                                                                                                                                                                             |           counts ➜ IntArray#14 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                                                   |
+|                                                                                                                                                                                                                             |           IntArray#14[1] ➜ 0 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                                                     |
+|                                                                                                                                                                                                                             |         measurementData.getNumberOfFailedCalls(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:36)                                                                                                                             |
+|                                                                                                                                                                                                                             |           counts ➜ IntArray#14 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                                       |
+|                                                                                                                                                                                                                             |           IntArray#14[2] ➜ 1 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                                         |
+|                                                                                                                                                                                                                             |         measurementData.getNumberOfCalls(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:37)                                                                                                                                   |
+|                                                                                                                                                                                                                             |           counts ➜ IntArray#14 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                                             |
+|                                                                                                                                                                                                                             |           IntArray#14[3] ➜ 1 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                                               |
+|                                                                                                                                                                                                                             |     SlidingWindowMetricsTestsKt.render(SnapshotImpl#2): "calls=1 failed=1 slow=0 slowFailed=0 ms=3" at MetricsTestBase.doRecord(SlidingWindowMetricsTests.kt:37)                                                             |
+|                                                                                                                                                                                                                             |       s.getTotalNumberOfCalls(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                                    |
+|                                                                                                                                                                                                                             |       s.getNumberOfFailedCalls(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                                   |
+|                                                                                                                                                                                                                             |       s.getTotalNumberOfSlowCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                                                |
+|                                                                                                                                                                                                                             |       s.getNumberOfSlowFailedCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                               |
+|                                                                                                                                                                                                                             |       s.getTotalDuration(): Duration#2 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                                |
+|                                                                                                                                                                                                                             |         Duration.ofMillis(3): Duration#2 at SnapshotImpl.getTotalDuration(SnapshotImpl.java:42)                                                                                                                              |
+|                                                                                                                                                                                                                             |       Duration#2.toMillis(): 3 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                                        |
+|                                                                                                                                                                                                                             |   result: calls=1 failed=1 slow=0 slowFailed=0 ms=3                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at MetricsTestBase.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LockFreeSlidingTimeWindowMetricsTest method=classic status=FAIL millis=132044

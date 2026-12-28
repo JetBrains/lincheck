@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "CacheLongKeyLIRS with one segment and room for two entries; key 2 was evicted and is kept only through a WeakReference; one thread peeks key 2 while another gets it.",
+  "threads": [
+    {"id": "T1", "name": "peek(2)"},
+    {"id": "T2", "name": "get(2)"}
+  ],
+  "state": [
+    {"key": "value", "label": "entry 2: value", "kind": "value"},
+    {"key": "ref", "label": "entry 2: reference", "kind": "value"},
+    {"key": "status", "label": "entry 2 is", "kind": "value"},
+    {"key": "lock", "label": "segment lock held by", "kind": "value"}
+  ],
+  "initial": {"value": "2", "ref": "null", "status": "resident", "lock": "nobody"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 2); put(3, 3); put(4, 4)", "action": "the third put evicts key 2: it stores a WeakReference to 2 in reference and null in value",
+     "src": "CacheLongKeyLIRS.java:909-910", "set": {"value": "null", "ref": "WeakRef(2)", "status": "non-resident"}},
+    {"thread": "T1", "op": "peek(2)", "action": "finds the entry of key 2 without taking the lock",
+     "src": "CacheLongKeyLIRS.java:128, 976-978"},
+    {"thread": "T1", "op": "peek(2)", "action": "getValue reads value; it is null, so the next read is reference",
+     "src": "CacheLongKeyLIRS.java:1182", "reads": "value → null"},
+    {"thread": "T2", "op": "get(2)", "action": "finds the same entry, locks the segment and reads 2 through the weak reference",
+     "src": "CacheLongKeyLIRS.java:248, 722-723", "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "get(2)", "action": "access makes the cold entry resident again: stores 2 in value, then null in reference",
+     "src": "CacheLongKeyLIRS.java:742, 760-763", "set": {"value": "2", "ref": "null", "status": "resident"}},
+    {"thread": "T2", "op": "get(2)", "action": "moves the entry to the front and unlocks",
+     "src": "CacheLongKeyLIRS.java:777-783", "set": {"lock": "nobody"}, "result": "2"},
+    {"thread": "T1", "op": "peek(2)", "action": "reads reference, which T2 has just cleared, and calls get() on it",
+     "src": "CacheLongKeyLIRS.java:1182", "reads": "reference → null", "mark": "bad", "result": "NullPointerException"}
+  ],
+  "outcome": "peek(2) threw NullPointerException: it read value before T2 stored 2 there and reference after T2 cleared it. In a sequential order peek(2) returns 2, either through the weak reference or from the resident entry."
+}

@@ -1,0 +1,129 @@
+{
+  "finding": "F3",
+  "caption": "ATTManagerv2 with a running reader thread; the cache and the AirPods hold TRANSPARENCY = 01; two threads write TRANSPARENCY at the same time.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "writes 02"
+    },
+    {
+      "id": "T2",
+      "name": "writes 03"
+    },
+    {
+      "id": "T3",
+      "name": "ATT reader thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "cache",
+      "label": "characteristicList[TRANSPARENCY]",
+      "kind": "value"
+    },
+    {
+      "key": "device",
+      "label": "value stored on the AirPods",
+      "kind": "value"
+    },
+    {
+      "key": "queue",
+      "label": "responseQueues[0x13]",
+      "kind": "array"
+    }
+  ],
+  "initial": {
+    "cache": "01",
+    "device": "01",
+    "queue": []
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "write(TRANSPARENCY, 02)",
+      "action": "stores the new value in the cache",
+      "src": "ATTManager.kt:115",
+      "set": {
+        "cache": "02"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "write(TRANSPARENCY, 03)",
+      "action": "stores its value in the cache",
+      "src": "ATTManager.kt:115",
+      "set": {
+        "cache": "03"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "write(TRANSPARENCY, 03)",
+      "action": "sends the write request 12 18 00 03 under the output lock; the AirPods store 03",
+      "src": "ATTManager.kt:124-127",
+      "set": {
+        "device": "03"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "write(TRANSPARENCY, 03)",
+      "action": "waits for the write response",
+      "src": "ATTManager.kt:130, 205"
+    },
+    {
+      "thread": "T1",
+      "op": "write(TRANSPARENCY, 02)",
+      "action": "sends its own value 12 18 00 02 after thread 2; the AirPods store 02",
+      "src": "ATTManager.kt:124-127",
+      "set": {
+        "device": "02"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T3",
+      "op": "reader loop",
+      "action": "reads the two write responses and puts them into the 0x13 queue",
+      "src": "ATTManager.kt:165, 176-177",
+      "set": {
+        "queue": [
+          "13",
+          "13"
+        ]
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "write(TRANSPARENCY, 03)",
+      "action": "takes a write response and returns",
+      "src": "ATTManager.kt:130, 205",
+      "set": {
+        "queue": [
+          "13"
+        ]
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "write(TRANSPARENCY, 02)",
+      "action": "takes the other write response and returns",
+      "src": "ATTManager.kt:130, 205",
+      "set": {
+        "queue": []
+      },
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "getCharacteristic(TRANSPARENCY)",
+      "action": "the cache holds a value, so it is returned without asking the AirPods",
+      "src": "ATTManager.kt:81-86",
+      "reads": "cache -> 03, AirPods hold 02",
+      "result": "03",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "Both writes finished; the cache says 03 while the AirPods use 02. Run one after the other, the cache always ends with the value that was sent last."
+}

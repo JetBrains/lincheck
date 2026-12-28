@@ -1,0 +1,25 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+handoff: exhausted=false completed=2222
+values={1,2,3,4,5=2222}
+exceptions={}
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+writerCloses: exhausted=false completed=4106
+values={1,2,3=2859, 1,2=1247}
+exceptions={}
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+readerCloses: exhausted=true completed=16
+values={1,2|F=6, 1,2|TF=3, 1,2|TT=3, |F=4}
+exceptions={}
+
+HUNT_RESULT class=com.termux.terminal.ByteQueueBlockingTest method=jmm status=PASS millis=72930

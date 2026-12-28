@@ -1,0 +1,21 @@
+Java CellPublishRead
+
+{
+v = 0; s = 0; b = 0;
+0:V=v; 0:S=s; 0:B=b;
+1:V=v; 1:S=s;
+}
+
+Thread0 {
+  V.setVolatile(4);
+  int t = B.getVolatile();
+  S.set(1);
+}
+
+Thread1 {
+  int s = S.get();
+  int r = V.getVolatile();
+}
+
+exists
+(1:s=1 /\ 1:r=0)

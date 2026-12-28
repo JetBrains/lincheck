@@ -1,0 +1,171 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|  Thread 1  |  Thread 2   |
+| ------------------------ |
+| publish(1) |             |
+| ------------------------ |
+| publish(2) | pollUpTo2() |
+| ------------------------ |
+
+---- FAILURE: classic(FindingBoundedHubPollUpToTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------- |
+|     Thread 1     |    Thread 2     |
+| ---------------------------------- |
+| publish(1): true |                 |
+| ---------------------------------- |
+| publish(2): true | pollUpTo2(): [] |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------- |
+|                                        Thread 1                                        |    Thread 2     |
+| -------------------------------------------------------------------------------------------------------- |
+| publish(1): true                                                                       |                 |
+| -------------------------------------------------------------------------------------------------------- |
+| publish(2): true                                                                       |                 |
+|   hub.publish(2): true                                                                 |                 |
+|     zio$internal$BoundedHubPow2$$state.get(): 4294967297                               |                 |
+|     loop(2 iterations) at BoundedHubPow2.publish(BoundedHubPow2.scala:59)              |                 |
+|       <iteration 1>                                                                    |                 |
+|         zio$internal$BoundedHubPow2$$seq[1].get(): 1                                   |                 |
+|         zio$internal$BoundedHubPow2$$state.compareAndSet(4294967297, 8589934593): true |                 |
+|         switch                                                                         |                 |
+|                                                                                        | pollUpTo2(): [] |
+|         Array<Object>#1[1] = 2                                                         |                 |
+|         zio$internal$BoundedHubPow2$$subscribers[1].getAndAdd(1): 0                    |                 |
+|         zio$internal$BoundedHubPow2$$sliding[1].set(2)                                 |                 |
+|         zio$internal$BoundedHubPow2$$subscribers[1].get(): 1                           |                 |
+|         zio$internal$BoundedHubPow2$$seq[1].compareAndSet(1, 2): true                  |                 |
+|       <iteration 2>                                                                    |                 |
+|   result: true                                                                         |                 |
+| -------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                  |                                                                     Thread 2                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publish(1): true                                                                                                                          |                                                                                                                                                  |
+|   hub.publish(1): true at FindingBoundedHubPollUpToTest.publish(FindingBoundedHubPollUpToTest.kt:16)                                      |                                                                                                                                                  |
+|     zio$internal$BoundedHubPow2$$state.get(): 1 at BoundedHubPow2.publish(BoundedHubPow2.scala:56)                                        |                                                                                                                                                  |
+|     loop(2 iterations) at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                 |                                                                                                                                                  |
+|       <iteration 1> at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                    |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$seq[0].get(): 0 at BoundedHubPow2.publish(BoundedHubPow2.scala:66)                                   |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$state.compareAndSet(1, 4294967297): true at BoundedHubPow2.publish(BoundedHubPow2.scala:68)          |                                                                                                                                                  |
+|         Array<Object>#1[0] = 1 at BoundedHubPow2.publish(BoundedHubPow2.scala:69)                                                         |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$subscribers[0].getAndAdd(1): 0 at BoundedHubPow2.publish(BoundedHubPow2.scala:70)                    |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$sliding[0].set(1) at BoundedHubPow2.publish(BoundedHubPow2.scala:71)                                 |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$subscribers[0].get(): 1 at BoundedHubPow2.publish(BoundedHubPow2.scala:72)                           |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$seq[0].compareAndSet(0, 1): true at BoundedHubPow2.publish(BoundedHubPow2.scala:80)                  |                                                                                                                                                  |
+|       <iteration 2> at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                    |                                                                                                                                                  |
+|   result: true                                                                                                                            |                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publish(2): true                                                                                                                          |                                                                                                                                                  |
+|   hub.publish(2): true at FindingBoundedHubPollUpToTest.publish(FindingBoundedHubPollUpToTest.kt:16)                                      |                                                                                                                                                  |
+|     zio$internal$BoundedHubPow2$$state.get(): 4294967297 at BoundedHubPow2.publish(BoundedHubPow2.scala:56)                               |                                                                                                                                                  |
+|     loop(2 iterations) at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                 |                                                                                                                                                  |
+|       <iteration 1> at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                    |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$seq[1].get(): 1 at BoundedHubPow2.publish(BoundedHubPow2.scala:66)                                   |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$state.compareAndSet(4294967297, 8589934593): true at BoundedHubPow2.publish(BoundedHubPow2.scala:68) |                                                                                                                                                  |
+|         switch                                                                                                                            |                                                                                                                                                  |
+|                                                                                                                                           | pollUpTo2(): []                                                                                                                                  |
+|                                                                                                                                           |   sub.pollUpTo(2): Empty$#1 at FindingBoundedHubPollUpToTest.pollUpTo2(FindingBoundedHubPollUpToTest.kt:17)                                      |
+|                                                                                                                                           |     ChunkBuilder$$anon$1.<init>(): anon$1 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:262)                                           |
+|                                                                                                                                           |       ChunkBuilder.<init>(): anon$1 at ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:48)                                                        |
+|                                                                                                                                           |         Object.<init>(): anon$1 at ChunkBuilder.<init>(ChunkBuilder.scala:40)                                                                    |
+|                                                                                                                                           |     subscriberIndex.get(): 0 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:263)                                                        |
+|                                                                                                                                           |     loop(3 iterations) at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                              |
+|                                                                                                                                           |       <iteration 1> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                                 |
+|                                                                                                                                           |         unsubscribed.get(): false at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                   |
+|                                                                                                                                           |         AtomicLong#1.get(): 8589934593 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:267)                                              |
+|                                                                                                                                           |         Math.min(2, 2): 2 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:270)                                                           |
+|                                                                                                                                           |         loop(3 iterations) at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:276)                                                          |
+|                                                                                                                                           |           <iteration 1> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:276)                                                             |
+|                                                                                                                                           |             AtomicIntegerArray#1[0].get(): 1 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:278)                                        |
+|                                                                                                                                           |           <iteration 2> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:276)                                                             |
+|                                                                                                                                           |             AtomicIntegerArray#1[1].get(): 1 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:278)                                        |
+|                                                                                                                                           |           <iteration 3> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:276)                                                             |
+|                                                                                                                                           |         AtomicLong#1.get(): 8589934593 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:315)                                              |
+|                                                                                                                                           |         subscriberIndex.get(): 0 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:317)                                                    |
+|                                                                                                                                           |         AtomicInteger#2.get(): 0 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:322)                                                    |
+|                                                                                                                                           |       <iteration 2> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                                 |
+|                                                                                                                                           |         unsubscribed.get(): false at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                   |
+|                                                                                                                                           |         AtomicLong#1.get(): 8589934593 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:267)                                              |
+|                                                                                                                                           |         Math.min(2, 0): 0 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:270)                                                           |
+|                                                                                                                                           |       <iteration 3> at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:266)                                                                 |
+|                                                                                                                                           |     builder.result(): Empty$#1 at BoundedHubPow2$$anon$1.pollUpTo(BoundedHubPow2.scala:332)                                                      |
+|                                                                                                                                           |       arrayBuilder(): null at ChunkBuilder$$anon$1.result(ChunkBuilder.scala:78)                                                                 |
+|                                                                                                                                           |   ZioSupportKt.chunkToList(Empty$#1): ArrayList#1 at FindingBoundedHubPollUpToTest.pollUpTo2(FindingBoundedHubPollUpToTest.kt:17)                |
+|                                                                                                                                           |     ArrayList.<init>(): ArrayList#1 at ZioSupportKt.chunkToList(ZioSupport.kt:6)                                                                 |
+|                                                                                                                                           |       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                                 |
+|                                                                                                                                           |         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                    |
+|                                                                                                                                           |           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                  |
+|                                                                                                                                           |     chunk.iterator(): IndexedSeqViewIterator#1 at ZioSupportKt.chunkToList(ZioSupport.kt:7)                                                      |
+|                                                                                                                                           |       IndexedSeqOps.iterator$(Empty$#1): IndexedSeqViewIterator#1 at Chunk.iterator(Chunk.scala:44)                                              |
+|                                                                                                                                           |         iterator(): IndexedSeqViewIterator#1 at IndexedSeqOps.iterator$(IndexedSeq.scala:37)                                                     |
+|                                                                                                                                           |           view(): Id#1 at IndexedSeqOps.iterator(IndexedSeq.scala:37)                                                                            |
+|                                                                                                                                           |             IndexedSeqOps.view$(Empty$#1): Id#1 at Chunk.view(Chunk.scala:44)                                                                    |
+|                                                                                                                                           |               view(): Id#1 at IndexedSeqOps.view$(IndexedSeq.scala:70)                                                                           |
+|                                                                                                                                           |                 IndexedSeqView.Id.<init>(Empty$#1): Id#1 at IndexedSeqOps.view(IndexedSeq.scala:70)                                              |
+|                                                                                                                                           |                   SeqView$Id.<init>(Empty$#1): Id#1 at IndexedSeqView.Id.<init>(IndexedSeqView.scala:125)                                        |
+|                                                                                                                                           |                     AbstractSeqView.<init>(): Id#1 at SeqView.Id.<init>(SeqView.scala:50)                                                        |
+|                                                                                                                                           |                       AbstractView.<init>(): Id#1 at AbstractSeqView.<init>(SeqView.scala:214)                                                   |
+|                                                                                                                                           |                         AbstractIterable.<init>(): Id#1 at AbstractView.<init>(View.scala:535)                                                   |
+|                                                                                                                                           |                           Object.<init>(): Id#1 at AbstractIterable.<init>(Iterable.scala:936)                                                   |
+|                                                                                                                                           |           Id#1.iterator(): IndexedSeqViewIterator#1 at IndexedSeqOps.iterator(IndexedSeq.scala:37)                                               |
+|                                                                                                                                           |             IndexedSeqView.iterator$(Id#1): IndexedSeqViewIterator#1 at IndexedSeqView.Id.iterator(IndexedSeqView.scala:124)                     |
+|                                                                                                                                           |               iterator(): IndexedSeqViewIterator#1 at IndexedSeqView.iterator$(IndexedSeqView.scala:27)                                          |
+|                                                                                                                                           |                 IndexedSeqView.IndexedSeqViewIterator.<init>(Id#1): IndexedSeqViewIterator#1 at IndexedSeqView.iterator(IndexedSeqView.scala:27) |
+|                                                                                                                                           |                   AbstractIterator.<init>(): IndexedSeqViewIterator#1 at IndexedSeqView.IndexedSeqViewIterator.<init>(IndexedSeqView.scala:52)   |
+|                                                                                                                                           |                     Object.<init>(): IndexedSeqViewIterator#1 at AbstractIterator.<init>(Iterator.scala:1313)                                    |
+|                                                                                                                                           |                   self.length(): 0 at IndexedSeqView.IndexedSeqViewIterator.<init>(IndexedSeqView.scala:54)                                      |
+|                                                                                                                                           |                     underlying.length(): 0 at SeqView.Id.length(SeqView.scala:52)                                                                |
+|                                                                                                                                           |     loop(1 iterations) at ZioSupportKt.chunkToList(ZioSupport.kt:8)                                                                              |
+|                                                                                                                                           |       <iteration 1> at ZioSupportKt.chunkToList(ZioSupport.kt:8)                                                                                 |
+|                                                                                                                                           |         iterator.hasNext(): false at ZioSupportKt.chunkToList(ZioSupport.kt:8)                                                                   |
+|                                                                                                                                           |   result: []                                                                                                                                     |
+|         Array<Object>#1[1] = 2 at BoundedHubPow2.publish(BoundedHubPow2.scala:69)                                                         |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$subscribers[1].getAndAdd(1): 0 at BoundedHubPow2.publish(BoundedHubPow2.scala:70)                    |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$sliding[1].set(2) at BoundedHubPow2.publish(BoundedHubPow2.scala:71)                                 |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$subscribers[1].get(): 1 at BoundedHubPow2.publish(BoundedHubPow2.scala:72)                           |                                                                                                                                                  |
+|         zio$internal$BoundedHubPow2$$seq[1].compareAndSet(1, 2): true at BoundedHubPow2.publish(BoundedHubPow2.scala:80)                  |                                                                                                                                                  |
+|       <iteration 2> at BoundedHubPow2.publish(BoundedHubPow2.scala:59)                                                                    |                                                                                                                                                  |
+|   result: true                                                                                                                            |                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingBoundedHubPollUpToTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBoundedHubPollUpToTest method=classic status=FAIL millis=34321

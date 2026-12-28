@@ -1,0 +1,109 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------------------------ |
+|   Thread 1    |       Thread 2       |
+| ------------------------------------ |
+| tryConsume(2) | tryConsume(1)        |
+|               | getAvailableTokens() |
+| ------------------------------------ |
+
+
+= Scenario 2 / 9 =
+| ----------------------------------------------------- |
+|        Thread 1        |           Thread 2           |
+| ----------------------------------------------------- |
+| tryConsume(2)          |                              |
+| ----------------------------------------------------- |
+| replaceConfiguration() | addTokens(2)                 |
+| getAvailableTokens()   | tryConsumeAsMuchAsPossible() |
+| ----------------------------------------------------- |
+
+
+= Scenario 3 / 9 =
+| -------------------------------------------- |
+|   Thread 1    |           Thread 2           |
+| -------------------------------------------- |
+| reset()       | forceAddTokens(2)            |
+| tryConsume(2) | tryConsumeAsMuchAsPossible() |
+| -------------------------------------------- |
+
+
+= Scenario 4 / 9 =
+| ---------------------------- |
+|   Thread 1    |   Thread 2   |
+| ---------------------------- |
+| reset()       |              |
+| ---------------------------- |
+| reset()       | reset()      |
+| canConsume(1) | addTokens(1) |
+| ---------------------------- |
+| addTokens(1)  |              |
+| ---------------------------- |
+
+
+= Scenario 5 / 9 =
+| --------------------------------------------------- |
+|           Thread 1           |       Thread 2       |
+| --------------------------------------------------- |
+| getAvailableTokens()         |                      |
+| --------------------------------------------------- |
+| replaceConfiguration()       | reset()              |
+| getAvailableTokens()         | getAvailableTokens() |
+| --------------------------------------------------- |
+| tryConsumeAsMuchAsPossible() |                      |
+| --------------------------------------------------- |
+
+
+= Scenario 6 / 9 =
+| --------------------------------------------- |
+|        Thread 1        |       Thread 2       |
+| --------------------------------------------- |
+| replaceConfiguration() |                      |
+| --------------------------------------------- |
+| forceAddTokens(2)      | canConsume(2)        |
+| tryConsume(1)          | getAvailableTokens() |
+| --------------------------------------------- |
+| forceAddTokens(1)      |                      |
+| --------------------------------------------- |
+
+
+= Scenario 7 / 9 =
+| ----------------------------------------------------- |
+|        Thread 1        |           Thread 2           |
+| ----------------------------------------------------- |
+| addTokens(2)           |                              |
+| ----------------------------------------------------- |
+| tryConsume(1)          | canConsume(2)                |
+| replaceConfiguration() | tryConsumeAsMuchAsPossible() |
+| ----------------------------------------------------- |
+| addTokens(1)           |                              |
+| ----------------------------------------------------- |
+
+
+= Scenario 8 / 9 =
+| ----------------------------------------------------- |
+|           Thread 1           |        Thread 2        |
+| ----------------------------------------------------- |
+| reset()                      |                        |
+| ----------------------------------------------------- |
+| getAvailableTokens()         | addTokens(1)           |
+| canConsume(1)                | replaceConfiguration() |
+| ----------------------------------------------------- |
+| tryConsumeAsMuchAsPossible() |                        |
+| ----------------------------------------------------- |
+
+
+= Scenario 9 / 9 =
+| --------------------------------------------- |
+|       Thread 1       |        Thread 2        |
+| --------------------------------------------- |
+| addTokens(2)         |                        |
+| --------------------------------------------- |
+| getAvailableTokens() | forceAddTokens(2)      |
+| reset()              | replaceConfiguration() |
+| --------------------------------------------- |
+| getAvailableTokens() |                        |
+| --------------------------------------------- |
+
+HUNT_RESULT class=LockFreeBucketTest method=jmm status=PASS millis=32178

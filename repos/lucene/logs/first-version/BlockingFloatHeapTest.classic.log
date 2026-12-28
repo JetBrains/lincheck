@@ -1,0 +1,110 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| offerTwo(3) |          |
+| ---------------------- |
+| offerTwo(3) | peek()   |
+| peek()      | offer(3) |
+| ---------------------- |
+| peek()      |          |
+| ---------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| peek()      |             |
+| ------------------------- |
+| offerTwo(4) | peek()      |
+| size()      | offerTwo(3) |
+| ------------------------- |
+| size()      |             |
+| ------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| offer(4)    |             |
+| ------------------------- |
+| poll()      | offer(3)    |
+| offerTwo(4) | offerTwo(4) |
+| ------------------------- |
+| size()      |             |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| offerTwo(4) |          |
+| ---------------------- |
+| offer(3)    | offer(2) |
+| peek()      | size()   |
+| ---------------------- |
+| offerTwo(2) |          |
+| ---------------------- |
+
+
+= Scenario 5 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| size()      |          |
+| ---------------------- |
+| offer(3)    | offer(3) |
+| offerTwo(3) | peek()   |
+| ---------------------- |
+| size()      |          |
+| ---------------------- |
+
+
+= Scenario 6 / 8 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| offer(3) |             |
+| ---------------------- |
+| peek()   | offerTwo(3) |
+| size()   | peek()      |
+| ---------------------- |
+| peek()   |             |
+| ---------------------- |
+
+
+= Scenario 7 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| size()      |          |
+| ---------------------- |
+| poll()      | offer(3) |
+| offerTwo(3) | size()   |
+| ---------------------- |
+| poll()      |          |
+| ---------------------- |
+
+
+= Scenario 8 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| offerTwo(3) |          |
+| ---------------------- |
+| offerTwo(4) | offer(3) |
+| peek()      | size()   |
+| ---------------------- |
+| offer(2)    |          |
+| ---------------------- |
+
+HUNT_RESULT class=BlockingFloatHeapTest method=classic status=PASS millis=59291

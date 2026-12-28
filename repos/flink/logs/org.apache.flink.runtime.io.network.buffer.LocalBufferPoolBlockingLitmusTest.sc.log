@@ -1,0 +1,69 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== blockingRequestVsRecycle under SC
+exhausted=true completed=14
+values={1=14}
+exceptions={}
+
+#Total invocations   = 17         
+    #consistent      = 14    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 1
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 1
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 588.76
+#Events per event struct (avg) = 646.88
+#Events in exec graph    (max) = 646
+#Events in event struct  (max) = 727
+#Events ratio (struct / graph) = 1.099
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== blockingRequestVsGlobalReturn under SC
+exhausted=true completed=56
+values={1=56}
+exceptions={}
+
+#Total invocations   = 69         
+    #consistent      = 56    
+    #inconsistent    = 13
+    #blocked         = 0
+#Discarded early     = 5
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 9
+    #coher.  phase   = 9
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1043.48
+#Events per event struct (avg) = 1392.88
+#Events in exec graph    (max) = 1154
+#Events in event struct  (max) = 1750
+#Events ratio (struct / graph) = 1.335
+HUNT_RESULT class=org.apache.flink.runtime.io.network.buffer.LocalBufferPoolBlockingLitmusTest method=sc status=PASS millis=63060

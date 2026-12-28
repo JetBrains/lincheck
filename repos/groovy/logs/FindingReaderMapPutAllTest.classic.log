@@ -1,0 +1,150 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| putAll(2, 3) |          |
+| ----------------------- |
+| get(2)       | get(3)   |
+| ----------------------- |
+
+---- FAILURE: classic(FindingReaderMapPutAllTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------- |
+|      Thread 1      |   Thread 2   |
+| --------------------------------- |
+| putAll(2, 3): void |              |
+| --------------------------------- |
+| get(2): null [0,1] | get(3): null |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| putAll(2, 3) |              |
+| --------------------------- |
+|              | get(3): null |
+| get(2): null |              |
+| --------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                           |                                                     Thread 2                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| putAll(2, 3)                                                                                                                |                                                                                                                  |
+|   TuplesKt.to(2, 2): (2, 2) at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15)                          |                                                                                                                  |
+|   TuplesKt.to(3, 3): (3, 3) at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15)                          |                                                                                                                  |
+|   MapsKt.linkedMapOf(Array<Pair>#1): LinkedHashMap#1 at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15) |                                                                                                                  |
+|     MapsKt.mapCapacity(2): 3 at MapsKt__MapsKt.<unknown method>(Maps.kt:135)                                                |                                                                                                                  |
+|     LinkedHashMap.<init>(3): LinkedHashMap#1 at MapsKt__MapsKt.<unknown method>(Maps.kt:135)                                |                                                                                                                  |
+|       HashMap.<init>(3): LinkedHashMap#1 at LinkedHashMap.<init>(LinkedHashMap.java:360) [recursive call x 2 times]         |                                                                                                                  |
+|         AbstractMap.<init>(): LinkedHashMap#1 at HashMap.<init>(HashMap.java:441)                                           |                                                                                                                  |
+|           Object.<init>(): LinkedHashMap#1 at AbstractMap.<init>(AbstractMap.java:73)                                       |                                                                                                                  |
+|         HashMap.tableSizeFor(3): 4 at HashMap.<init>(HashMap.java:451)                                                      |                                                                                                                  |
+|     MapsKt.toMap(Array<Pair>#1, LinkedHashMap#1): LinkedHashMap#1 at MapsKt__MapsKt.<unknown method>(Maps.kt:135)           |                                                                                                                  |
+|       MapsKt.putAll(LinkedHashMap#1, Array<Pair>#1) at MapsKt__MapsKt.<unknown method>(Maps.kt:603)                         |                                                                                                                  |
+|         loop(3 iterations) at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                                  |                                                                                                                  |
+|           <iteration 1> at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                                     |                                                                                                                  |
+|             (2, 2).component1(): 2 at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                          |                                                                                                                  |
+|             (2, 2).component2(): 2 at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                          |                                                                                                                  |
+|             $this$putAll.put(2, 2): null at MapsKt__MapsKt.<unknown method>(Maps.kt:432)                                    |                                                                                                                  |
+|               HashMap.hash(2): 2 at HashMap.put(HashMap.java:610)                                                           |                                                                                                                  |
+|               putVal(2, 2, 2, false, true): null at HashMap.put(HashMap.java:610)                                           |                                                                                                                  |
+|                 resize(): Array<Node>#1 at HashMap.putVal(HashMap.java:627)                                                 |                                                                                                                  |
+|                 newNode(2, 2, 2, null): Entry#1 at HashMap.putVal(HashMap.java:629)                                         |                                                                                                                  |
+|                   LinkedHashMap.Entry.<init>(2, 2, 2, null): Entry#1 at LinkedHashMap.newNode(LinkedHashMap.java:257)       |                                                                                                                  |
+|                     HashMap$Node.<init>(2, 2, 2, null): Entry#1 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)       |                                                                                                                  |
+|                       Object.<init>(): Entry#1 at HashMap.Node.<init>(HashMap.java:287)                                     |                                                                                                                  |
+|                   linkNodeLast(Entry#1) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                    |                                                                                                                  |
+|                 afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                |                                                                                                                  |
+|                   removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)             |                                                                                                                  |
+|           <iteration 2> at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                                     |                                                                                                                  |
+|             (3, 3).component1(): 3 at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                          |                                                                                                                  |
+|             (3, 3).component2(): 3 at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                          |                                                                                                                  |
+|             $this$putAll.put(3, 3): null at MapsKt__MapsKt.<unknown method>(Maps.kt:432)                                    |                                                                                                                  |
+|               HashMap.hash(3): 3 at HashMap.put(HashMap.java:610)                                                           |                                                                                                                  |
+|               putVal(3, 3, 3, false, true): null at HashMap.put(HashMap.java:610)                                           |                                                                                                                  |
+|                 newNode(3, 3, 3, null): Entry#2 at HashMap.putVal(HashMap.java:629)                                         |                                                                                                                  |
+|                   LinkedHashMap.Entry.<init>(3, 3, 3, null): Entry#2 at LinkedHashMap.newNode(LinkedHashMap.java:257)       |                                                                                                                  |
+|                     HashMap$Node.<init>(3, 3, 3, null): Entry#2 at LinkedHashMap.Entry.<init>(LinkedHashMap.java:195)       |                                                                                                                  |
+|                       Object.<init>(): Entry#2 at HashMap.Node.<init>(HashMap.java:287)                                     |                                                                                                                  |
+|                   linkNodeLast(Entry#2) at LinkedHashMap.newNode(LinkedHashMap.java:259)                                    |                                                                                                                  |
+|                 afterNodeInsertion(true) at HashMap.putVal(HashMap.java:662)                                                |                                                                                                                  |
+|                   removeEldestEntry(Entry#1): false at LinkedHashMap.afterNodeInsertion(LinkedHashMap.java:300)             |                                                                                                                  |
+|           <iteration 3> at MapsKt__MapsKt.<unknown method>(Maps.kt:431)                                                     |                                                                                                                  |
+|   map.putAll(LinkedHashMap#1) at FindingReaderMapPutAllTest.putAll(FindingReaderMapPutAllTest.kt:15)                        |                                                                                                                  |
+|     MONITORENTER at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:0)                                          |                                                                                                                  |
+|     t.size(): 2 at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:767)                                         |                                                                                                                  |
+|     loop(1 iterations) at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:774)                                  |                                                                                                                  |
+|       <iteration 1> at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:774)                                     |                                                                                                                  |
+|         threshold ➜ 24 at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:774)                                  |                                                                                                                  |
+|     MONITOREXIT at ConcurrentReaderHashMap.putAll(ConcurrentReaderHashMap.java:784)                                         |                                                                                                                  |
+|   result: void                                                                                                              |                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                             | get(3): null                                                                                                     |
+|                                                                                                                             |   map.get(3): null at FindingReaderMapPutAllTest.get(FindingReaderMapPutAllTest.kt:16)                           |
+|                                                                                                                             |     hash(3): 381 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:390)                                |
+|                                                                                                                             |     table ➜ Array<Entry>#1 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:401)                      |
+|                                                                                                                             |     Array<Entry>#1[29] ➜ null at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:403)                   |
+|                                                                                                                             |     loop(1 iterations) at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:407)                          |
+|                                                                                                                             |       <iteration 1> at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:407)                             |
+|                                                                                                                             |         getTableForReading(): Array<Entry>#1 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:412)    |
+|                                                                                                                             |           MONITORENTER at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:200)           |
+|                                                                                                                             |           table ➜ Array<Entry>#1 at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:201) |
+|                                                                                                                             |           MONITOREXIT at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:201)            |
+|                                                                                                                             |         Array<Entry>#1[29] ➜ null at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:413)               |
+|                                                                                                                             |   result: null                                                                                                   |
+| get(2): null                                                                                                                |                                                                                                                  |
+|   map.get(2): null at FindingReaderMapPutAllTest.get(FindingReaderMapPutAllTest.kt:16)                                      |                                                                                                                  |
+|     hash(2): 254 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:390)                                           |                                                                                                                  |
+|     table ➜ Array<Entry>#1 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:401)                                 |                                                                                                                  |
+|     Array<Entry>#1[30] ➜ null at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:403)                              |                                                                                                                  |
+|     loop(1 iterations) at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:407)                                     |                                                                                                                  |
+|       <iteration 1> at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:407)                                        |                                                                                                                  |
+|         getTableForReading(): Array<Entry>#1 at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:412)               |                                                                                                                  |
+|           MONITORENTER at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:200)                      |                                                                                                                  |
+|           table ➜ Array<Entry>#1 at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:201)            |                                                                                                                  |
+|           MONITOREXIT at ConcurrentReaderHashMap.getTableForReading(ConcurrentReaderHashMap.java:201)                       |                                                                                                                  |
+|         Array<Entry>#1[30] ➜ null at ConcurrentReaderHashMap.get(ConcurrentReaderHashMap.java:413)                          |                                                                                                                  |
+|   result: null                                                                                                              |                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingReaderMapPutAllTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingReaderMapPutAllTest method=classic status=FAIL millis=7382

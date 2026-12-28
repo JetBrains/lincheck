@@ -1,0 +1,22 @@
+Java CasThenPlainReadBothSides
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  int r00 = X.compareAndExchange(0, 1);
+  acquireFence();
+  int r02 = Y.get();
+}
+
+Thread1 {
+  int r10 = Y.compareAndExchange(0, 1);
+  acquireFence();
+  int r12 = X.get();
+}
+
+locations [0:r00; 0:r02; 1:r10; 1:r12;]
+exists (0:r00=0 /\ 0:r02=0 /\ 1:r10=0 /\ 1:r12=0)

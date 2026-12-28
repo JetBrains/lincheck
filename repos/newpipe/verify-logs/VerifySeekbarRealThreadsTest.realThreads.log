@@ -1,0 +1,42 @@
+control (B requested after A's executor thread ended): 1000 runs, 1832 ms: {b=1000}
+gated (both tasks wait at line 66 first): 1000 runs, 1758 ms: {b=362, none=638}
+gated (both tasks wait at line 66 first): 2000 runs, 5429 ms: {b=633, none=1367}
+gated (both tasks wait at line 66 first): 3000 runs, 9237 ms: {b=765, none=2235}
+free (resetFrom(A); resetFrom(B)): 1000 runs, 1341 ms: {b=974, none=26}
+free (resetFrom(A); resetFrom(B)): 2000 runs, 3321 ms: {b=1941, none=59}
+free (resetFrom(A); resetFrom(B)): 3000 runs, 4614 ms: {b=2918, none=82}
+free (resetFrom(A); resetFrom(B)): 4000 runs, 5351 ms: {b=3899, none=101}
+free (resetFrom(A); resetFrom(B)): 5000 runs, 6064 ms: {b=4881, none=119}
+free (resetFrom(A); resetFrom(B)): 6000 runs, 8504 ms: {b=5842, none=158}
+free (resetFrom(A); resetFrom(B)): 7000 runs, 10090 ms: {b=6823, none=177}
+free (resetFrom(A); resetFrom(B)): 8000 runs, 10775 ms: {b=7810, none=190}
+free (resetFrom(A); resetFrom(B)): 9000 runs, 11578 ms: {b=8793, none=207}
+free (resetFrom(A); resetFrom(B)): 10000 runs, 12685 ms: {b=9756, none=244}
+---- FAILURE: realThreads(VerifySeekbarRealThreadsTest)
+java.lang.IllegalStateException: after resetFrom(A), resetFrom(B) the preview shows [none] (gated={b=765, none=2235}, free={b=9756, none=244})
+	at VerifySeekbarRealThreadsTest.realThreads(VerifySeekbarRealThreadsTest.kt:86)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifySeekbarRealThreadsTest method=realThreads status=FAIL millis=24024

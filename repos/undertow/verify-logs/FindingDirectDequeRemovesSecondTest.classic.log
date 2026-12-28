@@ -1,0 +1,200 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addLast(1)  |             |
+| ------------------------- |
+| pollFirst() | addFirst(2) |
+|             | peekLast()  |
+| ------------------------- |
+
+---- FAILURE: classic(FindingDirectDequeRemovesSecondTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|     Thread 1     |     Thread 2      |
+| ------------------------------------ |
+| addLast(1): void |                   |
+| ------------------------------------ |
+| pollFirst(): 1   | addFirst(2): void |
+|                  | peekLast(): 1     |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                                             Thread 1                                              |   Thread 2    |
+| ----------------------------------------------------------------------------------------------------------------- |
+| addLast(1)                                                                                        |               |
+| ----------------------------------------------------------------------------------------------------------------- |
+| pollFirst(): 1                                                                                    |               |
+|   deque.pollFirst(): 1                                                                            |               |
+|     first(): Node#2                                                                               |               |
+|     loop(2 iterations) at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915) |               |
+|       <iteration 1>                                                                               |               |
+|       <iteration 2>                                                                               |               |
+|         switch                                                                                    |               |
+|                                                                                                   | addFirst(2)   |
+|                                                                                                   | peekLast(): 1 |
+|         p.item ➜ 1                                                                                |               |
+|         p.item.compareAndSet(1, null): true                                                       |               |
+|     unlink(Node#1)                                                                                |               |
+|   result: 1                                                                                       |               |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                     |                                                             Thread 2                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(1)                                                                                                                                      |                                                                                                                                   |
+|   deque.addLast(1) at FindingDirectDequeRemovesSecondTest.addLast(FindingDirectDequeRemovesSecondTest.kt:18)                                    |                                                                                                                                   |
+|     linkLast(1): Node#1 at FastConcurrentDirectDeque.addLast(FastConcurrentDirectDeque.java:835)                                                |                                                                                                                                   |
+|       newNode(1): Node#1 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:343)                                              |                                                                                                                                   |
+|         FastConcurrentDirectDeque.Node.<init>(): Node#1 at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:302)                |                                                                                                                                   |
+|           Object.<init>(): Node#1 at FastConcurrentDirectDeque.Node.<init>(FastConcurrentDirectDeque.java:291)                                  |                                                                                                                                   |
+|         node.item.set(1) at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)                                               |                                                                                                                                   |
+|       loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                              |                                                                                                                                   |
+|         <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                                 |                                                                                                                                   |
+|           tail ➜ Node#2 at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:347)                                               |                                                                                                                                   |
+|           loop(1 iterations) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                          |                                                                                                                                   |
+|             <iteration 1> at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                             |                                                                                                                                   |
+|               p.next ➜ null at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:348)                                           |                                                                                                                                   |
+|               p.prev ➜ null at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:353)                                           |                                                                                                                                   |
+|               newNode.prev.set(Node#2) at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:357)                                |                                                                                                                                   |
+|               p.next.compareAndSet(null, Node#1): true at FastConcurrentDirectDeque.linkLast(FastConcurrentDirectDeque.java:358)                |                                                                                                                                   |
+|   result: void                                                                                                                                  |                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pollFirst(): 1                                                                                                                                  |                                                                                                                                   |
+|   deque.pollFirst(): 1 at FindingDirectDequeRemovesSecondTest.pollFirst(FindingDirectDequeRemovesSecondTest.kt:19)                              |                                                                                                                                   |
+|     first(): Node#2 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                                  |                                                                                                                                   |
+|       loop(1 iterations) at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                                 |                                                                                                                                   |
+|         <iteration 1> at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                                    |                                                                                                                                   |
+|           head ➜ Node#2 at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:707)                                                  |                                                                                                                                   |
+|           loop(1 iterations) at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                             |                                                                                                                                   |
+|             <iteration 1> at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                                |                                                                                                                                   |
+|               p.prev ➜ null at FastConcurrentDirectDeque.first(FastConcurrentDirectDeque.java:708)                                              |                                                                                                                                   |
+|     loop(2 iterations) at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                               |                                                                                                                                   |
+|       <iteration 1> at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                                  |                                                                                                                                   |
+|         p.item ➜ null at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)                                                |                                                                                                                                   |
+|         succ(Node#2): Node#1 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                         |                                                                                                                                   |
+|           p.next ➜ Node#1 at FastConcurrentDirectDeque.succ(FastConcurrentDirectDeque.java:683)                                                 |                                                                                                                                   |
+|       <iteration 2> at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:915)                                                  |                                                                                                                                   |
+|         switch                                                                                                                                  |                                                                                                                                   |
+|                                                                                                                                                 | addFirst(2)                                                                                                                       |
+|                                                                                                                                                 |   deque.addFirst(2) at FindingDirectDequeRemovesSecondTest.addFirst(FindingDirectDequeRemovesSecondTest.kt:17)                    |
+|                                                                                                                                                 |     linkFirst(2): Node#3 at FastConcurrentDirectDeque.addFirst(FastConcurrentDirectDeque.java:822)                                |
+|                                                                                                                                                 |       newNode(2): Node#3 at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:311)                               |
+|                                                                                                                                                 |         FastConcurrentDirectDeque.Node.<init>(): Node#3 at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:302)  |
+|                                                                                                                                                 |           Object.<init>(): Node#3 at FastConcurrentDirectDeque.Node.<init>(FastConcurrentDirectDeque.java:291)                    |
+|                                                                                                                                                 |         node.item.set(2) at FastConcurrentDirectDeque.newNode(FastConcurrentDirectDeque.java:303)                                 |
+|                                                                                                                                                 |       loop(1 iterations) at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:315)                               |
+|                                                                                                                                                 |         <iteration 1> at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:315)                                  |
+|                                                                                                                                                 |           head ➜ Node#2 at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:315)                                |
+|                                                                                                                                                 |           loop(1 iterations) at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:316)                           |
+|                                                                                                                                                 |             <iteration 1> at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:316)                              |
+|                                                                                                                                                 |               p.prev ➜ null at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:316)                            |
+|                                                                                                                                                 |               p.next ➜ Node#1 at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:321)                          |
+|                                                                                                                                                 |               newNode.next.set(Node#2) at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:325)                 |
+|                                                                                                                                                 |               p.prev.compareAndSet(null, Node#3): true at FastConcurrentDirectDeque.linkFirst(FastConcurrentDirectDeque.java:326) |
+|                                                                                                                                                 |   result: void                                                                                                                    |
+|                                                                                                                                                 | peekLast(): 1                                                                                                                     |
+|                                                                                                                                                 |   deque.peekLast(): 1 at FindingDirectDequeRemovesSecondTest.peekLast(FindingDirectDequeRemovesSecondTest.kt:20)                  |
+|                                                                                                                                                 |     last(): Node#1 at FastConcurrentDirectDeque.peekLast(FastConcurrentDirectDeque.java:892)                                      |
+|                                                                                                                                                 |       loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                                    |
+|                                                                                                                                                 |         <iteration 1> at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                                       |
+|                                                                                                                                                 |           tail ➜ Node#2 at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:732)                                     |
+|                                                                                                                                                 |           loop(1 iterations) at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                                |
+|                                                                                                                                                 |             <iteration 1> at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                                   |
+|                                                                                                                                                 |               p.next ➜ Node#1 at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                               |
+|                                                                                                                                                 |               q.next ➜ null at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:733)                                 |
+|                                                                                                                                                 |           tail.compareAndSet(Node#2, Node#1): true at FastConcurrentDirectDeque.last(FastConcurrentDirectDeque.java:741)          |
+|                                                                                                                                                 |     loop(1 iterations) at FastConcurrentDirectDeque.peekLast(FastConcurrentDirectDeque.java:892)                                  |
+|                                                                                                                                                 |       <iteration 1> at FastConcurrentDirectDeque.peekLast(FastConcurrentDirectDeque.java:892)                                     |
+|                                                                                                                                                 |         p.item ➜ 1 at FastConcurrentDirectDeque.peekLast(FastConcurrentDirectDeque.java:894)                                      |
+|                                                                                                                                                 |   result: 1                                                                                                                       |
+|         p.item ➜ 1 at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:917)                                                   |                                                                                                                                   |
+|         p.item.compareAndSet(1, null): true at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:918)                          |                                                                                                                                   |
+|     unlink(Node#1) at FastConcurrentDirectDeque.pollFirst(FastConcurrentDirectDeque.java:919)                                                   |                                                                                                                                   |
+|       x.prev ➜ Node#2 at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:382)                                                   |                                                                                                                                   |
+|       x.next ➜ null at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:383)                                                     |                                                                                                                                   |
+|       unlinkLast(Node#1, Node#2) at FastConcurrentDirectDeque.unlink(FastConcurrentDirectDeque.java:387)                                        |                                                                                                                                   |
+|         loop(2 iterations) at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                          |                                                                                                                                   |
+|           <iteration 1> at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                             |                                                                                                                                   |
+|             p.item ➜ null at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                           |                                                                                                                                   |
+|             p.prev ➜ Node#3 at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                         |                                                                                                                                   |
+|           <iteration 2> at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                             |                                                                                                                                   |
+|             p.item ➜ 2 at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:527)                                              |                                                                                                                                   |
+|         p.next ➜ Node#2 at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:528)                                             |                                                                                                                                   |
+|         last.prev.compareAndSet(Node#2, Node#3): true at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:529)               |                                                                                                                                   |
+|         skipDeletedSuccessors(Node#3) at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:530)                               |                                                                                                                                   |
+|           loop(1 iterations) at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:648)                             |                                                                                                                                   |
+|             <iteration 1> at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:648)                                |                                                                                                                                   |
+|               x.next ➜ Node#2 at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:648)                            |                                                                                                                                   |
+|               loop(2 iterations) at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:655)                         |                                                                                                                                   |
+|                 <iteration 1> at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:655)                            |                                                                                                                                   |
+|                   p.item ➜ null at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:655)                          |                                                                                                                                   |
+|                   p.next ➜ Node#1 at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:657)                        |                                                                                                                                   |
+|                 <iteration 2> at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:655)                            |                                                                                                                                   |
+|                   p.item ➜ null at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:655)                          |                                                                                                                                   |
+|                   p.next ➜ null at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:657)                          |                                                                                                                                   |
+|               p.prev ➜ Node#3 at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:659)                            |                                                                                                                                   |
+|               x.next.compareAndSet(Node#2, Node#1): true at FastConcurrentDirectDeque.skipDeletedSuccessors(FastConcurrentDirectDeque.java:670) |                                                                                                                                   |
+|         last.next ➜ null at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:531)                                            |                                                                                                                                   |
+|         p.prev ➜ null at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:531)                                               |                                                                                                                                   |
+|         p.next ➜ Node#1 at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:531)                                             |                                                                                                                                   |
+|         updateHead() at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:535)                                                |                                                                                                                                   |
+|           loop(1 iterations) at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:565)                                        |                                                                                                                                   |
+|             <iteration 1> at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:565)                                           |                                                                                                                                   |
+|               head ➜ Node#2 at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:565)                                         |                                                                                                                                   |
+|               head.item ➜ null at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:565)                                      |                                                                                                                                   |
+|               h.prev ➜ Node#3 at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:565)                                       |                                                                                                                                   |
+|               loop(1 iterations) at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:567)                                    |                                                                                                                                   |
+|                 <iteration 1> at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:567)                                       |                                                                                                                                   |
+|                   p.prev ➜ null at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:567)                                     |                                                                                                                                   |
+|               head.compareAndSet(Node#2, Node#3): true at FastConcurrentDirectDeque.updateHead(FastConcurrentDirectDeque.java:571)              |                                                                                                                                   |
+|         updateTail() at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:536)                                                |                                                                                                                                   |
+|           loop(1 iterations) at FastConcurrentDirectDeque.updateTail(FastConcurrentDirectDeque.java:595)                                        |                                                                                                                                   |
+|             <iteration 1> at FastConcurrentDirectDeque.updateTail(FastConcurrentDirectDeque.java:595)                                           |                                                                                                                                   |
+|               tail ➜ Node#1 at FastConcurrentDirectDeque.updateTail(FastConcurrentDirectDeque.java:595)                                         |                                                                                                                                   |
+|               tail.item ➜ null at FastConcurrentDirectDeque.updateTail(FastConcurrentDirectDeque.java:595)                                      |                                                                                                                                   |
+|               t.next ➜ null at FastConcurrentDirectDeque.updateTail(FastConcurrentDirectDeque.java:595)                                         |                                                                                                                                   |
+|         o.prev.setRelease(Node#2) at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:539)                                   |                                                                                                                                   |
+|         nextTerminator(): Node#4 at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:540)                                    |                                                                                                                                   |
+|         o.next.setRelease(Node#4) at FastConcurrentDirectDeque.unlinkLast(FastConcurrentDirectDeque.java:540)                                   |                                                                                                                                   |
+|   result: 1                                                                                                                                     |                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDirectDequeRemovesSecondTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDirectDequeRemovesSecondTest method=classic status=FAIL millis=10206

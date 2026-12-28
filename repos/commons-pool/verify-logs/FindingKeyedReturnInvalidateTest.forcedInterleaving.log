@@ -1,0 +1,4 @@
+FORCED keyed: destroyObject calls for one object=2, destroyedCount=2, createdCount=3, third borrow=returned an object, live objects above maxTotalPerKey=1: true, second=true, numActive=1, numActive(key)=1
+FORCED keyed: returnObject(second) -> IllegalStateException: Returned object not currently part of this pool
+FORCED control GenericObjectPool: destroyObject calls=1, destroyedCount=1, third borrow=NoSuchElementException, overflow=false
+HUNT_RESULT class=FindingKeyedReturnInvalidateTest method=forcedInterleaving status=PASS millis=931

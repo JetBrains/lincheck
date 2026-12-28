@@ -1,0 +1,30 @@
+{
+  "finding": "F6",
+  "caption": "An AnimatedFileDrawableStream over a download that has delivered no bytes yet; the decoder thread reads 8 bytes while the download's stage queue receives them.",
+  "threads": [
+    {"id": "T1", "name": "decoder: read(0, 8)"},
+    {"id": "T2", "name": "stage queue: new part"}
+  ],
+  "state": [
+    {"key": "downloaded", "label": "bytes downloaded", "kind": "value"},
+    {"key": "latch", "label": "countDownLatch", "kind": "value"},
+    {"key": "avail", "label": "T1 availableLength", "kind": "value"}
+  ],
+  "initial": {"downloaded": 0, "latch": "null", "avail": 0},
+  "steps": [
+    {"thread": "T1", "op": "read(0, 8)", "action": "asks the download how many bytes are there at offset 0", "src": "AnimatedFileDrawableStream.java:65-66",
+     "reads": "available → 0", "set": {"avail": 0}},
+    {"thread": "T1", "op": "read(0, 8)", "action": "creates a latch and stores it in the field; checks canceled; tells the file loader a video is loading",
+     "src": "AnimatedFileDrawableStream.java:78-95", "set": {"latch": "L (count 1)"}},
+    {"thread": "T1", "op": "read(0, 8)", "action": "reads the field: the latch is there; sets waitingForLoad", "src": "AnimatedFileDrawableStream.java:97-98",
+     "reads": "countDownLatch → L"},
+    {"thread": "T2", "op": "new part", "action": "records the 8 bytes", "src": "FileLoadOperation.java:678", "set": {"downloaded": 8}},
+    {"thread": "T2", "op": "newDataAvailable()", "action": "counts L down and clears the field", "src": "AnimatedFileDrawableStream.java:180-182",
+     "set": {"latch": "null"}, "result": "void"},
+    {"thread": "T1", "op": "read(0, 8)", "action": "reads the field again to wait on it: null, so await() throws NullPointerException",
+     "src": "AnimatedFileDrawableStream.java:99", "reads": "countDownLatch → null", "mark": "stale"},
+    {"thread": "T1", "op": "read(0, 8)", "action": "catches and logs the exception and returns availableLength, still 0",
+     "src": "AnimatedFileDrawableStream.java:105-108", "mark": "bad", "result": "0"}
+  ],
+  "outcome": "read returned 0 bytes although the 8 bytes had arrived; the native decoder takes 0 as a request to stop (AVERROR_EXIT). In either order read returns 8."
+}

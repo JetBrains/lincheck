@@ -1,0 +1,110 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------- |
+| Thread 1 |
+| -------- |
+| read()   |
+| -------- |
+
+[ERROR] Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+		at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Unsupported VarHandle type: java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle
+	at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo(AtomicMethods.kt:457)
+	at org.jetbrains.lincheck.util.AtomicMethodsKt.getAtomicAccessInfo(AtomicMethods.kt:217)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.processMethodEffectOnStaticSnapshot(ManagedStrategy.kt:1708)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2138)
+	at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+	at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapByteArrayViewVarHandleMinTest#1
+    hb: T-1:0
+  T0:3: Alloc byte[]#2
+    hb: T-1:0
+  T0:4: Actor Start read()
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) ToolGapByteArrayViewVarHandleMinTest.SHORTS final at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) ToolGapByteArrayViewVarHandleMinTest.SHORTS final read=ArrayHandle#3 at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) ToolGapByteArrayViewVarHandleMinTest#1.bytes final at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) ToolGapByteArrayViewVarHandleMinTest#1.bytes final read=byte[]#2 at ToolGapByteArrayViewVarHandleMinTest.read(ToolGapByteArrayViewVarHandleMinTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Actor End read()
+    hb: T-1:0
+  T0:10: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+
+---- FAILURE: sc(ToolGapByteArrayViewVarHandleMinTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapByteArrayViewVarHandleMinTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapByteArrayViewVarHandleMinTest method=sc status=FAIL millis=8310

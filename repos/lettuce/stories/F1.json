@@ -1,0 +1,106 @@
+{
+  "finding": "F1",
+  "caption": "AsyncConnectionProvider with one pending connection attempt for key \"k\"; the event loop completes it while a user thread closes the key.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "event loop (completes the connect)"
+    },
+    {
+      "id": "T2",
+      "name": "user thread (close)"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "connections map",
+      "kind": "text"
+    },
+    {
+      "key": "phase",
+      "label": "Sync.phase",
+      "kind": "value"
+    },
+    {
+      "key": "conn",
+      "label": "Sync.connection",
+      "kind": "value"
+    },
+    {
+      "key": "closed",
+      "label": "conn closed",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "map": "empty",
+    "phase": "-",
+    "conn": "-",
+    "closed": 0
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "getConnection(\"k\")",
+      "action": "creates the Sync entry for the attempt and puts it in the map",
+      "src": "AsyncConnectionProvider.java:83-92",
+      "set": {
+        "map": "k → Sync",
+        "phase": "IN_PROGRESS",
+        "conn": "null"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "pending.complete(conn)",
+      "action": "the future's callback moves the phase with a CAS; then T1 is paused before it stores the connection",
+      "src": "AsyncConnectionProvider.java:233",
+      "set": {
+        "phase": "COMPLETE"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "close(\"k\")",
+      "action": "finds the entry and removes it from the map",
+      "src": "AsyncConnectionProvider.java:163-165",
+      "set": {
+        "map": "empty"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "close(\"k\")",
+      "action": "doWithConnection sees the phase COMPLETE and runs the close action with the connection field at once",
+      "reads": "phase → COMPLETE, connection → null",
+      "src": "AsyncConnectionProvider.java:262-263, 279"
+    },
+    {
+      "thread": "T2",
+      "op": "close(\"k\")",
+      "action": "AsyncCloseable::closeAsync is called on null",
+      "src": "AsyncConnectionProvider.java:166",
+      "mark": "bad",
+      "result": "NullPointerException"
+    },
+    {
+      "thread": "T1",
+      "op": "pending.complete(conn)",
+      "action": "stores the connection in the entry, which is no longer in the map",
+      "src": "AsyncConnectionProvider.java:236",
+      "set": {
+        "conn": "conn"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "after",
+      "op": "closes()",
+      "action": "the provider never closes the connection: it is in no map and no close was chained to the future",
+      "mark": "bad",
+      "result": "0"
+    }
+  ],
+  "outcome": "close(\"k\") threw NullPointerException and the connection was never closed. Sequentially close either finds the stored connection and closes it, or chains the close to the pending attempt; both return normally and close the connection once."
+}

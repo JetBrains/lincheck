@@ -1,0 +1,13 @@
+AArch64 NetworkCachePublish
+"Guava UndirectedMultiNetworkConnections.adjacentNodesMultiset (F1). Writer: plain store Count.value, volatile store Reference.queue (C2: STLR), plain store of the reference into adjacentNodesReference. Reader: plain load of the reference, dependent plain load of Count.value."
+{
+cnt=0; queue=0; dummy=7; ref=dummy;
+0:X1=ref; 0:X2=cnt; 0:X4=queue;
+1:X1=ref;
+0:X5=2; 0:X6=1;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ STLR W6,[X4]   | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X3=cnt /\ 1:X4=0)

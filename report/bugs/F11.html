@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F11 LMAX-Exchange/disruptor · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=disruptor">LMAX-Exchange/disruptor</a>
+  <span class="pager">
+    <a href="F06.html" id="prev" title="Previous (F06) — key ←">←&nbsp;F06</a>
+    <a href="F05.html" id="next" title="Next (F05) — key →">F05&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F11</span><code>addGatingSequences</code> on a live ring buffer: the joining thread reads a stale cursor after its CAS</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=store-buffering">Missing StoreLoad fence</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    <span class="tag known">known upstream</span>
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/LMAX-Exchange/disruptor">LMAX-Exchange/disruptor</a> <span class="muted">★ 18,499 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.lmax:disruptor:4.0.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.lmax.disruptor.SequenceGroups / Sequence</dd>
+      <dt>Upstream</dt>
+      <dd><a class="pill" href="https://github.com/LMAX-Exchange/disruptor/pull/529">#529</a></dd>
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/disruptor/herd/AddGatingDekker.java.litmus">AddGatingDekker.java.litmus</a><a class="mono small" href="../../repos/disruptor/herd/AddGatingDekkerVolatileGet.java.litmus">AddGatingDekkerVolatileGet.java.litmus</a><a class="mono small" href="../../repos/disruptor/herd/AddGatingDekker-llsc.litmus">AddGatingDekker-llsc.litmus</a><a class="mono small" href="../../repos/disruptor/herd/AddGatingDekker-casal.litmus">AddGatingDekker-casal.litmus</a><a class="mono small" href="../../repos/disruptor/herd/AddGatingDekkerPower.ppc-litmus">AddGatingDekkerPower.ppc-litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingAddGatingSequencesTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingAddGatingSequencesTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingAddGatingSequencesTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">DisruptorTestSupport.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">SequenceLitmusTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/disruptor/FindingAddGatingSequencesTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'></pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/disruptor/logs/FindingAddGatingSequencesTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: producer wrapped past the new gating sequence: JoinOutcome(cursorBeforeCas=-1, gate=-1, published=2, firstEvent=2)</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Read^req Plain Events.INSTANCE final at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:59)
+    hb: T-1:0
+  T0:3: Read^rsp Plain Events.INSTANCE final read=Events#1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:4: Read^req Plain Events.FACTORY final at Events.getFACTORY(DisruptorTestSupport.kt:11)
+    hb: T-1:0
+  T0:5: Read^rsp Plain Events.FACTORY final read=Events$$Lambda$126#2 at Events.getFACTORY(DisruptorTestSupport.kt:11)
+    rf: T-1:0
+    hb: T-1:0
+  T0:6: Alloc BusySpinWaitStrategy#3
+    hb: T-1:0
+  T0:7: Alloc SingleProducerSequencer#4
+    hb: T-1:0
+  T0:8: Alloc Sequence#5
+    hb: T-1:0
+  T0:9: Fence Release
+    hb: T-1:0
+  T0:10: Write Plain Sequence#5.Value.value write=-1 at com/lmax/disruptor/Sequence.&lt;init&gt;(Sequence.java:78)
+    hb: T-1:0
+  T0:11: Write Plain SingleProducerSequencer#4.AbstractSequencer.cursor final write=Sequence#5 at com/lmax/disruptor/AbstractSequencer.&lt;init&gt;(AbstractSequencer.java:35)
+    hb: T-1:0
+  T0:12: Alloc Sequence[]#6
+    hb: T-1:0
+  T0:13: Write Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences write=Sequence[]#6 at com/lmax/disruptor/AbstractSequencer.&lt;init&gt;(AbstractSequencer.java:36)
+    hb: T-1:0
+  T0:14: Write Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final write=1 at com/lmax/disruptor/AbstractSequencer.&lt;init&gt;(AbstractSequencer.java:55)
+    hb: T-1:0
+  T0:15: Write Plain SingleProducerSequencer#4.AbstractSequencer.waitStrategy final write=BusySpinWaitStrategy#3 at com/lmax/disruptor/AbstractSequencer.&lt;init&gt;(AbstractSequencer.java:56)
+    hb: T-1:0
+  T0:16: Freeze SingleProducerSequencer#4.AbstractSequencer.bufferSize, SingleProducerSequencer#4.AbstractSequencer.cursor, SingleProducerSequencer#4.AbstractSequencer.waitStrategy
+    hb: T-1:0
+  T0:17: Write Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue write=-1 at com/lmax/disruptor/SingleProducerSequencerFields.&lt;init&gt;(SingleProducerSequencer.java:52)
+    hb: T-1:0
+  T0:18: Write Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue write=-1 at com/lmax/disruptor/SingleProducerSequencerFields.&lt;init&gt;(SingleProducerSequencer.java:53)
+    hb: T-1:0
+  T0:19: Alloc RingBuffer#7
+    hb: T-1:0
+  T0:20: Write Plain RingBuffer#7.RingBufferFields.sequencer final write=SingleProducerSequencer#4 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:47)
+    hb: T-1:0
+  T0:21: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final at com/lmax/disruptor/AbstractSequencer.getBufferSize(AbstractSequencer.java:74)
+    hb: T-1:0
+  T0:22: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final read=1 at com/lmax/disruptor/AbstractSequencer.getBufferSize(AbstractSequencer.java:74)
+    rf: T0:14
+    hb: T-1:0
+  T0:23: Write Plain RingBuffer#7.RingBufferFields.bufferSize final write=1 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:48)
+    hb: T-1:0
+  T0:24: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:50)
+    hb: T-1:0
+  T0:25: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:50)
+    rf: T0:23
+    hb: T-1:0
+  T0:26: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:54)
+    hb: T-1:0
+  T0:27: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:54)
+    rf: T0:23
+    hb: T-1:0
+  T0:28: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:59)
+    hb: T-1:0
+  T0:29: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:59)
+    rf: T0:23
+    hb: T-1:0
+  T0:30: Write Plain RingBuffer#7.RingBufferFields.indexMask final write=0 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:59)
+    hb: T-1:0
+  T0:31: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:60)
+    hb: T-1:0
+  T0:32: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:60)
+    rf: T0:23
+    hb: T-1:0
+  T0:33: Alloc Object[]#8
+    hb: T-1:0
+  T0:34: Write Plain RingBuffer#7.RingBufferFields.entries final write=Object[]#8 at com/lmax/disruptor/RingBufferFields.&lt;init&gt;(RingBuffer.java:60)
+    hb: T-1:0
+  T0:35: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:66)
+    hb: T-1:0
+  T0:36: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:66)
+    rf: T0:23
+    hb: T-1:0
+  T0:37: Read^req Plain RingBuffer#7.RingBufferFields.entries final at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:68)
+    hb: T-1:0
+  T0:38: Read^rsp Plain RingBuffer#7.RingBufferFields.entries final read=Object[]#8 at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:68)
+    rf: T0:34
+    hb: T-1:0
+  T0:39: Alloc IntEvent#9
+    hb: T-1:0
+  T0:40: Write Plain Object[]#8[32] write=IntEvent#9 at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:68)
+    hb: T-1:0
+  T0:41: Read^req Plain RingBuffer#7.RingBufferFields.bufferSize final at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:66)
+    hb: T-1:0
+  T0:42: Read^rsp Plain RingBuffer#7.RingBufferFields.bufferSize final read=1 at com/lmax/disruptor/RingBufferFields.fill(RingBuffer.java:66)
+    rf: T0:23
+    hb: T-1:0
+  T0:43: Freeze RingBuffer#7.RingBufferFields.bufferSize, RingBuffer#7.RingBufferFields.entries, RingBuffer#7.RingBufferFields.indexMask, RingBuffer#7.RingBufferFields.sequencer
+    hb: T-1:0
+  T0:44: Alloc RecordingSequence#10
+    hb: T-1:0
+  T0:45: Fence Release
+    hb: T-1:0
+  T0:46: Write Plain RecordingSequence#10.Value.value write=-1 at com/lmax/disruptor/Sequence.&lt;init&gt;(Sequence.java:78)
+    hb: T-1:0
+  T0:47: Write Plain RecordingSequence#10.firstSet write=-9223372036854775808 at RecordingSequence.&lt;init&gt;(FindingAddGatingSequencesTest.kt:25)
+    hb: T-1:0
+  T0:48: Alloc IntRef#11
+    hb: T-1:0
+  T0:49: Alloc AddGatingSequencesLitmus$$Lambda$195#12
+    hb: T-1:0
+  T0:50: Alloc #13
+    hb: T-1:0
+  T0:51: Freeze #13.Thread.blockerLock, #13.Thread.stackSize, #13.Thread.tid
+    hb: T-1:0
+  T0:52: Freeze #13.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:53: ThreadFork [1]
+    hb: T-1:0
+  T0:54: Alloc AddGatingSequencesLitmus$$Lambda$196#14
+    hb: T-1:0
+  T0:55: Alloc #15
+    hb: T-1:0
+  T0:56: Freeze #15.Thread.blockerLock, #15.Thread.stackSize, #15.Thread.tid
+    hb: T-1:0
+  T0:57: Freeze #15.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:58: ThreadFork [2]
+    hb: T-1:0
+  T0:59: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:60: ThreadJoin^rsp []
+    senders: T1:80
+    hb: T-1:0, T1:80
+  T0:61: ThreadJoin^req [2]
+    hb: T-1:0, T1:80
+  T0:62: ThreadJoin^rsp []
+    senders: T2:44
+    hb: T-1:0, T1:80, T2:44
+  T0:63: Read^req Plain RecordingSequence#10.Value.value at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    hb: T-1:0, T1:80, T2:44
+  T0:64: Read^rsp Plain RecordingSequence#10.Value.value read=-1 at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    rf: T2:41
+    hb: T-1:0, T1:80, T2:44
+  T0:65: Fence Acquire
+    hb: T-1:0, T1:80, T2:44
+  T0:66: Read^req Plain IntRef#11.Ref$IntRef.element at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:72)
+    hb: T-1:0, T1:80, T2:44
+  T0:67: Read^rsp Plain IntRef#11.Ref$IntRef.element read=2 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:72)
+    rf: T1:77
+    hb: T-1:0, T1:80, T2:44
+  T0:68: Read^req Plain RingBuffer#7.RingBufferFields.entries final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T1:80, T2:44
+  T0:69: Read^rsp Plain RingBuffer#7.RingBufferFields.entries final read=Object[]#8 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:34
+    hb: T-1:0, T1:80, T2:44
+  T0:70: Read^req Plain RingBuffer#7.RingBufferFields.indexMask final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T1:80, T2:44
+  T0:71: Read^rsp Plain RingBuffer#7.RingBufferFields.indexMask final read=0 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:30
+    hb: T-1:0, T1:80, T2:44
+  T0:72: Read^req Plain Object[]#8[32] at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T1:80, T2:44
+  T0:73: Read^rsp Plain Object[]#8[32] read=IntEvent#9 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:40
+    hb: T-1:0, T1:80, T2:44
+  T0:74: Read^req Plain IntEvent#9.value at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:72)
+    hb: T-1:0, T1:80, T2:44
+  T0:75: Read^rsp Plain IntEvent#9.value read=2 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:72)
+    rf: T1:66
+    hb: T-1:0, T1:80, T2:44
+  T0:76: Read^req Plain RecordingSequence#10.firstSet at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:73)
+    hb: T-1:0, T1:80, T2:44
+  T0:77: Read^rsp Plain RecordingSequence#10.firstSet read=-1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:73)
+    rf: T2:23
+    hb: T-1:0, T1:80, T2:44
+  T0:78: Read^req Plain RecordingSequence#10.Value.value at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    hb: T-1:0, T1:80, T2:44
+  T0:79: Read^rsp Plain RecordingSequence#10.Value.value read=-1 at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    rf: T2:41
+    hb: T-1:0, T1:80, T2:44
+  T0:80: Fence Acquire
+    hb: T-1:0, T1:80, T2:44
+  T0:81: Read^req Plain IntRef#11.Ref$IntRef.element at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:73)
+    hb: T-1:0, T1:80, T2:44
+  T0:82: Read^rsp Plain IntRef#11.Ref$IntRef.element read=2 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:73)
+    rf: T1:77
+    hb: T-1:0, T1:80, T2:44
+  T0:83: Alloc JoinOutcome#16
+    hb: T-1:0, T1:80, T2:44
+  T0:84: Write Plain JoinOutcome#16.cursorBeforeCas final write=-1 at JoinOutcome.&lt;init&gt;(FindingAddGatingSequencesTest.kt:41)
+    hb: T-1:0, T1:80, T2:44
+  T0:85: Write Plain JoinOutcome#16.gate final write=-1 at JoinOutcome.&lt;init&gt;(FindingAddGatingSequencesTest.kt:41)
+    hb: T-1:0, T1:80, T2:44
+  T0:86: Write Plain JoinOutcome#16.published final write=2 at JoinOutcome.&lt;init&gt;(FindingAddGatingSequencesTest.kt:41)
+    hb: T-1:0, T1:80, T2:44
+  T0:87: Write Plain JoinOutcome#16.firstEvent final write=2 at JoinOutcome.&lt;init&gt;(FindingAddGatingSequencesTest.kt:41)
+    hb: T-1:0, T1:80, T2:44
+  T0:88: Freeze JoinOutcome#16.cursorBeforeCas, JoinOutcome#16.firstEvent, JoinOutcome#16.gate, JoinOutcome#16.published
+    hb: T-1:0, T1:80, T2:44
+  T0:89: Read^req Plain JoinOutcome#16.firstEvent final at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    hb: T-1:0, T1:80, T2:44
+  T0:90: Read^rsp Plain JoinOutcome#16.firstEvent final read=2 at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    rf: T0:87
+    hb: T-1:0, T1:80, T2:44
+  T0:91: Read^req Plain JoinOutcome#16.firstEvent final at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    hb: T-1:0, T1:80, T2:44
+  T0:92: Read^rsp Plain JoinOutcome#16.firstEvent final read=2 at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    rf: T0:87
+    hb: T-1:0, T1:80, T2:44
+  T0:93: Read^req Plain JoinOutcome#16.gate final at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    hb: T-1:0, T1:80, T2:44
+  T0:94: Read^rsp Plain JoinOutcome#16.gate final read=-1 at JoinOutcome.getWrapped(FindingAddGatingSequencesTest.kt:43)
+    rf: T0:85
+    hb: T-1:0, T1:80, T2:44
+  T0:95: Read^req Plain JoinOutcome#16.cursorBeforeCas final at JoinOutcome.getMonotonic(FindingAddGatingSequencesTest.kt:46)
+    hb: T-1:0, T1:80, T2:44
+  T0:96: Read^rsp Plain JoinOutcome#16.cursorBeforeCas final read=-1 at JoinOutcome.getMonotonic(FindingAddGatingSequencesTest.kt:46)
+    rf: T0:84
+    hb: T-1:0, T1:80, T2:44
+  T0:97: Read^req Plain JoinOutcome#16.gate final at JoinOutcome.getMonotonic(FindingAddGatingSequencesTest.kt:46)
+    hb: T-1:0, T1:80, T2:44
+  T0:98: Read^rsp Plain JoinOutcome#16.gate final read=-1 at JoinOutcome.getMonotonic(FindingAddGatingSequencesTest.kt:46)
+    rf: T0:85
+    hb: T-1:0, T1:80, T2:44
+  T0:99: Alloc String#17(&quot;producer wrapped past the new gating sequence: JoinOutcome(cursorBeforeCas=-1, gate=-1, published=2, firstEvent=2)&quot;)
+    hb: T-1:0, T1:80, T2:44
+  T0:100: Alloc IllegalStateException#18
+    hb: T-1:0, T1:80, T2:44
+  T0:101: Write Plain IllegalStateException#18.Throwable.cause write=IllegalStateException#18 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:80, T2:44
+  T0:102: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:80, T2:44
+  T0:103: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#19 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:80, T2:44
+  T0:104: Write Plain IllegalStateException#18.Throwable.stackTrace write=StackTraceElement[]#19 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:80, T2:44
+  T0:105: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:80, T2:44
+  T0:106: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#20 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:80, T2:44
+  T0:107: Write Plain IllegalStateException#18.Throwable.suppressedExceptions write=EmptyList#20 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:80, T2:44
+  T0:108: Lock^req IllegalStateException#18
+    hb: T-1:0, T1:80, T2:44
+  T0:109: Lock^rsp IllegalStateException#18
+    senders: T0:100
+    hb: T-1:0, T1:80, T2:44
+  T0:110: Read^req Plain IllegalStateException#18.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:80, T2:44
+  T0:111: Read^rsp Plain IllegalStateException#18.Throwable.stackTrace read=StackTraceElement[]#19 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:104
+    hb: T-1:0, T1:80, T2:44
+  T0:112: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:80, T2:44
+  T0:113: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#19 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:80, T2:44
+  T0:114: Write Plain IllegalStateException#18.Throwable.stackTrace write=StackTraceElement[]#19 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:80, T2:44
+  T0:115: Unlock IllegalStateException#18
+    hb: T-1:0, T1:80, T2:44
+  T0:116: Write Plain IllegalStateException#18.Throwable.detailMessage write=String#17(&quot;producer wrapped past the new gating sequence: JoinOutcome(cursorBeforeCas=-1, gate=-1, published=2, firstEvent=2)&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:80, T2:44
+  T0:117: ThreadFinish [0]
+    hb: T-1:0, T1:80, T2:44
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:53
+    hb: T-1:0, T0:53
+  T1:2: Read^req Plain #13.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:53
+  T1:3: Read^rsp Plain #13.ThreadsKt$thread$thread$1.$block final read=AddGatingSequencesLitmus$$Lambda$195#12 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:50
+    hb: T-1:0, T0:53
+  T1:4: Read^req Plain Events.INSTANCE final at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:64)
+    hb: T-1:0, T0:53
+  T1:5: Read^rsp Plain Events.INSTANCE final read=Events#1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:64)
+    rf: T-1:0
+    hb: T-1:0, T0:53
+  T1:6: Read^req Plain Events.SET final at Events.getSET(DisruptorTestSupport.kt:14)
+    hb: T-1:0, T0:53
+  T1:7: Read^rsp Plain Events.SET final read=Events$$Lambda$127#21 at Events.getSET(DisruptorTestSupport.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T0:53
+  T1:8: Read^req Plain RingBuffer#7.RingBufferFields.sequencer final at com/lmax/disruptor/RingBuffer.tryPublishEvent(RingBuffer.java:499)
+    hb: T-1:0, T0:53
+  T1:9: Read^rsp Plain RingBuffer#7.RingBufferFields.sequencer final read=SingleProducerSequencer#4 at com/lmax/disruptor/RingBuffer.tryPublishEvent(RingBuffer.java:499)
+    rf: T0:20
+    hb: T-1:0, T0:53
+  T1:10: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:97)
+    hb: T-1:0, T0:53
+  T1:11: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue read=-1 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:97)
+    rf: T0:17
+    hb: T-1:0, T0:53
+  T1:12: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:99)
+    hb: T-1:0, T0:53
+  T1:13: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final read=1 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:99)
+    rf: T0:14
+    hb: T-1:0, T0:53
+  T1:14: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:100)
+    hb: T-1:0, T0:53
+  T1:15: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue read=-1 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:100)
+    rf: T0:18
+    hb: T-1:0, T0:53
+  T1:16: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    hb: T-1:0, T0:53
+  T1:17: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue read=-1 at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    rf: T0:17
+    hb: T-1:0, T0:53
+  T1:18: Write Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue write=0 at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    hb: T-1:0, T0:53
+  T1:19: Read^req Plain RingBuffer#7.RingBufferFields.entries final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:20: Read^rsp Plain RingBuffer#7.RingBufferFields.entries final read=Object[]#8 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:34
+    hb: T-1:0, T0:53
+  T1:21: Read^req Plain RingBuffer#7.RingBufferFields.indexMask final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:22: Read^rsp Plain RingBuffer#7.RingBufferFields.indexMask final read=0 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:30
+    hb: T-1:0, T0:53
+  T1:23: Read^req Plain Object[]#8[32] at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:24: Read^rsp Plain Object[]#8[32] read=IntEvent#9 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:40
+    hb: T-1:0, T0:53
+  T1:25: Write Plain IntEvent#9.value write=1 at Events.SET$lambda$1(DisruptorTestSupport.kt:14)
+    hb: T-1:0, T0:53
+  T1:26: Read^req Plain RingBuffer#7.RingBufferFields.sequencer final at com/lmax/disruptor/RingBuffer.translateAndPublish(RingBuffer.java:971)
+    hb: T-1:0, T0:53
+  T1:27: Read^rsp Plain RingBuffer#7.RingBufferFields.sequencer final read=SingleProducerSequencer#4 at com/lmax/disruptor/RingBuffer.translateAndPublish(RingBuffer.java:971)
+    rf: T0:20
+    hb: T-1:0, T0:53
+  T1:28: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.cursor final at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:225)
+    hb: T-1:0, T0:53
+  T1:29: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.cursor final read=Sequence#5 at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:225)
+    rf: T0:11
+    hb: T-1:0, T0:53
+  T1:30: Fence Release
+    hb: T-1:0, T0:53
+  T1:31: Write Plain Sequence#5.Value.value write=0 at com/lmax/disruptor/Sequence.set(Sequence.java:103)
+    hb: T-1:0, T0:53
+  T1:32: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.waitStrategy final at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:226)
+    hb: T-1:0, T0:53
+  T1:33: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.waitStrategy final read=BusySpinWaitStrategy#3 at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:226)
+    rf: T0:15
+    hb: T-1:0, T0:53
+  T1:34: Read^req Plain IntRef#11.Ref$IntRef.element at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:64)
+    hb: T-1:0, T0:53
+  T1:35: Read^rsp Plain IntRef#11.Ref$IntRef.element read=0 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:64)
+    rf: T0:48
+    hb: T-1:0, T0:53
+  T1:36: Write Plain IntRef#11.Ref$IntRef.element write=1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:64)
+    hb: T-1:0, T0:53
+  T1:37: Read^req Plain Events.INSTANCE final at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:66)
+    hb: T-1:0, T0:53
+  T1:38: Read^rsp Plain Events.INSTANCE final read=Events#1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:66)
+    rf: T-1:0
+    hb: T-1:0, T0:53
+  T1:39: Read^req Plain Events.SET final at Events.getSET(DisruptorTestSupport.kt:14)
+    hb: T-1:0, T0:53
+  T1:40: Read^rsp Plain Events.SET final read=Events$$Lambda$127#21 at Events.getSET(DisruptorTestSupport.kt:14)
+    rf: T-1:0
+    hb: T-1:0, T0:53
+  T1:41: Read^req Plain RingBuffer#7.RingBufferFields.sequencer final at com/lmax/disruptor/RingBuffer.tryPublishEvent(RingBuffer.java:499)
+    hb: T-1:0, T0:53
+  T1:42: Read^rsp Plain RingBuffer#7.RingBufferFields.sequencer final read=SingleProducerSequencer#4 at com/lmax/disruptor/RingBuffer.tryPublishEvent(RingBuffer.java:499)
+    rf: T0:20
+    hb: T-1:0, T0:53
+  T1:43: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:97)
+    hb: T-1:0, T0:53
+  T1:44: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue read=0 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:97)
+    rf: T1:18
+    hb: T-1:0, T0:53
+  T1:45: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:99)
+    hb: T-1:0, T0:53
+  T1:46: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.bufferSize final read=1 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:99)
+    rf: T0:14
+    hb: T-1:0, T0:53
+  T1:47: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:100)
+    hb: T-1:0, T0:53
+  T1:48: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue read=-1 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:100)
+    rf: T0:18
+    hb: T-1:0, T0:53
+  T1:49: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.cursor final at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:106)
+    hb: T-1:0, T0:53
+  T1:50: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.cursor final read=Sequence#5 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:106)
+    rf: T0:11
+    hb: T-1:0, T0:53
+  T1:51: Fence Release
+    hb: T-1:0, T0:53
+  T1:52: Write Plain Sequence#5.Value.value write=0 at com/lmax/disruptor/Sequence.setVolatile(Sequence.java:117)
+    hb: T-1:0, T0:53
+  T1:53: Fence Volatile
+    hb: T-1:0, T0:53
+  T1:54: Read^req Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:109)
+    hb: T-1:0, T0:53
+  T1:55: Read^rsp Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences read=Sequence[]#6 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:109)
+    rf: T0:13
+    hb: T-1:0, T0:53
+  T1:56: Write Plain SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue write=0 at com/lmax/disruptor/SingleProducerSequencer.hasAvailableCapacity(SingleProducerSequencer.java:110)
+    hb: T-1:0, T0:53
+  T1:57: Read^req Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    hb: T-1:0, T0:53
+  T1:58: Read^rsp Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue read=0 at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    rf: T1:18
+    hb: T-1:0, T0:53
+  T1:59: Write Plain SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue write=1 at com/lmax/disruptor/SingleProducerSequencer.tryNext(SingleProducerSequencer.java:192)
+    hb: T-1:0, T0:53
+  T1:60: Read^req Plain RingBuffer#7.RingBufferFields.entries final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:61: Read^rsp Plain RingBuffer#7.RingBufferFields.entries final read=Object[]#8 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:34
+    hb: T-1:0, T0:53
+  T1:62: Read^req Plain RingBuffer#7.RingBufferFields.indexMask final at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:63: Read^rsp Plain RingBuffer#7.RingBufferFields.indexMask final read=0 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:30
+    hb: T-1:0, T0:53
+  T1:64: Read^req Plain Object[]#8[32] at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    hb: T-1:0, T0:53
+  T1:65: Read^rsp Plain Object[]#8[32] read=IntEvent#9 at com/lmax/disruptor/RingBufferFields.elementAt(RingBuffer.java:74)
+    rf: T0:40
+    hb: T-1:0, T0:53
+  T1:66: Write Plain IntEvent#9.value write=2 at Events.SET$lambda$1(DisruptorTestSupport.kt:14)
+    hb: T-1:0, T0:53
+  T1:67: Read^req Plain RingBuffer#7.RingBufferFields.sequencer final at com/lmax/disruptor/RingBuffer.translateAndPublish(RingBuffer.java:971)
+    hb: T-1:0, T0:53
+  T1:68: Read^rsp Plain RingBuffer#7.RingBufferFields.sequencer final read=SingleProducerSequencer#4 at com/lmax/disruptor/RingBuffer.translateAndPublish(RingBuffer.java:971)
+    rf: T0:20
+    hb: T-1:0, T0:53
+  T1:69: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.cursor final at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:225)
+    hb: T-1:0, T0:53
+  T1:70: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.cursor final read=Sequence#5 at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:225)
+    rf: T0:11
+    hb: T-1:0, T0:53
+  T1:71: Fence Release
+    hb: T-1:0, T0:53
+  T1:72: Write Plain Sequence#5.Value.value write=1 at com/lmax/disruptor/Sequence.set(Sequence.java:103)
+    hb: T-1:0, T0:53
+  T1:73: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.waitStrategy final at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:226)
+    hb: T-1:0, T0:53
+  T1:74: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.waitStrategy final read=BusySpinWaitStrategy#3 at com/lmax/disruptor/SingleProducerSequencer.publish(SingleProducerSequencer.java:226)
+    rf: T0:15
+    hb: T-1:0, T0:53
+  T1:75: Read^req Plain IntRef#11.Ref$IntRef.element at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:66)
+    hb: T-1:0, T0:53
+  T1:76: Read^rsp Plain IntRef#11.Ref$IntRef.element read=1 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:66)
+    rf: T1:36
+    hb: T-1:0, T0:53
+  T1:77: Write Plain IntRef#11.Ref$IntRef.element write=2 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:66)
+    hb: T-1:0, T0:53
+  T1:78: Read^req Plain Unit.INSTANCE final at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:67)
+    hb: T-1:0, T0:53
+  T1:79: Read^rsp Plain Unit.INSTANCE final read=Unit#22 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:67)
+    rf: T-1:0
+    hb: T-1:0, T0:53
+  T1:80: ThreadFinish [1]
+    hb: T-1:0, T0:53
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:58
+    hb: T-1:0, T0:58
+  T2:2: Read^req Plain #15.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:58
+  T2:3: Read^rsp Plain #15.ThreadsKt$thread$thread$1.$block final read=AddGatingSequencesLitmus$$Lambda$196#14 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:55
+    hb: T-1:0, T0:58
+  T2:4: Alloc Sequence[]#23
+    hb: T-1:0, T0:58
+  T2:5: Write Plain Sequence[]#23[0] write=RecordingSequence#10 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:68)
+    hb: T-1:0, T0:58
+  T2:6: Read^req Plain RingBuffer#7.RingBufferFields.sequencer final at com/lmax/disruptor/RingBuffer.addGatingSequences(RingBuffer.java:360)
+    hb: T-1:0, T0:58
+  T2:7: Read^rsp Plain RingBuffer#7.RingBufferFields.sequencer final read=SingleProducerSequencer#4 at com/lmax/disruptor/RingBuffer.addGatingSequences(RingBuffer.java:360)
+    rf: T0:20
+    hb: T-1:0, T0:58
+  T2:8: Read^req Plain AbstractSequencer.SEQUENCE_UPDATER final at com/lmax/disruptor/AbstractSequencer.addGatingSequences(AbstractSequencer.java:83)
+    hb: T-1:0, T0:58
+  T2:9: Read^rsp Plain AbstractSequencer.SEQUENCE_UPDATER final read=AtomicReferenceFieldUpdaterImpl#24 at com/lmax/disruptor/AbstractSequencer.addGatingSequences(AbstractSequencer.java:83)
+    rf: T-1:0
+    hb: T-1:0, T0:58
+  T2:10: Read^req Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:39)
+    hb: T-1:0, T0:58
+  T2:11: Read^rsp Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences read=Sequence[]#6 at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:39)
+    rf: T0:13
+    hb: T-1:0, T0:58
+  T2:12: Alloc Sequence[]#25
+    hb: T-1:0, T0:58
+  T2:13: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.cursor final at com/lmax/disruptor/AbstractSequencer.getCursor(AbstractSequencer.java:65)
+    hb: T-1:0, T0:58
+  T2:14: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.cursor final read=Sequence#5 at com/lmax/disruptor/AbstractSequencer.getCursor(AbstractSequencer.java:65)
+    rf: T0:11
+    hb: T-1:0, T0:58
+  T2:15: Read^req Plain Sequence#5.Value.value at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    hb: T-1:0, T0:58
+  T2:16: Read^rsp Plain Sequence#5.Value.value read=-1 at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    rf: T0:10
+    hb: T-1:0, T0:58
+  T2:17: Fence Acquire
+    hb: T-1:0, T0:58
+  T2:18: Read^req Plain Sequence[]#23[0] at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:44)
+    hb: T-1:0, T0:58
+  T2:19: Read^rsp Plain Sequence[]#23[0] read=RecordingSequence#10 at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:44)
+    rf: T2:5
+    hb: T-1:0, T0:58
+  T2:20: Read^req Plain RecordingSequence#10.sets at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    hb: T-1:0, T0:58
+  T2:21: Read^rsp Plain RecordingSequence#10.sets read=0 at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    rf: T0:44
+    hb: T-1:0, T0:58
+  T2:22: Write Plain RecordingSequence#10.sets write=1 at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    hb: T-1:0, T0:58
+  T2:23: Write Plain RecordingSequence#10.firstSet write=-1 at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    hb: T-1:0, T0:58
+  T2:24: Fence Release
+    hb: T-1:0, T0:58
+  T2:25: Write Plain RecordingSequence#10.Value.value write=-1 at com/lmax/disruptor/Sequence.set(Sequence.java:103)
+    hb: T-1:0, T0:58
+  T2:26: Write Plain Sequence[]#25[0] write=RecordingSequence#10 at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:47)
+    hb: T-1:0, T0:58
+  T2:27: Read^req Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences compareAndSet(Sequence[]#6, Sequence[]#25) at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:50)
+    hb: T-1:0, T0:58
+  T2:28: Read^rsp Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences read=Sequence[]#6 compareAndSet(Sequence[]#6, Sequence[]#25) at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:50)
+    rf: T0:13
+    hb: T-1:0, T0:58
+  T2:29: Write Volatile SingleProducerSequencer#4.AbstractSequencer.gatingSequences write=Sequence[]#25 compareAndSet(Sequence[]#6, Sequence[]#25) at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:50)
+    hb: T-1:0, T0:58
+  T2:30: Read^req Plain SingleProducerSequencer#4.AbstractSequencer.cursor final at com/lmax/disruptor/AbstractSequencer.getCursor(AbstractSequencer.java:65)
+    hb: T-1:0, T0:58
+  T2:31: Read^rsp Plain SingleProducerSequencer#4.AbstractSequencer.cursor final read=Sequence#5 at com/lmax/disruptor/AbstractSequencer.getCursor(AbstractSequencer.java:65)
+    rf: T0:11
+    hb: T-1:0, T0:58
+  T2:32: Read^req Plain Sequence#5.Value.value at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    hb: T-1:0, T0:58
+  T2:33: Read^rsp Plain Sequence#5.Value.value read=-1 at com/lmax/disruptor/Sequence.get(Sequence.java:88)
+    rf: T0:10
+    hb: T-1:0, T0:58
+  T2:34: Fence Acquire
+    hb: T-1:0, T0:58
+  T2:35: Read^req Plain Sequence[]#23[0] at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:53)
+    hb: T-1:0, T0:58
+  T2:36: Read^rsp Plain Sequence[]#23[0] read=RecordingSequence#10 at com/lmax/disruptor/SequenceGroups.addSequences(SequenceGroups.java:53)
+    rf: T2:5
+    hb: T-1:0, T0:58
+  T2:37: Read^req Plain RecordingSequence#10.sets at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    hb: T-1:0, T0:58
+  T2:38: Read^rsp Plain RecordingSequence#10.sets read=1 at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    rf: T2:22
+    hb: T-1:0, T0:58
+  T2:39: Write Plain RecordingSequence#10.sets write=2 at RecordingSequence.set(FindingAddGatingSequencesTest.kt:28)
+    hb: T-1:0, T0:58
+  T2:40: Fence Release
+    hb: T-1:0, T0:58
+  T2:41: Write Plain RecordingSequence#10.Value.value write=-1 at com/lmax/disruptor/Sequence.set(Sequence.java:103)
+    hb: T-1:0, T0:58
+  T2:42: Read^req Plain Unit.INSTANCE final at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:68)
+    hb: T-1:0, T0:58
+  T2:43: Read^rsp Plain Unit.INSTANCE final read=Unit#22 at AddGatingSequencesLitmus.&lt;unknown method&gt;(FindingAddGatingSequencesTest.kt:68)
+    rf: T-1:0
+    hb: T-1:0, T0:58
+  T2:44: ThreadFinish [2]
+    hb: T-1:0, T0:58
+Coherence (adjacent atomic writes, including initialization):
+  #13.ThreadsKt$thread$thread$1.$block: T0:50
+  #15.ThreadsKt$thread$thread$1.$block: T0:55
+  AbstractSequencer.SEQUENCE_UPDATER: T-1:0
+  Events.FACTORY: T-1:0
+  Events.INSTANCE: T-1:0
+  Events.SET: T-1:0
+  IntEvent#9.value: T0:39
+  IntRef#11.Ref$IntRef.element: T0:48
+  Object[]#8[32]: T0:33
+  RecordingSequence#10.Value.value: T0:44
+  RecordingSequence#10.firstSet: T0:44
+  RecordingSequence#10.sets: T0:44
+  RingBuffer#7.RingBufferFields.bufferSize: T0:19
+  RingBuffer#7.RingBufferFields.entries: T0:19
+  RingBuffer#7.RingBufferFields.indexMask: T0:19
+  RingBuffer#7.RingBufferFields.sequencer: T0:19
+  Sequence#5.Value.value: T0:8
+  Sequence[]#23[0]: T2:4
+  Sequence[]#25[0]: T2:12
+  SingleProducerSequencer#4.AbstractSequencer.bufferSize: T0:7
+  SingleProducerSequencer#4.AbstractSequencer.cursor: T0:7
+  SingleProducerSequencer#4.AbstractSequencer.gatingSequences: T0:7 -&gt; T0:13 -&gt; T2:29
+  SingleProducerSequencer#4.AbstractSequencer.waitStrategy: T0:7
+  SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue: T0:7
+  SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue: T0:7
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  IllegalStateException#18.Throwable.cause: T0:100 -&gt; T0:101
+  IllegalStateException#18.Throwable.detailMessage: T0:100 -&gt; T0:116
+  IllegalStateException#18.Throwable.stackTrace: T0:100 -&gt; T0:104, T0:100 -&gt; T0:114, T0:104 -&gt; T0:114
+  IllegalStateException#18.Throwable.suppressedExceptions: T0:100 -&gt; T0:107
+  IntEvent#9.value: T0:39 -&gt; T1:25, T0:39 -&gt; T1:66, T1:25 -&gt; T1:66
+  IntRef#11.Ref$IntRef.element: T0:48 -&gt; T1:36, T0:48 -&gt; T1:77, T1:36 -&gt; T1:77
+  JoinOutcome#16.cursorBeforeCas: T0:83 -&gt; T0:84
+  JoinOutcome#16.firstEvent: T0:83 -&gt; T0:87
+  JoinOutcome#16.gate: T0:83 -&gt; T0:85
+  JoinOutcome#16.published: T0:83 -&gt; T0:86
+  Object[]#8[32]: T0:33 -&gt; T0:40
+  RecordingSequence#10.Value.value: T0:44 -&gt; T0:46, T0:44 -&gt; T2:25, T0:44 -&gt; T2:41, T0:46 -&gt; T2:25, T0:46 -&gt; T2:41, T2:25 -&gt; T2:41
+  RecordingSequence#10.firstSet: T0:44 -&gt; T0:47, T0:44 -&gt; T2:23, T0:47 -&gt; T2:23
+  RecordingSequence#10.sets: T0:44 -&gt; T2:22, T0:44 -&gt; T2:39, T2:22 -&gt; T2:39
+  RingBuffer#7.RingBufferFields.bufferSize: T0:19 -&gt; T0:23
+  RingBuffer#7.RingBufferFields.entries: T0:19 -&gt; T0:34
+  RingBuffer#7.RingBufferFields.indexMask: T0:19 -&gt; T0:30
+  RingBuffer#7.RingBufferFields.sequencer: T0:19 -&gt; T0:20
+  Sequence#5.Value.value: T0:8 -&gt; T0:10, T0:8 -&gt; T1:31, T0:8 -&gt; T1:52, T0:8 -&gt; T1:72, T0:10 -&gt; T1:31, T0:10 -&gt; T1:52, T0:10 -&gt; T1:72, T1:31 -&gt; T1:52, T1:31 -&gt; T1:72, T1:52 -&gt; T1:72
+  Sequence[]#23[0]: T2:4 -&gt; T2:5
+  Sequence[]#25[0]: T2:12 -&gt; T2:26
+  SingleProducerSequencer#4.AbstractSequencer.bufferSize: T0:7 -&gt; T0:14
+  SingleProducerSequencer#4.AbstractSequencer.cursor: T0:7 -&gt; T0:11
+  SingleProducerSequencer#4.AbstractSequencer.waitStrategy: T0:7 -&gt; T0:15
+  SingleProducerSequencer#4.SingleProducerSequencerFields.cachedValue: T0:7 -&gt; T0:18, T0:7 -&gt; T1:56, T0:18 -&gt; T1:56
+  SingleProducerSequencer#4.SingleProducerSequencerFields.nextValue: T0:7 -&gt; T0:17, T0:7 -&gt; T1:18, T0:7 -&gt; T1:59, T0:17 -&gt; T1:18, T0:17 -&gt; T1:59, T1:18 -&gt; T1:59
+
+
+java.lang.AssertionError: the joined consumer&#x27;s first event was overwritten: [JoinOutcome(cursorBeforeCas=0, gate=-1, published=2, firstEvent=2), JoinOutcome(cursorBeforeCas=-1, gate=-1, published=2, firstEvent=2)]</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/disruptor/tests/FindingAddGatingSequencesTest.kt</span><a class="raw" href="../../repos/disruptor/tests/FindingAddGatingSequencesTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// LMAX Disruptor 4.0.0 — a consumer joins a ring buffer that is being published to:</span>
+<span class="c1">// RingBuffer.addGatingSequences(gate) racing with a producer (the pattern of the upstream</span>
+<span class="c1">// DynamicallyAddHandler example; SequenceGroup.addWhileRunning shares the code, SequenceGroups.addSequences).</span>
+<span class="c1">//</span>
+<span class="c1">// Safety property: once addGatingSequences has returned with the gate at g, the producer does not reuse</span>
+<span class="c1">// the slot of event g + 1 before the gate moves, so the joined consumer finds event g + 1 intact.</span>
+<span class="c1">// The producer publishes value s + 1 under sequence s, so the consumer's first event must carry g + 2.</span>
+<span class="c1">//</span>
+<span class="c1">// The check is an assertion, not linearizability: between adding the gate and giving it its final value,</span>
+<span class="c1">// addSequences shows the producer a provisional (lower) gate, so tryPublishEvent can report "full" early;</span>
+<span class="c1">// that is conservative and intended, and it makes the capacity results non-linearizable even under SC.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.BusySpinWaitStrategy</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.RingBuffer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.Sequence</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A gating sequence that remembers the first value addSequences gave it:</span>
+<span class="cm"> * addSequences sets the new sequence to the cursor once before its CAS and once after it.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">RecordingSequence</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">sets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">firstSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">Long</span><span class="p">.</span><span class="na">MIN_VALUE</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sets</span><span class="o">++</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="n">firstSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span>
+<span class="w">        </span><span class="k">super</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * What the main thread finds after the producer and the joining thread have finished.</span>
+<span class="cm"> *</span>
+<span class="cm"> * @param cursorBeforeCas the cursor value addSequences read before its CAS.</span>
+<span class="cm"> * @param gate the cursor value addSequences read after its CAS: the final value of the gate.</span>
+<span class="cm"> * @param published the number of events the producer published (sequences 0 until published).</span>
+<span class="cm"> * @param firstEvent the value in the slot of event gate + 1, or 0 if that event is not published.</span>
+<span class="cm"> */</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">JoinOutcome</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">cursorBeforeCas</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">gate</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">published</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">firstEvent</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cm">/** The first event of the joined consumer is published, but its slot holds another event's value. */</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">wrapped</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="k">get</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">firstEvent</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">firstEvent</span><span class="p">.</span><span class="na">toLong</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">2</span>
+
+<span class="w">    </span><span class="cm">/** The joining thread's two reads of the cursor did not go backwards. */</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">monotonic</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="k">get</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cursorBeforeCas</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">gate</span>
+<span class="p">}</span>
+
+<span class="cm">/** The producer publishes two events into a ring of one slot while another thread adds a gating sequence. */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">joinWhilePublishing</span><span class="p">(</span><span class="n">multiProducer</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">JoinOutcome</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ring</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">multiProducer</span><span class="p">)</span><span class="w"> </span><span class="n">RingBuffer</span><span class="p">.</span><span class="na">createMultiProducer</span><span class="p">(</span><span class="n">Events</span><span class="p">.</span><span class="na">FACTORY</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="n">BusySpinWaitStrategy</span><span class="p">())</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="n">RingBuffer</span><span class="p">.</span><span class="na">createSingleProducer</span><span class="p">(</span><span class="n">Events</span><span class="p">.</span><span class="na">FACTORY</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="n">BusySpinWaitStrategy</span><span class="p">())</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RecordingSequence</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">published</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">producer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Two events in a ring of one slot: the second reuses the slot of the first.</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ring</span><span class="p">.</span><span class="na">tryPublishEvent</span><span class="p">(</span><span class="n">Events</span><span class="p">.</span><span class="na">SET</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">))</span><span class="w"> </span><span class="n">published</span><span class="o">++</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">capacityCheck</span><span class="p">)</span><span class="w"> </span><span class="n">ring</span><span class="p">.</span><span class="na">hasAvailableCapacity</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ring</span><span class="p">.</span><span class="na">tryPublishEvent</span><span class="p">(</span><span class="n">Events</span><span class="p">.</span><span class="na">SET</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">))</span><span class="w"> </span><span class="n">published</span><span class="o">++</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">joiner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ring</span><span class="p">.</span><span class="na">addGatingSequences</span><span class="p">(</span><span class="n">gate</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">producer</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">joiner</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gate</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">firstEvent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">published</span><span class="p">)</span><span class="w"> </span><span class="n">ring</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">first</span><span class="p">).</span><span class="na">value</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">JoinOutcome</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">firstSet</span><span class="p">,</span><span class="w"> </span><span class="n">gate</span><span class="p">.</span><span class="na">get</span><span class="p">(),</span><span class="w"> </span><span class="n">published</span><span class="p">,</span><span class="w"> </span><span class="n">firstEvent</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">abstract</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">AddGatingSequencesLitmus</span><span class="p">(</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">multiProducer</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">capacityCheck</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span>
+<span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">,</span><span class="w"> </span><span class="n">stopAt</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">Exploration</span><span class="o">&lt;</span><span class="n">JoinOutcome</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">multiProducer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">multiProducer</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">capacityCheck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacityCheck</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stopAt</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">STOP_NEVER</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">joinWhilePublishing</span><span class="p">(</span><span class="n">multiProducer</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">stop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">stopAt</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">STOP_AT_MONOTONIC_VIOLATION</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="na">wrapped</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="na">monotonic</span>
+<span class="w">                </span><span class="n">STOP_AT_ANY_VIOLATION</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="na">wrapped</span>
+<span class="w">                </span><span class="k">else</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stop</span><span class="p">)</span><span class="w"> </span><span class="n">error</span><span class="p">(</span><span class="s">"producer wrapped past the new gating sequence: </span><span class="si">$</span><span class="n">outcome</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">outcome</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">all</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">STOP_NEVER</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">all</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">all</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failure or exceptions"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">wrapped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">all</span><span class="p">.</span><span class="na">values</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">wrapped</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">wrapped</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="k">return</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">monotonic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wrapped</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">monotonic</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"VIOLATIONS: </span><span class="si">${</span><span class="n">wrapped</span><span class="p">.</span><span class="na">size</span><span class="si">}</span><span class="s"> executions, </span><span class="si">${</span><span class="n">monotonic</span><span class="p">.</span><span class="na">size</span><span class="si">}</span><span class="s"> of them with monotonic cursor reads in the joining thread"</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// Explore again, stopping at the first violating execution to print its execution graph;</span>
+<span class="w">        </span><span class="c1">// prefer one in which the joining thread's cursor reads do not go backwards.</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">run</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">monotonic</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">STOP_AT_MONOTONIC_VIOLATION</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">STOP_AT_ANY_VIOLATION</span><span class="p">))</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">(</span><span class="s">"the joined consumer's first event was overwritten: </span><span class="si">${</span><span class="n">wrapped</span><span class="p">.</span><span class="na">toSet</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** The classic model checker: interleavings of the real threads on real memory, failing at the first wrap. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">multiProducer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">multiProducer</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">capacityCheck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacityCheck</span>
+<span class="w">        </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="m">20</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">joinWhilePublishing</span><span class="p">(</span><span class="n">multiProducer</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">outcome</span><span class="p">.</span><span class="na">wrapped</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"producer wrapped past the new gating sequence: </span><span class="si">$</span><span class="n">outcome</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">STOP_NEVER</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">STOP_AT_MONOTONIC_VIOLATION</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">STOP_AT_ANY_VIOLATION</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/** SingleProducerSequencer; the producer only calls tryPublishEvent (tryNext stores the cursor with a full fence). */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAddGatingSequencesTest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AddGatingSequencesLitmus</span><span class="p">(</span><span class="n">multiProducer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
+
+<span class="cm">/** MultiProducerSequencer; the producer only calls tryPublishEvent (tryNext claims with a CAS). */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAddGatingSequencesMultiProducerTest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AddGatingSequencesLitmus</span><span class="p">(</span><span class="n">multiProducer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
+
+<span class="cm">/** SingleProducerSequencer; the producer also asks hasAvailableCapacity(1) before its second publish. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingAddGatingSequencesCapacityCheckTest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AddGatingSequencesLitmus</span><span class="p">(</span><span class="n">multiProducer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">capacityCheck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/disruptor/tests/DisruptorTestSupport.kt</span><a class="raw" href="../../repos/disruptor/tests/DisruptorTestSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// LMAX Disruptor 4.0.0 — helpers shared by the tests of this directory.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.EventFactory</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.EventTranslatorOneArg</span>
+
+<span class="cm">/** The usual shape of a user event: a preallocated mutable object with plain fields. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">IntEvent</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">Events</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">FACTORY</span><span class="p">:</span><span class="w"> </span><span class="n">EventFactory</span><span class="o">&lt;</span><span class="n">IntEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EventFactory</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">IntEvent</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Stores the argument into the claimed event; values are never 0, so a default-valued event is detectable. */</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">SET</span><span class="p">:</span><span class="w"> </span><span class="n">EventTranslatorOneArg</span><span class="o">&lt;</span><span class="n">IntEvent</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EventTranslatorOneArg</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/disruptor/tests/SequenceLitmusTest.kt</span><a class="raw" href="../../repos/disruptor/tests/SequenceLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// LMAX Disruptor 4.0.0 — com.lmax.disruptor.Sequence as the memory model sees it.</span>
+<span class="c1">// Since 4.0.0 the value is a plain long field: get() is a plain read followed by VarHandle.acquireFence(),</span>
+<span class="c1">// set() is VarHandle.releaseFence() followed by a plain write, setVolatile() adds VarHandle.fullFence(),</span>
+<span class="c1">// while compareAndSet / getAndAdd are volatile-mode VarHandle operations on the same field.</span>
+<span class="c1">// The Javadoc calls get() "a volatile read" and setVolatile() "a volatile write".</span>
+<span class="c1">// Each litmus program below lists the complete set of outcomes under SC and under the relaxed JMM.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.lmax.disruptor.Sequence</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">PlainCell</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">data</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">SequenceLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">outcomes</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">,</span><span class="w"> </span><span class="n">block</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: failure or exceptions"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Message passing: a plain field written before set() must be visible after get() returned the new value. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">messagePassing</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"messagePassing"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cell</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlainCell</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cell</span><span class="p">.</span><span class="na">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0L</span><span class="p">)</span><span class="w"> </span><span class="n">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cell</span><span class="p">.</span><span class="na">data</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">writer</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">seen</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Two get() calls of one thread while another thread advances the sequence: can it go backwards? */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">monotonicReads</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"monotonicReads"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">();</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">writer</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">first</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">second</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Store buffering with ordered writes: set(); get() of the other sequence. Allowed by the Javadoc of set(). */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sbSet</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"sbSet"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">r1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">r2</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Store buffering with "volatile" writes: setVolatile(); get() of the other sequence. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sbSetVolatile</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"sbSetVolatile"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">r1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">r2</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Store buffering with compareAndSet(); get() of the other sequence. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sbCompareAndSet</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"sbCompareAndSet"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">compareAndSet</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">compareAndSet</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">r1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">r2</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * The shape of SingleProducerSequencer.tryNext against SequenceGroups.addSequences:</span>
+<span class="cm">     * one thread does setVolatile() and then a volatile read of a flag,</span>
+<span class="cm">     * the other sets the flag with a volatile CAS and then calls get().</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">dekkerFenceAgainstCas</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"dekkerFenceAgainstCas"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">sawFlag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">sawCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">producer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cursor</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="m">0</span><span class="p">);</span><span class="w"> </span><span class="n">sawFlag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flag</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">adder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">flag</span><span class="p">.</span><span class="na">compareAndSet</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">sawCursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cursor</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">adder</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">sawFlag</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">sawCursor</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Two writers, each reading back after its own setVolatile(): can each see only the other's value? */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">writeReadCoherence</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"writeReadCoherence"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">9L</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">r1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">r2</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** incrementAndGet is atomic, also against a concurrent incrementAndGet. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">increments</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcomes</span><span class="p">(</span><span class="s">"increments"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sequence</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">s</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">messagePassing</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">monotonicReads</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">all</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">second</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="p">})</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">sbSet</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">sbSetVolatile</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">sbCompareAndSet</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="m">0</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">dekkerFenceAgainstCas</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="m">2L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">writeReadCoherence</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">increments</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// The outcome sets are printed; the assertions at the end state what the relaxed model allows</span>
+<span class="w">        </span><span class="c1">// and JAM21 (herd/*.java.litmus) agrees with.</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">mp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">messagePassing</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">monotonic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">monotonicReads</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sbSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sbSet</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sbSetVolatile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sbSetVolatile</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">sbCas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sbCompareAndSet</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">dekker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dekkerFenceAgainstCas</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">coherence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">writeReadCoherence</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">increments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">increments</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY messagePassing sees default data: </span><span class="si">${</span><span class="m">0</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">mp</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY monotonicReads goes backwards: </span><span class="si">${</span><span class="n">monotonic</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">second</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="p">}</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY sbSet both miss: </span><span class="si">${</span><span class="p">(</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">sbSet</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY sbSetVolatile both miss: </span><span class="si">${</span><span class="p">(</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">sbSetVolatile</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY sbCompareAndSet both miss: </span><span class="si">${</span><span class="p">(</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">sbCas</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY dekkerFenceAgainstCas both miss: </span><span class="si">${</span><span class="p">(</span><span class="m">0</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">dekker</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY writeReadCoherence each sees only the other: </span><span class="si">${</span><span class="p">(</span><span class="m">2L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">coherence</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"SUMMARY increments: </span><span class="si">$</span><span class="n">increments</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// The fences do pass messages, and setVolatile() on both sides does prevent store buffering.</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">mp</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="o">-</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">))</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">sbSetVolatile</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">increments</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">        </span><span class="c1">// set() is an ordered write: store buffering is its documented behaviour.</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">sbSet</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// get() is not a volatile read: it is not ordered after a compareAndSet or a volatile CAS of the same thread.</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="o">-</span><span class="m">1L</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">sbCas</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">((</span><span class="m">0</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">-</span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">dekker</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// monotonicReads and writeReadCoherence are only printed: the checker allows the backward outcomes,</span>
+<span class="w">        </span><span class="c1">// JAM21 forbids them (herd/SequenceGetGoesBackwards, herd/SequenceWriteReadCoherence).</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F11</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

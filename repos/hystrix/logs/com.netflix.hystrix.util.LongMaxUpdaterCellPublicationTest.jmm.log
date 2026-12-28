@@ -1,0 +1,597 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ----------------------------------------------------------------- |
+|       Thread 1       |       Thread 2       |      Thread 3       |
+| ----------------------------------------------------------------- |
+| update(-20, 1): void | update(-10, 0): void | update(-5, 1): void |
+| update(-7, 1): void  |                      |                     |
+| ----------------------------------------------------------------- |
+| max(): -7            |                      |                     |
+| ----------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LongMaxUpdaterCellPublicationTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1, 2]
+    hb: T-1:0
+  T0:4: Actor Start update(-20, 1)
+    hb: T-1:0
+  T0:5: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    hb: T-1:0
+  T0:6: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:7: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0
+  T0:8: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Alloc HashCode#3
+    hb: T-1:0
+  T0:10: Read^req Plain Striped64$HashCode.rng final at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    hb: T-1:0
+  T0:11: Read^rsp Plain Striped64$HashCode.rng final read=Random#4 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Plain HashCode#3.Striped64$HashCode.code write=-1147404850 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:142)
+    hb: T-1:0
+  T0:13: Write Plain HashCode#3.Striped64$HashCode.code write=3 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0
+  T0:14: Read^req Plain LongMaxUpdaterCellPublicationTest#1.updater final at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    hb: T-1:0
+  T0:15: Read^rsp Plain LongMaxUpdaterCellPublicationTest#1.updater final read=LongMaxUpdater#5 at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=null at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile LongMaxUpdater#5.Striped64.base at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile LongMaxUpdater#5.Striped64.base read=-9223372036854775808 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain Striped64.UNSAFE final at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0
+  T0:21: Read^rsp Plain Striped64.UNSAFE final read=Unsafe#6 at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain Striped64.baseOffset final at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0
+  T0:23: Read^rsp Plain Striped64.baseOffset final read=16 at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile LongMaxUpdater#5.Striped64.base compareAndSet(-9223372036854775808, -20) at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile LongMaxUpdater#5.Striped64.base read=-9223372036854775808 compareAndSet(-9223372036854775808, -20) at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile LongMaxUpdater#5.Striped64.base write=-20 compareAndSet(-9223372036854775808, -20) at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0
+  T0:27: Actor End update(-20, 1)
+    hb: T-1:0
+  T0:28: Actor Start update(-7, 1)
+    hb: T-1:0
+  T0:29: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    hb: T-1:0
+  T0:30: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Alloc HashCode#7
+    hb: T-1:0
+  T0:34: Read^req Plain Striped64$HashCode.rng final at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    hb: T-1:0
+  T0:35: Read^rsp Plain Striped64$HashCode.rng final read=Random#4 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Write Plain HashCode#7.Striped64$HashCode.code write=780672281 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:142)
+    hb: T-1:0
+  T0:37: Write Plain HashCode#7.Striped64$HashCode.code write=3 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0
+  T0:38: Read^req Plain LongMaxUpdaterCellPublicationTest#1.updater final at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    hb: T-1:0
+  T0:39: Read^rsp Plain LongMaxUpdaterCellPublicationTest#1.updater final read=LongMaxUpdater#5 at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    rf: T0:2
+    hb: T-1:0
+  T0:40: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:42: Read^req Plain LongMaxUpdater.threadHashCode final at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T1:49
+  T0:43: Read^rsp Plain LongMaxUpdater.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:49
+  T0:44: Read^req Plain HashCode#7.Striped64$HashCode.code at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T1:49
+  T0:45: Read^rsp Plain HashCode#7.Striped64$HashCode.code read=3 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T0:37
+    hb: T-1:0, T1:49
+  T0:46: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    hb: T-1:0, T1:49
+  T0:47: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:48: Read^req Plain HashCode#7.Striped64$HashCode.code at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:223)
+    hb: T-1:0, T1:49
+  T0:49: Read^rsp Plain HashCode#7.Striped64$HashCode.code read=3 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:223)
+    rf: T0:37
+    hb: T-1:0, T1:49
+  T0:50: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:51: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:52: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:53: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:54: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:55: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:56: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:57: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:58: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:59: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:60: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:61: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:62: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:63: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:64: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:65: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:66: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:67: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:68: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:69: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:70: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:71: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:72: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:73: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:74: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:75: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:76: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:77: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:78: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:79: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:80: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:81: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:82: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:83: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:84: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:85: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:86: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:87: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:88: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:89: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:90: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:91: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=1 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:42
+    hb: T-1:0, T1:49
+  T0:92: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T1:49
+  T0:93: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T1:49
+    hb: T-1:0, T1:49
+  T0:94: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    hb: T-1:0, T1:49
+  T0:95: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:228)
+    rf: T1:45
+    hb: T-1:0, T1:49
+  T0:96: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    hb: T-1:0, T1:49
+  T0:97: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=0 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:229)
+    rf: T1:50
+    hb: T-1:0, T1:50
+  T0:98: Alloc Cell#9
+    hb: T-1:0, T1:50
+  T0:99: Write Volatile Cell#9.Striped64$Cell.value write=-7 at com/netflix/hystrix/util/Striped64$Cell.<init>(Striped64.java:111)
+    hb: T-1:0, T1:50
+  T0:100: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:231)
+    hb: T-1:0, T1:50
+  T0:101: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=0 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:231)
+    rf: T1:50
+    hb: T-1:0, T1:50
+  T0:102: Read^req Plain Striped64.UNSAFE final at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T1:50
+  T0:103: Read^rsp Plain Striped64.UNSAFE final read=Unsafe#6 at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:104: Read^req Plain Striped64.busyOffset final at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T1:50
+  T0:105: Read^rsp Plain Striped64.busyOffset final read=12 at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T-1:0
+    hb: T-1:0, T1:50
+  T0:106: Read^req Volatile LongMaxUpdater#5.Striped64.busy compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T1:50
+  T0:107: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=0 compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T1:50
+    hb: T-1:0, T1:50
+  T0:108: Write Volatile LongMaxUpdater#5.Striped64.busy write=1 compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T1:50
+  T0:109: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:235)
+    hb: T-1:0, T1:50
+  T0:110: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:235)
+    rf: T1:49
+    hb: T-1:0, T1:50
+  T0:111: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:235)
+    hb: T-1:0, T1:50
+  T0:112: Read^rsp Plain Cell[]#8[1] read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:235)
+    rf: T1:45
+    hb: T-1:0, T1:50
+  T0:113: Write Plain Cell[]#8[1] write=Cell#9 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:238)
+    hb: T-1:0, T1:50
+  T0:114: Write Volatile LongMaxUpdater#5.Striped64.busy write=0 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:242)
+    hb: T-1:0, T1:50
+  T0:115: Write Plain HashCode#7.Striped64$HashCode.code write=-846745533 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:295)
+    hb: T-1:0, T1:50
+  T0:116: Actor End update(-7, 1)
+    hb: T-1:0, T1:50
+  T0:117: ThreadFinish [0]
+    hb: T-1:0, T1:50
+  T0:118: ThreadJoin^req [1, 2]
+    hb: T-1:0, T1:50
+  T0:119: ThreadJoin^rsp []
+    senders: T1:53, T2:25
+    hb: T-1:0, T1:53, T2:25
+  T0:120: Actor Start max()
+    hb: T-1:0, T1:53, T2:25
+  T0:121: Read^req Plain LongMaxUpdaterCellPublicationTest#1.updater final at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.max(Striped64CellPublicationTests.kt:66)
+    hb: T-1:0, T1:53, T2:25
+  T0:122: Read^rsp Plain LongMaxUpdaterCellPublicationTest#1.updater final read=LongMaxUpdater#5 at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.max(Striped64CellPublicationTests.kt:66)
+    rf: T0:2
+    hb: T-1:0, T1:53, T2:25
+  T0:123: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:93)
+    hb: T-1:0, T1:53, T2:25
+  T0:124: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:93)
+    rf: T1:49
+    hb: T-1:0, T1:53, T2:25
+  T0:125: Read^req Volatile LongMaxUpdater#5.Striped64.base at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:94)
+    hb: T-1:0, T1:53, T2:25
+  T0:126: Read^rsp Volatile LongMaxUpdater#5.Striped64.base read=-20 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:94)
+    rf: T0:26
+    hb: T-1:0, T1:53, T2:25
+  T0:127: Read^req Plain Cell[]#8[0] at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:99)
+    hb: T-1:0, T1:53, T2:25
+  T0:128: Read^rsp Plain Cell[]#8[0] read=Cell#10 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:99)
+    rf: T1:48
+    hb: T-1:0, T1:53, T2:25
+  T0:129: Read^req Volatile Cell#10.Striped64$Cell.value at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:100)
+    hb: T-1:0, T1:53, T2:25
+  T0:130: Read^rsp Volatile Cell#10.Striped64$Cell.value read=-10 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:100)
+    rf: T1:47
+    hb: T-1:0, T1:53, T2:25
+  T0:131: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:99)
+    hb: T-1:0, T1:53, T2:25
+  T0:132: Read^rsp Plain Cell[]#8[1] read=Cell#9 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:99)
+    rf: T0:113
+    hb: T-1:0, T1:53, T2:25
+  T0:133: Read^req Volatile Cell#9.Striped64$Cell.value at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:100)
+    hb: T-1:0, T1:53, T2:25
+  T0:134: Read^rsp Volatile Cell#9.Striped64$Cell.value read=-7 at com/netflix/hystrix/util/LongMaxUpdater.max(LongMaxUpdater.java:100)
+    rf: T0:99
+    hb: T-1:0, T1:53, T2:25
+  T0:135: Actor End max()
+    hb: T-1:0, T1:53, T2:25
+  T0:136: ThreadFinish [0]
+    hb: T-1:0, T1:53, T2:25
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start update(-10, 0)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Alloc HashCode#11
+    hb: T-1:0, T0:3
+  T1:8: Read^req Plain Striped64$HashCode.rng final at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Plain Striped64$HashCode.rng final read=Random#4 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:10: Write Plain HashCode#11.Striped64$HashCode.code write=-1137016629 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:142)
+    hb: T-1:0, T0:3
+  T1:11: Write Plain HashCode#11.Striped64$HashCode.code write=2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain LongMaxUpdaterCellPublicationTest#1.updater final at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain LongMaxUpdaterCellPublicationTest#1.updater final read=LongMaxUpdater#5 at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:14: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=null at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Read^req Volatile LongMaxUpdater#5.Striped64.base at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Volatile LongMaxUpdater#5.Striped64.base read=-9223372036854775808 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Read^req Plain Striped64.UNSAFE final at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0, T0:3
+  T1:19: Read^rsp Plain Striped64.UNSAFE final read=Unsafe#6 at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:20: Read^req Plain Striped64.baseOffset final at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Plain Striped64.baseOffset final read=16 at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:22: Read^req Volatile LongMaxUpdater#5.Striped64.base compareAndSet(-9223372036854775808, -10) at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Volatile LongMaxUpdater#5.Striped64.base read=-20 compareAndSet(-9223372036854775808, -10) at com/netflix/hystrix/util/Striped64.casBase(Striped64.java:190)
+    rf: T0:26
+    hb: T-1:0, T0:26
+  T1:24: Read^req Plain LongMaxUpdater.threadHashCode final at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T0:26
+  T1:25: Read^rsp Plain LongMaxUpdater.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:26: Read^req Plain HashCode#11.Striped64$HashCode.code at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T0:26
+  T1:27: Read^rsp Plain HashCode#11.Striped64$HashCode.code read=2 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T1:11
+    hb: T-1:0, T0:26
+  T1:28: Read^req Plain HashCode#11.Striped64$HashCode.code at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:223)
+    hb: T-1:0, T0:26
+  T1:29: Read^rsp Plain HashCode#11.Striped64$HashCode.code read=2 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:223)
+    rf: T1:11
+    hb: T-1:0, T0:26
+  T1:30: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    hb: T-1:0, T0:26
+  T1:31: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:227)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:32: Read^req Volatile LongMaxUpdater#5.Striped64.busy at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:277)
+    hb: T-1:0, T0:26
+  T1:33: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=0 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:277)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:34: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:277)
+    hb: T-1:0, T0:26
+  T1:35: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:277)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:36: Read^req Plain Striped64.UNSAFE final at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T0:26
+  T1:37: Read^rsp Plain Striped64.UNSAFE final read=Unsafe#6 at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:38: Read^req Plain Striped64.busyOffset final at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T0:26
+  T1:39: Read^rsp Plain Striped64.busyOffset final read=12 at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:40: Read^req Volatile LongMaxUpdater#5.Striped64.busy compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T0:26
+  T1:41: Read^rsp Volatile LongMaxUpdater#5.Striped64.busy read=0 compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:42: Write Volatile LongMaxUpdater#5.Striped64.busy write=1 compareAndSet(0, 1) at com/netflix/hystrix/util/Striped64.casBusy(Striped64.java:197)
+    hb: T-1:0, T0:26
+  T1:43: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:280)
+    hb: T-1:0, T0:26
+  T1:44: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=null at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:280)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:45: Alloc Cell[]#8
+    hb: T-1:0, T0:26
+  T1:46: Alloc Cell#10
+    hb: T-1:0, T0:26
+  T1:47: Write Volatile Cell#10.Striped64$Cell.value write=-10 at com/netflix/hystrix/util/Striped64$Cell.<init>(Striped64.java:111)
+    hb: T-1:0, T0:26
+  T1:48: Write Plain Cell[]#8[0] write=Cell#10 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:282)
+    hb: T-1:0, T0:26
+  T1:49: Write Volatile LongMaxUpdater#5.Striped64.cells write=Cell[]#8 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:283)
+    hb: T-1:0, T0:26
+  T1:50: Write Volatile LongMaxUpdater#5.Striped64.busy write=0 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:287)
+    hb: T-1:0, T0:26
+  T1:51: Write Plain HashCode#11.Striped64$HashCode.code write=2 at com/netflix/hystrix/util/Striped64.retryUpdate(Striped64.java:295)
+    hb: T-1:0, T0:26
+  T1:52: Actor End update(-10, 0)
+    hb: T-1:0, T0:26
+  T1:53: ThreadFinish [1]
+    hb: T-1:0, T0:26
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T2:2: Actor Start update(-5, 1)
+    hb: T-1:0, T0:3
+  T2:3: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    hb: T-1:0, T0:3
+  T2:4: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:23)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T2:5: Read^req Plain Striped64.threadHashCode final at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0, T0:3
+  T2:6: Read^rsp Plain Striped64.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T2:7: Alloc HashCode#12
+    hb: T-1:0, T0:3
+  T2:8: Read^req Plain Striped64$HashCode.rng final at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    hb: T-1:0, T0:3
+  T2:9: Read^rsp Plain Striped64$HashCode.rng final read=Random#4 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:141)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T2:10: Write Plain HashCode#12.Striped64$HashCode.code write=-1137401378 at com/netflix/hystrix/util/Striped64$HashCode.<init>(Striped64.java:142)
+    hb: T-1:0, T0:3
+  T2:11: Write Plain HashCode#12.Striped64$HashCode.code write=3 at com/netflix/hystrix/util/Striped64CellPublicationTestsKt.pinThreadHash(Striped64CellPublicationTests.kt:24)
+    hb: T-1:0, T0:3
+  T2:12: Read^req Plain LongMaxUpdaterCellPublicationTest#1.updater final at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    hb: T-1:0, T0:3
+  T2:13: Read^rsp Plain LongMaxUpdaterCellPublicationTest#1.updater final read=LongMaxUpdater#5 at com/netflix/hystrix/util/LongMaxUpdaterCellPublicationTest.update(Striped64CellPublicationTests.kt:62)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T2:14: Read^req Volatile LongMaxUpdater#5.Striped64.cells at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    hb: T-1:0, T0:3
+  T2:15: Read^rsp Volatile LongMaxUpdater#5.Striped64.cells read=Cell[]#8 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:72)
+    rf: T1:49
+    hb: T-1:0, T0:26, T1:49
+  T2:16: Read^req Plain LongMaxUpdater.threadHashCode final at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T0:26, T1:49
+  T2:17: Read^rsp Plain LongMaxUpdater.threadHashCode final read=ThreadHashCode#2 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:26, T1:49
+  T2:18: Read^req Plain HashCode#12.Striped64$HashCode.code at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    hb: T-1:0, T0:26, T1:49
+  T2:19: Read^rsp Plain HashCode#12.Striped64$HashCode.code read=3 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:75)
+    rf: T2:11
+    hb: T-1:0, T0:26, T1:49
+  T2:20: Read^req Plain Cell[]#8[1] at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    hb: T-1:0, T0:26, T1:49
+  T2:21: Read^rsp Plain Cell[]#8[1] read=Cell#9 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    rf: T0:113
+    hb: T-1:0, T0:26, T1:49
+  T2:22: Read^req Volatile Cell#9.Striped64$Cell.value at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    hb: T-1:0, T0:26, T1:49
+  T2:23: Read^rsp Volatile Cell#9.Striped64$Cell.value read=0 at com/netflix/hystrix/util/LongMaxUpdater.update(LongMaxUpdater.java:76)
+    rf: T0:98
+    hb: T-1:0, T0:26, T1:49
+  T2:24: Actor End update(-5, 1)
+    hb: T-1:0, T0:26, T1:49
+  T2:25: ThreadFinish [2]
+    hb: T-1:0, T0:26, T1:49
+Coherence (adjacent atomic writes, including initialization):
+  Cell#10.Striped64$Cell.value: T1:46 -> T1:47
+  Cell#9.Striped64$Cell.value: T0:98 -> T0:99
+  Cell[]#8[0]: T1:45
+  Cell[]#8[1]: T1:45
+  HashCode#11.Striped64$HashCode.code: T1:7
+  HashCode#12.Striped64$HashCode.code: T2:7
+  HashCode#3.Striped64$HashCode.code: T0:9
+  HashCode#7.Striped64$HashCode.code: T0:33
+  LongMaxUpdater#5.Striped64.base: T-1:0 -> T0:26
+  LongMaxUpdater#5.Striped64.busy: T-1:0 -> T1:42 -> T1:50 -> T0:108 -> T0:114
+  LongMaxUpdater#5.Striped64.cells: T-1:0 -> T1:49
+  LongMaxUpdater.threadHashCode: T-1:0
+  LongMaxUpdaterCellPublicationTest#1.updater: T0:2
+  Striped64$HashCode.rng: T-1:0
+  Striped64.UNSAFE: T-1:0
+  Striped64.baseOffset: T-1:0
+  Striped64.busyOffset: T-1:0
+  Striped64.threadHashCode: T-1:0
+Additional coherence edges involving plain writes:
+  Cell[]#8[0]: T1:45 -> T1:48
+  Cell[]#8[1]: T1:45 -> T0:113
+  HashCode#11.Striped64$HashCode.code: T1:7 -> T1:10, T1:7 -> T1:11, T1:7 -> T1:51, T1:10 -> T1:11, T1:10 -> T1:51, T1:11 -> T1:51
+  HashCode#12.Striped64$HashCode.code: T2:7 -> T2:10, T2:7 -> T2:11, T2:10 -> T2:11
+  HashCode#3.Striped64$HashCode.code: T0:9 -> T0:12, T0:9 -> T0:13, T0:12 -> T0:13
+  HashCode#7.Striped64$HashCode.code: T0:33 -> T0:36, T0:33 -> T0:37, T0:33 -> T0:115, T0:36 -> T0:37, T0:36 -> T0:115, T0:37 -> T0:115
+
+---- FAILURE: jmm(com.netflix.hystrix.util.LongMaxUpdaterCellPublicationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at com.netflix.hystrix.util.LongMaxUpdaterCellPublicationTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.netflix.hystrix.util.LongMaxUpdaterCellPublicationTest method=jmm status=FAIL millis=5713

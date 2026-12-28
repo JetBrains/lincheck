@@ -1,0 +1,1 @@
+org.apache.pekko:pekko-actor_2.13:2.0.0

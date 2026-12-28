@@ -1,0 +1,19 @@
+Java ClearOverwriteAfterReadCorw
+
+{
+o = 0;
+0:O=o;
+1:O=o;
+}
+
+Thread0 {
+  O.set(1);
+}
+
+Thread1 {
+  int r1 = O.get();
+  O.set(2);
+}
+
+exists
+(1:r1=1 /\ o=1)

@@ -1,0 +1,12 @@
+AArch64 SbQuasiFenceDeadVolatileRead
+"x.setPlain(1); v.set(0); v.get() with an unused result; y.getPlain() against the mirror image: C2 removes the unused volatile load and elides its acquire barrier, leaving STR; STLR; LDR"
+{
+x=0; y=0; v=0;
+0:X1=x; 0:X2=y; 0:X3=v; 0:X4=1; 0:X5=5; 0:X6=77;
+1:X1=x; 1:X2=y; 1:X3=v; 1:X4=1; 1:X5=6; 1:X6=77;
+}
+ P0            | P1            ;
+ STR W4,[X1]   | STR W4,[X2]   ;
+ STLR W5,[X3]  | STLR W5,[X3]  ;
+ LDR W6,[X2]   | LDR W6,[X1]   ;
+exists (0:X6=0 /\ 1:X6=0)

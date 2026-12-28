@@ -1,0 +1,603 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| --------------------------------------- |
+|     Thread 1     |       Thread 2       |
+| --------------------------------------- |
+| publish(1): true |                      |
+| --------------------------------------- |
+| poll2(): 1       | unsubscribe2(): void |
+| --------------------------------------- |
+| poll1(): -1      |                      |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingUnboundedHubPollUnsubscribeTest#1
+    hb: T-1:0
+  T0:3: Actor Start publish(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingUnboundedHubPollUnsubscribeTest#1.hub final at FindingUnboundedHubPollUnsubscribeTest.publish(FindingUnboundedHubPollUnsubscribeTest.kt:17)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingUnboundedHubPollUnsubscribeTest#1.hub final read=UnboundedHub#2 at FindingUnboundedHubPollUnsubscribeTest.publish(FindingUnboundedHubPollUnsubscribeTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub.publish(UnboundedHub.scala:73)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub.publish(UnboundedHub.scala:73)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile AtomicReference#3.value read=Node#4 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AtomicReference#5.value at zio/internal/UnboundedHub.publish(UnboundedHub.scala:74)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AtomicReference#5.value read=Pointer#6 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile Pointer#6.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile Pointer#6.UnboundedHub$Pointer.node final read=null at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile Pointer#6.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile Pointer#6.UnboundedHub$Pointer.subscribers final read=2 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub.publish(UnboundedHub.scala:77)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub.publish(UnboundedHub.scala:77)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicReference#3.value read=Node#4 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Alloc Pointer#7
+    hb: T-1:0
+  T0:23: Alloc AtomicReference#8
+    hb: T-1:0
+  T0:24: Alloc Node#9
+    hb: T-1:0
+  T0:25: Alloc Pointer#10
+    hb: T-1:0
+  T0:26: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile AtomicReference#5.value compareAndSet(Pointer#6, Pointer#10) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:84)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile AtomicReference#5.value read=Pointer#6 compareAndSet(Pointer#6, Pointer#10) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:84)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Write Volatile AtomicReference#5.value write=Pointer#10 compareAndSet(Pointer#6, Pointer#10) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:84)
+    hb: T-1:0
+  T0:31: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub.publish(UnboundedHub.scala:85)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub.publish(UnboundedHub.scala:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile AtomicReference#3.value compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:85)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile AtomicReference#3.value read=Node#4 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Write Volatile AtomicReference#3.value write=Node#9 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub.publish(UnboundedHub.scala:85)
+    hb: T-1:0
+  T0:36: Actor End publish(1)
+    hb: T-1:0
+  T0:37: ThreadFinish [0]
+    hb: T-1:0
+  T0:38: ThreadFork [1]
+    hb: T-1:0
+  T0:39: Actor Start poll2()
+    hb: T-1:0
+  T0:40: Read^req Volatile FindingUnboundedHubPollUnsubscribeTest#1.s2 final at FindingUnboundedHubPollUnsubscribeTest.poll2(FindingUnboundedHubPollUnsubscribeTest.kt:19)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile FindingUnboundedHubPollUnsubscribeTest#1.s2 final read=#11 at FindingUnboundedHubPollUnsubscribeTest.poll2(FindingUnboundedHubPollUnsubscribeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:42: Read^req Volatile #11.UnboundedHub$$anon$1.unsubscribed final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile #11.UnboundedHub$$anon$1.unsubscribed final read=AtomicBoolean#12 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile AtomicBoolean#12.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile AtomicBoolean#12.value read=false at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile #11.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile #11.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#13 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicReference#13.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicReference#13.value read=Node#4 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile #11.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile #11.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile AtomicReference#3.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T0:35
+    hb: T-1:0
+  T0:56: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile AtomicReference#5.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile AtomicReference#5.value read=Pointer#10 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    rf: T0:30
+    hb: T-1:0
+  T0:60: Read^req Volatile Pointer#10.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile Pointer#10.UnboundedHub$Pointer.node final read=Node#9 at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T0:25
+    hb: T-1:0
+  T0:62: Read^req Volatile #11.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile #11.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#13 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Volatile AtomicReference#13.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile AtomicReference#13.value read=Node#4 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile Node#9.UnboundedHub$Node.value at zio/internal/UnboundedHub$Node.value(UnboundedHub.scala:311)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile Node#9.UnboundedHub$Node.value read=Integer#14(1) at zio/internal/UnboundedHub$Node.value(UnboundedHub.scala:311)
+    rf: T0:24
+    hb: T-1:0
+  T0:68: Read^req Volatile #11.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile #11.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#13 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile AtomicReference#13.value compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile AtomicReference#13.value read=Node#4 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Write Volatile AtomicReference#13.value write=Node#9 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:220)
+    hb: T-1:0
+  T0:73: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Alloc UnboundedHub$$anon$1$$Lambda$171#15
+    hb: T-1:0
+  T0:76: Read^req Volatile AtomicReference#5.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile AtomicReference#5.value read=Pointer#10 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T0:30
+    hb: T-1:0
+  T0:78: Read^req Volatile Pointer#10.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile Pointer#10.UnboundedHub$Pointer.subscribers final read=2 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T0:25
+    hb: T-1:0
+  T0:80: Read^req Volatile Pointer#10.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile Pointer#10.UnboundedHub$Pointer.node final read=Node#9 at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T0:25
+    hb: T-1:0
+  T0:82: Alloc Pointer#16
+    hb: T-1:0
+  T0:83: Read^req Volatile AtomicReference#5.value compareAndSet(Pointer#10, Pointer#16) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile AtomicReference#5.value read=Pointer#10 compareAndSet(Pointer#10, Pointer#16) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T0:30
+    hb: T-1:0
+  T0:85: Write Volatile AtomicReference#5.value write=Pointer#16 compareAndSet(Pointer#10, Pointer#16) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:86: Read^req Volatile Pointer#16.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile Pointer#16.UnboundedHub$Pointer.subscribers final read=1 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T0:82
+    hb: T-1:0
+  T0:88: Actor End poll2()
+    hb: T-1:0
+  T0:89: ThreadFinish [0]
+    hb: T-1:0
+  T0:90: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:91: ThreadJoin^rsp []
+    senders: T1:66
+    hb: T-1:0, T1:66
+  T0:92: Actor Start poll1()
+    hb: T-1:0, T1:66
+  T0:93: Read^req Volatile FindingUnboundedHubPollUnsubscribeTest#1.s1 final at FindingUnboundedHubPollUnsubscribeTest.poll1(FindingUnboundedHubPollUnsubscribeTest.kt:18)
+    hb: T-1:0, T1:66
+  T0:94: Read^rsp Volatile FindingUnboundedHubPollUnsubscribeTest#1.s1 final read=#17 at FindingUnboundedHubPollUnsubscribeTest.poll1(FindingUnboundedHubPollUnsubscribeTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:66
+  T0:95: Read^req Volatile #17.UnboundedHub$$anon$1.unsubscribed final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0, T1:66
+  T0:96: Read^rsp Volatile #17.UnboundedHub$$anon$1.unsubscribed final read=AtomicBoolean#18 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:97: Read^req Volatile AtomicBoolean#18.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0, T1:66
+  T0:98: Read^rsp Volatile AtomicBoolean#18.value read=false at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:99: Read^req Volatile #17.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0, T1:66
+  T0:100: Read^rsp Volatile #17.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#19 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:101: Read^req Volatile AtomicReference#19.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0, T1:66
+  T0:102: Read^rsp Volatile AtomicReference#19.value read=Node#4 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:103: Read^req Volatile #17.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:104: Read^rsp Volatile #17.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:105: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:106: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:107: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:108: Read^rsp Volatile AtomicReference#3.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T0:35
+    hb: T-1:0, T1:66
+  T0:109: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0, T1:66
+  T0:110: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:111: Read^req Volatile AtomicReference#5.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    hb: T-1:0, T1:66
+  T0:112: Read^rsp Volatile AtomicReference#5.value read=Pointer#20 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    rf: T1:54
+    hb: T-1:0, T1:66
+  T0:113: Read^req Volatile Pointer#20.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T1:66
+  T0:114: Read^rsp Volatile Pointer#20.UnboundedHub$Pointer.node final read=Node#9 at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T1:51
+    hb: T-1:0, T1:66
+  T0:115: Read^req Volatile #17.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0, T1:66
+  T0:116: Read^rsp Volatile #17.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#19 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:117: Read^req Volatile AtomicReference#19.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0, T1:66
+  T0:118: Read^rsp Volatile AtomicReference#19.value read=Node#4 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:119: Read^req Volatile Node#9.UnboundedHub$Node.value at zio/internal/UnboundedHub$Node.value(UnboundedHub.scala:311)
+    hb: T-1:0, T1:66
+  T0:120: Read^rsp Volatile Node#9.UnboundedHub$Node.value read=null at zio/internal/UnboundedHub$Node.value(UnboundedHub.scala:311)
+    rf: T1:59
+    hb: T-1:0, T1:66
+  T0:121: Read^req Volatile #17.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)
+    hb: T-1:0, T1:66
+  T0:122: Read^rsp Volatile #17.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#19 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:123: Read^req Volatile AtomicReference#19.value compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)
+    hb: T-1:0, T1:66
+  T0:124: Read^rsp Volatile AtomicReference#19.value read=Node#4 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:125: Write Volatile AtomicReference#19.value write=Node#9 compareAndSet(Node#4, Node#9) at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:233)
+    hb: T-1:0, T1:66
+  T0:126: Read^req Volatile #17.UnboundedHub$$anon$1.unsubscribed final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0, T1:66
+  T0:127: Read^rsp Volatile #17.UnboundedHub$$anon$1.unsubscribed final read=AtomicBoolean#18 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:128: Read^req Volatile AtomicBoolean#18.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    hb: T-1:0, T1:66
+  T0:129: Read^rsp Volatile AtomicBoolean#18.value read=false at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:206)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:130: Read^req Volatile #17.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0, T1:66
+  T0:131: Read^rsp Volatile #17.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#19 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:132: Read^req Volatile AtomicReference#19.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    hb: T-1:0, T1:66
+  T0:133: Read^rsp Volatile AtomicReference#19.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:207)
+    rf: T0:125
+    hb: T-1:0, T1:66
+  T0:134: Read^req Volatile #17.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:135: Read^rsp Volatile #17.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:136: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:137: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:138: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    hb: T-1:0, T1:66
+  T0:139: Read^rsp Volatile AtomicReference#3.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:208)
+    rf: T0:35
+    hb: T-1:0, T1:66
+  T0:140: Read^req Volatile Node#9.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0, T1:66
+  T0:141: Read^rsp Volatile Node#9.UnboundedHub$Node.pointer final read=AtomicReference#8 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T0:24
+    hb: T-1:0, T1:66
+  T0:142: Read^req Volatile AtomicReference#8.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    hb: T-1:0, T1:66
+  T0:143: Read^rsp Volatile AtomicReference#8.value read=Pointer#21 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:209)
+    rf: T1:41
+    hb: T-1:0, T1:66
+  T0:144: Read^req Volatile Pointer#21.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T1:66
+  T0:145: Read^rsp Volatile Pointer#21.UnboundedHub$Pointer.node final read=null at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T1:36
+    hb: T-1:0, T1:66
+  T0:146: Read^req Volatile #17.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0, T1:66
+  T0:147: Read^rsp Volatile #17.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#19 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T-1:0
+    hb: T-1:0, T1:66
+  T0:148: Read^req Volatile AtomicReference#19.value at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    hb: T-1:0, T1:66
+  T0:149: Read^rsp Volatile AtomicReference#19.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.poll(UnboundedHub.scala:210)
+    rf: T0:125
+    hb: T-1:0, T1:66
+  T0:150: Actor End poll1()
+    hb: T-1:0, T1:66
+  T0:151: ThreadFinish [0]
+    hb: T-1:0, T1:66
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:38
+    hb: T-1:0, T0:38
+  T1:2: Actor Start unsubscribe2()
+    hb: T-1:0, T0:38
+  T1:3: Read^req Volatile FindingUnboundedHubPollUnsubscribeTest#1.s2 final at FindingUnboundedHubPollUnsubscribeTest.unsubscribe2(FindingUnboundedHubPollUnsubscribeTest.kt:20)
+    hb: T-1:0, T0:38
+  T1:4: Read^rsp Volatile FindingUnboundedHubPollUnsubscribeTest#1.s2 final read=#11 at FindingUnboundedHubPollUnsubscribeTest.unsubscribe2(FindingUnboundedHubPollUnsubscribeTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T0:38
+  T1:5: Read^req Volatile #11.UnboundedHub$$anon$1.unsubscribed final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)
+    hb: T-1:0, T0:38
+  T1:6: Read^rsp Volatile #11.UnboundedHub$$anon$1.unsubscribed final read=AtomicBoolean#12 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:7: Read^req Volatile AtomicBoolean#12.value compareAndSet(false, true) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)
+    hb: T-1:0, T0:38
+  T1:8: Read^rsp Volatile AtomicBoolean#12.value read=false compareAndSet(false, true) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:9: Write Volatile AtomicBoolean#12.value write=true compareAndSet(false, true) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:274)
+    hb: T-1:0, T0:38
+  T1:10: Read^req Volatile #11.UnboundedHub$$anon$1.subscriberHead final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:275)
+    hb: T-1:0, T0:38
+  T1:11: Read^rsp Volatile #11.UnboundedHub$$anon$1.subscriberHead final read=AtomicReference#13 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:275)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:12: Read^req Volatile AtomicReference#13.value at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:275)
+    hb: T-1:0, T0:38
+  T1:13: Read^rsp Volatile AtomicReference#13.value read=Node#4 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:275)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:14: Read^req Volatile #11.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    hb: T-1:0, T0:38
+  T1:15: Read^rsp Volatile #11.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:16: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    hb: T-1:0, T0:38
+  T1:17: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:18: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    hb: T-1:0, T0:38
+  T1:19: Read^rsp Volatile AtomicReference#3.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:279)
+    rf: T0:35
+    hb: T-1:0, T0:38
+  T1:20: Read^req Volatile Node#9.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0, T0:38
+  T1:21: Read^rsp Volatile Node#9.UnboundedHub$Node.pointer final read=AtomicReference#8 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T0:24
+    hb: T-1:0, T0:38
+  T1:22: Read^req Volatile AtomicReference#8.value at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:280)
+    hb: T-1:0, T0:38
+  T1:23: Read^rsp Volatile AtomicReference#8.value read=Pointer#7 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:280)
+    rf: T0:23
+    hb: T-1:0, T0:38
+  T1:24: Read^req Volatile Pointer#7.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T0:38
+  T1:25: Read^rsp Volatile Pointer#7.UnboundedHub$Pointer.node final read=null at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T0:22
+    hb: T-1:0, T0:38
+  T1:26: Read^req Volatile #11.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    hb: T-1:0, T0:38
+  T1:27: Read^rsp Volatile #11.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:28: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    hb: T-1:0, T0:38
+  T1:29: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail final read=AtomicReference#3 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:30: Read^req Volatile AtomicReference#3.value at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    hb: T-1:0, T0:38
+  T1:31: Read^rsp Volatile AtomicReference#3.value read=Node#9 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:282)
+    rf: T0:35
+    hb: T-1:0, T0:38
+  T1:32: Read^req Volatile Pointer#7.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0, T0:38
+  T1:33: Read^rsp Volatile Pointer#7.UnboundedHub$Pointer.subscribers final read=2 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T0:22
+    hb: T-1:0, T0:38
+  T1:34: Read^req Volatile Pointer#7.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T0:38
+  T1:35: Read^rsp Volatile Pointer#7.UnboundedHub$Pointer.node final read=null at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T0:22
+    hb: T-1:0, T0:38
+  T1:36: Alloc Pointer#21
+    hb: T-1:0, T0:38
+  T1:37: Read^req Volatile Node#9.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0, T0:38
+  T1:38: Read^rsp Volatile Node#9.UnboundedHub$Node.pointer final read=AtomicReference#8 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T0:24
+    hb: T-1:0, T0:38
+  T1:39: Read^req Volatile AtomicReference#8.value compareAndSet(Pointer#7, Pointer#21) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:285)
+    hb: T-1:0, T0:38
+  T1:40: Read^rsp Volatile AtomicReference#8.value read=Pointer#7 compareAndSet(Pointer#7, Pointer#21) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:285)
+    rf: T0:23
+    hb: T-1:0, T0:38
+  T1:41: Write Volatile AtomicReference#8.value write=Pointer#21 compareAndSet(Pointer#7, Pointer#21) at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:285)
+    hb: T-1:0, T0:38
+  T1:42: Read^req Volatile Node#4.UnboundedHub$Node.pointer final at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    hb: T-1:0, T0:38
+  T1:43: Read^rsp Volatile Node#4.UnboundedHub$Node.pointer final read=AtomicReference#5 at zio/internal/UnboundedHub$Node.pointer(UnboundedHub.scala:311)
+    rf: T-1:0
+    hb: T-1:0, T0:38
+  T1:44: Alloc UnboundedHub$$anon$1$$Lambda$191#22
+    hb: T-1:0, T0:38
+  T1:45: Read^req Volatile AtomicReference#5.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0, T0:38
+  T1:46: Read^rsp Volatile AtomicReference#5.value read=Pointer#16 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T0:85
+    hb: T-1:0, T0:85
+  T1:47: Read^req Volatile Pointer#16.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0, T0:85
+  T1:48: Read^rsp Volatile Pointer#16.UnboundedHub$Pointer.subscribers final read=1 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T0:82
+    hb: T-1:0, T0:85
+  T1:49: Read^req Volatile Pointer#16.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T0:85
+  T1:50: Read^rsp Volatile Pointer#16.UnboundedHub$Pointer.node final read=Node#9 at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T0:82
+    hb: T-1:0, T0:85
+  T1:51: Alloc Pointer#20
+    hb: T-1:0, T0:85
+  T1:52: Read^req Volatile AtomicReference#5.value compareAndSet(Pointer#16, Pointer#20) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0, T0:85
+  T1:53: Read^rsp Volatile AtomicReference#5.value read=Pointer#16 compareAndSet(Pointer#16, Pointer#20) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T0:85
+    hb: T-1:0, T0:85
+  T1:54: Write Volatile AtomicReference#5.value write=Pointer#20 compareAndSet(Pointer#16, Pointer#20) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0, T0:85
+  T1:55: Read^req Volatile Pointer#20.UnboundedHub$Pointer.node final at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    hb: T-1:0, T0:85
+  T1:56: Read^rsp Volatile Pointer#20.UnboundedHub$Pointer.node final read=Node#9 at zio/internal/UnboundedHub$Pointer.node(UnboundedHub.scala:312)
+    rf: T1:51
+    hb: T-1:0, T0:85
+  T1:57: Read^req Volatile Pointer#20.UnboundedHub$Pointer.subscribers final at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    hb: T-1:0, T0:85
+  T1:58: Read^rsp Volatile Pointer#20.UnboundedHub$Pointer.subscribers final read=0 at zio/internal/UnboundedHub$Pointer.subscribers(UnboundedHub.scala:312)
+    rf: T1:51
+    hb: T-1:0, T0:85
+  T1:59: Write Volatile Node#9.UnboundedHub$Node.value write=null at zio/internal/UnboundedHub$Node.value_$eq(UnboundedHub.scala:311)
+    hb: T-1:0, T0:85
+  T1:60: Read^req Volatile #11.UnboundedHub$$anon$1.$outer final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:301)
+    hb: T-1:0, T0:85
+  T1:61: Read^rsp Volatile #11.UnboundedHub$$anon$1.$outer final read=UnboundedHub#2 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:301)
+    rf: T-1:0
+    hb: T-1:0, T0:85
+  T1:62: Read^req Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherHead final at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:301)
+    hb: T-1:0, T0:85
+  T1:63: Read^rsp Volatile UnboundedHub#2.zio$internal$UnboundedHub$$publisherHead final read=AtomicReference#23 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:301)
+    rf: T-1:0
+    hb: T-1:0, T0:85
+  T1:64: Write Volatile AtomicReference#23.value write=Node#9 at zio/internal/UnboundedHub$$anon$1.unsubscribe(UnboundedHub.scala:301)
+    hb: T-1:0, T0:85
+  T1:65: Actor End unsubscribe2()
+    hb: T-1:0, T0:85
+  T1:66: ThreadFinish [1]
+    hb: T-1:0, T0:85
+Coherence (adjacent atomic writes, including initialization):
+  #11.UnboundedHub$$anon$1.$outer: T-1:0
+  #11.UnboundedHub$$anon$1.subscriberHead: T-1:0
+  #11.UnboundedHub$$anon$1.unsubscribed: T-1:0
+  AtomicBoolean#12.value: T-1:0 -> T1:9
+  AtomicReference#13.value: T-1:0 -> T0:72
+  AtomicReference#19.value: T-1:0 -> T0:125
+  AtomicReference#23.value: T-1:0 -> T1:64
+  AtomicReference#3.value: T-1:0 -> T0:35
+  AtomicReference#5.value: T-1:0 -> T0:30 -> T0:85 -> T1:54
+  AtomicReference#8.value: T0:23 -> T1:41
+  FindingUnboundedHubPollUnsubscribeTest#1.hub: T0:2
+  FindingUnboundedHubPollUnsubscribeTest#1.s2: T0:2
+  Node#4.UnboundedHub$Node.pointer: T-1:0
+  Node#9.UnboundedHub$Node.value: T0:24 -> T1:59
+  Pointer#10.UnboundedHub$Pointer.node: T0:25
+  Pointer#10.UnboundedHub$Pointer.subscribers: T0:25
+  Pointer#16.UnboundedHub$Pointer.subscribers: T0:82
+  Pointer#6.UnboundedHub$Pointer.node: T-1:0
+  Pointer#6.UnboundedHub$Pointer.subscribers: T-1:0
+  UnboundedHub#2.zio$internal$UnboundedHub$$publisherTail: T-1:0
+
+---- FAILURE: sc(FindingUnboundedHubPollUnsubscribeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingUnboundedHubPollUnsubscribeTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingUnboundedHubPollUnsubscribeTest method=sc status=FAIL millis=2377

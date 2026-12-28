@@ -1,0 +1,124 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| addListener() |               |
+| ----------------------------- |
+| done(2)       | addListener() |
+| addListener() | fail()        |
+| ----------------------------- |
+| get()         |               |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| isDone() |          |
+| ------------------- |
+| fail()   | done(2)  |
+| done(3)  | fail()   |
+| ------------------- |
+| isDone() |          |
+| ------------------- |
+
+
+= Scenario 3 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| fail()        |               |
+| ----------------------------- |
+| addListener() | addListener() |
+| addListener() | addListener() |
+| ----------------------------- |
+| isDone()      |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 9 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| addListener() |               |
+| ----------------------------- |
+| fail()        | addListener() |
+| done(3)       | isDone()      |
+| ----------------------------- |
+| addListener() |               |
+| ----------------------------- |
+
+
+= Scenario 5 / 9 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| isDone()      |            |
+| -------------------------- |
+| addListener() | isFailed() |
+| addListener() | done(3)    |
+| -------------------------- |
+| get()         |            |
+| -------------------------- |
+
+
+= Scenario 6 / 9 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| isFailed() |          |
+| --------------------- |
+| isFailed() | fail()   |
+| isFailed() | isDone() |
+| --------------------- |
+| done(2)    |          |
+| --------------------- |
+
+
+= Scenario 7 / 9 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| get()    |            |
+| --------------------- |
+| done(2)  | isFailed() |
+| fail()   | done(2)    |
+| --------------------- |
+| get()    |            |
+| --------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| done(2)       |          |
+| ------------------------ |
+| isFailed()    | fail()   |
+| done(2)       | get()    |
+| ------------------------ |
+| addListener() |          |
+| ------------------------ |
+
+
+= Scenario 9 / 9 =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| isDone()      |            |
+| -------------------------- |
+| addListener() | isFailed() |
+| addListener() | fail()     |
+| -------------------------- |
+| addListener() |            |
+| -------------------------- |
+
+HUNT_RESULT class=SettablePromiseTest method=jmm status=PASS millis=50483

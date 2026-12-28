@@ -1,0 +1,3 @@
+github:TelegramMessenger/Telegram-Android@4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7
+androidx.annotation:annotation:1.1.0
+androidx.collection:collection:1.1.0

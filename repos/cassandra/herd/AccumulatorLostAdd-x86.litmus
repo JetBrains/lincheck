@@ -1,0 +1,12 @@
+X86_64 AccumulatorLostAdd-x86
+"The same on x86-64: a failing LOCK CMPXCHG is still a locked instruction"
+{
+p=1; s1=0; s2=0;
+0:rax=7; 0:rbx=8;
+1:rax=1; 1:rbx=2;
+}
+ P0                        | P1                        ;
+ movl $1,(s2)              | movl $1,(s1)              ;
+ lock cmpxchgl %ebx,(p)    | lock cmpxchgl %ebx,(p)    ;
+ movl (s1),%ecx            | movl (s2),%ecx            ;
+exists (0:rcx=0 /\ 1:rcx=0)

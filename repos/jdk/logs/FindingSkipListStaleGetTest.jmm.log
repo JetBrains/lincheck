@@ -1,0 +1,602 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1     |   Thread 2    |
+| ------------------------------- |
+| put(1, 1): null |               |
+| put(2, 2): null |               |
+| ------------------------------- |
+| put(1, 10): 1   | put(2, 20): 2 |
+| get(2): 2       | get(1): 1     |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSkipListStaleGetTest#1
+    hb: T-1:0
+  T0:3: Actor Start put(1, 1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Fence Acquire
+    hb: T-1:0
+  T0:9: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    hb: T-1:0
+  T0:10: Read^rsp Plain ConcurrentSkipListMap#2.head read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc Node#3
+    hb: T-1:0
+  T0:12: Write Plain Node#3.ConcurrentSkipListMap$Node.key final write=null at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:365)
+    hb: T-1:0
+  T0:13: Write Plain Node#3.ConcurrentSkipListMap$Node.val write=null at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:366)
+    hb: T-1:0
+  T0:14: Write Plain Node#3.ConcurrentSkipListMap$Node.next write=null at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:367)
+    hb: T-1:0
+  T0:15: Freeze Node#3.ConcurrentSkipListMap$Node.key
+    hb: T-1:0
+  T0:16: Alloc Index#4
+    hb: T-1:0
+  T0:17: Write Plain Index#4.ConcurrentSkipListMap$Index.node final write=Node#3 at java/util/concurrent/ConcurrentSkipListMap$Index.<init>(ConcurrentSkipListMap.java:379)
+    hb: T-1:0
+  T0:18: Write Plain Index#4.ConcurrentSkipListMap$Index.down final write=null at java/util/concurrent/ConcurrentSkipListMap$Index.<init>(ConcurrentSkipListMap.java:380)
+    hb: T-1:0
+  T0:19: Write Plain Index#4.ConcurrentSkipListMap$Index.right write=null at java/util/concurrent/ConcurrentSkipListMap$Index.<init>(ConcurrentSkipListMap.java:381)
+    hb: T-1:0
+  T0:20: Freeze Index#4.ConcurrentSkipListMap$Index.down, Index#4.ConcurrentSkipListMap$Index.node
+    hb: T-1:0
+  T0:21: Read^req Plain ConcurrentSkipListMap.HEAD final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:607)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ConcurrentSkipListMap.HEAD final read=FieldInstanceReadWrite#5 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:607)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile ConcurrentSkipListMap#2.head compareAndSet(null, Index#4) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:607)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile ConcurrentSkipListMap#2.head read=null compareAndSet(null, Index#4) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:607)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile ConcurrentSkipListMap#2.head write=Index#4 compareAndSet(null, Index#4) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:607)
+    hb: T-1:0
+  T0:26: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0
+  T0:27: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:14
+    hb: T-1:0
+  T0:28: Read^req Plain Node#3.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:636)
+    hb: T-1:0
+  T0:29: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.key final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:636)
+    rf: T0:12
+    hb: T-1:0
+  T0:30: Read^req Plain ConcurrentSkipListMap.NEXT final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:652)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ConcurrentSkipListMap.NEXT final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:652)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc Node#7
+    hb: T-1:0
+  T0:33: Write Plain Node#7.ConcurrentSkipListMap$Node.key final write=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:365)
+    hb: T-1:0
+  T0:34: Write Plain Node#7.ConcurrentSkipListMap$Node.val write=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:366)
+    hb: T-1:0
+  T0:35: Write Plain Node#7.ConcurrentSkipListMap$Node.next write=null at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:367)
+    hb: T-1:0
+  T0:36: Freeze Node#7.ConcurrentSkipListMap$Node.key
+    hb: T-1:0
+  T0:37: Read^req Volatile Node#3.ConcurrentSkipListMap$Node.next compareAndSet(null, Node#7) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile Node#3.ConcurrentSkipListMap$Node.next read=null compareAndSet(null, Node#7) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    rf: T0:14
+    hb: T-1:0
+  T0:39: Write Volatile Node#3.ConcurrentSkipListMap$Node.next write=Node#7 compareAndSet(null, Node#7) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    hb: T-1:0
+  T0:40: Read^req Plain ConcurrentSkipListMap#2.adder at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ConcurrentSkipListMap#2.adder read=null at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain ConcurrentSkipListMap.ADDER final at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    hb: T-1:0
+  T0:43: Read^rsp Plain ConcurrentSkipListMap.ADDER final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Alloc LongAdder#10
+    hb: T-1:0
+  T0:45: Read^req Volatile ConcurrentSkipListMap#2.adder compareAndSet(null, LongAdder#10) at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:440)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile ConcurrentSkipListMap#2.adder read=null compareAndSet(null, LongAdder#10) at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:440)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Write Volatile ConcurrentSkipListMap#2.adder write=LongAdder#10 compareAndSet(null, LongAdder#10) at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:440)
+    hb: T-1:0
+  T0:48: Read^req Volatile LongAdder#10.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile LongAdder#10.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:44
+    hb: T-1:0
+  T0:50: Read^req Volatile LongAdder#10.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile LongAdder#10.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:44
+    hb: T-1:0
+  T0:52: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:53: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#11 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Release LongAdder#10.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:55: Read^rsp Release LongAdder#10.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:44
+    hb: T-1:0
+  T0:56: Write Release LongAdder#10.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:57: Actor End put(1, 1)
+    hb: T-1:0
+  T0:58: Actor Start put(2, 2)
+    hb: T-1:0
+  T0:59: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    hb: T-1:0
+  T0:60: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:61: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    hb: T-1:0
+  T0:62: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Fence Acquire
+    hb: T-1:0
+  T0:64: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ConcurrentSkipListMap#2.head read=Index#4 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    rf: T0:25
+    hb: T-1:0
+  T0:66: Read^req Plain Index#4.ConcurrentSkipListMap$Index.right at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    hb: T-1:0
+  T0:67: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.right read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    rf: T0:19
+    hb: T-1:0
+  T0:68: Read^req Plain Index#4.ConcurrentSkipListMap$Index.down final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    hb: T-1:0
+  T0:69: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.down final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    rf: T0:18
+    hb: T-1:0
+  T0:70: Read^req Plain Index#4.ConcurrentSkipListMap$Index.node final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    hb: T-1:0
+  T0:71: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.node final read=Node#3 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    rf: T0:17
+    hb: T-1:0
+  T0:72: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0
+  T0:73: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=Node#7 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:39
+    hb: T-1:0
+  T0:74: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    hb: T-1:0
+  T0:75: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    rf: T0:33
+    hb: T-1:0
+  T0:76: Read^req Plain Node#7.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    hb: T-1:0
+  T0:77: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.val read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    rf: T0:34
+    hb: T-1:0
+  T0:78: Read^req Plain Node#7.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0
+  T0:79: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.next read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:35
+    hb: T-1:0
+  T0:80: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:636)
+    hb: T-1:0
+  T0:81: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:636)
+    rf: T0:33
+    hb: T-1:0
+  T0:82: Read^req Plain ConcurrentSkipListMap.NEXT final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:652)
+    hb: T-1:0
+  T0:83: Read^rsp Plain ConcurrentSkipListMap.NEXT final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:652)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Alloc Node#12
+    hb: T-1:0
+  T0:85: Write Plain Node#12.ConcurrentSkipListMap$Node.key final write=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:365)
+    hb: T-1:0
+  T0:86: Write Plain Node#12.ConcurrentSkipListMap$Node.val write=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:366)
+    hb: T-1:0
+  T0:87: Write Plain Node#12.ConcurrentSkipListMap$Node.next write=null at java/util/concurrent/ConcurrentSkipListMap$Node.<init>(ConcurrentSkipListMap.java:367)
+    hb: T-1:0
+  T0:88: Freeze Node#12.ConcurrentSkipListMap$Node.key
+    hb: T-1:0
+  T0:89: Read^req Volatile Node#7.ConcurrentSkipListMap$Node.next compareAndSet(null, Node#12) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile Node#7.ConcurrentSkipListMap$Node.next read=null compareAndSet(null, Node#12) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    rf: T0:35
+    hb: T-1:0
+  T0:91: Write Volatile Node#7.ConcurrentSkipListMap$Node.next write=Node#12 compareAndSet(null, Node#12) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:653)
+    hb: T-1:0
+  T0:92: Read^req Plain ConcurrentSkipListMap#2.adder at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    hb: T-1:0
+  T0:93: Read^rsp Plain ConcurrentSkipListMap#2.adder read=LongAdder#10 at java/util/concurrent/ConcurrentSkipListMap.addCount(ConcurrentSkipListMap.java:439)
+    rf: T0:47
+    hb: T-1:0
+  T0:94: Read^req Volatile LongAdder#10.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile LongAdder#10.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:44
+    hb: T-1:0
+  T0:96: Read^req Volatile LongAdder#10.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile LongAdder#10.Striped64.base read=1 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:56
+    hb: T-1:0
+  T0:98: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:99: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#11 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Release LongAdder#10.Striped64.base compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:101: Read^rsp Release LongAdder#10.Striped64.base read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:56
+    hb: T-1:0
+  T0:102: Write Release LongAdder#10.Striped64.base write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:103: Actor End put(2, 2)
+    hb: T-1:0
+  T0:104: ThreadFinish [0]
+    hb: T-1:0
+  T0:105: ThreadFork [1]
+    hb: T-1:0
+  T0:106: Actor Start put(1, 10)
+    hb: T-1:0
+  T0:107: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    hb: T-1:0
+  T0:108: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:109: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    hb: T-1:0
+  T0:110: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Fence Acquire
+    hb: T-1:0
+  T0:112: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    hb: T-1:0
+  T0:113: Read^rsp Plain ConcurrentSkipListMap#2.head read=Index#4 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    rf: T0:25
+    hb: T-1:0
+  T0:114: Read^req Plain Index#4.ConcurrentSkipListMap$Index.right at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    hb: T-1:0
+  T0:115: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.right read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    rf: T0:19
+    hb: T-1:0
+  T0:116: Read^req Plain Index#4.ConcurrentSkipListMap$Index.down final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    hb: T-1:0
+  T0:117: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.down final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    rf: T0:18
+    hb: T-1:0
+  T0:118: Read^req Plain Index#4.ConcurrentSkipListMap$Index.node final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    hb: T-1:0
+  T0:119: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.node final read=Node#3 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    rf: T0:17
+    hb: T-1:0
+  T0:120: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0
+  T0:121: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=Node#7 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:39
+    hb: T-1:0
+  T0:122: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    hb: T-1:0
+  T0:123: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    rf: T0:33
+    hb: T-1:0
+  T0:124: Read^req Plain Node#7.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    hb: T-1:0
+  T0:125: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.val read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    rf: T0:34
+    hb: T-1:0
+  T0:126: Read^req Plain ConcurrentSkipListMap.VAL final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:648)
+    hb: T-1:0
+  T0:127: Read^rsp Plain ConcurrentSkipListMap.VAL final read=FieldInstanceReadWrite#14 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:648)
+    rf: T-1:0
+    hb: T-1:0
+  T0:128: Read^req Volatile Node#7.ConcurrentSkipListMap$Node.val compareAndSet(Integer#8(1), Integer#15(10)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile Node#7.ConcurrentSkipListMap$Node.val read=Integer#8(1) compareAndSet(Integer#8(1), Integer#15(10)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    rf: T0:34
+    hb: T-1:0
+  T0:130: Write Volatile Node#7.ConcurrentSkipListMap$Node.val write=Integer#15(10) compareAndSet(Integer#8(1), Integer#15(10)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    hb: T-1:0
+  T0:131: Actor End put(1, 10)
+    hb: T-1:0
+  T0:132: Actor Start get(2)
+    hb: T-1:0
+  T0:133: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.get(FindingSkipListStaleGetTest.kt:14)
+    hb: T-1:0
+  T0:134: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.get(FindingSkipListStaleGetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:135: Fence Acquire
+    hb: T-1:0
+  T0:136: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:542)
+    hb: T-1:0
+  T0:137: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:542)
+    rf: T-1:0
+    hb: T-1:0
+  T0:138: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:544)
+    hb: T-1:0
+  T0:139: Read^rsp Plain ConcurrentSkipListMap#2.head read=Index#4 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:544)
+    rf: T0:25
+    hb: T-1:0
+  T0:140: Read^req Plain Index#4.ConcurrentSkipListMap$Index.right at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:546)
+    hb: T-1:0
+  T0:141: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.right read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:546)
+    rf: T0:19
+    hb: T-1:0
+  T0:142: Read^req Plain Index#4.ConcurrentSkipListMap$Index.down final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:560)
+    hb: T-1:0
+  T0:143: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.down final read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:560)
+    rf: T0:18
+    hb: T-1:0
+  T0:144: Read^req Plain Index#4.ConcurrentSkipListMap$Index.node final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:564)
+    hb: T-1:0
+  T0:145: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.node final read=Node#3 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:564)
+    rf: T0:17
+    hb: T-1:0
+  T0:146: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    hb: T-1:0
+  T0:147: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=Node#7 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    rf: T0:39
+    hb: T-1:0
+  T0:148: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    hb: T-1:0
+  T0:149: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    rf: T0:33
+    hb: T-1:0
+  T0:150: Read^req Plain Node#7.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    hb: T-1:0
+  T0:151: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.val read=Integer#15(10) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    rf: T0:130
+    hb: T-1:0
+  T0:152: Read^req Plain Node#7.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    hb: T-1:0
+  T0:153: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.next read=Node#12 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    rf: T0:91
+    hb: T-1:0
+  T0:154: Read^req Plain Node#12.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    hb: T-1:0
+  T0:155: Read^rsp Plain Node#12.ConcurrentSkipListMap$Node.key final read=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    rf: T0:85
+    hb: T-1:0
+  T0:156: Read^req Plain Node#12.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    hb: T-1:0
+  T0:157: Read^rsp Plain Node#12.ConcurrentSkipListMap$Node.val read=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    rf: T0:86
+    hb: T-1:0
+  T0:158: Actor End get(2)
+    hb: T-1:0
+  T0:159: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:105
+    hb: T-1:0, T0:105
+  T1:2: Actor Start put(2, 20)
+    hb: T-1:0, T0:105
+  T1:3: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    hb: T-1:0, T0:105
+  T1:4: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.put(FindingSkipListStaleGetTest.kt:13)
+    rf: T0:2
+    hb: T-1:0, T0:105
+  T1:5: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    hb: T-1:0, T0:105
+  T1:6: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:599)
+    rf: T-1:0
+    hb: T-1:0, T0:105
+  T1:7: Fence Acquire
+    hb: T-1:0, T0:105
+  T1:8: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    hb: T-1:0, T0:105
+  T1:9: Read^rsp Plain ConcurrentSkipListMap#2.head read=Index#4 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:604)
+    rf: T0:25
+    hb: T-1:0, T0:105
+  T1:10: Read^req Plain Index#4.ConcurrentSkipListMap$Index.right at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    hb: T-1:0, T0:105
+  T1:11: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.right read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:611)
+    rf: T0:19
+    hb: T-1:0, T0:105
+  T1:12: Read^req Plain Index#4.ConcurrentSkipListMap$Index.down final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    hb: T-1:0, T0:105
+  T1:13: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.down final read=null at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:621)
+    rf: T0:18
+    hb: T-1:0, T0:105
+  T1:14: Read^req Plain Index#4.ConcurrentSkipListMap$Index.node final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    hb: T-1:0, T0:105
+  T1:15: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.node final read=Node#3 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:626)
+    rf: T0:17
+    hb: T-1:0, T0:105
+  T1:16: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0, T0:105
+  T1:17: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=Node#7 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:39
+    hb: T-1:0, T0:105
+  T1:18: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    hb: T-1:0, T0:105
+  T1:19: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    rf: T0:33
+    hb: T-1:0, T0:105
+  T1:20: Read^req Plain Node#7.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    hb: T-1:0, T0:105
+  T1:21: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.val read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    rf: T0:34
+    hb: T-1:0, T0:105
+  T1:22: Read^req Plain Node#7.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    hb: T-1:0, T0:105
+  T1:23: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.next read=Node#12 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:635)
+    rf: T0:91
+    hb: T-1:0, T0:105
+  T1:24: Read^req Plain Node#12.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    hb: T-1:0, T0:105
+  T1:25: Read^rsp Plain Node#12.ConcurrentSkipListMap$Node.key final read=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:640)
+    rf: T0:85
+    hb: T-1:0, T0:105
+  T1:26: Read^req Plain Node#12.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    hb: T-1:0, T0:105
+  T1:27: Read^rsp Plain Node#12.ConcurrentSkipListMap$Node.val read=Integer#13(2) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:642)
+    rf: T0:86
+    hb: T-1:0, T0:105
+  T1:28: Read^req Plain ConcurrentSkipListMap.VAL final at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:648)
+    hb: T-1:0, T0:105
+  T1:29: Read^rsp Plain ConcurrentSkipListMap.VAL final read=FieldInstanceReadWrite#14 at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:648)
+    rf: T-1:0
+    hb: T-1:0, T0:105
+  T1:30: Read^req Volatile Node#12.ConcurrentSkipListMap$Node.val compareAndSet(Integer#13(2), Integer#16(20)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    hb: T-1:0, T0:105
+  T1:31: Read^rsp Volatile Node#12.ConcurrentSkipListMap$Node.val read=Integer#13(2) compareAndSet(Integer#13(2), Integer#16(20)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    rf: T0:86
+    hb: T-1:0, T0:105
+  T1:32: Write Volatile Node#12.ConcurrentSkipListMap$Node.val write=Integer#16(20) compareAndSet(Integer#13(2), Integer#16(20)) at java/util/concurrent/ConcurrentSkipListMap.doPut(ConcurrentSkipListMap.java:649)
+    hb: T-1:0, T0:105
+  T1:33: Actor End put(2, 20)
+    hb: T-1:0, T0:105
+  T1:34: Actor Start get(1)
+    hb: T-1:0, T0:105
+  T1:35: Read^req Plain FindingSkipListStaleGetTest#1.map final at FindingSkipListStaleGetTest.get(FindingSkipListStaleGetTest.kt:14)
+    hb: T-1:0, T0:105
+  T1:36: Read^rsp Plain FindingSkipListStaleGetTest#1.map final read=ConcurrentSkipListMap#2 at FindingSkipListStaleGetTest.get(FindingSkipListStaleGetTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:105
+  T1:37: Fence Acquire
+    hb: T-1:0, T0:105
+  T1:38: Read^req Plain ConcurrentSkipListMap#2.comparator final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:542)
+    hb: T-1:0, T0:105
+  T1:39: Read^rsp Plain ConcurrentSkipListMap#2.comparator final read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:542)
+    rf: T-1:0
+    hb: T-1:0, T0:105
+  T1:40: Read^req Plain ConcurrentSkipListMap#2.head at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:544)
+    hb: T-1:0, T0:105
+  T1:41: Read^rsp Plain ConcurrentSkipListMap#2.head read=Index#4 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:544)
+    rf: T0:25
+    hb: T-1:0, T0:105
+  T1:42: Read^req Plain Index#4.ConcurrentSkipListMap$Index.right at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:546)
+    hb: T-1:0, T0:105
+  T1:43: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.right read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:546)
+    rf: T0:19
+    hb: T-1:0, T0:105
+  T1:44: Read^req Plain Index#4.ConcurrentSkipListMap$Index.down final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:560)
+    hb: T-1:0, T0:105
+  T1:45: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.down final read=null at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:560)
+    rf: T0:18
+    hb: T-1:0, T0:105
+  T1:46: Read^req Plain Index#4.ConcurrentSkipListMap$Index.node final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:564)
+    hb: T-1:0, T0:105
+  T1:47: Read^rsp Plain Index#4.ConcurrentSkipListMap$Index.node final read=Node#3 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:564)
+    rf: T0:17
+    hb: T-1:0, T0:105
+  T1:48: Read^req Plain Node#3.ConcurrentSkipListMap$Node.next at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    hb: T-1:0, T0:105
+  T1:49: Read^rsp Plain Node#3.ConcurrentSkipListMap$Node.next read=Node#7 at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:565)
+    rf: T0:39
+    hb: T-1:0, T0:105
+  T1:50: Read^req Plain Node#7.ConcurrentSkipListMap$Node.key final at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    hb: T-1:0, T0:105
+  T1:51: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:567)
+    rf: T0:33
+    hb: T-1:0, T0:105
+  T1:52: Read^req Plain Node#7.ConcurrentSkipListMap$Node.val at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    hb: T-1:0, T0:105
+  T1:53: Read^rsp Plain Node#7.ConcurrentSkipListMap$Node.val read=Integer#8(1) at java/util/concurrent/ConcurrentSkipListMap.doGet(ConcurrentSkipListMap.java:568)
+    rf: T0:34
+    hb: T-1:0, T0:105
+  T1:54: Actor End get(1)
+    hb: T-1:0, T0:105
+  T1:55: ThreadFinish [1]
+    hb: T-1:0, T0:105
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentSkipListMap#2.adder: T-1:0 -> T0:47
+  ConcurrentSkipListMap#2.comparator: T-1:0
+  ConcurrentSkipListMap#2.head: T-1:0 -> T0:25
+  ConcurrentSkipListMap.ADDER: T-1:0
+  ConcurrentSkipListMap.HEAD: T-1:0
+  ConcurrentSkipListMap.NEXT: T-1:0
+  ConcurrentSkipListMap.VAL: T-1:0
+  FindingSkipListStaleGetTest#1.map: T0:2
+  Index#4.ConcurrentSkipListMap$Index.down: T0:16
+  Index#4.ConcurrentSkipListMap$Index.node: T0:16
+  Index#4.ConcurrentSkipListMap$Index.right: T0:16
+  LongAdder#10.Striped64.base: T0:44 -> T0:56 -> T0:102
+  LongAdder#10.Striped64.cells: T0:44
+  Node#12.ConcurrentSkipListMap$Node.key: T0:84
+  Node#12.ConcurrentSkipListMap$Node.next: T0:84
+  Node#12.ConcurrentSkipListMap$Node.val: T0:84 -> T1:32
+  Node#3.ConcurrentSkipListMap$Node.key: T0:11
+  Node#3.ConcurrentSkipListMap$Node.next: T0:11 -> T0:39
+  Node#3.ConcurrentSkipListMap$Node.val: T0:11
+  Node#7.ConcurrentSkipListMap$Node.key: T0:32
+  Node#7.ConcurrentSkipListMap$Node.next: T0:32 -> T0:91
+  Node#7.ConcurrentSkipListMap$Node.val: T0:32 -> T0:130
+  Striped64.BASE: T-1:0
+Additional coherence edges involving plain writes:
+  Index#4.ConcurrentSkipListMap$Index.down: T0:16 -> T0:18
+  Index#4.ConcurrentSkipListMap$Index.node: T0:16 -> T0:17
+  Index#4.ConcurrentSkipListMap$Index.right: T0:16 -> T0:19
+  Node#12.ConcurrentSkipListMap$Node.key: T0:84 -> T0:85
+  Node#12.ConcurrentSkipListMap$Node.next: T0:84 -> T0:87
+  Node#12.ConcurrentSkipListMap$Node.val: T0:84 -> T0:86, T0:86 -> T1:32
+  Node#3.ConcurrentSkipListMap$Node.key: T0:11 -> T0:12
+  Node#3.ConcurrentSkipListMap$Node.next: T0:11 -> T0:14, T0:14 -> T0:39
+  Node#3.ConcurrentSkipListMap$Node.val: T0:11 -> T0:13
+  Node#7.ConcurrentSkipListMap$Node.key: T0:32 -> T0:33
+  Node#7.ConcurrentSkipListMap$Node.next: T0:32 -> T0:35, T0:35 -> T0:91
+  Node#7.ConcurrentSkipListMap$Node.val: T0:32 -> T0:34, T0:34 -> T0:130
+
+---- FAILURE: jmm(FindingSkipListStaleGetTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingSkipListStaleGetTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSkipListStaleGetTest method=jmm status=FAIL millis=2293

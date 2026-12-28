@@ -1,0 +1,139 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 11 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| failFirst() | cancel() |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 11 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| failFirst()     | cancel() |
+| succeedSecond() |          |
+| -------------------------- |
+
+
+= Scenario 3 / 11 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| failFirst()     |          |
+| -------------------------- |
+| succeedSecond() | cancel() |
+| -------------------------- |
+
+
+= Scenario 4 / 11 =
+| -------------------------- |
+|  Thread 1   |   Thread 2   |
+| -------------------------- |
+| failFirst() | failSecond() |
+|             | cancel()     |
+| -------------------------- |
+
+
+= Scenario 5 / 11 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| succeedFirst() | cancel() |
+| ------------------------- |
+
+
+= Scenario 6 / 11 =
+| -------------------------------- |
+|    Thread 1    |    Thread 2     |
+| -------------------------------- |
+| succeedFirst() |                 |
+| -------------------------------- |
+| succeedFirst() | failFirst()     |
+| failFirst()    | succeedSecond() |
+| -------------------------------- |
+| failSecond()   |                 |
+| -------------------------------- |
+
+
+= Scenario 7 / 11 =
+| -------------------------------- |
+|    Thread 1    |    Thread 2     |
+| -------------------------------- |
+| failSecond()   |                 |
+| -------------------------------- |
+| cancel()       | succeedSecond() |
+| succeedFirst() | failFirst()     |
+| -------------------------------- |
+| cancel()       |                 |
+| -------------------------------- |
+
+
+= Scenario 8 / 11 =
+| ------------------------------ |
+|   Thread 1   |    Thread 2     |
+| ------------------------------ |
+| cancel()     |                 |
+| ------------------------------ |
+| failSecond() | succeedSecond() |
+| failFirst()  | failFirst()     |
+| ------------------------------ |
+| cancel()     |                 |
+| ------------------------------ |
+
+
+= Scenario 9 / 11 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| succeedFirst()  |                 |
+| --------------------------------- |
+| failFirst()     | succeedSecond() |
+| succeedFirst()  | failSecond()    |
+| --------------------------------- |
+| succeedSecond() |                 |
+| --------------------------------- |
+
+
+= Scenario 10 / 11 =
+| ------------------------------ |
+|    Thread 1     |   Thread 2   |
+| ------------------------------ |
+| succeedSecond() |              |
+| ------------------------------ |
+| succeedFirst()  | cancel()     |
+| cancel()        | failSecond() |
+| ------------------------------ |
+| succeedSecond() |              |
+| ------------------------------ |
+
+
+= Scenario 11 / 11 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| cancel()        |                 |
+| --------------------------------- |
+| succeedSecond() | succeedSecond() |
+| succeedSecond() | succeedSecond() |
+| --------------------------------- |
+| cancel()        |                 |
+| --------------------------------- |
+
+
+= No failure found: 11 scenarios, 537 invocations (fewest in one scenario: 1); exploration exhausted in 11 of 11 scenarios =
+HUNT_RESULT class=com.comet.opik.infrastructure.llm.RecoverAsyncTest method=jmm status=PASS millis=79766

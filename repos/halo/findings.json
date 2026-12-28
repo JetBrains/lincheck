@@ -1,0 +1,329 @@
+{
+ "slug": "halo",
+ "repo": "halo-dev/halo",
+ "artifacts": [
+  "github:halo-dev/halo@822e106e4bc240e861c435de41811d7ebd5f4eb8",
+  "https://github.com/halo-dev/halo/releases/download/v2.28.0-beta.3/halo-2.28.0-beta.3.jar (BOOT-INF/classes = run.halo.app:application:2.28.0-beta.3; BOOT-INF/lib/api-2.28.0-beta.3.jar = run.halo.app:api:2.28.0-beta.3)",
+  "org.springframework.session:spring-session-core:4.2.0 (BOOT-INF/lib)"
+ ],
+ "jdk": 21,
+ "source": "mixed",
+ "commit": "822e106e4bc240e861c435de41811d7ebd5f4eb8",
+ "inventory": [
+  {
+   "fqn": "run.halo.app.extension.index.DefaultIndices",
+   "kind": "lock, map",
+   "mechanism": "per-name ReentrantReadWriteLock (write lock only) from a Caffeine cache; prepare-all then commit-all",
+   "tested": "tests/IndicesSingleValueTest.kt, tests/FindingIndexLostEntryTest.kt, tests/FindingIndexUpdateGapTest.kt, tests/FindingUniqueIndexTest.kt"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.SingleValueIndex",
+   "kind": "map",
+   "mechanism": "ConcurrentSkipListMap<K, Set<String>> with mutable ConcurrentHashMap.newKeySet() values changed inside compute/computeIfPresent + inverted ConcurrentHashMap; lock-free queries",
+   "tested": "tests/FindingIndexLostEntryTest.kt, tests/FindingIndexUpdateGapTest.kt, tests/FindingUniqueIndexTest.kt"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.MultiValueIndex",
+   "kind": "map",
+   "mechanism": "the same pattern, several keys per name",
+   "tested": "tests/FindingMultiValueIndexLostEntryTest.kt"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.LabelIndex",
+   "kind": "map",
+   "mechanism": "the same pattern over LabelEntry records; every upsert removes and re-adds all labels",
+   "tested": "tests/FindingLabelIndexLostEntryTest.kt (TIMEOUT under classic)"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.DefaultIndexEngine",
+   "kind": "other",
+   "mechanism": "delegates to DefaultIndices; queries take no lock",
+   "tested": "covered by the index tests (F2 is a query)"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.DefaultIndicesManager",
+   "kind": "registry, future",
+   "mechanism": "ConcurrentHashMap of indices + CompletableFuture readiness per type (timed get)",
+   "tested": "no: a computeIfAbsent registry; readiness is a one-shot future"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.IndexSnapshotWriteBarrier",
+   "kind": "lock",
+   "mechanism": "synchronized + timed wait/notifyAll + ReentrantReadWriteLock + leases tied to Spring transactions",
+   "tested": "no: needs Reactor transaction synchronisation; its gate is a timed Object.wait loop (GUIDE-RUN3 §6 pitfall)"
+  },
+  {
+   "fqn": "run.halo.app.extension.index.IndexSnapshotManager",
+   "kind": "state machine",
+   "mechanism": "volatile flags + synchronized",
+   "tested": "no: snapshot files and the write barrier"
+  },
+  {
+   "fqn": "run.halo.app.extension.controller.DefaultQueue",
+   "kind": "queue",
+   "mechanism": "DelayQueue + dirty/processing HashSets under a ReentrantLock; take blocks outside the lock",
+   "tested": "tests/DefaultQueueTest.kt, tests/FindingQueueDuplicateTakeTest.kt, tests/FindingQueueAddClockTest.kt"
+  },
+  {
+   "fqn": "run.halo.app.extension.controller.DefaultController",
+   "kind": "scheduler",
+   "mechanism": "worker threads on an executor, volatile disposed flag, AtomicLong worker counter",
+   "tested": "no: starts threads; its worker loop is modelled by work() in tests/FindingQueueDuplicateTakeTest.kt"
+  },
+  {
+   "fqn": "run.halo.app.extension.controller.RequestSynchronizer",
+   "kind": "state machine",
+   "mechanism": "volatile started/disposed flags",
+   "tested": "no: starts a list-and-watch over the extension client"
+  },
+  {
+   "fqn": "run.halo.app.extension.Watcher + run.halo.app.extension.controller.ExtensionWatcher",
+   "kind": "listeners",
+   "mechanism": "CopyOnWriteArrayList of dispose hooks + volatile flag; addImmediately on every event",
+   "tested": "no: thin; the addImmediately race is F5"
+  },
+  {
+   "fqn": "run.halo.app.extension.controller.DefaultControllerManager",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap of controllers + volatile",
+   "tested": "no: registry driven by Spring lifecycle events"
+  },
+  {
+   "fqn": "run.halo.app.plugin.PluginControllerManager",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap of controllers per plugin",
+   "tested": "no: plugin lifecycle"
+  },
+  {
+   "fqn": "run.halo.app.extension.DefaultSchemeManager",
+   "kind": "registry, listeners",
+   "mechanism": "synchronized + CopyOnWriteArrayList",
+   "tested": "no: registration is synchronized; listeners are copy-on-write"
+  },
+  {
+   "fqn": "run.halo.app.core.attachment.thumbnail.DefaultThumbnailService",
+   "kind": "cache",
+   "mechanism": "Caffeine (direct executor) + synchronized striped monitors + AtomicLong versions + ConcurrentHashMap.compute",
+   "tested": "no: needs a ReactiveExtensionClient fake; expireAfterWrite reads nanoTime"
+  },
+  {
+   "fqn": "run.halo.app.security.authentication.emailcode.InMemoryEmailCodeService",
+   "kind": "cache",
+   "mechanism": "CAS loop (replace) on a ConcurrentHashMap of records + Caffeine",
+   "tested": "no: correct by reading; codes are stored only from the reactive notification path"
+  },
+  {
+   "fqn": "run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository",
+   "kind": "registry",
+   "mechanism": "two ConcurrentHashMaps of mutable key sets; computeIfAbsent(...).add(...) outside the atomic step, computeIfPresent removes empty sets",
+   "tested": "tests/FindingSessionIndexLostEntryTest.kt, tests/SessionIndexRealThreadTest.kt (F6, added by the verifier)"
+  },
+  {
+   "fqn": "run.halo.app.core.user.service.impl.EmailVerificationServiceImpl",
+   "kind": "rate limiter",
+   "mechanism": "synchronized (verification) + AtomicInteger attempts",
+   "tested": "no: state in a Guava cache; reactive mail sending"
+  },
+  {
+   "fqn": "run.halo.app.notification.TransientEmailNotificationCoordinator",
+   "kind": "future",
+   "mechanism": "ConcurrentHashMap of Sinks.One + putIfAbsent",
+   "tested": "no: Reactor sinks"
+  },
+  {
+   "fqn": "run.halo.app.search.lucene.LuceneSearchEngine",
+   "kind": "other",
+   "mechanism": "volatile SearcherManager + synchronized writers",
+   "tested": "no: on-disk Lucene index"
+  },
+  {
+   "fqn": "run.halo.app.plugin.PluginServiceImpl, run.halo.app.plugin.UiPluginBundleServiceImpl",
+   "kind": "cache",
+   "mechanism": "AtomicBoolean writing flag + volatile resource + computeIfAbsent",
+   "tested": "no: builds bundle files on disk"
+  },
+  {
+   "fqn": "run.halo.app.infra.DefaultSystemConfigFetcher",
+   "kind": "cache",
+   "mechanism": "AtomicReference cache of the system config",
+   "tested": "no: caches an idempotent load"
+  },
+  {
+   "fqn": "run.halo.app.content.stats.VisitedEventReconciler",
+   "kind": "buffer",
+   "mechanism": "ConcurrentHashMap.compute pooled visit counts + volatile running flag",
+   "tested": "no: drained by a scheduled thread; counts are statistics"
+  },
+  {
+   "fqn": "run.halo.app.notification.TransientEmailSubscriptionCleanupTask",
+   "kind": "scheduler",
+   "mechanism": "AtomicBoolean + volatile cursor",
+   "tested": "no: scheduled task over the extension client"
+  },
+  {
+   "fqn": "run.halo.app.notification.EmailNotifier",
+   "kind": "cache",
+   "mechanism": "AtomicReference of the mail sender and its config",
+   "tested": "no: rebuilds an idempotent sender"
+  },
+  {
+   "fqn": "run.halo.app.plugin.HaloPluginManager",
+   "kind": "lazy init",
+   "mechanism": "synchronized getSharedContext + volatile",
+   "tested": "no: plugin framework"
+  },
+  {
+   "fqn": "run.halo.app.core.endpoint.WebSocketHandlerMapping",
+   "kind": "registry",
+   "mechanism": "ReentrantReadWriteLock around a handler map",
+   "tested": "no: plain read/write-lock registry"
+  },
+  {
+   "fqn": "run.halo.app.theme.finders.DefaultFinderRegistry",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap with mutable lists created in computeIfAbsent",
+   "tested": "no: plugin start/stop registration"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "run.halo.app.extension.index.DefaultIndices (SingleValueIndex, MultiValueIndex, LabelIndex)",
+   "test": "tests/IndicesSingleValueTest.kt, tests/FindingIndexLostEntryTest.kt, tests/FindingMultiValueIndexLostEntryTest.kt, tests/FindingLabelIndexLostEntryTest.kt, tests/FindingIndexUpdateGapTest.kt, tests/FindingUniqueIndexTest.kt",
+   "operations": "random put/delete/equal/keyOf (classic TIMEOUT, 3 of 6 scenarios, no failure); custom: insert(1,1); update(1,2) || insert(2,1); equal(1), equal(2), keyOf(2) on SingleValueIndex (classic FAIL, sc/jmm TIMEOUT, F1) and on MultiValueIndex (classic FAIL, F1); insert(1); delete(1) || insert(2); published() on LabelIndex (classic TIMEOUT, also the update version); insert(1,1); update(1,1) || equal(1) (classic FAIL, F2); unique: insert(1,1) || insert(2,1); equal(1) (classic FAIL, F3). sc/jmm not run except for the first custom test (TIMEOUT: Caffeine + ConcurrentSkipListMap exceed 120 s)",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "run.halo.app.extension.controller.DefaultQueue",
+   "test": "tests/DefaultQueueTest.kt, tests/FindingQueueDuplicateTakeTest.kt, tests/FindingQueueAddClockTest.kt",
+   "operations": "random add/advance + one worker take/done (TIMEOUT under all three; classic found an invalid interleaving in scenario 6 but its minimization timed out); custom: add(10), add(0), advance(10); work() || work() (all three FAIL, F4); addImmediately(2) || [advance(10); addImmediately(2)]; entries() (all three FAIL, F5)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository",
+   "test": "tests/FindingSessionIndexLostEntryTest.kt, tests/SessionIndexRealThreadTest.kt (added by the verifier)",
+   "operations": "login(1); login(2) || logout(1); sessionsOfUser(). The first version crashed on a test bug (wrong attribute constant); the corrected version, run by the verifier: jmm TIMEOUT, sc reports a hang inside Lincheck's lock tracking (tool artefact), classic TIMEOUT. SessionIndexRealThreadTest: classicLight (updateIndex/removeIndex called directly) FAIL with sessionsOfUser() = []; realThreads (save/deleteById on two real threads) lost the new session in 10,886 of 400,000 rounds (F6)",
+   "classic": "FAIL",
+   "sc": "FAIL (tool: false hang)",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "DefaultIndices/SingleValueIndex and MultiValueIndex: a write that empties a key's set deletes a concurrent insert of another name under the same key (the new extension is never found by queries on that key)",
+   "structure": "run.halo.app.extension.index.SingleValueIndex",
+   "class": "BUG-SC",
+   "test": "tests/FindingIndexLostEntryTest.kt, tests/FindingMultiValueIndexLostEntryTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "DefaultIndices locks per name only (DefaultIndices.java:59-62). T1's removeKey empties k1's mutable set inside index.computeIfPresent (SingleValueIndex.java:521-524), and ConcurrentSkipListMap.computeIfPresent removes the node afterwards with doRemove(key, v) (JDK 21 ConcurrentSkipListMap.java:1487, 1492). In between, T2's addKey compute finds the node, adds n2 to the same set in place (SingleValueIndex.java:548) and CASes the same reference back (CSLM 1518-1526). T1's doRemove then sees value.equals(v) on the same object (778) and CASes the node to null (780): n2 stays in the inverted index (keyOf(2)=k1) but equal(k1)=[] instead of [n2]. MultiValueIndex.commit has the same code (MultiValueIndex.java:342-344, 350-361); MultiValueIndex test fails the same way.",
+   "contract": "Indexes serve every list query: 'fields that are queried or sorted must be registered as indexes' and labels 'are indexed automatically' (halo-dev/docs docs/developer-guide/plugin/api-reference/server/extension.md:108-133, 149, 169-182). An existing extension with key k1 must be returned by equal(k1). By reading: replies are listed by the spec.commentName index (SchemeInitializer.java:399, ReplyServiceImpl.java:228), and the GC deletes from the index (GcReconciler.java:82).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; the same code is in v2.27.4 (since 2.22.0)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "DefaultIndices/SingleValueIndex: updating an extension without changing its key hides it from a concurrent query (equal returns [] although the key never changed)",
+   "structure": "run.halo.app.extension.index.SingleValueIndex",
+   "class": "BUG-SC",
+   "test": "tests/FindingIndexUpdateGapTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "not run",
+    "jmm": "not run"
+   },
+   "explanation": "UpsertTransactionalOperation.commit always runs removeKey then addKey (SingleValueIndex.java:438-445), even for an unchanged key: removeKey empties k1's set and removes the mapping (521-524), addKey creates a new set (544-552). equal takes no lock (57-60): in the trace it read the old set (58) and copied it (59) while T1's whole update ran, so the copy was empty and equal(1) returned [] although n1 had key k1 before and after. LabelIndex upserts remove and re-add all labels the same way (LabelIndex.java:216-217); MultiValueIndex skips unchanged keys (MultiValueIndex.java:336-338).",
+   "contract": "As F1 (extension.md:108-133, 169-182): a list query must return the extensions matching it; n1 matched before and after the write.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "DefaultIndices/SingleValueIndex: two concurrent inserts of different extensions with the same key both pass the unique-index check",
+   "structure": "run.halo.app.extension.index.SingleValueIndex",
+   "class": "BUG-SC",
+   "test": "tests/FindingUniqueIndexTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "not run",
+    "jmm": "not run"
+   },
+   "explanation": "The unique check is in prepare (SingleValueIndex.java:429-434, index.get(newKey) must be empty) and runs under the per-name lock only (DefaultIndices.java:59-66), so n1 and n2 check k1 at the same time; the commit-time check (548-549) rejects only the same name twice. In the trace both prepares read null, T1 inserts {n1} between T2's compute function (CSLM 1519) and its doPut (1521), T2's compute retries and adds n2 to T1's set. Both inserts return normally and equal(1) = [n1, n2].",
+   "contract": "IndexSpecBuilder.unique: 'Sets whether the index is unique.' (api IndexSpecBuilder.java:15-21); Index.isUnique (Index.java:30-35); upstream SingleValueIndexTest.shouldHandleDuplicateKeysOnInsert (application/src/test/java/run/halo/app/extension/index/SingleValueIndexTest.java:172-186) expects DuplicateKeyException. In core only metadata.name is unique (DefaultIndicesManager.java:136-140) and is serialised by the per-name lock; plugins can declare other unique indexes.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  },
+  {
+   "key": "F4",
+   "title": "DefaultQueue: a request queued twice (retry entry + earlier watcher entry) is handed to two workers at the same time",
+   "structure": "run.halo.app.extension.controller.DefaultQueue",
+   "class": "BUG-SC",
+   "test": "tests/FindingQueueDuplicateTakeTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "add keeps a queued later entry and adds an earlier one (DefaultQueue.java:67-83), so the request sits twice in the DelayQueue. take removes an entry outside the lock (93) and then only does processing.add/dirty.remove (100-101) without checking whether the request is already processing, so a second worker takes r while the first is still reconciling it (work() = take, reconcile, done as in DefaultController.java:165-196); the first done also clears processing (115) while the second worker runs.",
+   "contract": "The processing set keeps a request from being handed out again before done: add returns false while it is processing (DefaultQueue.java:79-81), done re-queues it if dirty (116-118); upstream DefaultDelayQueueTest.shouldNotAddRepeatedlyIfNotDone (api/src/test/java/run/halo/app/extension/controller/DefaultDelayQueueTest.java:77-94); shouldAddIfHavingLaterEntryInQueue (111-122) creates the two entries. Needs workerCount > 1: NotificationTrigger uses 10 (NotificationTrigger.java:69), plugins can set it.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  },
+  {
+   "key": "F5",
+   "title": "DefaultQueue.addImmediately reads the clock before taking the lock: two concurrent events for the same request both queue it",
+   "structure": "run.halo.app.extension.controller.DefaultQueue",
+   "class": "BUG-SC",
+   "test": "tests/FindingQueueAddClockTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "addImmediately builds the DelayedEntry, whose constructor reads the clock (RequestQueue.java:37), before add takes the lock (DefaultQueue.java:47-48, 53). T1 builds r2 at 1000 and is preempted in lock.lock(); T2 advances the clock and adds r2 at 1010; T1 finds T2's entry (67-68), its own readyAt is earlier (74), so it adds a second entry (83). Both calls return true and the queue holds two entries for r2; sequentially the later call is rejected (74-75). ExtensionWatcher calls addImmediately on every event (ExtensionWatcher.java:28-55).",
+   "contract": "DefaultDelayQueueTest.shouldNotAddIfHavingEarlierEntryInQueue (api/src/test/java/run/halo/app/extension/controller/DefaultDelayQueueTest.java:97-108): an entry not earlier than the queued one is rejected; the dirty set deduplicates requests (DefaultQueue.java:67-78). Effect: a duplicate reconciliation, or with several workers F4.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found",
+   "confidence": "medium"
+  },
+  {
+   "key": "F6",
+   "title": "InMemoryReactiveIndexedSessionRepository: a login racing with a logout of another session of the same user drops the new session from the principal-name index (findByPrincipalName misses it)",
+   "structure": "run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository",
+   "class": "BUG-SC",
+   "test": "tests/SessionIndexRealThreadTest.kt, tests/FindingSessionIndexLostEntryTest.kt",
+   "checkers": {
+    "classic": "FAIL (SessionIndexRealThreadTest.classicLight; the full save/deleteById test TIMEOUT)",
+    "sc": "FAIL (tool: false hang)",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "updateIndex adds the session id to the set returned by indexSessionIdMap.computeIfAbsent after that call returns (InMemoryReactiveIndexedSessionRepository.java:103-105); removeIndex removes the other id and drops the set when it is empty inside computeIfPresent (81-84). If the removal runs between the computeIfAbsent and the add, the new id goes into a set no longer in the map, and findByIndexNameAndIndexValue (62) never returns it.",
+   "contract": "Spring Session 4.2.0 ReactiveFindByIndexNameSessionRepository.java:41-48: 'Find a Map of the session id to the Session of all sessions that contain the specified index name index value.'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; same code in v2.27.4 and on main@9d444ed",
+   "confidence": "high",
+   "added_by": "verifier"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "LabelIndex scenarios (2 threads x 1 operation) time out under classic at 120 s while the analogous SingleValueIndex scenario fails in 31 s; the log warns 'Failed to get object field offset' for a lambda field (arg$1) and the LabelEntry record fields; cause not isolated, no reduction (budget)",
+   "effect": "hang",
+   "test": "n/a (tests/FindingLabelIndexLostEntryTest.kt shows it; no ToolGap reduction)"
+  }
+ ]
+}

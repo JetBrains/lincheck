@@ -1,0 +1,22 @@
+Java QuantilePanePublishVolatileValue
+
+{
+s = 0; f = 0; v = 0;
+0:S=s; 0:F=f; 0:V=v;
+1:S=s; 1:F=f; 1:V=v;
+}
+
+Thread0 {
+  S.setVolatile(1);
+  F.set(1);
+  V.setVolatile(1);
+}
+
+Thread1 {
+  int s = S.getVolatile();
+  int v = V.getVolatile();
+  int f = F.get();
+}
+
+exists
+(1:s=1 /\ 1:v=1 /\ 1:f=0)

@@ -1,0 +1,12 @@
+AArch64 SeqViewSortedElems
+"scala.collection.SeqView.Sorted (not tested with the checker, note only). Evaluating thread: volatile store evaluated = true (STLR), then plain store underlying = null (SeqView.scala:184-185). elems (lines 189-192): plain load of underlying, then volatile load of evaluated (C2: LDAR). Outcome: underlying read as null (0) although evaluated is still read as false."
+{
+und=1; ev=0;
+0:X1=ev; 0:X2=und;
+1:X1=ev; 1:X2=und;
+0:X5=1; 0:X6=0;
+}
+ P0             | P1             ;
+ STLR W5,[X1]   | LDR W3,[X2]    ;
+ STR W6,[X2]    | LDAR W4,[X1]   ;
+exists (1:X3=0 /\ 1:X4=0)

@@ -1,0 +1,523 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| run()       | cancel() |
+| ---------------------- |
+| callbacks() |          |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ---------------------------------------------------------------------- |
+|                       Thread 1                        |    Thread 2    |
+| ---------------------------------------------------------------------- |
+| run(): void                                           | cancel(): void |
+| ---------------------------------------------------------------------- |
+| callbacks(): onSuccess=0 onFail=1 onCancel=1 onDone=2 |                |
+| ---------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------ |
+|                       Thread 1                        |              Thread 2              |
+| ------------------------------------------------------------------------------------------ |
+| run()                                                 |                                    |
+|   task ➜ RecordingTask#1                              |                                    |
+|   task.run()                                          |                                    |
+|     isSchedule ➜ false                                |                                    |
+|     state ➜ AtomicInteger#5                           |                                    |
+|     state.compareAndSet(0, 1): true [W6]              |                                    |
+|     Thread.currentThread(): Thread#1                  |                                    |
+|     runner = Thread#1                                 |                                    |
+|     mTimeoutListener ➜ null                           |                                    |
+|     doInBackground(): threw IllegalStateException     |                                    |
+|     state ➜ AtomicInteger#5                           |                                    |
+|     state.compareAndSet(1, 2): true                   |                                    |
+|     getDeliver(): DirectExecutor#1                    |                                    |
+|     deliver.execute(Task$4)                           |                                    |
+|   result: void                                        |                                    |
+|                                                       | cancel()                           |
+|                                                       |   task ➜ RecordingTask#1           |
+|                                                       |   task.cancel(false)               |
+|                                                       |     state ➜ AtomicInteger#5        |
+|                                                       |     MONITORENTER                   |
+|                                                       |     state ➜ AtomicInteger#5        |
+|                                                       |     state.get(): 1 [reads-from W6] |
+|                                                       |     state ➜ AtomicInteger#5        |
+|                                                       |     state.set(4)                   |
+|                                                       |     MONITOREXIT                    |
+|                                                       |     getDeliver(): DirectExecutor#1 |
+|                                                       |     deliver.execute(Task$5)        |
+|                                                       |   result: void                     |
+| ------------------------------------------------------------------------------------------ |
+| callbacks(): onSuccess=0 onFail=1 onCancel=1 onDone=2 |                                    |
+| ------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       Thread 1                                                                        |                                                     Thread 2                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| run()                                                                                                                                                 |                                                                                                                   |
+|   task ➜ RecordingTask#1 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:15)                                     |                                                                                                                   |
+|   task.run() at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:15)                                                 |                                                                                                                   |
+|     isSchedule ➜ false at ThreadUtils.Task.run(ThreadUtils.java:1199)                                                                                 |                                                                                                                   |
+|     state ➜ AtomicInteger#5 at ThreadUtils.Task.run(ThreadUtils.java:1210)                                                                            |                                                                                                                   |
+|     state.compareAndSet(0, 1): true [W6] at ThreadUtils.Task.run(ThreadUtils.java:1210)                                                               |                                                                                                                   |
+|     Thread.currentThread(): Thread#1 at ThreadUtils.Task.run(ThreadUtils.java:1211)                                                                   |                                                                                                                   |
+|     runner = Thread#1 at ThreadUtils.Task.run(ThreadUtils.java:1211)                                                                                  |                                                                                                                   |
+|     mTimeoutListener ➜ null at ThreadUtils.Task.run(ThreadUtils.java:1212)                                                                            |                                                                                                                   |
+|     doInBackground(): threw IllegalStateException at ThreadUtils.Task.run(ThreadUtils.java:1227)                                                      |                                                                                                                   |
+|       doInBackground(): threw IllegalStateException at RecordingTask.doInBackground(Support.kt:26)                                                    |                                                                                                                   |
+|         fail ➜ true at RecordingTask.doInBackground(Support.kt:33)                                                                                    |                                                                                                                   |
+|     state ➜ AtomicInteger#5 at ThreadUtils.Task.run(ThreadUtils.java:1249)                                                                            |                                                                                                                   |
+|     state.compareAndSet(1, 2): true at ThreadUtils.Task.run(ThreadUtils.java:1249)                                                                    |                                                                                                                   |
+|     getDeliver(): DirectExecutor#1 at ThreadUtils.Task.run(ThreadUtils.java:1250)                                                                     |                                                                                                                   |
+|       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1322)                                                                |                                                                                                                   |
+|       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1325)                                                                |                                                                                                                   |
+|     deliver.execute(Task$4) at ThreadUtils.Task.run(ThreadUtils.java:1250)                                                                            |                                                                                                                   |
+|       command.run() at DirectExecutor.execute(Support.kt:15)                                                                                          |                                                                                                                   |
+|         this$0 ➜ RecordingTask#1 at ThreadUtils.Task$4.run(ThreadUtils.java:1253)                                                                     |                                                                                                                   |
+|         val$throwable ➜ IllegalStateException#1 at ThreadUtils.Task$4.run(ThreadUtils.java:1253)                                                      |                                                                                                                   |
+|         onFail(IllegalStateException#1) at ThreadUtils.Task$4.run(ThreadUtils.java:1253)                                                              |                                                                                                                   |
+|           failed ➜ AtomicInteger#3 at RecordingTask.onFail(Support.kt:39)                                                                             |                                                                                                                   |
+|           failed.incrementAndGet(): 1 at RecordingTask.onFail(Support.kt:39)                                                                          |                                                                                                                   |
+|         this$0 ➜ RecordingTask#1 at ThreadUtils.Task$4.run(ThreadUtils.java:1254)                                                                     |                                                                                                                   |
+|         onDone() at ThreadUtils.Task$4.run(ThreadUtils.java:1254)                                                                                     |                                                                                                                   |
+|           done ➜ AtomicInteger#4 at RecordingTask.onDone(Support.kt:40)                                                                               |                                                                                                                   |
+|           done.incrementAndGet(): 1 at RecordingTask.onDone(Support.kt:40)                                                                            |                                                                                                                   |
+|   result: void                                                                                                                                        |                                                                                                                   |
+|                                                                                                                                                       | cancel()                                                                                                          |
+|                                                                                                                                                       |   task ➜ RecordingTask#1 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:18) |
+|                                                                                                                                                       |   task.cancel(false) at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:18)     |
+|                                                                                                                                                       |     state ➜ AtomicInteger#5 at ThreadUtils.Task.cancel(ThreadUtils.java:1265)                                     |
+|                                                                                                                                                       |     MONITORENTER at ThreadUtils.Task.cancel(ThreadUtils.java:1265)                                                |
+|                                                                                                                                                       |     state ➜ AtomicInteger#5 at ThreadUtils.Task.cancel(ThreadUtils.java:1266)                                     |
+|                                                                                                                                                       |     state.get(): 1 [reads-from W6] at ThreadUtils.Task.cancel(ThreadUtils.java:1266)                              |
+|                                                                                                                                                       |     state ➜ AtomicInteger#5 at ThreadUtils.Task.cancel(ThreadUtils.java:1267)                                     |
+|                                                                                                                                                       |     state.set(4) at ThreadUtils.Task.cancel(ThreadUtils.java:1267)                                                |
+|                                                                                                                                                       |     MONITOREXIT at ThreadUtils.Task.cancel(ThreadUtils.java:1268)                                                 |
+|                                                                                                                                                       |     getDeliver(): DirectExecutor#1 at ThreadUtils.Task.cancel(ThreadUtils.java:1275)                              |
+|                                                                                                                                                       |       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1322)                            |
+|                                                                                                                                                       |       deliver ➜ DirectExecutor#1 at ThreadUtils.Task.getDeliver(ThreadUtils.java:1325)                            |
+|                                                                                                                                                       |     deliver.execute(Task$5) at ThreadUtils.Task.cancel(ThreadUtils.java:1275)                                     |
+|                                                                                                                                                       |       command.run() at DirectExecutor.execute(Support.kt:15)                                                      |
+|                                                                                                                                                       |         this$0 ➜ RecordingTask#1 at ThreadUtils.Task$5.run(ThreadUtils.java:1278)                                 |
+|                                                                                                                                                       |         onCancel() at ThreadUtils.Task$5.run(ThreadUtils.java:1278)                                               |
+|                                                                                                                                                       |           cancel ➜ AtomicInteger#2 at RecordingTask.onCancel(Support.kt:38)                                       |
+|                                                                                                                                                       |           cancel.incrementAndGet(): 1 at RecordingTask.onCancel(Support.kt:38)                                    |
+|                                                                                                                                                       |         this$0 ➜ RecordingTask#1 at ThreadUtils.Task$5.run(ThreadUtils.java:1279)                                 |
+|                                                                                                                                                       |         onDone() at ThreadUtils.Task$5.run(ThreadUtils.java:1279)                                                 |
+|                                                                                                                                                       |           done ➜ AtomicInteger#4 at RecordingTask.onDone(Support.kt:40)                                           |
+|                                                                                                                                                       |           done.incrementAndGet(): 2 at RecordingTask.onDone(Support.kt:40)                                        |
+|                                                                                                                                                       |   result: void                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| callbacks(): onSuccess=0 onFail=1 onCancel=1 onDone=2                                                                                                 |                                                                                                                   |
+|   task ➜ RecordingTask#1 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:20)                                     |                                                                                                                   |
+|   task.outcome(): "onSuccess=0 onFail=1 onCancel=1 onDone=2" at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:20) |                                                                                                                   |
+|     success ➜ AtomicInteger#1 at RecordingTask.outcome(Support.kt:43)                                                                                 |                                                                                                                   |
+|     success.get(): 0 at RecordingTask.outcome(Support.kt:43)                                                                                          |                                                                                                                   |
+|     failed ➜ AtomicInteger#3 at RecordingTask.outcome(Support.kt:43)                                                                                  |                                                                                                                   |
+|     failed.get(): 1 at RecordingTask.outcome(Support.kt:43)                                                                                           |                                                                                                                   |
+|     cancel ➜ AtomicInteger#2 at RecordingTask.outcome(Support.kt:43)                                                                                  |                                                                                                                   |
+|     cancel.get(): 1 at RecordingTask.outcome(Support.kt:43)                                                                                           |                                                                                                                   |
+|     done ➜ AtomicInteger#4 at RecordingTask.outcome(Support.kt:43)                                                                                    |                                                                                                                   |
+|     done.get(): 2 at RecordingTask.outcome(Support.kt:43)                                                                                             |                                                                                                                   |
+|   result: onSuccess=0 onFail=1 onCancel=1 onDone=2                                                                                                    |                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingTaskCancelAfterFailTest#1
+    hb: T-1:0
+  T0:3: Alloc RecordingTask#2
+    hb: T-1:0
+  T0:4: Alloc AtomicInteger#3
+    hb: T-1:0
+  T0:5: Alloc AtomicInteger#4
+    hb: T-1:0
+  T0:6: Alloc AtomicInteger#5
+    hb: T-1:0
+  T0:7: Alloc AtomicInteger#6
+    hb: T-1:0
+  T0:8: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:9: Alloc DirectExecutor#8
+    hb: T-1:0
+  T0:10: ThreadFork [1]
+    hb: T-1:0
+  T0:11: Actor Start run()
+    hb: T-1:0
+  T0:12: Read^req Plain FindingTaskCancelAfterFailTest#1.task final at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:15)
+    hb: T-1:0
+  T0:13: Read^rsp Plain FindingTaskCancelAfterFailTest#1.task final read=RecordingTask#2 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:14: Read^req Volatile RecordingTask#2.ThreadUtils$Task.isSchedule at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1199)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile RecordingTask#2.ThreadUtils$Task.isSchedule read=false at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1199)
+    rf: T0:3
+    hb: T-1:0
+  T0:16: Read^req Plain RecordingTask#2.ThreadUtils$Task.state final at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1210)
+    hb: T-1:0
+  T0:17: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.state final read=AtomicInteger#7 at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1210)
+    rf: T0:3
+    hb: T-1:0
+  T0:18: Read^req Volatile AtomicInteger#7.value compareAndSet(0, 1) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1210)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile AtomicInteger#7.value read=0 compareAndSet(0, 1) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1210)
+    rf: T0:8
+    hb: T-1:0
+  T0:20: Write Volatile AtomicInteger#7.value write=1 compareAndSet(0, 1) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1210)
+    hb: T-1:0
+  T0:21: Write Volatile RecordingTask#2.ThreadUtils$Task.runner write=TestThread#9 at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1211)
+    hb: T-1:0
+  T0:22: Read^req Plain RecordingTask#2.ThreadUtils$Task.mTimeoutListener at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1212)
+    hb: T-1:0
+  T0:23: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.mTimeoutListener read=null at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1212)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Read^req Plain RecordingTask#2.fail final at RecordingTask.doInBackground(Support.kt:33)
+    hb: T-1:0
+  T0:25: Read^rsp Plain RecordingTask#2.fail final read=true at RecordingTask.doInBackground(Support.kt:33)
+    rf: T0:3
+    hb: T-1:0
+  T0:26: Alloc IllegalStateException#10
+    hb: T-1:0
+  T0:27: Write Plain IllegalStateException#10.Throwable.cause write=IllegalStateException#10 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0
+  T0:28: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:29: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:31: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Plain IllegalStateException#10.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:34: Lock^req IllegalStateException#10
+    hb: T-1:0
+  T0:35: Lock^rsp IllegalStateException#10
+    senders: T0:26
+    hb: T-1:0
+  T0:36: Read^req Plain IllegalStateException#10.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0
+  T0:37: Read^rsp Plain IllegalStateException#10.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:30
+    hb: T-1:0
+  T0:38: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:39: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:41: Unlock IllegalStateException#10
+    hb: T-1:0
+  T0:42: Write Plain IllegalStateException#10.Throwable.detailMessage write=String#13("doInBackground failed") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0
+  T0:43: Read^req Plain RecordingTask#2.ThreadUtils$Task.state final at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1249)
+    hb: T-1:0
+  T0:44: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.state final read=AtomicInteger#7 at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1249)
+    rf: T0:3
+    hb: T-1:0
+  T0:45: Read^req Volatile AtomicInteger#7.value compareAndSet(1, 2) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1249)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile AtomicInteger#7.value read=1 compareAndSet(1, 2) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1249)
+    rf: T0:20
+    hb: T-1:0
+  T0:47: Write Volatile AtomicInteger#7.value write=2 compareAndSet(1, 2) at com/blankj/utilcode/util/ThreadUtils$Task.run(ThreadUtils.java:1249)
+    hb: T-1:0
+  T0:48: Read^req Plain RecordingTask#2.ThreadUtils$Task.deliver at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1322)
+    hb: T-1:0
+  T0:49: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.deliver read=DirectExecutor#8 at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1322)
+    rf: T0:3
+    hb: T-1:0
+  T0:50: Read^req Plain RecordingTask#2.ThreadUtils$Task.deliver at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1325)
+    hb: T-1:0
+  T0:51: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.deliver read=DirectExecutor#8 at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1325)
+    rf: T0:3
+    hb: T-1:0
+  T0:52: Alloc #14
+    hb: T-1:0
+  T0:53: Write Plain #14.ThreadUtils$Task$4.this$0 final write=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$4.<init>(ThreadUtils.java:1250)
+    hb: T-1:0
+  T0:54: Write Plain #14.ThreadUtils$Task$4.val$throwable final write=IllegalStateException#10 at com/blankj/utilcode/util/ThreadUtils$Task$4.<init>(ThreadUtils.java:1250)
+    hb: T-1:0
+  T0:55: Freeze #14.ThreadUtils$Task$4.this$0, #14.ThreadUtils$Task$4.val$throwable
+    hb: T-1:0
+  T0:56: Read^req Plain #14.ThreadUtils$Task$4.this$0 final at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1253)
+    hb: T-1:0
+  T0:57: Read^rsp Plain #14.ThreadUtils$Task$4.this$0 final read=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1253)
+    rf: T0:53
+    hb: T-1:0
+  T0:58: Read^req Plain #14.ThreadUtils$Task$4.val$throwable final at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1253)
+    hb: T-1:0
+  T0:59: Read^rsp Plain #14.ThreadUtils$Task$4.val$throwable final read=IllegalStateException#10 at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1253)
+    rf: T0:54
+    hb: T-1:0
+  T0:60: Read^req Plain RecordingTask#2.failed final at RecordingTask.onFail(Support.kt:39)
+    hb: T-1:0
+  T0:61: Read^rsp Plain RecordingTask#2.failed final read=AtomicInteger#5 at RecordingTask.onFail(Support.kt:39)
+    rf: T0:3
+    hb: T-1:0
+  T0:62: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Post) at RecordingTask.onFail(Support.kt:39)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile AtomicInteger#5.value read=0 fetchAndAdd(1, Post) at RecordingTask.onFail(Support.kt:39)
+    rf: T0:6
+    hb: T-1:0
+  T0:64: Write Volatile AtomicInteger#5.value write=1 fetchAndAdd(1, Post) at RecordingTask.onFail(Support.kt:39)
+    hb: T-1:0
+  T0:65: Read^req Plain #14.ThreadUtils$Task$4.this$0 final at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1254)
+    hb: T-1:0
+  T0:66: Read^rsp Plain #14.ThreadUtils$Task$4.this$0 final read=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$4.run(ThreadUtils.java:1254)
+    rf: T0:53
+    hb: T-1:0
+  T0:67: Read^req Plain RecordingTask#2.done final at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0
+  T0:68: Read^rsp Plain RecordingTask#2.done final read=AtomicInteger#6 at RecordingTask.onDone(Support.kt:40)
+    rf: T0:3
+    hb: T-1:0
+  T0:69: Read^req Volatile AtomicInteger#6.value fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile AtomicInteger#6.value read=0 fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    rf: T0:7
+    hb: T-1:0
+  T0:71: Write Volatile AtomicInteger#6.value write=1 fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0
+  T0:72: Actor End run()
+    hb: T-1:0
+  T0:73: ThreadFinish [0]
+    hb: T-1:0
+  T0:74: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:75: ThreadJoin^rsp []
+    senders: T1:39
+    hb: T-1:0, T1:39
+  T0:76: Actor Start callbacks()
+    hb: T-1:0, T1:39
+  T0:77: Read^req Plain FindingTaskCancelAfterFailTest#1.task final at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:20)
+    hb: T-1:0, T1:39
+  T0:78: Read^rsp Plain FindingTaskCancelAfterFailTest#1.task final read=RecordingTask#2 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:39
+  T0:79: Read^req Plain RecordingTask#2.success final at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:80: Read^rsp Plain RecordingTask#2.success final read=AtomicInteger#3 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:3
+    hb: T-1:0, T1:39
+  T0:81: Read^req Volatile AtomicInteger#3.value at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:82: Read^rsp Volatile AtomicInteger#3.value read=0 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:4
+    hb: T-1:0, T1:39
+  T0:83: Read^req Plain RecordingTask#2.failed final at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:84: Read^rsp Plain RecordingTask#2.failed final read=AtomicInteger#5 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:3
+    hb: T-1:0, T1:39
+  T0:85: Read^req Volatile AtomicInteger#5.value at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:86: Read^rsp Volatile AtomicInteger#5.value read=1 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:64
+    hb: T-1:0, T1:39
+  T0:87: Read^req Plain RecordingTask#2.cancel final at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:88: Read^rsp Plain RecordingTask#2.cancel final read=AtomicInteger#4 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:3
+    hb: T-1:0, T1:39
+  T0:89: Read^req Volatile AtomicInteger#4.value at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:90: Read^rsp Volatile AtomicInteger#4.value read=1 at RecordingTask.outcome(Support.kt:43)
+    rf: T1:30
+    hb: T-1:0, T1:39
+  T0:91: Read^req Plain RecordingTask#2.done final at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:92: Read^rsp Plain RecordingTask#2.done final read=AtomicInteger#6 at RecordingTask.outcome(Support.kt:43)
+    rf: T0:3
+    hb: T-1:0, T1:39
+  T0:93: Read^req Volatile AtomicInteger#6.value at RecordingTask.outcome(Support.kt:43)
+    hb: T-1:0, T1:39
+  T0:94: Read^rsp Volatile AtomicInteger#6.value read=2 at RecordingTask.outcome(Support.kt:43)
+    rf: T1:37
+    hb: T-1:0, T1:39
+  T0:95: Alloc String#15("onSuccess=0 onFail=1 onCancel=1 onDone=2")
+    hb: T-1:0, T1:39
+  T0:96: Actor End callbacks()
+    hb: T-1:0, T1:39
+  T0:97: ThreadFinish [0]
+    hb: T-1:0, T1:39
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:10
+    hb: T-1:0, T0:10
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:10
+  T1:3: Read^req Plain FindingTaskCancelAfterFailTest#1.task final at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:18)
+    hb: T-1:0, T0:10
+  T1:4: Read^rsp Plain FindingTaskCancelAfterFailTest#1.task final read=RecordingTask#2 at FindingTaskCancelAfterFailTest.<unknown method>(FindingTaskCancelAfterFailTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:10
+  T1:5: Read^req Plain RecordingTask#2.ThreadUtils$Task.state final at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1265)
+    hb: T-1:0, T0:10
+  T1:6: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.state final read=AtomicInteger#7 at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1265)
+    rf: T0:3
+    hb: T-1:0, T0:10
+  T1:7: Lock^req AtomicInteger#7
+    hb: T-1:0, T0:10
+  T1:8: Lock^rsp AtomicInteger#7
+    senders: T0:8
+    hb: T-1:0, T0:10
+  T1:9: Read^req Plain RecordingTask#2.ThreadUtils$Task.state final at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1266)
+    hb: T-1:0, T0:10
+  T1:10: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.state final read=AtomicInteger#7 at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1266)
+    rf: T0:3
+    hb: T-1:0, T0:10
+  T1:11: Read^req Volatile AtomicInteger#7.value at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1266)
+    hb: T-1:0, T0:10
+  T1:12: Read^rsp Volatile AtomicInteger#7.value read=1 at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1266)
+    rf: T0:20
+    hb: T-1:0, T0:20
+  T1:13: Read^req Plain RecordingTask#2.ThreadUtils$Task.state final at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1267)
+    hb: T-1:0, T0:20
+  T1:14: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.state final read=AtomicInteger#7 at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1267)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:15: Write Volatile AtomicInteger#7.value write=4 at com/blankj/utilcode/util/ThreadUtils$Task.cancel(ThreadUtils.java:1267)
+    hb: T-1:0, T0:20
+  T1:16: Unlock AtomicInteger#7
+    hb: T-1:0, T0:20
+  T1:17: Read^req Plain RecordingTask#2.ThreadUtils$Task.deliver at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1322)
+    hb: T-1:0, T0:20
+  T1:18: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.deliver read=DirectExecutor#8 at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1322)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:19: Read^req Plain RecordingTask#2.ThreadUtils$Task.deliver at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1325)
+    hb: T-1:0, T0:20
+  T1:20: Read^rsp Plain RecordingTask#2.ThreadUtils$Task.deliver read=DirectExecutor#8 at com/blankj/utilcode/util/ThreadUtils$Task.getDeliver(ThreadUtils.java:1325)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:21: Alloc #16
+    hb: T-1:0, T0:20
+  T1:22: Write Plain #16.ThreadUtils$Task$5.this$0 final write=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$5.<init>(ThreadUtils.java:1275)
+    hb: T-1:0, T0:20
+  T1:23: Freeze #16.ThreadUtils$Task$5.this$0
+    hb: T-1:0, T0:20
+  T1:24: Read^req Plain #16.ThreadUtils$Task$5.this$0 final at com/blankj/utilcode/util/ThreadUtils$Task$5.run(ThreadUtils.java:1278)
+    hb: T-1:0, T0:20
+  T1:25: Read^rsp Plain #16.ThreadUtils$Task$5.this$0 final read=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$5.run(ThreadUtils.java:1278)
+    rf: T1:22
+    hb: T-1:0, T0:20
+  T1:26: Read^req Plain RecordingTask#2.cancel final at RecordingTask.onCancel(Support.kt:38)
+    hb: T-1:0, T0:20
+  T1:27: Read^rsp Plain RecordingTask#2.cancel final read=AtomicInteger#4 at RecordingTask.onCancel(Support.kt:38)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:28: Read^req Volatile AtomicInteger#4.value fetchAndAdd(1, Post) at RecordingTask.onCancel(Support.kt:38)
+    hb: T-1:0, T0:20
+  T1:29: Read^rsp Volatile AtomicInteger#4.value read=0 fetchAndAdd(1, Post) at RecordingTask.onCancel(Support.kt:38)
+    rf: T0:5
+    hb: T-1:0, T0:20
+  T1:30: Write Volatile AtomicInteger#4.value write=1 fetchAndAdd(1, Post) at RecordingTask.onCancel(Support.kt:38)
+    hb: T-1:0, T0:20
+  T1:31: Read^req Plain #16.ThreadUtils$Task$5.this$0 final at com/blankj/utilcode/util/ThreadUtils$Task$5.run(ThreadUtils.java:1279)
+    hb: T-1:0, T0:20
+  T1:32: Read^rsp Plain #16.ThreadUtils$Task$5.this$0 final read=RecordingTask#2 at com/blankj/utilcode/util/ThreadUtils$Task$5.run(ThreadUtils.java:1279)
+    rf: T1:22
+    hb: T-1:0, T0:20
+  T1:33: Read^req Plain RecordingTask#2.done final at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0, T0:20
+  T1:34: Read^rsp Plain RecordingTask#2.done final read=AtomicInteger#6 at RecordingTask.onDone(Support.kt:40)
+    rf: T0:3
+    hb: T-1:0, T0:20
+  T1:35: Read^req Volatile AtomicInteger#6.value fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0, T0:20
+  T1:36: Read^rsp Volatile AtomicInteger#6.value read=1 fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    rf: T0:71
+    hb: T-1:0, T0:71
+  T1:37: Write Volatile AtomicInteger#6.value write=2 fetchAndAdd(1, Post) at RecordingTask.onDone(Support.kt:40)
+    hb: T-1:0, T0:71
+  T1:38: Actor End cancel()
+    hb: T-1:0, T0:71
+  T1:39: ThreadFinish [1]
+    hb: T-1:0, T0:71
+Coherence (adjacent atomic writes, including initialization):
+  #14.ThreadUtils$Task$4.this$0: T0:52
+  #14.ThreadUtils$Task$4.val$throwable: T0:52
+  AtomicInteger#4.value: T0:5 -> T1:30
+  AtomicInteger#5.value: T0:6 -> T0:64
+  AtomicInteger#6.value: T0:7 -> T0:71 -> T1:37
+  AtomicInteger#7.value: T0:8 -> T0:20 -> T0:47 -> T1:15
+  FindingTaskCancelAfterFailTest#1.task: T0:2
+  IllegalStateException#10.Throwable.cause: T0:26
+  IllegalStateException#10.Throwable.detailMessage: T0:26
+  IllegalStateException#10.Throwable.stackTrace: T0:26
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:26
+  RecordingTask#2.ThreadUtils$Task.deliver: T0:3
+  RecordingTask#2.ThreadUtils$Task.isSchedule: T0:3
+  RecordingTask#2.ThreadUtils$Task.mTimeoutListener: T0:3
+  RecordingTask#2.ThreadUtils$Task.runner: T0:3 -> T0:21
+  RecordingTask#2.ThreadUtils$Task.state: T0:3
+  RecordingTask#2.done: T0:3
+  RecordingTask#2.fail: T0:3
+  RecordingTask#2.failed: T0:3
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+Additional coherence edges involving plain writes:
+  #14.ThreadUtils$Task$4.this$0: T0:52 -> T0:53
+  #14.ThreadUtils$Task$4.val$throwable: T0:52 -> T0:54
+  #16.ThreadUtils$Task$5.this$0: T1:21 -> T1:22
+  IllegalStateException#10.Throwable.cause: T0:26 -> T0:27
+  IllegalStateException#10.Throwable.detailMessage: T0:26 -> T0:42
+  IllegalStateException#10.Throwable.stackTrace: T0:26 -> T0:30, T0:26 -> T0:40, T0:30 -> T0:40
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:26 -> T0:33
+
+---- FAILURE: jmm(FindingTaskCancelAfterFailTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingTaskCancelAfterFailTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTaskCancelAfterFailTest method=jmm status=FAIL millis=11147

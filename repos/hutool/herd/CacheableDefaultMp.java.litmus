@@ -1,0 +1,23 @@
+Java CacheableDefaultMp
+
+{
+d = 0; f = 0; vi = 1; v = 1;
+0:D=d; 0:F=f;
+1:D=d; 1:F=f; 1:VI=vi; 1:VV=v;
+}
+
+Thread0 {
+  int r0 = F.get();
+  D.set(1);
+  F.set(1);
+}
+
+Thread1 {
+  int s0 = F.get();
+  int s1 = VI.getVolatile();
+  int s2 = VV.getVolatile();
+  int s3 = D.get();
+}
+
+exists
+(0:r0=0 /\ 1:s0=1 /\ 1:s3=0)

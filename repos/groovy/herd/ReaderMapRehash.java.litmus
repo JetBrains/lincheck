@@ -1,0 +1,26 @@
+Java ReaderMapRehash
+
+{
+s = 0; t = 0; l = 0;
+0:S=s; 0:T=t; 0:L=l;
+1:S=s; 1:T=t; 1:L=l;
+}
+
+Thread0 {
+  S.set(1);
+  T.set(1);
+  int a = L.compareAndExchange(0, 1);
+  L.setRelease(0);
+}
+
+Thread1 {
+  int t1 = T.get();
+  int s1 = S.get();
+  int b = L.compareAndExchange(0, 1);
+  int t2 = T.get();
+  L.setRelease(0);
+  int s2 = S.get();
+}
+
+exists
+(0:a=0 /\ 1:b=0 /\ 1:t1=1 /\ 1:s1=0 /\ 1:t2=1 /\ 1:s2=0)

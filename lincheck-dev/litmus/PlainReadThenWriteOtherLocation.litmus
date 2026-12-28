@@ -1,0 +1,16 @@
+AArch64 PlainReadThenWriteOtherLocation
+"a plain read of another location does not order the thread's later write (allowed by the Arm model)"
+{
+x=0; f=0; j0=0; j1=0;
+0:X1=x; 0:X2=f; 0:X3=j0; 0:X4=j1; 0:X5=1; 0:X6=1; 0:X7=1;
+1:X1=x; 1:X2=f; 1:X3=j0; 1:X4=j1; 1:X5=77; 1:X6=2; 1:X7=1;
+2:X1=x; 2:X2=f; 2:X3=j0; 2:X4=j1; 2:X5=77; 2:X6=77; 2:X7=77;
+}
+ P0            | P1            | P2            ;
+ STR W5,[X1]   | LDR W5,[X2]   | LDAR W5,[X3]  ;
+ DMB ISH       | STR W6,[X1]   | LDAR W6,[X4]  ;
+ STR W6,[X2]   | DMB ISH       | LDR W7,[X1]   ;
+ DMB ISH       | STR W7,[X4]   |               ;
+ STR W7,[X3]   |               |               ;
+locations [1:X5; 2:X5; 2:X6; 2:X7;]
+exists (1:X5=1 /\ 2:X5=1 /\ 2:X6=1 /\ 2:X7=1)

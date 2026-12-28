@@ -1,0 +1,18 @@
+TOOLGAP plain before: marked=7 tagged=WrappingFactory
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------- |
+| Thread 1 |
+| -------- |
+| marked() |
+| tagged() |
+| -------- |
+| marked() |
+| tagged() |
+| -------- |
+
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP plain after: marked=7 tagged=WrappingFactory
+HUNT_RESULT class=ToolGapClassAnnotationTest method=classic status=PASS millis=10229

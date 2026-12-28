@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F181 chinabugotech/hutool · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=hutool">chinabugotech/hutool</a>
+  <span class="pager">
+    <a href="F233.html" id="prev" title="Previous (F233) — key ←">←&nbsp;F233</a>
+    <a href="F232.html" id="next" title="Next (F232) — key →">F232&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F181</span>CacheableAnnotationAttribute.isValueEquivalentToDefaultValue() returns false for an attribute at its default value: the cached default is published through two plain fields</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/chinabugotech/hutool">chinabugotech/hutool</a> <span class="muted">★ 30,210 · Java · top 100 #69</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">cn.hutool:hutool-all:5.8.48</dd>
+      <dt>Class</dt>
+      <dd class="mono small">cn.hutool.core.annotation.CacheableAnnotationAttribute</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/hutool/herd/CacheableDefaultMp.java.litmus">CacheableDefaultMp.java.litmus</a><a class="mono small" href="../../repos/hutool/herd/CacheableDefaultMp.litmus">CacheableDefaultMp.litmus</a><a class="mono small" href="../../repos/hutool/herd/CacheableDefaultMp-writerordered.litmus">CacheableDefaultMp-writerordered.litmus</a><a class="mono small" href="../../repos/hutool/herd/CacheableDefaultMp-readerordered.litmus">CacheableDefaultMp-readerordered.litmus</a><a class="mono small" href="../../repos/hutool/herd/CacheableDefaultMp.x86-litmus">CacheableDefaultMp.x86-litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingCacheableAttributeDefaultTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingCacheableAttributeDefaultTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingCacheableAttributeDefaultTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">HutoolSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/hutool/verify-logs/FindingCacheableAttributeDefaultTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault()</td><td class='t1'>isDefault()</td></tr></tbody><tbody><tr><td class='t0'>isDefault()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1'>isDefault(): false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDefault(): false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.getValue(): &quot;dflt&quot; at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked = true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>    annotation ➜ $Proxy1#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute ➜ Method#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ReflectUtil.invoke($Proxy1#1, Method#1, Array&lt;Object&gt;#1): &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ReflectUtil.invokeRaw($Proxy1#1, Method#1, Array&lt;Object&gt;#1): &quot;dflt&quot; at ReflectUtil.invoke(ReflectUtil.java:1055)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ReflectUtil.setAccessible(Method#1): Method#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1086)</td><td class='t1 e'></td></tr><tr><td class='t0'>          accessibleObject.isAccessible(): false at ReflectUtil.setAccessible(ReflectUtil.java:1160)</td><td class='t1 e'></td></tr><tr><td class='t0'>          accessibleObject.setAccessible(true) at ReflectUtil.setAccessible(ReflectUtil.java:1161)</td><td class='t1 e'></td></tr><tr><td class='t0'>        method.getParameterTypes(): Array&lt;Class&gt;#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(1 iterations) at ReflectUtil.invokeRaw(ReflectUtil.java:1097)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at ReflectUtil.invokeRaw(ReflectUtil.java:1097)</td><td class='t1 e'></td></tr><tr><td class='t0'>        method.isDefault(): false at ReflectUtil.invokeRaw(ReflectUtil.java:1118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ClassUtil.isStatic(Method#1): false at ReflectUtil.invokeRaw(ReflectUtil.java:1124)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Assert.notNull(Method#1, &quot;Method to provided is null.&quot;, Array&lt;Object&gt;#3): Method#1 at ClassUtil.isStatic(ClassUtil.java:880) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          method.getModifiers(): 1025 at ClassUtil.isStatic(ClassUtil.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Modifier.isStatic(1025): false at ClassUtil.isStatic(ClassUtil.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Method#1.invoke($Proxy1#1, Array&lt;Object&gt;#2): &quot;dflt&quot; at ReflectUtil.invokeRaw(ReflectUtil.java:1124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked ➜ false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute ➜ Method#1 at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute.getDefaultValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue = &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked = true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ObjectUtil.equals(&quot;dflt&quot;, &quot;dflt&quot;): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ObjectUtil.equal(&quot;dflt&quot;, &quot;dflt&quot;): true at ObjectUtil.equals(ObjectUtil.java:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDefault(): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>  attribute.isValueEquivalentToDefaultValue(): false at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>    defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td></tr><tr><td class='t0 e'></td><td class='t1'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>    defaultValue ➜ null at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ObjectUtil.equals(&quot;dflt&quot;, null): false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ObjectUtil.equal(&quot;dflt&quot;, null): false at ObjectUtil.equals(ObjectUtil.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ObjectUtil.equals(&quot;dflt&quot;, &quot;dflt&quot;): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ObjectUtil.equal(&quot;dflt&quot;, &quot;dflt&quot;): true at ObjectUtil.equals(ObjectUtil.java:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCacheableAttributeDefaultTest#1
+    hb: T-1:0
+  T0:3: Alloc CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:4: Alloc Method#3
+    hb: T-1:0
+  T0:5: Actor Start getValue()
+    hb: T-1:0
+  T0:6: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:3
+    hb: T-1:0
+  T0:10: Lock^req CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:11: Lock^rsp CacheableAnnotationAttribute#2
+    senders: T0:3
+    hb: T-1:0
+  T0:12: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Write Volatile CacheableAnnotationAttribute#2.valueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)
+    hb: T-1:0
+  T0:15: Read^req Plain CacheableAnnotationAttribute#2.annotation final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CacheableAnnotationAttribute#2.annotation final read=$Proxy1#4 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:18: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Alloc Object[]#5
+    hb: T-1:0
+  T0:20: Alloc Object[]#6
+    hb: T-1:0
+  T0:21: Alloc Object[]#7
+    hb: T-1:0
+  T0:22: Alloc Assert$$Lambda#8
+    hb: T-1:0
+  T0:23: Write Volatile CacheableAnnotationAttribute#2.value write=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:24: Unlock CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:25: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:27: Actor End getValue()
+    hb: T-1:0
+  T0:28: ThreadFinish [0]
+    hb: T-1:0
+  T0:29: ThreadFork [1]
+    hb: T-1:0
+  T0:30: Actor Start isDefault()
+    hb: T-1:0
+  T0:31: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:33: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0
+  T0:34: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:3
+    hb: T-1:0
+  T0:35: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:36: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:37: Write Plain CacheableAnnotationAttribute#2.defaultValue write=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:38: Write Plain CacheableAnnotationAttribute#2.defaultValueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)
+    hb: T-1:0
+  T0:39: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0
+  T0:41: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:43: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0
+  T0:44: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Actor End isDefault()
+    hb: T-1:0
+  T0:46: ThreadFinish [0]
+    hb: T-1:0
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:48: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:49: Actor Start isDefault()
+    hb: T-1:0, T1:14
+  T0:50: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T1:14
+  T0:51: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:14
+  T0:52: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T1:14
+  T0:53: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T1:14
+  T0:54: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T1:14
+  T0:55: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T1:14
+  T0:56: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T1:14
+  T0:57: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T1:14
+  T0:58: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T1:14
+  T0:59: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0, T1:14
+  T0:60: Actor End isDefault()
+    hb: T-1:0, T1:14
+  T0:61: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:29
+    hb: T-1:0, T0:29
+  T1:2: Actor Start isDefault()
+    hb: T-1:0, T0:29
+  T1:3: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T0:29
+  T1:4: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:29
+  T1:5: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T0:29
+  T1:6: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T0:29
+  T1:7: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T0:29
+  T1:8: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T0:29
+  T1:9: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T0:29
+  T1:10: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T0:29
+  T1:11: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T0:29
+  T1:12: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=null at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:13: Actor End isDefault()
+    hb: T-1:0, T0:29
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:29
+Coherence (adjacent atomic writes, including initialization):
+  CacheableAnnotationAttribute#2.annotation: T0:3
+  CacheableAnnotationAttribute#2.attribute: T0:3
+  CacheableAnnotationAttribute#2.defaultValue: T0:3
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3
+  CacheableAnnotationAttribute#2.value: T0:3 -&gt; T0:23
+  CacheableAnnotationAttribute#2.valueInvoked: T0:3 -&gt; T0:14
+  FindingCacheableAttributeDefaultTest#1.attribute: T0:2
+Additional coherence edges involving plain writes:
+  CacheableAnnotationAttribute#2.defaultValue: T0:3 -&gt; T0:37
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3 -&gt; T0:38
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/hutool/logs/FindingCacheableAttributeDefaultTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault()</td><td class='t1'>isDefault()</td></tr></tbody><tbody><tr><td class='t0'>isDefault()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1'>isDefault(): false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDefault(): false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>getValue(): dflt</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.getValue(): &quot;dflt&quot; at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked ➜ false at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    valueInvoked = true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>    annotation ➜ $Proxy1#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute ➜ Method#1 at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ReflectUtil.invoke($Proxy1#1, Method#1, Array&lt;Object&gt;#1): &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ReflectUtil.invokeRaw($Proxy1#1, Method#1, Array&lt;Object&gt;#1): &quot;dflt&quot; at ReflectUtil.invoke(ReflectUtil.java:1055)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ReflectUtil.setAccessible(Method#1): Method#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1086)</td><td class='t1 e'></td></tr><tr><td class='t0'>          accessibleObject.isAccessible(): false at ReflectUtil.setAccessible(ReflectUtil.java:1160)</td><td class='t1 e'></td></tr><tr><td class='t0'>          accessibleObject.setAccessible(true) at ReflectUtil.setAccessible(ReflectUtil.java:1161)</td><td class='t1 e'></td></tr><tr><td class='t0'>        method.getParameterTypes(): Array&lt;Class&gt;#1 at ReflectUtil.invokeRaw(ReflectUtil.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(1 iterations) at ReflectUtil.invokeRaw(ReflectUtil.java:1097)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at ReflectUtil.invokeRaw(ReflectUtil.java:1097)</td><td class='t1 e'></td></tr><tr><td class='t0'>        method.isDefault(): false at ReflectUtil.invokeRaw(ReflectUtil.java:1118)</td><td class='t1 e'></td></tr><tr><td class='t0'>        ClassUtil.isStatic(Method#1): false at ReflectUtil.invokeRaw(ReflectUtil.java:1124)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Assert.notNull(Method#1, &quot;Method to provided is null.&quot;, Array&lt;Object&gt;#3): Method#1 at ClassUtil.isStatic(ClassUtil.java:880) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          method.getModifiers(): 1025 at ClassUtil.isStatic(ClassUtil.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Modifier.isStatic(1025): false at ClassUtil.isStatic(ClassUtil.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Method#1.invoke($Proxy1#1, Array&lt;Object&gt;#2): &quot;dflt&quot; at ReflectUtil.invokeRaw(ReflectUtil.java:1124)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: dflt</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked ➜ false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute ➜ Method#1 at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    attribute.getDefaultValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue = &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked = true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ObjectUtil.equals(&quot;dflt&quot;, &quot;dflt&quot;): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ObjectUtil.equal(&quot;dflt&quot;, &quot;dflt&quot;): true at ObjectUtil.equals(ObjectUtil.java:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>isDefault(): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>  attribute.isValueEquivalentToDefaultValue(): false at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>    defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td></tr><tr><td class='t0 e'></td><td class='t1'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td></tr><tr><td class='t0 e'></td><td class='t1'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td></tr><tr><td class='t0 e'></td><td class='t1'>    defaultValue ➜ null at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ObjectUtil.equals(&quot;dflt&quot;, null): false at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ObjectUtil.equal(&quot;dflt&quot;, null): false at ObjectUtil.equals(ObjectUtil.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody><tbody><tr><td class='t0'>isDefault(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute ➜ CacheableAnnotationAttribute#1 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  attribute.isValueEquivalentToDefaultValue(): true at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValueInvoked ➜ true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getValue(): &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      valueInvoked ➜ true at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)</td><td class='t1 e'></td></tr><tr><td class='t0'>    defaultValue ➜ &quot;dflt&quot; at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ObjectUtil.equals(&quot;dflt&quot;, &quot;dflt&quot;): true at CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ObjectUtil.equal(&quot;dflt&quot;, &quot;dflt&quot;): true at ObjectUtil.equals(ObjectUtil.java:38)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCacheableAttributeDefaultTest#1
+    hb: T-1:0
+  T0:3: Alloc CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:4: Alloc Method#3
+    hb: T-1:0
+  T0:5: Actor Start getValue()
+    hb: T-1:0
+  T0:6: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.getValue(FindingCacheableAttributeDefaultTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:3
+    hb: T-1:0
+  T0:10: Lock^req CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:11: Lock^rsp CacheableAnnotationAttribute#2
+    senders: T0:3
+    hb: T-1:0
+  T0:12: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:49)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Write Volatile CacheableAnnotationAttribute#2.valueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:50)
+    hb: T-1:0
+  T0:15: Read^req Plain CacheableAnnotationAttribute#2.annotation final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CacheableAnnotationAttribute#2.annotation final read=$Proxy1#4 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:18: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Alloc Object[]#5
+    hb: T-1:0
+  T0:20: Alloc Object[]#6
+    hb: T-1:0
+  T0:21: Alloc Object[]#7
+    hb: T-1:0
+  T0:22: Alloc Assert$$Lambda#8
+    hb: T-1:0
+  T0:23: Write Volatile CacheableAnnotationAttribute#2.value write=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:51)
+    hb: T-1:0
+  T0:24: Unlock CacheableAnnotationAttribute#2
+    hb: T-1:0
+  T0:25: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:27: Actor End getValue()
+    hb: T-1:0
+  T0:28: ThreadFinish [0]
+    hb: T-1:0
+  T0:29: ThreadFork [1]
+    hb: T-1:0
+  T0:30: Actor Start isDefault()
+    hb: T-1:0
+  T0:31: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:33: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0
+  T0:34: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=false at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:3
+    hb: T-1:0
+  T0:35: Read^req Plain CacheableAnnotationAttribute#2.attribute final at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:36: Read^rsp Plain CacheableAnnotationAttribute#2.attribute final read=Method#3 at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:37: Write Plain CacheableAnnotationAttribute#2.defaultValue write=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:61)
+    hb: T-1:0
+  T0:38: Write Plain CacheableAnnotationAttribute#2.defaultValueInvoked write=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:62)
+    hb: T-1:0
+  T0:39: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0
+  T0:41: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0
+  T0:43: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0
+  T0:44: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Actor End isDefault()
+    hb: T-1:0
+  T0:46: ThreadFinish [0]
+    hb: T-1:0
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:48: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:49: Actor Start isDefault()
+    hb: T-1:0, T1:14
+  T0:50: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T1:14
+  T0:51: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:14
+  T0:52: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T1:14
+  T0:53: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T1:14
+  T0:54: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T1:14
+  T0:55: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T1:14
+  T0:56: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T1:14
+  T0:57: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T1:14
+  T0:58: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T1:14
+  T0:59: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:37
+    hb: T-1:0, T1:14
+  T0:60: Actor End isDefault()
+    hb: T-1:0, T1:14
+  T0:61: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:29
+    hb: T-1:0, T0:29
+  T1:2: Actor Start isDefault()
+    hb: T-1:0, T0:29
+  T1:3: Read^req Plain FindingCacheableAttributeDefaultTest#1.attribute final at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    hb: T-1:0, T0:29
+  T1:4: Read^rsp Plain FindingCacheableAttributeDefaultTest#1.attribute final read=CacheableAnnotationAttribute#2 at FindingCacheableAttributeDefaultTest.isDefault(FindingCacheableAttributeDefaultTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:29
+  T1:5: Read^req Plain CacheableAnnotationAttribute#2.defaultValueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    hb: T-1:0, T0:29
+  T1:6: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:60)
+    rf: T0:38
+    hb: T-1:0, T0:29
+  T1:7: Read^req Volatile CacheableAnnotationAttribute#2.valueInvoked at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    hb: T-1:0, T0:29
+  T1:8: Read^rsp Volatile CacheableAnnotationAttribute#2.valueInvoked read=true at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:47)
+    rf: T0:14
+    hb: T-1:0, T0:29
+  T1:9: Read^req Volatile CacheableAnnotationAttribute#2.value at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    hb: T-1:0, T0:29
+  T1:10: Read^rsp Volatile CacheableAnnotationAttribute#2.value read=String#9(&quot;dflt&quot;) at cn/hutool/core/annotation/CacheableAnnotationAttribute.getValue(CacheableAnnotationAttribute.java:55)
+    rf: T0:23
+    hb: T-1:0, T0:29
+  T1:11: Read^req Plain CacheableAnnotationAttribute#2.defaultValue at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    hb: T-1:0, T0:29
+  T1:12: Read^rsp Plain CacheableAnnotationAttribute#2.defaultValue read=null at cn/hutool/core/annotation/CacheableAnnotationAttribute.isValueEquivalentToDefaultValue(CacheableAnnotationAttribute.java:64)
+    rf: T0:3
+    hb: T-1:0, T0:29
+  T1:13: Actor End isDefault()
+    hb: T-1:0, T0:29
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:29
+Coherence (adjacent atomic writes, including initialization):
+  CacheableAnnotationAttribute#2.annotation: T0:3
+  CacheableAnnotationAttribute#2.attribute: T0:3
+  CacheableAnnotationAttribute#2.defaultValue: T0:3
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3
+  CacheableAnnotationAttribute#2.value: T0:3 -&gt; T0:23
+  CacheableAnnotationAttribute#2.valueInvoked: T0:3 -&gt; T0:14
+  FindingCacheableAttributeDefaultTest#1.attribute: T0:2
+Additional coherence edges involving plain writes:
+  CacheableAnnotationAttribute#2.defaultValue: T0:3 -&gt; T0:37
+  CacheableAnnotationAttribute#2.defaultValueInvoked: T0:3 -&gt; T0:38
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hutool/tests/FindingCacheableAttributeDefaultTest.kt</span><a class="raw" href="../../repos/hutool/tests/FindingCacheableAttributeDefaultTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// hutool 5.8.48 — CacheableAnnotationAttribute.isValueEquivalentToDefaultValue() publishes the default value</span>
+<span class="c1">// through two plain fields: defaultValue = attribute.getDefaultValue(); defaultValueInvoked = true;</span>
+<span class="c1">// (CacheableAnnotationAttribute.java:61-62). Another thread that reads defaultValueInvoked == true (line 60) has no</span>
+<span class="c1">// happens-before edge to the store of defaultValue and may compare the value with a stale null (line 64).</span>
+<span class="c1">// The value is computed in the initial part, so getValue() only reads the volatile fields and the SC race of</span>
+<span class="c1">// getValue() (FindingCacheableAttributeNullTest) cannot happen here.</span>
+<span class="c1">// Run with HUNT_JVM_ARGS="-Dsun.reflect.inflationThreshold=2147483647" (getValue() calls Method.invoke).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.core.annotation.CacheableAnnotationAttribute</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingCacheableAttributeDefaultTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// @Tag without arguments: the value of name() is its default "dflt".</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">attribute</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CacheableAnnotationAttribute</span><span class="p">(</span>
+<span class="w">        </span><span class="n">Tagged</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getAnnotation</span><span class="p">(</span><span class="n">Tag</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">),</span><span class="w"> </span><span class="n">Tag</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getMethod</span><span class="p">(</span><span class="s">"name"</span><span class="p">))</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getValue</span><span class="p">():</span><span class="w"> </span><span class="kt">Any?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">attribute</span><span class="p">.</span><span class="na">getValue</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isDefault</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">attribute</span><span class="p">.</span><span class="na">isValueEquivalentToDefaultValue</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCacheableAttributeDefaultTest</span><span class="o">::</span><span class="n">getValue</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCacheableAttributeDefaultTest</span><span class="o">::</span><span class="n">isDefault</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCacheableAttributeDefaultTest</span><span class="o">::</span><span class="n">isDefault</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCacheableAttributeDefaultTest</span><span class="o">::</span><span class="n">isDefault</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">HutoolWarmUp</span><span class="p">.</span><span class="na">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hutool/tests/HutoolSupport.kt</span><a class="raw" href="../../repos/hutool/tests/HutoolSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// hutool 5.8.48 — helpers shared by the tests: a cron task that carries its id, the annotations used by the</span>
+<span class="c1">// CacheableAnnotationAttribute tests, and a warm-up that loads, initialises and runs the tested classes once</span>
+<span class="c1">// outside the explored executions.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.core.annotation.CacheableAnnotationAttribute</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.core.lang.SimpleCache</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.core.lang.func.Func0</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.core.lang.mutable.Mutable</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.cron.CronException</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.cron.TaskTable</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.cron.task.Task</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">cn.hutool.setting.GroupedMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="cm">/** A cron task that only carries its id, so that a lookup's result can name the task it returned. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">NamedTask</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+
+<span class="cm">/** Adds the task named [id] under the id [id]; `false` when the id is taken (`CronException`). */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">addTask</span><span class="p">(</span><span class="n">table</span><span class="p">:</span><span class="w"> </span><span class="n">TaskTable</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">table</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">NamedTask</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+<span class="w">        </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">CronException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/** A runtime annotation whose single attribute has a default value. */</span>
+<span class="nd">@Retention</span><span class="p">(</span><span class="n">AnnotationRetention</span><span class="p">.</span><span class="na">RUNTIME</span><span class="p">)</span>
+<span class="nd">@Target</span><span class="p">(</span><span class="n">AnnotationTarget</span><span class="p">.</span><span class="na">CLASS</span><span class="p">)</span>
+<span class="kd">annotation</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Tag</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dflt"</span><span class="p">)</span>
+
+<span class="cm">/** Carries `@Tag` without arguments: its `name()` is the default value. */</span>
+<span class="nd">@Tag</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Tagged</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A hand-written annotation instance (no JDK proxy): `CacheableAnnotationAttribute.getValue()` invokes its</span>
+<span class="cm"> * `name()` reflectively, like an annotation attribute.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FakeAnnotation</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Annotation</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">name</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dflt"</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * The value factory of the SimpleCache tests: returns 1, 2, 3, ... so that every creation of a value shows in the</span>
+<span class="cm"> * results. A named class rather than a lambda: the checker cannot read the fields of the hidden classes behind</span>
+<span class="cm"> * `invokedynamic` lambdas (the first version warned "Failed to get object field offset for field arg$1").</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">CountingSupplier</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">counter</span><span class="p">:</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Func0</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">call</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/** A `SimpleCache` over a plain `HashMap` (all its accesses are under the cache's read/write lock; no GC effects). */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">newSimpleCache</span><span class="p">():</span><span class="w"> </span><span class="n">SimpleCache</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SimpleCache</span><span class="p">(</span><span class="n">HashMap</span><span class="o">&lt;</span><span class="n">Mutable</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">())</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">HutoolWarmUp</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TaskTable</span><span class="p">()</span>
+<span class="w">        </span><span class="n">addTask</span><span class="p">(</span><span class="n">table</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">addTask</span><span class="p">(</span><span class="n">table</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">addTask</span><span class="p">(</span><span class="n">table</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="w">        </span><span class="n">table</span><span class="p">.</span><span class="na">getTask</span><span class="p">(</span><span class="s">"3"</span><span class="p">);</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="na">getTask</span><span class="p">(</span><span class="s">"4"</span><span class="p">);</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="s">"2"</span><span class="p">);</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="s">"2"</span><span class="p">)</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">fake</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CacheableAnnotationAttribute</span><span class="p">(</span><span class="n">FakeAnnotation</span><span class="p">(),</span><span class="w"> </span><span class="n">FakeAnnotation</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getMethod</span><span class="p">(</span><span class="s">"name"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">fake</span><span class="p">.</span><span class="na">getValue</span><span class="p">();</span><span class="w"> </span><span class="n">fake</span><span class="p">.</span><span class="na">isValueEquivalentToDefaultValue</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">real</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CacheableAnnotationAttribute</span><span class="p">(</span>
+<span class="w">            </span><span class="n">Tagged</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getAnnotation</span><span class="p">(</span><span class="n">Tag</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">),</span><span class="w"> </span><span class="n">Tag</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getMethod</span><span class="p">(</span><span class="s">"name"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">real</span><span class="p">.</span><span class="na">getValue</span><span class="p">();</span><span class="w"> </span><span class="n">real</span><span class="p">.</span><span class="na">isValueEquivalentToDefaultValue</span><span class="p">()</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">grouped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GroupedMap</span><span class="p">()</span>
+<span class="w">        </span><span class="n">grouped</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"g"</span><span class="p">,</span><span class="w"> </span><span class="s">"2"</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">);</span><span class="w"> </span><span class="n">grouped</span><span class="p">.</span><span class="na">size</span><span class="p">;</span><span class="w"> </span><span class="n">grouped</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"g"</span><span class="p">,</span><span class="w"> </span><span class="s">"2"</span><span class="p">);</span><span class="w"> </span><span class="n">grouped</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="s">"g"</span><span class="p">,</span><span class="w"> </span><span class="s">"2"</span><span class="p">);</span><span class="w"> </span><span class="n">grouped</span><span class="p">.</span><span class="na">size</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newSimpleCache</span><span class="p">()</span>
+<span class="w">        </span><span class="n">cache</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">CountingSupplier</span><span class="p">(</span><span class="n">AtomicInteger</span><span class="p">()));</span><span class="w"> </span><span class="n">cache</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">cache</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">cache</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">3</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F181</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

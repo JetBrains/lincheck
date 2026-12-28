@@ -1,0 +1,124 @@
+{
+  "slug": "jgroups",
+  "repo": "belaban/JGroups",
+  "artifacts": [
+    "org.jgroups:jgroups:5.5.8.Final"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.jgroups.util.ConcurrentBlockingRingBuffer",
+      "test": "tests/FindingRingBufferLostOfferTest.kt",
+      "operations": "custom scenario: offer (producer) / poll (single consumer), capacity 2",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.jgroups.util.ConcurrentBlockingRingBuffer",
+      "test": "tests/RingBufferQueuesTest.kt (ConcurrentBlockingRingBufferTest)",
+      "operations": "offer (any thread) / poll, drainTo (single consumer), capacity 2",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.jgroups.util.ConcurrentBlockingRingBuffer",
+      "test": "tests/RingBufferQueuesTest.kt (ConcurrentBlockingRingBufferSpscTest)",
+      "operations": "offer (single producer) / poll, drainTo (single consumer), capacity 2",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.jgroups.util.ConcurrentLinkedBlockingQueue",
+      "test": "tests/RingBufferQueuesTest.kt (ConcurrentLinkedBlockingQueueTest)",
+      "operations": "offer (any thread) / poll, drainTo (single consumer), capacity 2",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.jgroups.util.Table",
+      "test": "tests/TableTest.kt (TableTest)",
+      "operations": "add/get/remove/removeMany/purge/getHighestDeliverable/getDigest, 2 rows x 2 elements",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.jgroups.util.Table",
+      "test": "tests/TableTest.kt (TableSmallTest)",
+      "operations": "same operations, 3 random scenarios x 300 executions, 2 x 2 operations",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "ConcurrentBlockingRingBuffer: a poll() of a full buffer erases the element of a concurrent offer() that returned true, after which the buffer is wedged (poll() always null, offer() always false)",
+      "structure": "org.jgroups.util.ConcurrentBlockingRingBuffer",
+      "class": "BUG-SC",
+      "test": "tests/FindingRingBufferLostOfferTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "poll() returns the slot to producers with size.getAndUpdate(DECR) (ConcurrentBlockingRingBuffer.java:151) before it clears the slot with array.set(ri, null) (line 156). When the buffer is full, wi equals ri, so a producer that runs offer() in between passes the capacity check (lines 117-118), gets index ri from wi (line 119), writes its element there (line 120) and returns true; line 156 then erases it. size stays one higher than the number of elements and the erased slot is the last one wi would hand out, so the consumer waits at it forever while offer() sees a full buffer. All accesses are AtomicInteger/AtomicReferenceArray (volatile); a plain interleaving, found by all three checkers. drainTo() clears first and decrements after (lines 180, 187), as the class Javadoc describes.",
+      "contract": "Class Javadoc, ConcurrentBlockingRingBuffer.java:16 'MPSC queue, based on a ring buffer implementation'; lines 21-22 'A producer tries to increment size. If unsuccessful, it drops the message (or blocks). If successful, it increments wi and writes the element to array[wi].'; lines 24-26 'The single consumer tries to remove size elements (drainTo() or poll()) ... It then decrements size by the number of removed elements (N for drainTo() and 1 for a successful poll())'. The class implements java.util.concurrent.BlockingQueue, whose offer is documented 'Inserts the specified element into this queue ... returning true upon success' and '@return true if the element was added to this queue' (jdk17u BlockingQueue.java:200-210, copy in upstream/).",
+      "herd": "not run (SC bug, no relaxed-memory step)",
+      "upstream": "not found: same poll() on the 5.5.x branch and on master (fetched 2026-12-08, upstream/ copies); no JGRP issue found in the JIRA search for ConcurrentBlockingRingBuffer (JGRP-2900/2913/2924/2927/2928 are feature work; JGRP-3008, a PerDestinationBundler spin, has another cause)",
+      "confidence": "high that the loss and the wedge happen (plain interleaving, reproduced by classic with a full trace); medium on production impact: the window is a few instructions on each poll() of a full buffer; TransferQueueBundler (take() -> poll()), PerDestinationBundler with use_single_sender_thread=false (take()) and ReliableMulticast.flushBecomeServerQueue (poll()) use poll; the default PerDestinationBundler with a single sender thread only uses drainTo() and is not affected"
+    },
+    {
+      "key": "F2",
+      "title": "ConcurrentBlockingRingBuffer: poll() returns null after a completed offer() while another offer() is in flight, and offer() returns false while a concurrent drainTo() has already emptied slots",
+      "structure": "org.jgroups.util.ConcurrentBlockingRingBuffer",
+      "class": "BY-DESIGN",
+      "test": "tests/RingBufferQueuesTest.kt (ConcurrentBlockingRingBufferTest, ConcurrentBlockingRingBufferSpscTest)",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "MPSC: a producer claims size and slot 0 (lines 117-119) but has not written it; a second offer gets slot 1 and completes; poll() reads slot 0 = null (line 148-150) and returns null. SPSC: drainTo() clears the slots (line 180) but lowers size only after its loop (line 187), so a concurrent offer() sees a full buffer although drainTo() has already taken an element.",
+      "contract": "The first shape is documented in the class Javadoc (ConcurrentBlockingRingBuffer.java:31-37: 'the consumer saw array[1]=null, array[2]=null, array[3]=el3 (written by P3). The consumer therefore returns on the first element because it is null'). The second is a 'false means full' answer during a concurrent drainTo(); no exactness is documented (addendum B4).",
+      "herd": "not run",
+      "upstream": "not checked (documented behaviour)",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "ConcurrentLinkedBlockingQueue: drainTo() is a loop of poll() and offer() reserves capacity before linking its node, so the queue is not linearizable",
+      "structure": "org.jgroups.util.ConcurrentLinkedBlockingQueue",
+      "class": "BY-DESIGN",
+      "test": "tests/RingBufferQueuesTest.kt (ConcurrentLinkedBlockingQueueTest)",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "sc/jmm: drainTo() (ConcurrentLinkedBlockingQueue.java:150-165) calls poll() until it returns null, so a concurrent offer() lands in the same drain: a capacity-2 queue drains [6, 5, 6]. classic: offer() raises size (line 81) before ConcurrentLinkedQueue.offer links the node (line 83); a second offer sees 'full', the consumer polls and offers again, and the late node is linked after the new one (drainTo [6, 5]). Both are plain interleavings of a wrapper over java.util.concurrent.ConcurrentLinkedQueue; no element is lost.",
+      "contract": "none found in JGroups: the class Javadoc (ConcurrentLinkedBlockingQueue.java:16-19) only says 'Concurrent queue which offers optional blocking on empty / full. Designed for multiple producers, but only a single consumer.' Against it: the java.util.concurrent.BlockingQueue Javadoc says 'All queuing methods achieve their effects atomically' (jdk17u BlockingQueue.java:107-108, copy in upstream/). For it: JDK 17's own LinkedTransferQueue.drainTo is the same poll() loop (jdk17u LinkedTransferQueue.java:1308-1316), and 'false means full' has no documented exactness (addendum B4).",
+      "herd": "not run",
+      "upstream": "not checked",
+      "confidence": "medium (a maintainer could still call the ordering of a reserved-but-unlinked offer behind a later one a bug; it has no effect on a bundler)"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "event-structure checker (sc and jmm) too slow for org.jgroups.util.Table, whose every operation takes a ReentrantLock: 8 x 1000 and 3 x 300 random executions of 2-3 operations per thread both time out at 120 s (known shape, addendum B3)",
+      "effect": "hang",
+      "test": "tests/TableTest.kt"
+    }
+  ]
+}

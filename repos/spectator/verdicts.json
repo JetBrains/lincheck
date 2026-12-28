@@ -1,0 +1,126 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "poll, the core read of the step value, returns the value of the step before the last completed one (the wrong interval); transient, one step per occurrence",
+   "title": "`StepLong.poll(now)` and `StepDouble.poll(now)` return the value of the step before the last completed one while another thread rolls the step over",
+   "structure": "com.netflix.spectator.impl.StepLong",
+   "summary": "The roll-over in rollCountSlow is three volatile writes: the CAS of nextStepBoundary (StepLong.java:79), the reset of current (line 80) and the store of previous (line 84). A poll(now) that reads the new boundary after another thread's CAS (line 66) skips the roll and returns previous (line 167) before line 84 runs: the value of the step before the one that has just completed, while timestamp() (lines 183-186) already names the completed step. StepDouble (used by AtlasCounter) has the same code (StepDouble.java:65-87, 193-196).",
+   "evidence": "classic (real interleavings), re-run by the verifier: FindingStepLongPollPollTest `inc(0): 1` then `poll(10): 0 | poll(10): 1`, switch right after the CAS of line 79; new FindingStepDoubleUpdateRollPollTest (StepDouble, an update rolls the step) `add1(0): 1.0` then `add0(10): void | poll(10): 0.0`, switch after the CAS at StepDouble.java:79. The agent's sc and jmm logs show the same outcome.",
+   "contract": "\"Get the value for the last completed interval.\" (StepLong.java:164, StepDouble.java:192); timestamp(): \"Get the timestamp for the end of the last completed interval.\" (StepLong.java:182, StepValue.java:29); the code's stated invariant, StepLong.java:76-77: the roll-over must not \"publish zero for an interval that had data\".",
+   "upstream": "not found (issue/PR search for StepLong, StepDouble, rollCount: #1280, #1277, #1158 only; #1280's concurrency test covers two rollers); main head 405c7389 = the tested commit, StepLong/StepDouble identical (2026-12-08)",
+   "repro": [
+    {
+     "class": "FindingStepLongPollPollTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStepLongPollPollTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStepLongPollPollTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingStepDoubleUpdateRollPollTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStepLongPollPollTest.kt",
+    "FindingStepDoubleUpdateRollPollTest.kt",
+    "FindingStepLongPollStaleTest.kt",
+    "FindingStepDoublePollStaleTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingStepLongPollPollTest.classic.log",
+    "verify-logs/FindingStepDoubleUpdateRollPollTest.classic.log",
+    "FindingStepLongPollPollTest.classic.log",
+    "FindingStepLongPollPollTest.sc.log",
+    "FindingStepLongPollPollTest.jmm.log",
+    "FindingStepDoublePollStaleTest.sc.log",
+    "FindingStepDoublePollStaleTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Wrong, not merely late: poll takes `now`, at which the step is completed; sequentially the poller rolls it itself, and the paired timestamp() already names it. Internal class (\"only intended for use within spectator\"), but built for concurrent use and used so by AtlasCounter. Impact by reading upstream main, not tested: AtlasCounter.measure (AtlasCounter.java:44-45) polls and then reads timestamp(); AtlasRegistry.pollMeters measures each meter once per step boundary t (AtlasRegistry.java:331, 347), so a poll overlapping the first update after t publishes the previous step's rate a second time under timestamp t and the step [t-step, t) is never published. Kept out of F1: the agent's BY-DESIGN shape (an update at the boundary counted in the step being closed); the classic runs of FindingStep*PollStaleTest stop on that shape, so the classic StepDouble evidence is the verifier's FindingStepDoubleUpdateRollPollTest, whose update adds 0.0 and returns nothing so that the BY-DESIGN shape changes no result."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "every later update through a held counter misses a registry added to the composite (or keeps reaching a removed one) until the composite changes again",
+   "title": "A counter from `CompositeRegistry` stays bound to the old set of registries when two threads update it while a registry is added or removed",
+   "structure": "com.netflix.spectator.api.CompositeRegistry",
+   "summary": "SwapMeter.get() (SwapMeter.java:119-130) writes currentVersion (line 125) before it runs lookup() and writes underlying (lines 126-127), without a lock or CAS. Two threads resolving at once around add(r3) can end with currentVersion = 3 but underlying = the CompositeCounter over r1, r2 that the slower thread built before the add; the check of line 124 then never fires again, because the composite's members are not removed (CompositeMeter.java:78-90). Every later update misses r3 (with remove(r2), keeps updating r2) until the next add/remove/removeAll.",
+   "evidence": "classic (real interleavings), re-run by the verifier: FindingCompositeRegistryAddTest `incDelta(): r1+1 r2+1 r3+0` (r3+1 expected), CompositeRegistrySwapTest remove variant `incDelta(): r1+1 r2+1 r3+0` (r2+0 expected); new FindingCompositeRegistryStaleBindingTest: two post-race updates `r1+1 r2+1 r3+0 r4+0`, then addR4(), then `r1+1 r2+1 r3+1 r4+1`. Traces: T1 writes currentVersion = 2, switch inside its lookup, T2 runs addR3() and inc(), T1 writes underlying = CompositeCounter(r1, r2).",
+   "contract": "\"Maps calls to zero or more sub-registries. ... Otherwise activity will be sent to all registries that are part of the composite.\" (CompositeRegistry.java:39-40); removeAll, same version mechanism: \"Meter references handed out earlier will notice the change and resolve again\" (CompositeRegistry.java:127-128); upstream PR #1281 names the outcome to avoid: a wrapper that would \"stay bound to a meter that is no longer registered, silently dropping every later update\".",
+   "upstream": "not found (issue/PR search for SwapMeter, SwapCounter, CompositeRegistry: the 2026 rework #1277, #1281, #1285, #1286, #1290, #1292-#1294 handles one resolver, not two at once); main head 405c7389 = the tested commit, SwapMeter/CompositeRegistry/CompositeMeter identical (2026-12-08)",
+   "repro": [
+    {
+     "class": "com.netflix.spectator.api.FindingCompositeRegistryAddTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.netflix.spectator.api.FindingCompositeRegistryAddTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.netflix.spectator.api.FindingCompositeRegistryAddTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.netflix.spectator.api.CompositeRegistrySwapTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.netflix.spectator.api.FindingCompositeRegistryStaleBindingTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingCompositeRegistryAddTest.kt",
+    "CompositeRegistrySwapTest.kt",
+    "FindingCompositeRegistryStaleBindingTest.kt",
+    "SpectatorHuntSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/com.netflix.spectator.api.FindingCompositeRegistryAddTest.classic.log",
+    "verify-logs/com.netflix.spectator.api.CompositeRegistrySwapTest.classic.log",
+    "verify-logs/com.netflix.spectator.api.FindingCompositeRegistryStaleBindingTest.classic.log",
+    "com.netflix.spectator.api.FindingCompositeRegistryAddTest.classic.log",
+    "com.netflix.spectator.api.FindingCompositeRegistryAddTest.sc.log",
+    "com.netflix.spectator.api.FindingCompositeRegistryAddTest.jmm.log",
+    "com.netflix.spectator.api.CompositeRegistrySwapTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "L16",
+    "L29"
+   ],
+   "notes": "Neither checker artefact affects the verdict, which rests on classic. L16: with the registries built in the test constructor (out/logs/v1-constructor-setup/), sc/jmm ended in an internal error after `Failed to get object field offset for field arg$1` (the capturing lambda version::get, CompositeRegistry.java:62); the tests build everything in a setup() operation of the initial part, which happens-before the parallel part like the constructor, and v1 classic failed too. L16 -> L29: the lambda's AtomicLong read stays untracked inside the run, and each sc log has one replay divergence (`[0, 681] Write(SwapCounter@117::currentVersion, 2) but got ... 3`) just before the report, which then lacks a trace; the replayed results equal the recorded ones and classic's; the jmm logs are clean. A transient sibling (an update between another thread's lines 125 and 127 skips its lookup and misses one registry once) is in out/logs/v1-constructor-setup/ (classic). The same race applies to removeAll (not tested)."
+  }
+ ]
+}

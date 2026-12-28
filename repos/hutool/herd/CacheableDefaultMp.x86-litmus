@@ -1,0 +1,9 @@
+X86_64 CacheableDefaultMp
+"isValueEquivalentToDefaultValue as HotSpot compiles it on x86-64: two plain stores against four plain loads (volatile loads are plain MOVs). Run with: herd7 -model x86tso-mixed.cat"
+{ [d]=0; [f]=0; [vi]=1; [v]=1; }
+ P0               | P1               ;
+ movl $1,(d)      | mov (f),%eax     ;
+ movl $1,(f)      | mov (vi),%ebx    ;
+                  | mov (v),%ecx     ;
+                  | mov (d),%edx     ;
+exists (1:rax=1 /\ 1:rdx=0)

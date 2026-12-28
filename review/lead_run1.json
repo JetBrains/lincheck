@@ -1,0 +1,22 @@
+{
+ "F09": {
+  "verdict": "SPEC-ONLY",
+  "note": "Withdrawn in the correctness review. The data race is real at the language level (JAM21: Sometimes), but the Arm litmus test of the first run left out the store-store barrier HotSpot emits after every allocation of an escaping object: the `SoftReference` that publishes the multiset is allocated after the multiset is built, so on AArch64 (interpreter, C1 and C2) every store into the multiset is ordered before the publishing store, and the reader's loads depend on the published address. With the barrier herd7 answers Never. A reader can at most see a `null` referent and rebuild the cache."
+ },
+ "F14": {
+  "verdict": "SPEC-ONLY",
+  "note": "Withdrawn in the correctness review. JAM21 allows a consumer to see default field values, but on the path every producer of the library takes (`DataCarrier.produce` -> `Channels.save`) a volatile increment and an atomic increment lie between the element's stores and the slot store, which orders them on every AArch64 core, and the consumer's load of the field depends on its load of the slot: with those accesses in the litmus test herd7 answers Never. A window remains only for code that calls `QueueBuffer.save` directly on an ARMv8.0 core without LSE atomics."
+ },
+ "F87": {
+  "verdict": "WRONG-TEST",
+  "note": "Withdrawn in the correctness review. The interleaving is real and a small regression against Netty 4.1 (whose `refCnt()` kept a parity check), but it needs a client that calls `retain()` on an object whose count has already reached zero \u2014 a use-after-release in the caller, the ground on which the sibling candidate `RefCnt.release` had been rejected. A hardening suggestion, not a bug."
+ },
+ "F07": {
+  "verdict": "UNVERIFIED",
+  "note": "Withdrawn in the correctness review. The JAM21 litmus test of the first run wrote the compare-and-set of `consumerIndex` as a plain volatile write; written as a compare-and-set, JAM21 answers Never. What remains is the Arm architecture model for the LL/SC encoding of the CAS (ARMv8.0 cores without LSE atomics, C2 code), and there the store that clears the slot would have to become visible before the store-exclusive on whose status it is control-dependent \u2014 allowed by the letter of the model, done by no known core, and not run on Arm hardware. The models disagree; not counted as a demonstrated bug."
+ },
+ "F22": {
+  "verdict": "UNVERIFIED",
+  "note": "Withdrawn in the correctness review. JAM21 answers Never; the only support is the Arm architecture model for the LL/SC encoding of the CAS (ARMv8.0 cores without LSE atomics, C2-compiled code), where the oldest load of the thread would have to be satisfied after a younger dependent chain while two other threads complete several operations. No hardware run. A specification-level race (JLS \u00a717.4 orders nothing here; a volatile or acquire read of `cache` removes it in every model), not counted as a demonstrated bug."
+ }
+}

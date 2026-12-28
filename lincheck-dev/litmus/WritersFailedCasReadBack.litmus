@@ -1,0 +1,17 @@
+AArch64 WritersFailedCasReadBack
+"PlainAccessMemoryModelTest.TestIndependentRmwChainsWithPlainSources, outcome (false, false): each CAS fails because it reads the other thread's value after its own write"
+{
+x=0;
+0:X1=x; 0:X2=1; 0:X3=77; 0:X4=2; 0:X5=2;
+1:X1=x; 1:X2=3; 1:X3=77; 1:X4=4; 1:X5=2;
+}
+ P0                | P1                ;
+ STR W2,[X1]       | STR W2,[X1]       ;
+ DMB ISH           | DMB ISH           ;
+ LDXR W3,[X1]      | LDXR W3,[X1]      ;
+ CMP W3,#1         | CMP W3,#3         ;
+ B.NE L01          | B.NE L11          ;
+ STLXR W5,W4,[X1]  | STLXR W5,W4,[X1]  ;
+ L01:              | L11:              ;
+locations [0:X3; 1:X3; 0:X5; 1:X5;]
+exists (0:X3=3 /\ 1:X3=1)

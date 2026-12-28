@@ -1,0 +1,25 @@
+AArch64 NbhmGetMp-full-llsc
+"Verifier: as NbhmGetMp-full-casal, with each CAS of the writer an LDAXR/STLXR pair (C2 without LSE, MacroAssembler::cmpxchg with acquire and release, no trailing DMB)"
+{
+k1=0; v1=0; k2=0; v2=0; nk=0;
+0:X1=k1; 0:X2=v1; 0:X3=k2; 0:X4=v2; 0:X6=1;
+1:X1=k1; 1:X2=v1; 1:X3=k2; 1:X4=v2; 1:X5=nk;
+}
+ P0                   | P1               ;
+ LDAXR W5,[X1]        | LDR W13,[X3]     ;
+ CBNZ W5,Lfail        | LDR W14,[X4]     ;
+ STLXR W8,W6,[X1]     | LDAR W15,[X5]    ;
+ CBNZ W8,Lfail        | LDR W16,[X1]     ;
+ LDAXR W5,[X2]        | LDR W17,[X2]     ;
+ CBNZ W5,Lfail        | LDAR W18,[X5]    ;
+ STLXR W8,W6,[X2]     |                  ;
+ CBNZ W8,Lfail        |                  ;
+ LDAXR W5,[X3]        |                  ;
+ CBNZ W5,Lfail        |                  ;
+ STLXR W8,W6,[X3]     |                  ;
+ CBNZ W8,Lfail        |                  ;
+ LDAXR W5,[X4]        |                  ;
+ CBNZ W5,Lfail        |                  ;
+ STLXR W8,W6,[X4]     |                  ;
+ Lfail:               |                  ;
+exists (1:X13=1 /\ 1:X14=1 /\ 1:X16=1 /\ 1:X17=0)

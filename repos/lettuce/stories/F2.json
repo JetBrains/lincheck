@@ -1,0 +1,39 @@
+{
+  "finding": "F2",
+  "caption": "LockFreeSlidingTimeWindowMetrics with a 2-second window on a test clock: head slice A (number 0, time 0), tail slice B (1, 0); the clock is moved to 2 s, then two threads record one call each.",
+  "threads": [
+    {"id": "T1", "name": "recorder + clock"},
+    {"id": "T2", "name": "recorder"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock", "kind": "value"},
+    {"key": "window", "label": "slices, head → tail", "kind": "text"},
+    {"key": "t2tail", "label": "tail held by T2", "kind": "value"},
+    {"key": "success", "label": "T1's success is in", "kind": "value"}
+  ],
+  "initial": {"clock": "0 s", "window": "A(0, 0 s) → B(1, 0 s)", "t2tail": "-", "success": "-"},
+  "steps": [
+    {"thread": "init", "op": "advanceOneSecond() ×2", "action": "the clock moves to 2 s with no calls",
+     "set": {"clock": "2 s"}},
+    {"thread": "T2", "op": "recordFailure()", "action": "advanceTimeSlice reads the tail, then T2 is paused",
+     "reads": "tailRef → B", "src": "LockFreeSlidingTimeWindowMetrics.java:143", "set": {"t2tail": "B(1, 0 s)"}},
+    {"thread": "T1", "op": "recordSuccess()", "action": "2 s have passed since B, a whole window: marks B processed, proposes number 0 with time 1 s; slice C is appended, the head moves to B",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:161-185, 226-230", "set": {"window": "B(1, 0 s) → C(0, 1 s)"}},
+    {"thread": "T1", "op": "recordSuccess()", "action": "next round: appends D(1, 2 s), the head moves to C; records the success in D",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:119, 226-230", "set": {"window": "C(0, 1 s) → D(1, 2 s)", "success": "D"}},
+    {"thread": "T1", "op": "advanceOneSecond()", "action": "the clock moves to 3 s", "set": {"clock": "3 s"}},
+    {"thread": "T2", "op": "recordFailure()", "action": "goes on with the old tail B: 3 s have passed, so it proposes number (1 + 1) % 2 = 0 with time 2 s",
+     "reads": "tail.timeSlice → B(1, 0 s) (the tail is now D), clock → 3 s", "mark": "stale",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:144-180"},
+    {"thread": "T2", "op": "recordFailure()", "action": "updateWindow: the tail D has number 1 and 2 s < 2 s is false, so the late proposal passes; E(0, 2 s), a second slice for 2 s, is appended and the head moves to D",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:212, 226-230", "set": {"window": "D(1, 2 s) → E(0, 2 s)"}},
+    {"thread": "T2", "op": "recordFailure()", "action": "next round: 1 s since E, appends F(1, 3 s) and drops the head D; T1's success is subtracted from the totals",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:218, 227", "set": {"window": "E(0, 2 s) → F(1, 3 s)", "success": "dropped"},
+     "mark": "bad"},
+    {"thread": "T2", "op": "recordFailure()", "action": "records the failure in F",
+     "src": "LockFreeSlidingTimeWindowMetrics.java:119"},
+    {"thread": "after", "op": "getSnapshot()", "action": "the window at 3 s holds only the failure",
+     "mark": "bad", "result": "s=0 f=1"}
+  ],
+  "outcome": "The snapshot at 3 s showed no success. The success was recorded at 2 s and must still be inside the 2-second window at 3 s, so in every order of the three calls the snapshot shows s=1 f=1; the late slice E made the window drop it one second early."
+}

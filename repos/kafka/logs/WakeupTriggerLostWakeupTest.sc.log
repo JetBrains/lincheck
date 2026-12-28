@@ -1,0 +1,321 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ---------------------------------------------------------- |
+|                 Thread 1                  |    Thread 2    |
+| ---------------------------------------------------------- |
+| timedOutCall(): void                      | wakeup(): void |
+| ---------------------------------------------------------- |
+| nextCallAndWakeupExceptionRaised(): false |                |
+| ---------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc WakeupTriggerLostWakeupTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start timedOutCall()
+    hb: T-1:0
+  T0:5: Alloc CompletableFuture#2
+    hb: T-1:0
+  T0:6: Read^req Volatile WakeupTriggerLostWakeupTest#1.trigger final at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:57)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:57)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc WakeupTrigger$$Lambda$171#5
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Alloc ActiveFuture#6
+    hb: T-1:0
+  T0:14: Write Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final write=CompletableFuture#2 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.<init>(WakeupTrigger.java:179)
+    hb: T-1:0
+  T0:15: Read^req Volatile AtomicReference#4.value compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile AtomicReference#4.value write=ActiveFuture#6 compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0
+  T0:18: Read^req Volatile CompletableFuture#2.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile CompletableFuture#2.result read=null at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T0:5
+    hb: T-1:0
+  T0:20: Read^req Volatile WakeupTriggerLostWakeupTest#1.trigger final at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:59)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:59)
+    rf: T0:2
+    hb: T-1:0
+  T0:22: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Alloc WakeupTrigger$$Lambda$175#7
+    hb: T-1:0
+  T0:25: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:17
+    hb: T-1:0
+  T0:27: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T1:39
+    hb: T-1:0, T1:39
+  T0:29: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    hb: T-1:0, T1:39
+  T0:30: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    rf: T1:39
+    hb: T-1:0, T1:39
+  T0:31: Read^req Volatile AtomicReference#4.value compareAndSet(null, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:39
+  T0:32: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T1:39
+    hb: T-1:0, T1:39
+  T0:33: Write Volatile AtomicReference#4.value write=null compareAndSet(null, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:39
+  T0:34: Actor End timedOutCall()
+    hb: T-1:0, T1:39
+  T0:35: ThreadFinish [0]
+    hb: T-1:0, T1:39
+  T0:36: ThreadJoin^req [1]
+    hb: T-1:0, T1:39
+  T0:37: ThreadJoin^rsp []
+    senders: T1:41
+    hb: T-1:0, T1:41
+  T0:38: Actor Start nextCallAndWakeupExceptionRaised()
+    hb: T-1:0, T1:41
+  T0:39: Alloc CompletableFuture#8
+    hb: T-1:0, T1:41
+  T0:40: Read^req Volatile WakeupTriggerLostWakeupTest#1.trigger final at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:57)
+    hb: T-1:0, T1:41
+  T0:41: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:57)
+    rf: T0:2
+    hb: T-1:0, T1:41
+  T0:42: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    hb: T-1:0, T1:41
+  T0:43: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:44: Alloc WakeupTrigger$$Lambda$171#9
+    hb: T-1:0, T1:41
+  T0:45: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T1:41
+  T0:46: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:33
+    hb: T-1:0, T1:41
+  T0:47: Alloc ActiveFuture#10
+    hb: T-1:0, T1:41
+  T0:48: Write Volatile ActiveFuture#10.WakeupTrigger$ActiveFuture.future final write=CompletableFuture#8 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.<init>(WakeupTrigger.java:179)
+    hb: T-1:0, T1:41
+  T0:49: Read^req Volatile AtomicReference#4.value compareAndSet(null, ActiveFuture#10) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:41
+  T0:50: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, ActiveFuture#10) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:33
+    hb: T-1:0, T1:41
+  T0:51: Write Volatile AtomicReference#4.value write=ActiveFuture#10 compareAndSet(null, ActiveFuture#10) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:41
+  T0:52: Read^req Volatile CompletableFuture#8.result at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    hb: T-1:0, T1:41
+  T0:53: Read^rsp Volatile CompletableFuture#8.result read=null at java/util/concurrent/CompletableFuture.isDone(CompletableFuture.java:2055)
+    rf: T0:39
+    hb: T-1:0, T1:41
+  T0:54: Read^req Volatile WakeupTriggerLostWakeupTest#1.trigger final at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:59)
+    hb: T-1:0, T1:41
+  T0:55: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerLostWakeupTest.blockingCallThatTimesOut(WakeupTriggerLostWakeupTest.kt:59)
+    rf: T0:2
+    hb: T-1:0, T1:41
+  T0:56: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    hb: T-1:0, T1:41
+  T0:57: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    rf: T-1:0
+    hb: T-1:0, T1:41
+  T0:58: Alloc WakeupTrigger$$Lambda$175#11
+    hb: T-1:0, T1:41
+  T0:59: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T1:41
+  T0:60: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#10 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:51
+    hb: T-1:0, T1:41
+  T0:61: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#10, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:41
+  T0:62: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#10 compareAndSet(ActiveFuture#10, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:51
+    hb: T-1:0, T1:41
+  T0:63: Write Volatile AtomicReference#4.value write=null compareAndSet(ActiveFuture#10, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:41
+  T0:64: Read^req Volatile WakeupTriggerLostWakeupTest#1.wakeupExceptionRaised at WakeupTriggerLostWakeupTest.nextCallAndWakeupExceptionRaised(WakeupTriggerLostWakeupTest.kt:71)
+    hb: T-1:0, T1:41
+  T0:65: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.wakeupExceptionRaised read=false at WakeupTriggerLostWakeupTest.nextCallAndWakeupExceptionRaised(WakeupTriggerLostWakeupTest.kt:71)
+    rf: T0:2
+    hb: T-1:0, T1:41
+  T0:66: Actor End nextCallAndWakeupExceptionRaised()
+    hb: T-1:0, T1:41
+  T0:67: ThreadFinish [0]
+    hb: T-1:0, T1:41
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start wakeup()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile WakeupTriggerLostWakeupTest#1.trigger final at WakeupTriggerLostWakeupTest.wakeup(WakeupTriggerLostWakeupTest.kt:77)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile WakeupTriggerLostWakeupTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerLostWakeupTest.wakeup(WakeupTriggerLostWakeupTest.kt:77)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.wakeup(WakeupTrigger.java:41)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.wakeup(WakeupTrigger.java:41)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Alloc WakeupTrigger$$Lambda$176#12
+    hb: T-1:0, T0:3
+  T1:8: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:17
+    hb: T-1:0, T0:17
+  T1:10: Read^req Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    hb: T-1:0, T0:17
+  T1:11: Read^rsp Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final read=CompletableFuture#2 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    rf: T0:14
+    hb: T-1:0, T0:17
+  T1:12: Alloc WakeupException#13
+    hb: T-1:0, T0:17
+  T1:13: Write Volatile WakeupException#13.Throwable.cause write=WakeupException#13 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:17
+  T1:14: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:17
+  T1:15: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:16: Write Volatile WakeupException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:17
+  T1:17: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:17
+  T1:18: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:19: Write Volatile WakeupException#13.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:17
+  T1:20: Lock^req WakeupException#13
+    hb: T-1:0, T0:17
+  T1:21: Lock^rsp WakeupException#13
+    senders: T1:12
+    hb: T-1:0, T0:17
+  T1:22: Read^req Volatile WakeupException#13.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:17
+  T1:23: Read^rsp Volatile WakeupException#13.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:16
+    hb: T-1:0, T0:17
+  T1:24: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:17
+  T1:25: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:26: Write Volatile WakeupException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:17
+  T1:27: Unlock WakeupException#13
+    hb: T-1:0, T0:17
+  T1:28: Alloc AltResult#16
+    hb: T-1:0, T0:17
+  T1:29: Write Volatile AltResult#16.CompletableFuture$AltResult.ex final write=WakeupException#13 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:17
+  T1:30: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:31: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#17 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:32: Read^req Volatile CompletableFuture#2.result compareAndSet(null, AltResult#16) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:33: Read^rsp Volatile CompletableFuture#2.result read=null compareAndSet(null, AltResult#16) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:5
+    hb: T-1:0, T0:17
+  T1:34: Write Volatile CompletableFuture#2.result write=AltResult#16 compareAndSet(null, AltResult#16) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:35: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:17
+  T1:36: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:5
+    hb: T-1:0, T0:17
+  T1:37: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:17
+  T1:38: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:17
+    hb: T-1:0, T0:17
+  T1:39: Write Volatile AtomicReference#4.value write=null compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:17
+  T1:40: Actor End wakeup()
+    hb: T-1:0, T0:17
+  T1:41: ThreadFinish [1]
+    hb: T-1:0, T0:17
+Coherence (adjacent atomic writes, including initialization):
+  ActiveFuture#10.WakeupTrigger$ActiveFuture.future: T0:47 -> T0:48
+  ActiveFuture#6.WakeupTrigger$ActiveFuture.future: T0:13 -> T0:14
+  AltResult#16.CompletableFuture$AltResult.ex: T1:28 -> T1:29
+  AtomicReference#4.value: T-1:0 -> T0:17 -> T1:39 -> T0:33 -> T0:51 -> T0:63
+  CompletableFuture#2.result: T0:5 -> T1:34
+  CompletableFuture#2.stack: T0:5
+  CompletableFuture.RESULT: T-1:0
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  WakeupException#13.Throwable.cause: T1:12 -> T1:13
+  WakeupException#13.Throwable.stackTrace: T1:12 -> T1:16 -> T1:26
+  WakeupException#13.Throwable.suppressedExceptions: T1:12 -> T1:19
+  WakeupTrigger#3.pendingTask: T-1:0
+  WakeupTriggerLostWakeupTest#1.trigger: T0:2
+
+---- FAILURE: sc(WakeupTriggerLostWakeupTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at WakeupTriggerLostWakeupTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=WakeupTriggerLostWakeupTest method=sc status=FAIL millis=3748

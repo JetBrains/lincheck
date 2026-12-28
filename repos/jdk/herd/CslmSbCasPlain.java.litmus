@@ -1,0 +1,22 @@
+Java CslmSbCasPlain
+
+{
+x = 1; y = 2;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  int a = X.compareAndExchange(1, 10);
+  acquireFence();
+  int r0 = Y.get();
+}
+
+Thread1 {
+  int b = Y.compareAndExchange(2, 20);
+  acquireFence();
+  int r1 = X.get();
+}
+
+exists
+(0:a=1 /\ 1:b=2 /\ 0:r0=2 /\ 1:r1=1)

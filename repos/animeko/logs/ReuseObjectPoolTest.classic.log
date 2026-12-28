@@ -1,0 +1,89 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| borrowA()  |            |
+| ----------------------- |
+| releaseA() | borrowB()  |
+| borrowA()  | releaseB() |
+| ----------------------- |
+| borrowA()  |            |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 6 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| releaseA() |           |
+| ---------------------- |
+| borrowB()  | borrowA() |
+| releaseB() | borrowA() |
+| borrowB()  | borrowA() |
+| ---------------------- |
+| borrowB()  |           |
+| ---------------------- |
+
+
+= Scenario 3 / 6 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| releaseB() |           |
+| ---------------------- |
+| releaseB() | borrowA() |
+| borrowB()  | borrowA() |
+| borrowB()  | borrowA() |
+| ---------------------- |
+| releaseB() |           |
+| ---------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| releaseA() |            |
+| ----------------------- |
+| borrowB()  | releaseA() |
+| borrowB()  | releaseA() |
+| releaseB() | borrowA()  |
+| ----------------------- |
+| releaseA() |            |
+| ----------------------- |
+
+
+= Scenario 5 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| releaseA() |            |
+| ----------------------- |
+| borrowA()  | releaseB() |
+| borrowA()  | borrowB()  |
+| releaseA() | borrowB()  |
+| ----------------------- |
+| releaseB() |            |
+| ----------------------- |
+
+
+= Scenario 6 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| borrowB()  |            |
+| ----------------------- |
+| borrowA()  | releaseB() |
+| releaseA() | borrowB()  |
+| borrowA()  | releaseB() |
+| ----------------------- |
+| borrowA()  |            |
+| ----------------------- |
+
+HUNT_RESULT class=ReuseObjectPoolTest method=classic status=TIMEOUT millis=120000

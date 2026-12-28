@@ -1,0 +1,19 @@
+Java SubscriberErrorGarbled
+
+{
+e = 0;
+0:E=e;
+1:E=e;
+}
+
+Thread0 {
+  E.set(1);
+}
+
+Thread1 {
+  int a = E.get();
+  int b = E.get();
+}
+
+exists
+(1:a=1 /\ 1:b=0)

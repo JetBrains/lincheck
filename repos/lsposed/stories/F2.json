@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "The LSPosed daemon has stored a = 0 for group \"g\"; one binder thread opens the group for a hooked app while another runs the module app's commit of a = 1.",
+  "threads": [
+    {"id": "T1", "name": "requestRemotePreferences (hooked app)"},
+    {"id": "T2", "name": "updateRemotePreferences (module app)"}
+  ],
+  "state": [
+    {"key": "stored", "label": "ConfigManager: group g", "kind": "text"},
+    {"key": "callbacks", "label": "callbacks of g", "kind": "text"},
+    {"key": "reply", "label": "reply map (T1)", "kind": "text"},
+    {"key": "sent", "label": "changes sent to the app", "kind": "text"}
+  ],
+  "initial": {"stored": "none", "callbacks": "none", "reply": "-", "sent": "[]"},
+  "steps": [
+    {"thread": "init", "op": "commit(0)", "action": "the module app commits a = 0: stored, and sent to nobody",
+     "src": "LSPModuleService.java:220-221", "set": {"stored": "{a=0}"}, "result": "void"},
+    {"thread": "T1", "op": "open()", "action": "copies the group's current map into the reply",
+     "src": "LSPInjectedModuleService.java:41", "reads": "group g → {a=0}", "set": {"reply": "{a=0}"}},
+    {"thread": "T1", "op": "open()", "action": "creates the empty list of callbacks for g",
+     "src": "LSPInjectedModuleService.java:43", "set": {"callbacks": "[]"}},
+    {"thread": "T2", "op": "commit(1)", "action": "updateModulePrefs installs the new map of g",
+     "src": "LSPModuleService.java:220", "set": {"stored": "{a=1}"}},
+    {"thread": "T2", "op": "commit(1)", "action": "onUpdateRemotePreferences walks the callbacks of g: the list is empty, nothing is sent",
+     "src": "LSPInjectedModuleService.java:80-82", "reads": "callbacks of g → []", "mark": "stale", "result": "void"},
+    {"thread": "T1", "op": "open()", "action": "adds the hooked app's callback, too late for the commit; returns the reply",
+     "src": "LSPInjectedModuleService.java:44, 51", "set": {"callbacks": "[app]"}, "result": "reply {a=0}"},
+    {"thread": "after", "op": "view()", "action": "the app has the reply and every change it was sent: a = 0",
+     "mark": "bad", "result": "0"}
+  ],
+  "outcome": "The daemon stores a = 1, but the hooked app got a = 0 in its reply and was sent no change. Committing first puts 1 in the reply; opening first sends the change to the callback."
+}

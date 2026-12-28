@@ -1,0 +1,375 @@
+[
+ {
+  "id": "F65",
+  "key": "jdk-deque-pollfirst",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none. The failing accesses are inside a JDK class, the situation in which the relaxed model is known to mis-report (ADDENDUM B1.4), but here the classic checker fails on a sequentially consistent interleaving of volatile reads and a CAS, and the JDK maintainer accepted the same trace in 2020.",
+  "checked": [
+   "id F65 is outside the F68-F88 slice; checked because the task names this finding explicitly",
+   "classic trace (out/logs/FindingDequePollFirstTest.classic.log) read against ConcurrentLinkedDeque.java of the JDK 17.0.21 src.zip: pollFirst reads p.item = 1 (line 917), passes the 'recheck for linearizability' first.prev == null (919) and is preempted; addFirst(2) links a new first node (linkFirst, PREV CAS at line 330, 'the linearization point'), peekLast() returns 1; pollFirst's ITEM.compareAndSet(p, 1, null) (920) then removes the element that is now second. One preemption",
+   "sequential outcomes enumerated for the three orders compatible with thread 2's program order: none yields pollFirst = 1 together with peekLast = 1",
+   "contract: class comment lines 236-240 ('We believe (without full proof) that all single-element Deque operations that operate directly at the two ends of the Deque (e.g., addFirst, peekLast, pollLast) are linearizable'); the same comment admits a related anomaly only for iterating observers (240-245). The public Javadoc promises safe concurrent execution, not linearizability",
+   "upstream verified independently: kabutz/concurrency-interest-archive archive/2020-11.txt (fetched through gh api) has the report of 2020-11-22 with this interleaving (lines 917, 919, 920) and Martin Buchholz's reply 'I filed JDK-8256833'; the file on openjdk/jdk master is byte-identical to the JDK 17.0.21 source (cmp), last touched 2018-04 (8197531), so it is unfixed; the predecessor fix 8189387 'ConcurrentLinkedDeque linearizability continued' shows upstream treats such cases as bugs",
+   "the scenario and trace coincide with the example in Lincheck's own README (lincheck/README.md:95-161)"
+  ],
+  "concerns": "Not a new finding: it is the example of Lincheck's own README, reported on concurrency-interest in 2020 by Nikita Koval with Lincheck; the report should present it as a calibration case. The text of the JBS issue could not be read (no access), so 'open' is inferred from the unchanged source. The linearizability claim lives in an implementation comment hedged with 'we believe'.",
+  "severity": "low",
+  "note": "Confirmed in full: the recheck and the item CAS in pollFirst are not atomic, so an addFirst in between makes pollFirst remove an element that is no longer first; a later peekLast exposes it. Genuine, acknowledged by the JDK maintainer (JDK-8256833), still present on master."
+ },
+ {
+  "id": "F68",
+  "key": "sentinel-leaparray-rollover",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "classic trace (out/logs/LeapArrayRollOverTest.classic.log) read against sentinel-core 1.8.10 sources: T2 takes tryLock (LeapArray.java:186), writes windowStart=1000 (WindowWrap.java:76 via UnaryLeapArray.java:36) and is preempted before LongAdder.reset() (UnaryLeapArray.java:37); T1 takes the lock-free fast path `windowStart == old.windowStart()` (LeapArray.java:155-167) and adds (base 1->2); T2 resets (base 0) and adds (1). Every step is a library/JDK line; one preemption",
+   "test creates the UnaryLeapArray in the test instance (per invocation); explicit non-decreasing time arguments, no TimeUtil/static state; warmUp() runs on a different instance",
+   "the same two-step order is in the production subclasses: BucketLeapArray.java:43-44 and ExceptionCircuitBreaker.SimpleErrorCounterLeapArray (lines 166-167), so the UnaryLeapArray stand-in is faithful",
+   "contract quote found at LeapArray.java:180-181 (\"the reset and clean-up operations are hard to be atomic, so we need a update lock to guarantee the correctness of bucket update\")",
+   "upstream checked with gh api: #2949 open, describes exactly this interleaving (6 comments, none from a maintainer); #2230 open, is about the double reset / Thread.yield spin, a different symptom"
+  ],
+  "concerns": "No Javadoc promises exact counts; the only contract is the code comment stating the intent of the update lock. No maintainer has acknowledged #2949 as a bug, so 'known upstream' means reported, not confirmed. #2230 is a different problem (double reset) and should not be cited as the same bug. Effect is an undercount of the events that land between two adjacent statements at a bucket boundary. VERIFY.md records only log statuses as re-checked for this finding.",
+  "severity": "low",
+  "note": "Genuine atomicity violation (reset publishes the new window start before clearing the bucket, and the fast path takes no lock); the classic trace is a faithful one-preemption interleaving of library code. Impact is a small undercount at window boundaries in a flow-control statistic."
+ },
+ {
+  "id": "F69",
+  "key": "resilience4j-time-window",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the failure (classic checker, real execution of the library; results recomputed by hand). The sc/jmm runs died on a checker error (array.clone() inside PackedAggregation.copy, catalogue L15), so only one checker supports it.",
+  "checked": [
+   "full source read: resilience4j-core 2.4.0 LockFreeSlidingTimeWindowMetrics.java:96-225 and PackedAggregation.java:59-113",
+   "classic trace (out/logs/LockFreeSlidingTimeWindowMetricsTest.classic.log, summary + detailed trace of thread 2) replayed by hand against the source: T2 reads tailRef (line 126) and is preempted; T1 record at t=2s advances two slices and records; clock -> 3s; T2 reads the now-processed stale slice (line 127: second 1, time 0), computes elapsedSlices=min(3,2)=2, nextSecond=0, nextTime=2s (lines 153-163) and calls updateWindow(0, 2s); the guard at line 195 passes (second wrapped, time equal not smaller); T2 appends a second slice with time 2s (lines 200-213) while the real 2s slice is never marked processed; its next advance to 3s discards the head = the slice holding T1's call (trace: IntArray#7[7] -> 1, total 1 -> 0). One preemption, every step a library line, all accesses volatile/CAS",
+   "sequential spec recomputed by hand for all three orders of the parallel part: one of the two record() results must be calls=2; observed 1 and 1",
+   "worked out when the guard at line 195 can pass for a window of W slices: the stale thread's elapsed time must be at least W+1 slices (lines 153-163 then propose `now - (W-1)`), the live tail must have the same slice index (it moved by a multiple of W, in practice one catch-up after an idle period of at least W seconds) and must be at least W-1 slices old. Hence the stale thread has to be stalled for more than W-2 seconds between lines 126 and 129: for W = 2 (the minimum allowed, and the size the test uses) it is enough to straddle one slice boundary, for the default slidingWindowSize of 100 (CircuitBreakerConfig.java:48) it means a stall of over 98 seconds",
+   "contract quotes found in the class Javadoc, LockFreeSlidingTimeWindowMetrics.java:35-41 (\"a single time slice is advanced not multiple\"; \"no stats updates are lost\")",
+   "upstream checked with gh api: issue #2574 open (2026-10-26, same guard, window 3, 0 comments), PR #2575 open and unmerged; the upstream reporter also found it with Lincheck model checking",
+   "reachability: only with CircuitBreakerConfig slidingWindowType=TIME_BASED and SlidingWindowSynchronizationStrategy.LOCK_FREE (not the default, CircuitBreakerConfig.java:53-54; CircuitBreakerMetrics.java:197)"
+  ],
+  "concerns": "Practical reach is much narrower than the report suggests: by my derivation the thread holding the stale tail must stay stalled for more than W-2 seconds between two adjacent statements, so the bug is realistic only for the smallest windows (2 or 3 seconds); neither the hunt nor the upstream issue (window 3, clock jumping two seconds) says so. No minimized test and no second checker: evidence is one random classic scenario plus my hand replay. data/findings.json is wrong for this entry: repro and logs are empty and repro_note says 'reproduced with jcstress or a plain JVM run' although RESULT.md says no hardware reproduction exists; the log is out/logs/LockFreeSlidingTimeWindowMetricsTest.classic.log. No maintainer has commented on #2574. The effect is bounded: the calls of one slice leave the window one slice early, once.",
+  "severity": "low",
+  "note": "Survives a full re-derivation: an ABA on the slice index lets a thread with a stale tail append a duplicate slice because the guard uses `<` on equal times, and it was independently reported upstream (#2574, fix PR open). It needs that thread to be stalled for more than W-2 seconds, so it is realistic only for windows of two or three seconds, and the registry's repro note for it is wrong."
+ },
+ {
+  "id": "F70",
+  "key": "spring-lru-overshoot",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic checker, the library executes for real; sc and jmm were never run, so one checker only)",
+  "checked": [
+   "full source read: spring-core 7.0.10 ConcurrentLruCache.java:101-155 (get/put/processRead/processWrite/drainOperations), 209-221 (markAsRemoved), 238-263 (remove/markForRemoval), 269-315 (AddTask/RemovalTask), 321-351 (DrainStatus), 469-495 (WriteOperations), 534-611 (EvictionQueue)",
+   "scenario simulated by hand before reading the trace, then compared with out/logs/FindingLruOvershootTest.classic.log line by line: remove(2) drains RemovalTask before AddTask of the same node exists -> markAsRemoved decrements currentSize 1->0 for a node never counted (log lines 364-365, source line 217); AddTask of key 3 counts 0->1 and evictEntries sees 1 > 1 false (495-516, source 279-287); the late AddTask of the removed node counts 1->2 but skips eviction because the node is not active (624-627, source 280); post get(3) is a hit, drainStatus IDLE and delayable -> no drain (673, source 131-132, 326-330); size() = 2 with capacity 1",
+   "the preemption chosen by the checker is inside ConcurrentHashMap.putVal (after the bin CAS, before addCount); my hand run with the switch after putIfAbsent returns (line 120 -> 122) gives the same end state, so nothing depends on CHM internals; CHM count is consistent at the end (2 real entries: keys 1 and 3)",
+   "contract quotes found: class Javadoc line 34 (\"bounded by a specified cache capacity\"), capacity() Javadoc line 158 (\"Return the maximum number of entries in the cache\")",
+   "upstream checked with gh api: #37268 and #37589 exist, closed, labelled 'type: bug', milestones 7.0.10 / 7.0.11; ConcurrentLruCache.java on main diffed against 7.0.10: only the write back-pressure of #37589 changed, AddTask.run/markAsRemoved/remove are identical, so this path is still there",
+   "upstream regression test ConcurrentLruCacheTests.removeRacingWithEvictionDoesNotExceedCapacity (main) read: it performs fresh misses until size() <= capacity before asserting"
+  ],
+  "concerns": "Weakest of the three 'accepted as reported' findings. The overshoot is one entry per race, not cumulative (currentSize is correct again after the late AddTask), and disappears at the next miss or removal; only hits leave it in place. Upstream's own capacity test drains with fresh misses before asserting, i.e. it tolerates exactly this state, so maintainers may well answer 'eventual consistency'. The two upstream bugs cited as precedent were permanent or unbounded overshoots. Only the classic checker ran.",
+  "severity": "low",
+  "note": "The trace is a faithful interleaving and the accounting error is real (a removal is counted before the insertion it removes, so one miss skips its eviction): a quiescent cache with an empty write queue holds capacity+1 entries. It violates the letter of 'maximum number of entries' but is bounded and self-healing, so expect upstream to rate it cosmetic."
+ },
+ {
+  "id": "F71",
+  "key": "agrona-dynamic-agent",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (all racing accesses are AtomicReference get/CAS; classic, sc and jmm report the same plain interleaving)",
+  "checked": [
+   "classic trace (out/logs/FindingDynamicCompositeAgentLostRemoveTest.classic.log) read against agrona 2.7.1 DynamicCompositeAgent.java: doWork reads addAgent.get() = null (line 148), is preempted; tryAdd CAS (242) and tryRemove CAS (282) both succeed; doWork reads removeAgent.get() = agent (154) and remove() clears the slot (328) and is a no-op because ArrayUtil.remove returns the same array (329-340); the next duty cycle adds the agent and nothing removes it. One preemption, every step a library line",
+   "sequential outcomes enumerated by hand: every order ends with the agent removed (doWork 0, 0)",
+   "test objects are created per test instance; doWork is in a non-parallel group and the post-part calls do not overlap with anything, matching the single agent thread of the design",
+   "contract quotes found: class Javadoc line 29 (\"This class is threadsafe for add and remove\"), tryRemove Javadoc lines 262-263 (\"The agent is removed during the next doWork() duty cycle if this operation is successful\")",
+   "upstream: file identical on master (diffed through gh api); issue search finds only #99 (onClose vs doWork, 2017) and PR #352 (setRelease)"
+  ],
+  "concerns": "A legitimate but unusual client: it must request the removal of an agent whose add request is still pending. The class offers hasAddAgentCompleted() for sequencing and Aeron-style callers wait for it; the Javadoc does not require that, so the documented sentence is violated, but maintainers can reasonably answer 'wait for the add to complete'.",
+  "severity": "low",
+  "note": "Real ordering bug in the two-slot request protocol: a successful tryRemove can be consumed as a no-op by the duty cycle that has not yet seen the preceding tryAdd, and the agent then stays for good. Not a checker artefact; impact limited to callers that remove before the add completed."
+ },
+ {
+  "id": "F72",
+  "key": "quasar-arrayqueue-cached-head",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic trace of plain field accesses and volatile reads; identical under sc and jmm)",
+  "checked": [
+   "classic trace (out/logs/ArrayQueueCachedIndexTest.classic.log) read against quasar-core 0.8.0 ArrayQueue.java:65-78: producer 1 loads head=0 (line 72, right-hand side) and is preempted; thread 2 polls 1 (lines 81-95), then in enq(4) loads head=1, stores cachedHead=1 (72) and is preempted; producer 1 stores cachedHead=0, re-reads 0 and returns -1 (73-74); thread 2 re-reads the field (73) = 0 and returns -1. Two preemptions, all steps library lines",
+   "sequential outcomes enumerated: with poll() completed before enq(4) starts and enq(3) = false, enq(4) must be true; during the whole of enq(4) the queue holds one element of two",
+   "cachedHead is a plain field shared by all producers (ArrayQueue.java:31); ArrayQueue is what Channels.newChannel builds for multi-consumer bounded channels (Channels.java:135-136)",
+   "contract: queue classes and BasicQueue have no Javadoc; the only sentence is SendPort.java:76 (\"Sends a message to the channel if the channel has room available\"), reached through QueueChannel.trySend/send0 (lines 190-199, 223-229, 251-256: DROP drops, THROW throws on a false enq)"
+  ],
+  "concerns": "(1) The contract is thin and was applied inconsistently: data/rejected-candidates.json files the store-buffering twin in the same repository (SingleConsumerArrayObjectQueue.enq reports 'full' on a queue that is not, 11.00 % on x86) under BY-DESIGN with the basis 'real behaviour, but no documented guarantee is violated', and that candidate cites the same trySend sentence; by that standard this finding is by design too, by the standard used here the twin is a bug. One of the two decisions has to change. (2) The failing step is the second read of the plain field cachedHead immediately after `cachedHead = head`, with nothing in between; a JIT compiler is expected to forward the stored value to that load (ordinary store-to-load forwarding in C1 and C2), in which case only interpreted code performs the racy re-read. This is my reading of the bytecode, not a measurement (no JVM runs allowed). (3) The wrong 'full' is transient (a retry succeeds) and can only follow a moment when the queue really was full. (4) Dormant project (last commit 2018).",
+  "severity": "low",
+  "note": "Genuine interleaving and an evident coding slip (the decision re-reads a field shared by all producers instead of the value just loaded), not a checker artefact. Practical weight is close to nil: compiled code most likely never performs the racy re-read, and the documented contract is the channel-level trySend sentence only."
+ },
+ {
+  "id": "F73",
+  "key": "zio-hub-pollupto-empty",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (all racing accesses are atomics; classic, sc and jmm give the same result)",
+  "checked": [
+   "classic trace (out/logs/FindingBoundedHubPollUpToTest.classic.log) read against zio 2.1.27 BoundedHubPow2.scala: publish(2) wins the state CAS (line 68) and is preempted before seq.compareAndSet (line 80); pollUpTo(2) reads publisher index 2, size 2, finds slot 0 ready and slot 1 not (lines 276-283, loop variable now 2), enters the retry branch where line 317 declares a new `val currentSubscriberIndex` instead of assigning the `var` of line 263; next round size = 2 - 2 = 0 (lines 269-272) and the method returns an empty chunk. One preemption, hand-simulated with the same values",
+   "the single-value poll assigns the loop variable at the analogous place (line 254), which shows the shadowing is a slip; BoundedHubArb.scala:317 has the same line",
+   "sequential outcomes: publish(1) completed before the poll started, so the result must be [1] or [1, 2]",
+   "contract: internal Subscription.pollUpTo (\"Takes up to the specified number of values\", internal/Hub.scala:111) is literally satisfied; the public caller is Dequeue.takeAll (\"Removes all the values in the queue and returns the values. If the queue is empty returns an empty collection\", Dequeue.scala:61-62) via zio/Hub.scala takeAll/takeUpTo -> unsafePollAll/unsafePollN -> pollUpTo",
+   "checked that Dequeue.poll (= takeUpTo(1)) is not affected: with n = 1 the first slot is ready and is taken; the bug needs a request of two or more with a later slot in flight",
+   "upstream: sources identical to the series/2.x copy kept by the hunt; issue/PR search for pollUpTo finds nothing related"
+  ],
+  "concerns": "Tested on the internal class, not through zio.Hub (the public path was read, not run). No value is lost and the next call returns it; takeBetween/streams fall back to the blocking take, so only direct takeAll/takeUpTo(n>=2) callers that treat an empty chunk as 'drained' are affected.",
+  "severity": "low",
+  "note": "Real and unambiguous coding slip (a shadowing `val` in the retry branch), reproduced by a one-preemption interleaving of atomics; the bulk poll reports nothing although a completely published value is there. Low impact, but a clean, easily fixed upstream report."
+ },
+ {
+  "id": "F74",
+  "key": "neo4j-reverse-snapshot",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none: no checker produced this. The method named `classic` is a plain JUnit assertion on one thread; the sc/jmm wrappers died on a tool gap (record fields, catalogue L09) before reaching the assertion.",
+  "checked": [
+   "source read: neo4j-concurrent 2026.10.2 ArrayQueueOutOfOrderSequence.java: the cache field (line 36) is filled by the three-argument constructor (42-43) and by reverseSnapshot() (126-140), and reset by offer (66, 76) and by set(highestSeen, meta, missingNumbers) (104); set(number, meta) (96-100) and the four-argument constructor (46-58, after this(...) cached the snapshot of startingNumber) do not reset it",
+   "both stale cases recomputed by hand and compared with out/logs/FindingStaleReverseSnapshotTest.classic.log: (a) new(0,4) + set(5) -> reverse 0/0/[] with gapFree 5; (b) new(10,8,[7,9]) -> reverse 10/10/[] with gapFree 6; the two controls through the three-argument set are fresh",
+   "contract: reverseSnapshot() and set() have no Javadoc (OutOfOrderSequence.java:69-79); the evident contract is the record ReverseSnapshot(highestGapFree, highestEverSeen, missingIds) describing the sequence, and the sibling paths do invalidate the cache",
+   "product callers read in the hunt's upstream copy of LogMetadataProviderImpl.java: two-argument set at lines 221, 268, 407; four-argument constructor at 121; consumer getClosedTransactionSnapshot() at 326",
+   "upstream unit test (upstream/ArrayQueueOutOfOrderSequenceTest.java:170-262) calls reverseSnapshot() only after offer(); the library file equals the hunt's upstream copy"
+  ],
+  "concerns": "Not a concurrency or memory-model finding and not found by Lincheck; the registry's 'classic: FAIL (plain run)' can be misread as a checker result. Impact in Neo4j is not demonstrated: the first offer() after the set/constructor repairs the cache, and nobody checked whether a reader asks for the closed-transaction snapshot in that window.",
+  "severity": "low",
+  "note": "Genuine sequential bug confirmed by reading: two of the four paths that change the sequence leave the cached reverse snapshot in place. It belongs in the report as a by-catch, clearly separated from the checker findings."
+ },
+ {
+  "id": "F75",
+  "key": "grpc-okhttp-ping-strikes",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (plain-field interleaving, identical under classic, sc and jmm)",
+  "checked": [
+   "classic trace (out/logs/io.grpc.internal.KeepAliveEnforcerOkHttpTest.classic.log) read against grpc-core 1.85.1 KeepAliveEnforcer.java: pingAcceptable reads pingStrikes = 1 inside `pingStrikes++` (line 66), resetCounters writes lastValidPingTime = epoch and pingStrikes = 0 (lines 79-80), the increment stores 2; the next early PING makes 3 > MAX_PING_STRIKES and returns false (line 67). One preemption",
+   "the two-thread use was verified in the real transport: OkHttpServerTransport.java fetched from GitHub at tag v1.85.1 is byte-identical to the hunt's copy; pingAcceptable() is called by FrameHandler.ping at line 958 outside synchronized(lock); resetCounters() is called at lines 197/203/210 inside the frame-writer wrapper, which application threads reach under the lock through OkHttpServerStream.Sink.writeHeaders/writeFrame/writeTrailers (lines 86-127, 248-273 of the hunt's copy)",
+   "sequential outcomes enumerated: with one frame sent around the second of three early PINGs the third PING finds 1 or 2 strikes and must be accepted; I also checked that the race gives nothing new when the counter is already 2 (the 'ping before reset' order then legally yields GOAWAY)",
+   "contract quotes found: KeepAliveEnforcer.java:55 and 74-77; gRFC A8 in upstream/A8-client-side-keepalive.md lines 192 and 210-211 (\"When a HEADERS or DATA frame is sent, set last_valid_ping_time = epoch; ping_strikes = 0\")",
+   "upstream: the same call sites and line numbers are on master (fetched through gh api); KeepAliveEnforcer.java equals the master copy"
+  ],
+  "concerns": "The checker tested KeepAliveEnforcer alone, a class that claims no thread safety and is used single-threaded by grpc-netty; taken by itself that would be a wrong test. The finding stands only as a bug of grpc-okhttp's server transport, and that module is not among the tested artifacts: it was read (now twice), never executed. Practical window: the reader must be inside one increment while a writer resets, and the client must then send a third early PING before the server sends another HEADERS/DATA frame.",
+  "severity": "low",
+  "note": "Real unsynchronized read-modify-write in the OkHttp server transport: the frame reader updates the PING strike counter without the lock under which writers reset it, so a reset can be lost and a client one strike from the limit is disconnected with too_many_pings. Report it against grpc-okhttp, not against KeepAliveEnforcer."
+ },
+ {
+  "id": "F76",
+  "key": "hystrix-request-variable-npe",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none. The library keeps the context in a static ThreadLocal (a known source of leftovers between invocations), but every get() of the test re-attaches the instance's own context first, and the trace shows the null coming from the concurrent shutdown, not from a previous invocation. The 'switch (reason: active lock detected)' in the trace is only where the checker chose to preempt.",
+  "checked": [
+   "classic trace (out/logs/RequestVariableShutdownRaceTest.classic.log) read against hystrix-core 1.5.18: get() passes the check `getContextForCurrentThread() == null` (HystrixRequestVariableDefault.java:75), shutdown() completes and sets the plain field state = null (HystrixRequestContext.java:143), the second getContextForCurrentThread() (line 78) now returns null because of the `context.state != null` test (HystrixRequestContext.java:85) and `.state` is dereferenced on null. Every step is a library line",
+   "second NPE path confirmed by reading (the one the agent reports from the sc/jmm graphs, which I did not open): the second call still returns the context, the field read at line 78 yields null and variableMap.get(this) at line 81 throws",
+   "contract quotes found: HystrixRequestContext.java:39-41 (IllegalStateException with the 'initializeContext() must be called' message), @ThreadSafe and the thread-safety note in HystrixRequestVariableDefault.java:43-55",
+   "upstream precedent verified with gh api: issue #995 (NPE instead of the documented exception) closed by PR #1093, merged 2016-02-08"
+  ],
+  "concerns": "The documented exception is promised for a context that 'has not been initialized'; here it is being shut down by the request thread while a worker of the same request still runs (realistic after a command timeout, but a lifecycle edge). The only effect is the exception type on a thread that fails either way. Project in maintenance mode.",
+  "severity": "low",
+  "note": "Real check-then-act race on a plain field (the context is fetched twice), faithfully shown by the classic trace; consequence is a NullPointerException where the code intends its IllegalStateException. Cosmetic."
+ },
+ {
+  "id": "F77",
+  "key": "vertx-node-selector",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none: the outcome is single-threaded and is printed by the test's warm-up on the plain JVM before any checker is attached (first lines of the logs: 'selectThenEmptyUpdate=plain=none afterEmptyUpdate=pending'); the three checkers merely repeat it",
+  "checked": [
+   "vertx-core 5.2.3 DefaultNodeSelector.java walked through by hand for the three calls: selectFor creates the node with the queued Select and calls getRegistrations (lines 96-108, 130-138); an update with no accessible registration runs `entries.remove(address)` unconditionally (line 253); the empty answer reaches succeed(), where the queued selects are signalled only `if (entries.remove(address, node))` (lines 146-148), now false; fail() (153-154) and a non-empty answer (144) signal unconditionally",
+   "control path checked the same way (no update: promise succeeds with null), and the mixed case empty update + non-empty answer (still answered)",
+   "contract quote found in NodeSelector.java (io.vertx.core.eventbus.impl.clustered, lines 38-41): the promise 'succeeds with a node id ... the value is null when the list of nodes is empty'; the only consumer, ClusteredEventBus.sendOrPub (lines 219-238), neither sends nor fails the message without that callback",
+   "the order 'update before the getRegistrations answer' is one upstream itself anticipates: DefaultNodeSelectorTest.testRegistrationUpdateBeforeGetResolution (fetched from GitHub) delivers a non-empty update first; wantsUpdatesFor is entries.containsKey (line 174), true from the moment the node is created; testEmptyRegistrations covers the empty answer only without an update",
+   "DefaultNodeSelector.java on master is identical (diffed through gh api)"
+  ],
+  "concerns": "Sequential protocol bug, not a concurrency or memory-model finding. Nobody showed that a real cluster manager delivers an empty update before an empty answer (it needs the last consumer of an address to unregister while the first send to it is being resolved). Effect is bounded: that one send is silently dropped, a request fails by reply timeout instead of NO_HANDLERS; later selects create a fresh node.",
+  "severity": "low",
+  "note": "Genuine and deterministic: an empty registration update removes the address entry that the pending answer needs in order to signal its queued selects, so the select promise is never completed. Verified from the source and from a plain-JVM run; not attributable to Lincheck in any way."
+ },
+ {
+  "id": "F78",
+  "key": "dubbo-quantile-sample",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic and sc failures (volatile AtomicInteger accesses and array slots written under a monitor that the reader does not take). The jmm report additionally contains two plain reads of one slot going backwards, a shape the relaxed model over-allows (ADDENDUM B1.2); the finding does not rest on it.",
+  "checked": [
+   "classic trace (out/logs/FindingQuantileScrapeLosesSampleTest.classic.log) read against dubbo-metrics-api 3.3.7: quantile() -> DubboAbstractTDigest.add(TDigest) (line 81) -> centroids() (DubboMergingDigest.java:721-723) -> compress() (479-480) -> mergeNewValues(true, ..) (330-346), none of them synchronized; the reader passes tempUsed.get() = 1 to merge (337) and is preempted inside it; add(2) runs completely under its monitor (290-299: slot 1, tempUsed 2, unmergedWeight 2); the reader then executes tempUsed.set(0); unmergedWeight.set(0) (340-341): the sample in slot 1 is gone for good, the next quantile(1.0) is 1.0",
+   "synchronization audit of DubboMergingDigest: the only synchronized block is the buffer append in add (line 290); compress, quantile, cdf, centroidCount, centroids all reach mergeNewValues without it",
+   "the test uses only the public API of TimeWindowQuantile (one pane that never rolls), the way an RPC thread and the metrics scrape use it; sequential values printed by the warm-up (1.0, then 2.0)",
+   "upstream history verified with gh api: PR #12712 (merged 2023-07-11, contains the quoted sentence about mergeNewValues and tempUsed) and PR #12913 (merged 2023-08-16) are thread-safety fixes of this class; issue #15386 (type/bug, 'Cannot add NaN to t-digest' thrown from DubboMergingDigest.add called by the quantile merge) was closed by PR #15586, which only ignores NaN"
+  ],
+  "concerns": "No documentation promises anything: TimeWindowQuantile is 'Wrapper around TDigest', and a t-digest quantile is an approximation, so one lost or phantom sample is invisible in practice; the test makes it visible with two samples and q = 1.0. The contract is inferred from the fix history only. By the stricter rule of the second run (statistics are by design unless exactness is promised) this would not have been counted.",
+  "severity": "low",
+  "note": "Genuine race, not a checker artefact: the read path merges and resets the digest's input buffer without the monitor under which add() fills it, so a concurrent scrape loses a sample or merges a half-written one. It is plausibly the mechanism behind the NaN centroids of upstream issue #15386 (not verified), which would make it more than cosmetic."
+ },
+ {
+  "id": "F79",
+  "key": "dubbo-counter-rollover",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic checker; the racing accesses are a volatile field and LongAdder operations). sc and jmm were never run, so one checker only.",
+  "checked": [
+   "classic trace (out/logs/FindingCounterWindowRolloverTest.classic.log) read against dubbo-metrics-api 3.3.7: thread 2 takes updateLock.tryLock (SlidingWindow.java:115) and, inside resetPaneTo, writes the volatile startInMs = 1000 (TimeWindowCounter.java:85 -> Pane.java:102) and is preempted; thread 1 sees paneStartInMs == oldPane.getStartInMs() (SlidingWindow.java:109-110), returns the pane without the lock and adds; thread 2 then runs pane.getValue().reset() (TimeWindowCounter.java:86) and adds: the sum is 1. One preemption, all steps library lines",
+   "the code is a port of Sentinel's LeapArray and has the same two-step reset as F68 (compared side by side)",
+   "the test reaches SlidingWindow.currentPane(long)/values(long), both public, through one reflective read of the private field in the test constructor; the operations are the bodies of TimeWindowCounter.increment/get with the clock made explicit. Sequential result printed by the warm-up: 2",
+   "contract: no Javadoc promise (SlidingWindow.java:56-59 and 163-170 describe the lock and resetPaneTo only); upstream issue #11595 checked with gh api: open, label type/bug, filed by a Dubbo member ('aggregate data is missing one'), another member suspects TimeWindowCounter; cause not established there"
+  ],
+  "concerns": "A window counter of a metrics module: nothing documents exact counts, and the loss is limited to the increments that land between two adjacent statements at a pane boundary. The only contract evidence is that members filed a difference of one as a bug. Shown by the classic checker only; the link to #11595 is a guess.",
+  "severity": "low",
+  "note": "Same genuine atomicity violation as Sentinel's LeapArray (the new pane start is published before the counter is cleared, and the fast path takes no lock), verified against the Dubbo sources. Low impact; report it together with F68 as one root cause in two code bases."
+ },
+ {
+  "id": "F80",
+  "key": "redisson-putifabsent-no-eviction",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none: single-threaded and evident from the source. The checkers only executed a one-thread scenario against a hand-written specification (CacheOfOneSpec), which encodes the tester's reading of the intent, not a documented sentence.",
+  "checked": [
+   "redisson 4.8.0 AbstractCacheMap.java read: putIfAbsent inserts first (map.putIfAbsent, line 490) and calls isFull(key) afterwards (495); isFull returns `!map.containsKey(key)` once map.size() >= size (lines 254-262), which is false for the key just inserted, so onMapFull() (497) is unreachable for a new key. put (lines 191-199) and computeIfAbsent (lines 553-558) ask isFull before inserting, which is the working order",
+   "two calls walked through by hand for LRUCacheMap(1, 0, 0) (LRUCacheMap.java:36-60): size() is 2; matches out/logs/by-class/FindingLruPutIfAbsentNoEvictionTest.classic.log (one thread, one invocation)",
+   "a later put() of a new key evicts one entry and adds one, so the overshoot is never corrected",
+   "reachability narrowed: RedissonLocalCachedMap calls cache.putIfAbsent only at lines 847 and 1347, both inside `storeMode == LOCALCACHE` (fastPutIfAbsent / putIfAbsent); the default LOCALCACHE_REDIS mode fills the local cache through cachePut -> put (line 879), which evicts; cachePutIfAbsent (line 150) has no caller",
+   "contract: LocalCachedMapOptions.cacheSize Javadoc (lines 237-242: 'Defines local cache size. If size is 0 then local cache is unbounded'); the isFull/onMapFull calls inside putIfAbsent show the intent",
+   "upstream master fetched through gh api: putIfAbsent is unchanged"
+  ],
+  "concerns": "Not a concurrency finding. The title overstates the reach: through RLocalCachedMap it needs the non-default StoreMode.LOCALCACHE (or direct use of LRUCacheMap/LFUCacheMap.putIfAbsent). data/findings.json has an empty repro list and a note 'reproduced with jcstress or a plain JVM run', which is not what happened: it was run inside RedissonFindingsSuite under the three checkers.",
+  "severity": "medium",
+  "note": "Genuine sequential bug, independent of Lincheck: putIfAbsent asks 'is the cache full for this key' after inserting the key, so it never evicts and a size-limited cache map grows without bound. The report should say that through RLocalCachedMap only LOCALCACHE store mode reaches it."
+ },
+ {
+  "id": "F81",
+  "key": "intellij-threestate-bitset",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (every racing access is a volatile read/write; classic, sc and jmm agree). The class was compiled from upstream sources next to 11 stub files; the two files involved are byte-identical to GitHub at commit c181c0d2 (checked with cmp against a fresh download) and the scenario does not reach a stub.",
+  "checked": [
+   "classic trace (out/logs/FindingThreeStateBitSetGetClearTest.classic.log) read against ConcurrentThreeStateBitSetImpl.kt and ConcurrentBitSetImpl.java: get() reads the status bit (kt:38 -> getWord, java:149-154: volatile read of `array`, then of the word = 3) and is preempted between the two volatile reads; clear() replaces the array (kt:27-31 -> java:135-139, `array = new int[32]`); the status read completes on the old array (true) and the value bit is read from the new array (kt:39) = 0, so get() returns false. One preemption, all steps library lines",
+   "sequential outcomes: true before the clear, null after it; false was never stored and no operation was storing it",
+   "contract quotes found: ConcurrentThreeStateBitSet.kt:6-9 ('Concurrent bit set with support for null values'), :28-35 (get 'Returns the value of the bit with the specified index'), :39-41 (clear); ConcurrentBitSet.java class Javadoc ('Thread-safe version of the java.util.BitSet', its caveat covers only the aggregate methods)",
+   "only upstream user read in the hunt's copy: CachingProjectIndexableFilesFilter.kt:24-37 returns any non-null get() result, and resetFileIds() is fileIds.clear() (65-67)",
+   "checked the claim's limits myself: without clear(), single transitions (null->true, true->false, ...) cannot produce a never-stored value because the value bit is written before the status bit; only the multi-step scenario 2 does, and that one needs get() to be atomic"
+  ],
+  "concerns": "Low exposure: one upstream user, chosen only when the persistent filter is switched off and the caching one switched on (ProjectIndexableFilesFilterHolder.kt:75-77, read in the hunt's copy; the registry defaults behind those switches were not re-checked), and the reader must hold the filter across a reset. The project's own tracker (YouTrack) was never searched, so 'not known upstream' is unverified. Tested from sources built outside the project's build.",
+  "severity": "low",
+  "note": "Real torn read: get() fetches the 'is set' bit and the value bit with two separate volatile reads, and a clear() in between makes it return false for an index that was only ever true or null. Shown by a one-preemption interleaving; not a checker artefact."
+ },
+ {
+  "id": "F82",
+  "key": "intellij-cow-list-remove",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none: sequential, and also printed by a plain probe before the checker starts (log line 'SEQ-PROBE [1, 2, 1].remove(Object 1): LockFreeCopyOnWriteArrayList=true -> [1, 2], CopyOnWriteArrayList=true -> [2, 1]'). The checkers only compared one thread against java.util.ArrayList.",
+  "checked": [
+   "LockFreeCopyOnWriteArrayList.java (byte-identical to GitHub at commit c181c0d2, fresh download compared with cmp): remove(Object) (lines 405-408) builds the new array in createArrayRemove(elements, o) (411-437), whose loop runs `for (i = newLen; i != 0; --i)` (422) and stops at the first match from the end; walked through for [1, 2, 1] -> [1, 2]",
+   "the method's own Javadoc, lines 392-404: 'Removes the first occurrence of the specified element ... removes the element with the lowest index i such that ...', the wording of java.util.List.remove(Object), which the class implements",
+   "the Kotlin call list.remove(v) in the test resolves to remove(Object): the probe prints a boolean result, and the trace shows createArrayRemove(elements, o)"
+  ],
+  "concerns": "Not a concurrency finding. It is a mismatch between a copied Javadoc and a loop that may have been reversed on purpose (listeners are usually removed newest-first); it matters only for lists holding equal elements. The project's own tracker was not searched.",
+  "severity": "low",
+  "note": "Genuine and trivially reproducible: the implementation removes the highest-index occurrence while its Javadoc and the List contract promise the lowest. Either the code or the comment is wrong; keep it apart from the concurrency findings."
+ },
+ {
+  "id": "F83",
+  "key": "hdr-normalize-index",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none: no checker was involved at all. The evidence is five lines printed by a plain single-threaded probe (HDR_PROBE lines at the top of the logs) and the source.",
+  "checked": [
+   "HdrHistogram 2.2.2 AbstractHistogram.java:2443-2463 read: with a non-zero normalizing offset the guard is `if ((index > arrayLength) || (index < 0))` (line 2449), so index == arrayLength passes and is wrapped by the modulo arithmetic that follows; with offset 0 the fast path returns the index and the array access itself throws",
+   "worked the example by hand: Histogram(1, 15, 0) has 5 slots (values 0, 1, 2-3, 4-7, 8-15); value 16 has index 5 = arrayLength; after shiftValuesLeft(1) (offset 1) logical index 5 and logical index 0 both normalize to physical slot 4, i.e. the value is counted as 0. Recording relies on the exception to reject or to auto-resize (lines 558-577)",
+   "probe output found in out/logs/FindingAutoResizeStaleHighestTrackableTest.classic.log: without the shift recordValue(16) throws; after the shift 'no exception; n=2 c0=1 max=31'; recordValue(32) (index > arrayLength) throws; the auto-resizing histogram does not resize and counts 4 as 0",
+   "contract: recordValue Javadoc line 463 ('@throws ArrayIndexOutOfBoundsException (may throw) if value is exceeds highestTrackableValue'); the 'may throw' covers values that still fit the last bucket, not a value recorded under another one",
+   "master fetched through gh api: line 2449 is unchanged; issue/PR search for normalizeIndex finds nothing related"
+  ],
+  "concerns": "Not a concurrency finding and not a Lincheck result; it should not be counted among the checker's findings. Reach is narrow: the histogram must have been shifted (public shiftValuesLeft/Right, otherwise used internally by DoubleHistogram (lines 488, 500, 548), which normally adjusts its range before recording (lines 334, 361)), and the value must fall exactly in the first bucket above the covered range. The registry lists neither a repro nor a log for it.",
+  "severity": "low",
+  "note": "Genuine off-by-one (`>` instead of `>=`) confirmed by reading and by a plain run: after a shift, a value in the first bucket above the range is silently added to the count of value 0 instead of raising the exception that rejects it or triggers auto-resize."
+ },
+ {
+  "id": "F84",
+  "key": "tomcat-mbean-listener",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic and sc failures (same result, plain check-then-act on a plain field). The jmm run ended in an internal checker error (an out-of-bounds array write surfacing inside the checker, catalogue L07, on an execution only the relaxed model allows), so there is no jmm verdict.",
+  "checked": [
+   "classic trace (out/logs/BaseModelMBeanListenersTest.classic.log) read against tomcat-coyote 11.0.29 BaseModelMBean.java: add2 reads generalBroadcaster == null (line 632), constructs a broadcaster and is preempted before the store (633); add1 runs completely (reads null, stores its own broadcaster, registers listener 1 in it, line 635); add2 then stores its broadcaster over it and registers listener 2 there; sendNotification (594-597) uses the surviving broadcaster, which holds one listener. One preemption, every step a library line",
+   "attributeBroadcaster has the same unsynchronized lazy creation (lines 510-511 and 641-642); the listener lists themselves are guarded, only the creation races",
+   "the fields are plain and non-final (lines 117, 122); the class uses static logging state, which did not influence the result (log.isTraceEnabled() is false in the trace)",
+   "contract: Tomcat's class Javadoc (lines 70-95) says nothing about threads; the class implements ModelMBeanNotificationBroadcaster, and the JDK 17 Javadoc of javax.management.NotificationBroadcaster (read in src.zip, lines 38-40 and 64-65) says a notification considers each listener that has been added and that implementations 'should be careful about synchronization'"
+  ],
+  "concerns": "The contract is borrowed from the JMX interface; Tomcat itself promises nothing for this class. The window exists only for the very first registrations on one MBean (afterwards the broadcaster exists), so two management clients must subscribe to the same fresh MBean at the same moment. Bugzilla, Tomcat's tracker, was not searched.",
+  "severity": "low",
+  "note": "Real lost-listener race from an unsynchronized lazy initialisation of the broadcaster field, faithfully shown by classic and sc. Whether Tomcat treats it as a bug depends on accepting the JMX interface's expectations for this class."
+ },
+ {
+  "id": "F85",
+  "key": "tomcat-limitlatch",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none in the evidence, because no checker produced any: classic and sc both timed out and jmm was not run. This is a finding made by reading and confirmed with real threads; Lincheck contributed nothing (and, per the agent's reading, the classic strategy could not report this hang at all because it lets parked threads wake spuriously).",
+  "checked": [
+   "re-derived the interleaving step by step against tomcat-util 11.0.29 LimitLatch.java:44-66 and the JDK 17 AbstractQueuedSynchronizer in src.zip (acquireSharedInterruptibly 1043-1049, acquire 636-726, signalNext 607-613, releaseShared 1093-1099): W is in its last attempt before enqueuing (pred == null branch, line 666), after count.incrementAndGet() (LimitLatch:46, count 2); the holder's countDown decrements to 1 and signalNext(head) finds an empty queue; X fails all six of its attempts because of W's pending increment, enqueues as first, sets WAITING and parks; W decrements to 0 (LimitLatch:52), enqueues behind X (casTail, line 702) and, not being first, never calls tryAcquireShared again (line 666 is skipped) and parks. End state: count 0, limit 1, nobody holds a share, nothing will ever call signalNext",
+   "checked that a single acquirer is safe (after its last unqueued attempt it becomes first and rechecks twice), so the bug needs two concurrent acquirers",
+   "real-thread test read (tests/LimitLatchRealThreadsTest.kt): unmodified library; W is held inside the window only through a java.util.logging handler on LimitLatch's own debug message (LimitLatch:48-50); log out/logs/LimitLatchRealThreadsTest.lostWakeupReproduces.log shows countInWindow=2, countAfterRelease=1, queuedAtRelease=false, then count=0 limit=1 queued=[W, X], both WAITING, stuck=true",
+   "contract quotes found: LimitLatch.java:28-31 (queued 'until one of the shares is returned'), 124-128, 136-140",
+   "reach checked in the fetched sources: countUpOrAwait is called only through AbstractEndpoint.countUpOrAwaitConnection (line 2463) from Acceptor.java:133 and Nio2Endpoint.java:423/461; the hunt's copies of the 8.5.x and 9.0.x AbstractEndpoint ignore acceptorThreadCount and start one acceptor; tryAcquireShared on main (fetched through gh api) is identical"
+  ],
+  "concerns": "No model-checker verdict at all, so it does not belong in a list of bugs 'found by Lincheck'; the registry's class BUG-SC with TIMEOUT/TIMEOUT is misleading. The reproduction injects the pause (legitimately, through a log handler); without debug logging W must be preempted inside a window of a few instructions for the whole of X's acquire attempt, and no stress run was made. Tomcat itself has one acquirer per latch, so the product is not affected.",
+  "severity": "low",
+  "note": "The lost wake-up is real for the class and I verified every step against the JDK 17 AQS source: tryAcquireShared increments before it knows whether it may, and that transient increment makes another thread's attempts fail after a share was returned, leaving two waiters parked with a free share. It is latent in Tomcat (single acceptor) and owes nothing to the checkers, which both timed out."
+ },
+ {
+  "id": "F86",
+  "key": "metrics-child-registry-mirror",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic, sc and jmm report the same result). I checked the one step that looked impossible: the classic trace preempts thread 1 inside ConcurrentHashMap.replaceNode while it holds the bin monitor, and thread 2's putIfAbsent on the same bin still completes. That is correct JDK 17 behaviour, not a modelling error: putVal with onlyIfAbsent returns the value of a matching first node without taking the lock.",
+  "checked": [
+   "classic trace (out/logs/MetricRegistryChildMirrorTest.classic.log, summary and thread 2's part of the detailed trace) read against metrics-core 4.2.40 MetricRegistry.java: child.remove takes the metric out of the child's map (line 360) and, in the listener notification (362 -> 128), has not yet removed the mirror entry from the parent; counter() finds nothing (516), inserts Counter#2 (164) and notifies (166 -> 123); the parent's register finds the old mirror entry and throws 'A metric named child.hits already exists' (164-168); getOrAdd swallows the exception and returns the new counter (522-526); thread 1 then removes the parent's entry. End state: metric in the child, missing in the parent, permanently",
+   "sequential outcomes: in both orders the counter is in both registries or in neither",
+   "the mirroring listener is installed by register(name, MetricRegistry) (lines 107-160); register/remove change the map and notify in two steps without a common lock",
+   "by-product seen in the code: the exception aborts the loop over the child's listeners (lines 544-548), so listeners after the mirror are not told about the new metric either",
+   "contract: the feature has no Javadoc; the only covering sentence is the manual's 'Like all Metrics classes, SharedMetricRegistries is fully thread-safe' (upstream/docs/core.rst:33). Upstream issues read through gh api: #1214 is the feature request ('expecting to register all static and dynamic metrics inside parent'), #982 (labels bug, Stale; closed 2019) is the neighbouring remove/getOrAdd gap, whose reporter writes that for now clients 'just have to be aware of this'"
+  ],
+  "concerns": "Weak contract (undocumented feature, a blanket 'fully thread-safe' in the manual) and an unusual client: the same metric name must be removed and requested again concurrently in a child registry. Upstream let the neighbouring race #982 go stale, so a fix is not likely to be prioritised.",
+  "severity": "low",
+  "note": "Real, permanent inconsistency between a child registry and its mirror in the parent, produced by a faithful one-preemption interleaving; reporters attached to the parent never see the re-created metric. Low impact because of the usage it needs."
+ },
+ {
+  "id": "F87",
+  "key": "netty-refcnt",
+  "verdict": "WRONG-TEST",
+  "agrees_with_first_verification": false,
+  "lincheck_dependency": "none: the trace is a faithful interleaving of two Unsafe getAndAddInt calls and a volatile read (classic, sc and jmm agree). The objection is to the scenario, not to the checker.",
+  "checked": [
+   "classic trace (out/logs/FindingRefCntDeadRetainTest.classic.log) read against netty-common 4.2.21.Final RefCnt.java (Unsafe variant, the one selected on JDK 17 per the log line hasUnsafe=true): after the only reference is released the raw value is 1; retain0 adds 2 first (line 428, old value 1, raw now 3), is preempted, refCnt() returns getVolatileInt >>> 1 = 1 (line 413), then the addition is undone (430) and IllegalReferenceCountException is thrown (431). The AtomicRefCnt and VarHandle variants have the same shape (lines 250-271 and 328-348)",
+   "the class's own note (lines 49-54) says 'Odd => real refcount is 0', and isLiveNonVolatile keeps the parity test (468-474); only refCnt() drops it. PR #15764 'Simplify reference counting' verified through gh api (merged into 4.2 on 2025-11-06)",
+   "contract read in ReferenceCounted.java: refCnt() 'Returns the reference count of this object. If 0, it means this object has been deallocated'; class Javadoc: 'accessing the deallocated object will usually result in an access violation'; IllegalReferenceCountException: raised 'when a user attempts to access a ReferenceCounted whose reference count has been decreased to 0'",
+   "searched the fetched netty-common/netty-buffer sources for a legitimate caller that retains a possibly dead object: none (IllegalReferenceCountException is caught only in SimpleLeakAwareByteBuf for leak records); buffer access is guarded by isAccessible -> isLiveNonVolatile, which is not affected; the allocator's own RefCnt.refCnt(...) == 1 test (AdaptivePoolingAllocator.java:1131) concerns live chunks",
+   "Netty 4.1 checked through gh api: ReferenceCountUpdater.refCnt() is realRefCnt(raw), which returns 0 for every odd raw value (lines 71-73, 93), and its retain0 leaves a dead object odd without a rollback (130-134)"
+  ],
+  "concerns": "The scenario exists only if a client calls retain() on an object whose count has already reached 0, i.e. a use-after-free in the caller, for which the documentation promises nothing better than 'usually an access violation'. No legitimate client reaches it. By the hunt's own rule (a race that needs the client to break the documented usage protocol is a wrong test) and by the treatment of the neighbouring candidate of the same repository (two release(n) calls on references the other thread is still retaining, rejected for the same reason), this one should not have been counted. The first verification accepted it from the agent's excerpt without re-deriving it.",
+  "severity": "low",
+  "note": "The behaviour is real and is a small regression against 4.1 (refCnt() lost its parity check, so a dead object reads as 1 for the duration of another thread's failing retain), but it can only be observed while the client itself is misusing a released object. Report it, if at all, as a hardening suggestion, not as a bug."
+ },
+ {
+  "id": "F88",
+  "key": "rxjava-size-negative",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic, sc and jmm report the same interleaving; the element store is a lazySet, but no relaxed behaviour is needed)",
+  "checked": [
+   "classic trace (out/logs/FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log) read against rxjava 3.1.12 SpscLinkedArrayQueue.java: offer stores the element (line 100) and is preempted before soProducerIndex (101); poll takes the element (143-147, consumer index 1); size() reads consumer 1, producer 0, consumer 1 again and returns (int)(0 - 1) (211-217). One preemption; single producer and single consumer as the class requires (the test binds the roles with non-parallel groups)",
+   "contract: size() Javadoc lines 200-203 ('Returns the number of elements in the queue') and the method's own comment (205-210: 'protection is required to ensure size is within valid range ... the size is OVER estimated'); a negative count is outside any reading of both",
+   "origin checked: the file header says the code 'was inspired by the similarly named JCTools class'; JCTools clamps this case (IndexedQueueSizeUtil.sanitizedSize: 'if (size < 0)' with the comment that the two indices may lag behind), fetched through gh api; RxJava's copy has no clamp",
+   "upstream: the same return statement is on the 3.x branch and on 4.x (io.reactivex.rxjava4.operators), fetched through gh api",
+   "internal callers read: FlowableTakeLastTimed.java:125 and ObservableTakeLastTimed.java:97 use (q.size() >> 1) > c, where a negative size is harmless"
+  ],
+  "concerns": "A size of a concurrent queue is an estimate by nature; only the sign makes this a defect. RxJava's own two callers are unaffected (and by the agent's reading call it from the producer thread), so it matters only to external users of the public class. The same window makes isEmpty() report false for an empty queue, which the first run itself filed as by design.",
+  "severity": "low",
+  "note": "Real and minor: the element becomes visible before the producer index advances, so a consumer that polls it and then asks for size() gets -1. JCTools, which the class is modelled on, guards against exactly this; RxJava's version has no such guard."
+ }
+]

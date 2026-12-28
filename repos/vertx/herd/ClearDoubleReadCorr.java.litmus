@@ -1,0 +1,19 @@
+Java ClearDoubleReadCorr
+
+{
+o = 0;
+0:O=o;
+1:O=o;
+}
+
+Thread0 {
+  O.set(1);
+}
+
+Thread1 {
+  int r1 = O.get();
+  int r2 = O.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

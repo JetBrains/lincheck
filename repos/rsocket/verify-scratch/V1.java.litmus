@@ -1,0 +1,20 @@
+Java V1
+{
+p = 2; e = 0; s = 1; d = 0; c = 2;
+0:P=p; 0:E=e; 0:S=s; 0:D=d;
+1:P=p; 1:S=s; 1:D=d; 1:C=c;
+}
+Thread0 {
+  int a = P.compareAndExchange(2, 4);
+  E.setRelease(1);
+  int b = S.compareAndExchange(1, 2);
+  D.set(1);
+  int f = S.compareAndExchange(2, 3);
+}
+Thread1 {
+  int r0 = D.get();
+  int r1 = P.getVolatile();
+  int r2 = S.getVolatile();
+}
+exists
+(0:a=2 /\ 0:b=1 /\ 0:f=2 /\ 1:r0=1 /\ 1:r1=2 /\ 1:r2=3)

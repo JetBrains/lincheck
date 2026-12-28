@@ -1,0 +1,886 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "JCToolsMpmcPeekNull"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-14-06-53.bin.gz"
+    Test results: "./repos/jctools/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  9,193,491  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:40; at Wed, 2026-11-18 14:07:39)
+(Sampling Rate: 5.86 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  8,415,251  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 14:07:37)
+(Sampling Rate: 5.99 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  10,033,171  100.00%   Acceptable  peek() saw an element
+    true           0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 6.41 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=853234316]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  7,063,571  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:32; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 6.05 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,449,171  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1623287851]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  9,879,571  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:29; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  5,670,931  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.71 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=463038695]
+  Fork: #1
+
+  RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  10,596,371  100.00%   Acceptable  peek() saw an element
+    true           0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.86 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1569728605]
+  Fork: #1
+
+  RESULT     SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  10,831,891  100.00%   Acceptable  peek() saw an element
+    true           0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 6.08 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,367,251  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:24; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.91 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  8,538,131  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:22; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.93 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  8,067,091  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.92 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=738549304]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  9,347,091  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.96 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,234,131  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:18; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.84 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1126549618]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  7,227,411  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:17; at Wed, 2026-11-18 14:07:35)
+(Sampling Rate: 5.79 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1866465667]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  9,746,451  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:15; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  7,084,051  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.75 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,889,491  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.59 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1832736156]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  4,769,811  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:11; at Wed, 2026-11-18 14:07:37)
+(Sampling Rate: 5.47 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  7,206,931  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:10; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.45 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  4,739,091  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:08; at Wed, 2026-11-18 14:07:37)
+(Sampling Rate: 5.33 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,623,251  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:07; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.32 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=199666498]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,367,251  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:05; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.27 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2105672672]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  5,629,971  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.21 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  5,025,811  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:02; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.14 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C1
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  6,285,331  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 14:07:36)
+(Sampling Rate: 5.11 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: Interpreter
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  5,476,371  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: now)
+(Sampling Rate: 5.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Scheduling class:
+    poller: package group 0, core group 0
+    peeker: package group 0, core group 1
+
+  CPU allocation: 
+    poller: CPU #0 (package #0, core #0, thread #0)
+    peeker: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    poller: C2
+    peeker: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+  RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  5,486,611  100.00%   Acceptable  peek() saw an element
+    true          0    0.00%  Interesting  peek()==null on a non-empty queue
+
+(ETA: now)
+(Sampling Rate: 5.00 M/sec)
+(JVMs: 0 starting, 0 running, 1 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 4.88 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: No matches.
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: 1 matching test results.
+
+.......... [OK] hunt.JCToolsMpmcPeekNull
+
+  Results across all configurations:
+
+  RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+   false  205,244,948  100.00%   Acceptable  peek() saw an element
+    true            0    0.00%  Interesting  peek()==null on a non-empty queue
+
+
+
+  HTML report generated at ./repos/jctools/out/jcstress/results/index.html

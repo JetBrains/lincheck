@@ -1,0 +1,43 @@
+{
+  "finding": "F1",
+  "caption": "One worker job whose task succeeds at once; the job's thread starts it while a kill command for its execution arrives on another thread.",
+  "threads": [
+    {"id": "T1", "name": "kill handler"},
+    {"id": "T2", "name": "job thread"}
+  ],
+  "state": [
+    {"key": "pending", "label": "pendingInterruptState", "kind": "value"},
+    {"key": "callable", "label": "currentWorkerCallable", "kind": "value"},
+    {"key": "flag", "label": "killRequested", "kind": "value"},
+    {"key": "killed", "label": "killedState", "kind": "value"},
+    {"key": "latch", "label": "shutdownLatch count", "kind": "value"}
+  ],
+  "initial": {"pending": null, "callable": null, "flag": false, "killed": null, "latch": 1},
+  "steps": [
+    {"thread": "T2", "op": "callJob(job)", "action": "publishes the callable",
+     "src": "AbstractWorkerJobProcessor.java:80", "set": {"callable": "job"}},
+    {"thread": "T2", "op": "callJob(job)", "action": "finds no pending kill, so it hands nothing to the callable",
+     "src": "AbstractWorkerJobProcessor.java:83-88", "reads": "pendingInterruptState → null"},
+    {"thread": "T1", "op": "interrupt(KILLED)", "action": "records KILLED as the pending interrupt state",
+     "src": "AbstractWorkerJobProcessor.java:135", "set": {"pending": "KILLED"}},
+    {"thread": "T1", "op": "interrupt(KILLED)", "action": "finds the published callable and calls kill(KILLED) on it",
+     "src": "AbstractWorkerJobProcessor.java:136", "reads": "currentWorkerCallable → job"},
+    {"thread": "T1", "op": "kill(KILLED)", "action": "sets the flag; then the thread is switched out before it records the state",
+     "src": "AbstractWorkerCallable.java:123", "set": {"flag": true}},
+    {"thread": "T2", "op": "call()", "action": "records the job's thread and sets its class loader",
+     "src": "AbstractWorkerCallable.java:72-73"},
+    {"thread": "T2", "op": "call()", "action": "sees that a kill was requested",
+     "src": "AbstractWorkerCallable.java:78", "reads": "killRequested → true"},
+    {"thread": "T2", "op": "call()", "action": "finds no state to report and falls back to FAILED",
+     "src": "AbstractWorkerCallable.java:79", "reads": "killedState → null", "mark": "bad"},
+    {"thread": "T2", "op": "call()", "action": "counts the shutdown latch down on the way out",
+     "src": "AbstractWorkerCallable.java:90", "set": {"latch": 0}, "result": "FAILED"},
+    {"thread": "T1", "op": "kill(KILLED)", "action": "records KILLED, but the job has already returned",
+     "src": "AbstractWorkerCallable.java:127", "set": {"killed": "KILLED"}},
+    {"thread": "T1", "op": "kill(KILLED)", "action": "the latch is 0, so it does not interrupt the thread",
+     "src": "AbstractWorkerCallable.java:132", "reads": "shutdownLatch.getCount() → 0", "result": "void"},
+    {"thread": "after", "op": "runAttempt", "action": "the task run's attempt is stored with the returned state FAILED",
+     "src": "WorkerTaskProcessor.java:399, 410"}
+  ],
+  "outcome": "The job was killed but reported FAILED. If the kill came first, call() would have found killedState = KILLED and returned it; if the job came first, doCall() would have returned SUCCESS. No order of the two operations gives FAILED."
+}

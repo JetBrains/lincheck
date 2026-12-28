@@ -1,0 +1,14 @@
+# Lead verification — openjdk/jdk, java.util.concurrent of OpenJDK 17.0.21
+
+Checked on 2026-11-18 against the agent's `RESULT.md` (a scouting pass), the logs, the JDK sources (`src.zip` of 17.0.21),
+HotSpot's sources (openjdk/jdk17u) and the litmus files.
+
+| Agent candidate | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 `ConcurrentSkipListMap`: two threads each replace a value and then read the other key; both reads return the old value | Confirmed: BUG-JMM-WEAK. `put` on an existing key ends with a volatile CAS of `Node.val` (`doPut`, line 649); `get` is an acquire fence followed by plain loads (`doGet`, lines 539–568). Nothing orders a thread's CAS store before its own later plain loads: store buffering. Impossible on x86 (`lock cmpxchg`) and with LSE atomics; allowed by JAM21, by the Arm model when the CAS is an LL/SC pair, and by herd's POWER model. The class comment promises that read-only methods report values "no staler than those holding at method entry"; the public Javadoc does not promise linearizability. With G1, a reference CAS on an old-generation node that crosses regions is followed by a full barrier (`g1BarrierSetC2.cpp` lines 457–476), which hides the outcome in that case. | `ConcurrentSkipListMap.java` lines 269–271, 536–570, 644–651; herd files re-run: `CslmSbCasPlain` Sometimes (JAM21), `-llsc` Sometimes, `-casal` Never, `CslmSbOneSided` Sometimes, POWER (`herd7 -model ppc.cat`) Sometimes, both-sides-volatile controls Never; log statuses (`sc` PASS, `jmm` FAIL; `classic` not run). |
+| F2 `ConcurrentLinkedDeque.pollFirst()` removes an element that is no longer the first | Confirmed: BUG-SC, known upstream (JDK-8256833, the example of Lincheck's README). | Log statuses (all three FAIL). |
+| F3 `ConcurrentSkipListMap`: a traversal reads the default `val` of a node being inserted | Agreed: JMM-SPEC-ONLY. JAM21 allows it, but the second load takes its address from the first, and the Arm model forbids it; the class comment states this reliance on dependent reads. | `CslmFreshNodeDefault` Sometimes, `-llsc` Never. |
+| F4 `ConcurrentHashMap`: remove of a bin head and a value replacement in another bin miss each other | Agreed: JMM-SPEC-ONLY — JAM21 forbids it (`ChmBinRemoveVsValWrite`: Never), and so does the Arm model. A difference between the checker's model and JAM21. | herd files re-run. |
+| F5 `LongAdder`: an add is lost when it meets a freshly attached cell | Agreed: JMM-SPEC-ONLY — JAM21 and the Arm model forbid it. | `StripedCellLostAdd` Never, `StripedCellPublication-arm` Never. |
+
+Lead runs (2026-11-18): `FindingSkipListStaleGetTest` `classic` PASS; `FindingSkipListStaleGetOneSidedTest` — written by the agent, run by the lead — `jmm` FAIL with `put(1, 10): 1; get(2): 2` against `remove(2): 2; get(1): 1`, `sc` PASS, `classic` PASS.

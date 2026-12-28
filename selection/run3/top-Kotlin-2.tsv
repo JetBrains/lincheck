@@ -1,0 +1,100 @@
+javalin/javalin	8388	Kotlin	false	A simple and modern Java and Kotlin web framework
+Eynnzerr/TelemetryCleaner	8348	Kotlin	false	基于 Shizuku 免 Root 清除国产安卓 SystemHelper、RegService 等系统预装隐私数据收集模块
+samolego/Canta	8336	Kotlin	false	Uninstall any Android app without root (with power of Shizuku). Debloat your device as you wish, with Android app or even from your browser!
+bmax121/APatch	8326	Kotlin	false	The patching of Android kernel and Android system
+TeamVanced/VancedManager	8107	Kotlin	true	Vanced Installer
+permissionlesstech/bitchat-android	8053	Kotlin	false	decentralized mesh chat
+wxxsfxyzm/InstallerX-Revived	7974	Kotlin	false	More Expressive InstallerX !
+uber/RIBs	7958	Kotlin	false	Uber's cross-platform mobile architecture framework - Android Repository
+aniyomiorg/aniyomi	7920	Kotlin	true	An app for manga and anime
+Droid-ify/client	7891	Kotlin	false	Clutterfree F-Droid client, [mirror] https://codeberg.org/droidify/client
+Kunzisoft/KeePassDX	7887	Kotlin	false	Lightweight vault and password manager for Android, KeePassDX allows editing encrypted data in a single file in KeePass format and fill in t
+google/accompanist	7862	Kotlin	false	A collection of extension libraries for Jetpack Compose
+meta/litho	7810	Kotlin	false	A declarative framework for building efficient UIs on Android.
+skydoves/android-developer-roadmap	7806	Kotlin	false	 🗺 The Android Developer Roadmap offers comprehensive learning paths to help you understand Android ecosystems.
+ReadYouApp/ReadYou	7779	Kotlin	false	An Android RSS reader presented in Material You style.
+SukiSU-Nova/SukiSU-Nova	7774	Kotlin	false	Kernel-based Android Root Solution & KPM
+aistra0528/Hail	7731	Kotlin	false	Disable / Hide / Suspend / Uninstall Android apps without root.
+XayahSuSuSu/Android-DataBackup	7690	Kotlin	false	DataBackup for Android 7.0+
+HapeLee/legado-with-MD3	7676	Kotlin	false	使用 Material Design 3 全新设计的阅读 3.0
+chrisbanes/cheesesquare	7625	Kotlin	false	Demos the new Android Design library.
+ArisGuimera/Android-Expert	7557	Kotlin	false	Aprende a PROGRAMAR aplicaciones ANDROID en KOTLIN sin conocimientos previos 
+romanvht/ByeByeDPI	7532	Kotlin	false	Приложение локально запускает ByeDPI и перенаправляет весь трафик через него
+shiaho777/web-to-app	7497	Kotlin	false	The most full featured web-to-app toolkit on Android, a complete APK workshop that runs entirely on your phone
+LibChecker/LibChecker	7414	Kotlin	false	An app to view libraries used in apps in your device.
+plainhub/plain-app	7380	Kotlin	false	🔥 PlainApp is an open-source app that lets you securely manage your phone from a web browser. Access files, media, contacts, SMS, calls, and
+zetbaitsu/Compressor	7233	Kotlin	false	An android image compression library.
+detekt/detekt	7138	Kotlin	false	Static code analysis for Kotlin
+PixelPlayerHQ/PixelPlayer	7113	Kotlin	false	privacy-first Android music player built with Material 3 Expressive. Play offline, sync lyrics, fine-tune with equalizer presets, and cast t
+ReactiveX/RxKotlin	7009	Kotlin	false	RxJava bindings for Kotlin
+JetBrains/kotlin-native	6965	Kotlin	true	Kotlin/Native infrastructure
+gotson/komga	6919	Kotlin	false	Media server for comics/mangas/BDs/magazines/eBooks with API, OPDS, Kobo Sync and KOReader Sync support
+alipay/SoloPi	6917	Kotlin	false	SoloPi 自动化测试工具
+sqldelight/sqldelight	6907	Kotlin	false	SQLDelight - Generates typesafe Kotlin APIs from SQL
+Gurupreet/ComposeCookBook	6895	Kotlin	false	A Collection on all Jetpack compose UI elements, Layouts, Widgets and Demo screens to see it's potential
+Mygod/VPNHotspot	6849	Kotlin	false	Share your VPN connection over hotspot or repeater! (root required)
+igorwojda/android-showcase	6811	Kotlin	false	💎 Android application following best practices:  Kotlin, Coroutines, JetPack, Clean Architecture, Feature Modules, Tests, MVVM, DI, Static A
+HeliBorg/HeliBoard	6801	Kotlin	false	Customizable and privacy-conscious open-source keyboard
+ktlint/ktlint	6800	Kotlin	false	An anti-bikeshedding Kotlin linter with built-in formatter
+SuperMonster003/AutoJs6	6779	Kotlin	false	安卓平台 JavaScript 自动化工具 (Auto.js 二次开发项目), 已停止维护, 最终版本 6.8.1 (no longer maintained, final version 6.8.1)
+sourcerer-io/sourcerer-app	6730	Kotlin	false	🦄 Sourcerer app makes a visual profile from your GitHub and git repositories.
+chrisbanes/tivi	6704	Kotlin	true	Tivi is a TV show tracking Android app, which connects to trakt.tv
+realidkroo/Mochy-Music	6645	Kotlin	false	A modern, cool, sleek music player. made with <3
+arrow-kt/arrow	6586	Kotlin	false	The perfect companion for your Kotlin journey - Inspired by functional, data-oriented and concurrent programming
+YunYouJun/cook	6568	Kotlin	false	🍲 好的，今天我们来做菜！OK, Let's Cook!
+ACRA/acra	6508	Kotlin	false	Application Crash Reports for Android
+TeamAmaze/AmazeFileManager	6500	Kotlin	false	Material design file manager for Android
+meta/facebook-android-sdk	6476	Kotlin	false	Used to integrate Android apps with Facebook Platform.
+mozilla-mobile/fenix	6372	Kotlin	true	 ⚠️ Fenix (Firefox for Android) moved to a new repository. It is now developed and maintained as part of: https://github.com/mozilla-mobile/
+androidx/androidx	6167	Kotlin	false	Development environment for Android Jetpack extension libraries under the androidx namespace. Synchronized with Android Jetpack's primary de
+z-huang/InnerTune	6162	Kotlin	false	A Material 3 YouTube Music client for Android
+capcom6/android-sms-gateway	6125	Kotlin	false	The SMS Gateway for Android™ app enables sending and receiving SMS messages through an API that can be accessed directly on the device or vi
+celzero/rethink-app	6111	Kotlin	false	DNS over HTTPS / DNS over Tor / DNSCrypt client, WireGuard proxifier, firewall, and connection tracker for Android.
+fcitx5-android/fcitx5-android	6013	Kotlin	false	Fcitx5 input method framework and engines ported to Android
+dbacinski/Design-Patterns-In-Kotlin	5982	Kotlin	false	Design Patterns implemented in Kotlin
+Kotlin/kotlinx.serialization	5954	Kotlin	false	Kotlin multiplatform / multi-format serialization 
+airbnb/mavericks	5919	Kotlin	false	Mavericks: Android on Autopilot
+tasks/tasks	5865	Kotlin	false	Bringing Astrid Tasks back from the dead
+NeoApplications/Neo-Store	5838	Kotlin	false	An F-Droid client with modern UI and an arsenal of extra features.
+kickstarter/android-oss	5788	Kotlin	false	Kickstarter for Android. Bring new ideas to life, anywhere.
+nextcloud/android	5777	Kotlin	false	📱 Nextcloud Android app
+mockk/mockk	5772	Kotlin	false	mocking library for Kotlin
+drakeet/MultiType	5741	Kotlin	false	Flexible multiple types for Android RecyclerView.
+Dr-TSNG/Hide-My-Applist	5741	Kotlin	false	An Xposed module to intercept applist detections
+SagerNet/SagerNet	5708	Kotlin	true	The universal proxy toolchain for Android
+jay3-yy/BiliPai	5687	Kotlin	false	原生、纯净、可扩展 —— 重新定义你的 B 站体验
+dovecoteescapee/ByeDPIAndroid	5647	Kotlin	false	App to bypass censorship on Android
+kizitonwose/Calendar	5636	Kotlin	false	A highly customizable calendar view and compose library for Android and Kotlin Multiplatform.
+Tapadoo/Alerter	5503	Kotlin	false	An Android Alerting Library
+MM2-0/Kvaesitso	5499	Kotlin	false	A search-focused Android launcher
+android/camera-samples	5481	Kotlin	false	Multiple samples showing the best practices in camera APIs on Android.
+OuterTune/OuterTune	5477	Kotlin	false	A Material 3 Music Player for Android with local file & YouTube Music support. Forked from InnerTune
+hxh19950701/WebViewTvLive	5472	Kotlin	false	A TV Live Streaming App developed using Tencent X5 WebView
+RetroMusicPlayer/RetroMusicPlayer	5438	Kotlin	false	Best Material You Design music player for Android
+mikepenz/Android-Iconics	5275	Kotlin	false	Android-Iconics - Use any icon font, or vector (.svg) as drawable in your application.
+streetcomplete/StreetComplete	5190	Kotlin	false	Easy to use OpenStreetMap editor for Android and iOS
+VREMSoftwareDevelopment/WiFiAnalyzer	5166	Kotlin	false	Android application to analyze Wi-Fi signals.
+OffGridPete/Fieldwatch	5165	Kotlin	false	Receive-only Wi-Fi and Bluetooth LE observer for Android. MIT.
+komikku-app/komikku	5149	Kotlin	false	Free and open source manga reader for Android
+android/topeka	5089	Kotlin	true	A fun to play quiz that showcases material design on Android
+diogobernardino/williamchart	5087	Kotlin	false	Android Library to rapidly develop attractive and insightful charts in android applications.
+NuvioMedia/NuvioMobile	5082	Kotlin	false	Official Nuvio Mobile Repository
+didi/booster	5073	Kotlin	false	🚀Optimizer for mobile applications
+react-native-async-storage/async-storage	5071	Kotlin	false	An asynchronous, persistent, key-value storage system for React Native.
+Kyant0/AndroidLiquidGlass	5064	Kotlin	false	Compose Multiplatform Liquid Glass effect
+kuafuai/andee	5052	Kotlin	false	Andee lives on your phone or Mac and uses any app like you do—no integrations, no root, any model; memory and passwords never leave your dev
+simondankelmann/Bluetooth-LE-Spam	5031	Kotlin	false	
+orailnoor/DroidDesk	5026	Kotlin	false	DroidDesk turns your Android phone into a real Linux desktop using Termux, Termux X11, TUR, and Proot. Run VS Code, Firefox, LibreOffice, Bl
+muzei/muzei	4980	Kotlin	false	Muzei Live Wallpaper for Android
+keiyoushi/extensions-source	4973	Kotlin	false	Source code of extensions in https://github.com/keiyoushi/extensions
+tangshimin/MuJing	4965	Kotlin	false	一款通过电影、美剧或文档中的真实语境学习英语单词的应用，让您在原汁原味的情境中记忆词汇，提升学习效率。
+duckduckgo/Android	4952	Kotlin	false	DuckDuckGo Android App
+Aliucord/Aliucord	4951	Kotlin	false	A mod for the Discord Android App
+orhanobut/dialogplus	4950	Kotlin	false	Advanced dialog solution for android
+Clash-Projects/LastWave-Native	4939	Kotlin	false	Simple Android YouTube Music client with Material UI, Liquid Glass, Bit-Perfect playback, Automix, Lossless addons & advanced audiophile fea
+anilbeesetti/nextplayer	4908	Kotlin	false	An Android native video player
+AhmadHassan-BTed/AhSilence	4905	Kotlin	false	An open-source Android Active Noise Cancellation (ANC) engine. Leveraging low-latency DSP to neutralize environmental hums and help you recl
+AlmasB/FXGL	4887	Kotlin	false	Java / JavaFX / Kotlin Game Library (Engine)
+cwuom/NeriPlayer	4878	Kotlin	false	A native Android audio player that combines multi-source streaming, local control, rich lyrics, and self-hosted sync. / ✨ 一个把多源在线播放、本地管理、歌词体
+osfans/trime	4877	Kotlin	false	同文安卓輸入法平臺3.x/Android-rime/Rime Input Method Engine for Android
+agrosner/DBFlow	4839	Kotlin	false	A blazing fast, powerful, and very simple ORM android database library that writes database code for you.

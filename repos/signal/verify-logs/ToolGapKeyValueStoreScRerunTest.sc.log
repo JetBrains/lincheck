@@ -1,0 +1,17 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| putBoth(2) |            |
+| ----------------------- |
+| putBoth(2) | put(1, 2)  |
+| putBoth(2) | snapshot() |
+| ----------------------- |
+| putBoth(1) |            |
+| ----------------------- |
+
+
+= No failure found: 1 scenario, 7 invocations (fewest in one scenario: 7); exploration exhausted in 1 of 1 scenarios =
+HUNT_RESULT class=ToolGapKeyValueStoreScRerunTest method=sc status=PASS millis=141258

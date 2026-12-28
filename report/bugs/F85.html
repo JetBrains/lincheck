@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F85 apache/tomcat · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=tomcat">apache/tomcat</a>
+  <span class="pager">
+    <a href="F57.html" id="prev" title="Previous (F57) — key ←">←&nbsp;F57</a>
+    <a href="F84.html" id="next" title="Next (F84) — key →">F84&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F85</span>Tomcat <code>LimitLatch</code>: two threads can stay parked in <code>countUpOrAwait()</code> although a share was returned</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=sync-protocol">Hand-rolled lock</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 7 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/tomcat">apache/tomcat</a> <span class="muted">★ 8,278 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.tomcat:tomcat-coyote:11.0.29</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.tomcat.util.threads.LimitLatch</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker TIMEOUT">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">TIMEOUT</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker TIMEOUT">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">TIMEOUT</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck TIMEOUT"></b>classic<span class="tab-src">LimitLatchTwoAcquirersTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck PASS"></b>lostWakeupReproduces<span class="tab-src">LimitLatchRealThreadsTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">LimitLatchRealThreadsTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">LimitLatchTwoAcquirersTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word TIMEOUT">TIMEOUT</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/tomcat/LimitLatchTwoAcquirersTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>up()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>up()</td><td class='t1'>down()</td></tr><tr><td class='t0'>down()</td><td class='t1'>up()</td></tr><tr><td class='t0 e'></td><td class='t1'>down()</td></tr></tbody><tbody><tr><td class='t0'>count()</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/tomcat/logs/LimitLatchRealThreadsTest.lostWakeupReproduces.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>LIMITLATCH_REAL_THREADS countInWindow=2 countAfterRelease=1 queuedAtRelease=false xAcquiredBeforeWContinues=false count=0 limit=1 queued=[W, X] xState=WAITING wState=WAITING xAcquired=false wAcquired=false stuck=true
+LIMITLATCH_REAL_THREADS afterReleaseAll xAlive=false wAlive=false</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/tomcat/tests/LimitLatchRealThreadsTest.kt</span><a class="raw" href="../../repos/tomcat/tests/LimitLatchRealThreadsTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Tomcat 11.0.29 — org.apache.tomcat.util.threads.LimitLatch: the lost wake-up of LimitLatchTwoAcquirersTest</span>
+<span class="c1">// replayed with real threads on the real JVM (no Lincheck, no instrumentation).</span>
+<span class="c1">//</span>
+<span class="c1">// The interleaving needs one thread (W) to pause between `count.incrementAndGet()` (LimitLatch.java:46) and</span>
+<span class="c1">// `count.decrementAndGet()` (LimitLatch.java:52). LimitLatch itself offers a hook exactly there: with debug</span>
+<span class="c1">// logging enabled it calls `log.debug(...)` (LimitLatch.java:48-49) inside that window. A java.util.logging</span>
+<span class="c1">// handler holds W in its third failing attempt - the last one before it enqueues itself - while</span>
+<span class="c1">//   1. the main thread returns the only share with countDown() (nobody is queued, so nobody is woken),</span>
+<span class="c1">//   2. thread X calls countUpOrAwait(), fails every attempt because of W's pending increment, and parks,</span>
+<span class="c1">// and then lets W continue: W takes its increment back, enqueues itself behind X and parks as well.</span>
+<span class="c1">//</span>
+<span class="c1">// Expected end state: count == 0, limit == 1, no share is held, X and W both parked in the latch.</span>
+<span class="c1">// The test PASSES when that state is reached (it asserts the bug) and prints what it observed.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.tomcat.util.threads.LimitLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CountDownLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.TimeUnit</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicBoolean</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.logging.Handler</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.logging.Level</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.logging.LogRecord</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.logging.Logger</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">LimitLatchRealThreadsTest</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">awaitTrue</span><span class="p">(</span><span class="n">what</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">condition</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">deadline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">.</span><span class="na">toNanos</span><span class="p">(</span><span class="m">20</span><span class="p">)</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">condition</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">deadline</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"timed out waiting for: </span><span class="si">$</span><span class="n">what</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">Thread</span><span class="p">.</span><span class="na">sleep</span><span class="p">(</span><span class="m">10</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">lostWakeupReproduces</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">latch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LimitLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// The java.util.logging logger behind LimitLatch's juli Log (DirectJDKLog wraps Logger.getLogger(name)).</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">jul</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Logger</span><span class="p">.</span><span class="na">getLogger</span><span class="p">(</span><span class="n">LimitLatch</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">name</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="n">Thread</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">wInWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">resumeW</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">object</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nc">Handler</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">failedAttemptsOfW</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="c1">// touched by thread W only</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">publish</span><span class="p">(</span><span class="n">record</span><span class="p">:</span><span class="w"> </span><span class="n">LogRecord</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">()</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">w</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">++</span><span class="n">failedAttemptsOfW</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">wInWindow</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span>
+<span class="w">                    </span><span class="n">resumeW</span><span class="p">.</span><span class="na">await</span><span class="p">()</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">flush</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">            </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">close</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">jul</span><span class="p">.</span><span class="na">useParentHandlers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="n">jul</span><span class="p">.</span><span class="na">addHandler</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
+<span class="w">        </span><span class="n">jul</span><span class="p">.</span><span class="na">level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Level</span><span class="p">.</span><span class="na">FINE</span><span class="w"> </span><span class="c1">// debug on, trace off</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">wAcquired</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicBoolean</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">xAcquired</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicBoolean</span><span class="p">()</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">latch</span><span class="p">.</span><span class="na">countUpOrAwait</span><span class="p">()</span><span class="w"> </span><span class="c1">// the main thread holds the only share</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">latch</span><span class="p">.</span><span class="na">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1L</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">latch</span><span class="p">.</span><span class="na">hasQueuedThreads</span><span class="p">())</span>
+
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">wThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">Runnable</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">countUpOrAwait</span><span class="p">();</span><span class="w"> </span><span class="n">wAcquired</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">"W"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">wThread</span><span class="p">.</span><span class="na">isDaemon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">            </span><span class="n">w</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">wThread</span><span class="p">)</span>
+<span class="w">            </span><span class="n">wThread</span><span class="p">.</span><span class="na">start</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">wInWindow</span><span class="p">.</span><span class="na">await</span><span class="p">(</span><span class="m">20</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"W did not reach its third failing attempt"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">countInWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">count</span><span class="w"> </span><span class="c1">// W's increment is pending: limit + 1</span>
+
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">countAfterRelease</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span><span class="w"> </span><span class="c1">// the share is returned ...</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">queuedAtRelease</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">hasQueuedThreads</span><span class="p">()</span><span class="w"> </span><span class="c1">// ... and nobody was queued to be woken</span>
+
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">xThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">Runnable</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">countUpOrAwait</span><span class="p">();</span><span class="w"> </span><span class="n">xAcquired</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">"X"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">xThread</span><span class="p">.</span><span class="na">isDaemon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">            </span><span class="n">xThread</span><span class="p">.</span><span class="na">start</span><span class="p">()</span>
+<span class="w">            </span><span class="n">awaitTrue</span><span class="p">(</span><span class="s">"X parked in the latch"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">latch</span><span class="p">.</span><span class="na">queuedThreads</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="n">xThread</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">xThread</span><span class="p">.</span><span class="na">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">State</span><span class="p">.</span><span class="na">WAITING</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">xAcquiredBeforeWContinues</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xAcquired</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+
+<span class="w">            </span><span class="n">resumeW</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span><span class="w"> </span><span class="c1">// W takes its increment back and enqueues itself</span>
+<span class="w">            </span><span class="n">awaitTrue</span><span class="p">(</span><span class="s">"W parked in the latch"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">latch</span><span class="p">.</span><span class="na">queuedThreads</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="n">wThread</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">wThread</span><span class="p">.</span><span class="na">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">State</span><span class="p">.</span><span class="na">WAITING</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">xThread</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="m">2000</span><span class="p">)</span><span class="w"> </span><span class="c1">// nothing is left that could wake either thread</span>
+<span class="w">            </span><span class="n">wThread</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="m">100</span><span class="p">)</span>
+
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">count</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">limit</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">queued</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">queuedThreads</span><span class="p">.</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">name</span><span class="w"> </span><span class="p">}.</span><span class="na">sorted</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">stuck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xThread</span><span class="p">.</span><span class="na">isAlive</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">wThread</span><span class="p">.</span><span class="na">isAlive</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">xAcquired</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">wAcquired</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">                </span><span class="n">xThread</span><span class="p">.</span><span class="na">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">State</span><span class="p">.</span><span class="na">WAITING</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">wThread</span><span class="p">.</span><span class="na">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">State</span><span class="p">.</span><span class="na">WAITING</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span>
+<span class="w">                </span><span class="s">"LIMITLATCH_REAL_THREADS countInWindow=</span><span class="si">$</span><span class="n">countInWindow</span><span class="s"> countAfterRelease=</span><span class="si">$</span><span class="n">countAfterRelease</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                    </span><span class="s">"queuedAtRelease=</span><span class="si">$</span><span class="n">queuedAtRelease</span><span class="s"> xAcquiredBeforeWContinues=</span><span class="si">$</span><span class="n">xAcquiredBeforeWContinues</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                    </span><span class="s">"count=</span><span class="si">$</span><span class="n">count</span><span class="s"> limit=</span><span class="si">$</span><span class="n">limit</span><span class="s"> queued=</span><span class="si">$</span><span class="n">queued</span><span class="s"> xState=</span><span class="si">${</span><span class="n">xThread</span><span class="p">.</span><span class="na">state</span><span class="si">}</span><span class="s"> wState=</span><span class="si">${</span><span class="n">wThread</span><span class="p">.</span><span class="na">state</span><span class="si">}</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                    </span><span class="s">"xAcquired=</span><span class="si">${</span><span class="n">xAcquired</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s"> wAcquired=</span><span class="si">${</span><span class="n">wAcquired</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s"> stuck=</span><span class="si">$</span><span class="n">stuck</span><span class="s">"</span>
+<span class="w">            </span><span class="p">)</span>
+
+<span class="w">            </span><span class="c1">// Clean up: releaseAll() makes the limit ignored and wakes the queue.</span>
+<span class="w">            </span><span class="n">latch</span><span class="p">.</span><span class="na">releaseAll</span><span class="p">()</span>
+<span class="w">            </span><span class="n">xThread</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="m">5000</span><span class="p">)</span>
+<span class="w">            </span><span class="n">wThread</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="m">5000</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"LIMITLATCH_REAL_THREADS afterReleaseAll xAlive=</span><span class="si">${</span><span class="n">xThread</span><span class="p">.</span><span class="na">isAlive</span><span class="si">}</span><span class="s"> wAlive=</span><span class="si">${</span><span class="n">wThread</span><span class="p">.</span><span class="na">isAlive</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">countInWindow</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">2L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"expected the pending increment to show as count 2, was </span><span class="si">$</span><span class="n">countInWindow</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">queuedAtRelease</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"a thread was queued when the share was returned"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">stuck</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0L</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="s">"lost wake-up not reproduced: count=</span><span class="si">$</span><span class="n">count</span><span class="s"> limit=</span><span class="si">$</span><span class="n">limit</span><span class="s"> queued=</span><span class="si">$</span><span class="n">queued</span><span class="s"> stuck=</span><span class="si">$</span><span class="n">stuck</span><span class="s">"</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">resumeW</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span>
+<span class="w">            </span><span class="n">jul</span><span class="p">.</span><span class="na">removeHandler</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
+<span class="w">            </span><span class="n">jul</span><span class="p">.</span><span class="na">level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">            </span><span class="n">jul</span><span class="p">.</span><span class="na">useParentHandlers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/tomcat/tests/LimitLatchTwoAcquirersTest.kt</span><a class="raw" href="../../repos/tomcat/tests/LimitLatchTwoAcquirersTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Tomcat 11.0.29 — org.apache.tomcat.util.threads.LimitLatch with two acquiring threads.</span>
+<span class="c1">//</span>
+<span class="c1">// Suspicion (from the source): Sync.tryAcquireShared increments the counter first and takes the increment</span>
+<span class="c1">// back when the limit is exceeded (LimitLatch.java:46-53). While a failing acquirer sits between the two</span>
+<span class="c1">// steps the counter is one too high, so another acquirer can fail although a share has been returned -</span>
+<span class="c1">// after the releasing thread has already found nobody to wake up.</span>
+<span class="c1">//</span>
+<span class="c1">// Scenario (limit 1, one share held by the initial part):</span>
+<span class="c1">//   thread 1: up, down          thread 2: down, up, down</span>
+<span class="c1">// With a correct latch every interleaving terminates: thread 2 returns the share, one `up` takes it and</span>
+<span class="c1">// returns it, then the other one takes it. A hang is a lost wake-up.</span>
+<span class="c1">//</span>
+<span class="c1">// `up` would block in a sequential run at the limit, so the default specification (the test class itself)</span>
+<span class="c1">// cannot be used: the specification is a plain counter, and the operations return nothing but the final</span>
+<span class="c1">// count, which is 0 in every order. The only failure this test can report is a hang.</span>
+<span class="c1">//</span>
+<span class="c1">// Status: `sc` and `classic` both ran into the 240 s timeout without a verdict, `jmm` was not run.</span>
+<span class="c1">// LimitLatchRealThreadsTest replays the suspected interleaving with real threads.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.tomcat.util.threads.LimitLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">LimitLatchCounterSpec</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">up</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">count</span><span class="o">++</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">down</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">count</span><span class="o">--</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">count</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">count</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">LimitLatchTwoAcquirersTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">latch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LimitLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">up</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">countUpOrAwait</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">down</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">count</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">latch</span><span class="p">.</span><span class="na">count</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">100</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">minimizeFailedScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">            </span><span class="n">sequentialSpecification</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LimitLatchCounterSpec</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">up</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">up</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">down</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">down</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">up</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">down</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">LimitLatchTwoAcquirersTest</span><span class="o">::</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F85</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

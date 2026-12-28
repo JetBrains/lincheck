@@ -1,0 +1,54 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| nextValue(0) | nextValue(1) |
+| --------------------------- |
+| value(2)     |              |
+| --------------------------- |
+
+
+= Scenario 2 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| value(1)     |              |
+| --------------------------- |
+| value(1)     | value(1)     |
+| nextValue(2) | nextValue(1) |
+| --------------------------- |
+| nextValue(0) |              |
+| --------------------------- |
+
+
+= Scenario 3 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| nextValue(1) |              |
+| --------------------------- |
+| value(1)     | value(1)     |
+| nextValue(2) | nextValue(1) |
+| --------------------------- |
+| value(0)     |              |
+| --------------------------- |
+
+
+= Scenario 4 / 4 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| value(1)     |              |
+| --------------------------- |
+| nextValue(1) | nextValue(1) |
+| value(1)     | nextValue(1) |
+| --------------------------- |
+| nextValue(1) |              |
+| --------------------------- |
+
+
+= No failure found: 4 scenarios, 400 invocations (fewest in one scenario: 100); exploration exhausted in 0 of 4 scenarios =
+HUNT_RESULT class=HprofHeapGraphSharedIndexTest method=classic status=PASS millis=330450

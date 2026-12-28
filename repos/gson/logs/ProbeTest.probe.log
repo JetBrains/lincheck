@@ -1,0 +1,198 @@
+PROBE warmup ms=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| node()   | node()   |
+| ------------------- |
+
+
+= No failure found: 1 scenario, 20 invocations (fewest in one scenario: 20); exploration exhausted in 0 of 1 scenarios =
+PROBE classic ms=9694 failure=null exception=null
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| node()   | node()   |
+| ------------------- |
+
+==== thread dump at 30003 ms
+-- Thread-0 RUNNABLE
+    at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+    at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+    at app//ProbeTest.probe$lambda$8(Unknown Source)
+    at app//ProbeTest$$Lambda$26/0x00007e86c4037cf8.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+-- main RUNNABLE
+    at app//kotlin.jvm.internal.Intrinsics.areEqual(Intrinsics.java:169)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventKt.getLocationForSameLocationAccesses(Event.kt:501)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExtendedCoherenceOrder.invoke(CoherenceOrder.kt:597)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExtendedCoherenceOrder.invoke(CoherenceOrder.kt:591)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$174/0x00007e86c4220f20.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$174/0x00007e86c4220f20.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExecutionOrder.compute(ExecutionOrder.kt:178)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.checkSequentialConsistency(CoherenceOrder.kt:186)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.compute(CoherenceOrder.kt:159)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceChecker.check(CoherenceChecker.kt:33)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.findInconsistency(SequentialConsistencyChecker.kt:187)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.check(SequentialConsistencyChecker.kt:83)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionImpl.checkConsistency(ExtendedExecution.kt:248)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.resetExploration(EventStructure.kt:322)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.startNextExploration(EventStructure.kt:188)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.nextInvocation(EventStructureStrategy.kt:128)
+    at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:145)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+    at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+    at app//ProbeTest.probe(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+    at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+    at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+    at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+    at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+    at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+    at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+    at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+==== thread dump at 60022 ms
+-- Thread-0 RUNNABLE
+    at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+    at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+    at app//ProbeTest.probe$lambda$8(Unknown Source)
+    at app//ProbeTest$$Lambda$26/0x00007e86c4037cf8.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+-- main RUNNABLE
+    at java.base@17.0.21.1/java.util.HashMap.hash(HashMap.java:338)
+    at java.base@17.0.21.1/java.util.HashMap.getNode(HashMap.java:568)
+    at java.base@17.0.21.1/java.util.LinkedHashMap.getOrDefault(LinkedHashMap.java:453)
+    at app//org.jetbrains.lincheck.util.ThreadMapClock.get(VectorClock.kt:146)
+    at app//org.jetbrains.lincheck.util.VectorClockKt.observes(VectorClock.kt:38)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventKt.happensBeforeOrder$lambda$13(Event.kt:482)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventKt$$Lambda$169/0x00007e86c421f520.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$174/0x00007e86c4220f20.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.util.RelationKt.union$lambda$0(Relation.kt:24)
+    at app//org.jetbrains.lincheck.util.RelationKt$$Lambda$174/0x00007e86c4220f20.invoke(Unknown Source)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExecutionOrder.compute(ExecutionOrder.kt:178)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.checkSequentialConsistency(CoherenceOrder.kt:186)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.compute(CoherenceOrder.kt:159)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceChecker.check(CoherenceChecker.kt:33)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.findInconsistency(SequentialConsistencyChecker.kt:187)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.check(SequentialConsistencyChecker.kt:83)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionImpl.checkConsistency(ExtendedExecution.kt:248)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.resetExploration(EventStructure.kt:294)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.startNextExploration(EventStructure.kt:188)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.nextInvocation(EventStructureStrategy.kt:128)
+    at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:164)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+    at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+    at app//ProbeTest.probe(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+    at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+    at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+    at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+    at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+    at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+    at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+
+= No failure found: 1 scenario, 20 invocations (fewest in one scenario: 20); exploration exhausted in 0 of 1 scenarios =
+PROBE sc ms=50741 failure=null exception=null
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| node()   | node()   |
+| ------------------- |
+
+==== thread dump at 90035 ms
+-- Thread-0 RUNNABLE
+    at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+    at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+    at app//ProbeTest.probe$lambda$8(Unknown Source)
+    at app//ProbeTest$$Lambda$26/0x00007e86c4037cf8.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+-- main RUNNABLE
+    at java.base@17.0.21.1/java.util.ArrayList$Itr.next(ArrayList.java:975)
+    at app//kotlin.sequences.FlatteningSequence$iterator$1.next(Sequences.kt:345)
+    at app//kotlin.jvm.internal.CollectionToArray.toArray(CollectionToArray.kt:119)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ResettableExecution.toArray(ExtendedExecution.kt)
+    at app//kotlin.collections.CollectionsKt___CollectionsKt.sorted(_Collections.kt:3830)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ExecutionKt.enumerationOrderSorted(Execution.kt:409)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ReadModifyWriteOrder.compute(ReadModifyWriteOrder.kt:170)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ReadModifyWriteAtomicityChecker.doCheck(ReadModifyWriteAtomicityChecker.kt:60)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ReadModifyWriteAtomicityChecker.check(ReadModifyWriteAtomicityChecker.kt:46)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.JmmConsistencyChecker.findInconsistency(JmmConsistencyChecker.kt:99)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.JmmConsistencyChecker.check(JmmConsistencyChecker.kt:64)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionImpl.checkConsistency(ExtendedExecution.kt:248)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.resetExploration(EventStructure.kt:322)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.startNextExploration(EventStructure.kt:188)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.nextInvocation(EventStructureStrategy.kt:128)
+    at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:145)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+    at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+    at app//ProbeTest.probe(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+    at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+    at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+    at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+    at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+    at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+    at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+    at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+    at app//org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+= No failure found: 1 scenario, 20 invocations (fewest in one scenario: 20); exploration exhausted in 0 of 1 scenarios =
+PROBE jmm ms=48113 failure=null exception=null
+HUNT_RESULT class=ProbeTest method=probe status=PASS millis=109448

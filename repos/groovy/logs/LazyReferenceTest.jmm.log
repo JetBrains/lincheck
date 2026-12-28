@@ -1,0 +1,175 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | get()    |
+|          | get()    |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| get()    | get()    |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 3 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| clear()  | clear()  |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 4 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+| clear()  | clear()  |
+| get()    | clear()  |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 5 / 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+| get()    | get()    |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+| get()    |          |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | get()    |
+| get()    |          |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 3 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+| get()    | get()    |
+| ------------------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | get()    |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 6 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+|          | get()    |
+| ------------------- |
+
+
+= Scenario 7 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| get()    | clear()  |
+|          | get()    |
+| ------------------- |
+
+
+= Scenario 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | clear()  |
+| get()    | get()    |
+| ------------------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | clear()  |
+| get()    |          |
+| ------------------- |
+
+
+= Scenario 10 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get()    | get()    |
+| get()    |          |
+| ------------------- |
+
+HUNT_RESULT class=LazyReferenceTest method=jmm status=TIMEOUT millis=120000

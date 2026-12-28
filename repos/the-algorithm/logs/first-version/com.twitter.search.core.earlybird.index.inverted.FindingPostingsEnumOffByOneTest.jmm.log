@@ -1,0 +1,12 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| index(10) |          |
+| -------------------- |
+| index(5)  | search() |
+| -------------------- |
+
+HUNT_RESULT class=com.twitter.search.core.earlybird.index.inverted.FindingPostingsEnumOffByOneTest method=jmm status=TIMEOUT millis=120000

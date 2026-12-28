@@ -1,0 +1,101 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| get()              | initializedValue() |
+|                    | get()              |
+| --------------------------------------- |
+| initializedValue() |                    |
+| --------------------------------------- |
+
+
+= Scenario 2 / 9 =
+| ------------------------------------ |
+|    Thread 1     |      Thread 2      |
+| ------------------------------------ |
+| get()           | isInitialized()    |
+| isInitialized() | initializedValue() |
+| ------------------------------------ |
+| isInitialized() |                    |
+| ------------------------------------ |
+
+
+= Scenario 3 / 9 =
+| ------------------------------------ |
+|    Thread 1     |      Thread 2      |
+| ------------------------------------ |
+| get()           | initializedValue() |
+| isInitialized() | initializedValue() |
+| ------------------------------------ |
+| isInitialized() |                    |
+| ------------------------------------ |
+
+
+= Scenario 4 / 9 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| get()              | isInitialized() |
+| isInitialized()    | get()           |
+| ------------------------------------ |
+| initializedValue() |                 |
+| ------------------------------------ |
+
+
+= Scenario 5 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| get()              | initializedValue() |
+| get()              | initializedValue() |
+| --------------------------------------- |
+| initializedValue() |                    |
+| --------------------------------------- |
+
+
+= Scenario 6 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| isInitialized()    | initializedValue() |
+| initializedValue() | isInitialized()    |
+| --------------------------------------- |
+| isInitialized()    |                    |
+| --------------------------------------- |
+
+
+= Scenario 7 / 9 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| get()              | initializedValue() |
+| isInitialized()    | initializedValue() |
+| --------------------------------------- |
+| initializedValue() |                    |
+| --------------------------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| isInitialized()    | get()           |
+| initializedValue() | isInitialized() |
+| ------------------------------------ |
+| isInitialized()    |                 |
+| ------------------------------------ |
+
+
+= Scenario 9 / 9 =
+| ------------------------------------ |
+|    Thread 1     |      Thread 2      |
+| ------------------------------------ |
+| isInitialized() | isInitialized()    |
+| isInitialized() | initializedValue() |
+| ------------------------------------ |
+| isInitialized() |                    |
+| ------------------------------------ |
+
+HUNT_RESULT class=MemoizedSupplierTest method=jmm status=PASS millis=13488

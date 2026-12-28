@@ -1,0 +1,7 @@
+X86_64 SpinLockReaderEnters
+"Reader: LongAdder.increment() = weakCompareAndSetRelease of base, which HotSpot compiles to LOCK CMPXCHG on x86-64 (modelled by the locked XCHG that writes the same value on success); then the volatile load of tail (MOV). Writer: tail.getAndSet (XCHG), then the volatile load of base (MOV). Run with: herd7 -model x86tso-mixed.cat"
+{ [base]=0; [tail]=0; 0:rax=1; 1:rax=1; }
+ P0                   | P1                   ;
+ xchg %rax,(base)     | xchg %rax,(tail)     ;
+ mov (tail),%rbx      | mov (base),%rbx      ;
+exists (0:rax=0 /\ 0:rbx=0 /\ 1:rax=0 /\ 1:rbx=0)

@@ -1,0 +1,19 @@
+Java CorrPlain
+
+{
+c = 0;
+0:C=c;
+1:C=c;
+}
+
+Thread0 {
+  C.set(1);
+}
+
+Thread1 {
+  int r1 = C.get();
+  int r2 = C.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

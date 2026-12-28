@@ -1,0 +1,154 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(ArrayQueueCachedIndexTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| enq(1): true  |               |
+| enq(2): true  |               |
+| ----------------------------- |
+| enq(3): false | poll(): 1     |
+|               | enq(4): false |
+| ----------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------- |
+|                             Thread 1                              |                             Thread 2                              |
+| ------------------------------------------------------------------------------------------------------------------------------------- |
+| enq(1): true                                                      |                                                                   |
+| enq(2): true                                                      |                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------- |
+| enq(3): false                                                     |                                                                   |
+|   q.enq(3): false                                                 |                                                                   |
+|     preEnq(): -1                                                  |                                                                   |
+|       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68) |                                                                   |
+|         <iteration 1>                                             |                                                                   |
+|           tail ➜ 2                                                |                                                                   |
+|           cachedHead ➜ 0                                          |                                                                   |
+|           head ➜ 0                                                |                                                                   |
+|           switch                                                  |                                                                   |
+|                                                                   | poll(): 1                                                         |
+|                                                                   | enq(4): false                                                     |
+|                                                                   |   q.enq(4): false                                                 |
+|                                                                   |     preEnq(): -1                                                  |
+|                                                                   |       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68) |
+|                                                                   |         <iteration 1>                                             |
+|                                                                   |           tail ➜ 2                                                |
+|                                                                   |           cachedHead ➜ 0                                          |
+|                                                                   |           head ➜ 1                                                |
+|                                                                   |           cachedHead = 1                                          |
+|                                                                   |           switch                                                  |
+|           cachedHead = 0                                          |                                                                   |
+|           cachedHead ➜ 0                                          |                                                                   |
+|   result: false                                                   |                                                                   |
+|                                                                   |           cachedHead ➜ 0                                          |
+|                                                                   |   result: false                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                             |                                           Thread 2                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| enq(1): true                                                                                    |                                                                                               |
+|   q.enq(1): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)              |                                                                                               |
+|     preEnq(): 0 at ArrayQueue.enq(ArrayQueue.java:58)                                           |                                                                                               |
+|       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)                               |                                                                                               |
+|         <iteration 1> at ArrayQueue.preEnq(ArrayQueue.java:68)                                  |                                                                                               |
+|           tail ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:68)                                     |                                                                                               |
+|           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)                               |                                                                                               |
+|           compareAndSetTail(0, 1): true at ArrayQueue.preEnq(ArrayQueue.java:76)                |                                                                                               |
+|             tail.compareAndSet(0, 1): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135) |                                                                                               |
+|     set(0, 1) at ArrayQueue.enq(ArrayQueue.java:61)                                             |                                                                                               |
+|       array[0].setVolatile(1) at ArrayQueue.set(ArrayQueue.java:147)                            |                                                                                               |
+|   result: true                                                                                  |                                                                                               |
+| enq(2): true                                                                                    |                                                                                               |
+|   q.enq(2): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)              |                                                                                               |
+|     preEnq(): 1 at ArrayQueue.enq(ArrayQueue.java:58)                                           |                                                                                               |
+|       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)                               |                                                                                               |
+|         <iteration 1> at ArrayQueue.preEnq(ArrayQueue.java:68)                                  |                                                                                               |
+|           tail ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:68)                                     |                                                                                               |
+|           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)                               |                                                                                               |
+|           compareAndSetTail(1, 2): true at ArrayQueue.preEnq(ArrayQueue.java:76)                |                                                                                               |
+|             tail.compareAndSet(1, 2): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135) |                                                                                               |
+|     set(1, 2) at ArrayQueue.enq(ArrayQueue.java:61)                                             |                                                                                               |
+|       array[1].setVolatile(2) at ArrayQueue.set(ArrayQueue.java:147)                            |                                                                                               |
+|   result: true                                                                                  |                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| enq(3): false                                                                                   |                                                                                               |
+|   q.enq(3): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)             |                                                                                               |
+|     preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)                                          |                                                                                               |
+|       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)                               |                                                                                               |
+|         <iteration 1> at ArrayQueue.preEnq(ArrayQueue.java:68)                                  |                                                                                               |
+|           tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)                                     |                                                                                               |
+|           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)                               |                                                                                               |
+|           head ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:72)                                     |                                                                                               |
+|           switch                                                                                |                                                                                               |
+|                                                                                                 | poll(): 1                                                                                     |
+|                                                                                                 |   q.poll(): 1 at ArrayQueueCachedIndexTest.poll(ArrayQueueCachedIndexTest.kt:23)              |
+|                                                                                                 |     loop(1 iterations) at ArrayQueue.poll(ArrayQueue.java:85)                                 |
+|                                                                                                 |       <iteration 1> at ArrayQueue.poll(ArrayQueue.java:85)                                    |
+|                                                                                                 |         head ➜ 0 at ArrayQueue.poll(ArrayQueue.java:85)                                       |
+|                                                                                                 |         cachedTail ➜ 0 at ArrayQueue.poll(ArrayQueue.java:86)                                 |
+|                                                                                                 |         tail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:87)                                       |
+|                                                                                                 |         cachedTail = 2 at ArrayQueue.poll(ArrayQueue.java:87)                                 |
+|                                                                                                 |         cachedTail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:88)                                 |
+|                                                                                                 |         get(0): 1 at ArrayQueue.poll(ArrayQueue.java:92)                                      |
+|                                                                                                 |           array[0].getVolatile(): 1 at ArrayQueue.get(ArrayQueue.java:155)                    |
+|                                                                                                 |         compareAndSetHead(0, 1): true at ArrayQueue.poll(ArrayQueue.java:93)                  |
+|                                                                                                 |           head.compareAndSet(0, 1): true at ArrayQueue.compareAndSetHead(ArrayQueue.java:139) |
+|                                                                                                 |     cas(0, 1, null): true at ArrayQueue.poll(ArrayQueue.java:94)                              |
+|                                                                                                 |       array[0].compareAndSet(1, null): true at ArrayQueue.cas(ArrayQueue.java:159)            |
+|                                                                                                 |   result: 1                                                                                   |
+|                                                                                                 | enq(4): false                                                                                 |
+|                                                                                                 |   q.enq(4): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)           |
+|                                                                                                 |     preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)                                        |
+|                                                                                                 |       loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)                             |
+|                                                                                                 |         <iteration 1> at ArrayQueue.preEnq(ArrayQueue.java:68)                                |
+|                                                                                                 |           tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)                                   |
+|                                                                                                 |           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)                             |
+|                                                                                                 |           head ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:72)                                   |
+|                                                                                                 |           cachedHead = 1 at ArrayQueue.preEnq(ArrayQueue.java:72)                             |
+|                                                                                                 |           switch                                                                              |
+|           cachedHead = 0 at ArrayQueue.preEnq(ArrayQueue.java:72)                               |                                                                                               |
+|           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)                               |                                                                                               |
+|   result: false                                                                                 |                                                                                               |
+|                                                                                                 |           cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)                             |
+|                                                                                                 |   result: false                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at ArrayQueueCachedIndexTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ArrayQueueCachedIndexTest method=classic status=FAIL millis=2000

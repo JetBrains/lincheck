@@ -1,0 +1,22 @@
+AArch64 LongMaxUpdaterStaleCellValue-arm-llsc
+"As LongMaxUpdaterStaleCellValue-arm-casal, with casBusy() compiled to an LDAXR/STLXR pair (no LSE atomics)."
+{
+value=0; slot=0; busy=0; cells=1;
+0:X1=value; 0:X2=slot; 0:X3=busy; 0:X5=cells; 0:X6=value; 0:X10=1;
+1:X2=slot; 1:X5=cells;
+}
+ P0                  | P1               ;
+ MOV W7,#7           | LDAR W9,[X5]     ;
+ STLR W7,[X1]        | LDR X4,[X2]      ;
+ LDAR W8,[X3]        | CBZ X4,Lend      ;
+ LDAXR W9,[X3]       | LDAR W5,[X4]     ;
+ CBNZ W9,Lfail       | Lend:            ;
+ STLXR W14,W10,[X3]  |                  ;
+ CBNZ W14,Lfail      |                  ;
+ LDAR W11,[X5]       |                  ;
+ LDR X12,[X2]        |                  ;
+ STR X6,[X2]         |                  ;
+ MOV W13,#0          |                  ;
+ STLR W13,[X3]       |                  ;
+ Lfail:              |                  ;
+exists (1:X4=value /\ 1:X5=0)

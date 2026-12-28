@@ -1,0 +1,19 @@
+Java PartitionedSizeReadTwice
+
+{
+p = 0;
+0:P=p;
+1:P=p;
+}
+
+Thread0 {
+  P.set(1);
+}
+
+Thread1 {
+  int r1 = P.get();
+  int r2 = P.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

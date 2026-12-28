@@ -1,0 +1,161 @@
+{
+  "slug": "logseq",
+  "repo": "logseq/logseq",
+  "source": "upstream",
+  "commit": "004026859c6889add81b0e6ee72a6344926a4850",
+  "artifacts": [
+    "github:logseq/logseq@004026859c6889add81b0e6ee72a6344926a4850",
+    "org.clojure:clojure:1.12.4"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "logseq.common.defkeywords/defkeywords (registry *defined-kws, deps/common/src/logseq/common/defkeywords.cljc:5-31)",
+      "kind": "registry",
+      "mechanism": "global (volatile! {}) read at line 22 and updated with vswap! (non-atomic read-modify-write) at lines 24/26: check-then-act; the macro runs at ClojureScript compile time on the JVM, on shadow-cljs's parallel compile pool",
+      "tested": "tests/DefkeywordsTest.kt, tests/FindingDefkeywordsMissedDuplicateTest.kt, tests/FindingDefkeywordsLostUpdateTest.kt"
+    },
+    {
+      "fqn": "com.logseq.app.FsWatcher (+ inner PollingFsWatcher)",
+      "kind": "other",
+      "mechanism": "one polling Thread per watch() plus one Thread per deleted file (sleep 500 ms), plain fields mPath/mWatcher/mThread shared with the plugin thread, Thread.interrupt to stop",
+      "tested": "no: dead code at the pinned commit (not registered in MainActivity.onCreate, not in capacitor.plugins.json, not referenced from src/ or deps/); needs the Android runtime (Uri, Os.stat, Capacitor bridge), real files and Thread.sleep"
+    },
+    {
+      "fqn": "com.logseq.app.NavigationCoordinator",
+      "kind": "state machine",
+      "mechanism": "plain mutableMapOf of stacks and ArrayDeque of pending native pops, no synchronisation",
+      "tested": "no: confined to the main thread (called from a BroadcastReceiver registered without a Handler and from back callbacks in MainActivity)"
+    },
+    {
+      "fqn": "com.logseq.app.WebViewSnapshotManager",
+      "kind": "registry",
+      "mechanism": "Kotlin object with plain mutableMapOf of WeakReferences and a main-looper Handler",
+      "tested": "no: main-thread confined (called inside runOnUiThread blocks and PixelCopy callbacks on the main Handler); Android views"
+    },
+    {
+      "fqn": "com.logseq.app.WebViewKeyboardRecovery",
+      "kind": "listeners",
+      "mechanism": "Kotlin object with a WeakHashMap of layout listeners per Activity",
+      "tested": "no: main-thread confined (Activity lifecycle); Android views"
+    },
+    {
+      "fqn": "com.logseq.app.NativeBottomSheetPlugin",
+      "kind": "state machine",
+      "mechanism": "plain fields (dialog, pendingPresentation, awaitingContentReady, ...) touched only inside activity.runOnUiThread and mainHandler.post",
+      "tested": "no: main-thread confined (Handler/runOnUiThread give the plugin thread's hand-over a happens-before edge); Android UI"
+    },
+    {
+      "fqn": "com.logseq.app.LiquidTabsPlugin, NativeTopBarPlugin, NativeEditorToolbarPlugin, NativeSelectionActionBarPlugin",
+      "kind": "other",
+      "mechanism": "Capacitor plugins whose UI state is touched only inside activity.runOnUiThread",
+      "tested": "no: main-thread confined; Android UI"
+    },
+    {
+      "fqn": "com.logseq.app.ComposeHost",
+      "kind": "event bus",
+      "mechanism": "kotlinx.coroutines MutableSharedFlow(extraBufferCapacity = 64) with tryEmit",
+      "tested": "no: only delegates to a library primitive; emitted from the main thread"
+    },
+    {
+      "fqn": "com.logseq.app.LogseqTheme",
+      "kind": "other",
+      "mechanism": "kotlinx.coroutines MutableStateFlow holding immutable colours",
+      "tested": "no: only delegates to a library primitive"
+    },
+    {
+      "fqn": "frontend.common.thread-api/def-thread-api, logseq.common.profile/profile-fn!",
+      "kind": "registry",
+      "mechanism": "macros whose vswap! on *thread-apis / the profile counters is emitted into the generated ClojureScript",
+      "tested": "no: the state lives in the JavaScript runtime; the JVM side of the macros is stateless"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "logseq.common.defkeywords/defkeywords",
+      "test": "tests/DefkeywordsTest.kt",
+      "operations": "define(file 1..2, kw 1..2) on an empty registry, random scenarios (8 x 1000, 2 threads x 2, 1 before, 1 after)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "logseq.common.defkeywords/defkeywords",
+      "test": "tests/FindingDefkeywordsMissedDuplicateTest.kt",
+      "operations": "defineKw1InUndoRedo || defineKw1InSyncConst, registry {:hunt/kw3} built before the run",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "logseq.common.defkeywords/defkeywords",
+      "test": "tests/FindingDefkeywordsLostUpdateTest.kt",
+      "operations": "defineKw1InUndoRedo || defineKw2InSyncConst, then defineKw1InCommonKeywords; registry {:hunt/kw3} built before the run",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "logseq.common.defkeywords/defkeywords",
+      "test": "tests/ToolGapClassicEmptyRegistryTest.kt",
+      "operations": "defineInUndoRedo || defineInSyncConst on an empty registry",
+      "classic": "PASS (false negative: 142 invocations, exhausted; tool gap)",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "hunt.defkeywords-fixed/defkeywords (test-only fixed copy, control for F1)",
+      "test": "tests/FixedDefkeywordsTest.kt",
+      "operations": "define(file 1..3, kw 1..2), random scenarios (8 x 1000) plus the three scenarios above",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS (11 scenarios, 385 invocations, all exhausted, fewest 4)",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "defkeywords' compile-time duplicate-keyword check is a non-atomic check-then-act on a global volatile: under shadow-cljs's default parallel compilation two files can define the same keyword without the build error, and a recorded keyword can be lost",
+      "structure": "logseq.common.defkeywords/defkeywords",
+      "class": "BUG-SC",
+      "test": "tests/FindingDefkeywordsMissedDuplicateTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "The macro reads the global registry *defined-kws, a (volatile! {}) (defkeywords.cljc:5), to look for an earlier definition (line 22) and writes it with vswap! (line 26, or line 24 before the throw of line 25); vswap! is itself a separate .deref and .reset of the volatile field Volatile.val (core.clj:2556-2563, Volatile.java:15-27). Two compiler threads can both read 'not defined' before either records the keyword, so neither throws (FindingDefkeywordsMissedDuplicateTest: defineKw1InUndoRedo(): ok || defineKw1InSyncConst(): ok); or both read the map in vswap! before either writes, and the later write drops the other keyword (FindingDefkeywordsLostUpdateTest: post defineKw1InCommonKeywords(): ok instead of duplicate). Volatile accesses only, so a plain interleaving bug; shadow-cljs 3.4.6 (logseq's pnpm-lock.yaml) compiles independent namespaces as tasks of a fixed thread pool unless :parallel-build is false (compiler.clj:1263-1327, 1369-1383; server/common.clj:76-83; server/util.clj:94), and logseq's shadow-cljs.edn does not disable it.",
+      "contract": "No documentation; the macro's own check: it throws (ex-info \"keyword already defined somewhere else\" ...) when a keyword is already recorded for another file (defkeywords.cljc:22-25). Its use is evidently concurrent: shadow-cljs expands macros on its parallel compile pool by default. clojure/core.clj:2557 (vswap!): \"Non-atomically swaps the value of the volatile\".",
+      "herd": "not run (plain interleaving, no relaxed memory involved)",
+      "upstream": "not found (issue search 'defkeywords' and 'already defined somewhere' on 2026-12-12; file unchanged since 92ed692151, 2025-08-26)",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Clojure-compiled macro classes (logseq/common/defkeywords$defkeywords, hunt/defkeywords_fixed$defkeywords) fail Lincheck's control-flow analysis under sc/jmm ('Jump edge must be produced by the last opcode of the source block') and run uninstrumented; same as penpot G2, also in metabase logs",
+      "effect": "false failure risk (none here: the shared accesses are in clojure.lang.Volatile/Atom, which are instrumented)",
+      "test": "n/a (every sc/jmm log of this repository)"
+    },
+    {
+      "title": "Classic checker false negative on the F1 scenario with an empty registry: no Volatile access and no event of the macro class appear in classic logs, and maps created during the run and published through the untracked volatile write give no switch points; classic exhausts 142 interleavings without the failure that sc/jmm find",
+      "effect": "false negative",
+      "test": "tests/ToolGapClassicEmptyRegistryTest.kt"
+    },
+    {
+      "title": "clojure.lang.AFn and clojure.lang.RestFn cannot be instrumented (MethodTooLargeException; RestFn first ran the transformer out of heap at -Xmx900m in DefkeywordsTest sc/jmm); same as penpot G4/G5",
+      "effect": "uninstrumented class (calls through it are invisible; no effect on the verdicts seen)",
+      "test": "n/a (warnings in every log)"
+    },
+    {
+      "title": "Classes Clojure compiles at run time are invisible to the checkers (penpot G1); worked around by AOT compilation (tests/LogseqAot.kt)",
+      "effect": "crash (per penpot; not observed here, the workaround was applied before the first run)",
+      "test": "n/a (workaround applied before the first run)"
+    }
+  ]
+}

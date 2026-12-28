@@ -1,0 +1,132 @@
+{
+  "finding": "F2",
+  "caption": "A ProgressiveDownloader for a 2-byte resource, an empty cache and the default executor (the task runs on the download thread); one thread downloads while another cancels as DownloadManager does.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "download thread"
+    },
+    {
+      "id": "T2",
+      "name": "canceling thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "isCanceled",
+      "label": "downloader.isCanceled",
+      "kind": "value"
+    },
+    {
+      "key": "runnable",
+      "label": "downloader.downloadRunnable",
+      "kind": "value"
+    },
+    {
+      "key": "writerCanceled",
+      "label": "CacheWriter.isCanceled",
+      "kind": "value"
+    },
+    {
+      "key": "interrupted",
+      "label": "T1 interrupt flag",
+      "kind": "value"
+    },
+    {
+      "key": "calls",
+      "label": "network calls",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "isCanceled": "false",
+    "runnable": "null",
+    "writerCanceled": "false",
+    "interrupted": "false",
+    "calls": 0
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "download()",
+      "action": "checks the cancel flag at the top of the loop",
+      "src": "ProgressiveDownloader.java:106",
+      "reads": "isCanceled → false"
+    },
+    {
+      "thread": "T1",
+      "op": "download()",
+      "action": "creates the new RunnableFutureTask but has not stored it yet",
+      "src": "ProgressiveDownloader.java:109"
+    },
+    {
+      "thread": "T2",
+      "op": "cancel()",
+      "action": "sets the flag, finds no task to cancel and returns",
+      "src": "ProgressiveDownloader.java:152-154",
+      "reads": "downloadRunnable → null",
+      "mark": "stale",
+      "set": {
+        "isCanceled": "true"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "interrupt()",
+      "action": "interrupts the download thread as DownloadManager does, then reads the call counter",
+      "src": "DownloadManager.java:1329",
+      "reads": "calls → 0",
+      "set": {
+        "interrupted": "true"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "download()",
+      "action": "publishes the task and runs it on its own thread",
+      "src": "ProgressiveDownloader.java:108, 124",
+      "set": {
+        "runnable": "task"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cache()",
+      "action": "the CacheWriter checks only its own flag, still false, and opens the network source; neither it nor the source looks at the interrupt flag",
+      "src": "CacheWriter.java:118, 132, 176, 180",
+      "reads": "CacheWriter.isCanceled → false",
+      "set": {
+        "calls": 1
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "cache()",
+      "action": "reads two bytes and then the end of input, checking the same flag before each read",
+      "src": "CacheWriter.java:194-195",
+      "set": {
+        "calls": 4
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "run()",
+      "action": "the task's work has returned; only now does run() clear the interrupt flag",
+      "src": "RunnableFutureTask.java:140",
+      "set": {
+        "interrupted": "false"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "download()",
+      "action": "get() finds the task finished, the loop ends and download() returns normally",
+      "src": "ProgressiveDownloader.java:126-127",
+      "result": "returned",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "cancel() and the interrupt had returned with 0 network calls made, yet download() then made all 4 calls and returned normally. In any order where cancel() comes first, download() makes at most the one call it was about to make; here the task that cancel() missed was never cancelled."
+}

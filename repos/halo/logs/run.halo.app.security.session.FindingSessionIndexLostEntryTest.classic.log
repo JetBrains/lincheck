@@ -1,0 +1,12 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:423)
+	at java.base/java.lang.Class.forName(Class.java:414)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+Caused by: java.lang.IllegalStateException: Check failed.
+	at run.halo.app.security.session.FindingSessionIndexLostEntryTest.<clinit>(FindingSessionIndexLostEntryTest.kt:74)
+	... 4 more
+HUNT_RESULT class=run.halo.app.security.session.FindingSessionIndexLostEntryTest method=classic status=CRASH exit=1

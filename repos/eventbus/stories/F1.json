@@ -1,0 +1,176 @@
+{
+ "finding": "F1",
+ "caption": "An EventBus with one BACKGROUND subscriber; event 1 is queued and runner R1 submitted before the threads start. T1 plays the pool thread and runs two submitted runners; T2 posts events 2 and 3 and then runs a submitted runner.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "pool thread: work(), work()"
+  },
+  {
+   "id": "T2",
+   "name": "posting thread: post(2), post(3), work()"
+  }
+ ],
+ "state": [
+  {
+   "key": "flag",
+   "label": "executorRunning",
+   "kind": "value"
+  },
+  {
+   "key": "queue",
+   "label": "queue",
+   "kind": "array"
+  },
+  {
+   "key": "runners",
+   "label": "runners submitted and not finished",
+   "kind": "text"
+  },
+  {
+   "key": "delivered",
+   "label": "subscriber received",
+   "kind": "array"
+  }
+ ],
+ "initial": {
+  "flag": "false",
+  "queue": [],
+  "runners": "",
+  "delivered": []
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "post(1)",
+   "action": "queues event 1, sees the flag false, sets it and submits runner R1, all under the poster's lock",
+   "src": "BackgroundPoster.java:39-43",
+   "set": {
+    "flag": "true",
+    "queue": [
+     "1"
+    ],
+    "runners": "R1 (pending)"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "runs R1: takes event 1 and calls the subscriber",
+   "src": "BackgroundPoster.java:53, 64",
+   "set": {
+    "queue": [],
+    "runners": "R1 (running on T1)",
+    "delivered": [
+     "1"
+    ]
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "R1's wait for a new event ends with the queue still empty (up to one second on a real thread); R1 checks again under the lock, clears the flag and returns, leaving the lock; its finally block has not run yet",
+   "src": "BackgroundPoster.java:53, 55-60",
+   "set": {
+    "flag": "false"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "post(2)",
+   "action": "queues event 2, sees the flag false, sets it and submits runner R2",
+   "src": "BackgroundPoster.java:39-43",
+   "reads": "executorRunning → false",
+   "set": {
+    "flag": "true",
+    "queue": [
+     "2"
+    ],
+    "runners": "R1 (in finally), R2 (pending)"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T2",
+   "op": "post(3)",
+   "action": "takes the lock of the static PendingPost pool to get a holder for event 3, and is paused",
+   "src": "PendingPost.java:34"
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "R1's finally block clears the flag again, outside the lock, although R2 is pending",
+   "src": "BackgroundPoster.java:70",
+   "mark": "bad",
+   "set": {
+    "flag": "false",
+    "runners": "R2 (pending)"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "runs R2: takes event 2; before calling the subscriber it returns the holder to the pool and waits for the pool's lock",
+   "src": "BackgroundPoster.java:53; EventBus.java:509; PendingPost.java:51",
+   "set": {
+    "queue": [],
+    "runners": "R2 (running on T1)"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "post(3)",
+   "action": "queues event 3, sees the flag false, sets it and submits a second runner R3 while R2 is alive",
+   "src": "BackgroundPoster.java:39-43",
+   "reads": "executorRunning → false",
+   "set": {
+    "flag": "true",
+    "queue": [
+     "3"
+    ],
+    "runners": "R2 (running on T1), R3 (pending)"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T2",
+   "op": "work()",
+   "action": "runs R3: takes event 3 and calls the subscriber, while R2 still holds event 2",
+   "src": "BackgroundPoster.java:53, 64",
+   "set": {
+    "queue": [],
+    "runners": "R2 (running on T1), R3 (running on T2)",
+    "delivered": [
+     "1",
+     "3"
+    ]
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "work()",
+   "action": "R2 gets the pool's lock and calls the subscriber with event 2, after event 3",
+   "src": "EventBus.java:510-511",
+   "mark": "bad",
+   "set": {
+    "delivered": [
+     "1",
+     "3",
+     "2"
+    ]
+   }
+  },
+  {
+   "thread": "after",
+   "op": "drain()",
+   "action": "runs what is left and reads the subscriber's record",
+   "result": "order=1,3,2 maxParallel=1",
+   "set": {
+    "runners": ""
+   }
+  }
+ ],
+ "outcome": "The subscriber received the posting thread's events 2 and 3 in the order 3, 2, delivered by two runners alive at once. ThreadMode.BACKGROUND promises one background thread that delivers all events sequentially, so 1, 2, 3 is the only allowed order."
+}

@@ -1,0 +1,171 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the player's read blocks for good on a piece that is already FINISHED: no later event, timeout or re-read wakes it; only closing or switching the media (cancelling mediamp's await job) frees the thread",
+   "title": "DefaultPieceList.awaitFinished loses the wakeup of a piece that finishes between TorrentInput's state check and the subscription: the player's read waits forever for a finished piece",
+   "structure": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+   "summary": "TorrentInput.fillBuffer reads the piece state (TorrentInput.kt:140) and only then calls awaitFinished (line 143), which subscribes (PieceList.kt:251, PieceSubscribable.kt:58-68) and suspends without ever reading the state. A state = FINISHED from libtorrent's event coroutine between the check and the subscription notifies an empty subscription list (PieceSubscribable.kt:50), and the subscription matches only that piece, which never changes again, so the reader on mpv's demux thread (or VLC's read callback) stays blocked in runBlocking.",
+   "evidence": "classic re-run FAIL: read(): false, outcome state=FINISHED still waiting (getState READY, switch, finish(), subscribe). Real threads without Lincheck (VerifyPieceListRealThreadsTest: finish on the DefaultPieceList vs TorrentInput's check-then-runBlocking-await on the file slice with a session job): reader still blocked 300 ms after the round with the piece FINISHED in 5 of 13 rounds; only cancelling the job freed it.",
+   "contract": "PieceList.kt:124-127, KDoc of awaitFinished: '挂起当前协程, 直到该 piece 下载完成. 支持 cancellation.' (Suspends the current coroutine until the piece has finished downloading); the Android twin RemotePieceList.kt:100-101 handles the same race: '注册 listener 之后如果 state 是 ready 了，下面就监听不到 ready state 了' followed by a re-check",
+   "upstream": "not found (issue/PR searches awaitFinished, PieceList, TorrentInput, 卡缓冲, 一直缓冲); PR #3337 fixed another cause of the same symptom on Android; open #3611 (Android, RemotePieceList re-checks) and #1762 (generic) are not this bug; unchanged on main 6e12644",
+   "repro": [
+    {
+     "class": "FindingPieceListLostWakeupTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyPieceListRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingPieceListLostWakeupTest.kt",
+    "PieceListSupport.kt",
+    "VerifyPieceListRealThreadsTest.kt",
+    "VerifySupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPieceListLostWakeupTest.classic.log",
+    "verify-logs/VerifyPieceListRealThreadsTest.realThreads.log",
+    "FindingPieceListLostWakeupTest.classic.log",
+    "FindingPieceListLostWakeupTest.sc.log",
+    "FindingPieceListLostWakeupTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Tested files are byte-identical at the pinned 61d79bcb and at 6e12644 (MD5 of all six; the two commits touch only media-source and docs files). Desktop anitorrent path only: Android's client builds TorrentInput over RemotePieceList, which re-checks after registering. awaitFinished on an already FINISHED piece never returns even on one thread; the caller's check is what usually avoids it. A fix needs the re-check after subscribing and volatile state accesses (from reading: plain slot write then volatile subscription read vs CAS then plain slot read is a store-buffering shape on x86). Not merged with F3: different cause (missing re-check) and fix."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the newest invoke is cancelled with 'superseded by a new invocation' and its block never runs (an update is lost: e.g. the last volume change is not saved); in the cancellation race neither block completes",
+   "title": "AtomicSingleTaskExecutor: a new invoke is cancelled as 'superseded by a new invocation' when the previous invocation clears its slot first; in the cancellation race neither block completes",
+   "structure": "me.him188.ani.utils.coroutines.AtomicSingleTaskExecutor",
+   "summary": "invoke reads _job (SingleTaskExecutor.kt:70), cancels the previous job (71), creates its lazy job (79-83) and installs it with _job.compareAndSet(previousJob, newJob) (86); every invocation's finally clears the slot with compareAndSet(ownJob, null) (104). When the previous invocation's finally runs between lines 70 and 86 (after the cancellation from line 71 is handled on another dispatcher thread, or after a normal completion), the CAS fails and branch 7 (106-109) cancels the new job and throws 'superseded by a new invocation' (130), although no newer invocation exists.",
+   "evidence": "classic re-runs FAIL: A=cancelled B=cancelled (cancel race) and A=ok1 B=cancelled (finish race); traces lack thread 2 (G2). Without Lincheck (VerifySingleTaskExecutorTest.verify): step-by-step on one thread, with the dispatcher's queue run at invoke's interceptor lookup (line 74, between 71 and 86), gives A=cancelled B=cancelled and A=ok1 B=cancelled, controls without the pause give B=ok2; on two real threads B was cancelled in 603 of 30,000 rounds (550 A=ok1 B=cancelled, 53 A=cancelled B=cancelled).",
+   "contract": "SingleTaskExecutor.kt:20-23 'A task executor that ensures there will be only one 'instance' of [invoke] running at a time. Previous tasks will be canceled if a new task is submitted. This class is thread-safe.'; lines 26-28 'Previous [invoke] will be canceled when [invoke] is called again.'; upstream AtomicSingleTaskExecutorTest.kt:46 'We expect the second job to finish successfully, and the first to be canceled.' and line 184 'The newer invocation should definitely run.'",
+   "upstream": "not found (searches SingleTaskExecutor, superseded; PR #1641 introduced the class); unchanged on main 6e12644",
+   "repro": [
+    {
+     "class": "FindingSingleTaskExecutorCancelRaceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSingleTaskExecutorFinishRaceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifySingleTaskExecutorTest",
+     "method": "verify",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSingleTaskExecutorCancelRaceTest.kt",
+    "FindingSingleTaskExecutorFinishRaceTest.kt",
+    "SingleTaskExecutorSupport.kt",
+    "VerifySingleTaskExecutorTest.kt",
+    "VerifySupport.kt"
+   ],
+   "logs": [
+    "verify-logs/VerifySingleTaskExecutorTest.verify.log",
+    "verify-logs/FindingSingleTaskExecutorCancelRaceTest.classic.log",
+    "verify-logs/FindingSingleTaskExecutorFinishRaceTest.classic.log",
+    "FindingSingleTaskExecutorCancelRaceTest.classic.log",
+    "FindingSingleTaskExecutorFinishRaceTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "_job is an atomicfu runtime AtomicRef (animeko does not apply the atomicfu plugin), so all accesses are atomic; a plain interleaving. sc/jmm cannot run it (G1), and the classic traces omit thread 2 (G2), so the evidence rests on the classic results plus the step-by-step replay and the real-thread run. Callers: EpisodeViewModel.savePlayerVolume (EpisodeViewModel.kt:1289-1297, backgroundScope on Dispatchers.Default) loses the last volume change; ServiceConnectionTester.testAll (line 79 'Calling this function the second time will cancel the previous call') tests nothing on the second call. The upstream tests pass because runTest runs both callers on one thread."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a concurrent state = FINISHED is overwritten and the CAS returns true: the finished update is lost and the piece reads DOWNLOADING for the rest of the session",
+   "title": "DefaultPieceList.compareAndSetState(READY, DOWNLOADING) overwrites a concurrent state = FINISHED: a finished piece goes back to DOWNLOADING",
+   "structure": "me.him188.ani.app.torrent.api.pieces.DefaultPieceList",
+   "summary": "compareAndSetState is a read (PieceList.kt:225) then a write (line 226) inside synchronized(lock), but the state setter (lines 214-219) writes the plain array slot without that lock, so the lock orders one CAS against another only. A state = FINISHED between lines 225 and 226 is overwritten with DOWNLOADING and the CAS returns true; libtorrent reports a piece finished once, so nothing corrects it.",
+   "evidence": "classic re-run FAIL: downloading(): true || finish(), then state(): DOWNLOADING, switch inside setState after getState(0): READY. Real threads without Lincheck (VerifyPieceListRealThreadsTest, F3 part): 9,011 of 400,000 rounds ended cas=true state=DOWNLOADING.",
+   "contract": "none documented: compareAndSetState (PieceList.kt:197, 223-231) has no KDoc; the evident contract of a compare-and-set that takes a lock, write only while the current value is the expected one, which is how its only caller uses it (AnitorrentDownloadSession.kt:445-448: mark DOWNLOADING only while READY)",
+   "upstream": "not found (searches compareAndSetState, PieceList); unchanged on main 6e12644",
+   "repro": [
+    {
+     "class": "FindingPieceListCasOverwriteTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyPieceListRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingPieceListCasOverwriteTest.kt",
+    "PieceListSupport.kt",
+    "VerifyPieceListRealThreadsTest.kt",
+    "VerifySupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingPieceListCasOverwriteTest.classic.log",
+    "verify-logs/VerifyPieceListRealThreadsTest.realThreads.log",
+    "FindingPieceListCasOverwriteTest.classic.log",
+    "FindingPieceListCasOverwriteTest.sc.log",
+    "FindingPieceListCasOverwriteTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "In the app the two calls overlap when the session's task-queue drain (Dispatchers.IO_, AnitorrentDownloadSession.kt:326-331, holding only the queue's monitor) runs queued events while new ones run directly on libtorrent's event coroutine under the downloader's monitor (AnitorrentTorrentDownloader.jvm.kt:211-216, AnitorrentTorrentDownloader.kt:158-191); the window is the moment the metadata arrives (from reading). A piece stuck in DOWNLOADING is never corrected; a TorrentInput read of it would wait forever as in F1 (from reading, not rated). Not merged with F1: different cause (setter outside the CAS's lock) and fix (lock the setter or use an atomic array)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: an atomicfu runtime object (kotlinx.atomicfu.AtomicRef/AtomicInt/AtomicLong/AtomicBoolean, what atomic(...) creates without the atomicfu compiler plugin) crashes sc/jmm: isAtomicFU makes its calls ATOMIC_OBJECT accesses (AtomicMethods.kt:116-119, 509-522, 544-549) but getAtomicType knows only java.util.concurrent.atomic classes (554-560), so getAtomicType(receiver)!! throws NullPointerException at MemoryLocation.kt:151",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapAtomicfuRuntimeTest.kt",
+   "log": "verify-logs/ToolGapAtomicfuRuntimeTest.sc.log",
+   "notes": "Re-run under sc: 5 x NPE at getAtomicAccessMemoryLocation(MemoryLocation.kt:151) from ManagedStrategy.beforeMethodCall (ManagedStrategy.kt:2175-2183, only with a memory tracker), then 'You've caught a bug in Lincheck'; classic passes (agent's log). Not in data/lincheck-issues.json; LINCHECK-OPEN-DEFECTS.md:543 names a different !! (the objID lookup of L16). animeko ships without the plugin, so it blocked sc/jmm for AtomicSingleTaskExecutor and ReuseObjectPool. Fix: map the atomicfu classes in getAtomicType."
+  },
+  {
+   "title": "G2: a coroutine that an actor launches (launch(UNDISPATCHED)) and that stays suspended makes the classic report drop every other thread from the interleaving and the detailed trace: traceToTree keeps the suspended call nodes open (lincheck_trace/TraceNodes.kt:278-284), later events of that thread, section delimiters included, nest under them, and splitIntoSections (TraceReporter.kt:93-150) then finds only the INIT delimiter and builds that section with empty columns for the other threads (line 143)",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapSuspendedLaunchTraceTest.kt",
+   "log": "verify-logs/ToolGapSuspendedLaunchTraceTest.classic.log",
+   "notes": "Reduced reproducer PASSES when G2 reproduces: thread-2 lines in the interleaving 0 with the suspended launch in the init part, 5 in the control whose launched coroutine completes; same racy counter in both. Matches the agent's executor reports (startA's coroutine stays suspended in await). Not hutool's foldRecursion (Utils.kt:397-425 drops middle-call children of a same-named chain but keeps actors and sections) and not L27/L29 (experimental-checker report issues). Results and verdicts are unaffected; only the printed trace is wrong."
+  },
+  {
+   "title": "ReuseObjectPoolTest classic needs 15-20 s per 1000-invocation scenario and timed out at 120 s (5 of 6 scenarios passed, the custom one included)",
+   "defect": "new",
+   "genuine": false,
+   "test": "tests/ReuseObjectPoolTest.kt",
+   "log": "ReuseObjectPoolTest.classic.log",
+   "notes": "Slow lock-heavy run on a shared machine, no wrong verdict; not a Lincheck defect. Not re-run. ReuseObjectPool stays untested under sc/jmm because of G1."
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+  "slug": "hbase",
+  "repo": "apache/hbase",
+  "artifacts": ["org.apache.hbase:hbase-common:2.6.7"],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.apache.hadoop.hbase.util.IdLock",
+      "test": "tests/IdLockTest.kt",
+      "operations": "inc(id) = getLockEntry, isHeldByCurrentThread, plain counter increment, releaseLockEntry; final version (v3): 2 custom scenarios (inc || inc, then inc; inc, inc || inc), at most 300 executions each. v1 (4 random 2x2 scenarios + inc,inc || inc,inc then inc) and v2 (the v3 scenarios with 2000 executions): classic PASS, sc TIMEOUT, jmm TIMEOUT (logs IdLockTest-v1.*, IdLockTest-v2.*)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.hadoop.hbase.util.IdLock",
+      "test": "tests/FindingIdLockStaleHolderTest.kt",
+      "operations": "custom: lockUnlock(); held() || lockUnlock() on id 2 (held = isHeldByCurrentThread)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.hadoop.hbase.types.CopyOnWriteArrayMap",
+      "test": "tests/CopyOnWriteArrayMapTest.kt",
+      "operations": "put/putIfAbsent/remove/get/firstKey/ceilingKey, keys and values 2..4; 8 random 2x2 scenarios (1 before, 1 after) + 1 custom, 1000 executions each",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.hadoop.hbase.util.Counter",
+      "test": "tests/CounterTest.kt",
+      "operations": "add/increment/get/set; 8 random 2x2 scenarios (1 before, 1 after) + 1 custom (add(1), add(2) || add(3), get(), then get()), 1000 executions each",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.hadoop.hbase.util.KeyLocker (over org.apache.hadoop.hbase.util.WeakObjectPool)",
+      "test": "tests/KeyLockerTest.kt",
+      "operations": "inc(key) = acquireLock, plain counter increment, unlock; 4 random 2x2 scenarios + 1 custom, 500 executions each",
+      "classic": "PASS",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.apache.hadoop.hbase.util.WeakObjectPool (KeyLocker.acquireLock rebuilt with a factory that keeps every lock reachable)",
+      "test": "tests/WeakObjectPoolLockTest.kt",
+      "operations": "inc(key) = purge, get, lock, plain counter increment, unlock; 2 custom scenarios (inc || inc, then inc; inc, inc || inc), at most 300 executions each",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "`IdLock.isHeldByCurrentThread` returns `true` to a thread that has already released the id while another thread waits for it",
+      "structure": "org.apache.hadoop.hbase.util.IdLock",
+      "class": "BUG-SC",
+      "test": "tests/FindingIdLockStaleHolderTest.kt",
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "explanation": "releaseLockEntry sets entry.locked = false (IdLock.java:186) and, when a thread waits, notifies it and keeps the entry in the map (IdLock.java:187-188) without resetting entry.holder; holder changes only when the woken waiter re-acquires (IdLock.java:103-105). isHeldByCurrentThread finds the entry in the map (IdLock.java:200) and returns currentThread.equals(entry.holder) (IdLock.java:205) without reading locked, so between the release and the waiter's wake-up it answers true to the releasing thread. All accesses are under the entry's monitor: a plain interleaving, no memory-model effect.",
+      "contract": "IdLock.java:196: \"Test whether the given id is already locked by the current thread.\" Caller relying on it: ProcedureExecutor.getLockEntryForRollback (hbase-procedure, rel/2.6.7, ProcedureExecutor.java:1511-1528): \"Returning null means we have already held the execution lock\" ... \"the lock here is necessary to prevent race between us and the force update thread\".",
+      "herd": "not run (interleaving bug: every access is under the Entry monitor)",
+      "upstream": "not found (HBase JIRA: no issue on isHeldByCurrentThread or the stale holder; HBASE-7160 lists other IdLock defects; holder/isHeldByCurrentThread came with HBASE-21351; master still has the same code)",
+      "confidence": "high that the method returns true after the caller's release (all three checkers, exact interleaving in the report); medium on the practical impact in ProcedureExecutor, which was read, not run"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "GC clearing of weak references is not controlled by the checker: ObjectPool.get discards the losing thread's object, a GC enqueues its WeakReference, and ObjectPool.purge (ReferenceQueue.poll) takes another path on replay -> internal error 'Expected to replay event ... purgeLock but got ... referenceCache' (related to L21: Reference/GC not modelled)",
+      "effect": "crash",
+      "test": "tests/KeyLockerTest.kt"
+    },
+    {
+      "title": "Lock-heavy IdLock (ConcurrentHashMap + monitors + wait/notify) is too slow under sc/jmm: three or four critical sections on one id with 500-2000 executions per scenario do not finish in 120 s (L26); 300 executions per scenario finish",
+      "effect": "hang",
+      "test": "tests/IdLockTest.kt"
+    }
+  ]
+}

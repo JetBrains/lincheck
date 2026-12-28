@@ -1,0 +1,134 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| --------------------------------- |
+|   Thread 1    |     Thread 2      |
+| --------------------------------- |
+| getValue(): 1 | isCached(): true  |
+|               | isCached(): false |
+| --------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc AtomicClearableLazyValueTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start getValue()
+    hb: T-1:0
+  T0:5: Read^req Plain AtomicClearableLazyValueTest#1.lazy final at AtomicClearableLazyValueTest.getValue(AtomicClearableLazyValueTest.kt:53)
+    hb: T-1:0
+  T0:6: Read^rsp Plain AtomicClearableLazyValueTest#1.lazy final read=CountingLazyValue#2 at AtomicClearableLazyValueTest.getValue(AtomicClearableLazyValueTest.kt:53)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Lock^req CountingLazyValue#2
+    hb: T-1:0
+  T0:8: Lock^rsp CountingLazyValue#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain CountingLazyValue#2.ClearableLazyValue.myValue at com/intellij/openapi/util/ClearableLazyValue.getValue(ClearableLazyValue.java:40)
+    hb: T-1:0
+  T0:10: Read^rsp Plain CountingLazyValue#2.ClearableLazyValue.myValue read=null at com/intellij/openapi/util/ClearableLazyValue.getValue(ClearableLazyValue.java:40)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc AlwaysCacheStamp#3
+    hb: T-1:0
+  T0:12: Read^req Plain CountingLazyValue#2.computations at CountingLazyValue.compute(AtomicClearableLazyValueTest.kt:18)
+    hb: T-1:0
+  T0:13: Read^rsp Plain CountingLazyValue#2.computations read=0 at CountingLazyValue.compute(AtomicClearableLazyValueTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Plain CountingLazyValue#2.computations write=1 at CountingLazyValue.compute(AtomicClearableLazyValueTest.kt:18)
+    hb: T-1:0
+  T0:15: Read^req Plain CountingLazyValue#2.computations at CountingLazyValue.compute(AtomicClearableLazyValueTest.kt:18)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CountingLazyValue#2.computations read=1 at CountingLazyValue.compute(AtomicClearableLazyValueTest.kt:18)
+    rf: T0:14
+    hb: T-1:0
+  T0:17: Write Plain CountingLazyValue#2.ClearableLazyValue.myValue write=Integer#4(1) at com/intellij/openapi/util/ClearableLazyValue.getValue(ClearableLazyValue.java:45)
+    hb: T-1:0
+  T0:18: Unlock CountingLazyValue#2
+    hb: T-1:0
+  T0:19: Actor End getValue()
+    hb: T-1:0
+  T0:20: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start isCached()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain AtomicClearableLazyValueTest#1.lazy final at AtomicClearableLazyValueTest.isCached(AtomicClearableLazyValueTest.kt:54)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain AtomicClearableLazyValueTest#1.lazy final read=CountingLazyValue#2 at AtomicClearableLazyValueTest.isCached(AtomicClearableLazyValueTest.kt:54)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain CountingLazyValue#2.ClearableLazyValue.myValue at com/intellij/openapi/util/ClearableLazyValue.isCached(ClearableLazyValue.java:52)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain CountingLazyValue#2.ClearableLazyValue.myValue read=Integer#4(1) at com/intellij/openapi/util/ClearableLazyValue.isCached(ClearableLazyValue.java:52)
+    rf: T0:17
+    hb: T-1:0, T0:3
+  T1:7: Actor End isCached()
+    hb: T-1:0, T0:3
+  T1:8: Actor Start isCached()
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain AtomicClearableLazyValueTest#1.lazy final at AtomicClearableLazyValueTest.isCached(AtomicClearableLazyValueTest.kt:54)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain AtomicClearableLazyValueTest#1.lazy final read=CountingLazyValue#2 at AtomicClearableLazyValueTest.isCached(AtomicClearableLazyValueTest.kt:54)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain CountingLazyValue#2.ClearableLazyValue.myValue at com/intellij/openapi/util/ClearableLazyValue.isCached(ClearableLazyValue.java:52)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain CountingLazyValue#2.ClearableLazyValue.myValue read=null at com/intellij/openapi/util/ClearableLazyValue.isCached(ClearableLazyValue.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Actor End isCached()
+    hb: T-1:0, T0:3
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicClearableLazyValueTest#1.lazy: T0:2
+  CountingLazyValue#2.ClearableLazyValue.myValue: T-1:0
+  CountingLazyValue#2.computations: T-1:0
+Additional coherence edges involving plain writes:
+  CountingLazyValue#2.ClearableLazyValue.myValue: T-1:0 -> T0:17
+  CountingLazyValue#2.computations: T-1:0 -> T0:14
+
+---- FAILURE: jmm(AtomicClearableLazyValueTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at AtomicClearableLazyValueTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AtomicClearableLazyValueTest method=jmm status=FAIL millis=2147

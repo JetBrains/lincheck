@@ -1,0 +1,39 @@
+{
+  "finding": "F3",
+  "caption": "MultithreadConcurrentQueue of capacity 2, empty; producer T1 offers 1 while consumers T2 and T3 poll, then T1 polls once more.",
+  "threads": [
+    {"id": "T1", "name": "producer"},
+    {"id": "T2", "name": "consumer A"},
+    {"id": "T3", "name": "consumer B"}
+  ],
+  "state": [
+    {"key": "tail", "label": "tail (finished offers)", "kind": "value"},
+    {"key": "tailCache", "label": "tailCache (plain, shared by consumers)", "kind": "value"},
+    {"key": "headCursor", "label": "headCursor", "kind": "value"},
+    {"key": "head", "label": "head (finished polls)", "kind": "value"},
+    {"key": "buffer", "label": "buffer", "kind": "array"},
+    {"key": "hidden", "label": "writes T3 does not see", "kind": "pending"}
+  ],
+  "initial": {"tail": 0, "tailCache": 0, "headCursor": 0, "head": 0, "buffer": [null, null], "hidden": []},
+  "steps": [
+    {"thread": "T1", "op": "offer(1)", "action": "claims slot 0 with a CAS of tailCursor and stores 1 with a plain write",
+     "src": "MultithreadConcurrentQueue.java:105, 113", "set": {"buffer": ["1", null], "hidden": ["buffer[0] = 1"]}},
+    {"thread": "T1", "op": "offer(1)", "action": "moves tail to 1 with a release CAS (LongAdder.increment)",
+     "src": "MultithreadConcurrentQueue.java:117", "set": {"tail": 1}, "result": "true"},
+    {"thread": "T2", "op": "poll()", "action": "the cache is not ahead of head, so it reads tail (volatile) and stores it in tailCache with a plain write; then it is paused before its CAS",
+     "src": "MultithreadConcurrentQueue.java:134-136", "reads": "head → 0, tailCache → 0, tail → 1", "set": {"tailCache": 1}},
+    {"thread": "T3", "op": "poll()", "action": "reads tailCache with a plain read; it is ahead of head, so tail is not read",
+     "src": "MultithreadConcurrentQueue.java:134-136", "reads": "head → 0, tailCache → 1 (written by T2)"},
+    {"thread": "T3", "op": "poll()", "action": "claims slot 0 with a CAS of headCursor 0 → 1",
+     "src": "MultithreadConcurrentQueue.java:138", "set": {"headCursor": 1}},
+    {"thread": "T3", "op": "poll()", "action": "reads slot 0: no happens-before edge leads from T1's write to this read (on Arm with LDAXR/STLXR the load may run before the load of tailCache)",
+     "src": "MultithreadConcurrentQueue.java:142", "reads": "buffer[0] → null", "mark": "stale"},
+    {"thread": "T3", "op": "poll()", "action": "clears slot 0, moves head to 1 and returns what it read",
+     "src": "MultithreadConcurrentQueue.java:145, 149, 147", "set": {"head": 1, "buffer": [null, null], "hidden": []}, "mark": "bad", "result": "null"},
+    {"thread": "T2", "op": "poll()", "action": "its CAS fails because headCursor is 1; it retries and finds head = tail = 1",
+     "src": "MultithreadConcurrentQueue.java:138, 153", "result": "null"},
+    {"thread": "after", "op": "poll()", "action": "head = tail = 1: the queue is empty",
+     "src": "MultithreadConcurrentQueue.java:153", "mark": "bad", "result": "null"}
+  ],
+  "outcome": "offer(1) returned true, but all three polls returned null: T3 claimed slot 0 and read it as empty, and head moved past it. In every sequential order one of the polls returns 1."
+}

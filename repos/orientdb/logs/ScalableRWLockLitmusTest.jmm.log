@@ -1,0 +1,61 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== writerTwiceVersusReader under JMM
+exhausted=false completed=387
+values={22=387}
+exceptions={}
+
+#Total invocations   = 400         
+    #consistent      = 394    
+    #inconsistent    = 6
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 6
+    #coher.  phase   = 6
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 399.78
+#Events per event struct (avg) = 466.43
+#Events in exec graph    (max) = 519
+#Events in event struct  (max) = 601
+#Events ratio (struct / graph) = 1.167
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoWriters under JMM
+exhausted=true completed=78
+values={22=78}
+exceptions={}
+
+#Total invocations   = 112         
+    #consistent      = 78    
+    #inconsistent    = 34
+    #blocked         = 0
+#Discarded early     = 10
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 10
+#Final  violations   = 0
+#SeqCst violations   = 22
+    #coher.  phase   = 22
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 233.91
+#Events per event struct (avg) = 292.92
+#Events in exec graph    (max) = 302
+#Events in event struct  (max) = 389
+#Events ratio (struct / graph) = 1.252
+HUNT_RESULT class=ScalableRWLockLitmusTest method=jmm status=PASS millis=45869

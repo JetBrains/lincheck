@@ -1,0 +1,36 @@
+Java TailCacheRelayNoCas
+
+{
+b = 0; t = 0; c = 0; hc = 0; hb = 0;
+0:B=b; 0:T=t;
+1:T=t; 1:C=c;
+2:C=c; 2:HC=hc; 2:HB=hb; 2:B=b;
+}
+
+Thread0 {
+  B.set(1);
+  int r0 = T.compareAndExchangeRelease(0, 1);
+}
+
+Thread1 {
+  int t1 = T.getVolatile();
+  if (t1 == 1) {
+    C.set(1);
+  }
+}
+
+Thread2 {
+  int h2 = HB.getVolatile();
+  int c2 = C.get();
+  int e = 77;
+  int b2 = 77;
+  if (c2 == 1) {
+    e = 0;
+    if (e == 0) {
+      b2 = B.get();
+    }
+  }
+}
+
+exists
+(1:t1=1 /\ 2:c2=1 /\ 2:e=0 /\ 2:b2=0)

@@ -1,0 +1,18 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add2()    | add3()   |
+| -------------------- |
+| records() |          |
+| size()    |          |
+| -------------------- |
+
+
+= No failure found: 1 scenario, 10000 invocations (fewest in one scenario: 10000); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=com.alibaba.cloud.nacos.refresh.ToolGapLoopSwitchLostRecordTest method=classicSwitch100 status=PASS millis=129922

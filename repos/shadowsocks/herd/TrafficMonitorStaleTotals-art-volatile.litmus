@@ -1,0 +1,14 @@
+AArch64 TrafficMonitorStaleTotalsArtVolatile
+"Control (verifier): the same code with a Kotlin @Volatile dirty, as ART emits it: STLRB for the store, LDARB for the load (code_generator_arm64.cc StoreRelease/LoadAcquire; nterp stlrb/ldarb). Expected Never."
+{
+tx=0; dirty=0; cur=tx;
+0:X1=tx; 0:X2=dirty; 0:X5=5; 0:X6=1;
+1:X2=dirty; 1:X8=cur;
+}
+ P0             | P1            ;
+ STR X5,[X1]    | LDARB W4,[X2] ;
+ STLRB W6,[X2]  | CBZ W4,Lend   ;
+                | LDR X7,[X8]   ;
+                | LDR X3,[X7]   ;
+                | Lend:         ;
+exists (1:X4=1 /\ 1:X3=0)

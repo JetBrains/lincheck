@@ -1,0 +1,40 @@
+{
+  "finding": "F2",
+  "caption": "Earlybird posting list of a text field (with positions), one term that holds document 10 (pool length 15, published 15); one indexing thread adds document 5 while one searcher enumerates the term.",
+  "threads": [
+    {"id": "T1", "name": "indexing thread"},
+    {"id": "T2", "name": "searcher"}
+  ],
+  "state": [
+    {"key": "published", "label": "published (seen by T2)", "kind": "value"},
+    {"key": "maxp", "label": "maxPoolPointer (seen by T2)", "kind": "value"},
+    {"key": "link", "label": "head link, slot 2 (seen by T2)", "kind": "value"},
+    {"key": "node", "label": "slots 15..17: position, doc, forward pointer (seen by T2)", "kind": "array"},
+    {"key": "flight", "label": "T1 stores not yet visible to T2", "kind": "pending"},
+    {"key": "ptr", "label": "T2 nextPostingPointer", "kind": "value"}
+  ],
+  "initial": {"published": 15, "maxp": 15, "link": 13, "node": ["-2", "-2", "-2"], "flight": [], "ptr": null},
+  "steps": [
+    {"thread": "init", "op": "index(10)", "action": "the constructor indexes document 10 (position at 12, ID at 13, forward pointer at 14) and publishes pool length 15; new slots hold the fill value -2",
+     "src": "SkipListContainer.java:74; IntBlockPool.java:183"},
+    {"thread": "T2", "op": "search()", "action": "reads the published pointer", "reads": "published → 15"},
+    {"thread": "T1", "op": "index(5)", "action": "stores position 0, document ID 5 and forward pointer 13 into slots 15, 16, 17 with plain stores",
+     "src": "SkipListContainer.java:370, 374, 379", "set": {"flight": ["slot 15 = 0", "slot 16 = 5", "slot 17 = 13"]}},
+    {"thread": "T1", "op": "index(5)", "action": "sync(): volatile store maxPoolPointer = 18",
+     "src": "SkipListContainer.java:382, 553", "set": {"flight": ["slot 15 = 0", "slot 16 = 5", "slot 17 = 13", "maxPoolPointer = 18"]}},
+    {"thread": "T1", "op": "index(5)", "action": "links the head to the new node with a plain store after the volatile store; on ARM it becomes visible first",
+     "src": "SkipListContainer.java:386, 657", "set": {"link": 16}},
+    {"thread": "T2", "op": "search()", "action": "the enumerator starts at the head and follows its level-0 link",
+     "src": "SkipListPostingsEnum.java:127; SkipListContainer.java:624", "reads": "slot 2 → 16", "set": {"ptr": 16}},
+    {"thread": "T2", "op": "search()", "action": "16 is above the snapshot 15, so it skips the node and reads the node's forward pointer",
+     "src": "SkipListPostingsEnum.java:143-148; SkipListContainer.java:624", "reads": "slot 17 → -2", "mark": "stale", "set": {"ptr": -2}},
+    {"thread": "T2", "op": "search()", "action": "sees INITIAL_VALUE, reads the volatile maxPoolPointer to cross the barrier, and reads the slot again",
+     "src": "SkipListContainer.java:627-633", "reads": "maxPoolPointer → 15, slot 17 → -2", "mark": "stale"},
+    {"thread": "T2", "op": "search()", "action": "-2 <= 15 counts as published; getValue(-2) asks for block -2 >>> 14 = 262143 of 16",
+     "src": "SkipListPostingsEnum.java:143, 154; IntBlockPool.java:132", "mark": "bad",
+     "result": "ArrayIndexOutOfBoundsException"},
+    {"thread": "T1", "op": "index(5)", "action": "the delayed stores become visible; the writer publishes pool length 18",
+     "set": {"node": ["0", "5", "13"], "maxp": 18, "published": 18, "flight": []}}
+  ],
+  "outcome": "The searcher threw ArrayIndexOutOfBoundsException. In any sequential order the link to slot 16 is stored after slot 17 = 13, so a searcher that follows the link reads 13 and returns [10] or [5, 10]; only the link store overtaking the earlier stores (allowed by the JMM and by ARM, not by x86) lets it read the fill value -2."
+}

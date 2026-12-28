@@ -1,0 +1,14 @@
+AArch64 PackageMapPublishArtInterp
+"Verifier. As PackageMapPublish-art-opt, with the DMB ISHST that ART's nterp interpreter executes at every return-void (runtime/interpreter/mterp/arm64ng/control_flow.S, op_return: 'Thread fence for constructor'), placed between the slot store and the publication: this is the code when LinkedHashMap.afterNodeInsertion, or a void Kotlin call before the store of packageMap (the setter's Intrinsics.checkNotNullParameter), runs interpreted."
+{
+tab=0; nulltab=0; map=nulltab; oldtab=1; old=oldtab; pub=old;
+0:X1=pub; 0:X2=map; 0:X3=tab; 0:X5=1;
+1:X1=pub;
+}
+ P0             | P1            ;
+ STR X3,[X2]    | LDR X4,[X1]   ;
+ DMB ISHST      | LDR X6,[X4]   ;
+ STR W5,[X3]    | LDR W7,[X6]   ;
+ DMB ISHST      |               ;
+ STR X2,[X1]    |               ;
+exists (1:X4=map /\ 1:X6=tab /\ 1:X7=0)

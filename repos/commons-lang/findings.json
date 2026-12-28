@@ -1,0 +1,133 @@
+{
+ "slug": "commons-lang",
+ "repo": "apache/commons-lang",
+ "artifacts": [
+  "org.apache.commons:commons-lang3:3.22.0"
+ ],
+ "jdk": 17,
+ "structures": [
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker",
+   "test": "tests/ThresholdCircuitBreakerTest.kt",
+   "operations": "first version: incrementAndCheckState(1..2) with its result, open, close, isOpen; 8 random scenarios (logs in out/logs/v1-return-value/)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "WRONG-TEST"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker",
+   "test": "tests/ThresholdCircuitBreakerTest.kt",
+   "operations": "incrementAndCheckState(1..2) without result, open, close, isOpen; 8 random scenarios (none produced F1's race)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker",
+   "test": "tests/FindingThresholdCloseRaceTest.kt",
+   "operations": "custom: inc(2); inc(1) || close(); isOpen()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.EventCountCircuitBreaker",
+   "test": "tests/EventCountCircuitBreakerTest.kt",
+   "operations": "constant clock (package-private nanoTime() overridden), threshold 1, interval 1 day: incrementAndCheckState, checkState (without results), open, close, isOpen; 8 random scenarios (none produced F2's race)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.EventCountCircuitBreaker",
+   "test": "tests/FindingEventCountCloseRaceTest.kt",
+   "operations": "custom, constant clock: inc(); inc() || close(); isOpen()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.concurrent.AtomicSafeInitializer",
+   "test": "tests/AtomicSafeInitializerTest.kt",
+   "operations": "get (initialize() always succeeds), getRetry (first initialize() throws), isInitializedRetry; 6 random + 1 custom (getRetry || getRetry; getRetry)",
+   "classic": "PASS",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "org.apache.commons.lang3.Range",
+   "test": "tests/FindingRangeHashCodePublicationTest.kt",
+   "operations": "custom: publish() || readHash() through a plain field (the structure test is the finding test)",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "ThresholdCircuitBreaker.close() racing with an increment that trips the breaker leaves it open with a zero counter",
+   "structure": "org.apache.commons.lang3.concurrent.ThresholdCircuitBreaker",
+   "class": "BUG-SC",
+   "test": "tests/FindingThresholdCloseRaceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "close() is two atomic steps: changeState(CLOSED), a CAS from OPEN that does nothing on a closed breaker (AbstractCircuitBreaker.java:117, 133), then used.set(0) (ThresholdCircuitBreaker.java:99-100). incrementAndCheckState adds with accumulateAndGet (line 136), decides on that value (line 141) and opens with a separate CAS (line 142 -> AbstractCircuitBreaker.java:163, 117). Classic trace: thread 1 reaches counter 3 and enters changeState(OPEN); thread 2's whole close() runs; thread 1's CAS CLOSED->OPEN succeeds. After inc(2); inc(1) || close() the breaker is open with counter 0, while both orders end closed.",
+   "contract": "'#Thread safe#' (ThresholdCircuitBreaker.java:50); 'These classes are thread-safe.' (concurrent/package-info.java:20); close(): 'Closes this circuit breaker. Its state is changed to closed.' (CircuitBreaker.java:54) and 'Resets the internal counter back to its initial value (zero).' (ThresholdCircuitBreaker.java:94); 'opens if the requested increment amount is greater than a given threshold' (line 24). ThresholdCircuitBreaker never closes itself, so it stays open until the next close().",
+   "herd": "not run (interleaving bug, all accesses atomic)",
+   "upstream": "not found (JIRA LANG-1333 and GitHub #1100 concern checkState's return value); master of 2026-11-28 has the same code",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "EventCountCircuitBreaker.close() racing with the event that trips the breaker leaves it open with an empty check interval",
+   "structure": "org.apache.commons.lang3.concurrent.EventCountCircuitBreaker",
+   "class": "BUG-SC",
+   "test": "tests/FindingEventCountCloseRaceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "close() is changeState(CLOSED) and then checkIntervalData.set(new CheckIntervalData(0, nanoTime())) (EventCountCircuitBreaker.java:429-430). performStateCheck counts the event by CAS on the interval data (lines 564-569, 593), decides on the counted value (lines 573, 264) and only then opens via changeStateAndStartNewCheckInterval (lines 575, 401-402). Classic trace: thread 2's whole close() runs between thread 1's counting CAS and its state CAS. With a constant clock (no interval ever ends), inc(); inc() || close() ends open with an empty interval, while both orders end closed.",
+   "contract": "'These classes are thread-safe.' (concurrent/package-info.java:20); close(): 'A new check interval is started. If too many events are received in this interval, the circuit breaker changes again to state open.' (EventCountCircuitBreaker.java:421-422). Against it: the code comment at the racing spot, 'This might cause a race condition if other changes happen in between! Refer to the header comment!' (lines 571-572), and the header, which limits races to short intervals: 'If the intervals become too short, there might be race conditions causing spurious state transitions.' (lines 130-131); here the interval is one day and never ends.",
+   "herd": "not run (interleaving bug, all accesses atomic)",
+   "upstream": "not found (JIRA LANG circuit breaker issues: LANG-1085, LANG-1333, LANG-1339, LANG-1370); master has the same code",
+   "confidence": "low"
+  },
+  {
+   "key": "F3",
+   "title": "A Range published through a plain field can report hashCode() == 0",
+   "structure": "org.apache.commons.lang3.Range",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/FindingRangeHashCodePublicationTest.kt",
+   "checkers": {
+    "classic": "not run",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "The constructor stores the hash with a plain write into the non-final field hashCode (Range.java:303, field at 258, 'private transient int'); hashCode() returns the field (line 462). Graph: T0:20 Write Plain Range#2.hashCode=1026, T0:21 Freeze of the final fields only, T0:22 plain publication; the reader's T1:6 Read Plain Range#2.hashCode read=0 reads from the allocation T0:5. Unsafe publication of a non-final field (JLS 17.5 covers final fields only); HotSpot's end-of-constructor barrier (Range writes three final fields) orders the store before the publication.",
+   "contract": "'#ThreadSafe# if the objects and comparator are thread-safe' (Range.java:35); it does not say whether racy publication is covered",
+   "herd": "herd/RangeHashPublish.java.litmus: JAM21 Sometimes; herd/RangeHashPublish-ctorbarrier.litmus (DMB ISH, C2): Arm Never; herd/RangeHashPublish-ctorbarrier-st.litmus (DMB ISHST, interpreter/C1): Arm Never; control herd/RangeHashPublish-plain.litmus (no barrier): Arm Sometimes",
+   "upstream": "not found; 3.21.0 and 3.22.0 compute the hash in the constructor into a non-final transient field; master had it 'private final int' for a while until commit fa2470369b (#1802, 2026-09-25) made it transient and non-final again",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "The event-structure checker models LockSupport.parkNanos as an untimed park without spurious wake-ups (EventStructureParkingTracker.waitUnpark ignores allowSpuriousWakeUp; ParkingTransformer drops the timeout): AtomicSafeInitializer.get()'s parkNanos polling loop is reported as a deadlock under sc and jmm, classic passes",
+   "effect": "false failure",
+   "test": "tests/AtomicSafeInitializerTest.kt"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+  "finding": "F4",
+  "caption": "InMemoryEventStore whose session s holds the events 1, 2 and 3; one thread replays from event 1, twice.",
+  "threads": [
+    {"id": "T1", "name": "replay"}
+  ],
+  "state": [
+    {"key": "list", "label": "session list", "kind": "array"},
+    {"key": "size", "label": "size", "kind": "value"},
+    {"key": "modCount", "label": "modCount", "kind": "value"},
+    {"key": "cursor", "label": "iterator position", "kind": "value"},
+    {"key": "expected", "label": "iterator's expectedModCount", "kind": "value"},
+    {"key": "result", "label": "replay result", "kind": "text"}
+  ],
+  "initial": {"list": [null, null, null], "size": 0, "modCount": 0, "cursor": "-", "expected": "-", "result": "-"},
+  "steps": [
+    {"thread": "init", "op": "storeEvent(\"s\") ×3", "action": "stores events 1, 2 and 3 in the session's ArrayList",
+     "src": "InMemoryEventStore.java:66", "set": {"list": ["1", "2", "3"], "size": 3, "modCount": 3},
+     "result": "\"1\", \"2\", \"3\""},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "starts a for-each over the session's list; the iterator remembers modCount",
+     "src": "InMemoryEventStore.java:99; ArrayList.java:956", "set": {"cursor": 0, "expected": 3, "result": "[]"}},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "next() returns event 1; its id matches, so it goes into the result",
+     "src": "InMemoryEventStore.java:101-103", "set": {"cursor": 1, "result": "[1]"}},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "removes event 1 from the list it is iterating over",
+     "src": "InMemoryEventStore.java:105; ArrayList.java:638-642", "set": {"list": ["2", "3", null], "size": 2, "modCount": 4},
+     "mark": "bad"},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "continue: hasNext() compares the position with the size only",
+     "src": "InMemoryEventStore.java:108; ArrayList.java:962", "reads": "cursor 1 != size 2 → true"},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "next() finds modCount changed and throws; event 1 is already gone",
+     "src": "ArrayList.java:967, 1012-1013", "reads": "modCount 4 != expectedModCount 3",
+     "set": {"result": "ConcurrentModificationException"}, "result": "throws ConcurrentModificationException", "mark": "bad"},
+    {"thread": "T1", "op": "getEventsForSession(\"s\", \"1\")", "action": "a second replay from 1 walks [2, 3], finds no event 1 and returns an empty stream",
+     "src": "InMemoryEventStore.java:99-113", "set": {"cursor": "-", "expected": "-", "result": "(empty)"},
+     "result": "empty stream", "mark": "bad"}
+  ],
+  "outcome": "The replay from event 1 throws instead of returning events 2 and 3, and it deletes event 1, so a retry returns nothing. The same three events replayed from 2 return event 2 alone, and from 3 throw."
+}

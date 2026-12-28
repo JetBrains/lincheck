@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "A TrieMap holding keys 2 → 20 and 32 → 320, which share root slot 2 and live in a second-level node; T1 removes key 32 while T2 reads key 2 from a read-only snapshot. Every operation passes a new, equal Key object.",
+  "threads": [
+    {"id": "T1", "name": "remover"},
+    {"id": "T2", "name": "snapshot reader"}
+  ],
+  "state": [
+    {"key": "root", "label": "map root (generation)", "kind": "value"},
+    {"key": "slot", "label": "root node, slot 2", "kind": "text"},
+    {"key": "lev5", "label": "second-level node (generation 1)", "kind": "text"},
+    {"key": "snap", "label": "T2's snapshot root", "kind": "value"}
+  ],
+  "initial": {"root": "R1 (gen 1)", "slot": "empty", "lev5": "—", "snap": "—"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 20)", "action": "inserts key 2 into slot 2 of the root node",
+     "src": "TrieMap.java:338-341", "set": {"slot": "SNode 2 → 20"}, "result": "null"},
+    {"thread": "init", "op": "put(32, 320)", "action": "key 32 hashes to the same root slot: both keys move into a new second-level node",
+     "src": "TrieMap.java:299-301, 964-965", "set": {"slot": "INode → second-level node", "lev5": "CNode [2 → 20, 32 → 320]"}, "result": "null"},
+    {"thread": "T1", "op": "remove(32)", "action": "removes key 32; one key is left, so the node is contracted into a tomb node and the GCAS commits",
+     "src": "TrieMap.java:509-511, 878-881, 143-145", "set": {"lev5": "TNode 2 → 20 (tomb)"}},
+    {"thread": "T1", "op": "remove(32)", "action": "reads the node back, sees the tomb and is about to move key 2 up into the root (cleanParent)",
+     "src": "TrieMap.java:522-525"},
+    {"thread": "T2", "op": "snapshotGet(2)", "action": "readOnlySnapshot swaps the map's root for a copy with a new generation; the snapshot keeps the old root R1",
+     "src": "TrieMap.java:1303-1306", "set": {"root": "R2 (gen 2)", "snap": "R1 (gen 1)"}},
+    {"thread": "T2", "op": "snapshotGet(2)", "action": "the read-only lookup walks into the second-level node, finds the tomb and compares the keys with ==",
+     "src": "TrieMap.java:426, 447-449, 465-468", "reads": "tn.k → the Key(2) object stored by put; k → a new, equal Key(2) object: not the same object",
+     "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "remove(32)", "action": "the clean-up GCAS on R1 sees the new generation and aborts; the generation changed, so it is not retried and the tomb stays",
+     "src": "TrieMap.java:114, 143, 152-155, 577-578", "result": "320"},
+    {"thread": "after", "op": "snapshotGet(2)", "action": "a new snapshot of R2 reaches the same generation-1 node with the tomb and compares by identity again",
+     "src": "TrieMap.java:426, 465-468", "mark": "bad", "result": "null"}
+  ],
+  "outcome": "Both snapshot reads returned null for key 2, which was in the map all the time. In every sequential order a snapshot maps 2 to 20; the tomb node's key is compared by object identity (TrieMap.java:465) instead of equals."
+}

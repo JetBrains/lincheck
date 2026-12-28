@@ -1,0 +1,286 @@
+{
+  "slug": "ghidra",
+  "repo": "NationalSecurityAgency/ghidra",
+  "artifacts": [
+    "github:NationalSecurityAgency/ghidra@89a3e1f6f0cf3749f0e894f9dd4cce771955dde7"
+  ],
+  "jdk": 17,
+  "source": "upstream",
+  "commit": "89a3e1f6f0cf3749f0e894f9dd4cce771955dde7",
+  "structures": [
+    {
+      "fqn": "ghidra.util.datastruct.CopyOnWriteWeakSet",
+      "test": "tests/CopyOnWriteWeakSetTest.kt",
+      "operations": "add/remove/contains/size/snapshot (iteration)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "ghidra.async.AsyncReference",
+      "test": "tests/AsyncReferenceTest.kt",
+      "operations": "addListener/removeListener/set (returns notified listeners)/get",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "ghidra.util.datastruct.ThreadSafeListenerStorage",
+      "test": "tests/ThreadSafeListenerStorageTest.kt",
+      "operations": "add/remove/size/fire (forEach)/fireAndAdd (add during forEach)",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "CopyOnWriteWeakSet: contains(x) sees an element a concurrent add(x) just published, then size() returns 0",
+      "structure": "ghidra.util.datastruct.CopyOnWriteWeakSet",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingCowWeakSetSizeTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "add (synchronized, CopyOnWriteWeakSet.java:56-62) copies the WeakHashMap, whose put makes plain stores to the table slot and then to size (WeakHashMap.java:470, :471, JDK 17), and publishes the copy with a plain store to the non-volatile field weakHashStorage (CopyOnWriteWeakSet.java:61; WeakSet.java:36). contains and size read the field without the lock (CopyOnWriteWeakSet.java:96, :91) and then the slot (WeakHashMap.java:435) and size (:366), so a reader can see the new map and its entry but the old size 0. The printed jmm execution uses a read-read incoherence on size (JAM21-only), but the outcome also has a coherent execution, shown by the execution counts and by herd7.",
+      "contract": "none stated as 'thread-safe'; implied by CopyOnWriteWeakSet.java:36-39 ('if this structure is only ever used from a single thread, like the Swing thread, then you do not need the overhead of this class'), WeakDataStructureFactory.java:21 ('Factory for creating containers to use in various threading environments') and :50 ('Use when iterations outweigh mutations'); synchronized mutators; HeadlessTimedTaskMonitor iterates on its Timer thread (lines 42-45, 122)",
+      "herd": "herd/CowSetSizePublish.java.litmus: JAM21 Sometimes; herd/CowSetSizePublish.litmus: Arm Sometimes; herd/CowSetSizePublish.x86-litmus: x86-TSO Never; herd/CowSetSizeCoRR.java.litmus: JAM21 Sometimes, herd/CowSetSizeCoRR.litmus: Arm Never (printed variant only)",
+      "upstream": "not found",
+      "confidence": "medium"
+    },
+    {
+      "key": "F2",
+      "title": "AsyncReference: two concurrent addChangeListener calls lose one listener",
+      "structure": "ghidra.async.AsyncReference",
+      "class": "BUG-SC",
+      "test": "tests/FindingAsyncReferenceLostListenerTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "addChangeListener copies the listeners list and adds to the copy before taking the monitor (AsyncReference.java:277-278), then stores the copy under the monitor (279-281). Two concurrent calls both copy the same list, and the second store overwrites the first thread's listener; set(2) afterwards notifies only one listener (AsyncReference.java:210-223). removeChangeListener holds the monitor throughout (289-295).",
+      "contract": "none stated as 'thread-safe'; class Javadoc: 'An observable reference useful for asynchronous computations' (AsyncReference.java:30) and 'all change listener are invoked' on a change (line 42); every other method synchronized, set invokes listeners 'without the lock' (line 217)",
+      "herd": "not run",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "AsyncReference.addChangeListener throws NullPointerException next to a concurrent removeChangeListener",
+      "structure": "ghidra.async.AsyncReference",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingAsyncReferenceNpeTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "removeChangeListener (holding the monitor) builds new ArrayList<>(listeners), whose constructor makes a plain store to elementData (ArrayList.java:190, JDK 17), and publishes the copy with a plain store to listeners (AsyncReference.java:293). addChangeListener reads listeners without the monitor (AsyncReference.java:277), sees the new list but its elementData still null (ArrayList.java:369), and Arrays.copyOf throws. Same root cause as F2.",
+      "contract": "as F2 (AsyncReference.java:30, :42); a registration call fails with an exception no sequential order produces",
+      "herd": "herd/AsyncRefListenersPublish.java.litmus: JAM21 Sometimes; herd/AsyncRefListenersPublish.litmus: Arm Sometimes (C1/C2, no constructor-exit barrier); herd/AsyncRefListenersPublish-interp.litmus: Arm Never (interpreter); herd/AsyncRefListenersPublish.x86-litmus: x86-TSO Never",
+      "upstream": "not found",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Top-level Kotlin set initialised inside an explored execution gives a wrong contains() result in a later explore() pass under jmm (consistent with L20, static state across executions)",
+      "effect": "false failure",
+      "test": "n/a"
+    },
+    {
+      "title": "sc and jmm do not finish random scenario 4 of ThreadSafeListenerStorageTest within 120 s (L26, slow explorations)",
+      "effect": "hang",
+      "test": "tests/ThreadSafeListenerStorageTest.kt"
+    }
+  ],
+  "inventory": [
+    {
+      "fqn": "ghidra.util.datastruct.CopyOnWriteWeakSet",
+      "kind": "listeners",
+      "mechanism": "synchronized writers copy a WeakHashMap and publish it through a plain field; unlocked readers",
+      "tested": "tests/CopyOnWriteWeakSetTest.kt, tests/FindingCowWeakSetSizeTest.kt"
+    },
+    {
+      "fqn": "ghidra.async.AsyncReference",
+      "kind": "listeners / state machine",
+      "mechanism": "synchronized; copy-on-write listener list, copied outside the monitor in addChangeListener",
+      "tested": "tests/AsyncReferenceTest.kt, tests/FindingAsyncReferenceLostListenerTest.kt, tests/FindingAsyncReferenceNpeTest.kt"
+    },
+    {
+      "fqn": "ghidra.util.datastruct.ThreadSafeListenerStorage / ListenerSet",
+      "kind": "listeners",
+      "mechanism": "synchronized + AtomicInteger iterator count; iteration outside the monitor; Proxy dispatch in ListenerSet",
+      "tested": "tests/ThreadSafeListenerStorageTest.kt (storage only)"
+    },
+    {
+      "fqn": "ghidra.program.database.DbCache, DbObject",
+      "kind": "cache",
+      "mechanism": "volatile modification counts, lock-free validity check, WeakReferenceCache, ghidra.util.Lock",
+      "tested": "no: Java 22+ syntax (_, DbCache.java:99, :161); master needs JDK 25, the kit has 17/21"
+    },
+    {
+      "fqn": "generic.concurrent.ConcurrentQ, ProgressTracker, FutureTaskMonitor, QResult",
+      "kind": "work queue",
+      "mechanism": "ReentrantLock + 2 Conditions, volatile progress fields, synchronized listener chains",
+      "tested": "no: needs a GThreadPool (a ThreadPoolExecutor with real threads)"
+    },
+    {
+      "fqn": "generic.concurrent.GThreadPool",
+      "kind": "pool",
+      "mechanism": "ThreadPoolExecutor",
+      "tested": "no: real threads"
+    },
+    {
+      "fqn": "generic.concurrent.ConcurrentListenerSet",
+      "kind": "listeners",
+      "mechanism": "delegates to ConcurrentHashMap",
+      "tested": "no: only delegates"
+    },
+    {
+      "fqn": "generic.concurrent.ReentryGuard",
+      "kind": "other",
+      "mechanism": "plain fields",
+      "tested": "no: \"This implementation is *not* thread safe\" (ReentryGuard.java:43)"
+    },
+    {
+      "fqn": "ghidra.util.datastruct.CopyOnReadWeakSet",
+      "kind": "listeners",
+      "mechanism": "every method synchronized",
+      "tested": "no: fully locked, weak references"
+    },
+    {
+      "fqn": "ghidra.util.datastruct.LRUMap, FixedSizeHashMap, WeakValueHashMap, AbstractWeakValueMap, SoftCacheMap",
+      "kind": "map / cache",
+      "mechanism": "no synchronization",
+      "tested": "no: not thread-safe (\"Note: this class is not thread safe\", LRUMap.java:38)"
+    },
+    {
+      "fqn": "ghidra.util.datastruct.ObjectCache, WeakStore",
+      "kind": "cache",
+      "mechanism": "synchronized, weak references",
+      "tested": "no: fully locked, GC-dependent"
+    },
+    {
+      "fqn": "generic.cache.WeakReferenceCache",
+      "kind": "cache",
+      "mechanism": "synchronized, weak references",
+      "tested": "no: \"All public methods are synchronized\" (WeakReferenceCache.java:31)"
+    },
+    {
+      "fqn": "generic.cache.CachingPool",
+      "kind": "pool",
+      "mechanism": "synchronized + cleanup task on the static GTimer thread",
+      "tested": "no: locked; the cleanup runs on a timer thread (see Notes)"
+    },
+    {
+      "fqn": "generic.cache.FixedSizeMRUCachingFactory",
+      "kind": "cache",
+      "mechanism": "unsynchronized LRUMap",
+      "tested": "no: not thread-safe"
+    },
+    {
+      "fqn": "ghidra.util.timer.GTimerCache",
+      "kind": "cache",
+      "mechanism": "synchronized + GTimer + System.currentTimeMillis",
+      "tested": "no: locked, timer thread, wall clock"
+    },
+    {
+      "fqn": "ghidra.async.AsyncLazyValue, AsyncLazyMap",
+      "kind": "lazy init / cache",
+      "mechanism": "synchronized + CompletableFuture callbacks",
+      "tested": "no: fully locked; budget (see Notes)"
+    },
+    {
+      "fqn": "ghidra.async.AsyncDebouncer, AsyncTimer",
+      "kind": "scheduler",
+      "mechanism": "synchronized + java.util.Timer",
+      "tested": "no: timer thread"
+    },
+    {
+      "fqn": "ghidra.async.AsyncFence, AsyncPairingQueue",
+      "kind": "other / queue",
+      "mechanism": "synchronized + CompletableFuture",
+      "tested": "no: locked; budget"
+    },
+    {
+      "fqn": "ghidra.util.task.TaskMonitorAdapter",
+      "kind": "state machine",
+      "mechanism": "volatile cancel flag, synchronized transitions",
+      "tested": "no: locked"
+    },
+    {
+      "fqn": "ghidra.util.task.WrappingTaskMonitor",
+      "kind": "other",
+      "mechanism": "plain delegate field read without the lock",
+      "tested": "no: unsynchronized by documented design (\"we do not synchronize the methods of this class\", lines 27-30)"
+    },
+    {
+      "fqn": "ghidra.util.worker.AbstractWorker, Worker, PriorityWorker, Job",
+      "kind": "work queue",
+      "mechanism": "ConcurrentQ, volatile flags",
+      "tested": "no: thread pool"
+    },
+    {
+      "fqn": "ghidra.util.graph.AbstractDependencyGraph",
+      "kind": "other",
+      "mechanism": "every method synchronized",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "ghidra.generic.util.datastruct.SemisparseByteArray",
+      "kind": "buffer",
+      "mechanism": "every method synchronized",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "ghidra.util.Lock",
+      "kind": "lock",
+      "mechanism": "subclass of ReentrantReadWriteLock",
+      "tested": "no: thin wrapper"
+    },
+    {
+      "fqn": "ghidra.trace.util.CopyOnWrite.AbstractCowMap / HashCowMap / WeakHashCowSet",
+      "kind": "map",
+      "mechanism": "AtomicReference.getAndUpdate over copied HashMaps",
+      "tested": "no: CAS only (category 4), budget; the set keys by System.identityHashCode, constant under the checker (see Notes)"
+    },
+    {
+      "fqn": "ghidra.app.plugin.assembler.sleigh.sem.AbstractAssemblyState",
+      "kind": "lazy init",
+      "mechanism": "volatile hasHash + volatile hash",
+      "tested": "no: both volatile, idempotent"
+    },
+    {
+      "fqn": "ghidra.formats.gfilesystem.FileSystemRefManager",
+      "kind": "registry",
+      "mechanism": "synchronized reference list",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "db.Table, db.DBHandle, db.buffers.BufferMgr",
+      "kind": "other",
+      "mechanism": "synchronized on the database, buffer files",
+      "tested": "no: needs a database and buffer files"
+    },
+    {
+      "fqn": "ghidra.framework.data.*TransactionManager, GhidraFileData, ghidra.framework.task.GTaskManager",
+      "kind": "lock / scheduler",
+      "mechanism": "synchronized, ghidra.util.Lock, thread pools",
+      "tested": "no: need domain objects, a project, thread pools"
+    },
+    {
+      "fqn": "docking.widgets.table.threaded.*, docking.widgets.fieldpanel.FieldPanel",
+      "kind": "other",
+      "mechanism": "Swing + worker threads",
+      "tested": "no: GUI"
+    }
+  ]
+}

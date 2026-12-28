@@ -1,0 +1,1 @@
+io.micronaut:micronaut-core:4.10.37

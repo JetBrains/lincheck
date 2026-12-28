@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "One CachedCompositePropertySource with one namespace that holds key a and an empty names cache; a Spring thread enumerates the names while a release adds key b and its notification clears the cache.",
+  "threads": [
+    {"id": "T1", "name": "Spring thread"},
+    {"id": "T2", "name": "Apollo release + notification"}
+  ],
+  "state": [
+    {"key": "keys", "label": "namespace keys", "kind": "array"},
+    {"key": "names", "label": "names (cache)", "kind": "value"},
+    {"key": "computed", "label": "T1 computed names", "kind": "value"}
+  ],
+  "initial": {"keys": ["a"], "names": "null", "computed": ""},
+  "steps": [
+    {"thread": "T1", "op": "getPropertyNames()", "action": "reads the cache: it is empty",
+     "src": "CachedCompositePropertySource.java:38", "reads": "names → null"},
+    {"thread": "T1", "op": "getPropertyNames()", "action": "computes the names from the sources through CompositePropertySource.getPropertyNames(); not stored yet",
+     "src": "CachedCompositePropertySource.java:40, CompositePropertySource.java:80-90", "reads": "namespace keys → [a]", "set": {"computed": "[a]"}},
+    {"thread": "T2", "op": "update(a, b)", "action": "the new release is applied: the namespace now holds a and b",
+     "src": "test: SnapshotPropertySource.keys (stands for DefaultConfig's properties snapshot)", "set": {"keys": ["a", "b"]}},
+    {"thread": "T2", "op": "update(a, b)", "action": "the change notification clears the cache, which is already empty",
+     "src": "CachedCompositePropertySource.java:64", "set": {"names": "null"}, "result": "void"},
+    {"thread": "T1", "op": "getPropertyNames()", "action": "stores the names computed from the old release, after the clearing",
+     "src": "CachedCompositePropertySource.java:40", "set": {"names": "[a]"}, "result": "[a]", "mark": "stale"},
+    {"thread": "after", "op": "getPropertyNames()", "action": "the cache is not empty, so it is returned as it is",
+     "src": "CachedCompositePropertySource.java:38-42", "reads": "names → [a]", "result": "[a]", "mark": "bad"}
+  ],
+  "outcome": "After the release and its notification have both completed, getPropertyNames() returns [a] although the namespace holds a and b. In every order of the two operations the final enumeration sees the new release, because the notification clears the cache after the release is applied."
+}

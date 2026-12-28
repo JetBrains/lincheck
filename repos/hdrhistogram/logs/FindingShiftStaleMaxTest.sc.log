@@ -1,0 +1,2173 @@
+HDR_PROBE packed array, publication scenario run sequentially: physicalLength 16 -> 16 -> 32, get(0)=258 get(128)=1 get(136)=1
+HDR_PROBE packed array, last-leaf scenario run sequentially: physicalLength 16 -> 16 -> 32, get(0)=513
+HDR_PROBE packed array, expand scenario run sequentially: physicalLength 16 -> 16, get(0)=2 get(8)=1
+HDR_PROBE packed array, get(1000) of 64: java.lang.ArrayIndexOutOfBoundsException: Attempting access at index 1000, beyond virtualLength 64
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, record(0), shiftValuesLeft(1): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, shiftValuesLeft(1), record(0): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), record(4), shiftValuesLeft(1): n=2 c0=0 c1=0 c2=1 c4=0 c8=1 max=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), record(4): n=2 c0=0 c1=0 c2=1 c4=1 c8=0 max=7
+HDR_PROBE ConcurrentHistogram(0): record(4), record(8): highestTrackableValue 2 -> 7 -> 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE ConcurrentHistogram(0): record(8), record(4): highestTrackableValue 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE Recorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE SingleWriterRecorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE Histogram(1,15,0): record(1), recordValue(16): ArrayIndexOutOfBoundsException; n=1 c0=0 max=1 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(32): ArrayIndexOutOfBoundsException; n=1 c0=0 max=3 highestTrackableValue=15
+HDR_PROBE auto-resizing Histogram(0): record(1), shiftValuesLeft(1), recordValue(4): no exception; n=2 c0=1 max=7 highestTrackableValue=2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ----------------------------------------------------------------- |
+|                   Thread 1                   |      Thread 2      |
+| ----------------------------------------------------------------- |
+| record(1): void                              |                    |
+| ----------------------------------------------------------------- |
+| record(4): void                              | shiftLeft(1): void |
+| ----------------------------------------------------------------- |
+| counts(): n=2 c0=0 c1=0 c2=1 c4=0 c8=1 max=7 |                    |
+| ----------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingShiftStaleMaxTest#1
+    hb: T-1:0
+  T0:3: Actor Start record(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingShiftStaleMaxTest#1.histogram final at FindingShiftStaleMaxTest.record(FindingShiftStaleMaxTest.kt:13)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingShiftStaleMaxTest#1.histogram final read=ConcurrentHistogram#2 at FindingShiftStaleMaxTest.record(FindingShiftStaleMaxTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile WriterReaderPhaser#3.startEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=0 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile WriterReaderPhaser#3.startEpoch write=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:27: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[1] fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[1] read=0 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Write Volatile AtomicLongArrayWithNormalizingOffset#5[1] write=1 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    hb: T-1:0
+  T0:38: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:120)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile WriterReaderPhaser.evenEndEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile WriterReaderPhaser.evenEndEpochUpdater final read=CASUpdater#6 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile WriterReaderPhaser#3.evenEndEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile WriterReaderPhaser#3.evenEndEpoch read=0 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Write Volatile WriterReaderPhaser#3.evenEndEpoch write=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:45: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:198)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:198)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Volatile AbstractHistogram.maxValueUpdater final at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile AbstractHistogram.maxValueUpdater final read=CASUpdater#7 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue compareAndSet(0, 1) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 compareAndSet(0, 1) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Write Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue write=1 compareAndSet(0, 1) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0
+  T0:56: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    rf: T0:55
+    hb: T-1:0
+  T0:58: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:215)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:218)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:218)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile AbstractHistogram.minNonZeroValueUpdater final at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile AbstractHistogram.minNonZeroValueUpdater final read=CASUpdater#8 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue compareAndSet(9223372036854775807, 1) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 compareAndSet(9223372036854775807, 1) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue write=1 compareAndSet(9223372036854775807, 1) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0
+  T0:71: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=1 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    rf: T0:70
+    hb: T-1:0
+  T0:73: Read^req Volatile ConcurrentHistogram.totalCountUpdater final at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile ConcurrentHistogram.totalCountUpdater final read=CASUpdater#9 at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Volatile ConcurrentHistogram#2.totalCount fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile ConcurrentHistogram#2.totalCount read=0 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Write Volatile ConcurrentHistogram#2.totalCount write=1 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0
+  T0:78: Actor End record(1)
+    hb: T-1:0
+  T0:79: ThreadFinish [0]
+    hb: T-1:0
+  T0:80: ThreadFork [1]
+    hb: T-1:0
+  T0:81: Actor Start record(4)
+    hb: T-1:0
+  T0:82: Read^req Volatile FindingShiftStaleMaxTest#1.histogram final at FindingShiftStaleMaxTest.record(FindingShiftStaleMaxTest.kt:13)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile FindingShiftStaleMaxTest#1.histogram final read=ConcurrentHistogram#2 at FindingShiftStaleMaxTest.record(FindingShiftStaleMaxTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:84: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:115)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Volatile WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:102: Read^req Volatile WriterReaderPhaser#3.startEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:103: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    rf: T0:26
+    hb: T-1:0
+  T0:104: Write Volatile WriterReaderPhaser#3.startEpoch write=2 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionEnter(WriterReaderPhaser.java:166)
+    hb: T-1:0
+  T0:105: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    hb: T-1:0
+  T0:108: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0
+  T0:110: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    hb: T-1:0
+  T0:112: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[3] fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[3] read=0 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Write Volatile AtomicLongArrayWithNormalizingOffset#5[3] write=1 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.atomicIncrement(ConcurrentHistogram.java:682)
+    hb: T-1:0
+  T0:116: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:120)
+    hb: T-1:0
+  T0:117: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.incrementCountAtIndex(ConcurrentHistogram.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Read^req Volatile WriterReaderPhaser.evenEndEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile WriterReaderPhaser.evenEndEpochUpdater final read=CASUpdater#6 at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T-1:0
+    hb: T-1:0
+  T0:120: Read^req Volatile WriterReaderPhaser#3.evenEndEpoch fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile WriterReaderPhaser#3.evenEndEpoch read=1 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    rf: T0:44
+    hb: T-1:0
+  T0:122: Write Volatile WriterReaderPhaser#3.evenEndEpoch write=2 fetchAndAdd(1, Pre) at org/HdrHistogram/WriterReaderPhaser.writerCriticalSectionExit(WriterReaderPhaser.java:184)
+    hb: T-1:0
+  T0:123: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    rf: T0:55
+    hb: T-1:0
+  T0:125: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:198)
+    hb: T-1:0
+  T0:126: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:198)
+    rf: T-1:0
+    hb: T-1:0
+  T0:127: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    hb: T-1:0
+  T0:128: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    rf: T0:55
+    hb: T-1:0
+  T0:129: Read^req Volatile AbstractHistogram.maxValueUpdater final at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0
+  T0:130: Read^rsp Volatile AbstractHistogram.maxValueUpdater final read=CASUpdater#7 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue compareAndSet(1, 4) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0
+  T0:132: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 compareAndSet(1, 4) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T1:103
+    hb: T-1:0, T1:103
+  T0:133: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    hb: T-1:0, T1:103
+  T0:134: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    rf: T1:103
+    hb: T-1:0, T1:103
+  T0:135: Read^req Volatile AbstractHistogram.maxValueUpdater final at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0, T1:103
+  T0:136: Read^rsp Volatile AbstractHistogram.maxValueUpdater final read=CASUpdater#7 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T-1:0
+    hb: T-1:0, T1:103
+  T0:137: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue compareAndSet(0, 4) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0, T1:103
+  T0:138: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=0 compareAndSet(0, 4) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    rf: T1:103
+    hb: T-1:0, T1:103
+  T0:139: Write Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue write=4 compareAndSet(0, 4) at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:201)
+    hb: T-1:0, T1:103
+  T0:140: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    hb: T-1:0, T1:103
+  T0:141: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=4 at org/HdrHistogram/AbstractHistogram.updatedMaxValue(AbstractHistogram.java:200)
+    rf: T0:139
+    hb: T-1:0, T1:103
+  T0:142: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    hb: T-1:0, T1:103
+  T0:143: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=1 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    rf: T0:70
+    hb: T-1:0, T1:103
+  T0:144: Read^req Volatile ConcurrentHistogram.totalCountUpdater final at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0, T1:103
+  T0:145: Read^rsp Volatile ConcurrentHistogram.totalCountUpdater final read=CASUpdater#9 at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    rf: T-1:0
+    hb: T-1:0, T1:103
+  T0:146: Read^req Volatile ConcurrentHistogram#2.totalCount fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0, T1:103
+  T0:147: Read^rsp Volatile ConcurrentHistogram#2.totalCount read=1 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    rf: T0:77
+    hb: T-1:0, T1:103
+  T0:148: Write Volatile ConcurrentHistogram#2.totalCount write=2 fetchAndAdd(1, Post) at org/HdrHistogram/ConcurrentHistogram.incrementTotalCount(ConcurrentHistogram.java:476)
+    hb: T-1:0, T1:103
+  T0:149: Actor End record(4)
+    hb: T-1:0, T1:103
+  T0:150: ThreadFinish [0]
+    hb: T-1:0, T1:103
+  T0:151: ThreadJoin^req [1]
+    hb: T-1:0, T1:103
+  T0:152: ThreadJoin^rsp []
+    senders: T1:317
+    hb: T-1:0, T1:317
+  T0:153: Actor Start counts()
+    hb: T-1:0, T1:317
+  T0:154: Read^req Volatile FindingShiftStaleMaxTest#1.histogram final at FindingShiftStaleMaxTest.counts(FindingShiftStaleMaxTest.kt:15)
+    hb: T-1:0, T1:317
+  T0:155: Read^rsp Volatile FindingShiftStaleMaxTest#1.histogram final read=ConcurrentHistogram#2 at FindingShiftStaleMaxTest.counts(FindingShiftStaleMaxTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:317
+  T0:156: Alloc StringBuilder#10
+    hb: T-1:0, T1:317
+  T0:157: Read^req Volatile ConcurrentHistogram.totalCountUpdater final at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    hb: T-1:0, T1:317
+  T0:158: Read^rsp Volatile ConcurrentHistogram.totalCountUpdater final read=CASUpdater#9 at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:159: Read^req Volatile ConcurrentHistogram#2.totalCount at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    hb: T-1:0, T1:317
+  T0:160: Read^rsp Volatile ConcurrentHistogram#2.totalCount read=2 at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    rf: T0:148
+    hb: T-1:0, T1:317
+  T0:161: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:162: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:163: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:164: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:165: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:166: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:167: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T1:317
+  T0:168: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:169: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T1:317
+  T0:170: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:171: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T1:317
+  T0:172: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:173: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T1:317
+  T0:174: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:175: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    hb: T-1:0, T1:317
+  T0:176: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:177: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T1:317
+  T0:178: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:179: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T1:317
+  T0:180: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:181: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:317
+  T0:182: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:183: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:184: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:185: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:186: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:187: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:188: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:292
+    hb: T-1:0, T1:317
+  T0:189: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:190: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:191: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T1:317
+  T0:192: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:193: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T1:317
+  T0:194: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:195: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:196: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:197: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:198: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:199: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:200: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T1:317
+  T0:201: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T1:317
+  T0:202: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:203: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[4] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:204: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[4] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:240
+    hb: T-1:0, T1:317
+  T0:205: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:206: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:207: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:208: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:209: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:210: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T1:317
+  T0:211: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T1:317
+  T0:212: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:213: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[4] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:214: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[4] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:186
+    hb: T-1:0, T1:317
+  T0:215: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T1:317
+  T0:216: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:217: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T1:317
+  T0:218: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:219: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:317
+  T0:220: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:221: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:317
+  T0:222: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:189
+    hb: T-1:0, T1:317
+  T0:223: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:317
+  T0:224: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:190
+    hb: T-1:0, T1:317
+  T0:225: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:226: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:317
+  T0:227: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:317
+  T0:228: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:229: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:230: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:231: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:232: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:233: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:234: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:235: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T1:317
+  T0:236: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:237: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T1:317
+  T0:238: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:239: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T1:317
+  T0:240: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:241: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T1:317
+  T0:242: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:243: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    hb: T-1:0, T1:317
+  T0:244: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:245: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T1:317
+  T0:246: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:247: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T1:317
+  T0:248: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:249: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:317
+  T0:250: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:251: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:252: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:253: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:254: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:255: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:256: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:226
+    hb: T-1:0, T1:317
+  T0:257: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:258: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:259: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T1:317
+  T0:260: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:261: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T1:317
+  T0:262: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:263: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:264: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:265: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:266: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:267: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:268: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T1:317
+  T0:269: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T1:317
+  T0:270: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:271: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[0] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:272: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[0] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:228
+    hb: T-1:0, T1:317
+  T0:273: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:274: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:275: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:276: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:277: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:278: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T1:317
+  T0:279: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T1:317
+  T0:280: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:281: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[0] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:282: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[0] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:174
+    hb: T-1:0, T1:317
+  T0:283: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T1:317
+  T0:284: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:285: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T1:317
+  T0:286: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:287: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:317
+  T0:288: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:289: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:317
+  T0:290: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:257
+    hb: T-1:0, T1:317
+  T0:291: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:317
+  T0:292: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:258
+    hb: T-1:0, T1:317
+  T0:293: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:294: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:317
+  T0:295: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:317
+  T0:296: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:297: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:298: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:299: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:300: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:301: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:302: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:303: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T1:317
+  T0:304: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:305: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T1:317
+  T0:306: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:307: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T1:317
+  T0:308: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:309: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T1:317
+  T0:310: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:311: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    hb: T-1:0, T1:317
+  T0:312: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:313: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T1:317
+  T0:314: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:315: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T1:317
+  T0:316: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:317: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:317
+  T0:318: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:319: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:320: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:321: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:322: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:323: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:324: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:294
+    hb: T-1:0, T1:317
+  T0:325: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:326: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:327: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T1:317
+  T0:328: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:329: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T1:317
+  T0:330: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:331: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:332: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:333: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:334: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:335: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:336: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T1:317
+  T0:337: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T1:317
+  T0:338: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:339: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[1] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:340: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[1] read=1 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T0:37
+    hb: T-1:0, T1:317
+  T0:341: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:342: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:343: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:344: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:345: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:346: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T1:317
+  T0:347: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T1:317
+  T0:348: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:349: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[1] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:350: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[1] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:351: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T1:317
+  T0:352: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:353: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T1:317
+  T0:354: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:355: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:317
+  T0:356: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:357: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:317
+  T0:358: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:325
+    hb: T-1:0, T1:317
+  T0:359: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:317
+  T0:360: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:326
+    hb: T-1:0, T1:317
+  T0:361: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:362: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:317
+  T0:363: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:317
+  T0:364: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:365: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:366: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:367: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:368: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:369: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:370: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:371: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T1:317
+  T0:372: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:373: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T1:317
+  T0:374: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:375: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T1:317
+  T0:376: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:377: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T1:317
+  T0:378: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:379: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    hb: T-1:0, T1:317
+  T0:380: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:381: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T1:317
+  T0:382: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:383: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T1:317
+  T0:384: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:385: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:317
+  T0:386: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:387: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:388: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:389: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:390: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:391: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:392: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:362
+    hb: T-1:0, T1:317
+  T0:393: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:394: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:395: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T1:317
+  T0:396: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:397: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T1:317
+  T0:398: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:399: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:400: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:401: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:402: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:403: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:404: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T1:317
+  T0:405: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T1:317
+  T0:406: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:407: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[2] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:408: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[2] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:409: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:410: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:411: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:412: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:413: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:414: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T1:317
+  T0:415: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T1:317
+  T0:416: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:417: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[2] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:418: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[2] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:419: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T1:317
+  T0:420: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:421: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T1:317
+  T0:422: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:423: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:317
+  T0:424: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:425: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:317
+  T0:426: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:393
+    hb: T-1:0, T1:317
+  T0:427: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:317
+  T0:428: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:394
+    hb: T-1:0, T1:317
+  T0:429: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:430: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:317
+  T0:431: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:317
+  T0:432: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:433: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:434: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:435: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:436: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:437: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:438: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:439: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T1:317
+  T0:440: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:441: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T1:317
+  T0:442: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:443: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T1:317
+  T0:444: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:445: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T1:317
+  T0:446: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:447: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    hb: T-1:0, T1:317
+  T0:448: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.getCountAtValue(AbstractHistogram.java:1509)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:449: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T1:317
+  T0:450: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:451: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T1:317
+  T0:452: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:453: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:317
+  T0:454: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:455: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:456: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:457: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:458: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:459: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:460: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:430
+    hb: T-1:0, T1:317
+  T0:461: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:317
+  T0:462: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:463: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T1:317
+  T0:464: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:465: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T1:317
+  T0:466: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:467: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:468: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:469: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:470: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:471: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:472: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T1:317
+  T0:473: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T1:317
+  T0:474: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T1:248
+    hb: T-1:0, T1:317
+  T0:475: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[3] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T1:317
+  T0:476: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[3] read=1 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T0:115
+    hb: T-1:0, T1:317
+  T0:477: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:478: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:479: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:480: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:481: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T1:317
+  T0:482: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T1:317
+  T0:483: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T1:317
+  T0:484: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T1:249
+    hb: T-1:0, T1:317
+  T0:485: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[3] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T1:317
+  T0:486: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[3] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:487: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T1:317
+  T0:488: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:489: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T1:317
+  T0:490: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:491: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:317
+  T0:492: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:493: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:317
+  T0:494: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:461
+    hb: T-1:0, T1:317
+  T0:495: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:317
+  T0:496: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#14 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:462
+    hb: T-1:0, T1:317
+  T0:497: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:317
+  T0:498: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:317
+  T0:499: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:317
+  T0:500: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:501: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    hb: T-1:0, T1:317
+  T0:502: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=4 at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    rf: T0:139
+    hb: T-1:0, T1:317
+  T0:503: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    hb: T-1:0, T1:317
+  T0:504: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=4 at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    rf: T0:139
+    hb: T-1:0, T1:317
+  T0:505: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:506: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:507: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:508: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:509: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T1:317
+  T0:510: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:511: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.valueFromIndex(AbstractHistogram.java:2466)
+    hb: T-1:0, T1:317
+  T0:512: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.valueFromIndex(AbstractHistogram.java:2466)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:513: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:514: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:515: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T1:317
+  T0:516: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:517: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.sizeOfEquivalentValueRange(AbstractHistogram.java:1176)
+    hb: T-1:0, T1:317
+  T0:518: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.sizeOfEquivalentValueRange(AbstractHistogram.java:1176)
+    rf: T-1:0
+    hb: T-1:0, T1:317
+  T0:519: Actor End counts()
+    hb: T-1:0, T1:317
+  T0:520: ThreadFinish [0]
+    hb: T-1:0, T1:317
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:80
+    hb: T-1:0, T0:80
+  T1:2: Actor Start shiftLeft(1)
+    hb: T-1:0, T0:80
+  T1:3: Read^req Volatile FindingShiftStaleMaxTest#1.histogram final at FindingShiftStaleMaxTest.shiftLeft(FindingShiftStaleMaxTest.kt:14)
+    hb: T-1:0, T0:80
+  T1:4: Read^rsp Volatile FindingShiftStaleMaxTest#1.histogram final read=ConcurrentHistogram#2 at FindingShiftStaleMaxTest.shiftLeft(FindingShiftStaleMaxTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:80
+  T1:5: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.integerToDoubleValueConversionRatio at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:864)
+    hb: T-1:0, T0:80
+  T1:6: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.integerToDoubleValueConversionRatio read=Double#16(1.0) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:864)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:7: Read^req Volatile ConcurrentHistogram.totalCountUpdater final at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    hb: T-1:0, T0:80
+  T1:8: Read^rsp Volatile ConcurrentHistogram.totalCountUpdater final read=CASUpdater#9 at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:9: Read^req Volatile ConcurrentHistogram#2.totalCount at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    hb: T-1:0, T0:80
+  T1:10: Read^rsp Volatile ConcurrentHistogram#2.totalCount read=1 at org/HdrHistogram/ConcurrentHistogram.getTotalCount(ConcurrentHistogram.java:466)
+    rf: T0:77
+    hb: T-1:0, T0:80
+  T1:11: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    hb: T-1:0, T0:80
+  T1:12: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:86)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:13: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T0:80
+  T1:14: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:15: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:80
+  T1:16: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:17: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:18: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:19: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:20: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:21: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:22: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:23: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:24: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:80
+  T1:25: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    hb: T-1:0, T0:80
+  T1:26: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:27: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    hb: T-1:0, T0:80
+  T1:28: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:88)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:29: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T0:80
+  T1:30: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:31: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T0:80
+  T1:32: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:33: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:34: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:35: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    hb: T-1:0, T0:80
+  T1:36: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:90)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:37: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[0] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    hb: T-1:0, T0:80
+  T1:38: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[0] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:89)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:39: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T0:80
+  T1:40: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:41: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T0:80
+  T1:42: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:43: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:44: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:45: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    hb: T-1:0, T0:80
+  T1:46: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:92)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:47: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[0] at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    hb: T-1:0, T0:80
+  T1:48: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[0] read=0 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:91)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:49: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    hb: T-1:0, T0:80
+  T1:50: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.getCountAtIndex(ConcurrentHistogram.java:95)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:51: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T0:80
+  T1:52: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:53: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:80
+  T1:54: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:55: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:80
+  T1:56: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:23
+    hb: T-1:0, T0:80
+  T1:57: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:80
+  T1:58: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:24
+    hb: T-1:0, T0:80
+  T1:59: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:80
+  T1:60: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:80
+  T1:61: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:80
+  T1:62: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:63: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:879)
+    hb: T-1:0, T0:80
+  T1:64: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:879)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:65: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    hb: T-1:0, T0:80
+  T1:66: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    rf: T0:55
+    hb: T-1:0, T0:80
+  T1:67: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    hb: T-1:0, T0:80
+  T1:68: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 at org/HdrHistogram/AbstractHistogram.getMaxValue(AbstractHistogram.java:1356)
+    rf: T0:55
+    hb: T-1:0, T0:80
+  T1:69: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:70: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:71: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:72: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:73: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T0:80
+  T1:74: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:75: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.valueFromIndex(AbstractHistogram.java:2466)
+    hb: T-1:0, T0:80
+  T1:76: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.valueFromIndex(AbstractHistogram.java:2466)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:77: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:78: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:79: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:80: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:81: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.sizeOfEquivalentValueRange(AbstractHistogram.java:1176)
+    hb: T-1:0, T0:80
+  T1:82: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.sizeOfEquivalentValueRange(AbstractHistogram.java:1176)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:83: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:84: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase read=63 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:85: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    hb: T-1:0, T0:80
+  T1:86: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketMask read=1 at org/HdrHistogram/AbstractHistogram.getBucketIndex(AbstractHistogram.java:2427)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:87: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    hb: T-1:0, T0:80
+  T1:88: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.getSubBucketIndex(AbstractHistogram.java:2437)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:89: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    hb: T-1:0, T0:80
+  T1:90: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2407)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:91: Read^req Volatile AbstractHistogram.$assertionsDisabled final at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    hb: T-1:0, T0:80
+  T1:92: Read^rsp Volatile AbstractHistogram.$assertionsDisabled final read=true at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2408)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:93: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    hb: T-1:0, T0:80
+  T1:94: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude read=0 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2411)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:95: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    hb: T-1:0, T0:80
+  T1:96: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.countsArrayIndex(AbstractHistogram.java:2415)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:97: Read^req Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:882)
+    hb: T-1:0, T0:80
+  T1:98: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength read=5 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:882)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:99: Read^req Volatile AbstractHistogram.maxValueUpdater final at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:887)
+    hb: T-1:0, T0:80
+  T1:100: Read^rsp Volatile AbstractHistogram.maxValueUpdater final read=CASUpdater#7 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:887)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:101: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue getAndSet(0) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:887)
+    hb: T-1:0, T0:80
+  T1:102: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=1 getAndSet(0) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:887)
+    rf: T0:55
+    hb: T-1:0, T0:80
+  T1:103: Write Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue write=0 getAndSet(0) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:887)
+    hb: T-1:0, T0:80
+  T1:104: Read^req Volatile AbstractHistogram.minNonZeroValueUpdater final at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:888)
+    hb: T-1:0, T0:80
+  T1:105: Read^rsp Volatile AbstractHistogram.minNonZeroValueUpdater final read=CASUpdater#8 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:888)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:106: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue getAndSet(9223372036854775807) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:888)
+    hb: T-1:0, T0:80
+  T1:107: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=1 getAndSet(9223372036854775807) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:888)
+    rf: T0:70
+    hb: T-1:0, T0:80
+  T1:108: Write Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue write=9223372036854775807 getAndSet(9223372036854775807) at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:888)
+    hb: T-1:0, T0:80
+  T1:109: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:890)
+    hb: T-1:0, T0:80
+  T1:110: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount read=1 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:890)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:111: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:890)
+    hb: T-1:0, T0:80
+  T1:112: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitude read=0 at org/HdrHistogram/AbstractHistogram.shiftValuesLeft(AbstractHistogram.java:890)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:113: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:318)
+    hb: T-1:0, T0:80
+  T1:114: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:318)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:115: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T0:80
+  T1:116: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:117: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:80
+  T1:118: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:119: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:120: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:121: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:122: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:123: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:124: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:60
+    hb: T-1:0, T0:80
+  T1:125: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:126: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:80
+  T1:127: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:319)
+    hb: T-1:0, T0:80
+  T1:128: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:319)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:129: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:320)
+    hb: T-1:0, T0:80
+  T1:130: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:320)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:131: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.getNormalizingIndexOffset(ConcurrentHistogram.java:197)
+    hb: T-1:0, T0:80
+  T1:132: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.getNormalizingIndexOffset(ConcurrentHistogram.java:197)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:133: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:134: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:135: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:212)
+    hb: T-1:0, T0:80
+  T1:136: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:212)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:137: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    hb: T-1:0, T0:80
+  T1:138: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerLock(WriterReaderPhaser.java:196)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:139: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:80
+  T1:140: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:141: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:142: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#13 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:143: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:144: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:145: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:80
+  T1:146: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:125
+    hb: T-1:0, T0:80
+  T1:147: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:80
+  T1:148: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:126
+    hb: T-1:0, T0:80
+  T1:149: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:80
+  T1:150: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:125
+    hb: T-1:0, T0:80
+  T1:151: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=2 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:80
+  T1:152: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:214)
+    hb: T-1:0, T0:80
+  T1:153: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:214)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:154: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:215)
+    hb: T-1:0, T0:80
+  T1:155: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:215)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:156: Read^req Volatile ConcurrentHistogram.$assertionsDisabled final at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:217)
+    hb: T-1:0, T0:80
+  T1:157: Read^rsp Volatile ConcurrentHistogram.$assertionsDisabled final read=true at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:217)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:158: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:219)
+    hb: T-1:0, T0:80
+  T1:159: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:219)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:160: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:161: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:162: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    hb: T-1:0, T0:80
+  T1:163: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:164: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:165: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:166: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    hb: T-1:0, T0:80
+  T1:167: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:168: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    hb: T-1:0, T0:80
+  T1:169: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:170: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15[0] at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    hb: T-1:0, T0:80
+  T1:171: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15[0] read=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:172: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    hb: T-1:0, T0:80
+  T1:173: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:174: Write Volatile AtomicLongArrayWithNormalizingOffset#15[0] write=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    hb: T-1:0, T0:80
+  T1:175: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:265)
+    hb: T-1:0, T0:80
+  T1:176: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:265)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:177: Write Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset write=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.setNormalizingIndexOffset(ConcurrentHistogram.java:662)
+    hb: T-1:0, T0:80
+  T1:178: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    hb: T-1:0, T0:80
+  T1:179: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:180: Read^req Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:80
+  T1:181: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:177
+    hb: T-1:0, T0:80
+  T1:182: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    hb: T-1:0, T0:80
+  T1:183: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:184: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    hb: T-1:0, T0:80
+  T1:185: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:186: Write Volatile AtomicLongArrayWithNormalizingOffset#15[4] write=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    hb: T-1:0, T0:80
+  T1:187: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:276)
+    hb: T-1:0, T0:80
+  T1:188: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:189: Write Volatile AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.doubleToIntegerValueConversionRatio write=Double#16(1.0) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.setDoubleToIntegerValueConversionRatio(ConcurrentHistogram.java:672)
+    hb: T-1:0, T0:80
+  T1:190: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:227)
+    hb: T-1:0, T0:80
+  T1:191: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:227)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:192: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:228)
+    hb: T-1:0, T0:80
+  T1:193: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:228)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:194: Write Volatile ConcurrentHistogram#2.activeCounts write=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:228)
+    hb: T-1:0, T0:80
+  T1:195: Write Volatile ConcurrentHistogram#2.inactiveCounts write=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:229)
+    hb: T-1:0, T0:80
+  T1:196: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:231)
+    hb: T-1:0, T0:80
+  T1:197: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:231)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:198: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:226)
+    hb: T-1:0, T0:80
+  T1:199: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:226)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:200: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.isHeldByCurrentThread(ReentrantLock.java:615)
+    hb: T-1:0, T0:80
+  T1:201: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.isHeldByCurrentThread(ReentrantLock.java:615)
+    rf: T-1:0
+    hb: T-1:0, T0:80
+  T1:202: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:80
+  T1:203: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:126
+    hb: T-1:0, T0:80
+  T1:204: Read^req Volatile WriterReaderPhaser#3.startEpoch at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:231)
+    hb: T-1:0, T0:80
+  T1:205: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=2 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:231)
+    rf: T0:104
+    hb: T-1:0, T0:104
+  T1:206: Read^req Volatile WriterReaderPhaser.oddEndEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    hb: T-1:0, T0:104
+  T1:207: Read^rsp Volatile WriterReaderPhaser.oddEndEpochUpdater final read=CASUpdater#18 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    rf: T-1:0
+    hb: T-1:0, T0:104
+  T1:208: Write Volatile WriterReaderPhaser#3.oddEndEpoch write=-9223372036854775808 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    hb: T-1:0, T0:104
+  T1:209: Read^req Volatile WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:104
+  T1:210: Read^rsp Volatile WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:104
+  T1:211: Read^req Volatile WriterReaderPhaser#3.startEpoch getAndSet(-9223372036854775808) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:104
+  T1:212: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=2 getAndSet(-9223372036854775808) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    rf: T0:104
+    hb: T-1:0, T0:104
+  T1:213: Write Volatile WriterReaderPhaser#3.startEpoch write=-9223372036854775808 getAndSet(-9223372036854775808) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:104
+  T1:214: Read^req Volatile WriterReaderPhaser#3.evenEndEpoch at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:241)
+    hb: T-1:0, T0:104
+  T1:215: Read^rsp Volatile WriterReaderPhaser#3.evenEndEpoch read=2 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:241)
+    rf: T0:122
+    hb: T-1:0, T0:122
+  T1:216: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    hb: T-1:0, T0:122
+  T1:217: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:218: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:122
+  T1:219: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=0 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:220: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    hb: T-1:0, T0:122
+  T1:221: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:259)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:222: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    hb: T-1:0, T0:122
+  T1:223: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:224: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5[0] at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    hb: T-1:0, T0:122
+  T1:225: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5[0] read=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:261)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:226: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    hb: T-1:0, T0:122
+  T1:227: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:228: Write Volatile AtomicLongArrayWithNormalizingOffset#5[0] write=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:262)
+    hb: T-1:0, T0:122
+  T1:229: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:265)
+    hb: T-1:0, T0:122
+  T1:230: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:265)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:231: Write Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset write=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.setNormalizingIndexOffset(ConcurrentHistogram.java:662)
+    hb: T-1:0, T0:122
+  T1:232: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    hb: T-1:0, T0:122
+  T1:233: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:234: Read^req Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    hb: T-1:0, T0:122
+  T1:235: Read^rsp Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset read=1 at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.getNormalizingIndexOffset(ConcurrentHistogram.java:657)
+    rf: T1:231
+    hb: T-1:0, T0:122
+  T1:236: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    hb: T-1:0, T0:122
+  T1:237: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:273)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:238: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    hb: T-1:0, T0:122
+  T1:239: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:240: Write Volatile AtomicLongArrayWithNormalizingOffset#5[4] write=0 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:274)
+    hb: T-1:0, T0:122
+  T1:241: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:276)
+    hb: T-1:0, T0:122
+  T1:242: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffsetForInactive(ConcurrentHistogram.java:276)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:243: Write Volatile AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.doubleToIntegerValueConversionRatio write=Double#16(1.0) at org/HdrHistogram/ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.setDoubleToIntegerValueConversionRatio(ConcurrentHistogram.java:672)
+    hb: T-1:0, T0:122
+  T1:244: Read^req Volatile ConcurrentHistogram#2.activeCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:237)
+    hb: T-1:0, T0:122
+  T1:245: Read^rsp Volatile ConcurrentHistogram#2.activeCounts read=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:237)
+    rf: T1:194
+    hb: T-1:0, T0:122
+  T1:246: Read^req Volatile ConcurrentHistogram#2.inactiveCounts at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:238)
+    hb: T-1:0, T0:122
+  T1:247: Read^rsp Volatile ConcurrentHistogram#2.inactiveCounts read=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:238)
+    rf: T1:195
+    hb: T-1:0, T0:122
+  T1:248: Write Volatile ConcurrentHistogram#2.activeCounts write=AtomicLongArrayWithNormalizingOffset#5 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:238)
+    hb: T-1:0, T0:122
+  T1:249: Write Volatile ConcurrentHistogram#2.inactiveCounts write=AtomicLongArrayWithNormalizingOffset#15 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:239)
+    hb: T-1:0, T0:122
+  T1:250: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:241)
+    hb: T-1:0, T0:122
+  T1:251: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:241)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:252: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:226)
+    hb: T-1:0, T0:122
+  T1:253: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:226)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:254: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.isHeldByCurrentThread(ReentrantLock.java:615)
+    hb: T-1:0, T0:122
+  T1:255: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.isHeldByCurrentThread(ReentrantLock.java:615)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:256: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:122
+  T1:257: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:126
+    hb: T-1:0, T0:122
+  T1:258: Read^req Volatile WriterReaderPhaser#3.startEpoch at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:231)
+    hb: T-1:0, T0:122
+  T1:259: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=-9223372036854775808 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:231)
+    rf: T1:213
+    hb: T-1:0, T0:122
+  T1:260: Read^req Volatile WriterReaderPhaser.evenEndEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    hb: T-1:0, T0:122
+  T1:261: Read^rsp Volatile WriterReaderPhaser.evenEndEpochUpdater final read=CASUpdater#6 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:262: Write Volatile WriterReaderPhaser#3.evenEndEpoch write=0 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:235)
+    hb: T-1:0, T0:122
+  T1:263: Read^req Volatile WriterReaderPhaser.startEpochUpdater final at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:122
+  T1:264: Read^rsp Volatile WriterReaderPhaser.startEpochUpdater final read=CASUpdater#4 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:265: Read^req Volatile WriterReaderPhaser#3.startEpoch getAndSet(0) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:122
+  T1:266: Read^rsp Volatile WriterReaderPhaser#3.startEpoch read=-9223372036854775808 getAndSet(0) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    rf: T1:213
+    hb: T-1:0, T0:122
+  T1:267: Write Volatile WriterReaderPhaser#3.startEpoch write=0 getAndSet(0) at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:238)
+    hb: T-1:0, T0:122
+  T1:268: Read^req Volatile WriterReaderPhaser#3.oddEndEpoch at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:241)
+    hb: T-1:0, T0:122
+  T1:269: Read^rsp Volatile WriterReaderPhaser#3.oddEndEpoch read=-9223372036854775808 at org/HdrHistogram/WriterReaderPhaser.flipPhase(WriterReaderPhaser.java:241)
+    rf: T1:208
+    hb: T-1:0, T0:122
+  T1:270: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:247)
+    hb: T-1:0, T0:122
+  T1:271: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.setNormalizingIndexOffset(ConcurrentHistogram.java:247)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:272: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T0:122
+  T1:273: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:274: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:122
+  T1:275: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:276: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:122
+  T1:277: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=2 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:151
+    hb: T-1:0, T0:122
+  T1:278: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:122
+  T1:279: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:126
+    hb: T-1:0, T0:122
+  T1:280: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:122
+  T1:281: Read^req Volatile ConcurrentHistogram#2.wrp at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:328)
+    hb: T-1:0, T0:122
+  T1:282: Read^rsp Volatile ConcurrentHistogram#2.wrp read=WriterReaderPhaser#3 at org/HdrHistogram/ConcurrentHistogram.shiftNormalizingIndexByOffset(ConcurrentHistogram.java:328)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:283: Read^req Volatile WriterReaderPhaser#3.readerLock final at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    hb: T-1:0, T0:122
+  T1:284: Read^rsp Volatile WriterReaderPhaser#3.readerLock final read=ReentrantLock#11 at org/HdrHistogram/WriterReaderPhaser.readerUnlock(WriterReaderPhaser.java:204)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:285: Read^req Volatile ReentrantLock#11.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:122
+  T1:286: Read^rsp Volatile ReentrantLock#11.sync final read=NonfairSync#12 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:287: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:122
+  T1:288: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:280
+    hb: T-1:0, T0:122
+  T1:289: Read^req Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:122
+  T1:290: Read^rsp Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#17 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:126
+    hb: T-1:0, T0:122
+  T1:291: Write Volatile NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:122
+  T1:292: Write Volatile NonfairSync#12.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:122
+  T1:293: Read^req Volatile NonfairSync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:122
+  T1:294: Read^rsp Volatile NonfairSync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T0:122
+  T1:295: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    hb: T-1:0, T0:122
+  T1:296: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=4 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    rf: T0:139
+    hb: T-1:0, T0:139
+  T1:297: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    hb: T-1:0, T0:139
+  T1:298: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    rf: T1:108
+    hb: T-1:0, T0:139
+  T1:299: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:215)
+    hb: T-1:0, T0:139
+  T1:300: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:215)
+    rf: T-1:0
+    hb: T-1:0, T0:139
+  T1:301: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:218)
+    hb: T-1:0, T0:139
+  T1:302: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask read=0 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:218)
+    rf: T-1:0
+    hb: T-1:0, T0:139
+  T1:303: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    hb: T-1:0, T0:139
+  T1:304: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    rf: T1:108
+    hb: T-1:0, T0:139
+  T1:305: Read^req Volatile AbstractHistogram.minNonZeroValueUpdater final at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0, T0:139
+  T1:306: Read^rsp Volatile AbstractHistogram.minNonZeroValueUpdater final read=CASUpdater#8 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    rf: T-1:0
+    hb: T-1:0, T0:139
+  T1:307: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue compareAndSet(9223372036854775807, 2) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0, T0:139
+  T1:308: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=9223372036854775807 compareAndSet(9223372036854775807, 2) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    rf: T1:108
+    hb: T-1:0, T0:139
+  T1:309: Write Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue write=2 compareAndSet(9223372036854775807, 2) at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:221)
+    hb: T-1:0, T0:139
+  T1:310: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    hb: T-1:0, T0:139
+  T1:311: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=2 at org/HdrHistogram/AbstractHistogram.updateMinNonZeroValue(AbstractHistogram.java:220)
+    rf: T1:309
+    hb: T-1:0, T0:139
+  T1:312: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    hb: T-1:0, T0:139
+  T1:313: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.maxValue read=4 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:538)
+    rf: T0:139
+    hb: T-1:0, T0:139
+  T1:314: Read^req Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    hb: T-1:0, T0:139
+  T1:315: Read^rsp Volatile ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue read=2 at org/HdrHistogram/AbstractHistogram.updateMinAndMax(AbstractHistogram.java:541)
+    rf: T1:309
+    hb: T-1:0, T0:139
+  T1:316: Actor End shiftLeft(1)
+    hb: T-1:0, T0:139
+  T1:317: ThreadFinish [1]
+    hb: T-1:0, T0:139
+Coherence (adjacent atomic writes, including initialization):
+  AbstractHistogram.$assertionsDisabled: T-1:0
+  AbstractHistogram.maxValueUpdater: T-1:0
+  AbstractHistogram.minNonZeroValueUpdater: T-1:0
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.doubleToIntegerValueConversionRatio: T-1:0 -> T1:189
+  AtomicLongArrayWithNormalizingOffset#15.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset: T-1:0 -> T1:177
+  AtomicLongArrayWithNormalizingOffset#15[0]: T-1:0 -> T1:174
+  AtomicLongArrayWithNormalizingOffset#15[4]: T-1:0 -> T1:186
+  AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.doubleToIntegerValueConversionRatio: T-1:0 -> T1:243
+  AtomicLongArrayWithNormalizingOffset#5.ConcurrentHistogram$AtomicLongArrayWithNormalizingOffset.normalizingIndexOffset: T-1:0 -> T1:231
+  AtomicLongArrayWithNormalizingOffset#5[0]: T-1:0 -> T1:228
+  AtomicLongArrayWithNormalizingOffset#5[1]: T-1:0 -> T0:37
+  AtomicLongArrayWithNormalizingOffset#5[3]: T-1:0 -> T0:115
+  AtomicLongArrayWithNormalizingOffset#5[4]: T-1:0 -> T1:240
+  ConcurrentHistogram#2.AbstractHistogram.leadingZeroCountBase: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.maxValue: T-1:0 -> T0:55 -> T1:103 -> T0:139
+  ConcurrentHistogram#2.AbstractHistogram.minNonZeroValue: T-1:0 -> T0:70 -> T1:108 -> T1:309
+  ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCount: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.subBucketHalfCountMagnitude: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.subBucketMask: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.unitMagnitude: T-1:0
+  ConcurrentHistogram#2.AbstractHistogram.unitMagnitudeMask: T-1:0
+  ConcurrentHistogram#2.AbstractHistogramBase.countsArrayLength: T-1:0
+  ConcurrentHistogram#2.AbstractHistogramBase.integerToDoubleValueConversionRatio: T-1:0
+  ConcurrentHistogram#2.activeCounts: T-1:0 -> T1:194 -> T1:248
+  ConcurrentHistogram#2.inactiveCounts: T-1:0 -> T1:195 -> T1:249
+  ConcurrentHistogram#2.totalCount: T-1:0 -> T0:77 -> T0:148
+  ConcurrentHistogram#2.wrp: T-1:0
+  ConcurrentHistogram.$assertionsDisabled: T-1:0
+  ConcurrentHistogram.totalCountUpdater: T-1:0
+  FindingShiftStaleMaxTest#1.histogram: T0:2
+  NonfairSync#12.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T1:24 -> T1:59 -> T1:126 -> T1:291 -> T0:190 -> T0:225 -> T0:258 -> T0:293 -> T0:326 -> T0:361 -> T0:394 -> T0:429 -> T0:462 -> T0:497
+  NonfairSync#12.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#12.AbstractQueuedSynchronizer.state: T-1:0 -> T1:23 -> T1:60 -> T1:125 -> T1:151 -> T1:280 -> T1:292 -> T0:189 -> T0:226 -> T0:257 -> T0:294 -> T0:325 -> T0:362 -> T0:393 -> T0:430 -> T0:461 -> T0:498
+  ReentrantLock#11.sync: T-1:0
+  WriterReaderPhaser#3.evenEndEpoch: T-1:0 -> T0:44 -> T0:122 -> T1:262
+  WriterReaderPhaser#3.oddEndEpoch: T-1:0 -> T1:208
+  WriterReaderPhaser#3.readerLock: T-1:0
+  WriterReaderPhaser#3.startEpoch: T-1:0 -> T0:26 -> T0:104 -> T1:213 -> T1:267
+  WriterReaderPhaser.evenEndEpochUpdater: T-1:0
+  WriterReaderPhaser.startEpochUpdater: T-1:0
+
+---- FAILURE: sc(FindingShiftStaleMaxTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingShiftStaleMaxTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingShiftStaleMaxTest method=sc status=FAIL millis=26576

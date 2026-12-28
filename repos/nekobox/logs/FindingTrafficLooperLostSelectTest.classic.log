@@ -1,0 +1,240 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for io.nekohasekai.sagernet.bg.proto.TrafficLooper::stop(kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for io.nekohasekai.sagernet.bg.proto.TrafficLooper::loop(kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| select(3)   | select(4) |
+| ----------------------- |
+| reselect(3) |           |
+| reselect(4) |           |
+| ----------------------- |
+
+---- FAILURE: classic(FindingTrafficLooperLostSelectTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| select(3): void    | select(4): void |
+| ------------------------------------ |
+| reselect(3): proxy |                 |
+| reselect(4): tag4  |                 |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------- |
+|      Thread 1      |                            Thread 2                            |
+| ----------------------------------------------------------------------------------- |
+|                    | select(4)                                                      |
+|                    |   looper.selectMain(4)                                         |
+|                    |     selectorNowId ➜ 2                                          |
+|                    |     INSTANCE.d("select traffic count proxy to 4, old id is 2") |
+|                    |     selectorNowId ➜ 2                                          |
+|                    |     idMap.get(2): TrafficLooperData#1                          |
+|                    |     idMap.get(4): TrafficLooperData#2                          |
+|                    |     selectorNowFakeTag ➜ "tag2"                                |
+|                    |     $this$selectMain$lambda$3.setTag("tag2")                   |
+|                    |     $this$selectMain$lambda$3.setIgnore(true)                  |
+|                    |     INSTANCE.getProfileTrafficStatistics(): false              |
+|                    |     newData.getTag(): "tag4"                                   |
+|                    |       switch                                                   |
+| select(3)          |                                                                |
+|                    |       tag ➜ "tag4"                                             |
+|                    |     selectorNowFakeTag = "tag4"                                |
+|                    |     selectorNowId = 4                                          |
+|                    |     $this$selectMain$lambda$4.setTag("proxy")                  |
+|                    |     $this$selectMain$lambda$4.setIgnore(false)                 |
+|                    |   result: void                                                 |
+| ----------------------------------------------------------------------------------- |
+| reselect(3): proxy |                                                                |
+| reselect(4): tag4  |                                                                |
+| ----------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                              Thread 1                                                              |                                                       Thread 2                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                    | select(4)                                                                                                             |
+|                                                                                                                                    |   looper.selectMain(4) at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)         |
+|                                                                                                                                    |     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                          |
+|                                                                                                                                    |     INSTANCE.d("select traffic count proxy to 4, old id is 2") at TrafficLooper.<unknown method>(TrafficLooper.kt:58) |
+|                                                                                                                                    |     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                          |
+|                                                                                                                                    |     idMap.get(2): TrafficLooperData#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                          |
+|                                                                                                                                    |       getNode(2): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)                                                |
+|                                                                                                                                    |         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                    |
+|                                                                                                                                    |         HashMap.hash(2): 2 at HashMap.getNode(HashMap.java:568)                                                       |
+|                                                                                                                                    |         Array<Node>#1[2] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                               |
+|                                                                                                                                    |         key.equals(2): true at HashMap.getNode(HashMap.java:570)                                                      |
+|                                                                                                                                    |       e.value ➜ TrafficLooperData#1 at LinkedHashMap.get(LinkedHashMap.java:445)                                      |
+|                                                                                                                                    |     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                          |
+|                                                                                                                                    |       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                |
+|                                                                                                                                    |         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                    |
+|                                                                                                                                    |         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                       |
+|                                                                                                                                    |         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                               |
+|                                                                                                                                    |         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                      |
+|                                                                                                                                    |       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                      |
+|                                                                                                                                    |     selectorNowFakeTag ➜ "tag2" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |
+|                                                                                                                                    |     $this$selectMain$lambda$3.setTag("tag2") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                   |
+|                                                                                                                                    |       tag = "tag2" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                   |
+|                                                                                                                                    |     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                  |
+|                                                                                                                                    |       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                               |
+|                                                                                                                                    |     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)              |
+|                                                                                                                                    |       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                       |
+|                                                                                                                                    |     newData.getTag(): "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                   |
+|                                                                                                                                    |       switch                                                                                                          |
+| select(3)                                                                                                                          |                                                                                                                       |
+|   looper.selectMain(3) at FindingTrafficLooperLostSelectTest.select(FindingTrafficLooperLostSelectTest.kt:16)                      |                                                                                                                       |
+|     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     INSTANCE.d("select traffic count proxy to 3, old id is 2") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     selectorNowId ➜ 2 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(2): TrafficLooperData#1 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(2): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(2): 2 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[2] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(2): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#1 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#3 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(3): Entry#3 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#3 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag2" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                             |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("tag2") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |                                                                                                                       |
+|       tag = "tag2" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "tag3" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                                |                                                                                                                       |
+|       tag ➜ "tag3" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     selectorNowFakeTag = "tag3" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                             |                                                                                                                       |
+|     selectorNowId = 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   result: void                                                                                                                     |                                                                                                                       |
+|                                                                                                                                    |       tag ➜ "tag4" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                   |
+|                                                                                                                                    |     selectorNowFakeTag = "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                |
+|                                                                                                                                    |     selectorNowId = 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                          |
+|                                                                                                                                    |     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                  |
+|                                                                                                                                    |       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                  |
+|                                                                                                                                    |     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                 |
+|                                                                                                                                    |       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                              |
+|                                                                                                                                    |   result: void                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| reselect(3): proxy                                                                                                                 |                                                                                                                       |
+|   looper.selectMain(3) at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                    |                                                                                                                       |
+|     selectorNowId ➜ 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     INSTANCE.d("select traffic count proxy to 3, old id is 4") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     selectorNowId ➜ 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#3 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(3): Entry#3 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#3 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                             |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("tag4") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                |                                                                                                                       |
+|       tag = "tag4" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                               |                                                                                                                       |
+|       tag ➜ "proxy" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     selectorNowFakeTag = "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                            |                                                                                                                       |
+|     selectorNowId = 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   looper.getSelectorNowFakeTag(): "proxy" at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21) |                                                                                                                       |
+|     selectorNowFakeTag ➜ "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:55)                                            |                                                                                                                       |
+|   result: proxy                                                                                                                    |                                                                                                                       |
+| reselect(4): tag4                                                                                                                  |                                                                                                                       |
+|   looper.selectMain(4) at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:20)                    |                                                                                                                       |
+|     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:58)                                                       |                                                                                                                       |
+|     INSTANCE.d("select traffic count proxy to 4, old id is 3") at TrafficLooper.<unknown method>(TrafficLooper.kt:58)              |                                                                                                                       |
+|     selectorNowId ➜ 3 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                                       |                                                                                                                       |
+|     idMap.get(3): TrafficLooperData#3 at TrafficLooper.<unknown method>(TrafficLooper.kt:59)                                       |                                                                                                                       |
+|       getNode(3): Entry#3 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(3): 3 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[3] ➜ Entry#3 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(3): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#3 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     idMap.get(4): TrafficLooperData#2 at TrafficLooper.<unknown method>(TrafficLooper.kt:60)                                       |                                                                                                                       |
+|       getNode(4): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)                                                             |                                                                                                                       |
+|         table ➜ Array<Node>#1 at HashMap.getNode(HashMap.java:567)                                                                 |                                                                                                                       |
+|         HashMap.hash(4): 4 at HashMap.getNode(HashMap.java:568)                                                                    |                                                                                                                       |
+|         Array<Node>#1[4] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)                                                            |                                                                                                                       |
+|         key.equals(4): true at HashMap.getNode(HashMap.java:570)                                                                   |                                                                                                                       |
+|       e.value ➜ TrafficLooperData#2 at LinkedHashMap.get(LinkedHashMap.java:445)                                                   |                                                                                                                       |
+|     selectorNowFakeTag ➜ "proxy" at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                                            |                                                                                                                       |
+|     $this$selectMain$lambda$3.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:62)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$3.setIgnore(true) at TrafficLooper.<unknown method>(TrafficLooper.kt:63)                               |                                                                                                                       |
+|       ignore = true at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                            |                                                                                                                       |
+|     INSTANCE.getProfileTrafficStatistics(): false at TrafficLooper.<unknown method>(TrafficLooper.kt:65)                           |                                                                                                                       |
+|       profileTrafficStatistics ➜ false at DataStore.getProfileTrafficStatistics(Database.kt:15)                                    |                                                                                                                       |
+|     newData.getTag(): "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                                |                                                                                                                       |
+|       tag ➜ "tag4" at TrafficUpdater.TrafficLooperData.getTag(TrafficUpdater.kt:10)                                                |                                                                                                                       |
+|     selectorNowFakeTag = "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:75)                                             |                                                                                                                       |
+|     selectorNowId = 4 at TrafficLooper.<unknown method>(TrafficLooper.kt:76)                                                       |                                                                                                                       |
+|     $this$selectMain$lambda$4.setTag("proxy") at TrafficLooper.<unknown method>(TrafficLooper.kt:78)                               |                                                                                                                       |
+|       tag = "proxy" at TrafficUpdater.TrafficLooperData.setTag(TrafficUpdater.kt:10)                                               |                                                                                                                       |
+|     $this$selectMain$lambda$4.setIgnore(false) at TrafficLooper.<unknown method>(TrafficLooper.kt:79)                              |                                                                                                                       |
+|       ignore = false at TrafficUpdater.TrafficLooperData.setIgnore(TrafficUpdater.kt:18)                                           |                                                                                                                       |
+|   looper.getSelectorNowFakeTag(): "tag4" at FindingTrafficLooperLostSelectTest.reselect(FindingTrafficLooperLostSelectTest.kt:21)  |                                                                                                                       |
+|     selectorNowFakeTag ➜ "tag4" at TrafficLooper.<unknown method>(TrafficLooper.kt:55)                                             |                                                                                                                       |
+|   result: tag4                                                                                                                     |                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingTrafficLooperLostSelectTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingTrafficLooperLostSelectTest method=classic status=FAIL millis=6440

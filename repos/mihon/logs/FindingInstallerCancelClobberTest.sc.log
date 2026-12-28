@@ -1,0 +1,1738 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| add(2)         |             |
+| add(3)         |             |
+| ---------------------------- |
+| cancel(2)      | installed() |
+| ---------------------------- |
+| checkClobber() |             |
+| ---------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|                 Thread 1                 |     Thread 2      |
+| ------------------------------------------------------------ |
+| add(2): void                             |                   |
+| add(3): void                             |                   |
+| ------------------------------------------------------------ |
+| cancel(2): void                          | installed(): void |
+| ------------------------------------------------------------ |
+| checkClobber(): IllegalStateException #1 |                   |
+| ------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                  |                            Thread 2                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                     |                                                                |
+| add(3)                                                                     |                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| cancel(2)                                                                  |                                                                |
+|   switch                                                                   |                                                                |
+|                                                                            | installed()                                                    |
+|                                                                            |   switch                                                       |
+|   f ➜ InstallerFixture#1                                                   |                                                                |
+|   f.cancel(2)                                                              |                                                                |
+|     switch                                                                 |                                                                |
+|                                                                            |   switch                                                       |
+|     cancelListener ➜ Lambda#1                                              |                                                                |
+|     cancelListener.invoke(2)                                               |                                                                |
+|       cancelQueue(2)                                                       |                                                                |
+|         switch                                                             |                                                                |
+|                                                                            |   f ➜ InstallerFixture#1                                       |
+|                                                                            |   f.installed()                                                |
+|                                                                            |     switch                                                     |
+|         waitingInstall ➜ AtomicReference#1                                 |                                                                |
+|         switch                                                             |                                                                |
+|                                                                            |     installer ➜ TestInstaller#1                                |
+|                                                                            |     switch                                                     |
+|         switch                                                             |                                                                |
+|                                                                            |     InstallStep$Installed.INSTANCE ➜ Installed#1               |
+|                                                                            |     installer.continueQueue(Installed#1)                       |
+|                                                                            |       switch                                                   |
+|         waitingInstall.get(): Entry#1                                      |                                                                |
+|         queue ➜ SynchronizedRandomAccessList#1                             |                                                                |
+|         switch                                                             |                                                                |
+|                                                                            |       waitingInstall ➜ AtomicReference#1                       |
+|                                                                            |       switch                                                   |
+|         MONITORENTER                                                       |                                                                |
+|         switch                                                             |                                                                |
+|                                                                            |       switch                                                   |
+|         queue ➜ SynchronizedRandomAccessList#1                             |                                                                |
+|         queue.iterator(): Itr#1                                            |                                                                |
+|         loop(2 iterations) at Installer.<unknown method>(Installer.kt:131) |                                                                |
+|         MONITOREXIT                                                        |                                                                |
+|         it.getDownloadId(): 2                                              |                                                                |
+|         cancelEntry(Entry#1): true                                         |                                                                |
+|         queue ➜ SynchronizedRandomAccessList#1                             |                                                                |
+|         queue.remove(Entry#1): false                                       |                                                                |
+|         waitingInstall ➜ AtomicReference#1                                 |                                                                |
+|         waitingInstall.set(null)                                           |                                                                |
+|         checkQueue()                                                       |                                                                |
+|         getExtensionManager(): SlotExtensionManager#1                      |                                                                |
+|         InstallStep$Idle.INSTANCE ➜ Idle#1                                 |                                                                |
+|         SlotExtensionManager#1.updateInstallStep(2, Idle#1)                |                                                                |
+|       Unit.INSTANCE ➜ Unit                                                 |                                                                |
+|   result: void                                                             |                                                                |
+|                                                                            |       waitingInstall.getAndSet(null): Entry#1                  |
+|                                                                            |       getExtensionManager(): SlotExtensionManager#1            |
+|                                                                            |       completedEntry.getDownloadId(): 2                        |
+|                                                                            |       SlotExtensionManager#1.updateInstallStep(2, Installed#1) |
+|                                                                            |       checkQueue()                                             |
+|                                                                            |   result: void                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| checkClobber(): IllegalStateException #1                                   |                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.IllegalStateException: cancel(2) hit entry 3: 2=Installed 3=Installing active=3 stops=1
+	at FindingInstallerCancelClobberTest.checkClobber(FindingInstallerCancelClobberTest.kt:62)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                    |                                                                Thread 2                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                                                                                         |                                                                                                                                         |
+|   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)                        |                                                                                                                                         |
+|   f.add(2) at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)                                      |                                                                                                                                         |
+|     installer ➜ TestInstaller#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                                   |                                                                                                                                         |
+|     uri ➜ FakeUri#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                                               |                                                                                                                                         |
+|     installer.addToQueue(2, FakeUri#1) at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                            |                                                                                                                                         |
+|       queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:45)                                                    |                                                                                                                                         |
+|       downloadId = 2 at Installer.Entry.<init>(Installer.kt:151)                                                                               |                                                                                                                                         |
+|       uri = FakeUri#1 at Installer.Entry.<init>(Installer.kt:151)                                                                              |                                                                                                                                         |
+|       queue.add(Entry#1): true at Installer.<unknown method>(Installer.kt:45)                                                                  |                                                                                                                                         |
+|         mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                                |                                                                                                                                         |
+|         MONITORENTER at Collections.SynchronizedCollection.add(Collections.java:2105)                                                          |                                                                                                                                         |
+|         c ➜ ArrayList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                                                       |                                                                                                                                         |
+|         c.add(Entry#1): true at Collections.SynchronizedCollection.add(Collections.java:2105)                                                  |                                                                                                                                         |
+|           modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                                    |                                                                                                                                         |
+|           modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                                    |                                                                                                                                         |
+|           elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                   |                                                                                                                                         |
+|           size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                        |                                                                                                                                         |
+|           add(Entry#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                |                                                                                                                                         |
+|             grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                            |                                                                                                                                         |
+|               size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                   |                                                                                                                                         |
+|               elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                              |                                                                                                                                         |
+|               elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                              |                                                                                                                                         |
+|               DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                        |                                                                                                                                         |
+|               Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                        |                                                                                                                                         |
+|               elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                              |                                                                                                                                         |
+|             Array<Object>#2[0] = Entry#1 at ArrayList.add(ArrayList.java:455)                                                                  |                                                                                                                                         |
+|             size = 1 at ArrayList.add(ArrayList.java:456)                                                                                      |                                                                                                                                         |
+|         MONITOREXIT at Collections.SynchronizedCollection.add(Collections.java:2105)                                                           |                                                                                                                                         |
+|       checkQueue() at Installer.<unknown method>(Installer.kt:46)                                                                              |                                                                                                                                         |
+|         getReady(): true at Installer.<unknown method>(Installer.kt:93)                                                                        |                                                                                                                                         |
+|           ready ➜ true at TestInstaller.getReady(InstallerSupport.kt:39)                                                                       |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:96)                                                  |                                                                                                                                         |
+|         MONITORENTER at Installer.<unknown method>(Installer.kt:96)                                                                            |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:97)                                                  |                                                                                                                                         |
+|         queue.isEmpty(): false at Installer.<unknown method>(Installer.kt:97)                                                                  |                                                                                                                                         |
+|           mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                          |                                                                                                                                         |
+|           MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                    |                                                                                                                                         |
+|           c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                 |                                                                                                                                         |
+|           c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                              |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                                  |                                                                                                                                         |
+|           MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                     |                                                                                                                                         |
+|         waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:101)                                                     |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:101)                                                 |                                                                                                                                         |
+|         CollectionsKt.first(SynchronizedRandomAccessList#1): Entry#1 at Installer.<unknown method>(Installer.kt:101)                           |                                                                                                                                         |
+|           $this$first.isEmpty(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:220)                                  |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                        |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                  |                                                                                                                                         |
+|             c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                               |                                                                                                                                         |
+|             c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                            |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                                |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                   |                                                                                                                                         |
+|           $this$first.get(0): Entry#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:222) [recursive call x 2 times]        |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                  |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedList.get(Collections.java:2499)                                                            |                                                                                                                                         |
+|             list ➜ ArrayList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                                      |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                      |                                                                                                                                         |
+|             elementData(0): Entry#1 at ArrayList.get(ArrayList.java:428)                                                                       |                                                                                                                                         |
+|               elementData ➜ Array<Object>#2 at ArrayList.elementData(ArrayList.java:411)                                                       |                                                                                                                                         |
+|               Array<Object>#2[0] ➜ Entry#1 at ArrayList.elementData(ArrayList.java:411)                                                        |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedList.get(Collections.java:2499)                                                             |                                                                                                                                         |
+|         waitingInstall.compareAndSet(null, Entry#1): true at Installer.<unknown method>(Installer.kt:101)                                      |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:102)                                                 |                                                                                                                                         |
+|         queue.remove(0): Entry#1 at Installer.<unknown method>(Installer.kt:102) [recursive call x 2 times]                                    |                                                                                                                                         |
+|           mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedList.remove(Collections.java:2508)                                 |                                                                                                                                         |
+|           MONITORENTER at Collections.SynchronizedList.remove(Collections.java:2508)                                                           |                                                                                                                                         |
+|           list ➜ ArrayList#1 at Collections.SynchronizedList.remove(Collections.java:2508)                                                     |                                                                                                                                         |
+|           size ➜ 1 at ArrayList.remove(ArrayList.java:504)                                                                                     |                                                                                                                                         |
+|           elementData ➜ Array<Object>#2 at ArrayList.remove(ArrayList.java:505)                                                                |                                                                                                                                         |
+|           Array<Object>#2[0] ➜ Entry#1 at ArrayList.remove(ArrayList.java:507)                                                                 |                                                                                                                                         |
+|           fastRemove(Array<Object>#2, 0) at ArrayList.remove(ArrayList.java:508)                                                               |                                                                                                                                         |
+|             modCount ➜ 2 at ArrayList.fastRemove(ArrayList.java:638)                                                                           |                                                                                                                                         |
+|             modCount = 3 at ArrayList.fastRemove(ArrayList.java:638)                                                                           |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.fastRemove(ArrayList.java:640)                                                                               |                                                                                                                                         |
+|             size = 0 at ArrayList.fastRemove(ArrayList.java:642)                                                                               |                                                                                                                                         |
+|             Array<Object>#2[0] = null at ArrayList.fastRemove(ArrayList.java:642)                                                              |                                                                                                                                         |
+|           MONITOREXIT at Collections.SynchronizedList.remove(Collections.java:2508)                                                            |                                                                                                                                         |
+|         MONITOREXIT at Installer.<unknown method>(Installer.kt:96)                                                                             |                                                                                                                                         |
+|         processEntry(Entry#1) at Installer.<unknown method>(Installer.kt:104)                                                                  |                                                                                                                                         |
+|           getExtensionManager(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:58)                                         |                                                                                                                                         |
+|             extensionManager$delegate ➜ SynchronizedLazyImpl#1 at Installer.<unknown method>(Installer.kt:22)                                  |                                                                                                                                         |
+|             extensionManager$delegate.getValue(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:22)                        |                                                                                                                                         |
+|           entry.getDownloadId(): 2 at Installer.<unknown method>(Installer.kt:58)                                                              |                                                                                                                                         |
+|             downloadId ➜ 2 at Installer.Entry.getDownloadId(Installer.kt:151)                                                                  |                                                                                                                                         |
+|           SlotExtensionManager#1.setInstalling(2) at Installer.<unknown method>(Installer.kt:58)                                               |                                                                                                                                         |
+|             slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)                      |                                                                                                                                         |
+|             slots[2].set("Installing") at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)                          |                                                                                                                                         |
+|   result: void                                                                                                                                 |                                                                                                                                         |
+| add(3)                                                                                                                                         |                                                                                                                                         |
+|   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)                        |                                                                                                                                         |
+|   f.add(3) at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)                                      |                                                                                                                                         |
+|     installer ➜ TestInstaller#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                                   |                                                                                                                                         |
+|     uri ➜ FakeUri#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                                               |                                                                                                                                         |
+|     installer.addToQueue(3, FakeUri#1) at InstallerFixture.<unknown method>(InstallerSupport.kt:65)                                            |                                                                                                                                         |
+|       queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:45)                                                    |                                                                                                                                         |
+|       downloadId = 3 at Installer.Entry.<init>(Installer.kt:151)                                                                               |                                                                                                                                         |
+|       uri = FakeUri#1 at Installer.Entry.<init>(Installer.kt:151)                                                                              |                                                                                                                                         |
+|       queue.add(Entry#2): true at Installer.<unknown method>(Installer.kt:45)                                                                  |                                                                                                                                         |
+|         mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                                |                                                                                                                                         |
+|         MONITORENTER at Collections.SynchronizedCollection.add(Collections.java:2105)                                                          |                                                                                                                                         |
+|         c ➜ ArrayList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                                                       |                                                                                                                                         |
+|         c.add(Entry#2): true at Collections.SynchronizedCollection.add(Collections.java:2105)                                                  |                                                                                                                                         |
+|           modCount ➜ 3 at ArrayList.add(ArrayList.java:466)                                                                                    |                                                                                                                                         |
+|           modCount = 4 at ArrayList.add(ArrayList.java:466)                                                                                    |                                                                                                                                         |
+|           elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                                                   |                                                                                                                                         |
+|           size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                        |                                                                                                                                         |
+|           add(Entry#2, Array<Object>#2, 0) at ArrayList.add(ArrayList.java:467)                                                                |                                                                                                                                         |
+|             Array<Object>#2[0] = Entry#2 at ArrayList.add(ArrayList.java:455)                                                                  |                                                                                                                                         |
+|             size = 1 at ArrayList.add(ArrayList.java:456)                                                                                      |                                                                                                                                         |
+|         MONITOREXIT at Collections.SynchronizedCollection.add(Collections.java:2105)                                                           |                                                                                                                                         |
+|       checkQueue() at Installer.<unknown method>(Installer.kt:46)                                                                              |                                                                                                                                         |
+|         getReady(): true at Installer.<unknown method>(Installer.kt:93)                                                                        |                                                                                                                                         |
+|           ready ➜ true at TestInstaller.getReady(InstallerSupport.kt:39)                                                                       |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:96)                                                  |                                                                                                                                         |
+|         MONITORENTER at Installer.<unknown method>(Installer.kt:96)                                                                            |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:97)                                                  |                                                                                                                                         |
+|         queue.isEmpty(): false at Installer.<unknown method>(Installer.kt:97)                                                                  |                                                                                                                                         |
+|           mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                          |                                                                                                                                         |
+|           MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                    |                                                                                                                                         |
+|           c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                 |                                                                                                                                         |
+|           c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                              |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                                  |                                                                                                                                         |
+|           MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                     |                                                                                                                                         |
+|         waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:101)                                                     |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:101)                                                 |                                                                                                                                         |
+|         CollectionsKt.first(SynchronizedRandomAccessList#1): Entry#2 at Installer.<unknown method>(Installer.kt:101)                           |                                                                                                                                         |
+|           $this$first.isEmpty(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:220)                                  |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                        |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                  |                                                                                                                                         |
+|             c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                               |                                                                                                                                         |
+|             c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                            |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                                |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                   |                                                                                                                                         |
+|           $this$first.get(0): Entry#2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:222) [recursive call x 2 times]        |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                  |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedList.get(Collections.java:2499)                                                            |                                                                                                                                         |
+|             list ➜ ArrayList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                                      |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                      |                                                                                                                                         |
+|             elementData(0): Entry#2 at ArrayList.get(ArrayList.java:428)                                                                       |                                                                                                                                         |
+|               elementData ➜ Array<Object>#2 at ArrayList.elementData(ArrayList.java:411)                                                       |                                                                                                                                         |
+|               Array<Object>#2[0] ➜ Entry#2 at ArrayList.elementData(ArrayList.java:411)                                                        |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedList.get(Collections.java:2499)                                                             |                                                                                                                                         |
+|         waitingInstall.compareAndSet(null, Entry#2): false at Installer.<unknown method>(Installer.kt:101)                                     |                                                                                                                                         |
+|         MONITOREXIT at Installer.<unknown method>(Installer.kt:101)                                                                            |                                                                                                                                         |
+|   result: void                                                                                                                                 |                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cancel(2)                                                                                                                                      |                                                                                                                                         |
+|   switch                                                                                                                                       |                                                                                                                                         |
+|                                                                                                                                                | installed()                                                                                                                             |
+|                                                                                                                                                |   switch                                                                                                                                |
+|   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:55)                        |                                                                                                                                         |
+|   f.cancel(2) at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:55)                                   |                                                                                                                                         |
+|     switch                                                                                                                                     |                                                                                                                                         |
+|                                                                                                                                                |   switch                                                                                                                                |
+|     cancelListener ➜ Lambda#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:71)                                                     |                                                                                                                                         |
+|     cancelListener.invoke(2) at InstallerFixture.<unknown method>(InstallerSupport.kt:71)                                                      |                                                                                                                                         |
+|       cancelQueue(2) at Installer.<unknown method>(Installer.kt:29)                                                                            |                                                                                                                                         |
+|         switch                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:54)                 |
+|                                                                                                                                                |   f.installed() at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:54)                          |
+|                                                                                                                                                |     switch                                                                                                                              |
+|         waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:129)                                                     |                                                                                                                                         |
+|         switch                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |     installer ➜ TestInstaller#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:68)                                            |
+|                                                                                                                                                |     switch                                                                                                                              |
+|         switch                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |     InstallStep$Installed.INSTANCE ➜ Installed#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:68)                           |
+|                                                                                                                                                |     installer.continueQueue(Installed#1) at InstallerFixture.<unknown method>(InstallerSupport.kt:68)                                   |
+|                                                                                                                                                |       switch                                                                                                                            |
+|         waitingInstall.get(): Entry#1 at Installer.<unknown method>(Installer.kt:129)                                                          |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:131)                                                 |                                                                                                                                         |
+|         switch                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |       waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:79)                                                 |
+|                                                                                                                                                |       switch                                                                                                                            |
+|         MONITORENTER at Installer.<unknown method>(Installer.kt:131)                                                                           |                                                                                                                                         |
+|         switch                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |       switch                                                                                                                            |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:131)                                                 |                                                                                                                                         |
+|         queue.iterator(): Itr#1 at Installer.<unknown method>(Installer.kt:131)                                                                |                                                                                                                                         |
+|           c ➜ ArrayList#1 at Collections.SynchronizedCollection.iterator(Collections.java:2101)                                                |                                                                                                                                         |
+|           c.iterator(): Itr#1 at Collections.SynchronizedCollection.iterator(Collections.java:2101)                                            |                                                                                                                                         |
+|             lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                           |                                                                                                                                         |
+|             this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                   |                                                                                                                                         |
+|             modCount ➜ 4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                           |                                                                                                                                         |
+|             expectedModCount = 4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                   |                                                                                                                                         |
+|         loop(2 iterations) at Installer.<unknown method>(Installer.kt:131)                                                                     |                                                                                                                                         |
+|           <iteration 1> at Installer.<unknown method>(Installer.kt:131)                                                                        |                                                                                                                                         |
+|             Itr#1.hasNext(): true at Installer.<unknown method>(Installer.kt:131)                                                              |                                                                                                                                         |
+|               cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                          |                                                                                                                                         |
+|               this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                            |                                                                                                                                         |
+|             Itr#1.next(): Entry#2 at Installer.<unknown method>(Installer.kt:131)                                                              |                                                                                                                                         |
+|               checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                               |                                                                                                                                         |
+|                 this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                              |                                                                                                                                         |
+|                 modCount ➜ 4 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                      |                                                                                                                                         |
+|                 expectedModCount ➜ 4 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                              |                                                                                                                                         |
+|               cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                             |                                                                                                                                         |
+|               this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                                                   |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                               |                                                                                                                                         |
+|               this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                                                                   |                                                                                                                                         |
+|               elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:971)                                                          |                                                                                                                                         |
+|               cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                             |                                                                                                                                         |
+|               lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                            |                                                                                                                                         |
+|               Array<Object>#2[0] ➜ Entry#2 at ArrayList.Itr.next(ArrayList.java:975)                                                           |                                                                                                                                         |
+|             it.getDownloadId(): 3 at Installer.<unknown method>(Installer.kt:131)                                                              |                                                                                                                                         |
+|               downloadId ➜ 3 at Installer.Entry.getDownloadId(Installer.kt:151)                                                                |                                                                                                                                         |
+|           <iteration 2> at Installer.<unknown method>(Installer.kt:131)                                                                        |                                                                                                                                         |
+|             Itr#1.hasNext(): false at Installer.<unknown method>(Installer.kt:131)                                                             |                                                                                                                                         |
+|               cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                          |                                                                                                                                         |
+|               this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                            |                                                                                                                                         |
+|         MONITOREXIT at Installer.<unknown method>(Installer.kt:131)                                                                            |                                                                                                                                         |
+|         it.getDownloadId(): 2 at Installer.<unknown method>(Installer.kt:132)                                                                  |                                                                                                                                         |
+|           downloadId ➜ 2 at Installer.Entry.getDownloadId(Installer.kt:151)                                                                    |                                                                                                                                         |
+|         cancelEntry(Entry#1): true at Installer.<unknown method>(Installer.kt:134)                                                             |                                                                                                                                         |
+|         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:135)                                                 |                                                                                                                                         |
+|         queue.remove(Entry#1): false at Installer.<unknown method>(Installer.kt:135)                                                           |                                                                                                                                         |
+|           mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.remove(Collections.java:2108)                           |                                                                                                                                         |
+|           MONITORENTER at Collections.SynchronizedCollection.remove(Collections.java:2108)                                                     |                                                                                                                                         |
+|           c ➜ ArrayList#1 at Collections.SynchronizedCollection.remove(Collections.java:2108)                                                  |                                                                                                                                         |
+|           c.remove(Entry#1): false at Collections.SynchronizedCollection.remove(Collections.java:2108)                                         |                                                                                                                                         |
+|             elementData ➜ Array<Object>#2 at ArrayList.remove(ArrayList.java:614)                                                              |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.remove(ArrayList.java:615)                                                                                   |                                                                                                                                         |
+|             loop(2 iterations) at ArrayList.remove(ArrayList.java:623)                                                                         |                                                                                                                                         |
+|               <iteration 1> at ArrayList.remove(ArrayList.java:623)                                                                            |                                                                                                                                         |
+|                 Array<Object>#2[0] ➜ Entry#2 at ArrayList.remove(ArrayList.java:624)                                                           |                                                                                                                                         |
+|                 o.equals(Entry#2): false at ArrayList.remove(ArrayList.java:624)                                                               |                                                                                                                                         |
+|                   downloadId ➜ 2 at Installer.Entry.equals(Installer.kt:0)                                                                     |                                                                                                                                         |
+|                   other.downloadId ➜ 3 at Installer.Entry.equals(Installer.kt:0)                                                               |                                                                                                                                         |
+|               <iteration 2> at ArrayList.remove(ArrayList.java:623)                                                                            |                                                                                                                                         |
+|           MONITOREXIT at Collections.SynchronizedCollection.remove(Collections.java:2108)                                                      |                                                                                                                                         |
+|         waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:138)                                                     |                                                                                                                                         |
+|         waitingInstall.set(null) at Installer.<unknown method>(Installer.kt:138)                                                               |                                                                                                                                         |
+|         checkQueue() at Installer.<unknown method>(Installer.kt:139)                                                                           |                                                                                                                                         |
+|           getReady(): true at Installer.<unknown method>(Installer.kt:93)                                                                      |                                                                                                                                         |
+|             ready ➜ true at TestInstaller.getReady(InstallerSupport.kt:39)                                                                     |                                                                                                                                         |
+|           queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:96)                                                |                                                                                                                                         |
+|           MONITORENTER at Installer.<unknown method>(Installer.kt:96)                                                                          |                                                                                                                                         |
+|           queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:97)                                                |                                                                                                                                         |
+|           queue.isEmpty(): false at Installer.<unknown method>(Installer.kt:97)                                                                |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                        |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                  |                                                                                                                                         |
+|             c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                               |                                                                                                                                         |
+|             c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                            |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                                |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                   |                                                                                                                                         |
+|           waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:101)                                                   |                                                                                                                                         |
+|           queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:101)                                               |                                                                                                                                         |
+|           CollectionsKt.first(SynchronizedRandomAccessList#1): Entry#2 at Installer.<unknown method>(Installer.kt:101)                         |                                                                                                                                         |
+|             $this$first.isEmpty(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:220)                                |                                                                                                                                         |
+|               mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                      |                                                                                                                                         |
+|               MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                |                                                                                                                                         |
+|               c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                             |                                                                                                                                         |
+|               c.isEmpty(): false at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                          |                                                                                                                                         |
+|                 size ➜ 1 at ArrayList.isEmpty(ArrayList.java:262)                                                                              |                                                                                                                                         |
+|               MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                                 |                                                                                                                                         |
+|             $this$first.get(0): Entry#2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:222) [recursive call x 2 times]      |                                                                                                                                         |
+|               mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                |                                                                                                                                         |
+|               MONITORENTER at Collections.SynchronizedList.get(Collections.java:2499)                                                          |                                                                                                                                         |
+|               list ➜ ArrayList#1 at Collections.SynchronizedList.get(Collections.java:2499)                                                    |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                    |                                                                                                                                         |
+|               elementData(0): Entry#2 at ArrayList.get(ArrayList.java:428)                                                                     |                                                                                                                                         |
+|                 elementData ➜ Array<Object>#2 at ArrayList.elementData(ArrayList.java:411)                                                     |                                                                                                                                         |
+|                 Array<Object>#2[0] ➜ Entry#2 at ArrayList.elementData(ArrayList.java:411)                                                      |                                                                                                                                         |
+|               MONITOREXIT at Collections.SynchronizedList.get(Collections.java:2499)                                                           |                                                                                                                                         |
+|           waitingInstall.compareAndSet(null, Entry#2): true at Installer.<unknown method>(Installer.kt:101)                                    |                                                                                                                                         |
+|           queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:102)                                               |                                                                                                                                         |
+|           queue.remove(0): Entry#2 at Installer.<unknown method>(Installer.kt:102) [recursive call x 2 times]                                  |                                                                                                                                         |
+|             mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedList.remove(Collections.java:2508)                               |                                                                                                                                         |
+|             MONITORENTER at Collections.SynchronizedList.remove(Collections.java:2508)                                                         |                                                                                                                                         |
+|             list ➜ ArrayList#1 at Collections.SynchronizedList.remove(Collections.java:2508)                                                   |                                                                                                                                         |
+|             size ➜ 1 at ArrayList.remove(ArrayList.java:504)                                                                                   |                                                                                                                                         |
+|             elementData ➜ Array<Object>#2 at ArrayList.remove(ArrayList.java:505)                                                              |                                                                                                                                         |
+|             Array<Object>#2[0] ➜ Entry#2 at ArrayList.remove(ArrayList.java:507)                                                               |                                                                                                                                         |
+|             fastRemove(Array<Object>#2, 0) at ArrayList.remove(ArrayList.java:508)                                                             |                                                                                                                                         |
+|               modCount ➜ 4 at ArrayList.fastRemove(ArrayList.java:638)                                                                         |                                                                                                                                         |
+|               modCount = 5 at ArrayList.fastRemove(ArrayList.java:638)                                                                         |                                                                                                                                         |
+|               size ➜ 1 at ArrayList.fastRemove(ArrayList.java:640)                                                                             |                                                                                                                                         |
+|               size = 0 at ArrayList.fastRemove(ArrayList.java:642)                                                                             |                                                                                                                                         |
+|               Array<Object>#2[0] = null at ArrayList.fastRemove(ArrayList.java:642)                                                            |                                                                                                                                         |
+|             MONITOREXIT at Collections.SynchronizedList.remove(Collections.java:2508)                                                          |                                                                                                                                         |
+|           MONITOREXIT at Installer.<unknown method>(Installer.kt:96)                                                                           |                                                                                                                                         |
+|           processEntry(Entry#2) at Installer.<unknown method>(Installer.kt:104)                                                                |                                                                                                                                         |
+|             getExtensionManager(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:58)                                       |                                                                                                                                         |
+|               extensionManager$delegate ➜ SynchronizedLazyImpl#1 at Installer.<unknown method>(Installer.kt:22)                                |                                                                                                                                         |
+|               extensionManager$delegate.getValue(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:22)                      |                                                                                                                                         |
+|             entry.getDownloadId(): 3 at Installer.<unknown method>(Installer.kt:58)                                                            |                                                                                                                                         |
+|               downloadId ➜ 3 at Installer.Entry.getDownloadId(Installer.kt:151)                                                                |                                                                                                                                         |
+|             SlotExtensionManager#1.setInstalling(3) at Installer.<unknown method>(Installer.kt:58)                                             |                                                                                                                                         |
+|               slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)                    |                                                                                                                                         |
+|               slots[3].set("Installing") at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)                        |                                                                                                                                         |
+|         getExtensionManager(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:141)                                          |                                                                                                                                         |
+|           extensionManager$delegate ➜ SynchronizedLazyImpl#1 at Installer.<unknown method>(Installer.kt:22)                                    |                                                                                                                                         |
+|           extensionManager$delegate.getValue(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:22)                          |                                                                                                                                         |
+|         InstallStep$Idle.INSTANCE ➜ Idle#1 at Installer.<unknown method>(Installer.kt:141)                                                     |                                                                                                                                         |
+|         SlotExtensionManager#1.updateInstallStep(2, Idle#1) at Installer.<unknown method>(Installer.kt:141)                                    |                                                                                                                                         |
+|           InstallStep$Installed.INSTANCE ➜ Installed#1 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)      |                                                                                                                                         |
+|           slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)                    |                                                                                                                                         |
+|           step.toString(): "Idle" at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)                           |                                                                                                                                         |
+|           slots[2].set("Idle") at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)                              |                                                                                                                                         |
+|       Unit.INSTANCE ➜ Unit at Installer.<unknown method>(Installer.kt:29)                                                                      |                                                                                                                                         |
+|   result: void                                                                                                                                 |                                                                                                                                         |
+|                                                                                                                                                |       waitingInstall.getAndSet(null): Entry#1 at Installer.<unknown method>(Installer.kt:79)                                            |
+|                                                                                                                                                |       getExtensionManager(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:81)                                      |
+|                                                                                                                                                |         extensionManager$delegate ➜ SynchronizedLazyImpl#1 at Installer.<unknown method>(Installer.kt:22)                               |
+|                                                                                                                                                |         extensionManager$delegate.getValue(): SlotExtensionManager#1 at Installer.<unknown method>(Installer.kt:22)                     |
+|                                                                                                                                                |       completedEntry.getDownloadId(): 2 at Installer.<unknown method>(Installer.kt:81)                                                  |
+|                                                                                                                                                |         downloadId ➜ 2 at Installer.Entry.getDownloadId(Installer.kt:151)                                                               |
+|                                                                                                                                                |       SlotExtensionManager#1.updateInstallStep(2, Installed#1) at Installer.<unknown method>(Installer.kt:81)                           |
+|                                                                                                                                                |         InstallStep$Installed.INSTANCE ➜ Installed#1 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39) |
+|                                                                                                                                                |         result2 ➜ AtomicBoolean#1 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)                    |
+|                                                                                                                                                |         result2.set(true) at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)                            |
+|                                                                                                                                                |         slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)               |
+|                                                                                                                                                |         step.toString(): "Installed" at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)                 |
+|                                                                                                                                                |         slots[2].set("Installed") at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)                    |
+|                                                                                                                                                |       checkQueue() at Installer.<unknown method>(Installer.kt:82)                                                                       |
+|                                                                                                                                                |         getReady(): true at Installer.<unknown method>(Installer.kt:93)                                                                 |
+|                                                                                                                                                |           ready ➜ true at TestInstaller.getReady(InstallerSupport.kt:39)                                                                |
+|                                                                                                                                                |         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:96)                                           |
+|                                                                                                                                                |         MONITORENTER at Installer.<unknown method>(Installer.kt:96)                                                                     |
+|                                                                                                                                                |         queue ➜ SynchronizedRandomAccessList#1 at Installer.<unknown method>(Installer.kt:97)                                           |
+|                                                                                                                                                |         queue.isEmpty(): true at Installer.<unknown method>(Installer.kt:97)                                                            |
+|                                                                                                                                                |           mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                   |
+|                                                                                                                                                |           MONITORENTER at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                             |
+|                                                                                                                                                |           c ➜ ArrayList#1 at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                          |
+|                                                                                                                                                |           c.isEmpty(): true at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                        |
+|                                                                                                                                                |             size ➜ 0 at ArrayList.isEmpty(ArrayList.java:262)                                                                           |
+|                                                                                                                                                |           MONITOREXIT at Collections.SynchronizedCollection.isEmpty(Collections.java:2085)                                              |
+|                                                                                                                                                |         service ➜ FakeService#1 at Installer.<unknown method>(Installer.kt:98)                                                          |
+|                                                                                                                                                |         service.stopSelf() at Installer.<unknown method>(Installer.kt:98)                                                               |
+|                                                                                                                                                |           stops ➜ AtomicInteger#1 at FakeService.stopSelf(InstallerSupport.kt:30)                                                       |
+|                                                                                                                                                |           stops.incrementAndGet(): 1 at FakeService.stopSelf(InstallerSupport.kt:30)                                                    |
+|                                                                                                                                                |         MONITOREXIT at Installer.<unknown method>(Installer.kt:99)                                                                      |
+|                                                                                                                                                |   result: void                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| checkClobber(): IllegalStateException #1                                                                                                       |                                                                                                                                         |
+|   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:58)                        |                                                                                                                                         |
+|   f.getInstaller(): TestInstaller#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:58)             |                                                                                                                                         |
+|     installer ➜ TestInstaller#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:49)                                                   |                                                                                                                                         |
+|   TestInstaller#1.activeId(): 3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:58)                 |                                                                                                                                         |
+|     getActiveEntry(): Entry#2 at TestInstaller.activeId(InstallerSupport.kt:40)                                                                |                                                                                                                                         |
+|       waitingInstall ➜ AtomicReference#1 at Installer.<unknown method>(Installer.kt:121)                                                       |                                                                                                                                         |
+|       waitingInstall.get(): Entry#2 at Installer.<unknown method>(Installer.kt:121)                                                            |                                                                                                                                         |
+|     Entry#2.getDownloadId(): 3 at TestInstaller.activeId(InstallerSupport.kt:40)                                                               |                                                                                                                                         |
+|       downloadId ➜ 3 at Installer.Entry.getDownloadId(Installer.kt:151)                                                                        |                                                                                                                                         |
+|   f ➜ InstallerFixture#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)                        |                                                                                                                                         |
+|   f.getService(): FakeService#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)                 |                                                                                                                                         |
+|     service ➜ FakeService#1 at InstallerFixture.<unknown method>(InstallerSupport.kt:48)                                                       |                                                                                                                                         |
+|   FakeService#1.getStops(): AtomicInteger#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)     |                                                                                                                                         |
+|     stops ➜ AtomicInteger#1 at FakeService.getStops(InstallerSupport.kt:27)                                                                    |                                                                                                                                         |
+|   AtomicInteger#1.get(): 1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)                      |                                                                                                                                         |
+|   manager ➜ SlotExtensionManager#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)              |                                                                                                                                         |
+|   manager.getSlots(): AtomicReferenceArray#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)    |                                                                                                                                         |
+|     slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)                                   |                                                                                                                                         |
+|   AtomicReferenceArray#1[3].get(): "Installing" at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60) |                                                                                                                                         |
+|   manager ➜ SlotExtensionManager#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)              |                                                                                                                                         |
+|   manager.getResult2(): AtomicBoolean#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)         |                                                                                                                                         |
+|     result2 ➜ AtomicBoolean#1 at SlotExtensionManager.getResult2(FindingInstallerCancelClobberTest.kt:34)                                      |                                                                                                                                         |
+|   AtomicBoolean#1.get(): true at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)                   |                                                                                                                                         |
+|   manager ➜ SlotExtensionManager#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)              |                                                                                                                                         |
+|   manager.getSlots(): AtomicReferenceArray#1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)    |                                                                                                                                         |
+|     slots ➜ AtomicReferenceArray#1 at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)                                   |                                                                                                                                         |
+|   AtomicReferenceArray#1[2].get(): "Installed" at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)  |                                                                                                                                         |
+|   result: IllegalStateException #1                                                                                                             |                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingInstallerCancelClobberTest#1
+    hb: T-1:0
+  T0:3: Alloc SlotExtensionManager#2
+    hb: T-1:0
+  T0:4: Alloc InstallerFixture#3
+    hb: T-1:0
+  T0:5: Alloc AtomicReferenceArray#4
+    hb: T-1:0
+  T0:6: Alloc AtomicBoolean#5
+    hb: T-1:0
+  T0:7: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:8: Alloc FakeService#7
+    hb: T-1:0
+  T0:9: Alloc TestInstaller#8
+    hb: T-1:0
+  T0:10: Alloc FakeUri#9
+    hb: T-1:0
+  T0:11: Alloc Installer$$Lambda#10
+    hb: T-1:0
+  T0:12: Alloc AtomicInteger#11
+    hb: T-1:0
+  T0:13: Alloc FakeGraph#12
+    hb: T-1:0
+  T0:14: Alloc SynchronizedLazyImpl#13
+    hb: T-1:0
+  T0:15: Alloc AtomicReference#14
+    hb: T-1:0
+  T0:16: Alloc SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:17: Alloc ArrayList#16
+    hb: T-1:0
+  T0:18: Alloc Object[]#17
+    hb: T-1:0
+  T0:19: Actor Start add(2)
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)
+    rf: T0:2
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) InstallerFixture#3.installer final at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) InstallerFixture#3.installer final read=TestInstaller#8 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) InstallerFixture#3.uri final at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) InstallerFixture#3.uri final read=FakeUri#9 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:45)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:45)
+    rf: T0:9
+    hb: T-1:0
+  T0:28: Alloc Entry#18
+    hb: T-1:0
+  T0:29: Write Plain (as Volatile) Entry#18.Installer$Entry.downloadId final write=2 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.<init>(Installer.kt:151)
+    hb: T-1:0
+  T0:30: Write Plain (as Volatile) Entry#18.Installer$Entry.uri final write=FakeUri#9 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.<init>(Installer.kt:151)
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:16
+    hb: T-1:0
+  T0:33: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:34: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:35: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:36: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:16
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:17
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:40: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:41: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:17
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) ArrayList#16.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:17
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) ArrayList#16.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:17
+    hb: T-1:0
+  T0:46: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:47: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:17
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#17 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:17
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#17 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Alloc Object[]#19
+    hb: T-1:0
+  T0:53: Write Plain (as Volatile) ArrayList#16.elementData write=Object[]#19 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:54: Write Plain (as Volatile) Object[]#19[0] write=Entry#18 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:55: Write Plain (as Volatile) ArrayList#16.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:56: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:57: Read^req Plain (as Volatile) TestInstaller#8.ready at TestInstaller.getReady(InstallerSupport.kt:39)
+    hb: T-1:0
+  T0:58: Read^rsp Plain (as Volatile) TestInstaller#8.ready read=true at TestInstaller.getReady(InstallerSupport.kt:39)
+    rf: T0:9
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    rf: T0:9
+    hb: T-1:0
+  T0:61: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:62: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:56
+    hb: T-1:0
+  T0:63: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    hb: T-1:0
+  T0:64: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    rf: T0:9
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:67: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:68: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:69: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:70: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:55
+    hb: T-1:0
+  T0:73: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:76: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:77: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:78: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:79: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:80: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:81: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:84: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:85: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:55
+    hb: T-1:0
+  T0:86: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:89: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:90: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:91: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:92: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final read=ArrayList#16 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:93: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:94: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:55
+    hb: T-1:0
+  T0:95: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:96: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0
+  T0:97: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:98: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#18 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:54
+    hb: T-1:0
+  T0:99: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:100: Read^req Volatile AtomicReference#14.value compareAndSet(null, Entry#18) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile AtomicReference#14.value read=null compareAndSet(null, Entry#18) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:15
+    hb: T-1:0
+  T0:102: Write Volatile AtomicReference#14.value write=Entry#18 compareAndSet(null, Entry#18) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:103: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:102)
+    hb: T-1:0
+  T0:104: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:102)
+    rf: T0:9
+    hb: T-1:0
+  T0:105: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    hb: T-1:0
+  T0:106: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    rf: T0:16
+    hb: T-1:0
+  T0:107: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:108: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:109: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    hb: T-1:0
+  T0:110: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final read=ArrayList#16 at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    rf: T0:16
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.remove(ArrayList.java:504)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.remove(ArrayList.java:504)
+    rf: T0:55
+    hb: T-1:0
+  T0:113: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.remove(ArrayList.java:505)
+    hb: T-1:0
+  T0:114: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.remove(ArrayList.java:505)
+    rf: T0:53
+    hb: T-1:0
+  T0:115: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.remove(ArrayList.java:507)
+    hb: T-1:0
+  T0:116: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#18 at java/util/ArrayList.remove(ArrayList.java:507)
+    rf: T0:54
+    hb: T-1:0
+  T0:117: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:118: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=2 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    rf: T0:39
+    hb: T-1:0
+  T0:119: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=3 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:120: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    hb: T-1:0
+  T0:121: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    rf: T0:55
+    hb: T-1:0
+  T0:122: Write Plain (as Volatile) ArrayList#16.size write=0 at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:123: Write Plain (as Volatile) Object[]#19[0] write=null at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:124: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:125: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:126: Read^req Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    hb: T-1:0
+  T0:127: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final read=SynchronizedLazyImpl#13 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    rf: T0:9
+    hb: T-1:0
+  T0:128: Read^req Plain (as Volatile) Entry#18.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0
+  T0:129: Read^rsp Plain (as Volatile) Entry#18.Installer$Entry.downloadId final read=2 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:29
+    hb: T-1:0
+  T0:130: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    hb: T-1:0
+  T0:131: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    rf: T0:3
+    hb: T-1:0
+  T0:132: Write Volatile AtomicReferenceArray#4[2] write=String#20("Installing") at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    hb: T-1:0
+  T0:133: Actor End add(2)
+    hb: T-1:0
+  T0:134: Actor Start add(3)
+    hb: T-1:0
+  T0:135: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)
+    hb: T-1:0
+  T0:136: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:53)
+    rf: T0:2
+    hb: T-1:0
+  T0:137: Read^req Plain (as Volatile) InstallerFixture#3.installer final at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    hb: T-1:0
+  T0:138: Read^rsp Plain (as Volatile) InstallerFixture#3.installer final read=TestInstaller#8 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:139: Read^req Plain (as Volatile) InstallerFixture#3.uri final at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    hb: T-1:0
+  T0:140: Read^rsp Plain (as Volatile) InstallerFixture#3.uri final read=FakeUri#9 at InstallerFixture.<unknown method>(InstallerSupport.kt:65)
+    rf: T0:4
+    hb: T-1:0
+  T0:141: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:45)
+    hb: T-1:0
+  T0:142: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:45)
+    rf: T0:9
+    hb: T-1:0
+  T0:143: Alloc Entry#21
+    hb: T-1:0
+  T0:144: Write Plain (as Volatile) Entry#21.Installer$Entry.downloadId final write=3 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.<init>(Installer.kt:151)
+    hb: T-1:0
+  T0:145: Write Plain (as Volatile) Entry#21.Installer$Entry.uri final write=FakeUri#9 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.<init>(Installer.kt:151)
+    hb: T-1:0
+  T0:146: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:147: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:16
+    hb: T-1:0
+  T0:148: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:149: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:125
+    hb: T-1:0
+  T0:150: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:151: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:16
+    hb: T-1:0
+  T0:152: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:153: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=3 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:119
+    hb: T-1:0
+  T0:154: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=4 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:155: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:156: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:53
+    hb: T-1:0
+  T0:157: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:158: Read^rsp Plain (as Volatile) ArrayList#16.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:122
+    hb: T-1:0
+  T0:159: Write Plain (as Volatile) Object[]#19[0] write=Entry#21 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:160: Write Plain (as Volatile) ArrayList#16.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:161: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:162: Read^req Plain (as Volatile) TestInstaller#8.ready at TestInstaller.getReady(InstallerSupport.kt:39)
+    hb: T-1:0
+  T0:163: Read^rsp Plain (as Volatile) TestInstaller#8.ready read=true at TestInstaller.getReady(InstallerSupport.kt:39)
+    rf: T0:9
+    hb: T-1:0
+  T0:164: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    hb: T-1:0
+  T0:165: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    rf: T0:9
+    hb: T-1:0
+  T0:166: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:167: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:161
+    hb: T-1:0
+  T0:168: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    hb: T-1:0
+  T0:169: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    rf: T0:9
+    hb: T-1:0
+  T0:170: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:171: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:172: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:173: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:174: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:175: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:176: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:177: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:160
+    hb: T-1:0
+  T0:178: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:179: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:180: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:181: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:182: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:183: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:184: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:185: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:186: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:187: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:188: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:189: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:190: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:160
+    hb: T-1:0
+  T0:191: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:192: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:193: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:194: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:195: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:196: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:197: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final read=ArrayList#16 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:198: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:199: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:160
+    hb: T-1:0
+  T0:200: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:201: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0
+  T0:202: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:203: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#21 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:159
+    hb: T-1:0
+  T0:204: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:205: Read^req Volatile AtomicReference#14.value compareAndSet(null, Entry#21) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:206: Read^rsp Volatile AtomicReference#14.value read=Entry#18 compareAndSet(null, Entry#21) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:102
+    hb: T-1:0
+  T0:207: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:208: Actor End add(3)
+    hb: T-1:0
+  T0:209: ThreadFinish [0]
+    hb: T-1:0
+  T0:210: ThreadFork [1]
+    hb: T-1:0
+  T0:211: Actor Start cancel(2)
+    hb: T-1:0
+  T0:212: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:55)
+    hb: T-1:0
+  T0:213: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:55)
+    rf: T0:2
+    hb: T-1:0
+  T0:214: Read^req Plain (as Volatile) InstallerFixture#3.cancelListener final at InstallerFixture.<unknown method>(InstallerSupport.kt:71)
+    hb: T-1:0
+  T0:215: Read^rsp Plain (as Volatile) InstallerFixture#3.cancelListener final read=Installer$$Lambda#10 at InstallerFixture.<unknown method>(InstallerSupport.kt:71)
+    rf: T0:4
+    hb: T-1:0
+  T0:216: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:129)
+    hb: T-1:0
+  T0:217: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:129)
+    rf: T0:9
+    hb: T-1:0
+  T0:218: Read^req Volatile AtomicReference#14.value at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:129)
+    hb: T-1:0
+  T0:219: Read^rsp Volatile AtomicReference#14.value read=Entry#18 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:129)
+    rf: T0:102
+    hb: T-1:0
+  T0:220: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:131)
+    hb: T-1:0
+  T0:221: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:131)
+    rf: T0:9
+    hb: T-1:0
+  T0:222: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:223: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:207
+    hb: T-1:0
+  T0:224: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:131)
+    hb: T-1:0
+  T0:225: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:131)
+    rf: T0:9
+    hb: T-1:0
+  T0:226: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2101)
+    hb: T-1:0
+  T0:227: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2101)
+    rf: T0:16
+    hb: T-1:0
+  T0:228: Alloc Itr#22
+    hb: T-1:0
+  T0:229: Write Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final write=ArrayList#16 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0
+  T0:230: Write Plain (as Volatile) Itr#22.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:231: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:232: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:229
+    hb: T-1:0
+  T0:233: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:234: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:154
+    hb: T-1:0
+  T0:235: Write Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount write=4 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:236: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:237: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:228
+    hb: T-1:0
+  T0:238: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:239: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:229
+    hb: T-1:0
+  T0:240: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:241: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:160
+    hb: T-1:0
+  T0:242: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:243: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:229
+    hb: T-1:0
+  T0:244: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:245: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=4 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:154
+    hb: T-1:0
+  T0:246: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:247: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount read=4 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:235
+    hb: T-1:0
+  T0:248: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:249: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:228
+    hb: T-1:0
+  T0:250: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:251: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:229
+    hb: T-1:0
+  T0:252: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:253: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:160
+    hb: T-1:0
+  T0:254: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:255: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:229
+    hb: T-1:0
+  T0:256: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:257: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:53
+    hb: T-1:0
+  T0:258: Write Plain (as Volatile) Itr#22.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:259: Write Plain (as Volatile) Itr#22.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:260: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:261: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#21 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:159
+    hb: T-1:0
+  T0:262: Read^req Plain (as Volatile) Entry#21.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0
+  T0:263: Read^rsp Plain (as Volatile) Entry#21.Installer$Entry.downloadId final read=3 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:144
+    hb: T-1:0
+  T0:264: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:265: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:258
+    hb: T-1:0
+  T0:266: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:267: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#16 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:229
+    hb: T-1:0
+  T0:268: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:269: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:160
+    hb: T-1:0
+  T0:270: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:271: Read^req Plain (as Volatile) Entry#18.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0
+  T0:272: Read^rsp Plain (as Volatile) Entry#18.Installer$Entry.downloadId final read=2 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:29
+    hb: T-1:0
+  T0:273: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:135)
+    hb: T-1:0
+  T0:274: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:135)
+    rf: T0:9
+    hb: T-1:0
+  T0:275: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.remove(Collections.java:2108)
+    hb: T-1:0
+  T0:276: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.remove(Collections.java:2108)
+    rf: T0:16
+    hb: T-1:0
+  T0:277: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:278: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:270
+    hb: T-1:0
+  T0:279: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.remove(Collections.java:2108)
+    hb: T-1:0
+  T0:280: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.remove(Collections.java:2108)
+    rf: T0:16
+    hb: T-1:0
+  T0:281: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.remove(ArrayList.java:614)
+    hb: T-1:0
+  T0:282: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.remove(ArrayList.java:614)
+    rf: T0:53
+    hb: T-1:0
+  T0:283: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.remove(ArrayList.java:615)
+    hb: T-1:0
+  T0:284: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.remove(ArrayList.java:615)
+    rf: T0:160
+    hb: T-1:0
+  T0:285: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.remove(ArrayList.java:624)
+    hb: T-1:0
+  T0:286: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#21 at java/util/ArrayList.remove(ArrayList.java:624)
+    rf: T0:159
+    hb: T-1:0
+  T0:287: Read^req Plain (as Volatile) Entry#18.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.equals(Installer.kt:0)
+    hb: T-1:0
+  T0:288: Read^rsp Plain (as Volatile) Entry#18.Installer$Entry.downloadId final read=2 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.equals(Installer.kt:0)
+    rf: T0:29
+    hb: T-1:0
+  T0:289: Read^req Plain (as Volatile) Entry#21.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.equals(Installer.kt:0)
+    hb: T-1:0
+  T0:290: Read^rsp Plain (as Volatile) Entry#21.Installer$Entry.downloadId final read=3 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.equals(Installer.kt:0)
+    rf: T0:144
+    hb: T-1:0
+  T0:291: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:292: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:138)
+    hb: T-1:0
+  T0:293: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:138)
+    rf: T0:9
+    hb: T-1:0
+  T0:294: Write Volatile AtomicReference#14.value write=null at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:138)
+    hb: T-1:0
+  T0:295: Read^req Plain (as Volatile) TestInstaller#8.ready at TestInstaller.getReady(InstallerSupport.kt:39)
+    hb: T-1:0
+  T0:296: Read^rsp Plain (as Volatile) TestInstaller#8.ready read=true at TestInstaller.getReady(InstallerSupport.kt:39)
+    rf: T0:9
+    hb: T-1:0
+  T0:297: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    hb: T-1:0
+  T0:298: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    rf: T0:9
+    hb: T-1:0
+  T0:299: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:300: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:291
+    hb: T-1:0
+  T0:301: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    hb: T-1:0
+  T0:302: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    rf: T0:9
+    hb: T-1:0
+  T0:303: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:304: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:305: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:306: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:307: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:308: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:309: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:310: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:160
+    hb: T-1:0
+  T0:311: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:312: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:313: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:314: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:315: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:9
+    hb: T-1:0
+  T0:316: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:317: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:318: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:319: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:320: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0
+  T0:321: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0
+  T0:322: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:323: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:160
+    hb: T-1:0
+  T0:324: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:325: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:326: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:327: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:328: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:329: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    hb: T-1:0
+  T0:330: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final read=ArrayList#16 at java/util/Collections$SynchronizedList.get(Collections.java:2499)
+    rf: T0:16
+    hb: T-1:0
+  T0:331: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:332: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:160
+    hb: T-1:0
+  T0:333: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:334: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:53
+    hb: T-1:0
+  T0:335: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:336: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#21 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:159
+    hb: T-1:0
+  T0:337: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:338: Read^req Volatile AtomicReference#14.value compareAndSet(null, Entry#21) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:339: Read^rsp Volatile AtomicReference#14.value read=null compareAndSet(null, Entry#21) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    rf: T0:294
+    hb: T-1:0
+  T0:340: Write Volatile AtomicReference#14.value write=Entry#21 compareAndSet(null, Entry#21) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:101)
+    hb: T-1:0
+  T0:341: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:102)
+    hb: T-1:0
+  T0:342: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:102)
+    rf: T0:9
+    hb: T-1:0
+  T0:343: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    hb: T-1:0
+  T0:344: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    rf: T0:16
+    hb: T-1:0
+  T0:345: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:346: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0
+  T0:347: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    hb: T-1:0
+  T0:348: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedList.list final read=ArrayList#16 at java/util/Collections$SynchronizedList.remove(Collections.java:2508)
+    rf: T0:16
+    hb: T-1:0
+  T0:349: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.remove(ArrayList.java:504)
+    hb: T-1:0
+  T0:350: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.remove(ArrayList.java:504)
+    rf: T0:160
+    hb: T-1:0
+  T0:351: Read^req Plain (as Volatile) ArrayList#16.elementData at java/util/ArrayList.remove(ArrayList.java:505)
+    hb: T-1:0
+  T0:352: Read^rsp Plain (as Volatile) ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.remove(ArrayList.java:505)
+    rf: T0:53
+    hb: T-1:0
+  T0:353: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList.remove(ArrayList.java:507)
+    hb: T-1:0
+  T0:354: Read^rsp Plain (as Volatile) Object[]#19[0] read=Entry#21 at java/util/ArrayList.remove(ArrayList.java:507)
+    rf: T0:159
+    hb: T-1:0
+  T0:355: Read^req Plain (as Volatile) ArrayList#16.AbstractList.modCount at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:356: Read^rsp Plain (as Volatile) ArrayList#16.AbstractList.modCount read=4 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    rf: T0:154
+    hb: T-1:0
+  T0:357: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=5 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:358: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    hb: T-1:0
+  T0:359: Read^rsp Plain (as Volatile) ArrayList#16.size read=1 at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    rf: T0:160
+    hb: T-1:0
+  T0:360: Write Plain (as Volatile) ArrayList#16.size write=0 at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:361: Write Plain (as Volatile) Object[]#19[0] write=null at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:362: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:363: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0
+  T0:364: Read^req Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    hb: T-1:0
+  T0:365: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final read=SynchronizedLazyImpl#13 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    rf: T0:9
+    hb: T-1:0
+  T0:366: Read^req Plain (as Volatile) Entry#21.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0
+  T0:367: Read^rsp Plain (as Volatile) Entry#21.Installer$Entry.downloadId final read=3 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:144
+    hb: T-1:0
+  T0:368: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    hb: T-1:0
+  T0:369: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    rf: T0:3
+    hb: T-1:0
+  T0:370: Write Volatile AtomicReferenceArray#4[3] write=String#20("Installing") at SlotExtensionManager.setInstalling(FindingInstallerCancelClobberTest.kt:36)
+    hb: T-1:0
+  T0:371: Read^req Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    hb: T-1:0
+  T0:372: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final read=SynchronizedLazyImpl#13 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    rf: T0:9
+    hb: T-1:0
+  T0:373: Read^req Plain (as Volatile) InstallStep$Idle.INSTANCE final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:141)
+    hb: T-1:0
+  T0:374: Read^rsp Plain (as Volatile) InstallStep$Idle.INSTANCE final read=Idle#23 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:375: Read^req Plain (as Volatile) InstallStep$Installed.INSTANCE final at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    hb: T-1:0
+  T0:376: Read^rsp Plain (as Volatile) InstallStep$Installed.INSTANCE final read=Installed#24 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    rf: T-1:0
+    hb: T-1:0
+  T0:377: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    hb: T-1:0
+  T0:378: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    rf: T0:3
+    hb: T-1:0
+  T0:379: Write Volatile AtomicReferenceArray#4[2] write=String#25("Idle") at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    hb: T-1:0
+  T0:380: Read^req Plain (as Volatile) Unit.INSTANCE final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:29)
+    hb: T-1:0
+  T0:381: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#26 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:382: Actor End cancel(2)
+    hb: T-1:0
+  T0:383: ThreadFinish [0]
+    hb: T-1:0
+  T0:384: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:385: ThreadJoin^rsp []
+    senders: T1:52
+    hb: T-1:0, T1:52
+  T0:386: Actor Start checkClobber()
+    hb: T-1:0, T1:52
+  T0:387: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:58)
+    hb: T-1:0, T1:52
+  T0:388: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:58)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:389: Read^req Plain (as Volatile) InstallerFixture#3.installer final at InstallerFixture.<unknown method>(InstallerSupport.kt:49)
+    hb: T-1:0, T1:52
+  T0:390: Read^rsp Plain (as Volatile) InstallerFixture#3.installer final read=TestInstaller#8 at InstallerFixture.<unknown method>(InstallerSupport.kt:49)
+    rf: T0:4
+    hb: T-1:0, T1:52
+  T0:391: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:121)
+    hb: T-1:0, T1:52
+  T0:392: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:121)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:393: Read^req Volatile AtomicReference#14.value at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:121)
+    hb: T-1:0, T1:52
+  T0:394: Read^rsp Volatile AtomicReference#14.value read=Entry#21 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:121)
+    rf: T0:340
+    hb: T-1:0, T1:52
+  T0:395: Read^req Plain (as Volatile) Entry#21.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0, T1:52
+  T0:396: Read^rsp Plain (as Volatile) Entry#21.Installer$Entry.downloadId final read=3 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:144
+    hb: T-1:0, T1:52
+  T0:397: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)
+    hb: T-1:0, T1:52
+  T0:398: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:399: Read^req Plain (as Volatile) InstallerFixture#3.service final at InstallerFixture.<unknown method>(InstallerSupport.kt:48)
+    hb: T-1:0, T1:52
+  T0:400: Read^rsp Plain (as Volatile) InstallerFixture#3.service final read=FakeService#7 at InstallerFixture.<unknown method>(InstallerSupport.kt:48)
+    rf: T0:4
+    hb: T-1:0, T1:52
+  T0:401: Read^req Plain (as Volatile) FakeService#7.stops final at FakeService.getStops(InstallerSupport.kt:27)
+    hb: T-1:0, T1:52
+  T0:402: Read^rsp Plain (as Volatile) FakeService#7.stops final read=AtomicInteger#11 at FakeService.getStops(InstallerSupport.kt:27)
+    rf: T0:8
+    hb: T-1:0, T1:52
+  T0:403: Read^req Volatile AtomicInteger#11.value at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)
+    hb: T-1:0, T1:52
+  T0:404: Read^rsp Volatile AtomicInteger#11.value read=1 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:59)
+    rf: T1:49
+    hb: T-1:0, T1:52
+  T0:405: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)
+    hb: T-1:0, T1:52
+  T0:406: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final read=SlotExtensionManager#2 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:407: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)
+    hb: T-1:0, T1:52
+  T0:408: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)
+    rf: T0:3
+    hb: T-1:0, T1:52
+  T0:409: Read^req Volatile AtomicReferenceArray#4[3] at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)
+    hb: T-1:0, T1:52
+  T0:410: Read^rsp Volatile AtomicReferenceArray#4[3] read=String#20("Installing") at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:60)
+    rf: T0:370
+    hb: T-1:0, T1:52
+  T0:411: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)
+    hb: T-1:0, T1:52
+  T0:412: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final read=SlotExtensionManager#2 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:413: Read^req Plain (as Volatile) SlotExtensionManager#2.result2 final at SlotExtensionManager.getResult2(FindingInstallerCancelClobberTest.kt:34)
+    hb: T-1:0, T1:52
+  T0:414: Read^rsp Plain (as Volatile) SlotExtensionManager#2.result2 final read=AtomicBoolean#5 at SlotExtensionManager.getResult2(FindingInstallerCancelClobberTest.kt:34)
+    rf: T0:3
+    hb: T-1:0, T1:52
+  T0:415: Read^req Volatile AtomicBoolean#5.value at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)
+    hb: T-1:0, T1:52
+  T0:416: Read^rsp Volatile AtomicBoolean#5.value read=true at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:61)
+    rf: T1:22
+    hb: T-1:0, T1:52
+  T0:417: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)
+    hb: T-1:0, T1:52
+  T0:418: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.manager final read=SlotExtensionManager#2 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)
+    rf: T0:2
+    hb: T-1:0, T1:52
+  T0:419: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)
+    hb: T-1:0, T1:52
+  T0:420: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.getSlots(FindingInstallerCancelClobberTest.kt:33)
+    rf: T0:3
+    hb: T-1:0, T1:52
+  T0:421: Read^req Volatile AtomicReferenceArray#4[2] at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)
+    hb: T-1:0, T1:52
+  T0:422: Read^rsp Volatile AtomicReferenceArray#4[2] read=String#27("Installed") at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:63)
+    rf: T1:25
+    hb: T-1:0, T1:52
+  T0:423: Alloc String#28("cancel(2) hit entry 3: 2=Installed 3=Installing active=3 stops=1")
+    hb: T-1:0, T1:52
+  T0:424: Alloc IllegalStateException#29
+    hb: T-1:0, T1:52
+  T0:425: Write Plain (as Volatile) IllegalStateException#29.Throwable.cause write=IllegalStateException#29 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:52
+  T0:426: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:52
+  T0:427: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#30 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:428: Write Plain (as Volatile) IllegalStateException#29.Throwable.stackTrace write=StackTraceElement[]#30 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:52
+  T0:429: Read^req Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:52
+  T0:430: Read^rsp Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final read=EmptyList#31 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:431: Write Plain (as Volatile) IllegalStateException#29.Throwable.suppressedExceptions write=EmptyList#31 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:52
+  T0:432: Lock^req IllegalStateException#29
+    hb: T-1:0, T1:52
+  T0:433: Lock^rsp IllegalStateException#29
+    senders: T0:424
+    hb: T-1:0, T1:52
+  T0:434: Read^req Plain (as Volatile) IllegalStateException#29.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:52
+  T0:435: Read^rsp Plain (as Volatile) IllegalStateException#29.Throwable.stackTrace read=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:428
+    hb: T-1:0, T1:52
+  T0:436: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:52
+  T0:437: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:438: Write Plain (as Volatile) IllegalStateException#29.Throwable.stackTrace write=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:52
+  T0:439: Unlock IllegalStateException#29
+    hb: T-1:0, T1:52
+  T0:440: Write Plain (as Volatile) IllegalStateException#29.Throwable.detailMessage write=String#28("cancel(2) hit entry 3: 2=Installed 3=Installing active=3 stops=1") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:52
+  T0:441: Actor End checkClobber()
+    hb: T-1:0, T1:52
+  T0:442: ThreadFinish [0]
+    hb: T-1:0, T1:52
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:210
+    hb: T-1:0, T0:210
+  T1:2: Actor Start installed()
+    hb: T-1:0, T0:210
+  T1:3: Read^req Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:54)
+    hb: T-1:0, T0:210
+  T1:4: Read^rsp Plain (as Volatile) FindingInstallerCancelClobberTest#1.f final read=InstallerFixture#3 at FindingInstallerCancelClobberTest.<unknown method>(FindingInstallerCancelClobberTest.kt:54)
+    rf: T0:2
+    hb: T-1:0, T0:210
+  T1:5: Read^req Plain (as Volatile) InstallerFixture#3.installer final at InstallerFixture.<unknown method>(InstallerSupport.kt:68)
+    hb: T-1:0, T0:210
+  T1:6: Read^rsp Plain (as Volatile) InstallerFixture#3.installer final read=TestInstaller#8 at InstallerFixture.<unknown method>(InstallerSupport.kt:68)
+    rf: T0:4
+    hb: T-1:0, T0:210
+  T1:7: Read^req Plain (as Volatile) InstallStep$Installed.INSTANCE final at InstallerFixture.<unknown method>(InstallerSupport.kt:68)
+    hb: T-1:0, T0:210
+  T1:8: Read^rsp Plain (as Volatile) InstallStep$Installed.INSTANCE final read=Installed#24 at InstallerFixture.<unknown method>(InstallerSupport.kt:68)
+    rf: T-1:0
+    hb: T-1:0, T0:210
+  T1:9: Read^req Plain (as Volatile) TestInstaller#8.Installer.waitingInstall at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:79)
+    hb: T-1:0, T0:210
+  T1:10: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.waitingInstall read=AtomicReference#14 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:79)
+    rf: T0:9
+    hb: T-1:0, T0:210
+  T1:11: Read^req Volatile AtomicReference#14.value getAndSet(null) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:79)
+    hb: T-1:0, T0:210
+  T1:12: Read^rsp Volatile AtomicReference#14.value read=Entry#18 getAndSet(null) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:79)
+    rf: T0:102
+    hb: T-1:0, T0:210
+  T1:13: Write Volatile AtomicReference#14.value write=null getAndSet(null) at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:79)
+    hb: T-1:0, T0:210
+  T1:14: Read^req Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    hb: T-1:0, T0:210
+  T1:15: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.extensionManager$delegate final read=SynchronizedLazyImpl#13 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:22)
+    rf: T0:9
+    hb: T-1:0, T0:210
+  T1:16: Read^req Plain (as Volatile) Entry#18.Installer$Entry.downloadId final at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    hb: T-1:0, T0:210
+  T1:17: Read^rsp Plain (as Volatile) Entry#18.Installer$Entry.downloadId final read=2 at eu/kanade/tachiyomi/extension/installer/Installer$Entry.getDownloadId(Installer.kt:151)
+    rf: T0:29
+    hb: T-1:0, T0:210
+  T1:18: Read^req Plain (as Volatile) InstallStep$Installed.INSTANCE final at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    hb: T-1:0, T0:210
+  T1:19: Read^rsp Plain (as Volatile) InstallStep$Installed.INSTANCE final read=Installed#24 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    rf: T-1:0
+    hb: T-1:0, T0:210
+  T1:20: Read^req Plain (as Volatile) SlotExtensionManager#2.result2 final at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    hb: T-1:0, T0:210
+  T1:21: Read^rsp Plain (as Volatile) SlotExtensionManager#2.result2 final read=AtomicBoolean#5 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    rf: T0:3
+    hb: T-1:0, T0:210
+  T1:22: Write Volatile AtomicBoolean#5.value write=true at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:39)
+    hb: T-1:0, T0:210
+  T1:23: Read^req Plain (as Volatile) SlotExtensionManager#2.slots final at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    hb: T-1:0, T0:210
+  T1:24: Read^rsp Plain (as Volatile) SlotExtensionManager#2.slots final read=AtomicReferenceArray#4 at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    rf: T0:3
+    hb: T-1:0, T0:210
+  T1:25: Write Volatile AtomicReferenceArray#4[2] write=String#27("Installed") at SlotExtensionManager.updateInstallStep(FindingInstallerCancelClobberTest.kt:40)
+    hb: T-1:0, T0:210
+  T1:26: Read^req Plain (as Volatile) TestInstaller#8.ready at TestInstaller.getReady(InstallerSupport.kt:39)
+    hb: T-1:0, T0:210
+  T1:27: Read^rsp Plain (as Volatile) TestInstaller#8.ready read=true at TestInstaller.getReady(InstallerSupport.kt:39)
+    rf: T0:9
+    hb: T-1:0, T0:210
+  T1:28: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    hb: T-1:0, T0:210
+  T1:29: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:96)
+    rf: T0:9
+    hb: T-1:0, T0:210
+  T1:30: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0, T0:210
+  T1:31: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:363
+    hb: T-1:0, T0:363
+  T1:32: Read^req Plain (as Volatile) TestInstaller#8.Installer.queue final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    hb: T-1:0, T0:363
+  T1:33: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.queue final read=SynchronizedRandomAccessList#15 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:97)
+    rf: T0:9
+    hb: T-1:0, T0:363
+  T1:34: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0, T0:363
+  T1:35: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#15 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0, T0:363
+  T1:36: Lock^req SynchronizedRandomAccessList#15
+    hb: T-1:0, T0:363
+  T1:37: Lock^rsp SynchronizedRandomAccessList#15
+    senders: T0:16
+    hb: T-1:0, T0:363
+  T1:38: Read^req Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    hb: T-1:0, T0:363
+  T1:39: Read^rsp Plain (as Volatile) SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c final read=ArrayList#16 at java/util/Collections$SynchronizedCollection.isEmpty(Collections.java:2085)
+    rf: T0:16
+    hb: T-1:0, T0:363
+  T1:40: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0, T0:363
+  T1:41: Read^rsp Plain (as Volatile) ArrayList#16.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:360
+    hb: T-1:0, T0:363
+  T1:42: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0, T0:363
+  T1:43: Read^req Plain (as Volatile) TestInstaller#8.Installer.service final at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:98)
+    hb: T-1:0, T0:363
+  T1:44: Read^rsp Plain (as Volatile) TestInstaller#8.Installer.service final read=FakeService#7 at eu/kanade/tachiyomi/extension/installer/Installer.<unknown method>(Installer.kt:98)
+    rf: T0:9
+    hb: T-1:0, T0:363
+  T1:45: Read^req Plain (as Volatile) FakeService#7.stops final at FakeService.stopSelf(InstallerSupport.kt:30)
+    hb: T-1:0, T0:363
+  T1:46: Read^rsp Plain (as Volatile) FakeService#7.stops final read=AtomicInteger#11 at FakeService.stopSelf(InstallerSupport.kt:30)
+    rf: T0:8
+    hb: T-1:0, T0:363
+  T1:47: Read^req Volatile AtomicInteger#11.value fetchAndAdd(1, Post) at FakeService.stopSelf(InstallerSupport.kt:30)
+    hb: T-1:0, T0:363
+  T1:48: Read^rsp Volatile AtomicInteger#11.value read=0 fetchAndAdd(1, Post) at FakeService.stopSelf(InstallerSupport.kt:30)
+    rf: T0:12
+    hb: T-1:0, T0:363
+  T1:49: Write Volatile AtomicInteger#11.value write=1 fetchAndAdd(1, Post) at FakeService.stopSelf(InstallerSupport.kt:30)
+    hb: T-1:0, T0:363
+  T1:50: Unlock SynchronizedRandomAccessList#15
+    hb: T-1:0, T0:363
+  T1:51: Actor End installed()
+    hb: T-1:0, T0:363
+  T1:52: ThreadFinish [1]
+    hb: T-1:0, T0:363
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#16.AbstractList.modCount: T0:17 -> T0:39 -> T0:119 -> T0:154 -> T0:357
+  ArrayList#16.elementData: T0:17 -> T0:53
+  ArrayList#16.size: T0:17 -> T0:55 -> T0:122 -> T0:160 -> T0:360
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicBoolean#5.value: T0:6 -> T1:22
+  AtomicInteger#11.value: T0:12 -> T1:49
+  AtomicReference#14.value: T0:15 -> T0:102 -> T1:13 -> T0:294 -> T0:340
+  AtomicReferenceArray#4[2]: T0:5 -> T0:132 -> T0:379 -> T1:25
+  AtomicReferenceArray#4[3]: T0:5 -> T0:370
+  Entry#18.Installer$Entry.downloadId: T0:28 -> T0:29
+  Entry#18.Installer$Entry.uri: T0:28 -> T0:30
+  Entry#21.Installer$Entry.downloadId: T0:143 -> T0:144
+  Entry#21.Installer$Entry.uri: T0:143 -> T0:145
+  FindingInstallerCancelClobberTest#1.f: T0:2
+  IllegalStateException#29.Throwable.cause: T0:424 -> T0:425
+  IllegalStateException#29.Throwable.detailMessage: T0:424 -> T0:440
+  IllegalStateException#29.Throwable.stackTrace: T0:424 -> T0:428 -> T0:438
+  IllegalStateException#29.Throwable.suppressedExceptions: T0:424 -> T0:431
+  InstallStep$Idle.INSTANCE: T-1:0
+  InstallStep$Installed.INSTANCE: T-1:0
+  InstallerFixture#3.cancelListener: T0:4
+  InstallerFixture#3.installer: T0:4
+  InstallerFixture#3.uri: T0:4
+  Itr#22.ArrayList$Itr.cursor: T0:228 -> T0:258
+  Itr#22.ArrayList$Itr.expectedModCount: T0:228 -> T0:235
+  Itr#22.ArrayList$Itr.lastRet: T0:228 -> T0:230 -> T0:259
+  Itr#22.ArrayList$Itr.this$0: T0:228 -> T0:229
+  Object[]#19[0]: T0:52 -> T0:54 -> T0:123 -> T0:159 -> T0:361
+  SlotExtensionManager#2.slots: T0:3
+  SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.c: T0:16
+  SynchronizedRandomAccessList#15.Collections$SynchronizedCollection.mutex: T0:16
+  SynchronizedRandomAccessList#15.Collections$SynchronizedList.list: T0:16
+  TestInstaller#8.Installer.extensionManager$delegate: T0:9
+  TestInstaller#8.Installer.queue: T0:9
+  TestInstaller#8.Installer.waitingInstall: T0:9
+  TestInstaller#8.ready: T0:9
+  Unit.INSTANCE: T-1:0
+
+---- FAILURE: sc(FindingInstallerCancelClobberTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingInstallerCancelClobberTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingInstallerCancelClobberTest method=sc status=FAIL millis=19123

@@ -1,0 +1,1097 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1 |  Thread 2  |
+| --------------------- |
+| add(1)   | snapshot() |
+| --------------------- |
+
+= Invalid execution results =
+| ------------------------------------------ |
+|   Thread 1   |          Thread 2           |
+| ------------------------------------------ |
+| add(1): true | snapshot(): size=0 keys=[1] |
+| ------------------------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------------------------ |
+|   Thread 1   |          Thread 2           |
+| ------------------------------------------ |
+| add(1): true |                             |
+|              | snapshot(): size=0 keys=[1] |
+| ------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                           |                                                                     Thread 2                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(1): true                                                                                                                                                |                                                                                                                                                   |
+|   set ➜ PersistentBitTreeLongSet#1 at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:17)                                 |                                                                                                                                                   |
+|   PersistentBitTreeLongSet#1.write() at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:17)                               |                                                                                                                                                   |
+|     beginWrite(): MutableSet#3 at PersistentExKt.<unknown method>(PersistentEx.kt:53)                                                                       |                                                                                                                                                   |
+|       root ➜ Root#1 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                                                  |                                                                                                                                                   |
+|       root.getMap$xodus_utils(): Persistent23Tree#1 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                  |                                                                                                                                                   |
+|         map ➜ Persistent23Tree#1 at PersistentBitTreeLongSet.Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)                                       |                                                                                                                                                   |
+|       Persistent23Tree#1.beginWrite(): MutableTree#3 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                 |                                                                                                                                                   |
+|         getRoot(): null at Persistent23Tree.MutableTree.<init>(Persistent23Tree.java:85)                                                                    |                                                                                                                                                   |
+|           root ➜ null at Persistent23Tree.getRoot(Persistent23Tree.java:60)                                                                                 |                                                                                                                                                   |
+|         startingRoot = null at Persistent23Tree.MutableTree.<init>(Persistent23Tree.java:85)                                                                |                                                                                                                                                   |
+|         startingRoot ➜ null at Persistent23Tree.MutableTree.<init>(Persistent23Tree.java:86)                                                                |                                                                                                                                                   |
+|         root = null at Persistent23Tree.MutableTree.<init>(Persistent23Tree.java:86)                                                                        |                                                                                                                                                   |
+|         baseTree = Persistent23Tree#1 at Persistent23Tree.MutableTree.<init>(Persistent23Tree.java:87)                                                      |                                                                                                                                                   |
+|       root ➜ Root#1 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                                                  |                                                                                                                                                   |
+|       root.getSize$xodus_utils(): 0 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                                  |                                                                                                                                                   |
+|         size ➜ 0 at PersistentBitTreeLongSet.Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)                                                      |                                                                                                                                                   |
+|       bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                                              |                                                                                                                                                   |
+|       mask ➜ 1023 at PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)                                                                    |                                                                                                                                                   |
+|       mutableSet = MutableTree#3 at PersistentBitTreeLongSet.MutableSet.<init>(PersistentBitTreeLongSet.kt:100)                                             |                                                                                                                                                   |
+|       size = 0 at PersistentBitTreeLongSet.MutableSet.<init>(PersistentBitTreeLongSet.kt:101)                                                               |                                                                                                                                                   |
+|       bitsPerEntry = 10 at PersistentBitTreeLongSet.MutableSet.<init>(PersistentBitTreeLongSet.kt:102)                                                      |                                                                                                                                                   |
+|       mask = 1023 at PersistentBitTreeLongSet.MutableSet.<init>(PersistentBitTreeLongSet.kt:103)                                                            |                                                                                                                                                   |
+|       baseSet = PersistentBitTreeLongSet#1 at PersistentBitTreeLongSet.MutableSet.<init>(PersistentBitTreeLongSet.kt:104)                                   |                                                                                                                                                   |
+|     $this$add$lambda$0.add(1) at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:17)                                      |                                                                                                                                                   |
+|       bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:145)                                                         |                                                                                                                                                   |
+|       getEntryByIndex(0): null at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:146)                                                  |                                                                                                                                                   |
+|         mutableSet ➜ MutableTree#3 at PersistentBitTreeLongSet.MutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:107)                                  |                                                                                                                                                   |
+|         mutableSet.getRoot(): null at PersistentBitTreeLongSet.MutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:107)                                  |                                                                                                                                                   |
+|           root ➜ null at Persistent23Tree.MutableTree.getRoot(Persistent23Tree.java:240)                                                                    |                                                                                                                                                   |
+|       mask ➜ 1023 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:147)                                                               |                                                                                                                                                   |
+|       mask ➜ 1023 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:149)                                                               |                                                                                                                                                   |
+|       index = 0 at PersistentBitTreeLongSet.Entry.<init>(PersistentBitTreeLongSet.kt:205)                                                                   |                                                                                                                                                   |
+|       wordsInUse = 0 at BitSet.<init>(BitSet.java:99)                                                                                                       |                                                                                                                                                   |
+|       sizeIsSticky = false at BitSet.<init>(BitSet.java:105)                                                                                                |                                                                                                                                                   |
+|       initWords(1024) at BitSet.<init>(BitSet.java:164)                                                                                                     |                                                                                                                                                   |
+|         wordIndex(1023): 15 at BitSet.initWords(BitSet.java:169)                                                                                            |                                                                                                                                                   |
+|         words = LongArray#3 at BitSet.initWords(BitSet.java:169)                                                                                            |                                                                                                                                                   |
+|       sizeIsSticky = true at BitSet.<init>(BitSet.java:165)                                                                                                 |                                                                                                                                                   |
+|       bits = BitSet#3 at PersistentBitTreeLongSet.Entry.<init>(PersistentBitTreeLongSet.kt:206)                                                             |                                                                                                                                                   |
+|       mutableSet ➜ MutableTree#3 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:150)                                                |                                                                                                                                                   |
+|       mutableSet.add(Entry#3) at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:150)                                                   |                                                                                                                                                   |
+|         root ➜ null at Persistent23Tree.MutableTree.add(Persistent23Tree.java:91)                                                                           |                                                                                                                                                   |
+|         firstKey = Entry#3 at AbstractPersistent23Tree.BinaryNode.<init>(AbstractPersistent23Tree.java:528)                                                 |                                                                                                                                                   |
+|         size = 1 at AbstractPersistent23Tree.RootBinaryNode.<init>(AbstractPersistent23Tree.java:514)                                                       |                                                                                                                                                   |
+|         root = RootBinaryNode#3 at Persistent23Tree.MutableTree.add(Persistent23Tree.java:92)                                                               |                                                                                                                                                   |
+|       size ➜ 0 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:151)                                                                  |                                                                                                                                                   |
+|       size = 1 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:151)                                                                  |                                                                                                                                                   |
+|       entry.getBits$xodus_utils(): BitSet#3 at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:162)                                     |                                                                                                                                                   |
+|         bits ➜ BitSet#3 at PersistentBitTreeLongSet.Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)                                              |                                                                                                                                                   |
+|       BitSet#3.set(1) at PersistentBitTreeLongSet.MutableSet.add(PersistentBitTreeLongSet.kt:162)                                                           |                                                                                                                                                   |
+|         wordIndex(1): 0 at BitSet.set(BitSet.java:449)                                                                                                      |                                                                                                                                                   |
+|         expandTo(0) at BitSet.set(BitSet.java:450)                                                                                                          |                                                                                                                                                   |
+|           wordsInUse ➜ 0 at BitSet.expandTo(BitSet.java:354)                                                                                                |                                                                                                                                                   |
+|           ensureCapacity(1) at BitSet.expandTo(BitSet.java:355)                                                                                             |                                                                                                                                                   |
+|             words ➜ LongArray#3 at BitSet.ensureCapacity(BitSet.java:337)                                                                                   |                                                                                                                                                   |
+|           wordsInUse = 1 at BitSet.expandTo(BitSet.java:356)                                                                                                |                                                                                                                                                   |
+|         words ➜ LongArray#3 at BitSet.set(BitSet.java:452)                                                                                                  |                                                                                                                                                   |
+|         LongArray#3[0] ➜ 0 at BitSet.set(BitSet.java:452)                                                                                                   |                                                                                                                                                   |
+|         LongArray#3[0] = 2 at BitSet.set(BitSet.java:452)                                                                                                   |                                                                                                                                                   |
+|         checkInvariants() at BitSet.set(BitSet.java:454)                                                                                                    |                                                                                                                                                   |
+|           $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                                                                             |                                                                                                                                                   |
+|           $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                                                                             |                                                                                                                                                   |
+|           $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                                                                             |                                                                                                                                                   |
+|     mutableMap.endWrite(): true at PersistentExKt.<unknown method>(PersistentEx.kt:55)                                                                      |                                                                                                                                                   |
+|       mutableSet ➜ MutableTree#3 at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:190)                                           |                                                                                                                                                   |
+|       mutableSet.endWrite(): true at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:190)                                          |                                                                                                                                                   |
+|         baseTree ➜ Persistent23Tree#1 at Persistent23Tree.MutableTree.endWrite(Persistent23Tree.java:139)                                                   |                                                                                                                                                   |
+|         baseTree.endWrite(MutableTree#3): true at Persistent23Tree.MutableTree.endWrite(Persistent23Tree.java:139)                                          |                                                                                                                                                   |
+|           root ➜ null at Persistent23Tree.endWrite(Persistent23Tree.java:52)                                                                                |                                                                                                                                                   |
+|           tree.getStartingRoot(): null at Persistent23Tree.endWrite(Persistent23Tree.java:52)                                                               |                                                                                                                                                   |
+|             startingRoot ➜ null at Persistent23Tree.MutableTree.getStartingRoot(Persistent23Tree.java:248)                                                  |                                                                                                                                                   |
+|           tree.getRoot(): RootBinaryNode#3 at Persistent23Tree.endWrite(Persistent23Tree.java:55)                                                           |                                                                                                                                                   |
+|             root ➜ RootBinaryNode#3 at Persistent23Tree.MutableTree.getRoot(Persistent23Tree.java:240)                                                      |                                                                                                                                                   |
+|           root = RootBinaryNode#3 at Persistent23Tree.endWrite(Persistent23Tree.java:55)                                                                    |                                                                                                                                                   |
+|         root ➜ RootBinaryNode#3 at Persistent23Tree.MutableTree.endWrite(Persistent23Tree.java:140)                                                         |                                                                                                                                                   |
+|         startingRoot = RootBinaryNode#3 at Persistent23Tree.MutableTree.endWrite(Persistent23Tree.java:140)                                                 |                                                                                                                                                   |
+|       baseSet ➜ PersistentBitTreeLongSet#1 at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)                                 |                                                                                                                                                   |
+|       PersistentBitTreeLongSet.getRoot(PersistentBitTreeLongSet#1): Root#1 at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:194) |                                                                                                                                                   |
+|         root ➜ Root#1 at PersistentBitTreeLongSet.access$getRoot$p(PersistentBitTreeLongSet.kt:23)                                                          |                                                                                                                                                   |
+|       size ➜ 1 at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)                                                             |                                                                                                                                                   |
+|       Root#1.setSize$xodus_utils(1) at PersistentBitTreeLongSet.MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)                                        |                                                                                                                                                   |
+|         size = 1 at PersistentBitTreeLongSet.Root.setSize$xodus_utils(PersistentBitTreeLongSet.kt:224)                                                      |                                                                                                                                                   |
+|   result: true                                                                                                                                              |                                                                                                                                                   |
+|                                                                                                                                                             | snapshot(): size=0 keys=[1]                                                                                                                       |
+|                                                                                                                                                             |   set ➜ PersistentBitTreeLongSet#1 at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)                       |
+|                                                                                                                                                             |   PersistentBitTreeLongSet#1.read() at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)                      |
+|                                                                                                                                                             |     beginRead(): ImmutableSet#3 at PersistentExKt.<unknown method>(PersistentEx.kt:49)                                                            |
+|                                                                                                                                                             |       root ➜ Root#1 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                                                         |
+|                                                                                                                                                             |       root.getMap$xodus_utils(): Persistent23Tree#1 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                         |
+|                                                                                                                                                             |         map ➜ Persistent23Tree#1 at PersistentBitTreeLongSet.Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)                             |
+|                                                                                                                                                             |       Persistent23Tree#1.beginRead(): ImmutableTree#3 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                       |
+|                                                                                                                                                             |         root ➜ RootBinaryNode#3 at Persistent23Tree.beginRead(Persistent23Tree.java:40)                                                           |
+|                                                                                                                                                             |         root = RootBinaryNode#3 at Persistent23Tree.ImmutableTree.<init>(Persistent23Tree.java:68)                                                |
+|                                                                                                                                                             |       root ➜ Root#1 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                                                         |
+|                                                                                                                                                             |       root.getSize$xodus_utils(): 0 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                                         |
+|                                                                                                                                                             |         size ➜ 0 at PersistentBitTreeLongSet.Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)                                            |
+|                                                                                                                                                             |       bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                                                     |
+|                                                                                                                                                             |       mask ➜ 1023 at PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)                                                           |
+|                                                                                                                                                             |       map = ImmutableTree#3 at PersistentBitTreeLongSet.ImmutableSet.<init>(PersistentBitTreeLongSet.kt:56)                                       |
+|                                                                                                                                                             |       size = 0 at PersistentBitTreeLongSet.ImmutableSet.<init>(PersistentBitTreeLongSet.kt:57)                                                    |
+|                                                                                                                                                             |       bitsPerEntry = 10 at PersistentBitTreeLongSet.ImmutableSet.<init>(PersistentBitTreeLongSet.kt:58)                                           |
+|                                                                                                                                                             |       mask = 1023 at PersistentBitTreeLongSet.ImmutableSet.<init>(PersistentBitTreeLongSet.kt:59)                                                 |
+|                                                                                                                                                             |     $this$snapshot$lambda$2.size(): 0 at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)                    |
+|                                                                                                                                                             |       size ➜ 0 at PersistentBitTreeLongSet.ImmutableSet.size(PersistentBitTreeLongSet.kt:96)                                                      |
+|                                                                                                                                                             |     first = 1 at IntProgression.<init>(Progressions.kt:94)                                                                                        |
+|                                                                                                                                                             |     ProgressionUtilKt.getProgressionLastElement(1, 3, 1): 3 at IntProgression.<init>(Progressions.kt:99)                                          |
+|                                                                                                                                                             |     last = 3 at IntProgression.<init>(Progressions.kt:99)                                                                                         |
+|                                                                                                                                                             |     step = 1 at IntProgression.<init>(Progressions.kt:104)                                                                                        |
+|                                                                                                                                                             |     filter() at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)                                             |
+|                                                                                                                                                             |       modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                  |
+|                                                                                                                                                             |       ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                       |
+|                                                                                                                                                             |       elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                       |
+|                                                                                                                                                             |       filterTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:774)                                                           |
+|                                                                                                                                                             |         iterator(): IntProgressionIterator#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                               |
+|                                                                                                                                                             |           iterator(): IntProgressionIterator#3 at IntProgression.iterator(Progressions.kt:79)                                                     |
+|                                                                                                                                                             |             first ➜ 1 at IntProgression.iterator(Progressions.kt:106)                                                                             |
+|                                                                                                                                                             |             last ➜ 3 at IntProgression.iterator(Progressions.kt:106)                                                                              |
+|                                                                                                                                                             |             step ➜ 1 at IntProgression.iterator(Progressions.kt:106)                                                                              |
+|                                                                                                                                                             |             step = 1 at IntProgressionIterator.<init>(ProgressionIterators.kt:40)                                                                 |
+|                                                                                                                                                             |             finalElement = 3 at IntProgressionIterator.<init>(ProgressionIterators.kt:41)                                                         |
+|                                                                                                                                                             |             step ➜ 1 at IntProgressionIterator.<init>(ProgressionIterators.kt:42)                                                                 |
+|                                                                                                                                                             |             IntProgressionIterator#3.hasNext = true at IntProgressionIterator.<init>(ProgressionIterators.kt:42)                                  |
+|                                                                                                                                                             |             hasNext ➜ true at IntProgressionIterator.<init>(ProgressionIterators.kt:43)                                                           |
+|                                                                                                                                                             |             IntProgressionIterator#3.next = 1 at IntProgressionIterator.<init>(ProgressionIterators.kt:43)                                        |
+|                                                                                                                                                             |         loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                 |
+|                                                                                                                                                             |           <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                    |
+|                                                                                                                                                             |             IntProgressionIterator#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                       |
+|                                                                                                                                                             |               hasNext ➜ true at IntProgressionIterator.hasNext(ProgressionIterators.kt:45)                                                        |
+|                                                                                                                                                             |             IntProgressionIterator#3.next(): 1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                             |
+|                                                                                                                                                             |               nextInt(): 1 at IntIterator.next(PrimitiveIterators.kt:169)                                                                         |
+|                                                                                                                                                             |                 next ➜ 1 at IntProgressionIterator.nextInt(ProgressionIterators.kt:48)                                                            |
+|                                                                                                                                                             |                 finalElement ➜ 3 at IntProgressionIterator.nextInt(ProgressionIterators.kt:49)                                                    |
+|                                                                                                                                                             |                 next ➜ 1 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |                 step ➜ 1 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |                 next = 2 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |             filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                |
+|                                                                                                                                                             |               $this$snapshot$lambda$2.contains(1): true at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)  |
+|                                                                                                                                                             |                 bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                               |
+|                                                                                                                                                             |                 getEntryByIndex(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                     |
+|                                                                                                                                                             |                   map ➜ ImmutableTree#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)                  |
+|                                                                                                                                                             |                   map.getRoot(): RootBinaryNode#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)        |
+|                                                                                                                                                             |                     root ➜ RootBinaryNode#3 at Persistent23Tree.ImmutableTree.getRoot(Persistent23Tree.java:73)                                   |
+|                                                                                                                                                             |                   root.getByWeight(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:63)           |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                      |
+|                                                                                                                                                             |                     firstKey.getWeight(): 0 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                 |
+|                                                                                                                                                             |                       index ➜ 0 at PersistentBitTreeLongSet.Entry.getWeight(PersistentBitTreeLongSet.kt:216)                                      |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)                      |
+|                                                                                                                                                             |                 entry.getBits$xodus_utils(): BitSet#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)           |
+|                                                                                                                                                             |                   bits ➜ BitSet#3 at PersistentBitTreeLongSet.Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)                          |
+|                                                                                                                                                             |                 mask ➜ 1023 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                                     |
+|                                                                                                                                                             |                 BitSet#3.get(1): true at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                           |
+|                                                                                                                                                             |                   checkInvariants() at BitSet.get(BitSet.java:628)                                                                                |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                                                         |
+|                                                                                                                                                             |                   wordIndex(1): 0 at BitSet.get(BitSet.java:630)                                                                                  |
+|                                                                                                                                                             |                   wordsInUse ➜ 1 at BitSet.get(BitSet.java:631)                                                                                   |
+|                                                                                                                                                             |                   words ➜ LongArray#3 at BitSet.get(BitSet.java:631)                                                                              |
+|                                                                                                                                                             |                   LongArray#3[0] ➜ 2 at BitSet.get(BitSet.java:631)                                                                               |
+|                                                                                                                                                             |             destination$iv.add(1): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                             |               modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                   |
+|                                                                                                                                                             |               modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                   |
+|                                                                                                                                                             |               elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                  |
+|                                                                                                                                                             |               size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                       |
+|                                                                                                                                                             |               add(1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                     |
+|                                                                                                                                                             |                 grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                           |
+|                                                                                                                                                             |                   size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                  |
+|                                                                                                                                                             |                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                             |
+|                                                                                                                                                             |                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                             |
+|                                                                                                                                                             |                   DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                       |
+|                                                                                                                                                             |                   Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                       |
+|                                                                                                                                                             |                   elementData = Array<Object>#4 at ArrayList.grow(ArrayList.java:239)                                                             |
+|                                                                                                                                                             |                 Array<Object>#4[0] = 1 at ArrayList.add(ArrayList.java:455)                                                                       |
+|                                                                                                                                                             |                 size = 1 at ArrayList.add(ArrayList.java:456)                                                                                     |
+|                                                                                                                                                             |           <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                    |
+|                                                                                                                                                             |             IntProgressionIterator#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                       |
+|                                                                                                                                                             |               hasNext ➜ true at IntProgressionIterator.hasNext(ProgressionIterators.kt:45)                                                        |
+|                                                                                                                                                             |             IntProgressionIterator#3.next(): 2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                             |
+|                                                                                                                                                             |               nextInt(): 2 at IntIterator.next(PrimitiveIterators.kt:169)                                                                         |
+|                                                                                                                                                             |                 next ➜ 2 at IntProgressionIterator.nextInt(ProgressionIterators.kt:48)                                                            |
+|                                                                                                                                                             |                 finalElement ➜ 3 at IntProgressionIterator.nextInt(ProgressionIterators.kt:49)                                                    |
+|                                                                                                                                                             |                 next ➜ 2 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |                 step ➜ 1 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |                 next = 3 at IntProgressionIterator.nextInt(ProgressionIterators.kt:54)                                                            |
+|                                                                                                                                                             |             filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                |
+|                                                                                                                                                             |               $this$snapshot$lambda$2.contains(2): false at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20) |
+|                                                                                                                                                             |                 bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                               |
+|                                                                                                                                                             |                 getEntryByIndex(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                     |
+|                                                                                                                                                             |                   map ➜ ImmutableTree#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)                  |
+|                                                                                                                                                             |                   map.getRoot(): RootBinaryNode#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)        |
+|                                                                                                                                                             |                     root ➜ RootBinaryNode#3 at Persistent23Tree.ImmutableTree.getRoot(Persistent23Tree.java:73)                                   |
+|                                                                                                                                                             |                   root.getByWeight(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:63)           |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                      |
+|                                                                                                                                                             |                     firstKey.getWeight(): 0 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                 |
+|                                                                                                                                                             |                       index ➜ 0 at PersistentBitTreeLongSet.Entry.getWeight(PersistentBitTreeLongSet.kt:216)                                      |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)                      |
+|                                                                                                                                                             |                 entry.getBits$xodus_utils(): BitSet#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)           |
+|                                                                                                                                                             |                   bits ➜ BitSet#3 at PersistentBitTreeLongSet.Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)                          |
+|                                                                                                                                                             |                 mask ➜ 1023 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                                     |
+|                                                                                                                                                             |                 BitSet#3.get(2): false at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                          |
+|                                                                                                                                                             |                   checkInvariants() at BitSet.get(BitSet.java:628)                                                                                |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                                                         |
+|                                                                                                                                                             |                   wordIndex(2): 0 at BitSet.get(BitSet.java:630)                                                                                  |
+|                                                                                                                                                             |                   wordsInUse ➜ 1 at BitSet.get(BitSet.java:631)                                                                                   |
+|                                                                                                                                                             |                   words ➜ LongArray#3 at BitSet.get(BitSet.java:631)                                                                              |
+|                                                                                                                                                             |                   LongArray#3[0] ➜ 2 at BitSet.get(BitSet.java:631)                                                                               |
+|                                                                                                                                                             |           <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                    |
+|                                                                                                                                                             |             IntProgressionIterator#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                       |
+|                                                                                                                                                             |               hasNext ➜ true at IntProgressionIterator.hasNext(ProgressionIterators.kt:45)                                                        |
+|                                                                                                                                                             |             IntProgressionIterator#3.next(): 3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                             |
+|                                                                                                                                                             |               nextInt(): 3 at IntIterator.next(PrimitiveIterators.kt:169)                                                                         |
+|                                                                                                                                                             |                 next ➜ 3 at IntProgressionIterator.nextInt(ProgressionIterators.kt:48)                                                            |
+|                                                                                                                                                             |                 finalElement ➜ 3 at IntProgressionIterator.nextInt(ProgressionIterators.kt:49)                                                    |
+|                                                                                                                                                             |                 hasNext ➜ true at IntProgressionIterator.nextInt(ProgressionIterators.kt:50)                                                      |
+|                                                                                                                                                             |                 hasNext = false at IntProgressionIterator.nextInt(ProgressionIterators.kt:51)                                                     |
+|                                                                                                                                                             |             filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                |
+|                                                                                                                                                             |               $this$snapshot$lambda$2.contains(3): false at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20) |
+|                                                                                                                                                             |                 bitsPerEntry ➜ 10 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                               |
+|                                                                                                                                                             |                 getEntryByIndex(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)                     |
+|                                                                                                                                                             |                   map ➜ ImmutableTree#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)                  |
+|                                                                                                                                                             |                   map.getRoot(): RootBinaryNode#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)        |
+|                                                                                                                                                             |                     root ➜ RootBinaryNode#3 at Persistent23Tree.ImmutableTree.getRoot(Persistent23Tree.java:73)                                   |
+|                                                                                                                                                             |                   root.getByWeight(0): Entry#3 at PersistentBitTreeLongSet.ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:63)           |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                      |
+|                                                                                                                                                             |                     firstKey.getWeight(): 0 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)                 |
+|                                                                                                                                                             |                       index ➜ 0 at PersistentBitTreeLongSet.Entry.getWeight(PersistentBitTreeLongSet.kt:216)                                      |
+|                                                                                                                                                             |                     firstKey ➜ Entry#3 at AbstractPersistent23Tree.BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)                      |
+|                                                                                                                                                             |                 entry.getBits$xodus_utils(): BitSet#3 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)           |
+|                                                                                                                                                             |                   bits ➜ BitSet#3 at PersistentBitTreeLongSet.Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)                          |
+|                                                                                                                                                             |                 mask ➜ 1023 at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                                     |
+|                                                                                                                                                             |                 BitSet#3.get(3): false at PersistentBitTreeLongSet.ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)                          |
+|                                                                                                                                                             |                   checkInvariants() at BitSet.get(BitSet.java:628)                                                                                |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                                                         |
+|                                                                                                                                                             |                     $assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                                                         |
+|                                                                                                                                                             |                   wordIndex(3): 0 at BitSet.get(BitSet.java:630)                                                                                  |
+|                                                                                                                                                             |                   wordsInUse ➜ 1 at BitSet.get(BitSet.java:631)                                                                                   |
+|                                                                                                                                                             |                   words ➜ LongArray#3 at BitSet.get(BitSet.java:631)                                                                              |
+|                                                                                                                                                             |                   LongArray#3[0] ➜ 2 at BitSet.get(BitSet.java:631)                                                                               |
+|                                                                                                                                                             |           <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                                    |
+|                                                                                                                                                             |             IntProgressionIterator#3.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                      |
+|                                                                                                                                                             |               hasNext ➜ false at IntProgressionIterator.hasNext(ProgressionIterators.kt:45)                                                       |
+|                                                                                                                                                             |   result: size=0 keys=[1]                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBitTreeSnapshotSizeTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start add(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBitTreeSnapshotSizeTest#1.set final at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBitTreeSnapshotSizeTest#1.set final read=PersistentBitTreeLongSet#2 at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain PersistentBitTreeLongSet#2.root final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    hb: T-1:0
+  T0:8: Read^rsp Plain PersistentBitTreeLongSet#2.root final read=Root#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain Root#3.PersistentBitTreeLongSet$Root.map final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    hb: T-1:0
+  T0:10: Read^rsp Plain Root#3.PersistentBitTreeLongSet$Root.map final read=Persistent23Tree#4 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc MutableTree#5
+    hb: T-1:0
+  T0:12: Read^req Volatile Persistent23Tree#4.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.getRoot(Persistent23Tree.java:60)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Persistent23Tree#4.root read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.getRoot(Persistent23Tree.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot write=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.<init>(Persistent23Tree.java:85)
+    hb: T-1:0
+  T0:15: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.<init>(Persistent23Tree.java:86)
+    hb: T-1:0
+  T0:16: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.<init>(Persistent23Tree.java:86)
+    rf: T0:14
+    hb: T-1:0
+  T0:17: Write Plain MutableTree#5.Persistent23Tree$MutableTree.root write=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.<init>(Persistent23Tree.java:86)
+    hb: T-1:0
+  T0:18: Write Plain MutableTree#5.Persistent23Tree$MutableTree.baseTree final write=Persistent23Tree#4 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.<init>(Persistent23Tree.java:87)
+    hb: T-1:0
+  T0:19: Freeze MutableTree#5.Persistent23Tree$MutableTree.baseTree
+    hb: T-1:0
+  T0:20: Read^req Plain PersistentBitTreeLongSet#2.root final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    hb: T-1:0
+  T0:21: Read^rsp Plain PersistentBitTreeLongSet#2.root final read=Root#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain Root#3.PersistentBitTreeLongSet$Root.size at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    hb: T-1:0
+  T0:23: Read^rsp Plain Root#3.PersistentBitTreeLongSet$Root.size read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain PersistentBitTreeLongSet#2.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    hb: T-1:0
+  T0:25: Read^rsp Plain PersistentBitTreeLongSet#2.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain PersistentBitTreeLongSet#2.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    hb: T-1:0
+  T0:27: Read^rsp Plain PersistentBitTreeLongSet#2.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginWrite(PersistentBitTreeLongSet.kt:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Alloc MutableSet#6
+    hb: T-1:0
+  T0:29: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final write=MutableTree#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.<init>(PersistentBitTreeLongSet.kt:100)
+    hb: T-1:0
+  T0:30: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size write=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.<init>(PersistentBitTreeLongSet.kt:101)
+    hb: T-1:0
+  T0:31: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry final write=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.<init>(PersistentBitTreeLongSet.kt:102)
+    hb: T-1:0
+  T0:32: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask final write=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.<init>(PersistentBitTreeLongSet.kt:103)
+    hb: T-1:0
+  T0:33: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet final write=PersistentBitTreeLongSet#2 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.<init>(PersistentBitTreeLongSet.kt:104)
+    hb: T-1:0
+  T0:34: Freeze MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet, MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry, MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask, MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet
+    hb: T-1:0
+  T0:35: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:145)
+    hb: T-1:0
+  T0:36: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:145)
+    rf: T0:31
+    hb: T-1:0
+  T0:37: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:107)
+    hb: T-1:0
+  T0:38: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final read=MutableTree#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:107)
+    rf: T0:29
+    hb: T-1:0
+  T0:39: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getRoot(Persistent23Tree.java:240)
+    hb: T-1:0
+  T0:40: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.root read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getRoot(Persistent23Tree.java:240)
+    rf: T0:17
+    hb: T-1:0
+  T0:41: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:147)
+    hb: T-1:0
+  T0:42: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:147)
+    rf: T0:32
+    hb: T-1:0
+  T0:43: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:149)
+    hb: T-1:0
+  T0:44: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:149)
+    rf: T0:32
+    hb: T-1:0
+  T0:45: Alloc Entry#7
+    hb: T-1:0
+  T0:46: Write Plain Entry#7.PersistentBitTreeLongSet$Entry.index final write=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.<init>(PersistentBitTreeLongSet.kt:205)
+    hb: T-1:0
+  T0:47: Alloc BitSet#8
+    hb: T-1:0
+  T0:48: Write Plain BitSet#8.wordsInUse write=0 at java/util/BitSet.<init>(BitSet.java:99)
+    hb: T-1:0
+  T0:49: Write Plain BitSet#8.sizeIsSticky write=false at java/util/BitSet.<init>(BitSet.java:105)
+    hb: T-1:0
+  T0:50: Alloc long[]#9
+    hb: T-1:0
+  T0:51: Write Plain BitSet#8.words write=long[]#9 at java/util/BitSet.initWords(BitSet.java:169)
+    hb: T-1:0
+  T0:52: Write Plain BitSet#8.sizeIsSticky write=true at java/util/BitSet.<init>(BitSet.java:165)
+    hb: T-1:0
+  T0:53: Write Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final write=BitSet#8 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.<init>(PersistentBitTreeLongSet.kt:206)
+    hb: T-1:0
+  T0:54: Freeze Entry#7.PersistentBitTreeLongSet$Entry.bits, Entry#7.PersistentBitTreeLongSet$Entry.index
+    hb: T-1:0
+  T0:55: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:150)
+    hb: T-1:0
+  T0:56: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final read=MutableTree#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:150)
+    rf: T0:29
+    hb: T-1:0
+  T0:57: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.add(Persistent23Tree.java:91)
+    hb: T-1:0
+  T0:58: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.root read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.add(Persistent23Tree.java:91)
+    rf: T0:17
+    hb: T-1:0
+  T0:59: Alloc RootBinaryNode#10
+    hb: T-1:0
+  T0:60: Write Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final write=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.<init>(AbstractPersistent23Tree.java:528)
+    hb: T-1:0
+  T0:61: Freeze RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey
+    hb: T-1:0
+  T0:62: Write Plain RootBinaryNode#10.AbstractPersistent23Tree$RootBinaryNode.size final write=1 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$RootBinaryNode.<init>(AbstractPersistent23Tree.java:514)
+    hb: T-1:0
+  T0:63: Freeze RootBinaryNode#10.AbstractPersistent23Tree$RootBinaryNode.size
+    hb: T-1:0
+  T0:64: Write Plain MutableTree#5.Persistent23Tree$MutableTree.root write=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.add(Persistent23Tree.java:92)
+    hb: T-1:0
+  T0:65: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:151)
+    hb: T-1:0
+  T0:66: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:151)
+    rf: T0:30
+    hb: T-1:0
+  T0:67: Write Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size write=1 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.add(PersistentBitTreeLongSet.kt:151)
+    hb: T-1:0
+  T0:68: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    hb: T-1:0
+  T0:69: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final read=BitSet#8 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    rf: T0:53
+    hb: T-1:0
+  T0:70: Read^req Plain BitSet#8.wordsInUse at java/util/BitSet.expandTo(BitSet.java:354)
+    hb: T-1:0
+  T0:71: Read^rsp Plain BitSet#8.wordsInUse read=0 at java/util/BitSet.expandTo(BitSet.java:354)
+    rf: T0:48
+    hb: T-1:0
+  T0:72: Read^req Plain BitSet#8.words at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    hb: T-1:0
+  T0:73: Read^rsp Plain BitSet#8.words read=long[]#9 at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    rf: T0:51
+    hb: T-1:0
+  T0:74: Write Plain BitSet#8.wordsInUse write=1 at java/util/BitSet.expandTo(BitSet.java:356)
+    hb: T-1:0
+  T0:75: Read^req Plain BitSet#8.words at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:76: Read^rsp Plain BitSet#8.words read=long[]#9 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:51
+    hb: T-1:0
+  T0:77: Read^req Plain long[]#9[0] at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:78: Read^rsp Plain long[]#9[0] read=0 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:50
+    hb: T-1:0
+  T0:79: Write Plain long[]#9[0] write=2 at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:80: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0
+  T0:81: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0
+  T0:83: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0
+  T0:85: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:190)
+    hb: T-1:0
+  T0:87: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet final read=MutableTree#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:190)
+    rf: T0:29
+    hb: T-1:0
+  T0:88: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.baseTree final at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.endWrite(Persistent23Tree.java:139)
+    hb: T-1:0
+  T0:89: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.baseTree final read=Persistent23Tree#4 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.endWrite(Persistent23Tree.java:139)
+    rf: T0:18
+    hb: T-1:0
+  T0:90: Read^req Volatile Persistent23Tree#4.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.endWrite(Persistent23Tree.java:52)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile Persistent23Tree#4.root read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.endWrite(Persistent23Tree.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getStartingRoot(Persistent23Tree.java:248)
+    hb: T-1:0
+  T0:93: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot read=null at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getStartingRoot(Persistent23Tree.java:248)
+    rf: T0:14
+    hb: T-1:0
+  T0:94: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getRoot(Persistent23Tree.java:240)
+    hb: T-1:0
+  T0:95: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.root read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.getRoot(Persistent23Tree.java:240)
+    rf: T0:64
+    hb: T-1:0
+  T0:96: Write Volatile Persistent23Tree#4.root write=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.endWrite(Persistent23Tree.java:55)
+    hb: T-1:0
+  T0:97: Read^req Plain MutableTree#5.Persistent23Tree$MutableTree.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.endWrite(Persistent23Tree.java:140)
+    hb: T-1:0
+  T0:98: Read^rsp Plain MutableTree#5.Persistent23Tree$MutableTree.root read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.endWrite(Persistent23Tree.java:140)
+    rf: T0:64
+    hb: T-1:0
+  T0:99: Write Plain MutableTree#5.Persistent23Tree$MutableTree.startingRoot write=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$MutableTree.endWrite(Persistent23Tree.java:140)
+    hb: T-1:0
+  T0:100: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)
+    hb: T-1:0
+  T0:101: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet final read=PersistentBitTreeLongSet#2 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)
+    rf: T0:33
+    hb: T-1:0
+  T0:102: Read^req Plain PersistentBitTreeLongSet#2.root final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.access$getRoot$p(PersistentBitTreeLongSet.kt:23)
+    hb: T-1:0
+  T0:103: Read^rsp Plain PersistentBitTreeLongSet#2.root final read=Root#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.access$getRoot$p(PersistentBitTreeLongSet.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:104: Read^req Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)
+    hb: T-1:0
+  T0:105: Read^rsp Plain MutableSet#6.PersistentBitTreeLongSet$MutableSet.size read=1 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$MutableSet.endWrite(PersistentBitTreeLongSet.kt:194)
+    rf: T0:67
+    hb: T-1:0
+  T0:106: Write Plain Root#3.PersistentBitTreeLongSet$Root.size write=1 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.setSize$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    hb: T-1:0
+  T0:107: Actor End add(1)
+    hb: T-1:0
+  T0:108: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start snapshot()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBitTreeSnapshotSizeTest#1.set final at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBitTreeSnapshotSizeTest#1.set final read=PersistentBitTreeLongSet#2 at FindingBitTreeSnapshotSizeTest.<unknown method>(FindingBitTreeSnapshotSizeTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain PersistentBitTreeLongSet#2.root final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain PersistentBitTreeLongSet#2.root final read=Root#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain Root#3.PersistentBitTreeLongSet$Root.map final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain Root#3.PersistentBitTreeLongSet$Root.map final read=Persistent23Tree#4 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getMap$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile Persistent23Tree#4.root at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.beginRead(Persistent23Tree.java:40)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile Persistent23Tree#4.root read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree.beginRead(Persistent23Tree.java:40)
+    rf: T0:96
+    hb: T-1:0, T0:96
+  T1:11: Alloc ImmutableTree#11
+    hb: T-1:0, T0:96
+  T1:12: Write Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final write=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.<init>(Persistent23Tree.java:68)
+    hb: T-1:0, T0:96
+  T1:13: Freeze ImmutableTree#11.Persistent23Tree$ImmutableTree.root
+    hb: T-1:0, T0:96
+  T1:14: Read^req Plain PersistentBitTreeLongSet#2.root final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    hb: T-1:0, T0:96
+  T1:15: Read^rsp Plain PersistentBitTreeLongSet#2.root final read=Root#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:16: Read^req Plain Root#3.PersistentBitTreeLongSet$Root.size at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    hb: T-1:0, T0:96
+  T1:17: Read^rsp Plain Root#3.PersistentBitTreeLongSet$Root.size read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Root.getSize$xodus_utils(PersistentBitTreeLongSet.kt:224)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:18: Read^req Plain PersistentBitTreeLongSet#2.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    hb: T-1:0, T0:96
+  T1:19: Read^rsp Plain PersistentBitTreeLongSet#2.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:20: Read^req Plain PersistentBitTreeLongSet#2.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    hb: T-1:0, T0:96
+  T1:21: Read^rsp Plain PersistentBitTreeLongSet#2.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet.beginRead(PersistentBitTreeLongSet.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:22: Alloc ImmutableSet#12
+    hb: T-1:0, T0:96
+  T1:23: Write Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final write=ImmutableTree#11 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.<init>(PersistentBitTreeLongSet.kt:56)
+    hb: T-1:0, T0:96
+  T1:24: Write Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.size final write=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.<init>(PersistentBitTreeLongSet.kt:57)
+    hb: T-1:0, T0:96
+  T1:25: Write Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final write=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.<init>(PersistentBitTreeLongSet.kt:58)
+    hb: T-1:0, T0:96
+  T1:26: Write Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final write=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.<init>(PersistentBitTreeLongSet.kt:59)
+    hb: T-1:0, T0:96
+  T1:27: Freeze ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry, ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map, ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask, ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.size
+    hb: T-1:0, T0:96
+  T1:28: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.size final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.size(PersistentBitTreeLongSet.kt:96)
+    hb: T-1:0, T0:96
+  T1:29: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.size final read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.size(PersistentBitTreeLongSet.kt:96)
+    rf: T1:24
+    hb: T-1:0, T0:96
+  T1:30: Alloc IntRange#13
+    hb: T-1:0, T0:96
+  T1:31: Write Plain IntRange#13.IntProgression.first final write=1 at kotlin/ranges/IntProgression.<init>(Progressions.kt:94)
+    hb: T-1:0, T0:96
+  T1:32: Write Plain IntRange#13.IntProgression.last final write=3 at kotlin/ranges/IntProgression.<init>(Progressions.kt:99)
+    hb: T-1:0, T0:96
+  T1:33: Write Plain IntRange#13.IntProgression.step final write=1 at kotlin/ranges/IntProgression.<init>(Progressions.kt:104)
+    hb: T-1:0, T0:96
+  T1:34: Freeze IntRange#13.IntProgression.first, IntRange#13.IntProgression.last, IntRange#13.IntProgression.step
+    hb: T-1:0, T0:96
+  T1:35: Alloc ArrayList#14
+    hb: T-1:0, T0:96
+  T1:36: Write Plain ArrayList#14.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:96
+  T1:37: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:96
+  T1:38: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:39: Write Plain ArrayList#14.elementData write=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:96
+  T1:40: Read^req Plain IntRange#13.IntProgression.first final at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    hb: T-1:0, T0:96
+  T1:41: Read^rsp Plain IntRange#13.IntProgression.first final read=1 at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    rf: T1:31
+    hb: T-1:0, T0:96
+  T1:42: Read^req Plain IntRange#13.IntProgression.last final at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    hb: T-1:0, T0:96
+  T1:43: Read^rsp Plain IntRange#13.IntProgression.last final read=3 at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    rf: T1:32
+    hb: T-1:0, T0:96
+  T1:44: Read^req Plain IntRange#13.IntProgression.step final at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    hb: T-1:0, T0:96
+  T1:45: Read^rsp Plain IntRange#13.IntProgression.step final read=1 at kotlin/ranges/IntProgression.iterator(Progressions.kt:106)
+    rf: T1:33
+    hb: T-1:0, T0:96
+  T1:46: Alloc IntProgressionIterator#16
+    hb: T-1:0, T0:96
+  T1:47: Write Plain IntProgressionIterator#16.step final write=1 at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:40)
+    hb: T-1:0, T0:96
+  T1:48: Write Plain IntProgressionIterator#16.finalElement final write=3 at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:41)
+    hb: T-1:0, T0:96
+  T1:49: Read^req Plain IntProgressionIterator#16.step final at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:42)
+    hb: T-1:0, T0:96
+  T1:50: Read^rsp Plain IntProgressionIterator#16.step final read=1 at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:42)
+    rf: T1:47
+    hb: T-1:0, T0:96
+  T1:51: Write Plain IntProgressionIterator#16.hasNext write=true at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:42)
+    hb: T-1:0, T0:96
+  T1:52: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:43)
+    hb: T-1:0, T0:96
+  T1:53: Read^rsp Plain IntProgressionIterator#16.hasNext read=true at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:43)
+    rf: T1:51
+    hb: T-1:0, T0:96
+  T1:54: Write Plain IntProgressionIterator#16.next write=1 at kotlin/ranges/IntProgressionIterator.<init>(ProgressionIterators.kt:43)
+    hb: T-1:0, T0:96
+  T1:55: Freeze IntProgressionIterator#16.finalElement, IntProgressionIterator#16.step
+    hb: T-1:0, T0:96
+  T1:56: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    hb: T-1:0, T0:96
+  T1:57: Read^rsp Plain IntProgressionIterator#16.hasNext read=true at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    rf: T1:51
+    hb: T-1:0, T0:96
+  T1:58: Read^req Plain IntProgressionIterator#16.next at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    hb: T-1:0, T0:96
+  T1:59: Read^rsp Plain IntProgressionIterator#16.next read=1 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    rf: T1:54
+    hb: T-1:0, T0:96
+  T1:60: Read^req Plain IntProgressionIterator#16.finalElement final at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    hb: T-1:0, T0:96
+  T1:61: Read^rsp Plain IntProgressionIterator#16.finalElement final read=3 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    rf: T1:48
+    hb: T-1:0, T0:96
+  T1:62: Read^req Plain IntProgressionIterator#16.next at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:63: Read^rsp Plain IntProgressionIterator#16.next read=1 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    rf: T1:54
+    hb: T-1:0, T0:96
+  T1:64: Read^req Plain IntProgressionIterator#16.step final at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:65: Read^rsp Plain IntProgressionIterator#16.step final read=1 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    rf: T1:47
+    hb: T-1:0, T0:96
+  T1:66: Write Plain IntProgressionIterator#16.next write=2 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:67: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    hb: T-1:0, T0:96
+  T1:68: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    rf: T1:25
+    hb: T-1:0, T0:96
+  T1:69: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    hb: T-1:0, T0:96
+  T1:70: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final read=ImmutableTree#11 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    rf: T1:23
+    hb: T-1:0, T0:96
+  T1:71: Read^req Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    hb: T-1:0, T0:96
+  T1:72: Read^rsp Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    rf: T1:12
+    hb: T-1:0, T0:96
+  T1:73: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    hb: T-1:0, T0:96
+  T1:74: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:75: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.index final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    hb: T-1:0, T0:96
+  T1:76: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.index final read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    rf: T0:46
+    hb: T-1:0, T0:96
+  T1:77: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    hb: T-1:0, T0:96
+  T1:78: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:79: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    hb: T-1:0, T0:96
+  T1:80: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final read=BitSet#8 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    rf: T0:53
+    hb: T-1:0, T0:96
+  T1:81: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    hb: T-1:0, T0:96
+  T1:82: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    rf: T1:26
+    hb: T-1:0, T0:96
+  T1:83: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:96
+  T1:84: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:85: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:96
+  T1:86: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:87: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:96
+  T1:88: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:89: Read^req Plain BitSet#8.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:90: Read^rsp Plain BitSet#8.wordsInUse read=1 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:74
+    hb: T-1:0, T0:96
+  T1:91: Read^req Plain BitSet#8.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:92: Read^rsp Plain BitSet#8.words read=long[]#9 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:51
+    hb: T-1:0, T0:96
+  T1:93: Read^req Plain long[]#9[0] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:94: Read^rsp Plain long[]#9[0] read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:79
+    hb: T-1:0, T0:96
+  T1:95: Read^req Plain ArrayList#14.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:96
+  T1:96: Read^rsp Plain ArrayList#14.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:36
+    hb: T-1:0, T0:96
+  T1:97: Write Plain ArrayList#14.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:96
+  T1:98: Read^req Plain ArrayList#14.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:96
+  T1:99: Read^rsp Plain ArrayList#14.elementData read=Object[]#15 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:39
+    hb: T-1:0, T0:96
+  T1:100: Read^req Plain ArrayList#14.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:96
+  T1:101: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:35
+    hb: T-1:0, T0:96
+  T1:102: Read^req Plain ArrayList#14.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:96
+  T1:103: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T1:35
+    hb: T-1:0, T0:96
+  T1:104: Read^req Plain ArrayList#14.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:96
+  T1:105: Read^rsp Plain ArrayList#14.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T1:39
+    hb: T-1:0, T0:96
+  T1:106: Read^req Plain ArrayList#14.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:96
+  T1:107: Read^rsp Plain ArrayList#14.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T1:39
+    hb: T-1:0, T0:96
+  T1:108: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:96
+  T1:109: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:110: Alloc Object[]#17
+    hb: T-1:0, T0:96
+  T1:111: Write Plain ArrayList#14.elementData write=Object[]#17 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T0:96
+  T1:112: Write Plain Object[]#17[0] write=Integer#18(1) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:96
+  T1:113: Write Plain ArrayList#14.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:96
+  T1:114: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    hb: T-1:0, T0:96
+  T1:115: Read^rsp Plain IntProgressionIterator#16.hasNext read=true at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    rf: T1:51
+    hb: T-1:0, T0:96
+  T1:116: Read^req Plain IntProgressionIterator#16.next at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    hb: T-1:0, T0:96
+  T1:117: Read^rsp Plain IntProgressionIterator#16.next read=2 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    rf: T1:66
+    hb: T-1:0, T0:96
+  T1:118: Read^req Plain IntProgressionIterator#16.finalElement final at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    hb: T-1:0, T0:96
+  T1:119: Read^rsp Plain IntProgressionIterator#16.finalElement final read=3 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    rf: T1:48
+    hb: T-1:0, T0:96
+  T1:120: Read^req Plain IntProgressionIterator#16.next at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:121: Read^rsp Plain IntProgressionIterator#16.next read=2 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    rf: T1:66
+    hb: T-1:0, T0:96
+  T1:122: Read^req Plain IntProgressionIterator#16.step final at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:123: Read^rsp Plain IntProgressionIterator#16.step final read=1 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    rf: T1:47
+    hb: T-1:0, T0:96
+  T1:124: Write Plain IntProgressionIterator#16.next write=3 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:54)
+    hb: T-1:0, T0:96
+  T1:125: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    hb: T-1:0, T0:96
+  T1:126: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    rf: T1:25
+    hb: T-1:0, T0:96
+  T1:127: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    hb: T-1:0, T0:96
+  T1:128: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final read=ImmutableTree#11 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    rf: T1:23
+    hb: T-1:0, T0:96
+  T1:129: Read^req Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    hb: T-1:0, T0:96
+  T1:130: Read^rsp Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    rf: T1:12
+    hb: T-1:0, T0:96
+  T1:131: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    hb: T-1:0, T0:96
+  T1:132: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:133: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.index final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    hb: T-1:0, T0:96
+  T1:134: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.index final read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    rf: T0:46
+    hb: T-1:0, T0:96
+  T1:135: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    hb: T-1:0, T0:96
+  T1:136: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:137: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    hb: T-1:0, T0:96
+  T1:138: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final read=BitSet#8 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    rf: T0:53
+    hb: T-1:0, T0:96
+  T1:139: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    hb: T-1:0, T0:96
+  T1:140: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    rf: T1:26
+    hb: T-1:0, T0:96
+  T1:141: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:96
+  T1:142: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:143: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:96
+  T1:144: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:145: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:96
+  T1:146: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:147: Read^req Plain BitSet#8.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:148: Read^rsp Plain BitSet#8.wordsInUse read=1 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:74
+    hb: T-1:0, T0:96
+  T1:149: Read^req Plain BitSet#8.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:150: Read^rsp Plain BitSet#8.words read=long[]#9 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:51
+    hb: T-1:0, T0:96
+  T1:151: Read^req Plain long[]#9[0] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:152: Read^rsp Plain long[]#9[0] read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:79
+    hb: T-1:0, T0:96
+  T1:153: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    hb: T-1:0, T0:96
+  T1:154: Read^rsp Plain IntProgressionIterator#16.hasNext read=true at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    rf: T1:51
+    hb: T-1:0, T0:96
+  T1:155: Read^req Plain IntProgressionIterator#16.next at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    hb: T-1:0, T0:96
+  T1:156: Read^rsp Plain IntProgressionIterator#16.next read=3 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:48)
+    rf: T1:124
+    hb: T-1:0, T0:96
+  T1:157: Read^req Plain IntProgressionIterator#16.finalElement final at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    hb: T-1:0, T0:96
+  T1:158: Read^rsp Plain IntProgressionIterator#16.finalElement final read=3 at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:49)
+    rf: T1:48
+    hb: T-1:0, T0:96
+  T1:159: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:50)
+    hb: T-1:0, T0:96
+  T1:160: Read^rsp Plain IntProgressionIterator#16.hasNext read=true at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:50)
+    rf: T1:51
+    hb: T-1:0, T0:96
+  T1:161: Write Plain IntProgressionIterator#16.hasNext write=false at kotlin/ranges/IntProgressionIterator.nextInt(ProgressionIterators.kt:51)
+    hb: T-1:0, T0:96
+  T1:162: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    hb: T-1:0, T0:96
+  T1:163: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry final read=10 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:67)
+    rf: T1:25
+    hb: T-1:0, T0:96
+  T1:164: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    hb: T-1:0, T0:96
+  T1:165: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map final read=ImmutableTree#11 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.getEntryByIndex(PersistentBitTreeLongSet.kt:62)
+    rf: T1:23
+    hb: T-1:0, T0:96
+  T1:166: Read^req Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    hb: T-1:0, T0:96
+  T1:167: Read^rsp Plain ImmutableTree#11.Persistent23Tree$ImmutableTree.root final read=RootBinaryNode#10 at jetbrains/exodus/core/dataStructures/persistent/Persistent23Tree$ImmutableTree.getRoot(Persistent23Tree.java:73)
+    rf: T1:12
+    hb: T-1:0, T0:96
+  T1:168: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    hb: T-1:0, T0:96
+  T1:169: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:601)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:170: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.index final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    hb: T-1:0, T0:96
+  T1:171: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.index final read=0 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getWeight(PersistentBitTreeLongSet.kt:216)
+    rf: T0:46
+    hb: T-1:0, T0:96
+  T1:172: Read^req Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    hb: T-1:0, T0:96
+  T1:173: Read^rsp Plain RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey final read=Entry#7 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistent23Tree$BinaryNode.getByWeight(AbstractPersistent23Tree.java:602)
+    rf: T0:60
+    hb: T-1:0, T0:96
+  T1:174: Read^req Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    hb: T-1:0, T0:96
+  T1:175: Read^rsp Plain Entry#7.PersistentBitTreeLongSet$Entry.bits final read=BitSet#8 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$Entry.getBits$xodus_utils(PersistentBitTreeLongSet.kt:202)
+    rf: T0:53
+    hb: T-1:0, T0:96
+  T1:176: Read^req Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    hb: T-1:0, T0:96
+  T1:177: Read^rsp Plain ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask final read=1023 at jetbrains/exodus/core/dataStructures/persistent/PersistentBitTreeLongSet$ImmutableSet.contains(PersistentBitTreeLongSet.kt:68)
+    rf: T1:26
+    hb: T-1:0, T0:96
+  T1:178: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:96
+  T1:179: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:180: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:96
+  T1:181: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:182: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:96
+  T1:183: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:96
+  T1:184: Read^req Plain BitSet#8.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:185: Read^rsp Plain BitSet#8.wordsInUse read=1 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:74
+    hb: T-1:0, T0:96
+  T1:186: Read^req Plain BitSet#8.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:187: Read^rsp Plain BitSet#8.words read=long[]#9 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:51
+    hb: T-1:0, T0:96
+  T1:188: Read^req Plain long[]#9[0] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:96
+  T1:189: Read^rsp Plain long[]#9[0] read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:79
+    hb: T-1:0, T0:96
+  T1:190: Read^req Plain IntProgressionIterator#16.hasNext at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    hb: T-1:0, T0:96
+  T1:191: Read^rsp Plain IntProgressionIterator#16.hasNext read=false at kotlin/ranges/IntProgressionIterator.hasNext(ProgressionIterators.kt:45)
+    rf: T1:161
+    hb: T-1:0, T0:96
+  T1:192: Alloc String#19("size=0 keys=[1]")
+    hb: T-1:0, T0:96
+  T1:193: Actor End snapshot()
+    hb: T-1:0, T0:96
+  T1:194: ThreadFinish [1]
+    hb: T-1:0, T0:96
+Coherence (adjacent atomic writes, including initialization):
+  BitSet#8.sizeIsSticky: T0:47
+  BitSet#8.words: T0:47
+  BitSet#8.wordsInUse: T0:47
+  BitSet.$assertionsDisabled: T-1:0
+  Entry#7.PersistentBitTreeLongSet$Entry.bits: T0:45
+  Entry#7.PersistentBitTreeLongSet$Entry.index: T0:45
+  FindingBitTreeSnapshotSizeTest#1.set: T0:2
+  ImmutableTree#11.Persistent23Tree$ImmutableTree.root: T1:11
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet: T0:28
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry: T0:28
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask: T0:28
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet: T0:28
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.size: T0:28
+  MutableTree#5.Persistent23Tree$MutableTree.baseTree: T0:11
+  MutableTree#5.Persistent23Tree$MutableTree.root: T0:11
+  MutableTree#5.Persistent23Tree$MutableTree.startingRoot: T0:11
+  Persistent23Tree#4.root: T-1:0 -> T0:96
+  PersistentBitTreeLongSet#2.bitsPerEntry: T-1:0
+  PersistentBitTreeLongSet#2.mask: T-1:0
+  PersistentBitTreeLongSet#2.root: T-1:0
+  Root#3.PersistentBitTreeLongSet$Root.map: T-1:0
+  Root#3.PersistentBitTreeLongSet$Root.size: T-1:0
+  RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey: T0:59
+  RootBinaryNode#10.AbstractPersistent23Tree$RootBinaryNode.size: T0:59
+  long[]#9[0]: T0:50
+Additional coherence edges involving plain writes:
+  ArrayList#14.AbstractList.modCount: T1:35 -> T1:36, T1:35 -> T1:97, T1:36 -> T1:97
+  ArrayList#14.elementData: T1:35 -> T1:39, T1:35 -> T1:111, T1:39 -> T1:111
+  ArrayList#14.size: T1:35 -> T1:113
+  BitSet#8.sizeIsSticky: T0:47 -> T0:49, T0:47 -> T0:52, T0:49 -> T0:52
+  BitSet#8.words: T0:47 -> T0:51
+  BitSet#8.wordsInUse: T0:47 -> T0:48, T0:47 -> T0:74, T0:48 -> T0:74
+  Entry#7.PersistentBitTreeLongSet$Entry.bits: T0:45 -> T0:53
+  Entry#7.PersistentBitTreeLongSet$Entry.index: T0:45 -> T0:46
+  ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.bitsPerEntry: T1:22 -> T1:25
+  ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.map: T1:22 -> T1:23
+  ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.mask: T1:22 -> T1:26
+  ImmutableSet#12.PersistentBitTreeLongSet$ImmutableSet.size: T1:22 -> T1:24
+  ImmutableTree#11.Persistent23Tree$ImmutableTree.root: T1:11 -> T1:12
+  IntProgressionIterator#16.finalElement: T1:46 -> T1:48
+  IntProgressionIterator#16.hasNext: T1:46 -> T1:51, T1:46 -> T1:161, T1:51 -> T1:161
+  IntProgressionIterator#16.next: T1:46 -> T1:54, T1:46 -> T1:66, T1:46 -> T1:124, T1:54 -> T1:66, T1:54 -> T1:124, T1:66 -> T1:124
+  IntProgressionIterator#16.step: T1:46 -> T1:47
+  IntRange#13.IntProgression.first: T1:30 -> T1:31
+  IntRange#13.IntProgression.last: T1:30 -> T1:32
+  IntRange#13.IntProgression.step: T1:30 -> T1:33
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.baseSet: T0:28 -> T0:33
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.bitsPerEntry: T0:28 -> T0:31
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.mask: T0:28 -> T0:32
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.mutableSet: T0:28 -> T0:29
+  MutableSet#6.PersistentBitTreeLongSet$MutableSet.size: T0:28 -> T0:30, T0:28 -> T0:67, T0:30 -> T0:67
+  MutableTree#5.Persistent23Tree$MutableTree.baseTree: T0:11 -> T0:18
+  MutableTree#5.Persistent23Tree$MutableTree.root: T0:11 -> T0:17, T0:11 -> T0:64, T0:17 -> T0:64
+  MutableTree#5.Persistent23Tree$MutableTree.startingRoot: T0:11 -> T0:14, T0:11 -> T0:99, T0:14 -> T0:99
+  Object[]#17[0]: T1:110 -> T1:112
+  Root#3.PersistentBitTreeLongSet$Root.size: T-1:0 -> T0:106
+  RootBinaryNode#10.AbstractPersistent23Tree$BinaryNode.firstKey: T0:59 -> T0:60
+  RootBinaryNode#10.AbstractPersistent23Tree$RootBinaryNode.size: T0:59 -> T0:62
+  long[]#9[0]: T0:50 -> T0:79
+
+---- FAILURE: jmm(FindingBitTreeSnapshotSizeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBitTreeSnapshotSizeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBitTreeSnapshotSizeTest method=jmm status=FAIL millis=14892

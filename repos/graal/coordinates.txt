@@ -1,0 +1,3 @@
+org.graalvm.polyglot:polyglot:25.6.5.1
+org.graalvm.sdk:collections:25.6.5.1
+org.graalvm.truffle:truffle-api:25.6.5.1

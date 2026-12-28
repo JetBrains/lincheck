@@ -1,0 +1,10 @@
+== repos/spotube/herd/GitHubDclNoReaderLock.java.litmus
+Observation GitHubDclNoReaderLock Sometimes 1 3
+== repos/spotube/herd/GitHubDclOneMonitor.java.litmus
+Observation GitHubDclOneMonitor Sometimes 1 13
+== repos/spotube/herd/GitHubDclOneMonitor.litmus
+Observation GitHubDclOneMonitor Sometimes 4 12
+== repos/spotube/herd/GitHubDclTwoMonitors.java.litmus
+Observation GitHubDclTwoMonitors Never 0 22
+== repos/spotube/herd/GitHubDclTwoMonitors.litmus
+Observation GitHubDclTwoMonitors Never 0 24

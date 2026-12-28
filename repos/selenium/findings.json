@@ -1,0 +1,255 @@
+{
+ "slug": "selenium",
+ "repo": "SeleniumHQ/selenium",
+ "source": "maven",
+ "commit": "a6f212a93808ec168f1f1f8a16fa73f84fd5e33c",
+ "artifacts": [
+  "org.seleniumhq.selenium:selenium-grid:4.55.0",
+  "org.seleniumhq.selenium:selenium-remote-driver:4.55.0",
+  "io.netty:netty-codec-http:4.2.21.Final"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.openqa.selenium.grid.node.local.SessionSlot",
+   "kind": "state machine",
+   "mechanism": "CAS on an AtomicBoolean (reserve/release) + volatile currentSession + AtomicLong connection counter",
+   "tested": "tests/SessionSlotTest.kt, tests/FindingSessionSlotExecuteStopTest.kt"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.distributor.local.LocalGridModel",
+   "kind": "registry",
+   "mechanism": "fair ReentrantReadWriteLock over a ConcurrentHashMap-backed set of immutable NodeStatus copies (rewritten on every reserve/setSession/release) + ConcurrentHashMaps of purge times and health counts",
+   "tested": "tests/LocalGridModelTest.kt"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid.DirectForwardingListener",
+   "kind": "other",
+   "mechanism": "pre-handshake frame buffer (ArrayDeque) and terminal state under synchronized; volatile client channel published after the drain for a lock-free fast path",
+   "tested": "tests/ForwardingListenerHandoffTest.kt"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.node.ProxyNodeWebsockets.DirectForwardingListener",
+   "kind": "other",
+   "mechanism": "same hand-off code as the Router's listener (synchronized buffer + volatile channel) plus slot connection accounting",
+   "tested": "no: same code as ProxyWebsocketsIntoGrid.DirectForwardingListener (tested); the extra part is an AtomicLong counter of the slot"
+  },
+  {
+   "fqn": "org.openqa.selenium.concurrent.Lazy",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking: volatile value + synchronized on a private lock",
+   "tested": "tests/LazyTest.kt"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.sessionqueue.local.LocalNewSessionQueue",
+   "kind": "queue",
+   "mechanism": "ReentrantReadWriteLock + ConcurrentLinkedDeque + ConcurrentHashMap of requests, each with a CountDownLatch; a scheduled executor times requests out",
+   "tested": "no: addToQueue blocks in a timed CountDownLatch.await (line 223) and the constructor starts a single-thread scheduled executor and registers a JMX bean; a test would need timed waits the checkers cannot drive"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.sessionmap.local.LocalSessionMap",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMaps of sessions and of sessions by URI, kept consistent under synchronized(coordinationLock); a Caffeine cache of removal info",
+   "tested": "no: the two maps change together only under one monitor; the Caffeine cache runs its maintenance on the common pool"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.node.local.LocalNode",
+   "kind": "registry",
+   "mechanism": "Caffeine cache of SessionSlots (expireAfterAccess, removal listener stops the session) + AtomicIntegers of reserved and pending sessions + scheduled executors",
+   "tested": "no: builds a tracer, health checks and three scheduled executors; its slot logic is tested through SessionSlot (F1)"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.distributor.local.LocalDistributor",
+   "kind": "scheduler",
+   "mechanism": "fair ReentrantReadWriteLock + three scheduled executors + a session-creator executor",
+   "tested": "no: the constructor starts executors that poll the session queue; it delegates slot state to LocalGridModel (tested)"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.distributor.local.LocalNodeRegistry",
+   "kind": "registry",
+   "mechanism": "fair ReentrantReadWriteLock + ConcurrentHashMap of health checks + AtomicBoolean guard + scheduled executors",
+   "tested": "no: health checks and purges run on its own scheduled executors; node state lives in LocalGridModel (tested)"
+  },
+  {
+   "fqn": "org.openqa.selenium.events.local.GuavaEventBus",
+   "kind": "event bus",
+   "mechanism": "delegates to Guava's EventBus; a plain LinkedList of listeners kept for close()",
+   "tested": "no: delivery is Guava's; the plain list is written by addListener while components are built and read by close() at shutdown"
+  },
+  {
+   "fqn": "org.openqa.selenium.events.zeromq.UnboundZmqEventBus",
+   "kind": "event bus",
+   "mechanism": "ZeroMQ sockets polled on own executors + ConcurrentHashMap of listener lists + AtomicBoolean",
+   "tested": "no: needs ZeroMQ sockets and three executors"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.router.HandleSession",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of node HTTP clients with AtomicLong in-use counts and a volatile last-use time; requests take a client with compute (incrementing the count), a scheduled task closes and removes idle ones with entrySet().removeIf",
+   "tested": "no: the cleanup runs on its own scheduled executor and decides staleness with Instant.now() (lines 158-182); check-then-close suspicion in RESULT.md Notes, unverified"
+  },
+  {
+   "fqn": "org.openqa.selenium.devtools.Connection",
+   "kind": "registry",
+   "mechanism": "static cached thread pool + ConcurrentHashMap of pending callbacks + AtomicLong ids + ReentrantReadWriteLock over event listeners",
+   "tested": "no: needs a WebSocket to a browser and runs callbacks on a static executor"
+  },
+  {
+   "fqn": "org.openqa.selenium.bidi.Connection",
+   "kind": "registry",
+   "mechanism": "static cached thread pool + ConcurrentHashMap of pending callbacks + AtomicLong ids + fair ReentrantReadWriteLock over event callbacks",
+   "tested": "no: needs a WebSocket to a browser and runs callbacks on a static executor"
+  },
+  {
+   "fqn": "org.openqa.selenium.devtools.idealized.Network",
+   "kind": "other",
+   "mechanism": "volatile request filter + AtomicBoolean fetch flag + ConcurrentHashMap of pending responses + synchronized auth-handler map",
+   "tested": "no: driven by CDP events of a live browser connection"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.config.MemoizedConfig",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap.computeIfAbsent memo tables over a Config",
+   "tested": "no: only delegates to ConcurrentHashMap.computeIfAbsent"
+  },
+  {
+   "fqn": "org.openqa.selenium.json.JsonTypeCoercer (LazyCoercer)",
+   "kind": "lazy init",
+   "mechanism": "racy single-check initialisation of a volatile delegate + ConcurrentHashMap of known coercers",
+   "tested": "no: the racy init is idempotent (each thread resolves the same coercer)"
+  },
+  {
+   "fqn": "org.openqa.selenium.netty.server.RequestConverter",
+   "kind": "other",
+   "mechanism": "volatile buffered request and output stream + AtomicLong length inside a Netty channel handler",
+   "tested": "no: a Netty handler runs on its channel's event loop only"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.node.k8s.OneShotNode",
+   "kind": "state machine",
+   "mechanism": "plain driver/sessionId/client/capabilities fields written by newSession without a lock and read by request threads and stop + AtomicInteger connection counter",
+   "tested": "no: needs a real RemoteWebDriver created from a driver service; plain-field suspicion in RESULT.md Notes"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.node.kubernetes.KubernetesSessionFactory",
+   "kind": "lazy init",
+   "mechanism": "volatile Kubernetes client created on first use",
+   "tested": "no: needs a Kubernetes API client"
+  },
+  {
+   "fqn": "org.openqa.selenium.remote.service.DriverService",
+   "kind": "lock",
+   "mechanism": "ReentrantLock around start/stop of a driver process + an executor for the process output",
+   "tested": "no: starts an external driver process"
+  },
+  {
+   "fqn": "org.openqa.selenium.os.ExternalProcess",
+   "kind": "other",
+   "mechanism": "worker thread copying process output into a CircularOutputStream; AtomicLong byte count and volatile flag",
+   "tested": "no: needs an operating-system process and its own thread"
+  },
+  {
+   "fqn": "org.openqa.selenium.io.CircularOutputStream",
+   "kind": "buffer",
+   "mechanism": "every method synchronized",
+   "tested": "no: every method synchronized"
+  },
+  {
+   "fqn": "org.openqa.selenium.io.TemporaryFilesystem",
+   "kind": "registry",
+   "mechanism": "static ReentrantReadWriteLock + shutdown hook deleting files",
+   "tested": "no: file system and static state"
+  },
+  {
+   "fqn": "org.openqa.selenium.net.HostIdentifier",
+   "kind": "lazy init",
+   "mechanism": "static volatile host name/address computed under static synchronized getters",
+   "tested": "no: static state from the network configuration; every getter synchronized"
+  },
+  {
+   "fqn": "org.openqa.selenium.remote.http.jdk.JdkHttpClient",
+   "kind": "other",
+   "mechanism": "JDK HttpClient on an own cached thread pool + AtomicInteger counters + synchronized WebSocket sends",
+   "tested": "no: needs a network peer"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.openqa.selenium.grid.node.local.SessionSlot",
+   "test": "tests/SessionSlotTest.kt, tests/FindingSessionSlotExecuteStopTest.kt",
+   "operations": "FindingSessionSlotExecuteStopTest (checker results below): init start(); execute() || stop(); post execute(); 5000 invocations. SessionSlotTest: start(1|2)/stop (non-parallel group)/execute, 8 random x 1000: jmm PASS (17 invocations, exhausted 8/8, but no scenario stops a running session in parallel with execute), sc and classic not run",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.distributor.local.LocalGridModel",
+   "test": "tests/LocalGridModelTest.kt",
+   "operations": "reserve/setSession/giveBack (setSession null)/release/drain/snapshot on one UP node with two slots; 2 custom scenarios + 4 random x 150, loopIterationsBeforeThreadSwitch 100, loopBound 1000: classic TIMEOUT after 4 of 6 scenarios without a failure. First version (8 random x 1000, default loop detection, out/logs/default-loop-detection/): classic FAIL (false hang, tool gap G2), sc FAIL and jmm FAIL (execution hung in the first scenario, tool gap G4); sc/jmm not rerun",
+   "classic": "TIMEOUT",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "org.openqa.selenium.grid.router.ProxyWebsocketsIntoGrid.DirectForwardingListener",
+   "test": "tests/ForwardingListenerHandoffTest.kt",
+   "operations": "upstream thread onBinary(1), onBinary(2), onClose()/onError() || Netty thread onUpgrade(); post delivered() (the frames the client channel got); 3 custom scenarios x 5000; Netty with io.netty.varHandle.enabled=false (tool gap G1; the first run crashed in all checkers, out/logs/netty-varhandle-crash/). jmm PASS: 21 invocations, exhausted 3/3",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.openqa.selenium.concurrent.Lazy",
+   "test": "tests/LazyTest.kt",
+   "operations": "get()/peek() (getIfInitialized) of a Lazy whose supplier counts its calls into a plain Box field; 8 random x 1000 + get||get and get||peek,peek. jmm PASS: 34 invocations, exhausted 10/10. The first version had a parallel calls() operation (wrong test, out/logs/lazy-wrong-test/)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "SessionSlot.execute throws NullPointerException instead of NoSuchSessionException when the session stops while a command is being forwarded",
+   "structure": "org.openqa.selenium.grid.node.local.SessionSlot",
+   "class": "BUG-SC",
+   "test": "tests/FindingSessionSlotExecuteStopTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "execute reads the volatile currentSession twice: the null check (SessionSlot.java:178) and the call currentSession.execute(req) (182). stop stores currentSession = null (166) after stopping the session; when it runs between the two reads, line 182 calls execute on null. start(): started; execute(): NullPointerException || stop(): stopped; execute(): NoSuchSessionException. LocalNode forwards every command through slot.execute (LocalNode.java:852) while the Caffeine removal listener stops sessions (259, 386) on timeout (257), on LocalNode.stop (1165, called after a DELETE /session at 853-855) and at shutdown. The Node's ErrorFilter turns the NPE into 500 'unknown error' instead of 404 'invalid session id' (ErrorCodec.java:59-60, 76). sc/jmm report the same results without a trace (wall-clock replay divergence, tool gap G3).",
+   "contract": "NoSuchSessionException \"No session currently running\" for a slot without a session (SessionSlot.java:178-179); the field comment \"volatile ensures memory visibility across threads when session is set after reservation\" (SessionSlot.java:70) shows execute is meant for concurrent use",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub issue and PR search for SessionSlot NullPointerException / execute / currentSession: nothing about it; #16939 made the field volatile without touching execute); unchanged on trunk since 41e422ae79 (2026-03-05), same in 4.55.0 and the pinned c414d91b",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (new): an access through a byte-array view VarHandle (MethodHandles.byteArrayViewVarHandle, class java.lang.invoke.VarHandleByteArrayAsShorts$ArrayHandle) crashes every checker: 'IllegalStateException: Unsupported VarHandle type' at org.jetbrains.lincheck.util.AtomicMethodsKt.getVarHandleAccessInfo (common/src/main/org/jetbrains/lincheck/util/AtomicMethods.kt:457). The class is listed among the VarHandle classes (AtomicMethods.kt:647-667), so the call is handled as an atomic method, but getVarHandleAccessInfo has no branch for byte-array or ByteBuffer views. Netty 4.2 writes heap-buffer shorts this way (HeapByteBufUtil.setShort -> VarHandleByteBufferAccess.setShortBE), e.g. in every CloseWebSocketFrame constructor; workaround -Dio.netty.varHandle.enabled=false. No listed defect id",
+   "effect": "crash",
+   "test": "tests/ToolGapByteArrayViewVarHandleTest.kt (classic, sc, jmm all FAIL with the error; out/logs/ToolGapByteArrayViewVarHandleTest.*.log); first seen in out/logs/netty-varhandle-crash/"
+  },
+  {
+   "title": "G2 (new): classic reports 'The execution has hung' for two threads contending a fair ReentrantReadWriteLock when the holder's critical section scans HashMap tables of 16 buckets a few times: each scan of 10+ buckets (HashMap.HashIterator.<init>) is taken for a spin loop and forces a switch to the waiter, which runs up to 10 more iterations of AbstractQueuedSynchronizer.acquire's loop (AbstractQueuedSynchronizer.java:656) per switch and crosses the loop bound 50, although the holder finishes after a bounded number of steps. Met in LocalGridModel (reserve || reserve); loopIterationsBeforeThreadSwitch = 100 removes it. Related to the run-3 await-loop pitfall (mall), not a listed defect id",
+   "effect": "false failure",
+   "test": "tests/ToolGapLockedHashScanHangTest.kt (classic FAIL; sc/jmm not run); out/logs/default-loop-detection/LocalGridModelTest.classic.log"
+  },
+  {
+   "title": "G3 (known: spotube G1, repos/spotube/tests/ToolGapWallClockReplayTest.kt): the wall clock read through Instant.now() is not deterministic, so sc/jmm diverge on replay. SessionSlot.stop takes Instant.now() (SessionSlot.java:157) and serialises it into the SessionClosedEvent's JSON (Event.java:45): 'Expected to replay event ... Read^req(String[]@127[52]) but got Read^req(String[]@127[53])' in JsonOutput.writeEscaped, and the F1 report ends with 'The execution trace is unavailable: Non-determinism found'",
+   "effect": "false failure",
+   "test": "n/a (reproducer in repos/spotube); out/logs/FindingSessionSlotExecuteStopTest.sc.log, .jmm.log"
+  },
+  {
+   "title": "G4 (not reduced): sc and jmm report 'The execution has hung, see the thread dump' in the first LocalGridModelTest scenario (reserve(1), setSession(1) || reserve(1), snapshot()) after 73-88 s: thread 0 is inside the checker's monitor handling (sun.nio.ch.lincheck.Injections.lock, from ConcurrentHashMap.replaceNode under LocalGridModel.amend:541), thread 1 waits in AbstractQueuedSynchronizer.acquire for the read lock (getSnapshot:369). Possibly L26 (lock-heavy code slow under sc/jmm, partly fixed); the wall-clock value in Slot.hashCode (Slot.java:129, set from Instant.now() at LocalGridModel.java:512) also enters the ConcurrentHashMap's bins, but no replay error was printed",
+   "effect": "hang",
+   "test": "n/a; out/logs/default-loop-detection/LocalGridModelTest.sc.log, .jmm.log"
+  }
+ ]
+}

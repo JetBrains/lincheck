@@ -1,0 +1,10 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+flushDuringDecode: exhausted=false completed=39
+values={-1=9, 21=30}
+exceptions={}
+
+twoSamplesInOrder: exhausted=false completed=39
+values={=37, 10;20;=2}
+exceptions={}
+
+HUNT_RESULT class=SimpleDecoderTest method=jmm status=PASS millis=30948

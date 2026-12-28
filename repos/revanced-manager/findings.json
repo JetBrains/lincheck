@@ -1,0 +1,169 @@
+{
+ "slug": "revanced-manager",
+ "repo": "ReVanced/revanced-manager",
+ "source": "upstream",
+ "commit": "2a88257b71d35c9f141907ffea67c87e51bbb0db",
+ "artifacts": [
+  "github:ReVanced/revanced-manager@2a88257b71d35c9f141907ffea67c87e51bbb0db (app/src/main/java/app/revanced/manager/data/redux/Redux.kt, util/Constants.kt)",
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2 (lib-first, the app's transitive version)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "app.revanced.manager.data.redux.Store",
+   "kind": "event bus",
+   "mechanism": "kotlinx Mutex around Channel(capacity = 10).send + plain isRunningActions (Redux.kt:22-36); one runner coroutine launched on demand, withTimeoutOrNull(200L) { receive() }, stops under the mutex when the channel is empty (lines 39-49); MutableStateFlow state; isRunningActions = false without the lock on cancellation (line 57)",
+   "tested": "tests/FindingStoreLostActionTest.kt, tests/StoreTest.kt, tests/StoreHandOffTest.kt, tests/StoreRealDispatcherDemoTest.kt; copy: tests/FixedStore.kt -> tests/FixedStoreLostActionTest.kt"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.manager.SourceManager (+ PatchBundleRepository, DownloaderRepository)",
+   "kind": "registry",
+   "mechanism": "every state change is a Store action (dispatchAction, SourceManager.kt:94-104), run one at a time on the runner",
+   "tested": "no: tested through Store (F1 loses its actions); needs Koin inject, Room DAOs, Application, network"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.repository.AnnouncementRepository",
+   "kind": "cache",
+   "mechanism": "check-then-act on a plain cachedAnnouncements entirely inside Mutex.withLock (lines 12-20)",
+   "tested": "no: correct by construction (one mutex around the whole check-then-act); needs ReVancedAPI (ktor HttpClient)"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.worker.WorkerRepository",
+   "kind": "registry",
+   "mechanism": "plain LinkedHashMap workerInputs: put on the main thread before enqueueUniqueWork (line 32), get+remove in PatcherWorker.doWork (lines 21-22, PatcherWorker.kt:134)",
+   "tested": "no: constructor needs WorkManager.getInstance(Application); the put is ordered before the worker by the enqueue, the map is shared only if a second patch starts while the first worker claims"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.installer.RootInstaller",
+   "kind": "future",
+   "mechanism": "plain var remoteFS: CompletableDeferred completed/replaced in ServiceConnection callbacks (lines 25-35), read by awaitRemoteFS on IO threads (lines 38-49)",
+   "tested": "no: Android ServiceConnection, libsu RootService; a stale read returns the previous deferred (20 s timeout, line 46)"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.repository.DownloadedAppRepository (download progress)",
+   "kind": "counter",
+   "mechanism": "AtomicLong downloadSize (CAS once, line 79) and downloadedBytes (addAndGet, line 89) feeding a conflated channelFlow",
+   "tested": "no: progress reporting only; downloader plugin, Android PackageManager"
+  },
+  {
+   "fqn": "app.revanced.manager.patcher.runtime.ProcessRuntime",
+   "kind": "future",
+   "mechanism": "CompletableDeferreds completed by a BroadcastReceiver and binder callbacks of the patcher process",
+   "tested": "no: Android broadcast/binder IPC with a second process; delegation to CompletableDeferred"
+  },
+  {
+   "fqn": "app.revanced.manager.patcher.runtime.process.PatcherProcess",
+   "kind": "other",
+   "mechanism": "plain eventBinder written in start (line 54) before scope.launch (line 56), read by the CoroutineExceptionHandler (line 37)",
+   "tested": "no: separate app_process process; the write happens before the launch that can fail"
+  },
+  {
+   "fqn": "app.revanced.manager.patcher.logger.Logger (withJavaLogging)",
+   "kind": "other",
+   "mechanism": "swaps level and handlers of the global JUL root logger and restores them in finally, no lock (lines 61-80)",
+   "tested": "no: static global state; one patching session at a time"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.repository.ManagerUpdateRepository",
+   "kind": "other",
+   "mechanism": "three MutableStateFlows written one after another in refresh (lines 26-28)",
+   "tested": "no: momentary mixed values in UI state; no own coordination"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.manager.base.BasePreferencesManager (Preference.getBlocking)",
+   "kind": "other",
+   "mechanism": "runBlocking { get() } over androidx DataStore (line 81)",
+   "tested": "no: delegation to DataStore"
+  },
+  {
+   "fqn": "app.revanced.manager.patcher.patch.PatchBundle",
+   "kind": "lazy init",
+   "mechanism": "Kotlin by lazy (synchronized) for manifest and manifestAttributes (lines 18, 27)",
+   "tested": "no: delegates to kotlin.Lazy"
+  },
+  {
+   "fqn": "app.revanced.manager.domain.repository.DownloaderRepository.Api30ResourceImpl",
+   "kind": "cache",
+   "mechanism": "plain WeakReference<ResourcesLoader> field, check-then-create (lines 208-221)",
+   "tested": "no: Android resources, main thread (DownloaderActivity); a race would only build a second loader"
+  },
+  {
+   "fqn": "app.revanced.manager.ManagerApplication (firstActivityCreated)",
+   "kind": "other",
+   "mechanism": "plain flag in ActivityLifecycleCallbacks (line 92)",
+   "tested": "no: main thread only"
+  },
+  {
+   "fqn": "app.revanced.manager.downloader.webview (api module: WebViewCallbacks, WebViewFragment view model)",
+   "kind": "listeners",
+   "mechanism": "plain callback vars; rendezvous Channel of commands in a ViewModel",
+   "tested": "no: Android WebView/Fragment, main thread"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "app.revanced.manager.data.redux.Store",
+   "test": "tests/FindingStoreLostActionTest.kt",
+   "operations": "init dispatch(a), worker runs the runner; app: dispatch(b) || timer: deadline || worker: run queue; post: run queue, state",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "app.revanced.manager.data.redux.Store",
+   "test": "tests/StoreTest.kt",
+   "operations": "P1 two dispatchers into an idle store; P2 dispatch while the runner stops; P3 two dispatchers to the waiting runner; P4 dispatch while the runner executes",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING",
+   "note": "classic: P1 and P2 passed 200 interleavings each, timeout in P3 (run 1 with 1000: P1 passed, then timeout); sc/jmm: tool gap TG1 (replay divergence, an impossible outcome, hang)"
+  },
+  {
+   "fqn": "app.revanced.manager.data.redux.Store",
+   "test": "tests/StoreHandOffTest.kt",
+   "operations": "P3 and P4 of StoreTest",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "FixedStore (test-only copy of Store with select { onReceive; onTimeout(200) })",
+   "test": "tests/FixedStoreLostActionTest.kt",
+   "operations": "the program of FindingStoreLostActionTest",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "NO-FINDING",
+   "note": "control for the fix; 200 interleavings (run 1 with 800: TIMEOUT without failure)"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Store.dispatch() returns, but the action never runs: the runner's 200 ms withTimeoutOrNull fires after receive() has taken the action, kotlinx.coroutines' prompt cancellation drops it, and the runner stops on an empty channel",
+   "structure": "app.revanced.manager.data.redux.Store",
+   "class": "BUG-SC",
+   "test": "tests/FindingStoreLostActionTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap TG1: replay divergence; its one completed execution ended with the lost action)",
+    "jmm": "FAIL (tool gap TG1, as sc)"
+   },
+   "explanation": "dispatch() sends under the mutex (Redux.kt:27-36); the runner waits with withTimeoutOrNull(200L) { queueChannel.receive() } (line 41). Classic trace: the app thread's send hands 'b' to the suspended receive and resumes it (BufferedChannel.kt:472-482, 2951-2960; kotlinx.coroutines 1.10.2) and returns because isRunningActions is true (Redux.kt:31); the timer thread's TimeoutCoroutine.run cancels the timeout job (Timeout.kt:156-158); the worker's DispatchedTask.run sees the inactive job, discards the element and throws TimeoutCancellationException into receive (DispatchedTask.kt:91-95); withTimeoutOrNull returns null (Timeout.kt:107-111); the runner finds the channel empty under the mutex and stops (Redux.kt:43-47). Result state 'a' instead of 'ab'. In the app the roles are the caller, DefaultExecutor (Dispatchers.Default is no Delay) and a Dispatchers.Default worker (SourceManager.kt:85-88). Without Lincheck, on the real Dispatchers.Default with workers held busy around the deadline, 3 of 40 dispatches were lost; the test-only FixedStore (select with onTimeout) lost 0 of 40 and passes classic.",
+   "contract": "kotlinx.coroutines Channel.kt:434-440: 'There is a prompt cancellation guarantee: even if receive managed to retrieve the element from the channel, but was cancelled while suspended, CancellationException will be thrown, and, if the channel has an onUndeliveredElement callback installed, the retrieved element will be passed to it.'; Channel.kt:1178-1181 '... can be successfully extracted from the channel, but still be lost if the receiving operation is cancelled in parallel.'; Timeout.kt:86-88 (withTimeoutOrNull) 'The timeout event is asynchronous ... may happen at any time'. The Store's intent: Redux.kt:45-46 '// New actions may be dispatched during the timeout.' followed by the emptiness check that keeps the runner for them; Redux semantics (Redux.kt:16): a dispatched action is executed.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub issue search: withTimeoutOrNull, redux, lost/ignored bundle actions); Redux.kt unchanged since af8e2b44 (PR #1951, 2025-10-01), identical on main, dev, v2.6.0 and v2.7.0-dev.11",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "TG1: the experimental checker diverges on replay when coroutines run through a test-driven dispatcher ('Expected to replay event ... Read^req(CombinedContext@61::element) but got Read^req(CombinedContext@210::element)' in CombinedContext.get <- DispatchedTask.run <- ManualDispatcher.runTasks; also DispatchedContinuation._reusableCancellableContinuation, then 'Check failed', 'but got ThreadFinish', 'has hung'); here even in the initial part, where the coroutine is launched and run by the same thread; after a divergence an impossible outcome (state empty) was reported. Same family as v2rayng G1 / L19.",
+   "effect": "false failure / hang",
+   "test": "n/a (repos/v2rayng/tests/ToolGapCoroutineLaunchReplayTest.kt reproduces the family); logs: out/logs/FindingStoreLostActionTest.{sc,jmm}.log, out/logs/StoreTest.{sc,jmm}.run1.log"
+  }
+ ]
+}

@@ -1,0 +1,555 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ---------------------------------------------------- |
+|                       Thread 1                       |
+| ---------------------------------------------------- |
+| record(0): calls=1 failed=0 slow=0 slowFailed=0 ms=1 |
+| record(1): NullPointerException #1                   |
+| ---------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.NullPointerException: null
+	at io.github.resilience4j.core.metrics.LockFreeFixedSizeSlidingWindowMetrics.record(Unknown Source)
+	at FindingLockFreeCountWindowOfOneTest.record(Unknown Source)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLockFreeCountWindowOfOneTest#1
+    hb: T-1:0
+  T0:3: Actor Start record(0)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingLockFreeCountWindowOfOneTest#1.metrics final at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingLockFreeCountWindowOfOneTest#1.metrics final read=LockFreeFixedSizeSlidingWindowMetrics#2 at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile TimeUnit.MILLISECONDS final at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile Metrics$Outcome.SUCCESS final at SlidingWindowMetricsTestsKt.outcomeOf(SlidingWindowMetricsTests.kt:28)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile Metrics$Outcome.SUCCESS final read=Outcome#4 at SlidingWindowMetricsTestsKt.outcomeOf(SlidingWindowMetricsTests.kt:28)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef read=Node#5 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:101)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next read=null at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:101)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:103)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef read=Node#5 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:103)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:104)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next read=null at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:104)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:110)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef read=Node#5 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:110)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:116)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef read=Node#5 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:116)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.id at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:121)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.id read=0 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.windowSize final at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:121)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.windowSize final read=1 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.stats at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:123)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.stats read=PackedAggregation#6 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Volatile PackedAggregation#6.durations at io/github/resilience4j/core/metrics/PackedAggregation.copy(PackedAggregation.java:60)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile PackedAggregation#6.durations read=long[]#7 at io/github/resilience4j/core/metrics/PackedAggregation.copy(PackedAggregation.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Volatile PackedAggregation#6.counts at io/github/resilience4j/core/metrics/PackedAggregation.copy(PackedAggregation.java:60)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile PackedAggregation#6.counts read=int[]#8 at io/github/resilience4j/core/metrics/PackedAggregation.copy(PackedAggregation.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc PackedAggregation#9
+    hb: T-1:0
+  T0:33: Alloc long[]#10
+    hb: T-1:0
+  T0:34: Write Volatile PackedAggregation#9.durations write=long[]#10 at io/github/resilience4j/core/metrics/PackedAggregation.<init>(PackedAggregation.java:35)
+    hb: T-1:0
+  T0:35: Alloc int[]#11
+    hb: T-1:0
+  T0:36: Write Volatile PackedAggregation#9.counts write=int[]#11 at io/github/resilience4j/core/metrics/PackedAggregation.<init>(PackedAggregation.java:36)
+    hb: T-1:0
+  T0:37: Write Volatile PackedAggregation#9.durations write=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.<init>(PackedAggregation.java:55)
+    hb: T-1:0
+  T0:38: Write Volatile PackedAggregation#9.counts write=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.<init>(PackedAggregation.java:56)
+    hb: T-1:0
+  T0:39: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.stats at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:125)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.stats read=PackedAggregation#6 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile PackedAggregation#9.durations at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile PackedAggregation#9.durations read=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    rf: T0:37
+    hb: T-1:0
+  T0:43: Read^req Volatile long[]#12[0] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile long[]#12[0] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Volatile PackedAggregation#6.durations at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile PackedAggregation#6.durations read=long[]#7 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile long[]#7[1] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile long[]#7[1] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Write Volatile long[]#12[0] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:64)
+    hb: T-1:0
+  T0:50: Read^req Volatile PackedAggregation#9.durations at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:65)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile PackedAggregation#9.durations read=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:65)
+    rf: T0:37
+    hb: T-1:0
+  T0:52: Write Volatile long[]#12[1] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:65)
+    hb: T-1:0
+  T0:53: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    rf: T0:38
+    hb: T-1:0
+  T0:55: Read^req Volatile int[]#13[0] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile int[]#13[0] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile PackedAggregation#6.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile PackedAggregation#6.counts read=int[]#8 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile int[]#8[4] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile int[]#8[4] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Write Volatile int[]#13[0] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:67)
+    hb: T-1:0
+  T0:62: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    rf: T0:38
+    hb: T-1:0
+  T0:64: Read^req Volatile int[]#13[1] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile int[]#13[1] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile PackedAggregation#6.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile PackedAggregation#6.counts read=int[]#8 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile int[]#8[5] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile int[]#8[5] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Volatile int[]#13[1] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:68)
+    hb: T-1:0
+  T0:71: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    rf: T0:38
+    hb: T-1:0
+  T0:73: Read^req Volatile int[]#13[2] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile int[]#13[2] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Volatile PackedAggregation#6.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile PackedAggregation#6.counts read=int[]#8 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Read^req Volatile int[]#8[6] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile int[]#8[6] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Write Volatile int[]#13[2] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:69)
+    hb: T-1:0
+  T0:80: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    rf: T0:38
+    hb: T-1:0
+  T0:82: Read^req Volatile int[]#13[3] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile int[]#13[3] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Read^req Volatile PackedAggregation#6.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile PackedAggregation#6.counts read=int[]#8 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Read^req Volatile int[]#8[7] at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    hb: T-1:0
+  T0:87: Read^rsp Volatile int[]#8[7] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Write Volatile int[]#13[3] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:70)
+    hb: T-1:0
+  T0:89: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:72)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:72)
+    rf: T0:38
+    hb: T-1:0
+  T0:91: Write Volatile int[]#13[4] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:72)
+    hb: T-1:0
+  T0:92: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:73)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:73)
+    rf: T0:38
+    hb: T-1:0
+  T0:94: Write Volatile int[]#13[5] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:73)
+    hb: T-1:0
+  T0:95: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:74)
+    hb: T-1:0
+  T0:96: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:74)
+    rf: T0:38
+    hb: T-1:0
+  T0:97: Write Volatile int[]#13[6] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:74)
+    hb: T-1:0
+  T0:98: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:75)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:75)
+    rf: T0:38
+    hb: T-1:0
+  T0:100: Write Volatile int[]#13[7] write=0 at io/github/resilience4j/core/metrics/PackedAggregation.discard(PackedAggregation.java:75)
+    hb: T-1:0
+  T0:101: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0
+  T0:102: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Read^req Volatile PackedAggregation#9.durations at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:82)
+    hb: T-1:0
+  T0:104: Read^rsp Volatile PackedAggregation#9.durations read=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:82)
+    rf: T0:37
+    hb: T-1:0
+  T0:105: Read^req Volatile long[]#12[0] at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:82)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile long[]#12[0] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:82)
+    rf: T0:49
+    hb: T-1:0
+  T0:107: Write Volatile long[]#12[0] write=1 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:82)
+    hb: T-1:0
+  T0:108: Read^req Volatile PackedAggregation#9.durations at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:83)
+    hb: T-1:0
+  T0:109: Read^rsp Volatile PackedAggregation#9.durations read=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:83)
+    rf: T0:37
+    hb: T-1:0
+  T0:110: Read^req Volatile long[]#12[1] at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:83)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile long[]#12[1] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:83)
+    rf: T0:52
+    hb: T-1:0
+  T0:112: Write Volatile long[]#12[1] write=1 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:83)
+    hb: T-1:0
+  T0:113: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:85)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:85)
+    rf: T0:38
+    hb: T-1:0
+  T0:115: Read^req Volatile int[]#13[3] at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:85)
+    hb: T-1:0
+  T0:116: Read^rsp Volatile int[]#13[3] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:85)
+    rf: T0:88
+    hb: T-1:0
+  T0:117: Write Volatile int[]#13[3] write=1 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:85)
+    hb: T-1:0
+  T0:118: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:86)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:86)
+    rf: T0:38
+    hb: T-1:0
+  T0:120: Read^req Volatile int[]#13[7] at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:86)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile int[]#13[7] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:86)
+    rf: T0:100
+    hb: T-1:0
+  T0:122: Write Volatile int[]#13[7] write=1 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:86)
+    hb: T-1:0
+  T0:123: Read^req Volatile PackedAggregation$1.$SwitchMap$io$github$resilience4j$core$metrics$Metrics$Outcome final at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:88)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile PackedAggregation$1.$SwitchMap$io$github$resilience4j$core$metrics$Metrics$Outcome final read=int[]#14 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Read^req Volatile int[]#14[0] at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:88)
+    hb: T-1:0
+  T0:126: Read^rsp Volatile int[]#14[0] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.record(PackedAggregation.java:88)
+    rf: T-1:0
+    hb: T-1:0
+  T0:127: Alloc Node#15
+    hb: T-1:0
+  T0:128: Write Volatile Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.id write=0 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics$Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:167)
+    hb: T-1:0
+  T0:129: Write Volatile Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.stats write=PackedAggregation#9 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics$Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:168)
+    hb: T-1:0
+  T0:130: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics.NEXT final at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics$Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:169)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics.NEXT final read=FieldInstanceReadWrite#16 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics$Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Write Volatile Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.next write=null at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics$Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:169)
+    hb: T-1:0
+  T0:133: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics.NEXT final at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)
+    hb: T-1:0
+  T0:134: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics.NEXT final read=FieldInstanceReadWrite#16 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)
+    rf: T-1:0
+    hb: T-1:0
+  T0:135: Read^req Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next compareAndSet(null, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)
+    hb: T-1:0
+  T0:136: Read^rsp Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next read=null compareAndSet(null, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)
+    rf: T-1:0
+    hb: T-1:0
+  T0:137: Write Volatile Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next write=Node#15 compareAndSet(null, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)
+    hb: T-1:0
+  T0:138: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics.HEAD final at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)
+    hb: T-1:0
+  T0:139: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics.HEAD final read=FieldInstanceReadWrite#17 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef compareAndSet(Node#5, null) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)
+    hb: T-1:0
+  T0:141: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef read=Node#5 compareAndSet(Node#5, null) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:142: Write Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef write=null compareAndSet(Node#5, null) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)
+    hb: T-1:0
+  T0:143: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics.TAIL final at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)
+    hb: T-1:0
+  T0:144: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics.TAIL final read=FieldInstanceReadWrite#18 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)
+    rf: T-1:0
+    hb: T-1:0
+  T0:145: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef compareAndSet(Node#5, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)
+    hb: T-1:0
+  T0:146: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef read=Node#5 compareAndSet(Node#5, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Write Volatile LockFreeFixedSizeSlidingWindowMetrics#2.tailRef write=Node#15 compareAndSet(Node#5, Node#15) at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)
+    hb: T-1:0
+  T0:148: Read^req Volatile Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.stats at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:140)
+    hb: T-1:0
+  T0:149: Read^rsp Volatile Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.stats read=PackedAggregation#9 at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:140)
+    rf: T0:129
+    hb: T-1:0
+  T0:150: Alloc SnapshotImpl#19
+    hb: T-1:0
+  T0:151: Read^req Volatile PackedAggregation#9.durations at io/github/resilience4j/core/metrics/PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)
+    hb: T-1:0
+  T0:152: Read^rsp Volatile PackedAggregation#9.durations read=long[]#12 at io/github/resilience4j/core/metrics/PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)
+    rf: T0:37
+    hb: T-1:0
+  T0:153: Read^req Volatile long[]#12[0] at io/github/resilience4j/core/metrics/PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)
+    hb: T-1:0
+  T0:154: Read^rsp Volatile long[]#12[0] read=1 at io/github/resilience4j/core/metrics/PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)
+    rf: T0:107
+    hb: T-1:0
+  T0:155: Write Volatile SnapshotImpl#19.totalDurationInMillis final write=1 at io/github/resilience4j/core/metrics/SnapshotImpl.<init>(SnapshotImpl.java:33)
+    hb: T-1:0
+  T0:156: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)
+    hb: T-1:0
+  T0:157: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)
+    rf: T0:38
+    hb: T-1:0
+  T0:158: Read^req Volatile int[]#13[0] at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)
+    hb: T-1:0
+  T0:159: Read^rsp Volatile int[]#13[0] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)
+    rf: T0:61
+    hb: T-1:0
+  T0:160: Write Volatile SnapshotImpl#19.totalNumberOfSlowCalls final write=0 at io/github/resilience4j/core/metrics/SnapshotImpl.<init>(SnapshotImpl.java:34)
+    hb: T-1:0
+  T0:161: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)
+    hb: T-1:0
+  T0:162: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)
+    rf: T0:38
+    hb: T-1:0
+  T0:163: Read^req Volatile int[]#13[1] at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile int[]#13[1] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)
+    rf: T0:70
+    hb: T-1:0
+  T0:165: Write Volatile SnapshotImpl#19.totalNumberOfSlowFailedCalls final write=0 at io/github/resilience4j/core/metrics/SnapshotImpl.<init>(SnapshotImpl.java:35)
+    hb: T-1:0
+  T0:166: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)
+    hb: T-1:0
+  T0:167: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)
+    rf: T0:38
+    hb: T-1:0
+  T0:168: Read^req Volatile int[]#13[2] at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)
+    hb: T-1:0
+  T0:169: Read^rsp Volatile int[]#13[2] read=0 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)
+    rf: T0:79
+    hb: T-1:0
+  T0:170: Write Volatile SnapshotImpl#19.totalNumberOfFailedCalls final write=0 at io/github/resilience4j/core/metrics/SnapshotImpl.<init>(SnapshotImpl.java:36)
+    hb: T-1:0
+  T0:171: Read^req Volatile PackedAggregation#9.counts at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)
+    hb: T-1:0
+  T0:172: Read^rsp Volatile PackedAggregation#9.counts read=int[]#13 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)
+    rf: T0:38
+    hb: T-1:0
+  T0:173: Read^req Volatile int[]#13[3] at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)
+    hb: T-1:0
+  T0:174: Read^rsp Volatile int[]#13[3] read=1 at io/github/resilience4j/core/metrics/PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)
+    rf: T0:117
+    hb: T-1:0
+  T0:175: Write Volatile SnapshotImpl#19.totalNumberOfCalls final write=1 at io/github/resilience4j/core/metrics/SnapshotImpl.<init>(SnapshotImpl.java:37)
+    hb: T-1:0
+  T0:176: Read^req Volatile SnapshotImpl#19.totalNumberOfCalls final at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalNumberOfCalls(SnapshotImpl.java:80)
+    hb: T-1:0
+  T0:177: Read^rsp Volatile SnapshotImpl#19.totalNumberOfCalls final read=1 at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalNumberOfCalls(SnapshotImpl.java:80)
+    rf: T0:175
+    hb: T-1:0
+  T0:178: Read^req Volatile SnapshotImpl#19.totalNumberOfFailedCalls final at io/github/resilience4j/core/metrics/SnapshotImpl.getNumberOfFailedCalls(SnapshotImpl.java:75)
+    hb: T-1:0
+  T0:179: Read^rsp Volatile SnapshotImpl#19.totalNumberOfFailedCalls final read=0 at io/github/resilience4j/core/metrics/SnapshotImpl.getNumberOfFailedCalls(SnapshotImpl.java:75)
+    rf: T0:170
+    hb: T-1:0
+  T0:180: Read^req Volatile SnapshotImpl#19.totalNumberOfSlowCalls final at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalNumberOfSlowCalls(SnapshotImpl.java:47)
+    hb: T-1:0
+  T0:181: Read^rsp Volatile SnapshotImpl#19.totalNumberOfSlowCalls final read=0 at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalNumberOfSlowCalls(SnapshotImpl.java:47)
+    rf: T0:160
+    hb: T-1:0
+  T0:182: Read^req Volatile SnapshotImpl#19.totalNumberOfSlowFailedCalls final at io/github/resilience4j/core/metrics/SnapshotImpl.getNumberOfSlowFailedCalls(SnapshotImpl.java:57)
+    hb: T-1:0
+  T0:183: Read^rsp Volatile SnapshotImpl#19.totalNumberOfSlowFailedCalls final read=0 at io/github/resilience4j/core/metrics/SnapshotImpl.getNumberOfSlowFailedCalls(SnapshotImpl.java:57)
+    rf: T0:165
+    hb: T-1:0
+  T0:184: Read^req Volatile SnapshotImpl#19.totalDurationInMillis final at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalDuration(SnapshotImpl.java:42)
+    hb: T-1:0
+  T0:185: Read^rsp Volatile SnapshotImpl#19.totalDurationInMillis final read=1 at io/github/resilience4j/core/metrics/SnapshotImpl.getTotalDuration(SnapshotImpl.java:42)
+    rf: T0:155
+    hb: T-1:0
+  T0:186: Alloc String#20("calls=1 failed=0 slow=0 slowFailed=0 ms=1")
+    hb: T-1:0
+  T0:187: Actor End record(0)
+    hb: T-1:0
+  T0:188: Actor Start record(1)
+    hb: T-1:0
+  T0:189: Read^req Volatile FindingLockFreeCountWindowOfOneTest#1.metrics final at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    hb: T-1:0
+  T0:190: Read^rsp Volatile FindingLockFreeCountWindowOfOneTest#1.metrics final read=LockFreeFixedSizeSlidingWindowMetrics#2 at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:191: Read^req Volatile TimeUnit.MILLISECONDS final at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    hb: T-1:0
+  T0:192: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:193: Read^req Volatile Metrics$Outcome.ERROR final at SlidingWindowMetricsTestsKt.outcomeOf(SlidingWindowMetricsTests.kt:29)
+    hb: T-1:0
+  T0:194: Read^rsp Volatile Metrics$Outcome.ERROR final read=Outcome#21 at SlidingWindowMetricsTestsKt.outcomeOf(SlidingWindowMetricsTests.kt:29)
+    rf: T-1:0
+    hb: T-1:0
+  T0:195: Read^req Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)
+    hb: T-1:0
+  T0:196: Read^rsp Volatile LockFreeFixedSizeSlidingWindowMetrics#2.headRef read=null at io/github/resilience4j/core/metrics/LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)
+    rf: T0:142
+    hb: T-1:0
+  T0:197: Actor End record(1)
+    hb: T-1:0
+  T0:198: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  LockFreeFixedSizeSlidingWindowMetrics#2.headRef: T-1:0 -> T0:142
+  LockFreeFixedSizeSlidingWindowMetrics#2.tailRef: T-1:0 -> T0:147
+  Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.id: T0:127 -> T0:128
+  Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.next: T0:127 -> T0:132
+  Node#15.LockFreeFixedSizeSlidingWindowMetrics$Node.stats: T0:127 -> T0:129
+  Node#5.LockFreeFixedSizeSlidingWindowMetrics$Node.next: T-1:0 -> T0:137
+  PackedAggregation#9.counts: T0:32 -> T0:36 -> T0:38
+  PackedAggregation#9.durations: T0:32 -> T0:34 -> T0:37
+  SnapshotImpl#19.totalDurationInMillis: T0:150 -> T0:155
+  SnapshotImpl#19.totalNumberOfCalls: T0:150 -> T0:175
+  SnapshotImpl#19.totalNumberOfFailedCalls: T0:150 -> T0:170
+  SnapshotImpl#19.totalNumberOfSlowCalls: T0:150 -> T0:160
+  SnapshotImpl#19.totalNumberOfSlowFailedCalls: T0:150 -> T0:165
+  int[]#13[0]: T-1:0 -> T0:61
+  int[]#13[1]: T-1:0 -> T0:70
+  int[]#13[2]: T-1:0 -> T0:79
+  int[]#13[3]: T-1:0 -> T0:88 -> T0:117
+  int[]#13[4]: T-1:0 -> T0:91
+  int[]#13[5]: T-1:0 -> T0:94
+  int[]#13[6]: T-1:0 -> T0:97
+  int[]#13[7]: T-1:0 -> T0:100 -> T0:122
+  long[]#12[0]: T-1:0 -> T0:49 -> T0:107
+  long[]#12[1]: T-1:0 -> T0:52 -> T0:112
+
+---- FAILURE: sc(FindingLockFreeCountWindowOfOneTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingLockFreeCountWindowOfOneTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLockFreeCountWindowOfOneTest method=sc status=FAIL millis=2334

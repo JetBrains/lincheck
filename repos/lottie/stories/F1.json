@@ -1,0 +1,34 @@
+{
+  "finding": "F1",
+  "caption": "A LottieTask whose callable runs on the executor's worker thread; the main thread adds one listener while the worker completes the task, then runs its posted messages.",
+  "threads": [
+    {"id": "T1", "name": "main thread"},
+    {"id": "T2", "name": "executor worker"}
+  ],
+  "state": [
+    {"key": "result", "label": "result (volatile)", "kind": "value"},
+    {"key": "queue", "label": "main thread message queue", "kind": "pending"},
+    {"key": "listeners", "label": "successListeners", "kind": "array"},
+    {"key": "calls", "label": "listener calls", "kind": "value"}
+  ],
+  "initial": {"result": "null", "queue": [], "listeners": [], "calls": 0},
+  "steps": [
+    {"thread": "init", "op": "new LottieTask<>(callable)", "action": "hands the LottieFutureTask to LottieTask.EXECUTOR, which the worker runs",
+     "src": "LottieTask.java:77"},
+    {"thread": "T2", "op": "setResult", "action": "the callable has returned; LottieFutureTask.done() calls setResult, which checks that no result is set yet",
+     "src": "LottieTask.java:210, 82", "reads": "result → null"},
+    {"thread": "T2", "op": "setResult", "action": "stores the result in the volatile field",
+     "src": "LottieTask.java:85", "set": {"result": "\"composition\""}},
+    {"thread": "T2", "op": "setResult", "action": "not on the main thread, so it posts notifyListenersInternal to the main thread's queue",
+     "src": "LottieTask.java:149, 152", "set": {"queue": ["notifyListenersInternal"]}},
+    {"thread": "T1", "op": "addListener(l)", "action": "the task is done, so addListener calls the listener at once",
+     "src": "LottieTask.java:95-97", "reads": "result → \"composition\"", "set": {"calls": 1}},
+    {"thread": "T1", "op": "addListener(l)", "action": "adds the listener to the set in any case",
+     "src": "LottieTask.java:100", "set": {"listeners": ["l"]}},
+    {"thread": "T1", "op": "main loop", "action": "runs the posted message: notifyListenersInternal reads the result and calls notifySuccessListeners",
+     "src": "LottieTask.java:158, 163", "reads": "result → \"composition\"", "set": {"queue": []}},
+    {"thread": "T1", "op": "main loop", "action": "notifySuccessListeners copies the set, which now holds l, and calls l a second time",
+     "src": "LottieTask.java:172-174", "set": {"calls": 2}, "mark": "bad"}
+  ],
+  "outcome": "The listener was called twice for one result. The task promises that a listener added after completion is called synchronously, and a single result; with the listener added before the worker starts, every checker sees exactly one call."
+}

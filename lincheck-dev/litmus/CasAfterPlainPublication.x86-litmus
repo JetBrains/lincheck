@@ -1,0 +1,14 @@
+X86_64 CasAfterPlainPublication
+"nothing orders the constructor write before the publication"
+{
+[value]=0; [slot]=0;
+}
+ P0                          | P1                          ;
+ movl $2,(value)             | movl (slot),%ebx            ;
+ mfence                      | movl (value),%edx           ;
+ movl $1,(slot)              | movl $0,%eax                ;
+                             | movl $8,%ecx                ;
+                             | lock cmpxchgl (value),%ecx  ;
+                             | movl %eax,%esi              ;
+locations [1:rbx; 1:rdx; 1:rsi;]
+exists (1:rbx=1 /\ 1:rdx=0 /\ 1:rsi=0)

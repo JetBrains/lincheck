@@ -1,0 +1,789 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 1 =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| closeAgain() | session() |
+| ------------------------ |
+
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at hunt.RawJdbc.connection$lambda$1(HuntStubs.kt:61)
+	at hunt.Stub.invoke(HuntStubs.kt:27)
+	at jdk.proxy2/jdk.proxy2.$Proxy12.createStatement(Unknown Source)
+	at com.zaxxer.hikari.pool.ProxyConnection.createStatement(ProxyConnection.java:285)
+	at com.zaxxer.hikari.pool.HikariProxyConnection.createStatement(HikariProxyConnection.java)
+	at FindingStaleCloseStatementLeakTest.session(FindingStaleCloseStatementLeakTest.kt:43)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at hunt.RawJdbc.connection$lambda$1(HuntStubs.kt:61)
+	at hunt.Stub.invoke(HuntStubs.kt:27)
+	at jdk.proxy2/jdk.proxy2.$Proxy12.createStatement(Unknown Source)
+	at com.zaxxer.hikari.pool.ProxyConnection.createStatement(ProxyConnection.java:285)
+	at com.zaxxer.hikari.pool.HikariProxyConnection.createStatement(HikariProxyConnection.java)
+	at FindingStaleCloseStatementLeakTest.session(FindingStaleCloseStatementLeakTest.kt:43)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStaleCloseStatementLeakTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start closeAgain()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingStaleCloseStatementLeakTest#1.stale final at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:35)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingStaleCloseStatementLeakTest#1.stale final read=HikariProxyConnection#2 at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:35)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Lock^req HikariProxyConnection#2
+    hb: T-1:0
+  T0:8: Lock^rsp HikariProxyConnection#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile HikariProxyConnection#2.ProxyConnection.openStatements final at com/zaxxer/hikari/pool/ProxyConnection.closeStatements(ProxyConnection.java:215)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile HikariProxyConnection#2.ProxyConnection.openStatements final read=FastList#3 at com/zaxxer/hikari/pool/ProxyConnection.closeStatements(ProxyConnection.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile FastList#3.size at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile FastList#3.size read=0 at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Unlock HikariProxyConnection#2
+    hb: T-1:0
+  T0:14: Read^req Volatile HikariProxyConnection#2.ProxyConnection.delegate at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile HikariProxyConnection#2.ProxyConnection.delegate read=$Proxy16#4 at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile ProxyConnection$ClosedConnection.CLOSED_CONNECTION final at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ProxyConnection$ClosedConnection.CLOSED_CONNECTION final read=$Proxy16#4 at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Actor End closeAgain()
+    hb: T-1:0
+  T0:19: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start session()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingStaleCloseStatementLeakTest#1.pool final at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:42)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingStaleCloseStatementLeakTest#1.pool final read=HikariDataSource#5 at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:42)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile HikariDataSource#5.isShutdown final at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile HikariDataSource#5.isShutdown final read=AtomicBoolean#6 at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicBoolean#6.value at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicBoolean#6.value read=false at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile HikariDataSource#5.fastPathPool final at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:98)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile HikariDataSource#5.fastPathPool final read=HikariPool#7 at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:98)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile HikariDataSource#5.fastPathPool final at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:99)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile HikariDataSource#5.fastPathPool final read=HikariPool#7 at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:99)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile HikariPool#7.PoolBase.connectionTimeout at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:142)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile HikariPool#7.PoolBase.connectionTimeout read=30000 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile HikariPool#7.suspendResumeLock final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:154)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile HikariPool#7.suspendResumeLock final read=#8 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile HikariPool#7.connectionBag final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile HikariPool#7.connectionBag final read=ConcurrentBag#10 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile TimeUnit.MILLISECONDS final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#11 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile ConcurrentBag#10.threadLocalList final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:164)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile ConcurrentBag#10.threadLocalList final read=SuppliedThreadLocal#12 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:164)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile ConcurrentBag#10.useWeakThreadLocals final at com/zaxxer/hikari/util/ConcurrentBag.lambda$new$0(ConcurrentBag.java:148)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile ConcurrentBag#10.useWeakThreadLocals final read=false at com/zaxxer/hikari/util/ConcurrentBag.lambda$new$0(ConcurrentBag.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Alloc FastList#13
+    hb: T-1:0, T0:3
+  T1:28: Alloc IConcurrentBagEntry[]#14
+    hb: T-1:0, T0:3
+  T1:29: Write Volatile FastList#13.elementData write=IConcurrentBagEntry[]#14 at com/zaxxer/hikari/util/FastList.<init>(FastList.java:67)
+    hb: T-1:0, T0:3
+  T1:30: Write Volatile FastList#13.clazz final write=Class#15 at com/zaxxer/hikari/util/FastList.<init>(FastList.java:68)
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile FastList#13.size at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile FastList#13.size read=0 at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    rf: T1:27
+    hb: T-1:0, T0:3
+  T1:33: Read^req Volatile ConcurrentBag#10.waiters final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Volatile ConcurrentBag#10.waiters final read=AtomicInteger#16 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Read^req Volatile AtomicInteger#16.value fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Volatile AtomicInteger#16.value read=0 fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:37: Write Volatile AtomicInteger#16.value write=1 fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:38: Read^req Volatile ConcurrentBag#10.sharedList final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:177)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Volatile ConcurrentBag#10.sharedList final read=CopyOnWriteArrayList#17 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:177)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Volatile CopyOnWriteArrayList#17.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Volatile CopyOnWriteArrayList#17.array read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Alloc COWIterator#19
+    hb: T-1:0, T0:3
+  T1:43: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor write=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1084)
+    hb: T-1:0, T0:3
+  T1:44: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final write=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1085)
+    hb: T-1:0, T0:3
+  T1:45: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:47: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:49: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:51: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:53: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:55: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:57: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor write=1 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:58: Read^req Volatile Object[]#18[0] at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:59: Read^rsp Volatile Object[]#18[0] read=PoolEntry#20 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:60: Read^req Volatile PoolEntry.stateUpdater final at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:61: Read^rsp Volatile PoolEntry.stateUpdater final read=AtomicIntegerFieldUpdaterImpl#21 at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:62: Read^req Volatile PoolEntry#20.state compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Volatile PoolEntry#20.state read=0 compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:64: Write Volatile PoolEntry#20.state write=1 compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:65: Read^req Volatile ConcurrentBag#10.waiters final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:66: Read^rsp Volatile ConcurrentBag#10.waiters final read=AtomicInteger#16 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:67: Read^req Volatile AtomicInteger#16.value fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:68: Read^rsp Volatile AtomicInteger#16.value read=1 fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    rf: T1:37
+    hb: T-1:0, T0:3
+  T1:69: Write Volatile AtomicInteger#16.value write=0 fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:70: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:72: Read^req Volatile PoolEntry#20.evict at com/zaxxer/hikari/pool/PoolEntry.isMarkedEvicted(PoolEntry.java:116)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Volatile PoolEntry#20.evict read=false at com/zaxxer/hikari/pool/PoolEntry.isMarkedEvicted(PoolEntry.java:116)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:74: Read^req Volatile PoolEntry#20.lastAccessed at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    hb: T-1:0, T0:3
+  T1:75: Read^rsp Volatile PoolEntry#20.lastAccessed read=13963576504207 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:76: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.elapsedMillis(ClockSource.java:99)
+    hb: T-1:0, T0:3
+  T1:77: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.elapsedMillis(ClockSource.java:99)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:78: Read^req Volatile TimeUnit.NANOSECONDS final at com/zaxxer/hikari/util/ClockSource$NanosecondClockSource.elapsedMillis0(ClockSource.java:299)
+    hb: T-1:0, T0:3
+  T1:79: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#22 at com/zaxxer/hikari/util/ClockSource$NanosecondClockSource.elapsedMillis0(ClockSource.java:299)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:80: Read^req Volatile TimeUnit#22.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T0:3
+  T1:81: Read^rsp Volatile TimeUnit#22.scale final read=1 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:82: Read^req Volatile TimeUnit#22.milliRatio final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:294)
+    hb: T-1:0, T0:3
+  T1:83: Read^rsp Volatile TimeUnit#22.milliRatio final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:294)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:84: Read^req Volatile HikariPool#7.aliveBypassWindowMs final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    hb: T-1:0, T0:3
+  T1:85: Read^rsp Volatile HikariPool#7.aliveBypassWindowMs final read=500 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:86: Read^req Volatile HikariPool#7.PoolBase.metricsTracker at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:171)
+    hb: T-1:0, T0:3
+  T1:87: Read^rsp Volatile HikariPool#7.PoolBase.metricsTracker read=NopMetricsTrackerDelegate#23 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:171)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:88: Read^req Volatile HikariPool#7.isRequestBoundariesEnabled final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:172)
+    hb: T-1:0, T0:3
+  T1:89: Read^rsp Volatile HikariPool#7.isRequestBoundariesEnabled final read=false at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:172)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:90: Read^req Volatile HikariPool#7.leakTaskFactory final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:179)
+    hb: T-1:0, T0:3
+  T1:91: Read^rsp Volatile HikariPool#7.leakTaskFactory final read=ProxyLeakTaskFactory#24 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:179)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:92: Read^req Volatile ProxyLeakTaskFactory#24.leakDetectionThreshold at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    hb: T-1:0, T0:3
+  T1:93: Read^rsp Volatile ProxyLeakTaskFactory#24.leakDetectionThreshold read=0 at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:94: Read^req Volatile ProxyLeakTask.NO_LEAK final at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    hb: T-1:0, T0:3
+  T1:95: Read^rsp Volatile ProxyLeakTask.NO_LEAK final read=#25 at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:96: Read^req Volatile PoolEntry#20.connection at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:97: Read^rsp Volatile PoolEntry#20.connection read=$Proxy12#26 at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:98: Read^req Volatile PoolEntry#20.openStatements final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:99: Read^rsp Volatile PoolEntry#20.openStatements final read=FastList#3 at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:100: Read^req Volatile PoolEntry#20.isReadOnly final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:101: Read^rsp Volatile PoolEntry#20.isReadOnly final read=false at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:102: Read^req Volatile PoolEntry#20.isAutoCommit final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:103: Read^rsp Volatile PoolEntry#20.isAutoCommit final read=true at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:104: Alloc HikariProxyConnection#27
+    hb: T-1:0, T0:3
+  T1:105: Write Volatile HikariProxyConnection#27.ProxyConnection.poolEntry final write=PoolEntry#20 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:92)
+    hb: T-1:0, T0:3
+  T1:106: Write Volatile HikariProxyConnection#27.ProxyConnection.delegate write=$Proxy12#26 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:93)
+    hb: T-1:0, T0:3
+  T1:107: Write Volatile HikariProxyConnection#27.ProxyConnection.openStatements final write=FastList#3 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:94)
+    hb: T-1:0, T0:3
+  T1:108: Write Volatile HikariProxyConnection#27.ProxyConnection.leakTask final write=#25 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:95)
+    hb: T-1:0, T0:3
+  T1:109: Write Volatile HikariProxyConnection#27.ProxyConnection.isReadOnly write=false at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:96)
+    hb: T-1:0, T0:3
+  T1:110: Write Volatile HikariProxyConnection#27.ProxyConnection.isAutoCommit write=true at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:97)
+    hb: T-1:0, T0:3
+  T1:111: Read^req Volatile HikariPool#7.suspendResumeLock final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:191)
+    hb: T-1:0, T0:3
+  T1:112: Read^rsp Volatile HikariPool#7.suspendResumeLock final read=#8 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:113: Read^req Volatile HikariProxyConnection#27.ProxyConnection.delegate at com/zaxxer/hikari/pool/ProxyConnection.createStatement(ProxyConnection.java:285)
+    hb: T-1:0, T0:3
+  T1:114: Read^rsp Volatile HikariProxyConnection#27.ProxyConnection.delegate read=$Proxy12#26 at com/zaxxer/hikari/pool/ProxyConnection.createStatement(ProxyConnection.java:285)
+    rf: T1:106
+    hb: T-1:0, T0:3
+  T1:115: Actor End session()
+    hb: T-1:0, T0:3
+  T1:116: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#16.value: T-1:0 -> T1:37 -> T1:69
+  COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor: T1:42 -> T1:43 -> T1:57
+  COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot: T1:42 -> T1:44
+  FastList#13.clazz: T1:27 -> T1:30
+  FastList#13.elementData: T1:27 -> T1:29
+  HikariProxyConnection#27.ProxyConnection.delegate: T1:104 -> T1:106
+  HikariProxyConnection#27.ProxyConnection.isAutoCommit: T1:104 -> T1:110
+  HikariProxyConnection#27.ProxyConnection.isReadOnly: T1:104 -> T1:109
+  HikariProxyConnection#27.ProxyConnection.leakTask: T1:104 -> T1:108
+  HikariProxyConnection#27.ProxyConnection.openStatements: T1:104 -> T1:107
+  HikariProxyConnection#27.ProxyConnection.poolEntry: T1:104 -> T1:105
+  PoolEntry#20.state: T-1:0 -> T1:64
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at hunt.RawJdbc.connection$lambda$1(HuntStubs.kt:61)
+	at hunt.Stub.invoke(HuntStubs.kt:27)
+	at jdk.proxy2/jdk.proxy2.$Proxy12.createStatement(Unknown Source)
+	at com.zaxxer.hikari.pool.ProxyConnection.createStatement(ProxyConnection.java:285)
+	at com.zaxxer.hikari.pool.HikariProxyConnection.createStatement(HikariProxyConnection.java)
+	at FindingStaleCloseStatementLeakTest.session(FindingStaleCloseStatementLeakTest.kt:43)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStaleCloseStatementLeakTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start closeAgain()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingStaleCloseStatementLeakTest#1.stale final at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:35)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingStaleCloseStatementLeakTest#1.stale final read=HikariProxyConnection#2 at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:35)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Lock^req HikariProxyConnection#2
+    hb: T-1:0
+  T0:8: Lock^rsp HikariProxyConnection#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile HikariProxyConnection#2.ProxyConnection.openStatements final at com/zaxxer/hikari/pool/ProxyConnection.closeStatements(ProxyConnection.java:215)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile HikariProxyConnection#2.ProxyConnection.openStatements final read=FastList#3 at com/zaxxer/hikari/pool/ProxyConnection.closeStatements(ProxyConnection.java:215)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile FastList#3.size at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile FastList#3.size read=0 at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Unlock HikariProxyConnection#2
+    hb: T-1:0
+  T0:14: Read^req Volatile HikariProxyConnection#2.ProxyConnection.delegate at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile HikariProxyConnection#2.ProxyConnection.delegate read=$Proxy16#4 at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile ProxyConnection$ClosedConnection.CLOSED_CONNECTION final at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ProxyConnection$ClosedConnection.CLOSED_CONNECTION final read=$Proxy16#4 at com/zaxxer/hikari/pool/ProxyConnection.close(ProxyConnection.java:245)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Actor End closeAgain()
+    hb: T-1:0
+  T0:19: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start session()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingStaleCloseStatementLeakTest#1.pool final at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:42)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingStaleCloseStatementLeakTest#1.pool final read=HikariDataSource#5 at FindingStaleCloseStatementLeakTest.<unknown method>(FindingStaleCloseStatementLeakTest.kt:42)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile HikariDataSource#5.isShutdown final at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile HikariDataSource#5.isShutdown final read=AtomicBoolean#6 at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicBoolean#6.value at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicBoolean#6.value read=false at com/zaxxer/hikari/HikariDataSource.isClosed(HikariDataSource.java:367)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile HikariDataSource#5.fastPathPool final at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:98)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile HikariDataSource#5.fastPathPool final read=HikariPool#7 at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:98)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile HikariDataSource#5.fastPathPool final at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:99)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile HikariDataSource#5.fastPathPool final read=HikariPool#7 at com/zaxxer/hikari/HikariDataSource.getConnection(HikariDataSource.java:99)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile HikariPool#7.PoolBase.connectionTimeout at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:142)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile HikariPool#7.PoolBase.connectionTimeout read=30000 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:142)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile HikariPool#7.suspendResumeLock final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:154)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile HikariPool#7.suspendResumeLock final read=#8 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile HikariPool#7.connectionBag final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile HikariPool#7.connectionBag final read=ConcurrentBag#10 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile TimeUnit.MILLISECONDS final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#11 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:160)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile ConcurrentBag#10.threadLocalList final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:164)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile ConcurrentBag#10.threadLocalList final read=SuppliedThreadLocal#12 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:164)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile ConcurrentBag#10.useWeakThreadLocals final at com/zaxxer/hikari/util/ConcurrentBag.lambda$new$0(ConcurrentBag.java:148)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile ConcurrentBag#10.useWeakThreadLocals final read=false at com/zaxxer/hikari/util/ConcurrentBag.lambda$new$0(ConcurrentBag.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Alloc FastList#13
+    hb: T-1:0, T0:3
+  T1:28: Alloc IConcurrentBagEntry[]#14
+    hb: T-1:0, T0:3
+  T1:29: Write Volatile FastList#13.elementData write=IConcurrentBagEntry[]#14 at com/zaxxer/hikari/util/FastList.<init>(FastList.java:67)
+    hb: T-1:0, T0:3
+  T1:30: Write Volatile FastList#13.clazz final write=Class#15 at com/zaxxer/hikari/util/FastList.<init>(FastList.java:68)
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile FastList#13.size at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile FastList#13.size read=0 at com/zaxxer/hikari/util/FastList.size(FastList.java:167)
+    rf: T1:27
+    hb: T-1:0, T0:3
+  T1:33: Read^req Volatile ConcurrentBag#10.waiters final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Volatile ConcurrentBag#10.waiters final read=AtomicInteger#16 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Read^req Volatile AtomicInteger#16.value fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:36: Read^rsp Volatile AtomicInteger#16.value read=0 fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:37: Write Volatile AtomicInteger#16.value write=1 fetchAndAdd(1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:175)
+    hb: T-1:0, T0:3
+  T1:38: Read^req Volatile ConcurrentBag#10.sharedList final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:177)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Volatile ConcurrentBag#10.sharedList final read=CopyOnWriteArrayList#17 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:177)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Volatile CopyOnWriteArrayList#17.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Volatile CopyOnWriteArrayList#17.array read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Alloc COWIterator#19
+    hb: T-1:0, T0:3
+  T1:43: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor write=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1084)
+    hb: T-1:0, T0:3
+  T1:44: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final write=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1085)
+    hb: T-1:0, T0:3
+  T1:45: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:46: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:47: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:49: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:51: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:53: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#18 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T1:44
+    hb: T-1:0, T0:3
+  T1:55: Read^req Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T1:43
+    hb: T-1:0, T0:3
+  T1:57: Write Volatile COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor write=1 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:58: Read^req Volatile Object[]#18[0] at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0, T0:3
+  T1:59: Read^rsp Volatile Object[]#18[0] read=PoolEntry#20 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:60: Read^req Volatile PoolEntry.stateUpdater final at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:61: Read^rsp Volatile PoolEntry.stateUpdater final read=AtomicIntegerFieldUpdaterImpl#21 at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:62: Read^req Volatile PoolEntry#20.state compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Volatile PoolEntry#20.state read=0 compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:64: Write Volatile PoolEntry#20.state write=1 compareAndSet(0, 1) at com/zaxxer/hikari/pool/PoolEntry.compareAndSet(PoolEntry.java:165)
+    hb: T-1:0, T0:3
+  T1:65: Read^req Volatile ConcurrentBag#10.waiters final at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:66: Read^rsp Volatile ConcurrentBag#10.waiters final read=AtomicInteger#16 at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:67: Read^req Volatile AtomicInteger#16.value fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:68: Read^rsp Volatile AtomicInteger#16.value read=1 fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    rf: T1:37
+    hb: T-1:0, T0:3
+  T1:69: Write Volatile AtomicInteger#16.value write=0 fetchAndAdd(-1, Post) at com/zaxxer/hikari/util/ConcurrentBag.borrow(ConcurrentBag.java:203)
+    hb: T-1:0, T0:3
+  T1:70: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.currentTime(ClockSource.java:46)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:72: Read^req Volatile PoolEntry#20.evict at com/zaxxer/hikari/pool/PoolEntry.isMarkedEvicted(PoolEntry.java:116)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Volatile PoolEntry#20.evict read=false at com/zaxxer/hikari/pool/PoolEntry.isMarkedEvicted(PoolEntry.java:116)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:74: Read^req Volatile PoolEntry#20.lastAccessed at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    hb: T-1:0, T0:3
+  T1:75: Read^rsp Volatile PoolEntry#20.lastAccessed read=13963576504207 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:76: Read^req Volatile ClockSource.CLOCK final at com/zaxxer/hikari/util/ClockSource.elapsedMillis(ClockSource.java:99)
+    hb: T-1:0, T0:3
+  T1:77: Read^rsp Volatile ClockSource.CLOCK final read=NanosecondClockSource#9 at com/zaxxer/hikari/util/ClockSource.elapsedMillis(ClockSource.java:99)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:78: Read^req Volatile TimeUnit.NANOSECONDS final at com/zaxxer/hikari/util/ClockSource$NanosecondClockSource.elapsedMillis0(ClockSource.java:299)
+    hb: T-1:0, T0:3
+  T1:79: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#22 at com/zaxxer/hikari/util/ClockSource$NanosecondClockSource.elapsedMillis0(ClockSource.java:299)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:80: Read^req Volatile TimeUnit#22.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T0:3
+  T1:81: Read^rsp Volatile TimeUnit#22.scale final read=1 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:82: Read^req Volatile TimeUnit#22.milliRatio final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:294)
+    hb: T-1:0, T0:3
+  T1:83: Read^rsp Volatile TimeUnit#22.milliRatio final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:294)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:84: Read^req Volatile HikariPool#7.aliveBypassWindowMs final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    hb: T-1:0, T0:3
+  T1:85: Read^rsp Volatile HikariPool#7.aliveBypassWindowMs final read=500 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:166)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:86: Read^req Volatile HikariPool#7.PoolBase.metricsTracker at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:171)
+    hb: T-1:0, T0:3
+  T1:87: Read^rsp Volatile HikariPool#7.PoolBase.metricsTracker read=NopMetricsTrackerDelegate#23 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:171)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:88: Read^req Volatile HikariPool#7.isRequestBoundariesEnabled final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:172)
+    hb: T-1:0, T0:3
+  T1:89: Read^rsp Volatile HikariPool#7.isRequestBoundariesEnabled final read=false at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:172)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:90: Read^req Volatile HikariPool#7.leakTaskFactory final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:179)
+    hb: T-1:0, T0:3
+  T1:91: Read^rsp Volatile HikariPool#7.leakTaskFactory final read=ProxyLeakTaskFactory#24 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:179)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:92: Read^req Volatile ProxyLeakTaskFactory#24.leakDetectionThreshold at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    hb: T-1:0, T0:3
+  T1:93: Read^rsp Volatile ProxyLeakTaskFactory#24.leakDetectionThreshold read=0 at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:94: Read^req Volatile ProxyLeakTask.NO_LEAK final at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    hb: T-1:0, T0:3
+  T1:95: Read^rsp Volatile ProxyLeakTask.NO_LEAK final read=#25 at com/zaxxer/hikari/pool/ProxyLeakTaskFactory.schedule(ProxyLeakTaskFactory.java:40)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:96: Read^req Volatile PoolEntry#20.connection at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:97: Read^rsp Volatile PoolEntry#20.connection read=$Proxy12#26 at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:98: Read^req Volatile PoolEntry#20.openStatements final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:99: Read^rsp Volatile PoolEntry#20.openStatements final read=FastList#3 at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:100: Read^req Volatile PoolEntry#20.isReadOnly final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:101: Read^rsp Volatile PoolEntry#20.isReadOnly final read=false at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:102: Read^req Volatile PoolEntry#20.isAutoCommit final at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    hb: T-1:0, T0:3
+  T1:103: Read^rsp Volatile PoolEntry#20.isAutoCommit final read=true at com/zaxxer/hikari/pool/PoolEntry.createProxyConnection(PoolEntry.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:104: Alloc HikariProxyConnection#27
+    hb: T-1:0, T0:3
+  T1:105: Write Volatile HikariProxyConnection#27.ProxyConnection.poolEntry final write=PoolEntry#20 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:92)
+    hb: T-1:0, T0:3
+  T1:106: Write Volatile HikariProxyConnection#27.ProxyConnection.delegate write=$Proxy12#26 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:93)
+    hb: T-1:0, T0:3
+  T1:107: Write Volatile HikariProxyConnection#27.ProxyConnection.openStatements final write=FastList#3 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:94)
+    hb: T-1:0, T0:3
+  T1:108: Write Volatile HikariProxyConnection#27.ProxyConnection.leakTask final write=#25 at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:95)
+    hb: T-1:0, T0:3
+  T1:109: Write Volatile HikariProxyConnection#27.ProxyConnection.isReadOnly write=false at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:96)
+    hb: T-1:0, T0:3
+  T1:110: Write Volatile HikariProxyConnection#27.ProxyConnection.isAutoCommit write=true at com/zaxxer/hikari/pool/ProxyConnection.<init>(ProxyConnection.java:97)
+    hb: T-1:0, T0:3
+  T1:111: Read^req Volatile HikariPool#7.suspendResumeLock final at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:191)
+    hb: T-1:0, T0:3
+  T1:112: Read^rsp Volatile HikariPool#7.suspendResumeLock final read=#8 at com/zaxxer/hikari/pool/HikariPool.getConnection(HikariPool.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:113: Read^req Volatile HikariProxyConnection#27.ProxyConnection.delegate at com/zaxxer/hikari/pool/ProxyConnection.createStatement(ProxyConnection.java:285)
+    hb: T-1:0, T0:3
+  T1:114: Read^rsp Volatile HikariProxyConnection#27.ProxyConnection.delegate read=$Proxy12#26 at com/zaxxer/hikari/pool/ProxyConnection.createStatement(ProxyConnection.java:285)
+    rf: T1:106
+    hb: T-1:0, T0:3
+  T1:115: Actor End session()
+    hb: T-1:0, T0:3
+  T1:116: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#16.value: T-1:0 -> T1:37 -> T1:69
+  COWIterator#19.CopyOnWriteArrayList$COWIterator.cursor: T1:42 -> T1:43 -> T1:57
+  COWIterator#19.CopyOnWriteArrayList$COWIterator.snapshot: T1:42 -> T1:44
+  FastList#13.clazz: T1:27 -> T1:30
+  FastList#13.elementData: T1:27 -> T1:29
+  HikariProxyConnection#27.ProxyConnection.delegate: T1:104 -> T1:106
+  HikariProxyConnection#27.ProxyConnection.isAutoCommit: T1:104 -> T1:110
+  HikariProxyConnection#27.ProxyConnection.isReadOnly: T1:104 -> T1:109
+  HikariProxyConnection#27.ProxyConnection.leakTask: T1:104 -> T1:108
+  HikariProxyConnection#27.ProxyConnection.openStatements: T1:104 -> T1:107
+  HikariProxyConnection#27.ProxyConnection.poolEntry: T1:104 -> T1:105
+  PoolEntry#20.state: T-1:0 -> T1:64
+
+---- FAILURE: sc(FindingStaleCloseStatementLeakTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingStaleCloseStatementLeakTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStaleCloseStatementLeakTest method=sc status=FAIL millis=5282

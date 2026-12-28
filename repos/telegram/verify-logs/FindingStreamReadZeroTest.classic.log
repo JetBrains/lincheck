@@ -1,0 +1,188 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| read()   | arrive() |
+| ------------------- |
+
+java.lang.NullPointerException: Cannot invoke "java.util.concurrent.CountDownLatch.await()" because "<local269>" is null
+	at org.telegram.messenger.AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+	at FindingStreamReadZeroTest.read(FindingStreamReadZeroTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Unknown Source)
+java.lang.NullPointerException: Cannot invoke "java.util.concurrent.CountDownLatch.await()" because "<local269>" is null
+	at org.telegram.messenger.AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)
+	at FindingStreamReadZeroTest.read(FindingStreamReadZeroTest.kt:33)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Unknown Source)
+---- FAILURE: classic(FindingStreamReadZeroTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------- |
+| Thread 1  |    Thread 2    |
+| -------------------------- |
+| read(): 0 | arrive(): void |
+| -------------------------- |
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                            | Thread 2 |
+| -------------------------------------------------------------------------------------------------------- |
+| read(): 0                                                                                     |          |
+|   stream.read(0, 8): 0                                                                        |          |
+|     MONITORENTER                                                                              |          |
+|     canceled ➜ false                                                                          |          |
+|     MONITOREXIT                                                                               |          |
+|     loop(1 iterations) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64) |          |
+|       <iteration 1>                                                                           |          |
+|         loadOperation ➜ FileLoadOperation#1                                                   |          |
+|         loadOperation.getDownloadedLengthFromOffset(0, 8): LongArray#1                        |          |
+|         finishedLoadingFile ➜ false                                                           |          |
+|         MONITORENTER                                                                          |          |
+|         canceled ➜ false                                                                      |          |
+|         MONITOREXIT                                                                           |          |
+|         CountDownLatch.<init>(1): CountDownLatch#1                                            |          |
+|         countDownLatch = CountDownLatch#1                                                     |          |
+|         loadOperation ➜ FileLoadOperation#1                                                   |          |
+|         loadOperation.isPaused(): false                                                       |          |
+|         lastOffset ➜ 0                                                                        |          |
+|         preview ➜ false                                                                       |          |
+|         MONITORENTER                                                                          |          |
+|         canceled ➜ false                                                                      |          |
+|         MONITOREXIT                                                                           |          |
+|         preview ➜ false                                                                       |          |
+|         currentAccount ➜ 0                                                                    |          |
+|         FileLoader.getInstance(0): FileLoader#1                                               |          |
+|         document ➜ TL_document#1                                                              |          |
+|         FileLoader#1.setLoadingVideo(TL_document#1, false, true)                              |          |
+|         countDownLatch ➜ CountDownLatch#1                                                     |          |
+|         waitingForLoad = true                                                                 |          |
+|         switch                                                                                |          |
+|                                                                                               | arrive() |
+|         countDownLatch ➜ null                                                                 |          |
+|         CountDownLatch.await(): threw NullPointerException                                    |          |
+|     FileLog.e(NullPointerException#1, false)                                                  |          |
+|   result: 0                                                                                   |          |
+| -------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                    |                                                                    Thread 2                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| read(): 0                                                                                                                                     |                                                                                                                                                |
+|   stream.read(0, 8): 0 at FindingStreamReadZeroTest.read(FindingStreamReadZeroTest.kt:33)                                                     |                                                                                                                                                |
+|     MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:49)                                                       |                                                                                                                                                |
+|     canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:50)                                                   |                                                                                                                                                |
+|     MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:58)                                                        |                                                                                                                                                |
+|     loop(1 iterations) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64)                                                 |                                                                                                                                                |
+|       <iteration 1> at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:64)                                                    |                                                                                                                                                |
+|         loadOperation ➜ FileLoadOperation#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65)                            |                                                                                                                                                |
+|         loadOperation.getDownloadedLengthFromOffset(0, 8): LongArray#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:65) |                                                                                                                                                |
+|           MONITORENTER at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:0)                                           |                                                                                                                                                |
+|           downloadedBytes ➜ 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                   |                                                                                                                                                |
+|           Math.min(0, 8): 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                     |                                                                                                                                                |
+|           Math.max(0, 0): 0 at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:28)                                     |                                                                                                                                                |
+|           MONITOREXIT at FileLoadOperation.getDownloadedLengthFromOffset(FileLoadOperation.java:29)                                           |                                                                                                                                                |
+|         finishedLoadingFile ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:67)                                    |                                                                                                                                                |
+|         MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:72)                                                   |                                                                                                                                                |
+|         canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:73)                                               |                                                                                                                                                |
+|         MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:77)                                                    |                                                                                                                                                |
+|         CountDownLatch.<init>(1): CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:78)                     |                                                                                                                                                |
+|           Object.<init>(): CountDownLatch#1 at CountDownLatch.<init>(CountDownLatch.java:197)                                                 |                                                                                                                                                |
+|           CountDownLatch.Sync.<init>(1): Sync#1 at CountDownLatch.<init>(CountDownLatch.java:199)                                             |                                                                                                                                                |
+|             AbstractQueuedSynchronizer.<init>(): Sync#1 at CountDownLatch.Sync.<init>(CountDownLatch.java:163)                                |                                                                                                                                                |
+|               AbstractOwnableSynchronizer.<init>(): Sync#1 at AbstractQueuedSynchronizer.<init>(AbstractQueuedSynchronizer.java:314)          |                                                                                                                                                |
+|                 Object.<init>(): Sync#1 at AbstractOwnableSynchronizer.<init>(AbstractOwnableSynchronizer.java:59)                            |                                                                                                                                                |
+|             setState(1) at CountDownLatch.Sync.<init>(CountDownLatch.java:164)                                                                |                                                                                                                                                |
+|         countDownLatch = CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:78)                              |                                                                                                                                                |
+|         loadOperation ➜ FileLoadOperation#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                            |                                                                                                                                                |
+|         loadOperation.isPaused(): false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                |                                                                                                                                                |
+|         lastOffset ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                 |                                                                                                                                                |
+|         preview ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:79)                                                |                                                                                                                                                |
+|         MONITORENTER at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:87)                                                   |                                                                                                                                                |
+|         canceled ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:88)                                               |                                                                                                                                                |
+|         MONITOREXIT at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:93)                                                    |                                                                                                                                                |
+|         preview ➜ false at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:94)                                                |                                                                                                                                                |
+|         currentAccount ➜ 0 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                                             |                                                                                                                                                |
+|         FileLoader.getInstance(0): FileLoader#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                        |                                                                                                                                                |
+|         document ➜ TL_document#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)                                       |                                                                                                                                                |
+|         FileLoader#1.setLoadingVideo(TL_document#1, false, true) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:95)       |                                                                                                                                                |
+|         countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:97)                              |                                                                                                                                                |
+|         waitingForLoad = true at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:98)                                          |                                                                                                                                                |
+|         switch                                                                                                                                |                                                                                                                                                |
+|                                                                                                                                               | arrive()                                                                                                                                       |
+|                                                                                                                                               |   operation.dataArrived(8) at FindingStreamReadZeroTest.arrive(FindingStreamReadZeroTest.kt:36)                                                |
+|                                                                                                                                               |     MONITORENTER at FileLoadOperation.dataArrived(FileLoadOperation.java:0)                                                                    |
+|                                                                                                                                               |     downloadedBytes ➜ 0 at FileLoadOperation.dataArrived(FileLoadOperation.java:34)                                                            |
+|                                                                                                                                               |     downloadedBytes = 8 at FileLoadOperation.dataArrived(FileLoadOperation.java:34)                                                            |
+|                                                                                                                                               |     loop(2 iterations) at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                             |
+|                                                                                                                                               |       <iteration 1> at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                                |
+|                                                                                                                                               |         streamListeners.size(): 1 at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                  |
+|                                                                                                                                               |           size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                       |
+|                                                                                                                                               |         streamListeners.get(0): AnimatedFileDrawableStream#1 at FileLoadOperation.dataArrived(FileLoadOperation.java:36)                       |
+|                                                                                                                                               |           size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                        |
+|                                                                                                                                               |           elementData(0): AnimatedFileDrawableStream#1 at ArrayList.get(ArrayList.java:428)                                                    |
+|                                                                                                                                               |             elementData ➜ Array<Object>#1 at ArrayList.elementData(ArrayList.java:411)                                                         |
+|                                                                                                                                               |             Array<Object>#1[0] ➜ AnimatedFileDrawableStream#1 at ArrayList.elementData(ArrayList.java:411)                                     |
+|                                                                                                                                               |         AnimatedFileDrawableStream#1.newDataAvailable() at FileLoadOperation.dataArrived(FileLoadOperation.java:36)                            |
+|                                                                                                                                               |           countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:180)                |
+|                                                                                                                                               |           countDownLatch ➜ CountDownLatch#1 at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)                |
+|                                                                                                                                               |           countDownLatch.countDown() at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:181)                       |
+|                                                                                                                                               |             sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                   |
+|                                                                                                                                               |               tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                      |
+|                                                                                                                                               |                 loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                            |
+|                                                                                                                                               |                   <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                               |
+|                                                                                                                                               |                     getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                             |
+|                                                                                                                                               |                       state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                    |
+|                                                                                                                                               |                     compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                            |
+|                                                                                                                                               |                       state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556) |
+|                                                                                                                                               |               head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                    |
+|                                                                                                                                               |               AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)    |
+|                                                                                                                                               |           countDownLatch = null at AnimatedFileDrawableStream.newDataAvailable(AnimatedFileDrawableStream.java:182)                            |
+|                                                                                                                                               |       <iteration 2> at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                                |
+|                                                                                                                                               |         streamListeners.size(): 1 at FileLoadOperation.dataArrived(FileLoadOperation.java:35)                                                  |
+|                                                                                                                                               |           size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                       |
+|                                                                                                                                               |     MONITOREXIT at FileLoadOperation.dataArrived(FileLoadOperation.java:38)                                                                    |
+|                                                                                                                                               |   result: void                                                                                                                                 |
+|         countDownLatch ➜ null at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)                                          |                                                                                                                                                |
+|         CountDownLatch.await(): threw NullPointerException at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:99)             |                                                                                                                                                |
+|     FileLog.e(NullPointerException#1, false) at AnimatedFileDrawableStream.read(AnimatedFileDrawableStream.java:106)                          |                                                                                                                                                |
+|       e.printStackTrace() at FileLog.e(FileLog.java:10)                                                                                       |                                                                                                                                                |
+|         Object.<init>(): SetFromMap#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                |                                                                                                                                                |
+|         Object.<init>(): KeySet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                    |                                                                                                                                                |
+|   result: 0                                                                                                                                   |                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingStreamReadZeroTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStreamReadZeroTest method=classic status=FAIL millis=14326

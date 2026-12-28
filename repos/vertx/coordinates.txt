@@ -1,0 +1,1 @@
+io.vertx:vertx-core:5.2.3

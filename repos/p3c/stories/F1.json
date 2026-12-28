@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "One MethodTooLongRule object, as the p3c IntelliJ plugin shares it; thread T1 checks A.java (method a(), lines 2-82, one comment line), thread T2 checks C.java (method c(), lines 2-3, no comment).",
+  "threads": [
+    {"id": "T1", "name": "inspection of A.java"},
+    {"id": "T2", "name": "inspection of C.java"}
+  ],
+  "state": [
+    {"key": "field", "label": "rule.sortedNodeAndComment", "kind": "text"},
+    {"key": "t1", "label": "T1: method a()", "kind": "text"},
+    {"key": "reportA", "label": "violations of A.java", "kind": "value"},
+    {"key": "reportC", "label": "violations of C.java", "kind": "value"}
+  ],
+  "initial": {"field": "null", "t1": "-", "reportA": 0, "reportC": 0},
+  "steps": [
+    {"thread": "T1", "op": "check A.java", "action": "visit(ASTCompilationUnit) collects the comments of A.java and stores them in the rule's field",
+     "src": "MethodTooLongRule.java:61", "set": {"field": "map of A.java: comment on line 3"}},
+    {"thread": "T1", "op": "check A.java", "action": "walks A.java and reaches a(): it starts on line 2",
+     "src": "MethodTooLongRule.java:71", "set": {"t1": "starts on line 2"}},
+    {"thread": "T2", "op": "check C.java", "action": "the same rule object starts on C.java and overwrites the field with the comments of C.java",
+     "src": "MethodTooLongRule.java:61", "set": {"field": "map of C.java: no comments"}},
+    {"thread": "T2", "op": "check C.java", "action": "checks c(), lines 2-3, with the map it just stored: 0 comment lines, 2 lines, no violation",
+     "src": "MethodTooLongRule.java:90-92", "reads": "sortedNodeAndComment → map of C.java", "result": "0"},
+    {"thread": "T1", "op": "check A.java", "action": "a() ends on line 82",
+     "src": "MethodTooLongRule.java:72", "set": {"t1": "lines 2-82"}},
+    {"thread": "T1", "op": "check A.java", "action": "counts the comment lines inside a() by reading the field: it gets the map of C.java, which has nothing between lines 2 and 82",
+     "src": "MethodTooLongRule.java:128", "reads": "sortedNodeAndComment → map of C.java", "mark": "stale",
+     "set": {"t1": "lines 2-82, 0 comment lines"}},
+    {"thread": "T1", "op": "check A.java", "action": "82 - 2 - 0 + 1 = 81 is more than 80: reports a() as too long",
+     "src": "MethodTooLongRule.java:92-93", "mark": "bad", "set": {"reportA": 1}, "result": "1"}
+  ],
+  "outcome": "A.java got one violation although its method has 80 lines without the comment; checked alone, before or after C.java, it always gets none, so no sequential order explains the result."
+}

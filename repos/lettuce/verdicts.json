@@ -1,0 +1,161 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "close(), flushCommands(), setAutoFlushCommands() and the refresh's closeStaleConnections() throw NullPointerException, and the node connection (plus, in close(), the ones not yet visited) stays open until client shutdown",
+      "title": "AsyncConnectionProvider marks a pending connection complete before storing it: close(key), close() and forEach get null, throw NullPointerException, and the provider never closes the connection",
+      "structure": "io.lettuce.core.internal.AsyncConnectionProvider",
+      "summary": "Sync's callback on the connect future sets the phase to COMPLETE with a CAS (AsyncConnectionProvider.java:233) before it stores the connection in the volatile field (:236), and doWithConnection runs the action at once with the field whenever the phase is COMPLETE (:262-263). A close(key), close() or forEach in that window hands null to the action: close(key) has already removed the entry (:165) and throws NullPointerException, so the provider never closes the connection; close() aborts its loop.",
+      "evidence": "classic re-run FAIL (verify-logs/FindingConnectionProviderCloseNullTest.classic.log): complete(): true || closeKey(): NullPointerException, then closes(): 0; trace phase.compareAndSet(0, 1) at :233, switch, phase.get()=1 at :279, connection -> null at :263, then connection = TestConnection#1 at :236. forEach variant classic FAIL ('action got null'). Upstream stack traces of #1301/#1331 end in doWithConnection's action.accept(connection) (5.1.7/5.2.1 line 266, 5.3.1 line 273), one inside the setAutoFlushCommands lambda, which can fail only on a null connection.",
+      "contract": "AsyncConnectionProvider.java:155 'Close a connection by its connection {@code key}. Pending connections are closed using future chaining.'; :136 'Close all connections. Pending connections are closed using future chaining.'; :171 'Execute an action for all established and pending connections.'",
+      "upstream": "matches #1301/#1331 (closed 2020 without a cause; commit f8d2b8b added null-action/null-sync guards only, the NPE was reported again on 5.3.1); code identical on main",
+      "repro": [
+        {
+          "class": "FindingConnectionProviderCloseNullTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingConnectionProviderForEachNullTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingConnectionProviderCloseNullTest.kt",
+        "FindingConnectionProviderForEachNullTest.kt",
+        "LettuceSupport.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingConnectionProviderCloseNullTest.classic.log",
+        "verify-logs/FindingConnectionProviderForEachNullTest.classic.log",
+        "FindingConnectionProviderCloseNullTest.classic.log",
+        "FindingConnectionProviderForEachNullTest.classic.log",
+        "AsyncConnectionProviderTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Used only by PooledClusterConnectionProvider (cluster) and MasterReplicaConnectionProvider (master/replica, incl. Sentinel topology). The completing thread is the event loop (or the async executor for READ connections); the other side is a user thread in close()/flushCommands()/setAutoFlushCommands() or the topology refresh in closeStaleConnections(). Not leaked for good: the client's closeableResources/channel group close it at shutdown. Derived from source, not run: on the close() path RedisChannelHandler.closeAsync() has set ST_CLOSED but never completes closeFuture (:164-179), so a second close() and RedisClusterClient.shutdown() (AbstractRedisClient.java:503, 552-556, 587) would wait forever; if confirmed this would be a permanent hang. getSynchronizer reaches the same window via createdSync.cancel() when close() runs concurrently (:87-88, :253; agent's random sc run)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "one slice's calls leave the failover circuit breaker's window one slice early: its failure rate is computed from fewer calls for one evaluation",
+      "title": "LockFreeSlidingTimeWindowMetrics (port of Resilience4j's) drops a recorded call one second early when a thread advances the window from a stale tail",
+      "structure": "io.lettuce.core.failover.metrics.LockFreeSlidingTimeWindowMetrics",
+      "summary": "A thread that read tailRef (:143) before a full-round catch-up proposes the next slice from that stale tail; with a 2-slice window the slice index has wrapped and the proposed time equals the live tail's, so the guard 'second != nextSecond || time < tailTimeSlice.time' (:212) lets a second slice for the same second in (:216-230). The next advance drops the live slice as head and subtracts its calls (:218, PackedAggregation.discard :72-79). Same bug as first-run F69; the port changed only the atomics and removed slow-call tracking.",
+      "evidence": "classic re-run FAIL (verify-logs/io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest.classic.log): getSnapshot(): s=0 f=1 at 3 s, where every order gives s=1 f=1; trace: T2 tailRef -> Node#1 at :143, switch, T1 catches up two slices and records, clock 3 s, T2 Math.min(3, 2) at :170, updateWindow(0, 2000000000) appends, next round discards IntArray#7[3] -> 1 (T1's call). sc/jmm TIMEOUT (CAS loops).",
+      "contract": "CircuitBreakerMetrics.java:11 'Time-based: Automatic expiration of old data outside the window'; CircuitBreakerConfig.java:221 'Set the metrics window size in seconds. Metrics are collected over this time window.'; LockFreeSlidingTimeWindowMetrics.java:43-44 'only one thread succeeds in advancing the time slice, i.e. a single time slice is advanced not multiple' and :48 'no stats updates are lost'",
+      "upstream": "not found in redis/lettuce (file identical on main); known in Resilience4j: #2574 open, fix PR #2575 open and unmerged",
+      "repro": [
+        {
+          "class": "io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingSlidingWindowStaleTailTest.kt",
+        "LockFreeSlidingTimeWindowMetricsTest.kt"
+      ],
+      "logs": [
+        "verify-logs/io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest.classic.log",
+        "io.lettuce.core.failover.metrics.FindingSlidingWindowStaleTailTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "First-run F69 is present in the copy. LockFreeSlidingTimeWindowMetricsTest.kt is needed for compilation (ManualNanoClock, render). Every circuit breaker of the multi-database failover client uses this class with the default 2 s window (MetricsFactory.java:22-23, CircuitBreakerConfig.java:29), fed by every command result. For W = 2 the trigger is one slice with no call, then a thread paused across the next slice boundary between :143 and :146. Only the classic checker supports it (sc/jmm time out)."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "an index query of the topology view, and randomkey() in cluster mode built on it, throw while a refresh reloads the topology",
+      "title": "Partitions.getPartition(int) reads the internal list that reload() is clearing: IndexOutOfBoundsException (or null) during a topology refresh, e.g. randomkey() in cluster mode",
+      "structure": "io.lettuce.core.cluster.models.partitions.Partitions",
+      "summary": "getPartition(int) returns partitions.get(index) on the internal ArrayList (Partitions.java:264-266) without the lock, although its Javadoc says it uses the read view. reload() clears and refills that list under the lock (:277-281) before it publishes the new read view, so a reader in between sees an empty list and gets IndexOutOfBoundsException (or null from a cleared slot, by ArrayList.clear writing size 0 first).",
+      "evidence": "classic re-run FAIL (verify-logs/FindingPartitionsReloadTornReadTest.classic.log): reloadOne(): void || firstNode(): IndexOutOfBoundsException, thrown at Partitions.getPartition(Partitions.java:265) while reload is between clear() and the size write of addAll; both topologies [n4, n5] and [n3] have a node at index 0. randomkey() shape classic FAIL (verify-logs/FindingPartitionsReloadPickTest.classic.log).",
+      "contract": "Partitions.java:56-57 'All query/read operations use the read-only view. Updates to Partitions are performed in an atomic way. Changes to the read-only cache become visible after the partition update is completed.'; getPartition(int), :262 '@return the requested element using the read-view.'",
+      "upstream": "not found; Partitions.java identical on main",
+      "repro": [
+        {
+          "class": "FindingPartitionsReloadTornReadTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingPartitionsReloadPickTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingPartitionsReloadTornReadTest.kt",
+        "FindingPartitionsReloadPickTest.kt",
+        "PartitionsTest.kt",
+        "LettuceSupport.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingPartitionsReloadTornReadTest.classic.log",
+        "verify-logs/FindingPartitionsReloadPickTest.classic.log",
+        "FindingPartitionsReloadTornReadTest.classic.log",
+        "FindingPartitionsReloadTornReadTest.sc.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "PartitionsTest.kt is needed for compilation (clusterNode, pickLastNode). The refresh reloads the client's shared Partitions on every refresh, changed or not (RedisClusterClient.java:961), on the thread that finishes loading the topology; randomkey() (RedisAdvancedClusterAsyncCommandsImpl.java:563-568, reactive :427-433) runs on user threads. The Pick test also shows a separate check-then-act in randomkey() itself (size() from the read view, then getPartition(index)), which fails on a shrinking topology even with a read-view getPartition. The null outcome is derived from JDK 17 ArrayList.clear (:652), not shown by a run; the agent's jmm 'null' (default nodeId, unsafe publication) is a different shape and not claimed. FindingPartitionsReloadPickTest.kt was newer than out/classes; recompiled before the re-run."
+    },
+    {
+      "key": "F4",
+      "verdict": "BY-DESIGN",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "documented best-effort bounds",
+      "title": "BoundedAsyncPool with maxTotal = 1 lets two concurrent acquires create two objects",
+      "structure": "io.lettuce.core.support.BoundedAsyncPool",
+      "summary": "makeObject0 reads objectCount (BoundedAsyncPool.java:241) before it increments objectsInCreationCount (:242) and checks maxTotal < total + creations (:244); another acquire's whole synchronous creation fits in between and is counted in neither, so both acquires create an object.",
+      "evidence": "classic re-run FAIL (verify-logs/FindingBoundedPoolMaxTotalTest.classic.log): acquire(): ok || acquire(): ok, objectCount(): 2; switch right after getObjectCount(): 0 in makeObject0.",
+      "contract": "BoundedAsyncPool.java:20-22 'Object pool bounds are maintained on a best-effort basis as bounds are maintained upon object request whereas the actual object creation might finish at a later time. You might see temporarily slight differences in object usage vs. pool count ...' (qualifies getMaxTotal(), :435-436)",
+      "upstream": "not found",
+      "repro": [
+        {
+          "class": "FindingBoundedPoolMaxTotalTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingBoundedPoolMaxTotalTest.kt",
+        "BoundedAsyncPoolTest.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingBoundedPoolMaxTotalTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "The Javadoc's stated reason is asynchronous creation, not this check-then-increment race, but 'best-effort' bounds cover an overshoot under concurrent acquires; the surplus object is destroyed on release once idle exceeds maxIdle. BoundedAsyncPoolTest.kt is needed for compilation (newPool)."
+    }
+  ]
+}

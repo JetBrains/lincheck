@@ -1,0 +1,18 @@
+#!/bin/bash
+# Usage: hunt-jcstress <repo-dir> <TestRegexp> [extra jcstress args, default "-m quick"]
+# Compiles <repo-dir>/jcstress/**/*.java against <repo-dir>/lib and runs the matching jcstress tests
+# on the real hardware of this machine (x86-64): the way to confirm a store-buffering finding.
+# The run takes up to four heavy-process slots; the summary is tee'd to <repo-dir>/out/logs/jcstress.<regexp>.log.
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+REPO="$(cd "$1" && pwd)"; TEST="$2"; shift 2
+[ $# -gt 0 ] || set -- -m quick
+J="$HUNT_HOME/jcstress"
+CP="$(find "$J/lib" "$REPO/lib" -name '*.jar' | sort | tr '\n' ':')"
+OUT="$REPO/out/jcstress"; rm -rf "$OUT/classes"; mkdir -p "$OUT/classes" "$REPO/out/logs"
+hunt_take_slots 4
+javac -nowarn -d "$OUT/classes" -cp "$CP" -processor org.openjdk.jcstress.infra.processors.JCStressTestProcessor \
+  $(find "$REPO/jcstress" -name '*.java')
+cd "$OUT" && timeout 900 java -Xmx256m -cp "$OUT/classes:$CP" org.openjdk.jcstress.Main -t "$TEST" -r "$OUT/results" "$@" \
+  > "$REPO/out/logs/jcstress.$TEST.log" 2>&1 || true
+sed -n '/^RUN RESULTS/,$p' "$REPO/out/logs/jcstress.$TEST.log"

@@ -1,0 +1,91 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an update is lost: the database, which the Magisk daemon applies, keeps the older value of a setting while the app shows the newer one and never re-reads it",
+   "title": "IntDBProperty (Magisk's database-backed settings): two quick changes of a setting can leave the database, which the Magisk daemon reads, with the older value while the app shows the newer one",
+   "structure": "com.topjohnwu.magisk.core.repository.IntDBProperty",
+   "summary": "setValue stores the value in memory under the delegate's monitor (DBConfig.kt:40-42) and launches the database write after leaving it (lines 43-45), on GlobalScope in the app (Config.kt:16); nothing orders the launched writes, so two changes in quick succession, from the main thread as the settings screen makes them or from two threads, can reach the database in reverse order. The app keeps showing the newer value (getValue reads the database only while the value is null, lines 34-36), while the settings table, which the su daemon reads when it decides root requests and the next start of the app loads, keeps the older one.",
+   "evidence": "classic checker on the unmodified class, real memory: (1) agent's FindingDBPropertyOrderTest, set(2) || set(3) with a direct dispatcher, then get()=3, stored()=2 (agent's run and verifier's re-run; sc and jmm fail the same way in the agent's logs); (2) verifier's VerifyDBPropertyMainThreadTest, the app's usage: one thread runs set(2); set(3), two worker threads each run one write from a FIFO queue dispatcher (standing in for Dispatchers.Default): worker A takes the write of 2 and is switched out before put, worker B runs the write of 3, A's write of 2 lands last -> worker(): true, worker(): true, get()=3, stored()=2; every sequential order runs the writes in FIFO order and ends with 3. No memory-model reasoning: every cache access is under the monitor.",
+   "contract": "Evident, not stated in a sentence: no KDoc in DBConfig.kt (lines 1-61); the class is the database-backed setting of Config (dbSettings(name, default), DBConfig.kt:14-17; setValue writes settingsDB.put(name, value), line 44); docs/details.md:76-77 'Database storing settings and root permissions / MAGISKDB=$SECURE_DIR/magisk.db'; the daemon applies the table: native/src/core/su/daemon.rs:172-177 reads multiuser_mode via get_db_settings() whenever it builds a su decision (get_su_info, lines 154-166, reuses one only while its cache entry is fresh) (feature su-check-db, default per native/src/core/Cargo.toml:11), native/src/core/db.rs:59-64, 110-113 read mnt_ns, zygisk and bootloop from it. So the table must end with the value the user set last.",
+   "upstream": "not found (topjohnwu/Magisk issues and PRs searched for IntDBProperty, DBConfig, dbSettings, zygisk setting reverts / toggle not saved, multiuser mode not saved); DBConfig.kt unchanged on master 5ac1a111 (last change 1240c2e35c, 2026-10-22; setValue of this shape since 3e38b8fed1, 2024-07-04)",
+   "repro": [
+    {
+     "class": "FindingDBPropertyOrderTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDBPropertyOrderTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDBPropertyOrderTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyDBPropertyMainThreadTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDBPropertyOrderTest.kt",
+    "VerifyDBPropertyMainThreadTest.kt",
+    "MagiskSupport.kt"
+   ],
+   "logs": [
+    "FindingDBPropertyOrderTest.classic.log",
+    "FindingDBPropertyOrderTest.sc.log",
+    "FindingDBPropertyOrderTest.jmm.log",
+    "verify-logs/FindingDBPropertyOrderTest.classic.log",
+    "verify-logs/VerifyDBPropertyMainThreadTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Source is upstream (github:topjohnwu/Magisk@5ac1a111), compiled with hunt-javac with the in-memory SettingsDao fake (kotlin-src/.../SettingsDaoFake.kt) and stubs listed in RESULT.md; the tested DBConfig.kt is byte-identical to upstream. The agent's two-setter scenario does not occur in the app (every setter runs on the main thread: SettingsViewModel.kt:179, 209, 214, 219; HomeScreen.kt:308); the realistic trigger is one thread changing a setting twice, reordered by GlobalScope's pool, shown by VerifyDBPropertyMainThreadTest (verifier's test, classic only; its sc/jmm methods were not run). The window is small in practice: the second change must come before the first write's shell command starts (dispatch to Default, then withContext(Dispatchers.IO) in MagiskDB.kt:26-30 and XSU.kt:16), i.e. a quick double toggle. The contract is evident, not documented; the lead should weigh it (accepted the same way for okio F1, artemis F2). IntDBPropertyTest's sc/jmm failures are tool gap G2 (runBlocking in getValue), not this finding. explanations/F1.md and stories/F1.json rewritten around the main-thread variant."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "key": "G1",
+   "verdict": "GENUINE-LINCHECK-DEFECT",
+   "lincheck_issue": "new (same effect as L17, different trigger; L17 is fixed)",
+   "title": "Lincheck's retransformation of a method with a non-local return out of an inlined File.useLines (try/finally of use) emits bytecode that fails verification ('Bad local variable type ... Type top ... is not assignable to reference type'); the class stays uninstrumented",
+   "effect": "false failure: RootConnectionLitmusTest sc/jmm report outcomes no execution can produce (proc=0 / fs=0); PASS with -XX:-BytecodeVerificationRemote (sc 37 executions, jmm 39, only the correct outcome)",
+   "reproducer": "tests/ToolGapVerifyErrorMinTest.kt, class VeUseLinesReturn (9 lines); run sc with HUNT_JVM_ARGS=-Xlog:exceptions=info and look for 'VerifyError ... Location: VeUseLinesReturn.f'",
+   "logs": [
+    "verify-logs/ToolGapVerifyErrorMinTest.sc.log",
+    "verify-logs/RootConnectionLitmusTest.sc.log",
+    "verify-logs/noverify/RootConnectionLitmusTest.sc.log",
+    "diag/RootConnectionLitmusTest.sc.log"
+   ],
+   "notes": "VerifyError for the 3 variants with a non-local return out of useLines (with or without the loop of RootUtils.kt:52-69); none for useLines without a non-local return, nor for a non-local return out of a plain inline function. The reduced test shows the VerifyError but not wrong outcomes."
+  },
+  {
+   "key": "G2",
+   "verdict": "GENUINE-LINCHECK-DEFECT",
+   "lincheck_issue": "L19 (mechanism of L15); listed as fixed by the experimental change/the experimental change in the integration build, but runBlocking is not covered",
+   "title": "kotlinx.coroutines.runBlocking in tested code under the experimental checker: the coroutine context gets a new object number on replay ('Expected to replay event ... Read^req(CombinedContext@20::element) but got Read^req(CombinedContext@49::element)'), then 'You've caught a bug in Lincheck'",
+   "effect": "crash (internal error) under sc and jmm; classic passes",
+   "reproducer": "tests/ToolGapRunBlockingMinTest.kt, variant RbInit: @Operation fun rb() = runBlocking { 7 } in the initial part, then w() { x = 1 } || r() = x",
+   "logs": [
+    "verify-logs/ToolGapRunBlockingMinTest.jmm.log",
+    "verify-logs/ToolGapRunBlockingMinTest.sc.log",
+    "verify-logs/ToolGapRunBlockingMinTest.classic.log",
+    "ToolGapRunBlockingTest.sc.log",
+    "ToolGapRunBlockingTest.jmm.log"
+   ],
+   "notes": "RbAlone (runBlocking alone, one execution) passes everywhere; RbInit and RbThread (runBlocking before a racing read, two executions) fail under sc and jmm, pass under classic. Not L20: the thread-local event loop is reset after every runBlocking (kotlinx 1.7.3 EventLoop.common.kt:107-115, 217-219) and the replay matches up to the mismatching object number."
+  }
+ ]
+}

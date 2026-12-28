@@ -1,0 +1,92 @@
+{
+  "finding": "F2",
+  "caption": "Two threads each build their own ECIEncoderSet for the text \"Ā\" (ZXing 3.5.4); index 1 of both sets is the one ISO-8859-4 encoder of the static ENCODERS list.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "encoding thread 1"
+    },
+    {
+      "id": "T2",
+      "name": "encoding thread 2"
+    }
+  ],
+  "state": [
+    {
+      "key": "state",
+      "label": "shared ISO-8859-4 encoder: state",
+      "kind": "value"
+    },
+    {
+      "key": "t1",
+      "label": "T1's ECIEncoderSet",
+      "kind": "text"
+    },
+    {
+      "key": "t2",
+      "label": "T2's ECIEncoderSet",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "state": "RESET",
+    "t1": "-",
+    "t2": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "new ECIEncoderSet(\"Ā\")",
+      "action": "\"Ā\" is not in ISO-8859-1: takes the shared ISO-8859-4 encoder from the static list",
+      "src": "ECIEncoderSet.java:107-111, 131-135",
+      "set": {
+        "t1": "[ISO-8859-1 (own), ISO-8859-4 (shared), UTF-8, UTF-16BE]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "new ECIEncoderSet(\"Ā\")",
+      "action": "builds its own set, with the same shared encoder at index 1",
+      "src": "ECIEncoderSet.java:107-111, 131-135",
+      "set": {
+        "t2": "[ISO-8859-1 (own), ISO-8859-4 (shared), UTF-8, UTF-16BE]"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "canEncode('Ā', 1)",
+      "action": "calls the shared encoder's canEncode(\"Ā\"): the state is RESET, so it starts a full encoding",
+      "src": "ECIEncoderSet.java:184; Charset-X-Coder.java.template:904-914",
+      "reads": "state → RESET"
+    },
+    {
+      "thread": "T1",
+      "op": "canEncode('Ā', 1)",
+      "action": "the encoding resets the encoder and encodes; the encode step sets the state to CODING_END; the flush and reset are still to come",
+      "src": "Charset-X-Coder.java.template:803-806, 575-579",
+      "set": {
+        "state": "CODING_END"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "canEncode('Ā', 1)",
+      "action": "calls canEncode(\"Ā\") on the same encoder: the state is neither RESET nor FLUSHED",
+      "src": "ECIEncoderSet.java:184; Charset-X-Coder.java.template:905-908",
+      "reads": "state → CODING_END",
+      "mark": "bad",
+      "result": "IllegalStateException: Current state = CODING_END, new state = CODING"
+    },
+    {
+      "thread": "T1",
+      "op": "canEncode('Ā', 1)",
+      "action": "flushes and resets the encoder",
+      "src": "Charset-X-Coder.java.template:671-674, 920",
+      "set": {
+        "state": "RESET"
+      },
+      "result": "true"
+    }
+  ],
+  "outcome": "Thread 2 got an IllegalStateException out of canEncode('Ā', 1), and out of QRCodeWriter.encode when it comes through QR_COMPACT, although it used only objects it had created. On one thread the same calls never fail; with four threads, 19,268 of 20,000 QR encodings failed."
+}

@@ -1,0 +1,10 @@
+X86_64 WritersReadBack
+"two writers each read back only the other's value"
+{
+[x]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl $2,(x)    ;
+ movl (x),%ebx  | movl (x),%ebx  ;
+locations [0:rbx; 1:rbx;]
+exists (0:rbx=2 /\ 1:rbx=1)

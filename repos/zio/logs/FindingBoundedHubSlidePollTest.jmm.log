@@ -1,0 +1,497 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ------------------------------- |
+|     Thread 1     |   Thread 2   |
+| ------------------------------- |
+| publish(1): true |              |
+| publish(2): true |              |
+| ------------------------------- |
+| slide(): void    | poll(): null |
+| ------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBoundedHubSlidePollTest#1
+    hb: T-1:0
+  T0:3: Actor Start publish(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingBoundedHubSlidePollTest#1.hub final at FindingBoundedHubSlidePollTest.publish(FindingBoundedHubSlidePollTest.kt:15)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingBoundedHubSlidePollTest#1.hub final read=BoundedHubPow2#2 at FindingBoundedHubSlidePollTest.publish(FindingBoundedHubSlidePollTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    hb: T-1:0
+  T0:7: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final read=AtomicLong#3 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile AtomicLong#3.value at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile AtomicLong#3.value read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:65)
+    hb: T-1:0
+  T0:11: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    hb: T-1:0
+  T0:13: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicIntegerArray#4[0] at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicIntegerArray#4[0] read=0 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:17: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final read=AtomicLong#3 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile AtomicLong#3.value compareAndSet(1, 4294967297) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile AtomicLong#3.value read=1 compareAndSet(1, 4294967297) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile AtomicLong#3.value write=4294967297 compareAndSet(1, 4294967297) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:21: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    hb: T-1:0
+  T0:22: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final read=Object[]#5 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Plain Object[]#5[0] write=Integer#6(1) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    hb: T-1:0
+  T0:24: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:25: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final read=AtomicIntegerArray#7 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile AtomicIntegerArray#7[0] fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile AtomicIntegerArray#7[0] read=0 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile AtomicIntegerArray#7[0] write=1 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:29: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    hb: T-1:0
+  T0:30: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final read=AtomicIntegerArray#8 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Write Volatile AtomicIntegerArray#8[0] write=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    hb: T-1:0
+  T0:32: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    hb: T-1:0
+  T0:33: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final read=AtomicIntegerArray#7 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile AtomicIntegerArray#7[0] at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile AtomicIntegerArray#7[0] read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    rf: T0:28
+    hb: T-1:0
+  T0:36: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:37: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile AtomicIntegerArray#4[0] compareAndSet(0, 1) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile AtomicIntegerArray#4[0] read=0 compareAndSet(0, 1) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Volatile AtomicIntegerArray#4[0] write=1 compareAndSet(0, 1) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:41: Actor End publish(1)
+    hb: T-1:0
+  T0:42: Actor Start publish(2)
+    hb: T-1:0
+  T0:43: Read^req Plain FindingBoundedHubSlidePollTest#1.hub final at FindingBoundedHubSlidePollTest.publish(FindingBoundedHubSlidePollTest.kt:15)
+    hb: T-1:0
+  T0:44: Read^rsp Plain FindingBoundedHubSlidePollTest#1.hub final read=BoundedHubPow2#2 at FindingBoundedHubSlidePollTest.publish(FindingBoundedHubSlidePollTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:45: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    hb: T-1:0
+  T0:46: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final read=AtomicLong#3 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile AtomicLong#3.value at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile AtomicLong#3.value read=4294967297 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:56)
+    rf: T0:20
+    hb: T-1:0
+  T0:49: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:65)
+    hb: T-1:0
+  T0:50: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    hb: T-1:0
+  T0:52: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile AtomicIntegerArray#4[1] at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile AtomicIntegerArray#4[1] read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:56: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state final read=AtomicLong#3 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile AtomicLong#3.value compareAndSet(4294967297, 8589934593) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile AtomicLong#3.value read=4294967297 compareAndSet(4294967297, 8589934593) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    rf: T0:20
+    hb: T-1:0
+  T0:59: Write Volatile AtomicLong#3.value write=8589934593 compareAndSet(4294967297, 8589934593) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:68)
+    hb: T-1:0
+  T0:60: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    hb: T-1:0
+  T0:61: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final read=Object[]#5 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Write Plain Object[]#5[1] write=Integer#9(2) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:69)
+    hb: T-1:0
+  T0:63: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:64: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final read=AtomicIntegerArray#7 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile AtomicIntegerArray#7[1] fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile AtomicIntegerArray#7[1] read=0 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Write Volatile AtomicIntegerArray#7[1] write=1 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:70)
+    hb: T-1:0
+  T0:68: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    hb: T-1:0
+  T0:69: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final read=AtomicIntegerArray#8 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Volatile AtomicIntegerArray#8[1] write=2 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:71)
+    hb: T-1:0
+  T0:71: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    hb: T-1:0
+  T0:72: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final read=AtomicIntegerArray#7 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Volatile AtomicIntegerArray#7[1] at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile AtomicIntegerArray#7[1] read=1 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:72)
+    rf: T0:67
+    hb: T-1:0
+  T0:75: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:76: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Read^req Volatile AtomicIntegerArray#4[1] compareAndSet(1, 2) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile AtomicIntegerArray#4[1] read=1 compareAndSet(1, 2) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Write Volatile AtomicIntegerArray#4[1] write=2 compareAndSet(1, 2) at zio/internal/BoundedHubPow2.publish(BoundedHubPow2.scala:80)
+    hb: T-1:0
+  T0:80: Actor End publish(2)
+    hb: T-1:0
+  T0:81: ThreadFinish [0]
+    hb: T-1:0
+  T0:82: ThreadFork [1]
+    hb: T-1:0
+  T0:83: Actor Start slide()
+    hb: T-1:0
+  T0:84: Read^req Plain FindingBoundedHubSlidePollTest#1.hub final at FindingBoundedHubSlidePollTest.slide(FindingBoundedHubSlidePollTest.kt:16)
+    hb: T-1:0
+  T0:85: Read^rsp Plain FindingBoundedHubSlidePollTest#1.hub final read=BoundedHubPow2#2 at FindingBoundedHubSlidePollTest.slide(FindingBoundedHubSlidePollTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:86: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribersIndex final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:166)
+    hb: T-1:0
+  T0:87: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribersIndex final read=AtomicInteger#10 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile AtomicInteger#10.value at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:166)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile AtomicInteger#10.value read=0 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:166)
+    rf: T-1:0
+    hb: T-1:0
+  T0:90: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:169)
+    hb: T-1:0
+  T0:91: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final read=1 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:170)
+    hb: T-1:0
+  T0:93: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final read=AtomicIntegerArray#8 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Plain BoundedHubPow2#2.capacity final at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    hb: T-1:0
+  T0:95: Read^rsp Plain BoundedHubPow2#2.capacity final read=2 at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile AtomicIntegerArray#8[0] compareAndSet(1, 2) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:170)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile AtomicIntegerArray#8[0] read=1 compareAndSet(1, 2) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:170)
+    rf: T0:31
+    hb: T-1:0
+  T0:98: Write Volatile AtomicIntegerArray#8[0] write=2 compareAndSet(1, 2) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:170)
+    hb: T-1:0
+  T0:99: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:171)
+    hb: T-1:0
+  T0:100: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final read=Object[]#5 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:171)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Write Plain Object[]#5[0] write=null at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:171)
+    hb: T-1:0
+  T0:102: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribersIndex final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:172)
+    hb: T-1:0
+  T0:103: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribersIndex final read=AtomicInteger#10 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:104: Read^req Volatile AtomicInteger#10.value fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:172)
+    hb: T-1:0
+  T0:105: Read^rsp Volatile AtomicInteger#10.value read=0 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:172)
+    rf: T-1:0
+    hb: T-1:0
+  T0:106: Write Volatile AtomicInteger#10.value write=1 fetchAndAdd(1, Pre) at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:172)
+    hb: T-1:0
+  T0:107: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:173)
+    hb: T-1:0
+  T0:108: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:173)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Plain BoundedHubPow2#2.capacity final at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    hb: T-1:0
+  T0:110: Read^rsp Plain BoundedHubPow2#2.capacity final read=2 at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Write Release AtomicIntegerArray#4[0] write=2 at zio/internal/BoundedHubPow2.slide(BoundedHubPow2.scala:173)
+    hb: T-1:0
+  T0:112: Actor End slide()
+    hb: T-1:0
+  T0:113: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:82
+    hb: T-1:0, T0:82
+  T1:2: Actor Start poll()
+    hb: T-1:0, T0:82
+  T1:3: Read^req Plain FindingBoundedHubSlidePollTest#1.sub final at FindingBoundedHubSlidePollTest.poll(FindingBoundedHubSlidePollTest.kt:17)
+    hb: T-1:0, T0:82
+  T1:4: Read^rsp Plain FindingBoundedHubSlidePollTest#1.sub final read=#11 at FindingBoundedHubSlidePollTest.poll(FindingBoundedHubSlidePollTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:82
+  T1:5: Read^req Plain #11.BoundedHubPow2$$anon$1.subscriberIndex final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:213)
+    hb: T-1:0, T0:82
+  T1:6: Read^rsp Plain #11.BoundedHubPow2$$anon$1.subscriberIndex final read=AtomicInteger#12 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:213)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:7: Read^req Volatile AtomicInteger#12.value at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:213)
+    hb: T-1:0, T0:82
+  T1:8: Read^rsp Volatile AtomicInteger#12.value read=0 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:213)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:9: Read^req Plain #11.BoundedHubPow2$$anon$1.unsubscribed final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:216)
+    hb: T-1:0, T0:82
+  T1:10: Read^rsp Plain #11.BoundedHubPow2$$anon$1.unsubscribed final read=AtomicBoolean#13 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:216)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:11: Read^req Volatile AtomicBoolean#13.value at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:216)
+    hb: T-1:0, T0:82
+  T1:12: Read^rsp Volatile AtomicBoolean#13.value read=false at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:216)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:13: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:217)
+    hb: T-1:0, T0:82
+  T1:14: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:217)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:15: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:217)
+    hb: T-1:0, T0:82
+  T1:16: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask final read=1 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:217)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:17: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    hb: T-1:0, T0:82
+  T1:18: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:19: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    hb: T-1:0, T0:82
+  T1:20: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq final read=AtomicIntegerArray#4 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:21: Read^req Volatile AtomicIntegerArray#4[0] at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    hb: T-1:0, T0:82
+  T1:22: Read^rsp Volatile AtomicIntegerArray#4[0] read=1 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:218)
+    rf: T0:40
+    hb: T-1:0, T0:82
+  T1:23: Read^req Plain #11.BoundedHubPow2$$anon$1.subscriberIndex final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:220)
+    hb: T-1:0, T0:82
+  T1:24: Read^rsp Plain #11.BoundedHubPow2$$anon$1.subscriberIndex final read=AtomicInteger#12 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:220)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:25: Read^req Volatile AtomicInteger#12.value compareAndSet(0, 1) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:220)
+    hb: T-1:0, T0:82
+  T1:26: Read^rsp Volatile AtomicInteger#12.value read=0 compareAndSet(0, 1) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:220)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:27: Write Volatile AtomicInteger#12.value write=1 compareAndSet(0, 1) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:220)
+    hb: T-1:0, T0:82
+  T1:28: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    hb: T-1:0, T0:82
+  T1:29: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:30: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    hb: T-1:0, T0:82
+  T1:31: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array final read=Object[]#5 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:32: Read^req Plain Object[]#5[0] at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    hb: T-1:0, T0:82
+  T1:33: Read^rsp Plain Object[]#5[0] read=null at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:221)
+    rf: T0:101
+    hb: T-1:0, T0:82
+  T1:34: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    hb: T-1:0, T0:82
+  T1:35: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:36: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    hb: T-1:0, T0:82
+  T1:37: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final read=AtomicIntegerArray#8 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:38: Read^req Volatile AtomicIntegerArray#8[0] at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    hb: T-1:0, T0:82
+  T1:39: Read^rsp Volatile AtomicIntegerArray#8[0] read=1 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:222)
+    rf: T0:31
+    hb: T-1:0, T0:82
+  T1:40: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    hb: T-1:0, T0:82
+  T1:41: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:42: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    hb: T-1:0, T0:82
+  T1:43: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers final read=AtomicIntegerArray#7 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:44: Read^req Volatile AtomicIntegerArray#7[0] fetchAndAdd(-1, Post) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    hb: T-1:0, T0:82
+  T1:45: Read^rsp Volatile AtomicIntegerArray#7[0] read=1 fetchAndAdd(-1, Post) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    rf: T0:28
+    hb: T-1:0, T0:82
+  T1:46: Write Volatile AtomicIntegerArray#7[0] write=0 fetchAndAdd(-1, Post) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:223)
+    hb: T-1:0, T0:82
+  T1:47: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    hb: T-1:0, T0:82
+  T1:48: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:49: Read^req Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    hb: T-1:0, T0:82
+  T1:50: Read^rsp Plain BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding final read=AtomicIntegerArray#8 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:51: Read^req Plain #11.BoundedHubPow2$$anon$1.$outer final at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    hb: T-1:0, T0:82
+  T1:52: Read^rsp Plain #11.BoundedHubPow2$$anon$1.$outer final read=BoundedHubPow2#2 at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:53: Read^req Plain BoundedHubPow2#2.capacity final at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    hb: T-1:0, T0:82
+  T1:54: Read^rsp Plain BoundedHubPow2#2.capacity final read=2 at zio/internal/BoundedHubPow2.capacity(BoundedHubPow2.scala:38)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:55: Read^req Volatile AtomicIntegerArray#8[0] compareAndSet(1, 2) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    hb: T-1:0, T0:82
+  T1:56: Read^rsp Volatile AtomicIntegerArray#8[0] read=2 compareAndSet(1, 2) at zio/internal/BoundedHubPow2$$anon$1.poll(BoundedHubPow2.scala:226)
+    rf: T0:98
+    hb: T-1:0, T0:98
+  T1:57: Actor End poll()
+    hb: T-1:0, T0:98
+  T1:58: ThreadFinish [1]
+    hb: T-1:0, T0:98
+Coherence (adjacent atomic writes, including initialization):
+  #11.BoundedHubPow2$$anon$1.$outer: T-1:0
+  #11.BoundedHubPow2$$anon$1.subscriberIndex: T-1:0
+  #11.BoundedHubPow2$$anon$1.unsubscribed: T-1:0
+  AtomicBoolean#13.value: T-1:0
+  AtomicInteger#10.value: T-1:0 -> T0:106
+  AtomicInteger#12.value: T-1:0 -> T1:27
+  AtomicIntegerArray#4[0]: T-1:0 -> T0:40 -> T0:111
+  AtomicIntegerArray#4[1]: T-1:0 -> T0:79
+  AtomicIntegerArray#7[0]: T-1:0 -> T0:28 -> T1:46
+  AtomicIntegerArray#7[1]: T-1:0 -> T0:67
+  AtomicIntegerArray#8[0]: T-1:0 -> T0:31 -> T0:98
+  AtomicIntegerArray#8[1]: T-1:0 -> T0:70
+  AtomicLong#3.value: T-1:0 -> T0:20 -> T0:59
+  BoundedHubPow2#2.capacity: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$array: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$mask: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$seq: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$sliding: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$state: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribers: T-1:0
+  BoundedHubPow2#2.zio$internal$BoundedHubPow2$$subscribersIndex: T-1:0
+  FindingBoundedHubSlidePollTest#1.hub: T0:2
+  FindingBoundedHubSlidePollTest#1.sub: T0:2
+  Object[]#5[0]: T-1:0
+  Object[]#5[1]: T-1:0
+Additional coherence edges involving plain writes:
+  Object[]#5[0]: T-1:0 -> T0:23, T-1:0 -> T0:101, T0:23 -> T0:101
+  Object[]#5[1]: T-1:0 -> T0:62
+
+---- FAILURE: jmm(FindingBoundedHubSlidePollTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingBoundedHubSlidePollTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBoundedHubSlidePollTest method=jmm status=FAIL millis=4509

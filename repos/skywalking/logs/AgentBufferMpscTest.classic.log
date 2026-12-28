@@ -1,0 +1,95 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(AgentBufferMpscTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| save(4): true | save(3): true |
+| ----------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------ |
+|   Thread 1    |             Thread 2             |
+| ------------------------------------------------ |
+|               | save(3): true                    |
+|               |   buffer.save(3): true           |
+|               |     index ➜ AtomicRangeInteger#1 |
+|               |     index.getAndIncrement(): 0   |
+|               |     Array<Object>#1[0] ➜ null    |
+|               |     switch                       |
+| save(4): true |                                  |
+|               |     Array<Object>#1[0] = 3       |
+|               |   result: true                   |
+| ------------------------------------------------ |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                     |                                                     Thread 2                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                  | save(3): true                                                                                                    |
+|                                                                                                                  |   buffer.save(3): true at AgentBufferMpscTest.<unknown method>(AgentBufferTest.kt:51)                            |
+|                                                                                                                  |     index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                  |
+|                                                                                                                  |     index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                    |
+|                                                                                                                  |       loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |
+|                                                                                                                  |         <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                          |
+|                                                                                                                  |           values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)        |
+|                                                                                                                  |           values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)      |
+|                                                                                                                  |           endValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                         |
+|                                                                                                                  |           values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)        |
+|                                                                                                                  |           startValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                       |
+|                                                                                                                  |           values[15].compareAndSet(1, 0): true at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44) |
+|                                                                                                                  |       endValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)                             |
+|                                                                                                                  |     Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                     |
+|                                                                                                                  |     switch                                                                                                       |
+| save(4): true                                                                                                    |                                                                                                                  |
+|   buffer.save(4): true at AgentBufferMpscTest.<unknown method>(AgentBufferTest.kt:51)                            |                                                                                                                  |
+|     index ➜ AtomicRangeInteger#1 at Buffer.save(Buffer.java:45)                                                  |                                                                                                                  |
+|     index.getAndIncrement(): 0 at Buffer.save(Buffer.java:45)                                                    |                                                                                                                  |
+|       loop(1 iterations) at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                       |                                                                                                                  |
+|         <iteration 1> at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)                          |                                                                                                                  |
+|           values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)        |                                                                                                                  |
+|           values[15].incrementAndGet(): 1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:43)      |                                                                                                                  |
+|           endValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                         |                                                                                                                  |
+|           values ➜ AtomicIntegerArray#1 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)        |                                                                                                                  |
+|           startValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44)                       |                                                                                                                  |
+|           values[15].compareAndSet(1, 0): true at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:44) |                                                                                                                  |
+|       endValue ➜ 0 at AtomicRangeInteger.getAndIncrement(AtomicRangeInteger.java:45)                             |                                                                                                                  |
+|     Array<Object>#1[0] ➜ null at Buffer.save(Buffer.java:46)                                                     |                                                                                                                  |
+|     Array<Object>#1[0] = 4 at Buffer.save(Buffer.java:53)                                                        |                                                                                                                  |
+|   result: true                                                                                                   |                                                                                                                  |
+|                                                                                                                  |     Array<Object>#1[0] = 3 at Buffer.save(Buffer.java:53)                                                        |
+|                                                                                                                  |   result: true                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at AgentBufferMpscTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AgentBufferMpscTest method=classic status=FAIL millis=3995

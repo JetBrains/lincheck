@@ -1,0 +1,29 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=320
+values={false=320}
+exceptions={}
+
+#Total invocations   = 364         
+    #consistent      = 320    
+    #inconsistent    = 44
+    #blocked         = 0
+#Discarded early     = 39
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 38
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 6
+    #coher.  phase   = 6
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 124.69
+#Events per event struct (avg) = 169.83
+#Events in exec graph    (max) = 151
+#Events in event struct  (max) = 230
+#Events ratio (struct / graph) = 1.362
+HUNT_RESULT class=AccumulatorNullElementLitmusTest method=sc status=PASS millis=7959

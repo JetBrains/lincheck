@@ -1,0 +1,20 @@
+Java WstpParkedSignal
+
+{
+p = 0; s = 0;
+0:P=p; 0:S=s;
+1:P=p; 1:S=s;
+}
+
+Thread0 {
+  P.setRelease(1);
+  int a = S.getAndAdd(1);
+}
+
+Thread1 {
+  int s = S.getVolatile();
+  int r = P.getVolatile();
+}
+
+exists
+(1:s=1 /\ 1:r=0)

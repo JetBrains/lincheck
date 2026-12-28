@@ -1,0 +1,30 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------- |
+|   Thread 1   |  Thread 2  |
+| ------------------------- |
+| onNext(1)    | request(1) |
+| onNext(2)    | request(1) |
+| ------------------------- |
+| onComplete() |            |
+| check(2)     |            |
+| ------------------------- |
+
+
+= Scenario 2 / 2 =
+| ------------------------- |
+|   Thread 1   |  Thread 2  |
+| ------------------------- |
+| request(2)   |            |
+| ------------------------- |
+| onNext(1)    | onNext(11) |
+| ------------------------- |
+| onComplete() |            |
+| check(2)     |            |
+| ------------------------- |
+
+HUNT_RESULT class=io.servicetalk.concurrent.api.PublisherProcessorTest method=classic status=PASS millis=25589

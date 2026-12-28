@@ -1,0 +1,797 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+control (an execution with a drop), caught after 24761 ms:
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: control: Run(written=[e1, i1, stop], dropped=2, queued=0, summaries=[1, 2], problems=[])
+	at FileLogWriterDrainTest.runAll$lambda$2(FileLogWriterDrainTest.kt:33)
+	at java.base/java.lang.Thread.run(Unknown Source)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+slots: 150 invocations, no problem (34714 ms)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+[ERROR] stop worker
+	StopWorker: stop worker
+	
+bytes: 100 invocations, no problem (42426 ms)
+HUNT_RESULT class=FileLogWriterDrainTest method=classic status=PASS millis=102496

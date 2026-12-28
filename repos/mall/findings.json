@@ -1,0 +1,152 @@
+{
+ "slug": "mall",
+ "repo": "macrozheng/mall",
+ "source": "upstream",
+ "commit": "dcaa93b3150352e5044708d7211b5bed0af4509f",
+ "artifacts": [
+  "github:macrozheng/mall@dcaa93b3150352e5044708d7211b5bed0af4509f"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "kind": "cache",
+   "mechanism": "plain static field, null check then reload, clear + null store; contents in a ConcurrentHashMap",
+   "tested": "tests/DynamicSecurityMetadataSourceTest.kt, tests/FindingRulesClearRaceTest.kt, tests/FindingRulesLostReloadTest.kt"
+  },
+  {
+   "fqn": "com.macro.mall.security.component.DynamicAuthorizationManager",
+   "kind": "other",
+   "mechanism": "stateless; one call into DynamicSecurityMetadataSource per request",
+   "tested": "no: no state of its own (its reaction to the cache's results is quoted in F1)"
+  },
+  {
+   "fqn": "com.macro.mall.config.MallSecurityConfig",
+   "kind": "other",
+   "mechanism": "anonymous DynamicSecurityService: a fresh ConcurrentHashMap from the database per call",
+   "tested": "no: no shared state; mirrored by the tests' FakeDynamicSecurityService"
+  },
+  {
+   "fqn": "com.macro.mall.controller.UmsResourceController",
+   "kind": "other",
+   "mechanism": "database write, then clearDataSource()",
+   "tested": "no: modelled by the tests' updateResource"
+  },
+  {
+   "fqn": "com.macro.mall.security.util.SpringUtil",
+   "kind": "lazy init",
+   "mechanism": "plain static field set once if null",
+   "tested": "no: written once by Spring during start-up, before requests are served"
+  },
+  {
+   "fqn": "com.macro.mall.portal.service.impl.OmsPortalOrderServiceImpl#lockStock",
+   "kind": "counter",
+   "mechanism": "database read-modify-write (select, add, update by primary key), no row lock",
+   "tested": "no: the race is in the SQL protocol and needs a database"
+  },
+  {
+   "fqn": "com.macro.mall.portal.service.impl.OmsPortalOrderServiceImpl#generateOrderSn",
+   "kind": "id generator",
+   "mechanism": "Redis INCR",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.macro.mall.portal.service.impl.UmsMemberCacheServiceImpl, com.macro.mall.service.impl.UmsAdminCacheServiceImpl",
+   "kind": "cache",
+   "mechanism": "Redis",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "com.macro.mall.portal.component.OrderTimeOutCancelTask, CancelOrderSender, CancelOrderReceiver",
+   "kind": "scheduler",
+   "mechanism": "Spring @Scheduled, RabbitMQ",
+   "tested": "no: need the Spring scheduler and RabbitMQ; the work is database updates"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "test": "tests/DynamicSecurityMetadataSourceTest.kt",
+   "operations": "request() (getConfigAttributesWithPath as DynamicAuthorizationManager calls it), updateResource(name) (authorization check, row update, clearDataSource)",
+   "classic": "TIMEOUT",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "DynamicSecurityMetadataSource: a request during a resource change gets a NullPointerException, a null rule or no rules",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "class": "BUG-SC",
+   "test": "tests/FindingRulesClearRaceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getConfigAttributesWithPath checks the plain static configAttributeMap for null (DynamicSecurityMetadataSource.java:44), then reads the field again to iterate (line 47) and for every matching pattern (line 52); clearDataSource empties the map (line 30) and then stores null (line 31), with nothing ordering the two. Classic trace: the request reads the map at lines 44 and 47, the update renames the resource, clears and nulls the field, and the request's read at line 52 gets null: request() throws NullPointerException. sc/jmm: line 52 reads the emptied map and get returns null, so the rule list holds null (DynamicAuthorizationManager.java:57 then throws); an earlier emptied map gives no rules and a denial (lines 63-69).",
+   "contract": "No Javadoc (class comment '动态权限数据源，用于获取动态权限规则', DynamicSecurityMetadataSource.java:14-15). Evident concurrent use: singleton bean (CommonSecurityConfig.java:49-53) called by every request (DynamicAuthorizationManager.java:55, installed for anyRequest at SecurityConfig.java:51-53) and cleared after every resource change (UmsResourceController.java:35, 49, 70). The maintainer answered a thread-safety question about this static field with '不会' (no problem): https://github.com/macrozheng/mall/issues/346#issuecomment-630164570.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue #346 asked about thread safety in general in 2020 and was closed as no problem); unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "DynamicSecurityMetadataSource: a reload that races with a resource change stores the rules read before the change after its clearDataSource(), and they stay in force",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "class": "BUG-SC",
+   "test": "tests/FindingRulesLostReloadTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "loadDataSource stores into the plain static field only after the service has read the database (DynamicSecurityMetadataSource.java:26; MallSecurityConfig.java:41). A request that found the field null (line 44) reads the old row; the resource change then commits (UmsResourceController.java:48), empties and nulls the field (lines 30-31) and returns; only then does the request store the map built from the old row. Later requests find the field non-null and keep the old rule until the next change. sc result: updateResource(): ok, touch(): void, then request(): 1:r1 instead of 1:r3; the sc graph shows the request thread's store at line 26 coherence-after the update's null store at line 31.",
+   "contract": "As F1; UmsResourceController calls clearDataSource() after each create/update/delete (lines 35, 49, 70) so that the following requests use the changed rules.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; unchanged on master",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "DynamicSecurityMetadataSource: the update's check reads the static rules field as a map and then as the older null (CoRR)",
+   "structure": "com.macro.mall.security.component.DynamicSecurityMetadataSource",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/FindingRulesLostReloadTest.kt (threads the other way round; logs in out/logs/run3-loop-bound-300/)",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "jmm result updateResource(): denied: NullPointerException: the update thread reads configAttributeMap at line 44 and gets the map the other thread stored at line 26 (T0:79), then at line 47 gets the initial null (T-1:0), coherence-before T0:79. Two plain reads of one location by one thread going backwards (CoRR); no thread writes null in this scenario.",
+   "contract": "as F1",
+   "herd": "herd/RulesMapCoRR.java.litmus: JAM21 Sometimes; herd/RulesMapCoRR.litmus: Arm Never",
+   "upstream": "not applicable",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "L24 b (still open part): with the default loop settings the classic checker misses F1 (2000 invocations PASS) because every walk of the 16-bin ConcurrentHashMap to the key /** (bin 15) is a loop of more than 10 iterations; with loopIterationsBeforeThreadSwitch = 300 it fails in 22 s",
+   "effect": "false negative",
+   "test": "tests/FindingRulesClearRaceTest.kt (logs out/logs/run2-default-loop-bound/)"
+  },
+  {
+   "title": "The experimental checker reports 'exploration exhausted' (73 executions with default loop settings, 67 with raised ones) for FindingRulesLostReloadTest with touch in thread 1, missing the sequentially consistent F2 execution that it finds in 24 s with the threads swapped; cause not determined, no reduced reproducer",
+   "effect": "false negative",
+   "test": "tests/FindingRulesLostReloadTest.kt (logs out/logs/run2-default-loop-bound/, out/logs/run3-loop-bound-300/)"
+  },
+  {
+   "title": "The classic checker does not reach F2 in 2000 invocations in either thread order, even with raised loop bounds; forced 'active lock detected' switches inside StringTokenizer.skipDelimiters (seen in the F1 classic trace) are a suspected cause, not verified",
+   "effect": "false negative",
+   "test": "tests/FindingRulesLostReloadTest.kt"
+  },
+  {
+   "title": "AntPathMatcher compiles a regular expression on every call for a pattern with a literal segment; with two such patterns all checkers time out and jmm reports a hang inside Lincheck's Injections.lock -> ArrayList.removeAll under ConcurrentHashMap.clear (L26-like slowness)",
+   "effect": "hang",
+   "test": "n/a (out/logs/run1-two-patterns/)"
+  }
+ ]
+}

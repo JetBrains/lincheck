@@ -1,0 +1,3 @@
+org.typelevel:cats-effect-kernel_2.13:3.7.1
+org.typelevel:cats-effect-std_2.13:3.7.1
+org.typelevel:cats-effect_2.13:3.7.1

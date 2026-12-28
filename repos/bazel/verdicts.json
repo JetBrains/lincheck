@@ -1,0 +1,78 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "low",
+   "severity_reason": "Latent: the reproducer shows a hang of acquireAll, permanent in the test because the releases follow both calls. That would be critical in reachable code, but no Bazel code builds the bounded semaphore (only MultisetSemaphore.unbounded()) and lib/concurrent is not a published library (visibility //src/..., no Maven artifact). Low, per the lead's rule for latent code.",
+   "title": "MultisetSemaphore.acquireAll of a value that a concurrent acquireAll is taking waits until that value is released (forever if it is not), although a held value needs no permit",
+   "structure": "com.google.devtools.build.lib.concurrent.MultisetSemaphore",
+   "summary": "NaiveMultisetSemaphore.acquireAll counts the values missing from the multiset under its lock (MultisetSemaphore.java:152-154, 177-182), then calls semaphore.acquire(count) outside the lock (156). It corrects a stale count only after that acquire returns (157-167) and adds the values only then (170). With maxNumUniqueValues(1), two acquireAll({2}) calls can both count 1 before either adds 2. One takes the only permit and returns; the other blocks in Semaphore.acquire(1) until 2 is released, although by the contract it needs 0 permits. Safety (at most K unique values) is not broken; with K >= 2 the same race corrects itself.",
+   "evidence": "classic FAIL re-run by the verifier (verify-logs/FindingMultisetSemaphoreSpuriousBlockTest.classic.log, 24.4 s, 'The execution has hung'): acquire(2) || acquire(2), post release(2) x2 never reached; thread 1 acquire(2): <hung>, thread 2 acquire(2): void. Trace: T2 counts 1 and takes the permit; T1 counts 1 and blocks in semaphore.acquire(1) (tryAcquireShared(1): -1); T2 recounts 1, adds 2 and returns; T1 spins 5001 times in AQS.acquire with no permit left. The agent's sc and jmm FAIL show the same window with the roles swapped; MultisetSemaphoreTest found it first under all three checkers.",
+   "contract": "\"acquireAll(valuesToAcquire) atomically does the following: Computes m, the number of values in valuesToAcquire that are not currently in the backing Multiset. Adds valuesToAcquire to the backing Multiset. Blocks until m permits are available from the backing Semaphore. Acquires these permits.\" (MultisetSemaphore.java:37-43; class @ThreadSafe, line 31). Upstream test MultisetSemaphoreTest.java:62-64: \"when we attempt to acquire permits for 2 of those same unique values, we don't block forever\". The Javadoc describes the pre-2018 add-then-block order, but under either order a held value needs no permit.",
+   "upstream": "not found (issue/PR searches for MultisetSemaphore and acquireAll: only the unrelated #7884 and #12310; the algorithm dates from ce170540ba 'Fix MultisetSemaphore', 2018-08-13; file unchanged on master = 241f456c)",
+   "repro": [
+    {
+     "class": "FindingMultisetSemaphoreSpuriousBlockTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMultisetSemaphoreSpuriousBlockTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMultisetSemaphoreSpuriousBlockTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingMultisetSemaphoreSpuriousBlockTest.kt",
+    "MultisetSemaphoreTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingMultisetSemaphoreSpuriousBlockTest.classic.log",
+    "FindingMultisetSemaphoreSpuriousBlockTest.classic.log",
+    "FindingMultisetSemaphoreSpuriousBlockTest.sc.log",
+    "FindingMultisetSemaphoreSpuriousBlockTest.jmm.log",
+    "MultisetSemaphoreTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": "--enable-preview",
+   "lincheck_issues": [],
+   "notes": "Reachability: GitHub code search finds maxNumUniqueValues and MultisetSemaphore.newBuilder in bazelbuild/bazel only in MultisetSemaphore.java and its test. The production users take MultisetSemaphore.unbounded(): SkyQueryEnvironment.makeFreshPackageMultisetSemaphore:334-336, TargetPatternFunction:70, PostAnalysisQueryEnvironment:203. makeFreshPackageMultisetSemaphore is protected and not overridden in the tree; a Google-internal override cannot be checked. lib/concurrent visibility is //src/... (lib/BUILD:32-35 package_group build_lib). Maven Central has no com/google/devtools/build group (404). Other GitHub hits are Bazel forks and copies. java-src/ is byte-identical to upstream (cmp). Sources are compiled with JDK_JAVAC_OPTIONS='--release 21 --enable-preview' (ReaderPreferringReadWriteLock.java:114 uses 'var _'); runs use HUNT_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64. Explanation and story rewritten to follow the classic trace."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "sc/jmm do not finish EagerRequestBatcherTest (Guava futures + synchronized test bookkeeping) in 150 s while classic passes 600 invocations in 62 s; the monitor-based first EagerRequestBatcherCoreTest timed out the same way; the lock-free version passes jmm in 42 s",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/EagerRequestBatcherTest.kt",
+   "log": "out/logs/com.google.devtools.build.lib.concurrent.EagerRequestBatcherTest.jmm.log",
+   "notes": "Known open performance defect (lock-based code slow under the experimental strategy); not new, not a regression. Logs read (jmm and sc TIMEOUT millis=150000; classic PASS 62496 ms); not re-run, per the lead's instruction."
+  }
+ ],
+ "rechecked_tests": [
+  {
+   "test": "tests/QuiescingFutureTaskTest.kt",
+   "change": "scenario 3 (start(0) || runSubtask x2) removed after the agent's run as a wrong test",
+   "rerun": "verify-logs/com.google.devtools.build.lib.concurrent.QuiescingFutureTaskTest.jmm.log",
+   "result": "jmm PASS, 168 invocations, 3 of 3 scenarios exhausted",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "test": "tests/ReaderPreferringReadWriteLockTest.kt (ReaderPreferenceLitmusTest)",
+   "change": "completeness check relaxed from values.size >= 1000 to exhausted || >= 500 after the agent's run",
+   "rerun": "verify-logs/com.google.devtools.build.lib.remote.ReaderPreferenceLitmusTest.jmm.log",
+   "result": "jmm PASS, 777 of 999 consistent, all 'free', 0 blocked",
+   "verdict": "NO-FINDING"
+  }
+ ]
+}

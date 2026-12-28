@@ -1,0 +1,14 @@
+AArch64 AssumedValuePublish-volatileValue
+"Verifier's control: AssumedValuePublish with value declared volatile (what the comment at AssumedValue.java:66 says it behaves as): the value store is STLR and the value load is LDAR (C2/Graal mapping). Expected Never."
+{
+x=0; v=0; a=0;
+0:X1=x; 0:X2=v; 0:X3=a;
+1:X1=x; 1:X2=v; 1:X3=a;
+0:X5=42; 0:X6=1; 0:X7=1;
+}
+ P0             | P1                     ;
+ STR W5,[X1]    | LDAR W8,[X3]           ;
+ STLR W6,[X2]   | LDAR W9,[X2]           ;
+ STLR W7,[X3]   | EOR W10,W9,W9          ;
+                | LDR W11,[X1,W10,SXTW]  ;
+exists (1:X8=0 /\ 1:X9=1 /\ 1:X11=0)

@@ -1,0 +1,45 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a finding (internal class, no caller exposes it); with a concurrent poller it would be critical: an element returned twice and a later offer lost",
+   "title": "BlockingFloatHeap.poll checks size > 0 before taking the lock: two concurrent polls of a one-element heap both return the element and leave size = -1",
+   "structure": "org.apache.lucene.util.hnsw.BlockingFloatHeap",
+   "summary": "poll() reads the plain field size without the lock (BlockingFloatHeap.java:105) and never re-checks it after lock.lock() (108-113). Two pollers of a one-element heap both pass the check; the second returns the stale heap[1] (the element already returned), copies the unused slot heap[0] into heap[1] and sets size to -1, after which the next offer goes into slot 0 and is lost. Real, but the class is @lucene.internal and no production code of any release calls poll.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingBlockingFloatHeapPollTest.classic.log: offer(5): 5.0 / poll(): 5.0 || poll(): 5.0 / size(): -1, interleaving T2 check, T1 whole poll, T2 locked removal); verifier's VerifyBlockingFloatHeapAfterPollTest.classic FAIL with post part size(): -1, offer(7): 0.0, size(): 0, poll(): null, offer(9): 9.0, poll(): 9.0",
+   "contract": "BlockingFloatHeap.java:23 'A blocking bounded min heap that stores floats.' and :29 '@lucene.internal' ('NOTE: This API is for internal purposes only and might change in incompatible ways in the next release.', RenderJavadocPlugin.java:506 of the 10.6.1 source release); poll: 'Removes and returns the head of the heap ... @throws IllegalStateException if the heap is empty' (BlockingFloatHeap.java:98-103). No 'thread-safe' sentence.",
+   "upstream": "known (#16033, open since 2026-05-05); fix PR #16207 closed unmerged 2026-10-29 (branch_10x decommissioned); class removed from main by #15686 (2026-02-09), absent on main and branch_11x; present unchanged since 9.10.0 (added by #12962) through 10.6.1",
+   "repro": [
+    {
+     "class": "FindingBlockingFloatHeapPollTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyBlockingFloatHeapAfterPollTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingBlockingFloatHeapPollTest.kt",
+    "VerifyBlockingFloatHeapAfterPollTest.kt"
+   ],
+   "logs": [
+    "FindingBlockingFloatHeapPollTest.classic.log",
+    "verify-logs/FindingBlockingFloatHeapPollTest.classic.log",
+    "verify-logs/VerifyBlockingFloatHeapAfterPollTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "internal class, no caller exposes it: in lucene-core 10.6.1 the only user is MultiLeafKnnCollector (@lucene.experimental), which calls only offer(float[], int) (MultiLeafKnnCollector.java:117; the poll at :114 is on its own FloatHeap), and nothing in any 10.6.1 module creates a MultiLeafKnnCollector. Releases 9.10.0-10.2.2 shared the heap across segment threads (TopKnnCollectorManager, join DiversifyingNearestChildrenKnnCollectorManager) but only via offer; no release tag 9.10.0-10.6.1 calls BlockingFloatHeap.poll in production code (collector files of all 21 tags, full source trees of 9.10.0, 9.12.3, 10.2.2, 10.6.1). Upstream TestBlockingFloatHeap polls single-threaded only. Would be REAL-BUG / BUG-SC / critical if a caller polled the shared heap. Agent's tool gaps (L35, L16, L26, HNSW coverage) hide no candidate."
+  }
+ ]
+}

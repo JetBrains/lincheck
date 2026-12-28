@@ -1,0 +1,1362 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 7 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 11 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 13 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 14 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 15 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 16 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 17 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 18 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 19 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 20 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 21 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   | offer(5) |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 22 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 23 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 24 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 25 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 26 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 27 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 28 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 29 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 30 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 31 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 32 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 33 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 34 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 35 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 36 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 37 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 38 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| offer(6) | offer(5) |
+| ------------------- |
+
+
+= Scenario 39 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | offer(5) |
+| offer(6) | offer(5) |
+| ------------------- |
+
+
+= Scenario 40 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 41 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 42 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 43 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 44 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 45 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 46 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 47 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| offer(6) | offer(5) |
+| ------------------- |
+
+
+= Scenario 48 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 49 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 50 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 51 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 52 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | offer(5) |
+| offer(6) | offer(5) |
+| ------------------- |
+
+
+= Scenario 53 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 54 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  | offer(5) |
+|           | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 55 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 56 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 57 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 58 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 59 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 60 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 61 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 62 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 63 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| offer(5) |
+| poll()   |
+| offer(6) |
+| -------- |
+
+
+= Scenario 64 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| poll()    |
+| drainTo() |
+| --------- |
+
+
+= Scenario 65 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 66 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 67 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 68 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| offer(5) |
+| poll()   |
+| offer(6) |
+| -------- |
+
+
+= Scenario 69 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 70 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| offer(5) | offer(5) |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 71 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| poll()   | offer(5) |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 72 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 73 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| poll()    |
+| drainTo() |
+| --------- |
+
+
+= Scenario 74 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 75 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 76 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 77 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 78 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 79 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| offer(5) | offer(5) |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 80 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 81 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 82 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 83 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 84 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| poll()   | offer(5) |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 85 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 86 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 87 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 88 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 89 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| offer(6) |          |
+| ------------------- |
+
+
+= Scenario 90 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 91 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 92 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 93 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| offer(5)  |          |
+| -------------------- |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 94 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| offer(5)  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| --------- |
+| drainTo() |
+| --------- |
+
+
+= Scenario 95 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+| offer(6)  |          |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 96 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| --------- |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| --------- |
+| offer(5)  |
+| drainTo() |
+| --------- |
+
+---- FAILURE: classic(ConcurrentLinkedBlockingQueueTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| offer(5): true    |                |
+| ---------------------------------- |
+| offer(5): false   | offer(5): true |
+| poll(): 5         |                |
+| offer(6): true    |                |
+| ---------------------------------- |
+| drainTo(): [6, 5] |                |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------- |
+|     Thread 1      |                                         Thread 2                                          |
+| ------------------------------------------------------------------------------------------------------------- |
+| offer(5): true    |                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- |
+|                   | offer(5): true                                                                            |
+|                   |   doOffer(5): true                                                                        |
+|                   |     q.offer(5): true                                                                      |
+|                   |       size.getAndUpdate(Lambda#1): 1                                                      |
+|                   |       offer(5): true                                                                      |
+|                   |         ConcurrentLinkedQueue.Node.<init>(5): Node#3                                      |
+|                   |           Object.<init>(): Node#3                                                         |
+|                   |           switch                                                                          |
+| offer(5): false   |                                                                                           |
+| poll(): 5         |                                                                                           |
+| offer(6): true    |                                                                                           |
+|                   |           item.set(5)                                                                     |
+|                   |         tail ➜ Node#4                                                                     |
+|                   |         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358) |
+|                   |   result: true                                                                            |
+| ------------------------------------------------------------------------------------------------------------- |
+| drainTo(): [6, 5] |                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                             Thread 1                                                              |                                                      Thread 2                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(5): true                                                                                                                    |                                                                                                                     |
+|   doOffer(5): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                         |                                                                                                                     |
+|     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                  |                                                                                                                     |
+|       size.getAndUpdate(Lambda#1): 0 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                |                                                                                                                     |
+|       offer(5): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                                |                                                                                                                     |
+|         ConcurrentLinkedQueue.Node.<init>(5): Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)               |                                                                                                                     |
+|           Object.<init>(): Node#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                            |                                                                                                                     |
+|           item.set(5) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                        |                                                                                                                     |
+|         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                              |                                                                                                                     |
+|         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                         |                                                                                                                     |
+|           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                            |                                                                                                                     |
+|             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                          |                                                                                                                     |
+|             p.next.compareAndSet(null, Node#1): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)               |                                                                                                                     |
+|   result: true                                                                                                                    |                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                   | offer(5): true                                                                                                      |
+|                                                                                                                                   |   doOffer(5): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                           |
+|                                                                                                                                   |     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                    |
+|                                                                                                                                   |       size.getAndUpdate(Lambda#1): 1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)  |
+|                                                                                                                                   |       offer(5): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                  |
+|                                                                                                                                   |         ConcurrentLinkedQueue.Node.<init>(5): Node#3 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355) |
+|                                                                                                                                   |           Object.<init>(): Node#3 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)              |
+|                                                                                                                                   |           switch                                                                                                    |
+| offer(5): false                                                                                                                   |                                                                                                                     |
+|   doOffer(5): false at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                        |                                                                                                                     |
+|     q.offer(5): false at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                 |                                                                                                                     |
+|       size.getAndUpdate(Lambda#1): 2 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                |                                                                                                                     |
+|   result: false                                                                                                                   |                                                                                                                     |
+| poll(): 5                                                                                                                         |                                                                                                                     |
+|   doPoll(): 5 at ConcurrentLinkedBlockingQueueTest.poll(RingBufferQueuesTest.kt:58)                                               |                                                                                                                     |
+|     q.poll(): 5 at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)                                                        |                                                                                                                     |
+|       poll(): 5 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                                     |                                                                                                                     |
+|         loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                          |                                                                                                                     |
+|           <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                             |                                                                                                                     |
+|             head ➜ Node#2 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                           |                                                                                                                     |
+|             loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                      |                                                                                                                     |
+|               <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                         |                                                                                                                     |
+|                 p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                       |                                                                                                                     |
+|                 p.next ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                     |                                                                                                                     |
+|               <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                         |                                                                                                                     |
+|                 p.item ➜ 5 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                          |                                                                                                                     |
+|                 p.casItem(5, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                            |                                                                                                                     |
+|                   item.compareAndSet(5, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)         |                                                                                                                     |
+|         p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                               |                                                                                                                     |
+|         updateHead(Node#2, Node#1) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                  |                                                                                                                     |
+|           head.compareAndSet(Node#2, Node#1): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)            |                                                                                                                     |
+|           h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                           |                                                                                                                     |
+|       size.getAndDecrement(): 2 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                     |                                                                                                                     |
+|   result: 5                                                                                                                       |                                                                                                                     |
+| offer(6): true                                                                                                                    |                                                                                                                     |
+|   doOffer(6): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                         |                                                                                                                     |
+|     q.offer(6): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                  |                                                                                                                     |
+|       size.getAndUpdate(Lambda#1): 1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                |                                                                                                                     |
+|       offer(6): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                                |                                                                                                                     |
+|         ConcurrentLinkedQueue.Node.<init>(6): Node#4 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:355)               |                                                                                                                     |
+|           Object.<init>(): Node#4 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:192)                            |                                                                                                                     |
+|           item.set(6) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                        |                                                                                                                     |
+|         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                              |                                                                                                                     |
+|         loop(2 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                         |                                                                                                                     |
+|           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                            |                                                                                                                     |
+|             p.next ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                        |                                                                                                                     |
+|             tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)                                          |                                                                                                                     |
+|             head ➜ Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)                                          |                                                                                                                     |
+|           <iteration 2> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                            |                                                                                                                     |
+|             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                          |                                                                                                                     |
+|             p.next.compareAndSet(null, Node#4): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)               |                                                                                                                     |
+|         tail.weakCompareAndSet(Node#2, Node#4): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)               |                                                                                                                     |
+|   result: true                                                                                                                    |                                                                                                                     |
+|                                                                                                                                   |           item.set(5) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                          |
+|                                                                                                                                   |         tail ➜ Node#4 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                |
+|                                                                                                                                   |         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                           |
+|                                                                                                                                   |           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                              |
+|                                                                                                                                   |             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                            |
+|                                                                                                                                   |             p.next.compareAndSet(null, Node#3): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361) |
+|                                                                                                                                   |   result: true                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| drainTo(): [6, 5]                                                                                                                 |                                                                                                                     |
+|   doDrain(): ArrayList#1 at ConcurrentLinkedBlockingQueueTest.drainTo(RingBufferQueuesTest.kt:59)                                 |                                                                                                                     |
+|     ArrayList.<init>(): ArrayList#1 at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:26)                                   |                                                                                                                     |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                  |                                                                                                                     |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                     |                                                                                                                     |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                   |                                                                                                                     |
+|     q.drainTo(ArrayList#1): 2 at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:27)                                         |                                                                                                                     |
+|       drainTo(ArrayList#1, 2147483647): 2 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:146)        |                                                                                                                     |
+|         loop(3 iterations) at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                       |                                                                                                                     |
+|           <iteration 1> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                          |                                                                                                                     |
+|             poll(): 6 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                            |                                                                                                                     |
+|               poll(): 6 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                             |                                                                                                                     |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                  |                                                                                                                     |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                     |                                                                                                                     |
+|                     head ➜ Node#1 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                   |                                                                                                                     |
+|                     loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                              |                                                                                                                     |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                 |                                                                                                                     |
+|                         p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                               |                                                                                                                     |
+|                         p.next ➜ Node#4 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                             |                                                                                                                     |
+|                       <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                 |                                                                                                                     |
+|                         p.item ➜ 6 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                  |                                                                                                                     |
+|                         p.casItem(6, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                    |                                                                                                                     |
+|                           item.compareAndSet(6, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209) |                                                                                                                     |
+|                 p.next ➜ Node#3 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                     |                                                                                                                     |
+|                 updateHead(Node#1, Node#3) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                          |                                                                                                                     |
+|                   head.compareAndSet(Node#1, Node#3): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)    |                                                                                                                     |
+|                   h.next.setRelease(Node#1) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                   |                                                                                                                     |
+|               size.getAndDecrement(): 2 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)             |                                                                                                                     |
+|             c.add(6): true at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:161)                       |                                                                                                                     |
+|               add(6, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                     |                                                                                                                     |
+|                 grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                           |                                                                                                                     |
+|                   Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                       |                                                                                                                     |
+|           <iteration 2> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                          |                                                                                                                     |
+|             poll(): 5 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                            |                                                                                                                     |
+|               poll(): 5 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                             |                                                                                                                     |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                  |                                                                                                                     |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                     |                                                                                                                     |
+|                     head ➜ Node#3 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                   |                                                                                                                     |
+|                     loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                              |                                                                                                                     |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                 |                                                                                                                     |
+|                         p.item ➜ 5 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                  |                                                                                                                     |
+|                         p.casItem(5, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                    |                                                                                                                     |
+|                           item.compareAndSet(5, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209) |                                                                                                                     |
+|               size.getAndDecrement(): 1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)             |                                                                                                                     |
+|             c.add(5): true at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:161)                       |                                                                                                                     |
+|               add(5, Array<Object>#2, 1) at ArrayList.add(ArrayList.java:467)                                                     |                                                                                                                     |
+|           <iteration 3> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                          |                                                                                                                     |
+|             poll(): null at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                         |                                                                                                                     |
+|               poll(): null at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                          |                                                                                                                     |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                  |                                                                                                                     |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                     |                                                                                                                     |
+|                     head ➜ Node#3 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                   |                                                                                                                     |
+|                     loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                              |                                                                                                                     |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                 |                                                                                                                     |
+|                         p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                               |                                                                                                                     |
+|                         p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                               |                                                                                                                     |
+|                 updateHead(Node#3, Node#3) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:395)                          |                                                                                                                     |
+|   result: [6, 5]                                                                                                                  |                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at BundlerQueueTestBase.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentLinkedBlockingQueueTest method=classic status=FAIL millis=71609

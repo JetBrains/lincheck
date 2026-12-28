@@ -1,0 +1,27 @@
+== getCancelComplete under JMM
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+exhausted=true completed=14093
+values={directB=false cbB=1 cbA=0=40, directB=true cbB=0 cbA=0=3187, directB=true cbB=1 cbA=0=1866, directB=true cbB=0 cbA=1=5317, directB=false cbB=1 cbA=1=73, directB=true cbB=1 cbA=1=3610}
+exceptions={}
+
+#Total invocations   = 18188         
+    #consistent      = 14093    
+    #inconsistent    = 4095
+    #blocked         = 0
+#Discarded early     = 15660
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 840
+#RelAcq violations   = 2012
+#Final  violations   = 0
+#SeqCst violations   = 1243
+    #coher.  phase   = 1243
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 185.18
+#Events per event struct (avg) = 379.70
+#Events in exec graph    (max) = 215
+#Events in event struct  (max) = 607
+#Events ratio (struct / graph) = 2.050
+HUNT_PART getCancelComplete JMM outcomes=[directB=false cbB=1 cbA=0, directB=false cbB=1 cbA=1, directB=true cbB=0 cbA=0, directB=true cbB=0 cbA=1, directB=true cbB=1 cbA=0, directB=true cbB=1 cbA=1] exhausted=true
+HUNT_RESULT class=cats.effect.IODeferredProtocolLitmusTest method=jmm status=PASS millis=51345

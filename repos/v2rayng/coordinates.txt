@@ -1,0 +1,2 @@
+github:2dust/v2rayNG@ea08ab06671a72de70b3c915d512e7ff06de1f44
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0 (lib-first; https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar, the version pinned by V2rayNG/gradle/libs.versions.toml)

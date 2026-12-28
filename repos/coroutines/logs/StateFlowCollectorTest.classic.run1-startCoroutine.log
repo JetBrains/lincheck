@@ -1,0 +1,5 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_STRESS StateFlow second subscriber vs update: 2000 runs on real threads, outcomes={last1=1 last2=1 value=1 coroutines=00 failures=0=2000}
+HUNT_STRESS StateFlow first subscriber vs update: 2000 runs on real threads, outcomes={last=1 value=1 coroutine=0 failures=0=2000}
+HUNT_STRESS StateFlow two updaters: 2000 runs on real threads, outcomes={last=2 value=2 coroutine=0 failures=0=1963, last=1 value=1 coroutine=0 failures=0=37}
+HUNT_RESULT class=StateFlowCollectorTest method=classic status=PASS millis=1435

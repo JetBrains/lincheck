@@ -1,0 +1,30 @@
+{
+  "finding": "F1",
+  "caption": "Ignite's ConcurrentLinkedDeque8 holding 1 (an empty start node followed by node 1); T1 polls the first element while T2 adds 2 in front and peeks at the last one.",
+  "threads": [
+    {"id": "T1", "name": "poller"},
+    {"id": "T2", "name": "adder"}
+  ],
+  "state": [
+    {"key": "list", "label": "node list", "kind": "text"},
+    {"key": "prev", "label": "start.prev", "kind": "value"},
+    {"key": "item1", "label": "node 1 item", "kind": "value"},
+    {"key": "held", "label": "T1 holds", "kind": "text"}
+  ],
+  "initial": {"list": "start(∅)", "prev": "null", "item1": "—", "held": "—"},
+  "steps": [
+    {"thread": "init", "op": "addLast(1)", "action": "links node 1 behind the empty start node with a CAS of start.next",
+     "src": "ConcurrentLinkedDeque8.java:448", "set": {"list": "start(∅) → 1", "item1": 1}, "result": "void"},
+    {"thread": "T1", "op": "pollFirst()", "action": "first() returns the empty start node; it has no item, so succ() moves on to node 1",
+     "src": "ConcurrentLinkedDeque8.java:1157, 874", "set": {"held": "p = node 1"}},
+    {"thread": "T1", "op": "pollFirst()", "action": "reads the item of node 1, then is paused before its CAS",
+     "reads": "node1.item → 1", "src": "ConcurrentLinkedDeque8.java:1158", "set": {"held": "p = node 1, item = 1"}},
+    {"thread": "T2", "op": "addFirst(2)", "action": "finds the start node with prev == null and links node 2 in front of it with a CAS; 2 is now the first element",
+     "src": "ConcurrentLinkedDeque8.java:370-371", "set": {"list": "2 → start(∅) → 1", "prev": "node 2"}, "result": "void"},
+    {"thread": "T2", "op": "peekLast()", "action": "starts at the last node, which still holds 1",
+     "src": "ConcurrentLinkedDeque8.java:1137-1141", "result": "1"},
+    {"thread": "T1", "op": "pollFirst()", "action": "CASes node 1's item from 1 to null: it succeeds because nobody touched that item, although node 1 is no longer first",
+     "src": "ConcurrentLinkedDeque8.java:1159-1161", "set": {"item1": "null", "list": "2 → start(∅)", "held": "—"}, "result": "1", "mark": "bad"}
+  ],
+  "outcome": "pollFirst() returned 1 and peekLast() returned 1. If pollFirst() took 1 it ran before addFirst(2), so peekLast() would see only 2; if addFirst(2) ran first, pollFirst() had to return 2."
+}

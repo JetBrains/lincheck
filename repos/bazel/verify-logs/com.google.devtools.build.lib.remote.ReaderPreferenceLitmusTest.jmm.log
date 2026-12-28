@@ -1,0 +1,36 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== outcomes under JMM
+exhausted=false completed=777
+values={free=777}
+exceptions={}
+
+#Total invocations   = 999         
+    #consistent      = 777    
+    #inconsistent    = 222
+    #blocked         = 0
+#Discarded early     = 164
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 26
+#RelAcq violations   = 19
+#Final  violations   = 0
+#SeqCst violations   = 177
+    #coher.  phase   = 177
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 219.54
+#Events per event struct (avg) = 266.94
+#Events in exec graph    (max) = 289
+#Events in event struct  (max) = 328
+#Events ratio (struct / graph) = 1.216
+HUNT_RESULT class=com.google.devtools.build.lib.remote.ReaderPreferenceLitmusTest method=jmm status=PASS millis=46145

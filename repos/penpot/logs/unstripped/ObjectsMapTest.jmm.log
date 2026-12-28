@@ -1,0 +1,1117 @@
+PENPOT_WARMUP millis=3567 should-write?-line=845 objects-map=app.common.types.objects_map.ObjectsMap pointer-map=app.util.pointer_map.PointerMap
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Unable to transform app/common/types/objects_map/ObjectsMap, proceeding without instrumentation
+	java.lang.IllegalArgumentException: Jump edge must be produced by the last opcode of the source block: 
+	source=B1, target=B3, last=22, jumpIdx=19
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraph.validateEdgeInvariants(BasicBlockControlFlowGraph.kt:212)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraphKt.toBasicBlockGraph(BasicBlockControlFlowGraph.kt:361)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:105)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:109)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.MethodInformationKt.computeControlFlowGraph(MethodInformation.kt:205)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.ClassInformationKt.buildClassInformation(ClassInformation.kt:84)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:165)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1740)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at ObjectsMapTest.jmm(ObjectsMapTest.kt:58)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Unable to transform clojure/lang/AFn, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: clojure/lang/AFn.applyToHelper (Lclojure/lang/IFn;Lclojure/lang/ISeq;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:170)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at ObjectsMapTest.jmm(ObjectsMapTest.kt:58)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 2 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| getAbsent()  | getPresent() |
+| getPresent() | getAbsent()  |
+| --------------------------- |
+| count()      |              |
+| getPresent() |              |
+| --------------------------- |
+
+= Invalid execution results =
+| -------------------------------------------------------- |
+|     Thread 1      |               Thread 2               |
+| -------------------------------------------------------- |
+| getAbsent(): null | getPresent(): 42                     |
+| getPresent(): 42  | getAbsent(): NullPointerException #1 |
+| -------------------------------------------------------- |
+| count(): 1        |                                      |
+| getPresent(): 42  |                                      |
+| -------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------- |
+|     Thread 1      |               Thread 2               |
+| -------------------------------------------------------- |
+| getAbsent(): null |                                      |
+| getPresent(): 42  |                                      |
+|                   | getPresent(): 42                     |
+|                   | getAbsent(): NullPointerException #1 |
+| -------------------------------------------------------- |
+| count(): 1        |                                      |
+| getPresent(): 42  |                                      |
+| -------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot load from object array because "<local16>" is null
+	at clojure.lang.PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+	at clojure.lang.PersistentArrayMap.assoc(PersistentArrayMap.java:30)
+	at clojure.lang.RT.assoc(RT.java:847)
+	at clojure.core$assoc__5500.invokeStatic(core.clj:193)
+	at clojure.core$assoc__5500.invoke(core.clj:192)
+	at app.common.types.objects_map.ObjectsMap.valAt(objects_map.cljc:431)
+	at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                          |                                                    Thread 2                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getAbsent(): null                                                                                                          |                                                                                                                |
+|   map ➜ ObjectsMap#1 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                                     |                                                                                                                |
+|   Penpot.INSTANCE ➜ Penpot#1 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                             |                                                                                                                |
+|   INSTANCE.getKEY_ABSENT(): UUID#2 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                       |                                                                                                                |
+|     KEY_ABSENT ➜ UUID#2 at Penpot.<unknown method>(PenpotSupport.kt:45)                                                    |                                                                                                                |
+|   map.valAt(UUID#2): null at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                                |                                                                                                                |
+|     valAt(UUID#2, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                     |                                                                                                                |
+|       indexOf(UUID#2): -1 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                         |                                                                                                                |
+|         indexOfObject(UUID#2): -1 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                               |                                                                                                                |
+|           Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)                  |                                                                                                                |
+|             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                                      |                                                                                                                |
+|           loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                              |                                                                                                                |
+|             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                     |                                                                                                                |
+|               Array<Object>#2[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                 |                                                                                                                |
+|               ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)             |                                                                                                                |
+|                 k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                                     |                                                                                                                |
+|                   obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                                 |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|             <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|     indexOf(UUID#2): -1 at PersistentArrayMap.containsKey(PersistentArrayMap.java:217)                                     |                                                                                                                |
+|       indexOfObject(UUID#2): -1 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                                 |                                                                                                                |
+|         Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)                    |                                                                                                                |
+|           Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                                        |                                                                                                                |
+|         loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                |                                                                                                                |
+|           <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                   |                                                                                                                |
+|             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                       |                                                                                                                |
+|             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                       |                                                                                                                |
+|             Array<Object>#3[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                   |                                                                                                                |
+|             ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)               |                                                                                                                |
+|               k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                                       |                                                                                                                |
+|                 obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                                   |                                                                                                                |
+|                 mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                                             |                                                                                                                |
+|                 id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                          |                                                                                                                |
+|           <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                   |                                                                                                                |
+|             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                       |                                                                                                                |
+|     assoc(UUID#2, null): PersistentArrayMap#4 at PersistentArrayMap.assoc(PersistentArrayMap.java:30)                      |                                                                                                                |
+|       indexOf(UUID#2): -1 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                                         |                                                                                                                |
+|         indexOfObject(UUID#2): -1 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                               |                                                                                                                |
+|           Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)                  |                                                                                                                |
+|             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                                      |                                                                                                                |
+|           loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                              |                                                                                                                |
+|             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                     |                                                                                                                |
+|               Array<Object>#2[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                 |                                                                                                                |
+|               ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)             |                                                                                                                |
+|                 k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                                     |                                                                                                                |
+|                   obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                                 |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|             <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|       array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:259)                                     |                                                                                                                |
+|       array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:261)                                     |                                                                                                                |
+|       array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:262)                                     |                                                                                                                |
+|       array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                                     |                                                                                                                |
+|       array ➜ Array<Object>#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:263)                                     |                                                                                                                |
+|       System.arraycopy(Array<Object>#2, 0, Array<Object>#4, 0, 2) at PersistentArrayMap.assoc(PersistentArrayMap.java:263) |                                                                                                                |
+|       Array<Object>#4[2] = UUID#2 at PersistentArrayMap.assoc(PersistentArrayMap.java:264)                                 |                                                                                                                |
+|       Array<Object>#4[3] = null at PersistentArrayMap.assoc(PersistentArrayMap.java:265)                                   |                                                                                                                |
+|       create(Array<Object>#4): PersistentArrayMap#4 at PersistentArrayMap.assoc(PersistentArrayMap.java:267)               |                                                                                                                |
+|         meta(): null at PersistentArrayMap.create(PersistentArrayMap.java:62)                                              |                                                                                                                |
+|           _meta ➜ null at PersistentArrayMap.meta(PersistentArrayMap.java:362)                                             |                                                                                                                |
+|         _meta = null at PersistentArrayMap.<init>(PersistentArrayMap.java:208)                                             |                                                                                                                |
+|         array = Array<Object>#4 at PersistentArrayMap.<init>(PersistentArrayMap.java:209)                                  |                                                                                                                |
+|   result: null                                                                                                             |                                                                                                                |
+| getPresent(): 42                                                                                                           |                                                                                                                |
+|   map ➜ ObjectsMap#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                                    |                                                                                                                |
+|   Penpot.INSTANCE ➜ Penpot#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                            |                                                                                                                |
+|   INSTANCE.getKEY_PRESENT(): UUID#3 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                     |                                                                                                                |
+|     KEY_PRESENT ➜ UUID#3 at Penpot.<unknown method>(PenpotSupport.kt:44)                                                   |                                                                                                                |
+|   map.valAt(UUID#3): 42 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                                 |                                                                                                                |
+|     valAt(UUID#3, null): 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                       |                                                                                                                |
+|       indexOf(UUID#3): 0 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                          |                                                                                                                |
+|         indexOfObject(UUID#3): 0 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                                |                                                                                                                |
+|           Util.equivPred(UUID#3): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)                  |                                                                                                                |
+|             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                                      |                                                                                                                |
+|           loop(1 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                              |                                                                                                                |
+|             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                     |                                                                                                                |
+|               Array<Object>#4[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                 |                                                                                                                |
+|               ep.equiv(UUID#3, UUID#3): true at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)              |                                                                                                                |
+|                 k1.equals(UUID#3): true at Util$2.equiv(Util.java:50)                                                      |                                                                                                                |
+|                   getClass(): UUID.class at UUID.equals(UUID.java:489)                                                     |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|       array ➜ Array<Object>#4 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                                     |                                                                                                                |
+|       Array<Object>#4[1] ➜ 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                                     |                                                                                                                |
+|   result: 42                                                                                                               |                                                                                                                |
+|                                                                                                                            | getPresent(): 42                                                                                               |
+|                                                                                                                            |   map ➜ ObjectsMap#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                        |
+|                                                                                                                            |   Penpot.INSTANCE ➜ Penpot#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                |
+|                                                                                                                            |   INSTANCE.getKEY_PRESENT(): UUID#3 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                         |
+|                                                                                                                            |     KEY_PRESENT ➜ UUID#3 at Penpot.<unknown method>(PenpotSupport.kt:44)                                       |
+|                                                                                                                            |   map.valAt(UUID#3): 42 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                     |
+|                                                                                                                            |     valAt(UUID#3, null): 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                           |
+|                                                                                                                            |       indexOf(UUID#3): 0 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                              |
+|                                                                                                                            |         indexOfObject(UUID#3): 0 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                    |
+|                                                                                                                            |           Util.equivPred(UUID#3): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)      |
+|                                                                                                                            |             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                          |
+|                                                                                                                            |           loop(1 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                  |
+|                                                                                                                            |             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)         |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)         |
+|                                                                                                                            |               Array<Object>#4[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)     |
+|                                                                                                                            |               ep.equiv(UUID#3, UUID#3): true at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)  |
+|                                                                                                                            |                 k1.equals(UUID#3): true at Util$2.equiv(Util.java:50)                                          |
+|                                                                                                                            |                   getClass(): UUID.class at UUID.equals(UUID.java:489)                                         |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |       array ➜ Array<Object>#4 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                         |
+|                                                                                                                            |       Array<Object>#4[1] ➜ 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                         |
+|                                                                                                                            |   result: 42                                                                                                   |
+|                                                                                                                            | getAbsent(): NullPointerException #1                                                                           |
+|                                                                                                                            |   map ➜ ObjectsMap#1 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                         |
+|                                                                                                                            |   Penpot.INSTANCE ➜ Penpot#1 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                                 |
+|                                                                                                                            |   INSTANCE.getKEY_ABSENT(): UUID#2 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)                           |
+|                                                                                                                            |     KEY_ABSENT ➜ UUID#2 at Penpot.<unknown method>(PenpotSupport.kt:45)                                        |
+|                                                                                                                            |   map.valAt(UUID#2): threw NullPointerException at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)              |
+|                                                                                                                            |     valAt(UUID#2, null): null at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                         |
+|                                                                                                                            |       indexOf(UUID#2): 2 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                              |
+|                                                                                                                            |         indexOfObject(UUID#2): 2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                    |
+|                                                                                                                            |           Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)      |
+|                                                                                                                            |             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                          |
+|                                                                                                                            |           loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                  |
+|                                                                                                                            |             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)         |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)         |
+|                                                                                                                            |               Array<Object>#4[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)     |
+|                                                                                                                            |               ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309) |
+|                                                                                                                            |                 k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                         |
+|                                                                                                                            |                   obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                     |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |             <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)         |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)         |
+|                                                                                                                            |               Array<Object>#4[2] ➜ UUID#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)     |
+|                                                                                                                            |               ep.equiv(UUID#2, UUID#2): true at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)  |
+|                                                                                                                            |                 k1.equals(UUID#2): true at Util$2.equiv(Util.java:50)                                          |
+|                                                                                                                            |                   getClass(): UUID.class at UUID.equals(UUID.java:489)                                         |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928834 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928834 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |       array ➜ Array<Object>#4 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                         |
+|                                                                                                                            |       Array<Object>#4[3] ➜ null at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                       |
+|                                                                                                                            |     indexOf(UUID#2): -1 at PersistentArrayMap.containsKey(PersistentArrayMap.java:217)                         |
+|                                                                                                                            |       indexOfObject(UUID#2): -1 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                     |
+|                                                                                                                            |         Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)        |
+|                                                                                                                            |           Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                            |
+|                                                                                                                            |         loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                    |
+|                                                                                                                            |           <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                       |
+|                                                                                                                            |             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)           |
+|                                                                                                                            |             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)           |
+|                                                                                                                            |             Array<Object>#3[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)       |
+|                                                                                                                            |             ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)   |
+|                                                                                                                            |               k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                           |
+|                                                                                                                            |                 obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                       |
+|                                                                                                                            |                 mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                                 |
+|                                                                                                                            |                 id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                              |
+|                                                                                                                            |           <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                       |
+|                                                                                                                            |             array ➜ Array<Object>#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)           |
+|                                                                                                                            |     assoc(UUID#2, null): threw NullPointerException at PersistentArrayMap.assoc(PersistentArrayMap.java:30)    |
+|                                                                                                                            |       indexOf(UUID#2): 2 at PersistentArrayMap.assoc(PersistentArrayMap.java:248)                              |
+|                                                                                                                            |         indexOfObject(UUID#2): 2 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                    |
+|                                                                                                                            |           Util.equivPred(UUID#2): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)      |
+|                                                                                                                            |             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                          |
+|                                                                                                                            |           loop(2 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                  |
+|                                                                                                                            |             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)         |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)         |
+|                                                                                                                            |               Array<Object>#4[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)     |
+|                                                                                                                            |               ep.equiv(UUID#2, UUID#3): false at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309) |
+|                                                                                                                            |                 k1.equals(UUID#3): false at Util$2.equiv(Util.java:50)                                         |
+|                                                                                                                            |                   obj.getClass(): UUID.class at UUID.equals(UUID.java:489)                                     |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   id.mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |             <iteration 2> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)         |
+|                                                                                                                            |               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)         |
+|                                                                                                                            |               Array<Object>#4[2] ➜ UUID#2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)     |
+|                                                                                                                            |               ep.equiv(UUID#2, UUID#2): true at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)  |
+|                                                                                                                            |                 k1.equals(UUID#2): true at Util$2.equiv(Util.java:50)                                          |
+|                                                                                                                            |                   getClass(): UUID.class at UUID.equals(UUID.java:489)                                         |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   mostSigBits ➜ 112767779845996546 at UUID.equals(UUID.java:492)                               |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928834 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |                   leastSigBits ➜ -8070450532247928834 at UUID.equals(UUID.java:492)                            |
+|                                                                                                                            |       array ➜ null at PersistentArrayMap.assoc(PersistentArrayMap.java:252)                                    |
+|                                                                                                                            |   result: NullPointerException #1                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| count(): 1                                                                                                                 |                                                                                                                |
+|   map ➜ ObjectsMap#1 at ObjectsMapTest.count(ObjectsMapTest.kt:29)                                                         |                                                                                                                |
+|   map.count(): 1 at ObjectsMapTest.count(ObjectsMapTest.kt:29)                                                             |                                                                                                                |
+|     array ➜ Array<Object>#3 at PersistentArrayMap.count(PersistentArrayMap.java:213)                                       |                                                                                                                |
+|   result: 1                                                                                                                |                                                                                                                |
+| getPresent(): 42                                                                                                           |                                                                                                                |
+|   map ➜ ObjectsMap#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                                    |                                                                                                                |
+|   Penpot.INSTANCE ➜ Penpot#1 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                            |                                                                                                                |
+|   INSTANCE.getKEY_PRESENT(): UUID#3 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                     |                                                                                                                |
+|     KEY_PRESENT ➜ UUID#3 at Penpot.<unknown method>(PenpotSupport.kt:44)                                                   |                                                                                                                |
+|   map.valAt(UUID#3): 42 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)                                                 |                                                                                                                |
+|     valAt(UUID#3, null): 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:298)                                       |                                                                                                                |
+|       indexOf(UUID#3): 0 at PersistentArrayMap.valAt(PersistentArrayMap.java:291)                                          |                                                                                                                |
+|         indexOfObject(UUID#3): 0 at PersistentArrayMap.indexOf(PersistentArrayMap.java:326)                                |                                                                                                                |
+|           Util.equivPred(UUID#3): Util$2 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:306)                  |                                                                                                                |
+|             Util.equivEquals ➜ Util$2 at Util.equivPred(Util.java:79)                                                      |                                                                                                                |
+|           loop(1 iterations) at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                              |                                                                                                                |
+|             <iteration 1> at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                                 |                                                                                                                |
+|               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)                     |                                                                                                                |
+|               array ➜ Array<Object>#4 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                     |                                                                                                                |
+|               Array<Object>#4[0] ➜ UUID#3 at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)                 |                                                                                                                |
+|               ep.equiv(UUID#3, UUID#3): true at PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)              |                                                                                                                |
+|                 k1.equals(UUID#3): true at Util$2.equiv(Util.java:50)                                                      |                                                                                                                |
+|                   getClass(): UUID.class at UUID.equals(UUID.java:489)                                                     |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   mostSigBits ➜ 112767779845996545 at UUID.equals(UUID.java:492)                                           |                                                                                                                |
+|                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|                   leastSigBits ➜ -8070450532247928833 at UUID.equals(UUID.java:492)                                        |                                                                                                                |
+|       array ➜ Array<Object>#4 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                                     |                                                                                                                |
+|       Array<Object>#4[1] ➜ 42 at PersistentArrayMap.valAt(PersistentArrayMap.java:293)                                     |                                                                                                                |
+|   result: 42                                                                                                               |                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ObjectsMapTest#1
+    hb: T-1:0
+  T0:3: Alloc ObjectsMap#2
+    hb: T-1:0
+  T0:4: Alloc PersistentArrayMap#3
+    hb: T-1:0
+  T0:5: Alloc PersistentArrayMap#4
+    hb: T-1:0
+  T0:6: Alloc PersistentArrayMap#5
+    hb: T-1:0
+  T0:7: Alloc Object[]#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: Alloc Object[]#8
+    hb: T-1:0
+  T0:10: Alloc UUID#9
+    hb: T-1:0
+  T0:11: ThreadFork [1]
+    hb: T-1:0
+  T0:12: Actor Start getAbsent()
+    hb: T-1:0
+  T0:13: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    hb: T-1:0
+  T0:14: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:15: Read^req Plain Penpot.INSTANCE final at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    hb: T-1:0
+  T0:16: Read^rsp Plain Penpot.INSTANCE final read=Penpot#10 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain Penpot.KEY_ABSENT final at Penpot.<unknown method>(PenpotSupport.kt:45)
+    hb: T-1:0
+  T0:18: Read^rsp Plain Penpot.KEY_ABSENT final read=UUID#11 at Penpot.<unknown method>(PenpotSupport.kt:45)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0
+  T0:20: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:22: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:5
+    hb: T-1:0
+  T0:23: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:24: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:5
+    hb: T-1:0
+  T0:25: Read^req Plain Object[]#7[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Object[]#7[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:8
+    hb: T-1:0
+  T0:27: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:28: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:30: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:31: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:32: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:5
+    hb: T-1:0
+  T0:33: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:36: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:6
+    hb: T-1:0
+  T0:37: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:38: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:6
+    hb: T-1:0
+  T0:39: Read^req Plain Object[]#8[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:40: Read^rsp Plain Object[]#8[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:9
+    hb: T-1:0
+  T0:41: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:42: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:44: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:45: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:46: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:6
+    hb: T-1:0
+  T0:47: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0
+  T0:48: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:50: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:5
+    hb: T-1:0
+  T0:51: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:52: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:5
+    hb: T-1:0
+  T0:53: Read^req Plain Object[]#7[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:54: Read^rsp Plain Object[]#7[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:8
+    hb: T-1:0
+  T0:55: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:56: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:58: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:59: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:60: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:5
+    hb: T-1:0
+  T0:61: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:259)
+    hb: T-1:0
+  T0:62: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:259)
+    rf: T0:5
+    hb: T-1:0
+  T0:63: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:261)
+    hb: T-1:0
+  T0:64: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:261)
+    rf: T0:5
+    hb: T-1:0
+  T0:65: Alloc Object[]#13
+    hb: T-1:0
+  T0:66: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:262)
+    hb: T-1:0
+  T0:67: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:262)
+    rf: T0:5
+    hb: T-1:0
+  T0:68: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    hb: T-1:0
+  T0:69: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    rf: T0:5
+    hb: T-1:0
+  T0:70: Read^req Plain PersistentArrayMap#4.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    hb: T-1:0
+  T0:71: Read^rsp Plain PersistentArrayMap#4.array final read=Object[]#7 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:263)
+    rf: T0:5
+    hb: T-1:0
+  T0:72: Read^req Plain Object[]#7[0]
+    hb: T-1:0
+  T0:73: Read^rsp Plain Object[]#7[0] read=UUID#9
+    rf: T0:8
+    hb: T-1:0
+  T0:74: Write Plain Object[]#13[0] write=UUID#9
+    hb: T-1:0
+  T0:75: Read^req Plain Object[]#7[1]
+    hb: T-1:0
+  T0:76: Read^rsp Plain Object[]#7[1] read=Long#14(42)
+    rf: T0:8
+    hb: T-1:0
+  T0:77: Write Plain Object[]#13[1] write=Long#14(42)
+    hb: T-1:0
+  T0:78: Write Plain Object[]#13[2] write=UUID#11 at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:264)
+    hb: T-1:0
+  T0:79: Write Plain Object[]#13[3] write=null at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:265)
+    hb: T-1:0
+  T0:80: Read^req Plain PersistentArrayMap#4._meta final at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    hb: T-1:0
+  T0:81: Read^rsp Plain PersistentArrayMap#4._meta final read=null at clojure/lang/PersistentArrayMap.meta(PersistentArrayMap.java:362)
+    rf: T0:5
+    hb: T-1:0
+  T0:82: Alloc PersistentArrayMap#15
+    hb: T-1:0
+  T0:83: Write Plain PersistentArrayMap#15._meta final write=null at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:208)
+    hb: T-1:0
+  T0:84: Write Plain PersistentArrayMap#15.array final write=Object[]#13 at clojure/lang/PersistentArrayMap.<init>(PersistentArrayMap.java:209)
+    hb: T-1:0
+  T0:85: Freeze PersistentArrayMap#15._meta, PersistentArrayMap#15.array
+    hb: T-1:0
+  T0:86: Actor End getAbsent()
+    hb: T-1:0
+  T0:87: Actor Start getPresent()
+    hb: T-1:0
+  T0:88: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0
+  T0:89: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:90: Read^req Plain Penpot.INSTANCE final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Penpot.INSTANCE final read=Penpot#10 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain Penpot.KEY_PRESENT final at Penpot.<unknown method>(PenpotSupport.kt:44)
+    hb: T-1:0
+  T0:93: Read^rsp Plain Penpot.KEY_PRESENT final read=UUID#9 at Penpot.<unknown method>(PenpotSupport.kt:44)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0
+  T0:95: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0
+  T0:97: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0
+  T0:98: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:99: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0
+  T0:100: Read^req Plain Object[]#13[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0
+  T0:101: Read^rsp Plain Object[]#13[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:74
+    hb: T-1:0
+  T0:102: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:103: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:104: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:105: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:106: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:107: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:108: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0
+  T0:109: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0
+  T0:110: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0
+  T0:111: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:84
+    hb: T-1:0
+  T0:112: Read^req Plain Object[]#13[1] at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0
+  T0:113: Read^rsp Plain Object[]#13[1] read=Long#14(42) at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:77
+    hb: T-1:0
+  T0:114: Actor End getPresent()
+    hb: T-1:0
+  T0:115: ThreadFinish [0]
+    hb: T-1:0
+  T0:116: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:117: ThreadJoin^rsp []
+    senders: T1:110
+    hb: T-1:0, T1:110
+  T0:118: Actor Start count()
+    hb: T-1:0, T1:110
+  T0:119: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.count(ObjectsMapTest.kt:29)
+    hb: T-1:0, T1:110
+  T0:120: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.count(ObjectsMapTest.kt:29)
+    rf: T0:2
+    hb: T-1:0, T1:110
+  T0:121: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.count(PersistentArrayMap.java:213)
+    hb: T-1:0, T1:110
+  T0:122: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.count(PersistentArrayMap.java:213)
+    rf: T0:6
+    hb: T-1:0, T1:110
+  T0:123: Actor End count()
+    hb: T-1:0, T1:110
+  T0:124: Actor Start getPresent()
+    hb: T-1:0, T1:110
+  T0:125: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0, T1:110
+  T0:126: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T0:2
+    hb: T-1:0, T1:110
+  T0:127: Read^req Plain Penpot.INSTANCE final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0, T1:110
+  T0:128: Read^rsp Plain Penpot.INSTANCE final read=Penpot#10 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T1:110
+  T0:129: Read^req Plain Penpot.KEY_PRESENT final at Penpot.<unknown method>(PenpotSupport.kt:44)
+    hb: T-1:0, T1:110
+  T0:130: Read^rsp Plain Penpot.KEY_PRESENT final read=UUID#9 at Penpot.<unknown method>(PenpotSupport.kt:44)
+    rf: T-1:0
+    hb: T-1:0, T1:110
+  T0:131: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0, T1:110
+  T0:132: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0, T1:110
+  T0:133: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T1:110
+  T0:134: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T1:110
+  T0:135: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T1:110
+  T0:136: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T1:110
+  T0:137: Read^req Plain Object[]#13[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T1:110
+  T0:138: Read^rsp Plain Object[]#13[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:74
+    hb: T-1:0, T1:110
+  T0:139: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T1:110
+  T0:140: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T1:110
+  T0:141: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T1:110
+  T0:142: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T1:110
+  T0:143: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T1:110
+  T0:144: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T1:110
+  T0:145: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T1:110
+  T0:146: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T1:110
+  T0:147: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T1:110
+  T0:148: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:84
+    hb: T-1:0, T1:110
+  T0:149: Read^req Plain Object[]#13[1] at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T1:110
+  T0:150: Read^rsp Plain Object[]#13[1] read=Long#14(42) at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:77
+    hb: T-1:0, T1:110
+  T0:151: Actor End getPresent()
+    hb: T-1:0, T1:110
+  T0:152: ThreadFinish [0]
+    hb: T-1:0, T1:110
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:11
+    hb: T-1:0, T0:11
+  T1:2: Actor Start getPresent()
+    hb: T-1:0, T0:11
+  T1:3: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0, T0:11
+  T1:4: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T0:2
+    hb: T-1:0, T0:11
+  T1:5: Read^req Plain Penpot.INSTANCE final at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    hb: T-1:0, T0:11
+  T1:6: Read^rsp Plain Penpot.INSTANCE final read=Penpot#10 at ObjectsMapTest.getPresent(ObjectsMapTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:7: Read^req Plain Penpot.KEY_PRESENT final at Penpot.<unknown method>(PenpotSupport.kt:44)
+    hb: T-1:0, T0:11
+  T1:8: Read^rsp Plain Penpot.KEY_PRESENT final read=UUID#9 at Penpot.<unknown method>(PenpotSupport.kt:44)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:9: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0, T0:11
+  T1:10: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:11: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:12: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:13: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:14: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:15: Read^req Plain Object[]#13[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:16: Read^rsp Plain Object[]#13[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:74
+    hb: T-1:0, T0:11
+  T1:17: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:18: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:19: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:20: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:21: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:22: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:23: Read^req Plain UUID#9.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:24: Read^rsp Plain UUID#9.leastSigBits final read=-8070450532247928833 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:25: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T0:11
+  T1:26: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:27: Read^req Plain Object[]#13[1] at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T0:11
+  T1:28: Read^rsp Plain Object[]#13[1] read=Long#14(42) at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:77
+    hb: T-1:0, T0:11
+  T1:29: Actor End getPresent()
+    hb: T-1:0, T0:11
+  T1:30: Actor Start getAbsent()
+    hb: T-1:0, T0:11
+  T1:31: Read^req Plain ObjectsMapTest#1.map final at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    hb: T-1:0, T0:11
+  T1:32: Read^rsp Plain ObjectsMapTest#1.map final read=ObjectsMap#2 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:11
+  T1:33: Read^req Plain Penpot.INSTANCE final at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    hb: T-1:0, T0:11
+  T1:34: Read^rsp Plain Penpot.INSTANCE final read=Penpot#10 at ObjectsMapTest.getAbsent(ObjectsMapTest.kt:27)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:35: Read^req Plain Penpot.KEY_ABSENT final at Penpot.<unknown method>(PenpotSupport.kt:45)
+    hb: T-1:0, T0:11
+  T1:36: Read^rsp Plain Penpot.KEY_ABSENT final read=UUID#11 at Penpot.<unknown method>(PenpotSupport.kt:45)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:37: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0, T0:11
+  T1:38: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:39: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:40: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:41: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:42: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:43: Read^req Plain Object[]#13[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:44: Read^rsp Plain Object[]#13[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:74
+    hb: T-1:0, T0:11
+  T1:45: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:46: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:47: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:48: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:49: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:50: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:51: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:52: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:53: Read^req Plain Object[]#13[2] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:54: Read^rsp Plain Object[]#13[2] read=UUID#11 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:78
+    hb: T-1:0, T0:11
+  T1:55: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:56: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:57: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:58: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:59: Read^req Plain UUID#11.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:60: Read^rsp Plain UUID#11.leastSigBits final read=-8070450532247928834 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:61: Read^req Plain UUID#11.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:62: Read^rsp Plain UUID#11.leastSigBits final read=-8070450532247928834 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:63: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T0:11
+  T1:64: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:65: Read^req Plain Object[]#13[3] at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    hb: T-1:0, T0:11
+  T1:66: Read^rsp Plain Object[]#13[3] read=null at clojure/lang/PersistentArrayMap.valAt(PersistentArrayMap.java:293)
+    rf: T0:79
+    hb: T-1:0, T0:11
+  T1:67: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0, T0:11
+  T1:68: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:69: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:70: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:6
+    hb: T-1:0, T0:11
+  T1:71: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:72: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:6
+    hb: T-1:0, T0:11
+  T1:73: Read^req Plain Object[]#8[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:74: Read^rsp Plain Object[]#8[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:9
+    hb: T-1:0, T0:11
+  T1:75: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:76: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:77: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:78: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:79: Read^req Plain PersistentArrayMap#5.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:80: Read^rsp Plain PersistentArrayMap#5.array final read=Object[]#8 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:6
+    hb: T-1:0, T0:11
+  T1:81: Read^req Plain Util.equivEquals at clojure/lang/Util.equivPred(Util.java:79)
+    hb: T-1:0, T0:11
+  T1:82: Read^rsp Plain Util.equivEquals read=#12 at clojure/lang/Util.equivPred(Util.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:83: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:84: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:85: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:86: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:87: Read^req Plain Object[]#13[0] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:88: Read^rsp Plain Object[]#13[0] read=UUID#9 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:74
+    hb: T-1:0, T0:11
+  T1:89: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:90: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:91: Read^req Plain UUID#9.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:92: Read^rsp Plain UUID#9.mostSigBits final read=112767779845996545 at java/util/UUID.equals(UUID.java:492)
+    rf: T0:10
+    hb: T-1:0, T0:11
+  T1:93: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    hb: T-1:0, T0:11
+  T1:94: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:307)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:95: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:96: Read^rsp Plain PersistentArrayMap#15.array final read=Object[]#13 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:84
+    hb: T-1:0, T0:11
+  T1:97: Read^req Plain Object[]#13[2] at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    hb: T-1:0, T0:11
+  T1:98: Read^rsp Plain Object[]#13[2] read=UUID#11 at clojure/lang/PersistentArrayMap.indexOfObject(PersistentArrayMap.java:309)
+    rf: T0:78
+    hb: T-1:0, T0:11
+  T1:99: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:100: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:101: Read^req Plain UUID#11.mostSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:102: Read^rsp Plain UUID#11.mostSigBits final read=112767779845996546 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:103: Read^req Plain UUID#11.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:104: Read^rsp Plain UUID#11.leastSigBits final read=-8070450532247928834 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:105: Read^req Plain UUID#11.leastSigBits final at java/util/UUID.equals(UUID.java:492)
+    hb: T-1:0, T0:11
+  T1:106: Read^rsp Plain UUID#11.leastSigBits final read=-8070450532247928834 at java/util/UUID.equals(UUID.java:492)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:107: Read^req Plain PersistentArrayMap#15.array final at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    hb: T-1:0, T0:11
+  T1:108: Read^rsp Plain PersistentArrayMap#15.array final read=null at clojure/lang/PersistentArrayMap.assoc(PersistentArrayMap.java:252)
+    rf: T0:82
+    hb: T-1:0, T0:11
+  T1:109: Actor End getAbsent()
+    hb: T-1:0, T0:11
+  T1:110: ThreadFinish [1]
+    hb: T-1:0, T0:11
+Coherence (adjacent atomic writes, including initialization):
+  Object[]#13[0]: T0:65
+  Object[]#13[1]: T0:65
+  Object[]#13[2]: T0:65
+  Object[]#13[3]: T0:65
+  Object[]#7[0]: T0:8
+  Object[]#7[1]: T0:8
+  Object[]#8[0]: T0:9
+  ObjectsMapTest#1.map: T0:2
+  Penpot.INSTANCE: T-1:0
+  Penpot.KEY_ABSENT: T-1:0
+  Penpot.KEY_PRESENT: T-1:0
+  PersistentArrayMap#15._meta: T0:82
+  PersistentArrayMap#15.array: T0:82
+  PersistentArrayMap#4._meta: T0:5
+  PersistentArrayMap#4.array: T0:5
+  PersistentArrayMap#5.array: T0:6
+  UUID#11.leastSigBits: T-1:0
+  UUID#11.mostSigBits: T-1:0
+  UUID#9.leastSigBits: T0:10
+  UUID#9.mostSigBits: T0:10
+  Util.equivEquals: T-1:0
+Additional coherence edges involving plain writes:
+  Object[]#13[0]: T0:65 -> T0:74
+  Object[]#13[1]: T0:65 -> T0:77
+  Object[]#13[2]: T0:65 -> T0:78
+  Object[]#13[3]: T0:65 -> T0:79
+  PersistentArrayMap#15._meta: T0:82 -> T0:83
+  PersistentArrayMap#15.array: T0:82 -> T0:84
+
+---- FAILURE: jmm(ObjectsMapTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ObjectsMapTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ObjectsMapTest method=jmm status=FAIL millis=9292

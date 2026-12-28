@@ -1,0 +1,116 @@
+{
+  "finding": "F4",
+  "caption": "NekoBox's PackageCache, loaded with android, pkg.a and pkg.b (uid 10003); the main thread delivers a package change while a reader asks for the uid of pkg.b (the body of NativeInterface.uidByPackageName), under the Java memory model.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "main thread: package change"
+    },
+    {
+      "id": "T2",
+      "name": "reader: uid of \"pkg.b\""
+    }
+  ],
+  "state": [
+    {
+      "key": "packageMap",
+      "label": "packageMap",
+      "kind": "value"
+    },
+    {
+      "key": "entryB",
+      "label": "map B: entry of pkg.b (slot 12)",
+      "kind": "value"
+    },
+    {
+      "key": "sb1",
+      "label": "T1 writes not yet visible to T2",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "packageMap": "not set",
+    "entryB": "no map B yet",
+    "sb1": []
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "register()",
+      "action": "loads the cache: packageMap is map A with the three packages; both threads see it",
+      "src": "PackageCache.kt:28-34, 59",
+      "set": {
+        "packageMap": "map A"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "packageChanged()",
+      "action": "reload() builds map B and puts android, pkg.a and pkg.b into it; the entry of pkg.b and its value are plain writes that T2 does not see yet",
+      "src": "PackageCache.kt:31, 59",
+      "set": {
+        "entryB": "key pkg.b, value 10003",
+        "sb1": [
+          "entry pkg.b: value = 10003"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "packageChanged()",
+      "action": "stores map B in the plain static field packageMap",
+      "src": "PackageCache.kt:59, 21",
+      "set": {
+        "packageMap": "map B"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "lookup(\"pkg.b\")",
+      "action": "awaitLoadSync(): packageMap is set, so it returns",
+      "src": "PackageCache.kt:71",
+      "reads": "packageMap → map B"
+    },
+    {
+      "thread": "T2",
+      "op": "lookup(\"pkg.b\")",
+      "action": "get(\"pkg.b\") reads map B, its table and slot 12, and finds the entry with key pkg.b",
+      "src": "PackageCache.kt:68; HashMap.java:567-569",
+      "reads": "slot 12 → entry, key → pkg.b"
+    },
+    {
+      "thread": "T2",
+      "op": "lookup(\"pkg.b\")",
+      "action": "reads the entry's value: the initial null, not 10003",
+      "src": "LinkedHashMap.java:445",
+      "reads": "value → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "lookup(\"pkg.b\")",
+      "action": "get returns null, so the lookup answers 0, the uid of an unknown package (on arm64 the same 0 comes from slot 12 read still empty)",
+      "src": "NativeInterface.kt:67",
+      "mark": "bad",
+      "result": "0"
+    },
+    {
+      "thread": "T1",
+      "op": "",
+      "action": "T1's writes become visible to T2, too late",
+      "set": {
+        "sb1": []
+      }
+    },
+    {
+      "thread": "after",
+      "op": "lookup(\"pkg.b\")",
+      "action": "the same lookup after the change",
+      "src": "PackageCache.kt:68",
+      "result": "10003"
+    }
+  ],
+  "outcome": "pkg.b was installed the whole time, yet the lookup during the change answered 0. packageMap is published with a plain write, so the Java memory model lets the reader see map B without its contents. The checker's execution reads the entry's value as null, which the constructor barrier of HashMap.Node rules out on real machines; the slot store of the last entry has no barrier before the store of packageMap, and on arm64 the slot can still read empty (herd7: ART optimizing compiler Sometimes, interpreter Never, volatile Never; x86 Never)."
+}

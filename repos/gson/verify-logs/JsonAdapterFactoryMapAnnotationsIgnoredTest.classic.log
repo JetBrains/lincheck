@@ -1,0 +1,28 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 2 =
+| ------------------------------ |
+|  Thread 1  |     Thread 2      |
+| ------------------------------ |
+| toJson()   | foreignDelegate() |
+| ------------------------------ |
+| fromTree() |                   |
+| ------------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 2 =
+| ------------------------------ |
+|     Thread 1      |  Thread 2  |
+| ------------------------------ |
+| toJson()          | fromTree() |
+| ------------------------------ |
+| foreignDelegate() |            |
+| ------------------------------ |
+
+
+= No failure found: 2 scenarios, 240 invocations (fewest in one scenario: 120); exploration exhausted in 0 of 2 scenarios =
+HUNT_RESULT class=JsonAdapterFactoryMapAnnotationsIgnoredTest method=classic status=PASS millis=44580

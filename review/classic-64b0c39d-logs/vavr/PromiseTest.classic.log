@@ -1,0 +1,49 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 4 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| trySuccess(2) | trySuccess(3) |
+| ----------------------------- |
+| getValue()    |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 4 =
+| ---------------------------- |
+|   Thread 1    |   Thread 2   |
+| ---------------------------- |
+| trySuccess(2) | onComplete() |
+|               | onComplete() |
+| ---------------------------- |
+| fired()       |              |
+| ---------------------------- |
+
+
+= Scenario 3 / 4 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| onComplete()  |               |
+| ----------------------------- |
+| trySuccess(2) | trySuccess(3) |
+|               | onComplete()  |
+| ----------------------------- |
+| fired()       |               |
+| getValue()    |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 4 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| onComplete()  | isCompleted() |
+| trySuccess(2) | getValue()    |
+|               | onComplete()  |
+| ----------------------------- |
+| fired()       |               |
+| ----------------------------- |
+
+HUNT_RESULT class=PromiseTest method=classic status=PASS millis=35918

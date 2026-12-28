@@ -1,0 +1,19 @@
+AArch64 ChmBinRemoveVsValWrite-llsc
+"ConcurrentHashMap: P0 = remove of a bin head (setTabAt: DMB ISH, STR), CAS of baseCount as LDAXR/STLXR, then get = LDAR table, LDAR slot, LDAR val; P1 = put on an existing key (STLR val), then get = LDAR table, LDAR slot"
+{
+bin1=1; val2=2; cnt=2; tbl=1;
+0:X1=bin1; 0:X2=val2; 0:X3=cnt; 0:X4=tbl; 0:X6=1; 0:X7=0; 0:X10=99;
+1:X1=bin1; 1:X2=val2; 1:X4=tbl; 1:X6=5; 1:X10=99;
+}
+ P0                  | P1                  ;
+ DMB ISH             | STLR W6,[X2]        ;
+ STR W7,[X1]         | LDAR W9,[X4]        ;
+ LDAXR W5,[X3]       | LDAR W10,[X1]       ;
+ CMP W5,#2           |                     ;
+ B.NE LfailA         |                     ;
+ STLXR W8,W6,[X3]    |                     ;
+ CBNZ W8,LfailA      |                     ;
+ LDAR W9,[X4]        |                     ;
+ LDAR W10,[X2]       |                     ;
+ LfailA:             |                     ;
+exists (0:X10=2 /\ 1:X10=1)

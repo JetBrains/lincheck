@@ -1,0 +1,364 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(64)  | get(64)  |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ---------------------------------------------------------- |
+|   Thread 1    |                  Thread 2                  |
+| ---------------------------------------------------------- |
+| set(64): void | get(64): ArrayIndexOutOfBoundsException #1 |
+| ---------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------ |
+|                       Thread 1                        |                       Thread 2                       |
+| ------------------------------------------------------------------------------------------------------------ |
+| set(64)                                               |                                                      |
+|   bits ➜ ConcurrentBitSet#1                           |                                                      |
+|   bits.set(64)                                        |                                                      |
+|     rwLock ➜ StampedLock#1                            |                                                      |
+|     rwLock.writeLock(): 384                           |                                                      |
+|       U ➜ Unsafe#1                                    |                                                      |
+|       STATE ➜ 16                                      |                                                      |
+|       state.getLongOpaque(): 256                      |                                                      |
+|       casState(256, 384): true                        |                                                      |
+|         U ➜ Unsafe#1                                  |                                                      |
+|         STATE ➜ 16                                    |                                                      |
+|         state.compareAndSetLong(256, 384): true [W13] |                                                      |
+|       U ➜ Unsafe#1                                    |                                                      |
+|       U.storeStoreFence()                             |                                                      |
+|     set(64)                                           |                                                      |
+|     rwLock ➜ StampedLock#1                            |                                                      |
+|     rwLock.unlockWrite(384)                           |                                                      |
+|   result: void                                        |                                                      |
+|                                                       | get(64): ArrayIndexOutOfBoundsException #1           |
+|                                                       |   bits ➜ ConcurrentBitSet#1                          |
+|                                                       |   bits.get(64): threw ArrayIndexOutOfBoundsException |
+|                                                       |     rwLock ➜ StampedLock#1                           |
+|                                                       |     rwLock.tryOptimisticRead(): 0                    |
+|                                                       |       state ➜ 384 [reads-from W13]                   |
+|                                                       |     get(64): threw ArrayIndexOutOfBoundsException    |
+|                                                       |   result: ArrayIndexOutOfBoundsException #1          |
+| ------------------------------------------------------------------------------------------------------------ |
+
+Exception stack traces:
+#1: java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:18)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                Thread 1                                                 |                                                             Thread 2                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| set(64)                                                                                                 |                                                                                                                                  |
+|   bits ➜ ConcurrentBitSet#1 at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:17) |                                                                                                                                  |
+|   bits.set(64) at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:17)              |                                                                                                                                  |
+|     rwLock ➜ StampedLock#1 at ConcurrentBitSet.set(ConcurrentBitSet.java:67)                            |                                                                                                                                  |
+|     rwLock.writeLock(): 384 at ConcurrentBitSet.set(ConcurrentBitSet.java:67)                           |                                                                                                                                  |
+|       U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:475)                                       |                                                                                                                                  |
+|       STATE ➜ 16 at StampedLock.writeLock(StampedLock.java:475)                                         |                                                                                                                                  |
+|       state.getLongOpaque(): 256 at StampedLock.writeLock(StampedLock.java:475)                         |                                                                                                                                  |
+|       casState(256, 384): true at StampedLock.writeLock(StampedLock.java:476)                           |                                                                                                                                  |
+|         U ➜ Unsafe#1 at StampedLock.casState(StampedLock.java:423)                                      |                                                                                                                                  |
+|         STATE ➜ 16 at StampedLock.casState(StampedLock.java:423)                                        |                                                                                                                                  |
+|         state.compareAndSetLong(256, 384): true [W13] at StampedLock.casState(StampedLock.java:423)     |                                                                                                                                  |
+|       U ➜ Unsafe#1 at StampedLock.writeLock(StampedLock.java:477)                                       |                                                                                                                                  |
+|       U.storeStoreFence() at StampedLock.writeLock(StampedLock.java:477)                                |                                                                                                                                  |
+|     set(64) at ConcurrentBitSet.set(ConcurrentBitSet.java:69)                                           |                                                                                                                                  |
+|       BitSet.wordIndex(64): 1 at BitSet.set(BitSet.java:449)                                            |                                                                                                                                  |
+|       expandTo(1) at BitSet.set(BitSet.java:450)                                                        |                                                                                                                                  |
+|         wordsInUse ➜ 0 at BitSet.expandTo(BitSet.java:354)                                              |                                                                                                                                  |
+|         ensureCapacity(2) at BitSet.expandTo(BitSet.java:355)                                           |                                                                                                                                  |
+|           words ➜ LongArray#1 at BitSet.ensureCapacity(BitSet.java:337)                                 |                                                                                                                                  |
+|           words ➜ LongArray#1 at BitSet.ensureCapacity(BitSet.java:339)                                 |                                                                                                                                  |
+|           Math.max(2, 2): 2 at BitSet.ensureCapacity(BitSet.java:339)                                   |                                                                                                                                  |
+|           words ➜ LongArray#1 at BitSet.ensureCapacity(BitSet.java:340)                                 |                                                                                                                                  |
+|           Arrays.copyOf(LongArray#1, 2): LongArray#44 at BitSet.ensureCapacity(BitSet.java:340)         |                                                                                                                                  |
+|           words = LongArray#44 at BitSet.ensureCapacity(BitSet.java:340)                                |                                                                                                                                  |
+|           sizeIsSticky = false at BitSet.ensureCapacity(BitSet.java:341)                                |                                                                                                                                  |
+|         wordsInUse = 2 at BitSet.expandTo(BitSet.java:356)                                              |                                                                                                                                  |
+|       words ➜ LongArray#44 at BitSet.set(BitSet.java:452)                                               |                                                                                                                                  |
+|       LongArray#44[1] ➜ 0 at BitSet.set(BitSet.java:452)                                                |                                                                                                                                  |
+|       LongArray#44[1] = 1 at BitSet.set(BitSet.java:452)                                                |                                                                                                                                  |
+|       checkInvariants() at BitSet.set(BitSet.java:454)                                                  |                                                                                                                                  |
+|         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                    |                                                                                                                                  |
+|         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                    |                                                                                                                                  |
+|         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                    |                                                                                                                                  |
+|     rwLock ➜ StampedLock#1 at ConcurrentBitSet.set(ConcurrentBitSet.java:71)                            |                                                                                                                                  |
+|     rwLock.unlockWrite(384) at ConcurrentBitSet.set(ConcurrentBitSet.java:71)                           |                                                                                                                                  |
+|       state ➜ 384 at StampedLock.unlockWrite(StampedLock.java:653)                                      |                                                                                                                                  |
+|       releaseWrite(384): 512 at StampedLock.unlockWrite(StampedLock.java:655)                           |                                                                                                                                  |
+|         unlockWriteState(384): 512 at StampedLock.releaseWrite(StampedLock.java:461)                    |                                                                                                                                  |
+|         state = 512 at StampedLock.releaseWrite(StampedLock.java:461)                                   |                                                                                                                                  |
+|         head ➜ null at StampedLock.releaseWrite(StampedLock.java:462)                                   |                                                                                                                                  |
+|         signalNext(null) at StampedLock.releaseWrite(StampedLock.java:462)                              |                                                                                                                                  |
+|   result: void                                                                                          |                                                                                                                                  |
+|                                                                                                         | get(64): ArrayIndexOutOfBoundsException #1                                                                                       |
+|                                                                                                         |   bits ➜ ConcurrentBitSet#1 at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:18)                          |
+|                                                                                                         |   bits.get(64): threw ArrayIndexOutOfBoundsException at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:18) |
+|                                                                                                         |     rwLock ➜ StampedLock#1 at ConcurrentBitSet.get(ConcurrentBitSet.java:52)                                                     |
+|                                                                                                         |     rwLock.tryOptimisticRead(): 0 at ConcurrentBitSet.get(ConcurrentBitSet.java:52)                                              |
+|                                                                                                         |       state ➜ 384 [reads-from W13] at StampedLock.tryOptimisticRead(StampedLock.java:623)                                        |
+|                                                                                                         |     get(64): threw ArrayIndexOutOfBoundsException at ConcurrentBitSet.get(ConcurrentBitSet.java:53)                              |
+|                                                                                                         |       checkInvariants() at BitSet.get(BitSet.java:628)                                                                           |
+|                                                                                                         |         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:122)                                             |
+|                                                                                                         |         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:123)                                             |
+|                                                                                                         |         BitSet.$assertionsDisabled ➜ true at BitSet.checkInvariants(BitSet.java:124)                                             |
+|                                                                                                         |       BitSet.wordIndex(64): 1 at BitSet.get(BitSet.java:630)                                                                     |
+|                                                                                                         |       wordsInUse ➜ 2 at BitSet.get(BitSet.java:631)                                                                              |
+|                                                                                                         |       words ➜ LongArray#1 at BitSet.get(BitSet.java:631)                                                                         |
+|                                                                                                         |   result: ArrayIndexOutOfBoundsException #1                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBitSetGetDuringGrowTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start set(64)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    hb: T-1:0
+  T0:8: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:10: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:12: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Opaque StampedLock#3.state at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:14: Read^rsp Opaque StampedLock#3.state read=256 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:16: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:18: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile StampedLock#3.state compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile StampedLock#3.state read=256 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile StampedLock#3.state write=384 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:22: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    hb: T-1:0
+  T0:23: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Fence Release
+    hb: T-1:0
+  T0:25: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.expandTo(BitSet.java:354)
+    hb: T-1:0
+  T0:26: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.expandTo(BitSet.java:354)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    hb: T-1:0
+  T0:28: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    hb: T-1:0
+  T0:30: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:32: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Alloc long[]#6
+    hb: T-1:0
+  T0:34: Write Plain ConcurrentBitSet#2.BitSet.words write=long[]#6 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:35: Write Plain ConcurrentBitSet#2.BitSet.sizeIsSticky write=false at java/util/BitSet.ensureCapacity(BitSet.java:341)
+    hb: T-1:0
+  T0:36: Write Plain ConcurrentBitSet#2.BitSet.wordsInUse write=2 at java/util/BitSet.expandTo(BitSet.java:356)
+    hb: T-1:0
+  T0:37: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#6 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:34
+    hb: T-1:0
+  T0:39: Read^req Plain long[]#6[1] at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:40: Read^rsp Plain long[]#6[1] read=0 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:33
+    hb: T-1:0
+  T0:41: Write Plain long[]#6[1] write=1 at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:42: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0
+  T0:43: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0
+  T0:45: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0
+  T0:47: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    rf: T0:21
+    hb: T-1:0
+  T0:52: Write Volatile StampedLock#3.state write=512 at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:461)
+    hb: T-1:0
+  T0:53: Read^req Volatile StampedLock#3.head at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile StampedLock#3.head read=null at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Actor End set(64)
+    hb: T-1:0
+  T0:56: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start get(64)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:9: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:21
+  T1:10: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:11: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:21
+  T1:12: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:13: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:21
+  T1:14: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:15: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:16: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:36
+    hb: T-1:0, T0:21
+  T1:17: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:18: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.get(BitSet.java:631)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:19: Actor End get(64)
+    hb: T-1:0, T0:21
+  T1:20: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  BitSet.$assertionsDisabled: T-1:0
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0
+  ConcurrentBitSet#2.BitSet.words: T-1:0
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0
+  ConcurrentBitSet#2.rwLock: T-1:0
+  FindingBitSetGetDuringGrowTest#1.bits: T0:2
+  StampedLock#3.head: T-1:0
+  StampedLock#3.state: T-1:0 -> T0:21 -> T0:52
+  StampedLock.STATE: T-1:0
+  StampedLock.U: T-1:0
+  long[]#6[1]: T0:33
+Additional coherence edges involving plain writes:
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0 -> T0:35
+  ConcurrentBitSet#2.BitSet.words: T-1:0 -> T0:34
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0 -> T0:36
+  long[]#6[1]: T0:33 -> T0:41
+
+---- FAILURE: jmm(FindingBitSetGetDuringGrowTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBitSetGetDuringGrowTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBitSetGetDuringGrowTest method=jmm status=FAIL millis=7063

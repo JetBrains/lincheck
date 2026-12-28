@@ -1,0 +1,26 @@
+Java BitSetGetGrowLockSeen
+
+{
+s = 0; w = 0; u = 0;
+0:S=s; 0:W=w; 0:U=u;
+1:S=s; 1:W=w; 1:U=u;
+}
+
+Thread0 {
+  S.setVolatile(1);
+  storeStoreFence();
+  W.set(1);
+  U.set(2);
+  S.setVolatile(2);
+}
+
+Thread1 {
+  int s0 = S.getVolatile();
+  int u = U.get();
+  if (u == 2) {
+    int w = W.get();
+  }
+}
+
+exists
+(1:s0=1 /\ 1:u=2 /\ 1:w=0)

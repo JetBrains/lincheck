@@ -1,0 +1,20 @@
+Java BufferHandoff
+
+{
+f = 0; s = 0;
+0:F=f; 0:S=s;
+1:F=f; 1:S=s;
+}
+
+Thread0 {
+  F.set(1);
+  S.set(1);
+}
+
+Thread1 {
+  int s = S.get();
+  int f = F.get();
+}
+
+exists
+(1:s=1 /\ 1:f=0)

@@ -1,0 +1,89 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== writerTwiceVersusReader under JMM
+exhausted=false completed=324
+values={22=307, 21=4, 12=4, 11=4, 20=1, 10=1, 02=1, 01=1, 00=1}
+exceptions={}
+
+#Total invocations   = 400         
+    #consistent      = 324    
+    #inconsistent    = 76
+    #blocked         = 0
+#Discarded early     = 68
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 50
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 26
+    #coher.  phase   = 26
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 997.89
+#Events per event struct (avg) = 1058.69
+#Events in exec graph    (max) = 1675
+#Events in event struct  (max) = 1752
+#Events ratio (struct / graph) = 1.061
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoWriters under JMM
+exhausted=true completed=14
+values={22=14}
+exceptions={}
+
+#Total invocations   = 18         
+    #consistent      = 14    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 4
+    #coher.  phase   = 4
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 203.11
+#Events per event struct (avg) = 243.00
+#Events in exec graph    (max) = 233
+#Events in event struct  (max) = 293
+#Events ratio (struct / graph) = 1.196
+---- FAILURE: jmm(OReadersWriterSpinLockLitmusTest)
+java.lang.IllegalStateException: writerTwiceVersusReader: outcomes outside the specification: [21, 12, 20, 10, 02, 01]
+	at LockLitmusKt.exploreLock(Unknown Source)
+	at OReadersWriterSpinLockLitmusTest.jmm(OReadersWriterSpinLockLitmusTest.kt:8)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=OReadersWriterSpinLockLitmusTest method=jmm status=FAIL millis=57825

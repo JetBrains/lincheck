@@ -1,0 +1,91 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[ERROR] Expected to replay event with label [0, 9] Write(ArrayBox@5::array, 7) but got Write(ArrayBox@5::array, 9)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 9] Write(ArrayBox@5::array, 7) but got Write(ArrayBox@5::array, 9)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+		at ArrayBox.setArray(ToolGapClonedArrayValueTest.kt:7)
+		at ToolGapClonedArrayValueTest.put(ToolGapClonedArrayValueTest.kt:18)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ExecutionFrontierKt.update(ExecutionFrontier.kt:65)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:687)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1025)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ExecutionFrontierKt.update(ExecutionFrontier.kt:65)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:687)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1025)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 9] Write(ArrayBox@5::array, 7) but got Write(ArrayBox@5::array, 9)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+	at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+	at ArrayBox.setArray(ToolGapClonedArrayValueTest.kt:7)
+	at ToolGapClonedArrayValueTest.put(ToolGapClonedArrayValueTest.kt:18)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+---- FAILURE: sc(ToolGapClonedArrayValueTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at ToolGapClonedArrayValueTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapClonedArrayValueTest method=sc status=FAIL millis=33348

@@ -1,0 +1,34 @@
+{
+  "slug": "parseq",
+  "repo": "linkedin/parseq",
+  "artifacts": ["com.linkedin.parseq:parseq:4.0.1"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "com.linkedin.parseq.promise.SettablePromiseImpl", "test": "tests/SettablePromiseTest.kt",
+     "operations": "done/fail/get/isDone/isFailed/addListener + @Validate (listeners notified once with the final value)",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "com.linkedin.parseq.BaseTask", "test": "tests/BaseTaskStateTest.kt",
+     "operations": "contextRun/cancel/setPriority/getPriority + @Validate (run at most once, at most one cancel, consistent final state)",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "com.linkedin.parseq.internal.SerialExecutor", "test": "tests/SerialExecutorLitmusTest.kt",
+     "operations": "litmus: two threads execute one runnable each (plain probe fields), draining and non-draining loop over LIFOBiPriorityQueue; FIFOPriorityQueue variant classic only",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "@Validate function runs without a join of the parallel threads when a scenario has no post part (event-structure checker)",
+     "structure": "com.linkedin.parseq.BaseTask",
+     "class": "LINCHECK-FALSE-POSITIVE",
+     "test": "tests/BaseTaskStateTest.kt (first version: custom scenario 2 without a post part; logs in out/logs/toolgap-validate-without-post/)",
+     "checkers": {"classic": "PASS", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "Thread 2's contextRun resolves the promise (SettablePromiseImpl.java:127, AQS state CAS 1->0 at graph event T1:174), but the validation function, run on thread 0 right after its ThreadFinish (T0:37), reads state=1 from the initial value (T0:67, rf T-1:0; hb frontier T-1:0, T1:80, never T1:257 ThreadFinish). EventStructureStrategy.beforePart adds the thread-join event only for ExecutionPart.POST (EventStructureStrategy.kt:475-479 at Lincheck 64b0c39d), and ExecutionScenarioRunner calls beforePart(POST) only when a post part exists (ExecutionScenarioRunner.kt:328-332), so without a post part the validation function is concurrent with the parallel threads.",
+     "contract": "none found (checker artefact; on a real JVM the validation function runs after all threads have been joined)",
+     "herd": "not run",
+     "upstream": "not checked (Lincheck defect, not a ParSeq issue; not listed in LINCHECK-OPEN-DEFECTS.md)",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "Validation function without a post part has no happens-before from the parallel threads in the event-structure checker (F1)", "effect": "false failure", "test": "tests/BaseTaskStateTest.kt (first version), out/logs/toolgap-validate-without-post/"},
+    {"title": "Lock-heavy exploration (L26): SerialExecutor over FIFOPriorityQueue (PriorityBlockingQueue/ReentrantLock) and a 3-thread SerialExecutor litmus did not finish within 120-150 s under sc/jmm", "effect": "hang", "test": "tests/SerialExecutorLitmusTest.kt (earlier versions), out/logs/timeout-3threads-3000inv/, out/logs/nondraining-fifo-timeout/"}
+  ]
+}

@@ -1,0 +1,20 @@
+HDR_PROBE packed array, publication scenario run sequentially: physicalLength 16 -> 16 -> 32, get(0)=258 get(128)=1 get(136)=1
+HDR_PROBE packed array, expand scenario run sequentially: physicalLength 16 -> 16, get(0)=2 get(8)=1
+HDR_PROBE packed array, get(1000) of 64: java.lang.ArrayIndexOutOfBoundsException: Attempting access at index 1000, beyond virtualLength 64
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, record(0), shiftValuesLeft(1): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1) x2, shiftValuesLeft(1), record(0): n=3 c0=1 c1=0 c2=2 c4=0 c8=0 max=3
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), record(4), shiftValuesLeft(1): n=2 c0=0 c1=0 c2=1 c4=0 c8=1 max=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), record(4): n=2 c0=0 c1=0 c2=1 c4=1 c8=0 max=7
+HDR_PROBE ConcurrentHistogram(0): record(4), record(8): highestTrackableValue 2 -> 7 -> 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE ConcurrentHistogram(0): record(8), record(4): highestTrackableValue 15, n=2 c0=0 c1=0 c2=0 c4=1 c8=1 max=15, decoded n=2 max=15
+HDR_PROBE Recorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE SingleWriterRecorder(1,7,0): record(1), record(4), interval, record(2), interval: [n=2 c1=1 c2=0 c4=1 max=7] [n=1 c1=0 c2=1 c4=0 max=3]
+HDR_PROBE Histogram(1,15,0): record(1), recordValue(16): ArrayIndexOutOfBoundsException; n=1 c0=0 max=1 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16): no exception; n=2 c0=1 max=31 highestTrackableValue=15
+HDR_PROBE Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(32): ArrayIndexOutOfBoundsException; n=1 c0=0 max=3 highestTrackableValue=15
+HDR_PROBE auto-resizing Histogram(0): record(1), shiftValuesLeft(1), recordValue(4): no exception; n=2 c0=1 max=7 highestTrackableValue=2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=FindingPackedArrayContextPublicationTest method=sc status=PASS millis=39112

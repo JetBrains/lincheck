@@ -1,0 +1,16 @@
+AArch64 CacheableDefaultMp-writerordered
+"Control: the same with the writer's two stores ordered by DMB ISHST (as if an allocation sat between them, which it does not): the reader's LDR of the flag is not ordered before its later loads"
+{
+0:X0=1; 0:X1=d; 0:X2=f;
+1:X1=d; 1:X2=f; 1:X3=vi; 1:X4=v;
+vi=1; v=1;
+}
+ P0           | P1              ;
+ STR W0,[X1]  | LDR W5,[X2]     ;
+ DMB ISHST    |                 ;
+ STR W0,[X2]  | CBZ W5,LC00     ;
+              | LC00:           ;
+              | LDAR W6,[X3]    ;
+              | LDAR W7,[X4]    ;
+              | LDR W8,[X1]     ;
+exists (1:X5=1 /\ 1:X8=0)

@@ -1,0 +1,187 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|    Thread 1    |  Thread 2  |
+| --------------------------- |
+| putIfAbsentC() | removeA9() |
+| --------------------------- |
+| getC()         |            |
+| --------------------------- |
+
+---- FAILURE: classic(FindingLNodeConditionalOpsClassicTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|          Thread 1          |            Thread 2             |
+| ------------------------------------------------------------ |
+| putIfAbsentC(): null [0,1] | removeA9(): RuntimeException #1 |
+| ------------------------------------------------------------ |
+| getC(): null               |                                 |
+| ------------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------ |
+|       Thread 1       |            Thread 2             |
+| ------------------------------------------------------ |
+|                      | removeA9(): RuntimeException #1 |
+| putIfAbsentC(): null |                                 |
+| ------------------------------------------------------ |
+| getC(): null         |                                 |
+| ------------------------------------------------------ |
+
+Exception stack traces:
+#1: java.lang.RuntimeException: Should not happen
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:557)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap$INode.rec_remove(TrieMap.java:499)
+	at com.romix.scala.collection.concurrent.TrieMap.removehc(TrieMap.java:1213)
+	at com.romix.scala.collection.concurrent.TrieMap.remove(TrieMap.java:1430)
+	at LNodeConditionalOps.removeA9(ClassicSequentialSpecTest.kt:18)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                         |                                                                          Thread 2                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                          | removeA9(): RuntimeException #1                                                                                                                            |
+|                                                                                                                                                          |   map.remove("Aa", 9): threw RuntimeException at LNodeConditionalOps.removeA9(ClassicSequentialSpecTest.kt:18)                                             |
+|                                                                                                                                                          |     ensureReadWrite() at TrieMap.remove(TrieMap.java:1428)                                                                                                 |
+|                                                                                                                                                          |       isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)                                                                                    |
+|                                                                                                                                                          |     computeHash("Aa"): 2260 at TrieMap.remove(TrieMap.java:1429)                                                                                           |
+|                                                                                                                                                          |       hashingobj.hash("Aa"): 2260 at TrieMap.computeHash(TrieMap.java:1327)                                                                                |
+|                                                                                                                                                          |     removehc("Aa", 9, 2260): threw RuntimeException at TrieMap.remove(TrieMap.java:1430)                                                                   |
+|                                                                                                                                                          |       loop(1 iterations) at TrieMap.removehc(TrieMap.java:1212)                                                                                            |
+|                                                                                                                                                          |         <iteration 1> at TrieMap.removehc(TrieMap.java:1212)                                                                                               |
+|                                                                                                                                                          |           RDCSS_READ_ROOT(): INode#1 at TrieMap.removehc(TrieMap.java:1212) [recursive call x 2 times]                                                     |
+|                                                                                                                                                          |             root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                                                   |
+|                                                                                                                                                          |           r.rec_remove("Aa", 9, 2260, 0, null, Gen#1, TrieMap#1): threw RuntimeException at TrieMap.removehc(TrieMap.java:1213) [recursive call x 8 times] |
+|                                                                                                                                                          |             GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_remove(TrieMap.java:483)                                                                    |
+|                                                                                                                                                          |               mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                               |
+|                                                                                                                                                          |               m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                                   |
+|                                                                                                                                                          |             Array<BasicNode>#1[0] ➜ INode#2 at TrieMap.INode.rec_remove(TrieMap.java:494)                                                                  |
+|                                                                                                                                                          |             GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_remove(TrieMap.java:483)                                                                    |
+|                                                                                                                                                          |               mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                               |
+|                                                                                                                                                          |               m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                                   |
+|                                                                                                                                                          |             ln.get("Aa"): Some#1 at TrieMap.INode.rec_remove(TrieMap.java:544)                                                                             |
+|                                                                                                                                                          |               listmap.get("Aa"): Some#1 at TrieMap.LNode.get(TrieMap.java:755)                                                                             |
+|                                                                                                                                                          |                 key.equals("Aa"): true at ListMap.Node.get(ListMap.java:185)                                                                               |
+|                                                                                                                                                          |                 Option.makeOption(1): Some#1 at ListMap.Node.get(ListMap.java:186)                                                                         |
+|                                                                                                                                                          |                   Some.<init>(1): Some#1 at Option.makeOption(Option.java:15)                                                                              |
+|                                                                                                                                                          |                     Option.<init>(): Some#1 at Some.<init>(Some.java:12)                                                                                   |
+|                                                                                                                                                          |                       Object.<init>(): Some#1 at Option.<init>(Option.java:11)                                                                             |
+|                                                                                                                                                          |             tmp1.get(): 1 at TrieMap.INode.rec_remove(TrieMap.java:547)                                                                                    |
+|                                                                                                                                                          |             RuntimeException.<init>("Should not happen"): RuntimeException#1 at TrieMap.INode.rec_remove(TrieMap.java:557)                                 |
+|                                                                                                                                                          |   result: RuntimeException #1                                                                                                                              |
+| putIfAbsentC(): null                                                                                                                                     |                                                                                                                                                            |
+|   map.putIfAbsent("C#", 3): null at LNodeConditionalOps.putIfAbsentC(ClassicSequentialSpecTest.kt:16)                                                    |                                                                                                                                                            |
+|     ensureReadWrite() at TrieMap.putIfAbsent(TrieMap.java:1416)                                                                                          |                                                                                                                                                            |
+|       isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)                                                                                  |                                                                                                                                                            |
+|     computeHash("C#"): 2260 at TrieMap.putIfAbsent(TrieMap.java:1417)                                                                                    |                                                                                                                                                            |
+|       hashingobj.hash("C#"): 2260 at TrieMap.computeHash(TrieMap.java:1327)                                                                              |                                                                                                                                                            |
+|     insertifhc("C#", 2260, 3, Object#1): None#1 at TrieMap.putIfAbsent(TrieMap.java:1418)                                                                |                                                                                                                                                            |
+|       loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)                                                                                        |                                                                                                                                                            |
+|         <iteration 1> at TrieMap.insertifhc(TrieMap.java:1185)                                                                                           |                                                                                                                                                            |
+|           RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]                                                 |                                                                                                                                                            |
+|             root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                                                 |                                                                                                                                                            |
+|           r.rec_insertif("C#", 3, 2260, Object#1, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187) [recursive call x 8 times] |                                                                                                                                                            |
+|             loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                                           |                                                                                                                                                            |
+|               <iteration 1> at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                                              |                                                                                                                                                            |
+|                 GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                            |                                                                                                                                                            |
+|                   mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                         |                                                                                                                                                            |
+|                   m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                             |                                                                                                                                                            |
+|                 Array<BasicNode>#1[0] ➜ INode#2 at TrieMap.INode.rec_insertif(TrieMap.java:276)                                                          |                                                                                                                                                            |
+|             loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                                           |                                                                                                                                                            |
+|               <iteration 1> at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                                              |                                                                                                                                                            |
+|                 GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)                                                            |                                                                                                                                                            |
+|                   mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                         |                                                                                                                                                            |
+|                   m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                             |                                                                                                                                                            |
+|             ln.get("C#"): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:362)                                                                         |                                                                                                                                                            |
+|               listmap.get("C#"): None#1 at TrieMap.LNode.get(TrieMap.java:755) [recursive call x 2 times]                                                |                                                                                                                                                            |
+|                 key.equals("Aa"): false at ListMap.Node.get(ListMap.java:185)                                                                            |                                                                                                                                                            |
+|                 next ➜ Node#2 at ListMap.Node.get(ListMap.java:187)                                                                                      |                                                                                                                                                            |
+|                 next ➜ Node#2 at ListMap.Node.get(ListMap.java:188)                                                                                      |                                                                                                                                                            |
+|                 key.equals("BB"): false at ListMap.Node.get(ListMap.java:185)                                                                            |                                                                                                                                                            |
+|                 next ➜ null at ListMap.Node.get(ListMap.java:187)                                                                                        |                                                                                                                                                            |
+|                 Option.makeOption(null): None#1 at ListMap.Node.get(ListMap.java:189)                                                                    |                                                                                                                                                            |
+|                   Option.none ➜ None#1 at Option.makeOption(Option.java:17)                                                                              |                                                                                                                                                            |
+|   result: null                                                                                                                                           |                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getC(): null                                                                                                                                             |                                                                                                                                                            |
+|   map.get("C#"): null at LNodeConditionalOps.getC(ClassicSequentialSpecTest.kt:19)                                                                       |                                                                                                                                                            |
+|     lookup("C#"): null at TrieMap.get(TrieMap.java:1357)                                                                                                 |                                                                                                                                                            |
+|       computeHash("C#"): 2260 at TrieMap.lookup(TrieMap.java:1331)                                                                                       |                                                                                                                                                            |
+|         hashingobj.hash("C#"): 2260 at TrieMap.computeHash(TrieMap.java:1327)                                                                            |                                                                                                                                                            |
+|       lookuphc("C#", 2260): None#1 at TrieMap.lookup(TrieMap.java:1333)                                                                                  |                                                                                                                                                            |
+|         loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)                                                                                        |                                                                                                                                                            |
+|           <iteration 1> at TrieMap.lookuphc(TrieMap.java:1199)                                                                                           |                                                                                                                                                            |
+|             RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times]                                                 |                                                                                                                                                            |
+|               root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)                                                                               |                                                                                                                                                            |
+|             r.rec_lookup("C#", 2260, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.lookuphc(TrieMap.java:1200) [recursive call x 8 times]                |                                                                                                                                                            |
+|               loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                                           |                                                                                                                                                            |
+|                 <iteration 1> at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                                              |                                                                                                                                                            |
+|                   GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                            |                                                                                                                                                            |
+|                     mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                       |                                                                                                                                                            |
+|                     m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                           |                                                                                                                                                            |
+|                   Array<BasicNode>#1[0] ➜ INode#2 at TrieMap.INode.rec_lookup(TrieMap.java:423)                                                          |                                                                                                                                                            |
+|                   ct.isReadOnly(): false at TrieMap.INode.rec_lookup(TrieMap.java:426)                                                                   |                                                                                                                                                            |
+|               loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                                           |                                                                                                                                                            |
+|                 <iteration 1> at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                                              |                                                                                                                                                            |
+|                   GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:411)                                                            |                                                                                                                                                            |
+|                     mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)                                                                       |                                                                                                                                                            |
+|                     m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)                                                                           |                                                                                                                                                            |
+|               m.get("C#"): None#1 at TrieMap.INode.rec_lookup(TrieMap.java:452)                                                                          |                                                                                                                                                            |
+|                 listmap.get("C#"): None#1 at TrieMap.LNode.get(TrieMap.java:755) [recursive call x 2 times]                                              |                                                                                                                                                            |
+|                   key.equals("Aa"): false at ListMap.Node.get(ListMap.java:185)                                                                          |                                                                                                                                                            |
+|                   next ➜ Node#2 at ListMap.Node.get(ListMap.java:187)                                                                                    |                                                                                                                                                            |
+|                   next ➜ Node#2 at ListMap.Node.get(ListMap.java:188)                                                                                    |                                                                                                                                                            |
+|                   key.equals("BB"): false at ListMap.Node.get(ListMap.java:185)                                                                          |                                                                                                                                                            |
+|                   next ➜ null at ListMap.Node.get(ListMap.java:187)                                                                                      |                                                                                                                                                            |
+|                   Option.makeOption(null): None#1 at ListMap.Node.get(ListMap.java:189)                                                                  |                                                                                                                                                            |
+|                     Option.none ➜ None#1 at Option.makeOption(Option.java:17)                                                                            |                                                                                                                                                            |
+|   result: null                                                                                                                                           |                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingLNodeConditionalOpsClassicTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLNodeConditionalOpsClassicTest method=classic status=FAIL millis=13200

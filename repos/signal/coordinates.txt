@@ -1,0 +1,10 @@
+github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f
+# head of main on 2026-12-12 (= the pinned commit). Copied unmodified, compiled with bin/hunt-javac:
+#   core/util-jvm/src/main/java/org/signal/core/util/ResettableLazy.kt                      -> kotlin-src/
+#   core/util-jvm/src/main/java/org/signal/core/util/concurrent/{SettableFuture,ListenableFuture}.java -> java-src/
+#   core/util/src/main/java/org/signal/core/util/eventbus/{EventBus,EventHandler,ThreadMode,MainThreadPoster}.kt -> kotlin-src/
+#   lib/storage/src/main/java/org/signal/storage/keyvalue/{KeyValueStore,KeyValueDataSet,KeyValueReader,KeyValuePersistentStorage}.kt -> kotlin-src/
+# stubs (java-src/, see RESULT.md Notes): android.os.SystemClock, org.signal.core.util.{ThreadUtil,Util},
+#   org.signal.core.util.concurrent.SignalExecutors, org.signal.core.util.logging.Log
+# dependency (HUNT_INTRANSITIVE=1, HUNT_REPOS=https://dl.google.com/dl/android/maven2; Signal uses androidx.annotation:annotation:1.10.0):
+androidx.annotation:annotation-jvm:1.10.0

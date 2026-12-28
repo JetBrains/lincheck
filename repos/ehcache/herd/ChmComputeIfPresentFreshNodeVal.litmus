@@ -1,0 +1,18 @@
+AArch64 ChmComputeIfPresentFreshNodeVal
+"Ehcache ConcurrentHashMap fork, OnHeapStore.remove: P1 = compute on an empty bin (LDAR table, CASAL slot 0->reservation, STLR node.val in the Node constructor, STLR slot=node in setTabAt); P0 = computeIfPresent (LDR slot = tabAt, monitor enter on the node as CASAL on its header, address-dependent; LDR slot again; LDAR node.val, address-dependent on the node)"
+{
+tbl=0; slot=0; val=0; hdr=0;
+0:X1=tbl; 0:X2=slot; 0:X3=val; 0:X4=hdr; 0:X5=1; 0:X6=0; 0:X7=1;
+1:X1=tbl; 1:X2=slot; 1:X3=val; 1:X5=0; 1:X6=2; 1:X7=3; 1:X8=1;
+}
+ P0                  | P1                  ;
+ STLR W5,[X1]        | LDAR W9,[X1]        ;
+ LDR W10,[X2]        | CASAL W5,W6,[X2]    ;
+ EOR X11,X10,X10     | STLR W7,[X3]        ;
+ ADD X12,X4,X11      | STLR W8,[X2]        ;
+ CASAL W6,W7,[X12]   |                     ;
+ LDR W13,[X2]        |                     ;
+ EOR X14,X10,X10     |                     ;
+ ADD X15,X3,X14      |                     ;
+ LDAR W16,[X15]      |                     ;
+exists (1:X9=1 /\ 1:X5=0 /\ 0:X10=1 /\ 0:X6=0 /\ 0:X13=1 /\ 0:X16=0)

@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F279 comet-ml/opik · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=opik">comet-ml/opik</a>
+  <span class="pager">
+    <a href="F280.html" id="prev" title="Previous (F280) — key ←">←&nbsp;F280</a>
+    <a href="F08.html" id="next" title="Next (F08) — key →">F08&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F279</span>FreshSnapshot.keepFresh() brings back a value that a concurrent fresh() already reported stale (and can re-stamp a newer set() with an older time)</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-low"></i>low</span>
+    <a class="tag" href="../index.html#cause=check-then-act">Check-then-act</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 6 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/comet-ml/opik">comet-ml/opik</a> <span class="muted">★ 23,606 · Java · top 100 #112</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:comet-ml/opik@25d8c05df8da173c5b020210663b9f75298fb10d</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.comet.opik.domain.ailabels.FreshSnapshot</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingFreshSnapshotKeepFreshTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FreshSnapshotTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingFreshSnapshotKeepFreshTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingFreshSnapshotKeepFreshTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingFreshSnapshotKeepFreshTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">FreshSnapshotTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/opik/verify-logs/com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh()</td></tr></tbody><tbody><tr><td class='t0'>fresh()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field value</div><div class='lc-text'>[WARN] Failed to get object field offset for field at</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh(): void</td><td class='t1'>advance(1): void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#2</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#1): Taken#2</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#1): Taken#2</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#1, Taken#2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.set(1) at FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    FreshSnapshot.Taken.&lt;init&gt;(1, Instant#1): Taken#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Record.&lt;init&gt;(): Taken#1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.set(Taken#1) at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock.advance(2) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds.addAndGet(2): 2 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh() at FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#2 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 2 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(2): Instant#2 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#1): Taken#2 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock.advance(1) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds.addAndGet(1): 3 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.fresh(): Optional#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.get(): Taken#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#3 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant.ofEpochSecond(3): Instant#3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isStale(Taken#1, Instant#3): true at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      interval.get(): Duration#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Duration.ofSeconds(1): Duration#1 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Duration#1.multipliedBy(2): Duration#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant#1.plus(Duration#2): Instant#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      now.isAfter(Instant#4): true at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Optional.empty(): Optional#1 at FreshSnapshot.fresh(FreshSnapshot.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Optional#1.orElse(null): null at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#1 at AtomicReference.updateAndGet(AtomicReference.java:207)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#1): Taken#2 at AtomicReference.updateAndGet(AtomicReference.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isStale(Taken#1, Instant#2): false at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval.get(): Duration#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Duration.ofSeconds(1): Duration#3 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Duration#3.multipliedBy(2): Duration#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Instant#1.plus(Duration#4): Instant#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          now.isAfter(Instant#5): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        taken.value(): 1 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>        FreshSnapshot.Taken.&lt;init&gt;(1, Instant#2): Taken#2 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Record.&lt;init&gt;(): Taken#2 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#1, Taken#2): true at AtomicReference.updateAndGet(AtomicReference.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.fresh(): Optional#2 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.get(): Taken#2 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#6 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(3): Instant#6 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isStale(Taken#2, Instant#6): false at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      taken.at(): Instant#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval.get(): Duration#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Duration.ofSeconds(1): Duration#5 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Duration#5.multipliedBy(2): Duration#6 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant#2.plus(Duration#6): Instant#7 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      now.isAfter(Instant#7): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    taken.value(): 1 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Optional.of(1): Optional#2 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Optional.&lt;init&gt;(1): Optional#2 at Optional.of(Optional.java:113)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Object.&lt;init&gt;(): Optional#2 at Optional.&lt;init&gt;(Optional.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Optional#2.orElse(null): 1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/opik/verify-logs/com.comet.opik.domain.ailabels.FreshSnapshotTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 9</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>set(2)</td></tr></tbody><tbody><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>fresh()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field value</div><div class='lc-text'>[WARN] Failed to get object field offset for field at</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh(): void</td><td class='t1'>advance(1): void</td></tr><tr><td class='t0 e'></td><td class='t1'>set(2): void</td></tr></tbody><tbody><tr><td class='t0'>advance(2): void</td><td class='t1 e'></td></tr><tr><td class='t0'>fresh(): null</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#1): Taken#3</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>set(2)</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#2</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#2): Taken#3</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#2, Taken#3): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>fresh(): null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.set(1) at FreshSnapshotTest.set(FreshSnapshotTest.kt:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    FreshSnapshot.Taken.&lt;init&gt;(1, Instant#1): Taken#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Record.&lt;init&gt;(): Taken#1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.set(Taken#1) at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh() at FreshSnapshotTest.keepFresh(FreshSnapshotTest.kt:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#1): Taken#3 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock.advance(1) at FreshSnapshotTest.advance(FreshSnapshotTest.kt:45)</td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds.addAndGet(1): 1 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>set(2)</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.set(2) at FreshSnapshotTest.set(FreshSnapshotTest.kt:46)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#2 at FreshSnapshot.set(FreshSnapshot.java:35)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds.get(): 1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant.ofEpochSecond(1): Instant#2 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>    FreshSnapshot.Taken.&lt;init&gt;(2, Instant#2): Taken#2 at FreshSnapshot.set(FreshSnapshot.java:35)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Record.&lt;init&gt;(): Taken#2 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.set(Taken#2) at FreshSnapshot.set(FreshSnapshot.java:35)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#2 at AtomicReference.updateAndGet(AtomicReference.java:207)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#2): Taken#3 at AtomicReference.updateAndGet(AtomicReference.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isStale(Taken#2, Instant#1): false at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          taken.at(): Instant#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval.get(): Duration#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Duration.ofSeconds(1): Duration#1 at FreshSnapshotTest.snapshot$lambda$0(FreshSnapshotTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Duration#1.multipliedBy(2): Duration#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Instant#2.plus(Duration#2): Instant#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          now.isAfter(Instant#3): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        taken.value(): 2 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>        FreshSnapshot.Taken.&lt;init&gt;(2, Instant#1): Taken#3 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Record.&lt;init&gt;(): Taken#3 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#2, Taken#3): true at AtomicReference.updateAndGet(AtomicReference.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock.advance(2) at FreshSnapshotTest.advance(FreshSnapshotTest.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds.addAndGet(2): 3 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>fresh(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.fresh(): Optional#1 at FreshSnapshotTest.fresh(FreshSnapshotTest.kt:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.get(): Taken#3 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#4 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(3): Instant#4 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isStale(Taken#3, Instant#4): true at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval.get(): Duration#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Duration.ofSeconds(1): Duration#3 at FreshSnapshotTest.snapshot$lambda$0(FreshSnapshotTest.kt:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Duration#3.multipliedBy(2): Duration#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant#1.plus(Duration#4): Instant#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      now.isAfter(Instant#5): true at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Optional.empty(): Optional#1 at FreshSnapshot.fresh(FreshSnapshot.java:64)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Optional#1.orElse(null): null at FreshSnapshotTest.fresh(FreshSnapshotTest.kt:49)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/opik/logs/com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh()</td></tr></tbody><tbody><tr><td class='t0'>fresh()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field value</div><div class='lc-text'>[WARN] Failed to get object field offset for field at</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh(): void</td><td class='t1'>advance(1): void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    clock ➜ ManualClock#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#3</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  clock ➜ ManualClock#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock.advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds ➜ AtomicLong#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      seconds.get(): 2</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(2): Instant#3</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#2): Taken#2</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds.addAndGet(1): 3</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#1): Taken#2</td><td class='t1 e'></td></tr><tr><td class='t0'>        isStale(Taken#1, Instant#3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>          taken.at(): Instant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot ➜ FreshSnapshot#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.fresh(): Optional#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>          interval ➜ Lambda#1</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval.get(): Duration#1</td><td class='t1 e'></td></tr><tr><td class='t0'>          Duration#1.multipliedBy(2): Duration#2</td><td class='t1 e'></td></tr><tr><td class='t0'>          Instant#1.plus(Duration#2): Instant#4</td><td class='t1 e'></td></tr><tr><td class='t0'>          now.isAfter(Instant#4): false</td><td class='t1 e'></td></tr><tr><td class='t0'>        taken.value(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    latest ➜ AtomicReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>          value ➜ 1</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        value = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>        at = Instant#3</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#1, Taken#2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.get(): Taken#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock ➜ ManualClock#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#6</td></tr><tr><td class='t0 e'></td><td class='t1'>    isStale(Taken#1, Instant#6): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    Optional.empty(): Optional#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  Optional#1.orElse(null): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.set(1) at FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = 1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    at = Instant#1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.set(Taken#1) at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock ➜ ManualClock#1 at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock.advance(2) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds ➜ AtomicLong#1 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds.addAndGet(2): 2 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh() at FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#3 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  clock ➜ ManualClock#1 at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock.advance(1) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds ➜ AtomicLong#1 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      seconds.get(): 2 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(2): Instant#3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#2): Taken#2 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds.addAndGet(1): 3 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#1 at AtomicReference.updateAndGet(AtomicReference.java:207)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#1): Taken#2 at AtomicReference.updateAndGet(AtomicReference.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isStale(Taken#1, Instant#3): false at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            at ➜ Instant#1 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.fresh(): Optional#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>          interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval.get(): Duration#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Duration.ofSeconds(1): Duration#1 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Duration#1.multipliedBy(2): Duration#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Instant#1.plus(Duration#2): Instant#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          now.isAfter(Instant#4): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        taken.value(): 1 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    latest ➜ AtomicReference#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>          value ➜ 1 at FreshSnapshot.Taken.value(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>        value = 1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>        at = Instant#3 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#1, Taken#2): true at AtomicReference.updateAndGet(AtomicReference.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.get(): Taken#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock ➜ ManualClock#1 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#6 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant.ofEpochSecond(3): Instant#6 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isStale(Taken#1, Instant#6): true at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>        at ➜ Instant#1 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>      interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      interval.get(): Duration#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Duration.ofSeconds(1): Duration#3 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Duration#3.multipliedBy(2): Duration#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant#1.plus(Duration#4): Instant#7 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      now.isAfter(Instant#7): true at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Optional.empty(): Optional#1 at FreshSnapshot.fresh(FreshSnapshot.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Optional.EMPTY ➜ Optional#1 at Optional.empty(Optional.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Optional#1.orElse(null): null at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null at Optional.orElse(Optional.java:350)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.fresh(): Optional#2 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.get(): Taken#2 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#8 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(3): Instant#8 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isStale(Taken#2, Instant#8): false at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      taken.at(): Instant#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        at ➜ Instant#3 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval.get(): Duration#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Duration.ofSeconds(1): Duration#5 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Duration#5.multipliedBy(2): Duration#6 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant#3.plus(Duration#6): Instant#9 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      now.isAfter(Instant#9): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    taken.value(): 1 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at FreshSnapshot.Taken.value(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Optional.of(1): Optional#2 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at Optional.&lt;init&gt;(Optional.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Optional#2.orElse(null): 1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ 1 at Optional.orElse(Optional.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ 1 at Optional.orElse(Optional.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingFreshSnapshotKeepFreshTest#1
+    hb: T-1:0
+  T0:3: Alloc ManualClock#2
+    hb: T-1:0
+  T0:4: Alloc FreshSnapshot#3
+    hb: T-1:0
+  T0:5: Alloc AtomicLong#4
+    hb: T-1:0
+  T0:6: Alloc FindingFreshSnapshotKeepFreshTest$$Lambda#5
+    hb: T-1:0
+  T0:7: Alloc AtomicReference#6
+    hb: T-1:0
+  T0:8: Actor Start set(1)
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    rf: T0:4
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    rf: T0:4
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicLong#4.value read=0 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:5
+    hb: T-1:0
+  T0:19: Alloc Taken#7
+    hb: T-1:0
+  T0:20: Write Plain (as Volatile) Taken#7.FreshSnapshot$Taken.value final write=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) Taken#7.FreshSnapshot$Taken.at final write=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:22: Write Volatile AtomicReference#6.value write=Taken#7 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:23: Actor End set(1)
+    hb: T-1:0
+  T0:24: Actor Start advance(2)
+    hb: T-1:0
+  T0:25: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.clock final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    hb: T-1:0
+  T0:26: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:28: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:3
+    hb: T-1:0
+  T0:29: Read^req Volatile AtomicLong#4.value fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile AtomicLong#4.value read=0 fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:5
+    hb: T-1:0
+  T0:31: Write Volatile AtomicLong#4.value write=2 fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:32: Actor End advance(2)
+    hb: T-1:0
+  T0:33: ThreadFinish [0]
+    hb: T-1:0
+  T0:34: ThreadFork [1]
+    hb: T-1:0
+  T0:35: Actor Start keepFresh()
+    hb: T-1:0
+  T0:36: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)
+    hb: T-1:0
+  T0:37: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)
+    rf: T0:2
+    hb: T-1:0
+  T0:38: Read^req Plain (as Volatile) FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:50)
+    hb: T-1:0
+  T0:39: Read^rsp Plain (as Volatile) FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:50)
+    rf: T0:4
+    hb: T-1:0
+  T0:40: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:41: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicLong#4.value read=2 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:31
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:51)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:51)
+    rf: T0:4
+    hb: T-1:0
+  T0:46: Alloc FreshSnapshot$$Lambda#10
+    hb: T-1:0
+  T0:47: Read^req Volatile AtomicReference#6.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile AtomicReference#6.value read=Taken#7 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T0:22
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) Taken#7.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) Taken#7.FreshSnapshot$Taken.at final read=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:21
+    hb: T-1:0
+  T0:51: Read^req Plain (as Volatile) FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0
+  T0:52: Read^rsp Plain (as Volatile) FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0
+  T0:53: Read^req Plain (as Volatile) Taken#7.FreshSnapshot$Taken.value final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:54: Read^rsp Plain (as Volatile) Taken#7.FreshSnapshot$Taken.value final read=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    rf: T0:20
+    hb: T-1:0
+  T0:55: Alloc Taken#11
+    hb: T-1:0
+  T0:56: Write Plain (as Volatile) Taken#11.FreshSnapshot$Taken.value final write=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:57: Write Plain (as Volatile) Taken#11.FreshSnapshot$Taken.at final write=Instant#12 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:58: Read^req Volatile AtomicReference#6.value compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile AtomicReference#6.value read=Taken#7 compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T0:22
+    hb: T-1:0
+  T0:60: Write Volatile AtomicReference#6.value write=Taken#11 compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:61: Actor End keepFresh()
+    hb: T-1:0
+  T0:62: ThreadFinish [0]
+    hb: T-1:0
+  T0:63: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:64: ThreadJoin^rsp []
+    senders: T1:33
+    hb: T-1:0, T1:33
+  T0:65: Actor Start fresh()
+    hb: T-1:0, T1:33
+  T0:66: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    hb: T-1:0, T1:33
+  T0:67: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T1:33
+  T0:68: Read^req Plain (as Volatile) FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T1:33
+  T0:69: Read^rsp Plain (as Volatile) FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:70: Read^req Volatile AtomicReference#6.value at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T1:33
+  T0:71: Read^rsp Volatile AtomicReference#6.value read=Taken#11 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:60
+    hb: T-1:0, T1:33
+  T0:72: Read^req Plain (as Volatile) FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    hb: T-1:0, T1:33
+  T0:73: Read^rsp Plain (as Volatile) FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:74: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T1:33
+  T0:75: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0, T1:33
+  T0:76: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T1:33
+  T0:77: Read^rsp Volatile AtomicLong#4.value read=3 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T1:9
+    hb: T-1:0, T1:33
+  T0:78: Read^req Plain (as Volatile) Taken#11.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0, T1:33
+  T0:79: Read^rsp Plain (as Volatile) Taken#11.FreshSnapshot$Taken.at final read=Instant#12 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:57
+    hb: T-1:0, T1:33
+  T0:80: Read^req Plain (as Volatile) FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0, T1:33
+  T0:81: Read^rsp Plain (as Volatile) FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:82: Read^req Plain (as Volatile) Taken#11.FreshSnapshot$Taken.value final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    hb: T-1:0, T1:33
+  T0:83: Read^rsp Plain (as Volatile) Taken#11.FreshSnapshot$Taken.value final read=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    rf: T0:56
+    hb: T-1:0, T1:33
+  T0:84: Alloc Optional#13
+    hb: T-1:0, T1:33
+  T0:85: Write Plain (as Volatile) Optional#13.value final write=Long#8(1) at java/util/Optional.&lt;init&gt;(Optional.java:100)
+    hb: T-1:0, T1:33
+  T0:86: Read^req Plain (as Volatile) Optional#13.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T1:33
+  T0:87: Read^rsp Plain (as Volatile) Optional#13.value final read=Long#8(1) at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:85
+    hb: T-1:0, T1:33
+  T0:88: Read^req Plain (as Volatile) Optional#13.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T1:33
+  T0:89: Read^rsp Plain (as Volatile) Optional#13.value final read=Long#8(1) at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:85
+    hb: T-1:0, T1:33
+  T0:90: Actor End fresh()
+    hb: T-1:0, T1:33
+  T0:91: ThreadFinish [0]
+    hb: T-1:0, T1:33
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:34
+    hb: T-1:0, T0:34
+  T1:2: Actor Start advance(1)
+    hb: T-1:0, T0:34
+  T1:3: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.clock final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    hb: T-1:0, T0:34
+  T1:4: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T0:34
+  T1:5: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:34
+  T1:6: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:3
+    hb: T-1:0, T0:34
+  T1:7: Read^req Volatile AtomicLong#4.value fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:34
+  T1:8: Read^rsp Volatile AtomicLong#4.value read=2 fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:31
+    hb: T-1:0, T0:34
+  T1:9: Write Volatile AtomicLong#4.value write=3 fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:34
+  T1:10: Actor End advance(1)
+    hb: T-1:0, T0:34
+  T1:11: Actor Start fresh()
+    hb: T-1:0, T0:34
+  T1:12: Read^req Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    hb: T-1:0, T0:34
+  T1:13: Read^rsp Plain (as Volatile) FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T0:34
+  T1:14: Read^req Plain (as Volatile) FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T0:34
+  T1:15: Read^rsp Plain (as Volatile) FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:4
+    hb: T-1:0, T0:34
+  T1:16: Read^req Volatile AtomicReference#6.value at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T0:34
+  T1:17: Read^rsp Volatile AtomicReference#6.value read=Taken#7 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:22
+    hb: T-1:0, T0:34
+  T1:18: Read^req Plain (as Volatile) FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    hb: T-1:0, T0:34
+  T1:19: Read^rsp Plain (as Volatile) FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    rf: T0:4
+    hb: T-1:0, T0:34
+  T1:20: Read^req Plain (as Volatile) ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T0:34
+  T1:21: Read^rsp Plain (as Volatile) ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0, T0:34
+  T1:22: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T0:34
+  T1:23: Read^rsp Volatile AtomicLong#4.value read=3 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T1:9
+    hb: T-1:0, T0:34
+  T1:24: Read^req Plain (as Volatile) Taken#7.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0, T0:34
+  T1:25: Read^rsp Plain (as Volatile) Taken#7.FreshSnapshot$Taken.at final read=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:21
+    hb: T-1:0, T0:34
+  T1:26: Read^req Plain (as Volatile) FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0, T0:34
+  T1:27: Read^rsp Plain (as Volatile) FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0, T0:34
+  T1:28: Read^req Plain (as Volatile) Optional.EMPTY final at java/util/Optional.empty(Optional.java:88)
+    hb: T-1:0, T0:34
+  T1:29: Read^rsp Plain (as Volatile) Optional.EMPTY final read=Optional#14 at java/util/Optional.empty(Optional.java:88)
+    rf: T-1:0
+    hb: T-1:0, T0:34
+  T1:30: Read^req Plain (as Volatile) Optional#14.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T0:34
+  T1:31: Read^rsp Plain (as Volatile) Optional#14.value final read=null at java/util/Optional.orElse(Optional.java:350)
+    rf: T-1:0
+    hb: T-1:0, T0:34
+  T1:32: Actor End fresh()
+    hb: T-1:0, T0:34
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:34
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#4.value: T0:5 -&gt; T0:31 -&gt; T1:9
+  AtomicReference#6.value: T0:7 -&gt; T0:22 -&gt; T0:60
+  FindingFreshSnapshotKeepFreshTest#1.clock: T0:2
+  FindingFreshSnapshotKeepFreshTest#1.snapshot: T0:2
+  FreshSnapshot#3.clock: T0:4
+  FreshSnapshot#3.interval: T0:4
+  FreshSnapshot#3.latest: T0:4
+  ManualClock#2.seconds: T0:3
+  Optional#13.value: T0:84 -&gt; T0:85
+  Taken#11.FreshSnapshot$Taken.at: T0:55 -&gt; T0:57
+  Taken#11.FreshSnapshot$Taken.value: T0:55 -&gt; T0:56
+  Taken#7.FreshSnapshot$Taken.at: T0:19 -&gt; T0:21
+  Taken#7.FreshSnapshot$Taken.value: T0:19 -&gt; T0:20
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/opik/logs/com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh()</td></tr></tbody><tbody><tr><td class='t0'>fresh()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>[WARN] Failed to get object field offset for field value</div><div class='lc-text'>[WARN] Failed to get object field offset for field at</div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh(): void</td><td class='t1'>advance(1): void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    at = Instant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.set(Taken#1) [W15]</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot ➜ FreshSnapshot#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.fresh(): Optional#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest ➜ AtomicReference#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.get(): Taken#1 [reads-from W15]</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock ➜ ManualClock#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#6</td></tr><tr><td class='t0 e'></td><td class='t1'>    isStale(Taken#1, Instant#6): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    Optional.empty(): Optional#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  Optional#1.orElse(null): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.set(1) at FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#1 at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 0 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(0): Instant#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value = 1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    at = Instant#1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.set(Taken#1) [W15] at FreshSnapshot.set(FreshSnapshot.java:35)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>advance(2)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock ➜ ManualClock#1 at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>  clock.advance(2) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds ➜ AtomicLong#1 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>    seconds.addAndGet(2): 2 at ManualClock.advance(FreshSnapshotTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>keepFresh()</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.keepFresh() at FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#3 at FreshSnapshot.keepFresh(FreshSnapshot.java:50)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 2 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(2): Instant#3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.updateAndGet(Lambda#2): Taken#2 at FreshSnapshot.keepFresh(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.get(): Taken#1 at AtomicReference.updateAndGet(AtomicReference.java:207)</td><td class='t1 e'></td></tr><tr><td class='t0'>      updateFunction.apply(Taken#1): Taken#2 at AtomicReference.updateAndGet(AtomicReference.java:210)</td><td class='t1 e'></td></tr><tr><td class='t0'>        isStale(Taken#1, Instant#3): false at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            at ➜ Instant#1 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          interval.get(): Duration#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Duration.ofSeconds(1): Duration#1 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Duration#1.multipliedBy(2): Duration#2 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Instant#1.plus(Duration#2): Instant#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>          now.isAfter(Instant#4): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        taken.value(): 1 at FreshSnapshot.lambda$keepFresh$1(FreshSnapshot.java:51)</td><td class='t1 e'></td></tr><tr><td class='t0'>          value ➜ 1 at FreshSnapshot.Taken.value(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>        value = 1 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>        at = Instant#3 at FreshSnapshot.Taken.&lt;init&gt;(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AtomicReference#1.weakCompareAndSetVolatile(Taken#1, Taken#2): true at AtomicReference.updateAndGet(AtomicReference.java:211)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>advance(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock ➜ ManualClock#1 at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>  clock.advance(1) at FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)</td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds ➜ AtomicLong#1 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>    seconds.addAndGet(1): 3 at ManualClock.advance(FreshSnapshotTest.kt:33)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>fresh(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>  snapshot.fresh(): Optional#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest ➜ AtomicReference#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td></tr><tr><td class='t0 e'></td><td class='t1'>    latest.get(): Taken#1 [reads-from W15] at FreshSnapshot.fresh(FreshSnapshot.java:62)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock ➜ ManualClock#1 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>    clock.instant(): Instant#6 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant.ofEpochSecond(3): Instant#6 at ManualClock.instant(FreshSnapshotTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isStale(Taken#1, Instant#6): true at FreshSnapshot.fresh(FreshSnapshot.java:63)</td></tr><tr><td class='t0 e'></td><td class='t1'>      taken.at(): Instant#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>        at ➜ Instant#1 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td></tr><tr><td class='t0 e'></td><td class='t1'>      interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      interval.get(): Duration#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Duration.ofSeconds(1): Duration#3 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Duration#3.multipliedBy(2): Duration#4 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Instant#1.plus(Duration#4): Instant#7 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>      now.isAfter(Instant#7): true at FreshSnapshot.isStale(FreshSnapshot.java:70)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Optional.empty(): Optional#1 at FreshSnapshot.fresh(FreshSnapshot.java:64)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Optional.EMPTY ➜ Optional#1 at Optional.empty(Optional.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>  Optional#1.orElse(null): null at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td></tr><tr><td class='t0 e'></td><td class='t1'>    value ➜ null at Optional.orElse(Optional.java:350)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>fresh(): 1</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot ➜ FreshSnapshot#1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>  snapshot.fresh(): Optional#2 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest ➜ AtomicReference#1 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    latest.get(): Taken#2 at FreshSnapshot.fresh(FreshSnapshot.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock ➜ ManualClock#1 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    clock.instant(): Instant#8 at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds ➜ AtomicLong#1 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      seconds.get(): 3 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant.ofEpochSecond(3): Instant#8 at ManualClock.instant(FreshSnapshotTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isStale(Taken#2, Instant#8): false at FreshSnapshot.fresh(FreshSnapshot.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>      taken.at(): Instant#3 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        at ➜ Instant#3 at FreshSnapshot.Taken.at(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval ➜ Lambda#1 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      interval.get(): Duration#5 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Duration.ofSeconds(1): Duration#5 at FindingFreshSnapshotKeepFreshTest.snapshot$lambda$0(FindingFreshSnapshotKeepFreshTest.kt:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Duration#5.multipliedBy(2): Duration#6 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Instant#3.plus(Duration#6): Instant#9 at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>      now.isAfter(Instant#9): false at FreshSnapshot.isStale(FreshSnapshot.java:70)</td><td class='t1 e'></td></tr><tr><td class='t0'>    taken.value(): 1 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value ➜ 1 at FreshSnapshot.Taken.value(FreshSnapshot.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Optional.of(1): Optional#2 at FreshSnapshot.fresh(FreshSnapshot.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      value = 1 at Optional.&lt;init&gt;(Optional.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Optional#2.orElse(null): 1 at FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ 1 at Optional.orElse(Optional.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>    value ➜ 1 at Optional.orElse(Optional.java:350)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingFreshSnapshotKeepFreshTest#1
+    hb: T-1:0
+  T0:3: Alloc ManualClock#2
+    hb: T-1:0
+  T0:4: Alloc FreshSnapshot#3
+    hb: T-1:0
+  T0:5: Alloc AtomicLong#4
+    hb: T-1:0
+  T0:6: Alloc FindingFreshSnapshotKeepFreshTest$$Lambda#5
+    hb: T-1:0
+  T0:7: Alloc AtomicReference#6
+    hb: T-1:0
+  T0:8: Actor Start set(1)
+    hb: T-1:0
+  T0:9: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.set(FindingFreshSnapshotKeepFreshTest.kt:29)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Read^req Plain FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:12: Read^rsp Plain FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    rf: T0:4
+    hb: T-1:0
+  T0:13: Read^req Plain FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:14: Read^rsp Plain FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    rf: T0:4
+    hb: T-1:0
+  T0:15: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicLong#4.value read=0 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:5
+    hb: T-1:0
+  T0:19: Alloc Taken#7
+    hb: T-1:0
+  T0:20: Write Plain Taken#7.FreshSnapshot$Taken.value final write=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:21: Write Plain Taken#7.FreshSnapshot$Taken.at final write=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:22: Freeze Taken#7.FreshSnapshot$Taken.at, Taken#7.FreshSnapshot$Taken.value
+    hb: T-1:0
+  T0:23: Write Volatile AtomicReference#6.value write=Taken#7 at com/comet/opik/domain/ailabels/FreshSnapshot.set(FreshSnapshot.java:35)
+    hb: T-1:0
+  T0:24: Actor End set(1)
+    hb: T-1:0
+  T0:25: Actor Start advance(2)
+    hb: T-1:0
+  T0:26: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.clock final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    hb: T-1:0
+  T0:27: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    rf: T0:2
+    hb: T-1:0
+  T0:28: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:3
+    hb: T-1:0
+  T0:30: Read^req Volatile AtomicLong#4.value fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile AtomicLong#4.value read=0 fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:5
+    hb: T-1:0
+  T0:32: Write Volatile AtomicLong#4.value write=2 fetchAndAdd(2, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0
+  T0:33: Actor End advance(2)
+    hb: T-1:0
+  T0:34: ThreadFinish [0]
+    hb: T-1:0
+  T0:35: ThreadFork [1]
+    hb: T-1:0
+  T0:36: Actor Start keepFresh()
+    hb: T-1:0
+  T0:37: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)
+    hb: T-1:0
+  T0:38: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.keepFresh(FindingFreshSnapshotKeepFreshTest.kt:30)
+    rf: T0:2
+    hb: T-1:0
+  T0:39: Read^req Plain FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:50)
+    hb: T-1:0
+  T0:40: Read^rsp Plain FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:50)
+    rf: T0:4
+    hb: T-1:0
+  T0:41: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:42: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0
+  T0:43: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile AtomicLong#4.value read=2 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:32
+    hb: T-1:0
+  T0:45: Read^req Plain FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:51)
+    hb: T-1:0
+  T0:46: Read^rsp Plain FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.keepFresh(FreshSnapshot.java:51)
+    rf: T0:4
+    hb: T-1:0
+  T0:47: Alloc FreshSnapshot$$Lambda#10
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicReference#6.value at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicReference#6.value read=Taken#7 at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:207)
+    rf: T0:23
+    hb: T-1:0
+  T0:50: Read^req Plain Taken#7.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:51: Read^rsp Plain Taken#7.FreshSnapshot$Taken.at final read=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:21
+    hb: T-1:0
+  T0:52: Read^req Plain FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0
+  T0:53: Read^rsp Plain FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0
+  T0:54: Read^req Plain Taken#7.FreshSnapshot$Taken.value final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:55: Read^rsp Plain Taken#7.FreshSnapshot$Taken.value final read=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    rf: T0:20
+    hb: T-1:0
+  T0:56: Alloc Taken#11
+    hb: T-1:0
+  T0:57: Write Plain Taken#11.FreshSnapshot$Taken.value final write=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:58: Write Plain Taken#11.FreshSnapshot$Taken.at final write=Instant#12 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.&lt;init&gt;(FreshSnapshot.java:21)
+    hb: T-1:0
+  T0:59: Freeze Taken#11.FreshSnapshot$Taken.at, Taken#11.FreshSnapshot$Taken.value
+    hb: T-1:0
+  T0:60: Read^req Volatile AtomicReference#6.value compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile AtomicReference#6.value read=Taken#7 compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    rf: T0:23
+    hb: T-1:0
+  T0:62: Write Volatile AtomicReference#6.value write=Taken#11 compareAndSet(Taken#7, Taken#11) at java/util/concurrent/atomic/AtomicReference.updateAndGet(AtomicReference.java:211)
+    hb: T-1:0
+  T0:63: Actor End keepFresh()
+    hb: T-1:0
+  T0:64: ThreadFinish [0]
+    hb: T-1:0
+  T0:65: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:66: ThreadJoin^rsp []
+    senders: T1:33
+    hb: T-1:0, T1:33
+  T0:67: Actor Start fresh()
+    hb: T-1:0, T1:33
+  T0:68: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    hb: T-1:0, T1:33
+  T0:69: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T1:33
+  T0:70: Read^req Plain FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T1:33
+  T0:71: Read^rsp Plain FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:72: Read^req Volatile AtomicReference#6.value at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T1:33
+  T0:73: Read^rsp Volatile AtomicReference#6.value read=Taken#11 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:62
+    hb: T-1:0, T1:33
+  T0:74: Read^req Plain FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    hb: T-1:0, T1:33
+  T0:75: Read^rsp Plain FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:76: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T1:33
+  T0:77: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0, T1:33
+  T0:78: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T1:33
+  T0:79: Read^rsp Volatile AtomicLong#4.value read=3 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T1:9
+    hb: T-1:0, T1:33
+  T0:80: Read^req Plain Taken#11.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0, T1:33
+  T0:81: Read^rsp Plain Taken#11.FreshSnapshot$Taken.at final read=Instant#12 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:58
+    hb: T-1:0, T1:33
+  T0:82: Read^req Plain FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0, T1:33
+  T0:83: Read^rsp Plain FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0, T1:33
+  T0:84: Read^req Plain Taken#11.FreshSnapshot$Taken.value final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    hb: T-1:0, T1:33
+  T0:85: Read^rsp Plain Taken#11.FreshSnapshot$Taken.value final read=Long#8(1) at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.value(FreshSnapshot.java:21)
+    rf: T0:57
+    hb: T-1:0, T1:33
+  T0:86: Alloc Optional#13
+    hb: T-1:0, T1:33
+  T0:87: Write Plain Optional#13.value final write=Long#8(1) at java/util/Optional.&lt;init&gt;(Optional.java:100)
+    hb: T-1:0, T1:33
+  T0:88: Freeze Optional#13.value
+    hb: T-1:0, T1:33
+  T0:89: Read^req Plain Optional#13.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T1:33
+  T0:90: Read^rsp Plain Optional#13.value final read=Long#8(1) at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:87
+    hb: T-1:0, T1:33
+  T0:91: Read^req Plain Optional#13.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T1:33
+  T0:92: Read^rsp Plain Optional#13.value final read=Long#8(1) at java/util/Optional.orElse(Optional.java:350)
+    rf: T0:87
+    hb: T-1:0, T1:33
+  T0:93: Actor End fresh()
+    hb: T-1:0, T1:33
+  T0:94: ThreadFinish [0]
+    hb: T-1:0, T1:33
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:35
+    hb: T-1:0, T0:35
+  T1:2: Actor Start advance(1)
+    hb: T-1:0, T0:35
+  T1:3: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.clock final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    hb: T-1:0, T0:35
+  T1:4: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.advance(FindingFreshSnapshotKeepFreshTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T0:35
+  T1:5: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:35
+  T1:6: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:7: Read^req Volatile AtomicLong#4.value fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:35
+  T1:8: Read^rsp Volatile AtomicLong#4.value read=2 fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    rf: T0:32
+    hb: T-1:0, T0:35
+  T1:9: Write Volatile AtomicLong#4.value write=3 fetchAndAdd(1, Post) at com/comet/opik/domain/ailabels/ManualClock.advance(FreshSnapshotTest.kt:33)
+    hb: T-1:0, T0:35
+  T1:10: Actor End advance(1)
+    hb: T-1:0, T0:35
+  T1:11: Actor Start fresh()
+    hb: T-1:0, T0:35
+  T1:12: Read^req Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    hb: T-1:0, T0:35
+  T1:13: Read^rsp Plain FindingFreshSnapshotKeepFreshTest#1.snapshot final read=FreshSnapshot#3 at com/comet/opik/domain/ailabels/FindingFreshSnapshotKeepFreshTest.fresh(FindingFreshSnapshotKeepFreshTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T0:35
+  T1:14: Read^req Plain FreshSnapshot#3.latest final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T0:35
+  T1:15: Read^rsp Plain FreshSnapshot#3.latest final read=AtomicReference#6 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:4
+    hb: T-1:0, T0:35
+  T1:16: Read^req Volatile AtomicReference#6.value at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    hb: T-1:0, T0:35
+  T1:17: Read^rsp Volatile AtomicReference#6.value read=Taken#7 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:62)
+    rf: T0:23
+    hb: T-1:0, T0:35
+  T1:18: Read^req Plain FreshSnapshot#3.clock final at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    hb: T-1:0, T0:35
+  T1:19: Read^rsp Plain FreshSnapshot#3.clock final read=ManualClock#2 at com/comet/opik/domain/ailabels/FreshSnapshot.fresh(FreshSnapshot.java:63)
+    rf: T0:4
+    hb: T-1:0, T0:35
+  T1:20: Read^req Plain ManualClock#2.seconds final at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T0:35
+  T1:21: Read^rsp Plain ManualClock#2.seconds final read=AtomicLong#4 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:22: Read^req Volatile AtomicLong#4.value at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    hb: T-1:0, T0:35
+  T1:23: Read^rsp Volatile AtomicLong#4.value read=3 at com/comet/opik/domain/ailabels/ManualClock.instant(FreshSnapshotTest.kt:34)
+    rf: T1:9
+    hb: T-1:0, T0:35
+  T1:24: Read^req Plain Taken#7.FreshSnapshot$Taken.at final at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    hb: T-1:0, T0:35
+  T1:25: Read^rsp Plain Taken#7.FreshSnapshot$Taken.at final read=Instant#9 at com/comet/opik/domain/ailabels/FreshSnapshot$Taken.at(FreshSnapshot.java:21)
+    rf: T0:21
+    hb: T-1:0, T0:35
+  T1:26: Read^req Plain FreshSnapshot#3.interval final at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    hb: T-1:0, T0:35
+  T1:27: Read^rsp Plain FreshSnapshot#3.interval final read=FindingFreshSnapshotKeepFreshTest$$Lambda#5 at com/comet/opik/domain/ailabels/FreshSnapshot.isStale(FreshSnapshot.java:70)
+    rf: T0:4
+    hb: T-1:0, T0:35
+  T1:28: Read^req Plain Optional.EMPTY final at java/util/Optional.empty(Optional.java:88)
+    hb: T-1:0, T0:35
+  T1:29: Read^rsp Plain Optional.EMPTY final read=Optional#14 at java/util/Optional.empty(Optional.java:88)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:30: Read^req Plain Optional#14.value final at java/util/Optional.orElse(Optional.java:350)
+    hb: T-1:0, T0:35
+  T1:31: Read^rsp Plain Optional#14.value final read=null at java/util/Optional.orElse(Optional.java:350)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:32: Actor End fresh()
+    hb: T-1:0, T0:35
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:35
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#4.value: T0:5 -&gt; T0:32 -&gt; T1:9
+  AtomicReference#6.value: T0:7 -&gt; T0:23 -&gt; T0:62
+  FindingFreshSnapshotKeepFreshTest#1.clock: T0:2
+  FindingFreshSnapshotKeepFreshTest#1.snapshot: T0:2
+  FreshSnapshot#3.clock: T0:4
+  FreshSnapshot#3.interval: T0:4
+  FreshSnapshot#3.latest: T0:4
+  ManualClock#2.seconds: T0:3
+  Taken#11.FreshSnapshot$Taken.at: T0:56
+  Taken#11.FreshSnapshot$Taken.value: T0:56
+  Taken#7.FreshSnapshot$Taken.at: T0:19
+  Taken#7.FreshSnapshot$Taken.value: T0:19
+Additional coherence edges involving plain writes:
+  Optional#13.value: T0:86 -&gt; T0:87
+  Taken#11.FreshSnapshot$Taken.at: T0:56 -&gt; T0:58
+  Taken#11.FreshSnapshot$Taken.value: T0:56 -&gt; T0:57
+  Taken#7.FreshSnapshot$Taken.at: T0:19 -&gt; T0:21
+  Taken#7.FreshSnapshot$Taken.value: T0:19 -&gt; T0:20
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/opik/tests/FindingFreshSnapshotKeepFreshTest.kt</span><a class="raw" href="../../repos/opik/tests/FindingFreshSnapshotKeepFreshTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// comet-ml/opik@25d8c05d — FreshSnapshot.keepFresh() revives a value that a concurrent fresh() already reported stale.</span>
+<span class="c1">//</span>
+<span class="c1">// keepFresh() reads the clock once, before its compare-and-set loop (FreshSnapshot.java:50), and judges freshness</span>
+<span class="c1">// against that earlier time inside the loop (line 51). Between the two, the clock moves past the value's freshness</span>
+<span class="c1">// window and another thread's fresh() reports it stale (lines 61-66); keepFresh() then installs the value again,</span>
+<span class="c1">// stamped with its earlier time, and the next fresh() returns it. keepFresh()'s Javadoc: "A stale value stays stale,</span>
+<span class="c1">// so a pod that becomes leader again doesn't revive an old one" (lines 46-47).</span>
+<span class="c1">//</span>
+<span class="c1">// Refresh interval 1 s: a value taken at t is fresh while the clock is at most t + 2 s.</span>
+<span class="c1">// Before: set(1) at t=0, clock advanced to t=2 (still fresh). Thread 1: keepFresh(). Thread 2: advance the clock to</span>
+<span class="c1">// t=3, fresh(). After: fresh().</span>
+<span class="c1">// Every order of the three parallel steps gives either thread 2 fresh()=1 (keepFresh first, at t=2) or the final</span>
+<span class="c1">// fresh()=null (keepFresh at t=3 finds the value stale); the run gives thread 2 null and then the final read 1.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.comet.opik.domain.ailabels</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.Duration</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.Supplier</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingFreshSnapshotKeepFreshTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">clock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ManualClock</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">snapshot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FreshSnapshot</span><span class="o">&lt;</span><span class="kt">Long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">clock</span><span class="p">,</span><span class="w"> </span><span class="n">Supplier</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clock</span><span class="p">.</span><span class="na">advance</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">keepFresh</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">keepFresh</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fresh</span><span class="p">():</span><span class="w"> </span><span class="kt">Long?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">fresh</span><span class="p">().</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="k">set</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="n">advance</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="n">keepFresh</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="n">advance</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="n">fresh</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingFreshSnapshotKeepFreshTest</span><span class="o">::</span><span class="n">fresh</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/opik/tests/FreshSnapshotTest.kt</span><a class="raw" href="../../repos/opik/tests/FreshSnapshotTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// comet-ml/opik@25d8c05d — com.comet.opik.domain.ailabels.FreshSnapshot, the "latest value while fresh" holder behind</span>
+<span class="c1">// the per-pod ai-labels gauges (FreshSnapshot.java): one AtomicReference&lt;Taken(value, at)&gt;, replaced by set() (plain</span>
+<span class="c1">// set), update() (updateAndGet, the clock read inside the update function) and keepFresh() (updateAndGet, the clock</span>
+<span class="c1">// read once before it), read by fresh() and latest().</span>
+<span class="c1">//</span>
+<span class="c1">// Promises checked (FreshSnapshot.java): "exported only while fresh: taken within two refresh intervals" (lines</span>
+<span class="c1">// 14-15); update(): "The time is read in the update, so a concurrent update that lands later can't install an older</span>
+<span class="c1">// one" (line 40); keepFresh(): "Takes the latest value again now, if it is still fresh ... A stale value stays stale"</span>
+<span class="c1">// (lines 46-47). The checker compares every concurrent run against the operations run one at a time (the test class</span>
+<span class="c1">// itself is the sequential specification; the clock is part of its state and is advanced by an operation).</span>
+<span class="c1">// Refresh interval 1 s, so a value is stale once the clock is more than 2 s past the time it was taken.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.comet.opik.domain.ailabels</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.IntGen</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Param</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.Clock</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.Duration</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.Instant</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.ZoneId</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.ZoneOffset</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicLong</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.Supplier</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.UnaryOperator</span>
+
+<span class="cm">/** A clock the test advances; whole seconds since the epoch. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">ManualClock</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Clock</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">seconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicLong</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="k">by</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">seconds</span><span class="p">.</span><span class="na">addAndGet</span><span class="p">(</span><span class="k">by</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">instant</span><span class="p">():</span><span class="w"> </span><span class="n">Instant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Instant</span><span class="p">.</span><span class="na">ofEpochSecond</span><span class="p">(</span><span class="n">seconds</span><span class="p">.</span><span class="na">get</span><span class="p">())</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getZone</span><span class="p">():</span><span class="w"> </span><span class="n">ZoneId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ZoneOffset</span><span class="p">.</span><span class="na">UTC</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">withZone</span><span class="p">(</span><span class="n">zone</span><span class="p">:</span><span class="w"> </span><span class="n">ZoneId?</span><span class="p">):</span><span class="w"> </span><span class="n">Clock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span>
+<span class="p">}</span>
+
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"seconds"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"1:2"</span><span class="p">)</span>
+<span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IntGen</span><span class="o">::</span><span class="n">class</span><span class="p">,</span><span class="w"> </span><span class="n">conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"1:3"</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FreshSnapshotTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">clock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ManualClock</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">snapshot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FreshSnapshot</span><span class="o">&lt;</span><span class="kt">Long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">clock</span><span class="p">,</span><span class="w"> </span><span class="n">Supplier</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"seconds"</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clock</span><span class="p">.</span><span class="na">advance</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"value"</span><span class="p">)</span><span class="w"> </span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">update</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="n">UnaryOperator</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">keepFresh</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">keepFresh</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">fresh</span><span class="p">():</span><span class="w"> </span><span class="kt">Long?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">fresh</span><span class="p">().</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">latest</span><span class="p">():</span><span class="w"> </span><span class="kt">Long?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snapshot</span><span class="p">.</span><span class="na">latest</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span>
+<span class="w">            </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsPerThread</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>
+<span class="w">            </span><span class="n">operationsBefore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="n">operationsAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">            </span><span class="c1">// keepFresh() reads the clock (FreshSnapshot.java:50), the other thread sets a new value at a later time,</span>
+<span class="w">            </span><span class="c1">// then keepFresh() installs that value with its earlier time (line 51). The value set at t=1 must still be</span>
+<span class="w">            </span><span class="c1">// fresh at t=3 (3 is not after 1 + 2 s).</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="k">set</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="n">keepFresh</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="n">advance</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="k">set</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="n">advance</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FreshSnapshotTest</span><span class="o">::</span><span class="n">fresh</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F279</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

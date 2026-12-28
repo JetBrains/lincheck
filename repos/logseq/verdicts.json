@@ -1,0 +1,83 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "Diagnostics only: a compile-time duplicate-keyword error is missed or a registry entry is lost; the macro's output (vector ~@keyvals) does not depend on the registry, so the compiled program is unchanged.",
+      "title": "logseq's defkeywords macro checks and records keywords in a global volatile without atomicity: under shadow-cljs's default parallel compilation two files can define the same keyword without the build error, and a recorded keyword can be lost",
+      "structure": "logseq.common.defkeywords/defkeywords",
+      "summary": "The macro looks a keyword up in the global registry *defined-kws, a (volatile! {}) (defkeywords.cljc:5, 22), and records it later with vswap!, itself a separate .deref and .reset of Volatile.val (line 26; core.clj:2556-2563). shadow-cljs 3.4.4, which logseq pins in deps.edn, compiles independent namespaces as tasks of a fixed thread pool and expands macros there without a lock. So two expansions can both read 'not defined' and neither throws 'keyword already defined somewhere else', or both read the same map in vswap! and the later write drops the other's keyword.",
+      "evidence": "classic re-runs: FindingDefkeywordsMissedDuplicateTest FAIL (ok || ok) and FindingDefkeywordsLostUpdateTest FAIL (ok || ok, then the duplicate in a third file ok). Real threads without Lincheck (VerifyDefkeywordsRealThreadsTest, 50,000 rounds per phase, threads released together): ok || ok in 37,404 rounds, a keyword lost in 16,410. The control with swap-vals! on an atom passes jmm on the same scenarios.",
+      "contract": "Evident from the code, no documentation: defkeywords.cljc:22-25 throws (ex-info \"keyword already defined somewhere else\" {:kw kw :info info}) when a keyword is already recorded for another :file. The check was added with the registry in 8470da1786. clojure/core.clj:2557 (vswap!): \"Non-atomically swaps the value of the volatile\". Concurrency is the default: shadow-cljs 3.4.4 compiler.clj:1369-1383 (parallel unless :parallel-build false, never set in logseq's shadow-cljs.edn), 1263-1346 (one pool task per namespace), server/common.clj:76-83 (fixed pool, one thread per processor).",
+      "upstream": "not found (GitHub issue/PR search for defkeywords, \"already defined somewhere else\", defined-kws on 2026-12-12; file unchanged on master since 92ed692151, 2025-08-26)",
+      "repro": [
+        {"class": "FindingDefkeywordsMissedDuplicateTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingDefkeywordsLostUpdateTest", "method": "classic", "expect": "FAIL"},
+        {"class": "VerifyDefkeywordsRealThreadsTest", "method": "stress", "expect": "FAIL"},
+        {"class": "FindingDefkeywordsMissedDuplicateTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingDefkeywordsMissedDuplicateTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": [
+        "FindingDefkeywordsMissedDuplicateTest.kt",
+        "FindingDefkeywordsLostUpdateTest.kt",
+        "VerifyDefkeywordsRealThreadsTest.kt",
+        "DefkeywordsTest.kt",
+        "FixedDefkeywordsTest.kt",
+        "LogseqSupport.kt",
+        "LogseqAot.kt"
+      ],
+      "logs": [
+        "verify-logs/FindingDefkeywordsMissedDuplicateTest.classic.log",
+        "verify-logs/FindingDefkeywordsLostUpdateTest.classic.log",
+        "verify-logs/VerifyDefkeywordsRealThreadsTest.stress.log",
+        "FindingDefkeywordsMissedDuplicateTest.sc.log",
+        "FindingDefkeywordsMissedDuplicateTest.jmm.log",
+        "FindingDefkeywordsLostUpdateTest.jmm.log",
+        "FixedDefkeywordsTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Compile-time code. The macro runs in the shadow-cljs compiler on the JVM, not in the app. Corrections to the agent: the compiler is shadow-cljs 3.4.4 (deps.edn:35 with :deps true; the 3.4.6 of package.json is the npm launcher; the cited line numbers are the same in 3.4.4), and nine namespaces call the macro, not four (e.g. frontend.common-keywords and logseq.db.frontend.kv-entity both require only logseq.common.defkeywords, so they can compile at the same moment). Practical weight is small. The check already skips namespaces restored from the cache. Most logseq scripts compile several builds in one JVM, and the registry survives between builds, so a duplicate missed in one build is normally caught by the next build that expands both files from scratch. Running needs the AOT classes: after a full hunt-compile run `bin/hunt-run repos/logseq LogseqAot aot 300` first. The classic finding tests need a registry built before the run because of tool gap G2; HUNT_XMX=1200m avoids the RestFn transformation OOM."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Classic checker false negative: under lazy instrumentation, an object graph that exists before the run and is reached through a static field is instrumented one level deep. Only the class of the value read from the static field is transformed (ManagedStrategy.afterReadField); classes reached through its instance fields and instance calls are not, so their accesses are not switch points and the objects they publish stay 'local'.",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapClassicUninstrumentedFieldTest.kt",
+      "log": "verify-logs/ToolGapClassicUninstrumentedFieldTest.classic.log",
+      "notes": "Plain counter reached as static HOLDER, then instance field counter: classic PASS after 6 invocations (exhausted); sc FAIL inc(): 1 || inc(): 1 (verify-logs/ToolGapClassicUninstrumentedFieldTest.sc.log). Control, the same counter in a static field: classic FAIL 1 || 1 (verify-logs/ToolGapClassicUninstrumentedFieldControlTest.classic.log). Lincheck code: lazy unless trace recording, live debugging or instrumentAllClasses (LincheckInstrumentation.kt:425-436). Unrequested classes are not transformed (LincheckClassFileTransformer.kt:121-127). Static read: only the value's class hierarchy (ManagedStrategy.kt:1371-1372). Static calls only (:2224-2226). The test-instance traversal skips static fields, assuming static reads cover them (LincheckInstrumentation.kt:781-783). The experimental checker transforms the whole graph of every read value (EventStructureStrategy.kt:972-976). In logseq the agent's ToolGapClassicEmptyRegistryTest still passes classic with 142 invocations (verify-logs/ToolGapClassicEmptyRegistryTest.classic.log): Logseq.ORIGINAL (static) -> DefkeywordsImpl.macro / .registry (instance fields), so the macro class and clojure.lang.Volatile are never instrumented under classic. Not L24 (atomics' update functions, loop bound). It shares only the lazy mechanism with L33 (a hang)."
+    },
+    {
+      "title": "Clojure-compiled classes fail Lincheck's control-flow analysis ('Jump edge must be produced by the last opcode of the source block') and run uninstrumented under sc/jmm (logseq/common/defkeywords$defkeywords, hunt/defkeywords_fixed$defkeywords)",
+      "defect": "new",
+      "genuine": true,
+      "test": "repos/penpot/tests/ToolGapDeadCodeTest.kt (penpot G2)",
+      "log": "ToolGapClassicEmptyRegistryTest.sc.log",
+      "notes": "Sighting of penpot's G2 (lines 11-20 of the log). No effect on F1: the racing accesses are in clojure.lang.Volatile, which sc/jmm instrument, and F1 is shown by classic and real threads. No new reproducer."
+    },
+    {
+      "title": "clojure.lang.AFn and clojure.lang.RestFn cannot be instrumented (MethodTooLargeException in AFn.applyToHelper; RestFn's transformation ran out of heap at -Xmx900m)",
+      "defect": "new",
+      "genuine": true,
+      "test": "n/a (penpot G5; clojure run)",
+      "log": "ToolGapClassicEmptyRegistryTest.sc.log",
+      "notes": "Sighting (lines 41 and 66 of the log; the AFn warning is in every classic log). Calls through AFn/RestFn are invisible. No effect on F1."
+    },
+    {
+      "title": "Classes Clojure compiles at run time (DynamicClassLoader) are invisible to the checkers; worked around by AOT compilation (tests/LogseqAot.kt)",
+      "defect": "new",
+      "genuine": true,
+      "test": "repos/penpot/tests/ToolGapChildLoaderStaticReadTest.kt (penpot G1)",
+      "log": "n/a",
+      "notes": "Not met in logseq: the AOT workaround was applied before the first run. Not re-checked here; listed for completeness as penpot's G1."
+    }
+  ]
+}

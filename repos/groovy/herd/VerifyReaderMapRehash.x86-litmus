@@ -1,0 +1,7 @@
+X86_64 VerifyReaderMapRehash
+"The message-passing core of F1 on x86-64 (plain MOVs): newTable[6] then table on the writer, table then newTable[6] on the reader. The locked instructions of the two barrierLock sections can only add order. Run with: herd7 -model x86tso-mixed.cat"
+{ [s]=0; [t]=0; }
+ P0               | P1               ;
+ movl $1,(s)      | mov (t),%eax     ;
+ movl $1,(t)      | mov (s),%ebx     ;
+exists (1:rax=1 /\ 1:rbx=0)

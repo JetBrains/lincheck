@@ -1,0 +1,7 @@
+github:floci-io/floci@03a5a482bf1f230f2259d2dfd1a9c8503a77aba2
+io.floci:floci-core:0.1.0 (sources: https://repo1.maven.org/maven2/io/floci/floci-core/0.1.0/floci-core-0.1.0-sources.jar; 8 storage files copied unmodified into java-src/, the jar's class files are Java 25)
+jakarta.annotation:jakarta.annotation-api:3.0.0
+jakarta.enterprise:jakarta.enterprise.cdi-api:4.1.0
+jakarta.inject:jakarta.inject-api:2.0.1
+org.jboss.logging:jboss-logging:3.6.3.Final
+tools.jackson.core:jackson-databind:3.1.9

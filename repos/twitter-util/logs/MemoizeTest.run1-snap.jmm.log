@@ -1,0 +1,150 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| apply(2) | apply(3) |
+| apply(3) | apply(2) |
+| ------------------- |
+| snap()   |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Unable to transform kotlin/collections/ArraysKt___ArraysKt, proceeding without instrumentation
+	java.lang.ThreadDeath
+		at java.base/java.lang.Thread.stop(Thread.java:949)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.close(ActiveThreadPoolExecutor.kt:225)
+		at org.jetbrains.lincheck.runner.AbstractActiveThreadPoolRunner.close(Runner.kt:109)
+		at org.jetbrains.lincheck.strategy.Strategy.close(Strategy.kt:109)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.close(ManagedStrategy.kt:164)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.close(EventStructureStrategy.kt:184)
+		at kotlin.io.CloseableKt.closeFinally(Closeable.kt:46)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:125)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:85)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at MemoizeTest.jmm(Unknown Source)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+= The execution has hung, see the thread dump =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| apply(2): 21   | apply(3): 31 |
+| apply(3): 31   | apply(2): 21 |
+| ----------------------------- |
+| snap(): <hung> |              |
+| ----------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Thread-Lincheck-MemoizeTest-0:
+	org.jetbrains.lincheck.jvm.agent.bytecodeinfo.SMAPInfo.getLine(SMAPInfo.kt:285)
+	org.jetbrains.lincheck.jvm.agent.LincheckMethodVisitor.getCurrentLineStackTraceElement(LincheckMethodVisitor.kt:61)
+	org.jetbrains.lincheck.jvm.agent.LincheckMethodVisitor.createCurrentLineCodeLocation(LincheckMethodVisitor.kt:110)
+	org.jetbrains.lincheck.jvm.agent.transformers.LocalVariablesAccessTransformer.trackLocalVariableAccess(LocalVariablesAccessTransformer.kt:122)
+	org.jetbrains.lincheck.jvm.agent.transformers.LocalVariablesAccessTransformer.processReadVarInsn(LocalVariablesAccessTransformer.kt:114)
+	org.jetbrains.lincheck.jvm.agent.transformers.LocalVariablesAccessTransformer.visitVarInsn(LocalVariablesAccessTransformer.kt:76)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.jetbrains.lincheck.jvm.agent.transformers.InstructionMethodVisitor.visitVarInsn(InstructionMethodVisitor.kt:89)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.objectweb.asm.commons.AnalyzerAdapter.visitVarInsn(AnalyzerAdapter.java:248)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.jetbrains.lincheck.jvm.agent.analysis.AccessPathAnalyzerAdapter.visitVarInsn(AccessPathAnalyzer.kt:168)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.objectweb.asm.MethodVisitor.visitVarInsn(MethodVisitor.java:372)
+	org.objectweb.asm.tree.VarInsnNode.accept(VarInsnNode.java:74)
+	org.objectweb.asm.tree.InsnList.accept(InsnList.java:144)
+	org.objectweb.asm.tree.MethodNode.accept(MethodNode.java:751)
+	org.objectweb.asm.tree.MethodNode.accept(MethodNode.java:649)
+	org.objectweb.asm.tree.ClassNode.accept(ClassNode.java:468)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:165)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$1(LincheckClassFileTransformer.kt:134)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer$$Lambda$78/0x00007b97e41b6820.invoke(Unknown Source)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$2(LincheckClassFileTransformer.kt:133)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer$$Lambda$79/0x00007b97e41b6a48.apply(Unknown Source)
+	java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+	org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:133)
+	java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+	sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+	sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+	sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+	sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+	org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:473)
+	org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:686)
+	org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:671)
+	org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:1861)
+	sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:819)
+	kotlin.collections.CollectionsKt___CollectionsKt.sorted(_Collections.kt:1042)
+	MemoizeTest.snap(MemoizeTest.kt:32)
+	org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$150/0x00007b97e4251420.run(Unknown Source)
+	java.lang.Thread.run(Unknown Source)
+Thread-Lincheck-MemoizeTest-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Unknown Source)
+
+---- FAILURE: jmm(MemoizeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at MemoizeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MemoizeTest method=jmm status=FAIL millis=46778

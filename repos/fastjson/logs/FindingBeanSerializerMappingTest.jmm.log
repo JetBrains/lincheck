@@ -1,0 +1,1346 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| warm(id)  | warm(Id) |
+| -------------------- |
+| field(id) |          |
+| field(Id) |          |
+| -------------------- |
+
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| warm(id): void  | warm(Id): void |
+| -------------------------------- |
+| field(id): id   |                |
+| field(Id): null |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                             Thread 1                                             |                                           Thread 2                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| warm("id")                                                                                       |                                                                                              |
+|   serializer ➜ JavaBeanSerializer#1                                                              |                                                                                              |
+|   TypeUtils.fnv1a_64("id"): 628021283683842752                                                   |                                                                                              |
+|   serializer.getFieldSerializer(628021283683842752): FieldSerializer#1                           |                                                                                              |
+|     hashArray ➜ null                                                                             |                                                                                              |
+|     PropertyNamingStrategy.values(): Array<PropertyNamingStrategy>#2                             |                                                                                              |
+|     sortedGetters ➜ Array<FieldSerializer>#1                                                     |                                                                                              |
+|     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)     |                                                                                              |
+|     Arrays.sort(LongArray#1, 0, 2)                                                               |                                                                                              |
+|     hashArray = LongArray#2                                                                      |                                                                                              |
+|     hashArray ➜ LongArray#2                                                                      |                                                                                              |
+|     System.arraycopy(LongArray#1, 0, LongArray#2, 0, 2)                                          |                                                                                              |
+|     hashArray ➜ LongArray#2                                                                      |                                                                                              |
+|     Arrays.binarySearch(LongArray#2, 628021283683842752): 0                                      |                                                                                              |
+|     hashArrayMapping ➜ null                                                                      |                                                                                              |
+|     hashArray ➜ LongArray#2                                                                      |                                                                                              |
+|     Arrays.fill(ShortArray#1, -1)                                                                |                                                                                              |
+|     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)     |                                                                                              |
+|       <iteration 1>                                                                              |                                                                                              |
+|         sortedGetters ➜ Array<FieldSerializer>#1                                                 |                                                                                              |
+|         sortedGetters ➜ Array<FieldSerializer>#1                                                 |                                                                                              |
+|         Array<FieldSerializer>#1[0] ➜ FieldSerializer#1                                          |                                                                                              |
+|         sortedGetters[i].fieldInfo ➜ FieldInfo#1                                                 |                                                                                              |
+|         sortedGetters[i]fieldInfo.name ➜ "id"                                                    |                                                                                              |
+|         hashArray ➜ LongArray#2                                                                  |                                                                                              |
+|         TypeUtils.fnv1a_64("id"): 628021283683842752                                             |                                                                                              |
+|         Arrays.binarySearch(LongArray#2, 628021283683842752): 0                                  |                                                                                              |
+|         ShortArray#1[0] = 0                                                                      |                                                                                              |
+|         loop(7 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697) |                                                                                              |
+|           <iteration 1>                                                                          |                                                                                              |
+|           <iteration 2>                                                                          |                                                                                              |
+|             Array<PropertyNamingStrategy>#2[1] ➜ PascalCase                                      |                                                                                              |
+|             namingStrategies[j].translate("id"): "Id"                                            |                                                                                              |
+|             switch                                                                               |                                                                                              |
+|                                                                                                  | warm("Id")                                                                                   |
+|                                                                                                  |   serializer ➜ JavaBeanSerializer#1                                                          |
+|                                                                                                  |   TypeUtils.fnv1a_64("Id"): 658702056151387296                                               |
+|                                                                                                  |   serializer.getFieldSerializer(658702056151387296): null                                    |
+|                                                                                                  |     hashArray ➜ null                                                                         |
+|                                                                                                  |     PropertyNamingStrategy.values(): Array<PropertyNamingStrategy>#3                         |
+|                                                                                                  |     sortedGetters ➜ Array<FieldSerializer>#1                                                 |
+|                                                                                                  |     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658) |
+|                                                                                                  |     Arrays.sort(LongArray#3, 0, 2)                                                           |
+|                                                                                                  |     hashArray = LongArray#4                                                                  |
+|                                                                                                  |     switch                                                                                   |
+|             hashArray ➜ LongArray#4                                                              |                                                                                              |
+|             TypeUtils.fnv1a_64("Id"): 658702056151387296                                         |                                                                                              |
+|             Arrays.binarySearch(LongArray#4, 658702056151387296): -3                             |                                                                                              |
+|           <iteration 3>                                                                          |                                                                                              |
+|           <iteration 4>                                                                          |                                                                                              |
+|           <iteration 5>                                                                          |                                                                                              |
+|           <iteration 6>                                                                          |                                                                                              |
+|           <iteration 7>                                                                          |                                                                                              |
+|       <iteration 2>                                                                              |                                                                                              |
+|     hashArrayMapping = ShortArray#1                                                              |                                                                                              |
+|     hashArrayMapping ➜ ShortArray#1                                                              |                                                                                              |
+|     ShortArray#1[0] ➜ 0                                                                          |                                                                                              |
+|     sortedGetters ➜ Array<FieldSerializer>#1                                                     |                                                                                              |
+|     Array<FieldSerializer>#1[0] ➜ FieldSerializer#1                                              |                                                                                              |
+|   result: void                                                                                   |                                                                                              |
+|                                                                                                  |     hashArray ➜ LongArray#4                                                                  |
+|                                                                                                  |     System.arraycopy(LongArray#3, 0, LongArray#4, 0, 2)                                      |
+|                                                                                                  |     hashArray ➜ LongArray#4                                                                  |
+|                                                                                                  |     Arrays.binarySearch(LongArray#4, 658702056151387296): 1                                  |
+|                                                                                                  |     hashArrayMapping ➜ ShortArray#1                                                          |
+|                                                                                                  |     hashArrayMapping ➜ ShortArray#1                                                          |
+|                                                                                                  |     ShortArray#1[1] ➜ -1                                                                     |
+|                                                                                                  |   result: void                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| field("id"): id                                                                                  |                                                                                              |
+| field("Id"): null                                                                                |                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                    Thread 1                                                                                    |                                                                                    Thread 2                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| warm("id")                                                                                                                                                                     |                                                                                                                                                                                |
+|   serializer ➜ JavaBeanSerializer#1 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                                                           |                                                                                                                                                                                |
+|   TypeUtils.fnv1a_64("id"): 628021283683842752 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                                                |                                                                                                                                                                                |
+|     loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|       <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|   serializer.getFieldSerializer(628021283683842752): FieldSerializer#1 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                        |                                                                                                                                                                                |
+|     hashArray ➜ null at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)                                                                                     |                                                                                                                                                                                |
+|     PropertyNamingStrategy.values(): Array<PropertyNamingStrategy>#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:654)                                     |                                                                                                                                                                                |
+|       PropertyNamingStrategy.$VALUES ➜ Array<PropertyNamingStrategy>#1 at PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)                                         |                                                                                                                                                                                |
+|       $VALUES.clone(): Array<PropertyNamingStrategy>#2 at PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)                                                         |                                                                                                                                                                                |
+|     sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)                                                             |                                                                                                                                                                                |
+|     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                   |                                                                                                                                                                                |
+|       <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                      |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                         |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                         |                                                                                                                                                                                |
+|         Array<FieldSerializer>#1[0] ➜ FieldSerializer#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                  |                                                                                                                                                                                |
+|         sortedGetters[i].fieldInfo ➜ FieldInfo#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                         |                                                                                                                                                                                |
+|         sortedGetters[i]fieldInfo.name ➜ "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                            |                                                                                                                                                                                |
+|         TypeUtils.fnv1a_64("id"): 628021283683842752 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)                                                     |                                                                                                                                                                                |
+|           loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |                                                                                                                                                                                |
+|             <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |                                                                                                                                                                                |
+|         LongArray#1[0] = 628021283683842752 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)                                                              |                                                                                                                                                                                |
+|         loop(7 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                               |                                                                                                                                                                                |
+|           <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[0] ➜ CamelCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 0 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[0] ➜ 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[1] ➜ PascalCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                              |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "Id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[1] ➜ 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               CharArray#2[0] ➜ 'i' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |                                                                                                                                                                                |
+|               CharArray#2[0] = 'I' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |                                                                                                                                                                                |
+|             TypeUtils.fnv1a_64("Id"): 658702056151387296 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)                                                 |                                                                                                                                                                                |
+|               loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |                                                                                                                                                                                |
+|                 <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |                                                                                                                                                                                |
+|             LongArray#1[1] = 658702056151387296 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)                                                          |                                                                                                                                                                                |
+|           <iteration 3> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[2] ➜ SnakeCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[2] ➜ 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                           |                                                                                                                                                                                |
+|                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|                   buf.append('i'): StringBuilder#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |                                                                                                                                                                                |
+|                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|                   buf.append('d'): StringBuilder#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |                                                                                                                                                                                |
+|                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:30)                                                                         |                                                                                                                                                                                |
+|           <iteration 4> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[3] ➜ KebabCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[3] ➜ 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                           |                                                                                                                                                                                |
+|                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|                   buf.append('i'): StringBuilder#2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |                                                                                                                                                                                |
+|                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|                   buf.append('d'): StringBuilder#2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |                                                                                                                                                                                |
+|                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:46)                                                                         |                                                                                                                                                                                |
+|           <iteration 5> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[4] ➜ NoChange at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[4] ➜ 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 6> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[5] ➜ NeverUseThisValueExceptDefaultValue at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                     |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[5] ➜ 6 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 7> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |                                                                                                                                                                                |
+|       <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                      |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                         |                                                                                                                                                                                |
+|     Arrays.sort(LongArray#1, 0, 2) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)                                                                       |                                                                                                                                                                                |
+|     hashArray = LongArray#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:672)                                                                              |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)                                                                              |                                                                                                                                                                                |
+|     System.arraycopy(LongArray#1, 0, LongArray#2, 0, 2) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)                                                  |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                                                              |                                                                                                                                                                                |
+|     Arrays.binarySearch(LongArray#2, 628021283683842752): 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                              |                                                                                                                                                                                |
+|     hashArrayMapping ➜ null at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)                                                                              |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:686)                                                                              |                                                                                                                                                                                |
+|     Arrays.fill(ShortArray#1, -1) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:687)                                                                        |                                                                                                                                                                                |
+|       ShortArray#1[0] = -1 at Arrays.fill(Arrays.java:3217)                                                                                                                    |                                                                                                                                                                                |
+|       ShortArray#1[1] = -1 at Arrays.fill(Arrays.java:3217)                                                                                                                    |                                                                                                                                                                                |
+|     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)                                                                                   |                                                                                                                                                                                |
+|       <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)                                                                                      |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)                                                         |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)                                                         |                                                                                                                                                                                |
+|         Array<FieldSerializer>#1[0] ➜ FieldSerializer#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)                                                  |                                                                                                                                                                                |
+|         sortedGetters[i].fieldInfo ➜ FieldInfo#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)                                                         |                                                                                                                                                                                |
+|         sortedGetters[i]fieldInfo.name ➜ "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)                                                            |                                                                                                                                                                                |
+|         hashArray ➜ LongArray#2 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:691)                                                                          |                                                                                                                                                                                |
+|         TypeUtils.fnv1a_64("id"): 628021283683842752 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:692)                                                     |                                                                                                                                                                                |
+|           loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |                                                                                                                                                                                |
+|             <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |                                                                                                                                                                                |
+|         Arrays.binarySearch(LongArray#2, 628021283683842752): 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:691)                                          |                                                                                                                                                                                |
+|         ShortArray#1[0] = 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:694)                                                                              |                                                                                                                                                                                |
+|         loop(7 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                               |                                                                                                                                                                                |
+|           <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[0] ➜ CamelCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 0 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[0] ➜ 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[1] ➜ PascalCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                              |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "Id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[1] ➜ 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               CharArray#3[0] ➜ 'i' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |                                                                                                                                                                                |
+|               CharArray#3[0] = 'I' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |                                                                                                                                                                                |
+|             switch                                                                                                                                                             |                                                                                                                                                                                |
+|                                                                                                                                                                                | warm("Id")                                                                                                                                                                     |
+|                                                                                                                                                                                |   serializer ➜ JavaBeanSerializer#1 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                                                           |
+|                                                                                                                                                                                |   TypeUtils.fnv1a_64("Id"): 658702056151387296 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                                                |
+|                                                                                                                                                                                |     loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |
+|                                                                                                                                                                                |       <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |
+|                                                                                                                                                                                |   serializer.getFieldSerializer(658702056151387296): null at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)                                     |
+|                                                                                                                                                                                |     hashArray ➜ null at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)                                                                                     |
+|                                                                                                                                                                                |     PropertyNamingStrategy.values(): Array<PropertyNamingStrategy>#3 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:654)                                     |
+|                                                                                                                                                                                |       PropertyNamingStrategy.$VALUES ➜ Array<PropertyNamingStrategy>#1 at PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)                                         |
+|                                                                                                                                                                                |       $VALUES.clone(): Array<PropertyNamingStrategy>#3 at PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)                                                         |
+|                                                                                                                                                                                |     sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)                                                             |
+|                                                                                                                                                                                |     loop(2 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                   |
+|                                                                                                                                                                                |       <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                      |
+|                                                                                                                                                                                |         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                         |
+|                                                                                                                                                                                |         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                         |
+|                                                                                                                                                                                |         Array<FieldSerializer>#1[0] ➜ FieldSerializer#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                  |
+|                                                                                                                                                                                |         sortedGetters[i].fieldInfo ➜ FieldInfo#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                         |
+|                                                                                                                                                                                |         sortedGetters[i]fieldInfo.name ➜ "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)                                                            |
+|                                                                                                                                                                                |         TypeUtils.fnv1a_64("id"): 628021283683842752 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)                                                     |
+|                                                                                                                                                                                |           loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |
+|                                                                                                                                                                                |             <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                        |
+|                                                                                                                                                                                |         LongArray#3[0] = 628021283683842752 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)                                                              |
+|                                                                                                                                                                                |         loop(7 iterations) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                               |
+|                                                                                                                                                                                |           <iteration 1> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[0] ➜ CamelCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 0 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[0] ➜ 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |           <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[1] ➜ PascalCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                              |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "Id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[1] ➜ 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |               CharArray#4[0] ➜ 'i' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |
+|                                                                                                                                                                                |               CharArray#4[0] = 'I' at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)                                                                         |
+|                                                                                                                                                                                |             TypeUtils.fnv1a_64("Id"): 658702056151387296 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)                                                 |
+|                                                                                                                                                                                |               loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |
+|                                                                                                                                                                                |                 <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |
+|                                                                                                                                                                                |             LongArray#3[1] = 658702056151387296 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)                                                          |
+|                                                                                                                                                                                |           <iteration 3> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[2] ➜ SnakeCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[2] ➜ 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                           |
+|                                                                                                                                                                                |                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |
+|                                                                                                                                                                                |                   buf.append('i'): StringBuilder#3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |
+|                                                                                                                                                                                |                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |
+|                                                                                                                                                                                |                   buf.append('d'): StringBuilder#3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |
+|                                                                                                                                                                                |                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |
+|                                                                                                                                                                                |               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:30)                                                                         |
+|                                                                                                                                                                                |           <iteration 4> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[3] ➜ KebabCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                               |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[3] ➜ 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                           |
+|                                                                                                                                                                                |                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |
+|                                                                                                                                                                                |                   buf.append('i'): StringBuilder#4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |
+|                                                                                                                                                                                |                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |
+|                                                                                                                                                                                |                   buf.append('d'): StringBuilder#4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |
+|                                                                                                                                                                                |                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |
+|                                                                                                                                                                                |               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:46)                                                                         |
+|                                                                                                                                                                                |           <iteration 5> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[4] ➜ NoChange at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[4] ➜ 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |           <iteration 6> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |             Array<PropertyNamingStrategy>#3[5] ➜ NeverUseThisValueExceptDefaultValue at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                     |
+|                                                                                                                                                                                |             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)                                                    |
+|                                                                                                                                                                                |               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |
+|                                                                                                                                                                                |               ordinal(): 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |
+|                                                                                                                                                                                |               IntArray#1[5] ➜ 6 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |
+|                                                                                                                                                                                |           <iteration 7> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:662)                                                                                  |
+|                                                                                                                                                                                |       <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                                                      |
+|                                                                                                                                                                                |         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)                                                         |
+|                                                                                                                                                                                |     Arrays.sort(LongArray#3, 0, 2) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)                                                                       |
+|                                                                                                                                                                                |     hashArray = LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:672)                                                                              |
+|                                                                                                                                                                                |     switch                                                                                                                                                                     |
+|             hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:703)                                                                      |                                                                                                                                                                                |
+|             TypeUtils.fnv1a_64("Id"): 658702056151387296 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:704)                                                 |                                                                                                                                                                                |
+|               loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |                                                                                                                                                                                |
+|                 <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                    |                                                                                                                                                                                |
+|             Arrays.binarySearch(LongArray#4, 658702056151387296): -3 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:703)                                     |                                                                                                                                                                                |
+|           <iteration 3> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[2] ➜ SnakeCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[2] ➜ 1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                           |                                                                                                                                                                                |
+|                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|                   buf.append('i'): StringBuilder#5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |                                                                                                                                                                                |
+|                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|                   buf.append('d'): StringBuilder#5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:27)                                                         |                                                                                                                                                                                |
+|                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:18)                                                                              |                                                                                                                                                                                |
+|               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:30)                                                                         |                                                                                                                                                                                |
+|           <iteration 4> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[3] ➜ KebabCase at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                               |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 3 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[3] ➜ 2 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|               loop(3 iterations) at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                           |                                                                                                                                                                                |
+|                 <iteration 1> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|                   buf.append('i'): StringBuilder#6 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |                                                                                                                                                                                |
+|                 <iteration 2> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|                   buf.append('d'): StringBuilder#6 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:43)                                                         |                                                                                                                                                                                |
+|                 <iteration 3> at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:34)                                                                              |                                                                                                                                                                                |
+|               buf.toString(): "id" at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:46)                                                                         |                                                                                                                                                                                |
+|           <iteration 5> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[4] ➜ NoChange at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 4 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[4] ➜ 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 6> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|             Array<PropertyNamingStrategy>#2[5] ➜ NeverUseThisValueExceptDefaultValue at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                     |                                                                                                                                                                                |
+|             namingStrategies[j].translate("id"): "id" at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)                                                    |                                                                                                                                                                                |
+|               PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy ➜ IntArray#1 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15) |                                                                                                                                                                                |
+|               ordinal(): 5 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                                 |                                                                                                                                                                                |
+|               IntArray#1[5] ➜ 6 at PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)                                                                            |                                                                                                                                                                                |
+|           <iteration 7> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:697)                                                                                  |                                                                                                                                                                                |
+|       <iteration 2> at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)                                                                                      |                                                                                                                                                                                |
+|         sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)                                                         |                                                                                                                                                                                |
+|     hashArrayMapping = ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:710)                                                                      |                                                                                                                                                                                |
+|     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                      |                                                                                                                                                                                |
+|     ShortArray#1[0] ➜ 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                                  |                                                                                                                                                                                |
+|     sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)                                                             |                                                                                                                                                                                |
+|     Array<FieldSerializer>#1[0] ➜ FieldSerializer#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)                                                      |                                                                                                                                                                                |
+|   result: void                                                                                                                                                                 |                                                                                                                                                                                |
+|                                                                                                                                                                                |     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)                                                                              |
+|                                                                                                                                                                                |     System.arraycopy(LongArray#3, 0, LongArray#4, 0, 2) at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)                                                  |
+|                                                                                                                                                                                |     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                                                              |
+|                                                                                                                                                                                |     Arrays.binarySearch(LongArray#4, 658702056151387296): 1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                              |
+|                                                                                                                                                                                |     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)                                                                      |
+|                                                                                                                                                                                |     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                      |
+|                                                                                                                                                                                |     ShortArray#1[1] ➜ -1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                                 |
+|                                                                                                                                                                                |   result: void                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| field("id"): id                                                                                                                                                                |                                                                                                                                                                                |
+|   serializer ➜ JavaBeanSerializer#1 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                                          |                                                                                                                                                                                |
+|   TypeUtils.fnv1a_64("id"): 628021283683842752 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                               |                                                                                                                                                                                |
+|     loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|       <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|   serializer.getFieldSerializer(628021283683842752): FieldSerializer#1 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                       |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)                                                                              |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                                                              |                                                                                                                                                                                |
+|     Arrays.binarySearch(LongArray#4, 628021283683842752): 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                              |                                                                                                                                                                                |
+|     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)                                                                      |                                                                                                                                                                                |
+|     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                      |                                                                                                                                                                                |
+|     ShortArray#1[0] ➜ 0 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                                  |                                                                                                                                                                                |
+|     sortedGetters ➜ Array<FieldSerializer>#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)                                                             |                                                                                                                                                                                |
+|     Array<FieldSerializer>#1[0] ➜ FieldSerializer#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)                                                      |                                                                                                                                                                                |
+|   FieldSerializer#1.fieldInfo ➜ FieldInfo#1 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                                  |                                                                                                                                                                                |
+|   FieldInfo#1.name ➜ "id" at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                                                    |                                                                                                                                                                                |
+|   result: id                                                                                                                                                                   |                                                                                                                                                                                |
+| field("Id"): null                                                                                                                                                              |                                                                                                                                                                                |
+|   serializer ➜ JavaBeanSerializer#1 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                                          |                                                                                                                                                                                |
+|   TypeUtils.fnv1a_64("Id"): 658702056151387296 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                               |                                                                                                                                                                                |
+|     loop(3 iterations) at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|       <iterations 1-3> at TypeUtils.fnv1a_64(TypeUtils.java:3094)                                                                                                              |                                                                                                                                                                                |
+|   serializer.getFieldSerializer(658702056151387296): null at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)                                    |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)                                                                              |                                                                                                                                                                                |
+|     hashArray ➜ LongArray#4 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                                                              |                                                                                                                                                                                |
+|     Arrays.binarySearch(LongArray#4, 658702056151387296): 1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)                                              |                                                                                                                                                                                |
+|     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)                                                                      |                                                                                                                                                                                |
+|     hashArrayMapping ➜ ShortArray#1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                      |                                                                                                                                                                                |
+|     ShortArray#1[1] ➜ -1 at JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)                                                                                 |                                                                                                                                                                                |
+|   result: null                                                                                                                                                                 |                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBeanSerializerMappingTest#1
+    hb: T-1:0
+  T0:3: Alloc JavaBeanSerializer#2
+    hb: T-1:0
+  T0:4: Alloc FieldSerializer[]#3
+    hb: T-1:0
+  T0:5: Alloc SerializeBeanInfo#4
+    hb: T-1:0
+  T0:6: Alloc FieldSerializer#5
+    hb: T-1:0
+  T0:7: Alloc FieldInfo[]#6
+    hb: T-1:0
+  T0:8: Alloc FieldInfo#7
+    hb: T-1:0
+  T0:9: Alloc BeanContext#8
+    hb: T-1:0
+  T0:10: Alloc Method#9
+    hb: T-1:0
+  T0:11: Alloc Field#10
+    hb: T-1:0
+  T0:12: Alloc char[]#11
+    hb: T-1:0
+  T0:13: Alloc String[]#12
+    hb: T-1:0
+  T0:14: Alloc EmptyMap#13
+    hb: T-1:0
+  T0:15: ThreadFork [1]
+    hb: T-1:0
+  T0:16: Actor Start warm("id")
+    hb: T-1:0
+  T0:17: Read^req Plain FindingBeanSerializerMappingTest#1.serializer final at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)
+    hb: T-1:0
+  T0:18: Read^rsp Plain FindingBeanSerializerMappingTest#1.serializer final read=JavaBeanSerializer#2 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:19: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=null at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    rf: T0:3
+    hb: T-1:0
+  T0:21: Read^req Plain PropertyNamingStrategy.$VALUES final at com/alibaba/fastjson/PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)
+    hb: T-1:0
+  T0:22: Read^rsp Plain PropertyNamingStrategy.$VALUES final read=PropertyNamingStrategy[]#14 at com/alibaba/fastjson/PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Alloc PropertyNamingStrategy[]#15
+    hb: T-1:0
+  T0:24: Read^req Plain PropertyNamingStrategy[]#14[0]
+    hb: T-1:0
+  T0:25: Read^rsp Plain PropertyNamingStrategy[]#14[0] read=PropertyNamingStrategy#16
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Plain PropertyNamingStrategy[]#15[0] write=PropertyNamingStrategy#16
+    hb: T-1:0
+  T0:27: Read^req Plain PropertyNamingStrategy[]#14[1]
+    hb: T-1:0
+  T0:28: Read^rsp Plain PropertyNamingStrategy[]#14[1] read=PropertyNamingStrategy#17
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Plain PropertyNamingStrategy[]#15[1] write=PropertyNamingStrategy#17
+    hb: T-1:0
+  T0:30: Read^req Plain PropertyNamingStrategy[]#14[2]
+    hb: T-1:0
+  T0:31: Read^rsp Plain PropertyNamingStrategy[]#14[2] read=PropertyNamingStrategy#18
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Plain PropertyNamingStrategy[]#15[2] write=PropertyNamingStrategy#18
+    hb: T-1:0
+  T0:33: Read^req Plain PropertyNamingStrategy[]#14[3]
+    hb: T-1:0
+  T0:34: Read^rsp Plain PropertyNamingStrategy[]#14[3] read=PropertyNamingStrategy#19
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Write Plain PropertyNamingStrategy[]#15[3] write=PropertyNamingStrategy#19
+    hb: T-1:0
+  T0:36: Read^req Plain PropertyNamingStrategy[]#14[4]
+    hb: T-1:0
+  T0:37: Read^rsp Plain PropertyNamingStrategy[]#14[4] read=PropertyNamingStrategy#20
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Write Plain PropertyNamingStrategy[]#15[4] write=PropertyNamingStrategy#20
+    hb: T-1:0
+  T0:39: Read^req Plain PropertyNamingStrategy[]#14[5]
+    hb: T-1:0
+  T0:40: Read^rsp Plain PropertyNamingStrategy[]#14[5] read=PropertyNamingStrategy#21
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Write Plain PropertyNamingStrategy[]#15[5] write=PropertyNamingStrategy#21
+    hb: T-1:0
+  T0:42: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)
+    hb: T-1:0
+  T0:43: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)
+    rf: T0:3
+    hb: T-1:0
+  T0:44: Alloc long[]#22
+    hb: T-1:0
+  T0:45: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    hb: T-1:0
+  T0:46: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    rf: T0:3
+    hb: T-1:0
+  T0:47: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0
+  T0:48: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:3
+    hb: T-1:0
+  T0:49: Read^req Plain FieldSerializer[]#3[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0
+  T0:50: Read^rsp Plain FieldSerializer[]#3[0] read=FieldSerializer#5 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:4
+    hb: T-1:0
+  T0:51: Read^req Plain FieldSerializer#5.fieldInfo final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0
+  T0:52: Read^rsp Plain FieldSerializer#5.fieldInfo final read=FieldInfo#7 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:6
+    hb: T-1:0
+  T0:53: Read^req Plain FieldInfo#7.name final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0
+  T0:54: Read^rsp Plain FieldInfo#7.name final read=String#23("id") at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:8
+    hb: T-1:0
+  T0:55: Write Plain long[]#22[0] write=628021283683842752 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)
+    hb: T-1:0
+  T0:56: Read^req Plain PropertyNamingStrategy[]#15[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:57: Read^rsp Plain PropertyNamingStrategy[]#15[0] read=PropertyNamingStrategy#16 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:26
+    hb: T-1:0
+  T0:58: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:59: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain int[]#24[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:61: Read^rsp Plain int[]#24[0] read=4 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Plain PropertyNamingStrategy[]#15[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:63: Read^rsp Plain PropertyNamingStrategy[]#15[1] read=PropertyNamingStrategy#17 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:29
+    hb: T-1:0
+  T0:64: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:65: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain int[]#24[1] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:67: Read^rsp Plain int[]#24[1] read=3 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain char[]#25[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0
+  T0:69: Read^rsp Plain char[]#25[0] read='i' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Plain char[]#25[0] write='I' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0
+  T0:71: Alloc String#26("Id")
+    hb: T-1:0
+  T0:72: Freeze String#26("Id").coder, String#26("Id").value
+    hb: T-1:0
+  T0:73: Write Plain long[]#22[1] write=658702056151387296 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)
+    hb: T-1:0
+  T0:74: Read^req Plain PropertyNamingStrategy[]#15[2] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:75: Read^rsp Plain PropertyNamingStrategy[]#15[2] read=PropertyNamingStrategy#18 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:32
+    hb: T-1:0
+  T0:76: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:77: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Plain int[]#24[2] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:79: Read^rsp Plain int[]#24[2] read=1 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Alloc StringBuilder#27
+    hb: T-1:0
+  T0:81: Read^req Plain PropertyNamingStrategy[]#15[3] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:82: Read^rsp Plain PropertyNamingStrategy[]#15[3] read=PropertyNamingStrategy#19 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:35
+    hb: T-1:0
+  T0:83: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:84: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain int[]#24[3] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:86: Read^rsp Plain int[]#24[3] read=2 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Alloc StringBuilder#28
+    hb: T-1:0
+  T0:88: Read^req Plain PropertyNamingStrategy[]#15[4] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:89: Read^rsp Plain PropertyNamingStrategy[]#15[4] read=PropertyNamingStrategy#20 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:38
+    hb: T-1:0
+  T0:90: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:91: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Read^req Plain int[]#24[4] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:93: Read^rsp Plain int[]#24[4] read=5 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Plain PropertyNamingStrategy[]#15[5] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0
+  T0:95: Read^rsp Plain PropertyNamingStrategy[]#15[5] read=PropertyNamingStrategy#21 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T0:41
+    hb: T-1:0
+  T0:96: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:97: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Plain int[]#24[5] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:99: Read^rsp Plain int[]#24[5] read=6 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    hb: T-1:0
+  T0:101: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    rf: T0:3
+    hb: T-1:0
+  T0:102: Read^req Plain long[]#22[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    hb: T-1:0
+  T0:103: Read^rsp Plain long[]#22[0] read=628021283683842752 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    rf: T0:55
+    hb: T-1:0
+  T0:104: Read^req Plain long[]#22[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    hb: T-1:0
+  T0:105: Read^rsp Plain long[]#22[1] read=658702056151387296 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    rf: T0:73
+    hb: T-1:0
+  T0:106: Write Plain long[]#22[0] write=628021283683842752
+    hb: T-1:0
+  T0:107: Write Plain long[]#22[1] write=658702056151387296
+    hb: T-1:0
+  T0:108: Alloc long[]#29
+    hb: T-1:0
+  T0:109: Write Volatile JavaBeanSerializer#2.hashArray write=long[]#29 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:672)
+    hb: T-1:0
+  T0:110: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#29 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)
+    rf: T0:109
+    hb: T-1:0
+  T0:112: Read^req Plain long[]#22[0]
+    hb: T-1:0
+  T0:113: Read^rsp Plain long[]#22[0] read=628021283683842752
+    rf: T0:106
+    hb: T-1:0
+  T0:114: Write Plain long[]#29[0] write=628021283683842752
+    hb: T-1:0
+  T0:115: Read^req Plain long[]#22[1]
+    hb: T-1:0
+  T0:116: Read^rsp Plain long[]#22[1] read=658702056151387296
+    rf: T0:107
+    hb: T-1:0
+  T0:117: Write Plain long[]#29[1] write=658702056151387296
+    hb: T-1:0
+  T0:118: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#29 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    rf: T0:109
+    hb: T-1:0
+  T0:120: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=null at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    rf: T0:3
+    hb: T-1:0
+  T0:122: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:686)
+    hb: T-1:0
+  T0:123: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#29 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:686)
+    rf: T0:109
+    hb: T-1:0
+  T0:124: Alloc short[]#30
+    hb: T-1:0
+  T0:125: Write Plain short[]#30[0] write=-1 at java/util/Arrays.fill(Arrays.java:3217)
+    hb: T-1:0
+  T0:126: Write Plain short[]#30[1] write=-1 at java/util/Arrays.fill(Arrays.java:3217)
+    hb: T-1:0
+  T0:127: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)
+    hb: T-1:0
+  T0:128: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)
+    rf: T0:3
+    hb: T-1:0
+  T0:129: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    hb: T-1:0
+  T0:130: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    rf: T0:3
+    hb: T-1:0
+  T0:131: Read^req Plain FieldSerializer[]#3[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    hb: T-1:0
+  T0:132: Read^rsp Plain FieldSerializer[]#3[0] read=FieldSerializer#5 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    rf: T0:4
+    hb: T-1:0
+  T0:133: Read^req Plain FieldSerializer#5.fieldInfo final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    hb: T-1:0
+  T0:134: Read^rsp Plain FieldSerializer#5.fieldInfo final read=FieldInfo#7 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    rf: T0:6
+    hb: T-1:0
+  T0:135: Read^req Plain FieldInfo#7.name final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    hb: T-1:0
+  T0:136: Read^rsp Plain FieldInfo#7.name final read=String#23("id") at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:689)
+    rf: T0:8
+    hb: T-1:0
+  T0:137: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:691)
+    hb: T-1:0
+  T0:138: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#29 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:691)
+    rf: T0:109
+    hb: T-1:0
+  T0:139: Write Plain short[]#30[0] write=0 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:694)
+    hb: T-1:0
+  T0:140: Read^req Plain PropertyNamingStrategy[]#15[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0
+  T0:141: Read^rsp Plain PropertyNamingStrategy[]#15[0] read=PropertyNamingStrategy#16 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:26
+    hb: T-1:0
+  T0:142: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:143: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:144: Read^req Plain int[]#24[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:145: Read^rsp Plain int[]#24[0] read=4 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:146: Read^req Plain PropertyNamingStrategy[]#15[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0
+  T0:147: Read^rsp Plain PropertyNamingStrategy[]#15[1] read=PropertyNamingStrategy#17 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:29
+    hb: T-1:0
+  T0:148: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:149: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:150: Read^req Plain int[]#24[1] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0
+  T0:151: Read^rsp Plain int[]#24[1] read=3 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Plain char[]#31[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0
+  T0:153: Read^rsp Plain char[]#31[0] read='i' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:154: Write Plain char[]#31[0] write='I' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0
+  T0:155: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:703)
+    hb: T-1:0
+  T0:156: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:703)
+    rf: T1:94
+    hb: T-1:0, T1:94
+  T0:157: Read^req Plain PropertyNamingStrategy[]#15[2] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0, T1:94
+  T0:158: Read^rsp Plain PropertyNamingStrategy[]#15[2] read=PropertyNamingStrategy#18 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:32
+    hb: T-1:0, T1:94
+  T0:159: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:160: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:161: Read^req Plain int[]#24[2] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:162: Read^rsp Plain int[]#24[2] read=1 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:163: Alloc StringBuilder#33
+    hb: T-1:0, T1:94
+  T0:164: Read^req Plain PropertyNamingStrategy[]#15[3] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0, T1:94
+  T0:165: Read^rsp Plain PropertyNamingStrategy[]#15[3] read=PropertyNamingStrategy#19 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:35
+    hb: T-1:0, T1:94
+  T0:166: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:167: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:168: Read^req Plain int[]#24[3] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:169: Read^rsp Plain int[]#24[3] read=2 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:170: Alloc StringBuilder#34
+    hb: T-1:0, T1:94
+  T0:171: Read^req Plain PropertyNamingStrategy[]#15[4] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0, T1:94
+  T0:172: Read^rsp Plain PropertyNamingStrategy[]#15[4] read=PropertyNamingStrategy#20 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:38
+    hb: T-1:0, T1:94
+  T0:173: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:174: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:175: Read^req Plain int[]#24[4] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:176: Read^rsp Plain int[]#24[4] read=5 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:177: Read^req Plain PropertyNamingStrategy[]#15[5] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    hb: T-1:0, T1:94
+  T0:178: Read^rsp Plain PropertyNamingStrategy[]#15[5] read=PropertyNamingStrategy#21 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:698)
+    rf: T0:41
+    hb: T-1:0, T1:94
+  T0:179: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:180: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:181: Read^req Plain int[]#24[5] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T1:94
+  T0:182: Read^rsp Plain int[]#24[5] read=6 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T1:94
+  T0:183: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)
+    hb: T-1:0, T1:94
+  T0:184: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:688)
+    rf: T0:3
+    hb: T-1:0, T1:94
+  T0:185: Write Volatile JavaBeanSerializer#2.hashArrayMapping write=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:710)
+    hb: T-1:0, T1:94
+  T0:186: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:94
+  T0:187: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:185
+    hb: T-1:0, T1:94
+  T0:188: Read^req Plain short[]#30[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:94
+  T0:189: Read^rsp Plain short[]#30[0] read=0 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:139
+    hb: T-1:0, T1:94
+  T0:190: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    hb: T-1:0, T1:94
+  T0:191: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    rf: T0:3
+    hb: T-1:0, T1:94
+  T0:192: Read^req Plain FieldSerializer[]#3[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    hb: T-1:0, T1:94
+  T0:193: Read^rsp Plain FieldSerializer[]#3[0] read=FieldSerializer#5 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    rf: T0:4
+    hb: T-1:0, T1:94
+  T0:194: Actor End warm("id")
+    hb: T-1:0, T1:94
+  T0:195: ThreadFinish [0]
+    hb: T-1:0, T1:94
+  T0:196: ThreadJoin^req [1]
+    hb: T-1:0, T1:94
+  T0:197: ThreadJoin^rsp []
+    senders: T1:112
+    hb: T-1:0, T1:112
+  T0:198: Actor Start field("id")
+    hb: T-1:0, T1:112
+  T0:199: Read^req Plain FindingBeanSerializerMappingTest#1.serializer final at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    hb: T-1:0, T1:112
+  T0:200: Read^rsp Plain FindingBeanSerializerMappingTest#1.serializer final read=JavaBeanSerializer#2 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T1:112
+  T0:201: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    hb: T-1:0, T1:112
+  T0:202: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    rf: T1:94
+    hb: T-1:0, T1:112
+  T0:203: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    hb: T-1:0, T1:112
+  T0:204: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    rf: T1:94
+    hb: T-1:0, T1:112
+  T0:205: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    hb: T-1:0, T1:112
+  T0:206: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    rf: T0:185
+    hb: T-1:0, T1:112
+  T0:207: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:112
+  T0:208: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:185
+    hb: T-1:0, T1:112
+  T0:209: Read^req Plain short[]#30[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:112
+  T0:210: Read^rsp Plain short[]#30[0] read=0 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:139
+    hb: T-1:0, T1:112
+  T0:211: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    hb: T-1:0, T1:112
+  T0:212: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    rf: T0:3
+    hb: T-1:0, T1:112
+  T0:213: Read^req Plain FieldSerializer[]#3[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    hb: T-1:0, T1:112
+  T0:214: Read^rsp Plain FieldSerializer[]#3[0] read=FieldSerializer#5 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:715)
+    rf: T0:4
+    hb: T-1:0, T1:112
+  T0:215: Read^req Plain FieldSerializer#5.fieldInfo final at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    hb: T-1:0, T1:112
+  T0:216: Read^rsp Plain FieldSerializer#5.fieldInfo final read=FieldInfo#7 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    rf: T0:6
+    hb: T-1:0, T1:112
+  T0:217: Read^req Plain FieldInfo#7.name final at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    hb: T-1:0, T1:112
+  T0:218: Read^rsp Plain FieldInfo#7.name final read=String#23("id") at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    rf: T0:8
+    hb: T-1:0, T1:112
+  T0:219: Actor End field("id")
+    hb: T-1:0, T1:112
+  T0:220: Actor Start field("Id")
+    hb: T-1:0, T1:112
+  T0:221: Read^req Plain FindingBeanSerializerMappingTest#1.serializer final at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    hb: T-1:0, T1:112
+  T0:222: Read^rsp Plain FindingBeanSerializerMappingTest#1.serializer final read=JavaBeanSerializer#2 at FindingBeanSerializerMappingTest.field(FindingBeanSerializerMappingTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T1:112
+  T0:223: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    hb: T-1:0, T1:112
+  T0:224: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    rf: T1:94
+    hb: T-1:0, T1:112
+  T0:225: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    hb: T-1:0, T1:112
+  T0:226: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    rf: T1:94
+    hb: T-1:0, T1:112
+  T0:227: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    hb: T-1:0, T1:112
+  T0:228: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    rf: T0:185
+    hb: T-1:0, T1:112
+  T0:229: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:112
+  T0:230: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:185
+    hb: T-1:0, T1:112
+  T0:231: Read^req Plain short[]#30[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T1:112
+  T0:232: Read^rsp Plain short[]#30[1] read=-1 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:126
+    hb: T-1:0, T1:112
+  T0:233: Actor End field("Id")
+    hb: T-1:0, T1:112
+  T0:234: ThreadFinish [0]
+    hb: T-1:0, T1:112
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:15
+    hb: T-1:0, T0:15
+  T1:2: Actor Start warm("Id")
+    hb: T-1:0, T0:15
+  T1:3: Read^req Plain FindingBeanSerializerMappingTest#1.serializer final at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)
+    hb: T-1:0, T0:15
+  T1:4: Read^rsp Plain FindingBeanSerializerMappingTest#1.serializer final read=JavaBeanSerializer#2 at FindingBeanSerializerMappingTest.warm(FindingBeanSerializerMappingTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:15
+  T1:5: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    hb: T-1:0, T0:15
+  T1:6: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=null at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:653)
+    rf: T0:3
+    hb: T-1:0, T0:15
+  T1:7: Read^req Plain PropertyNamingStrategy.$VALUES final at com/alibaba/fastjson/PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)
+    hb: T-1:0, T0:15
+  T1:8: Read^rsp Plain PropertyNamingStrategy.$VALUES final read=PropertyNamingStrategy[]#14 at com/alibaba/fastjson/PropertyNamingStrategy.values(PropertyNamingStrategy.java:6)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:9: Alloc PropertyNamingStrategy[]#35
+    hb: T-1:0, T0:15
+  T1:10: Read^req Plain PropertyNamingStrategy[]#14[0]
+    hb: T-1:0, T0:15
+  T1:11: Read^rsp Plain PropertyNamingStrategy[]#14[0] read=PropertyNamingStrategy#16
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:12: Write Plain PropertyNamingStrategy[]#35[0] write=PropertyNamingStrategy#16
+    hb: T-1:0, T0:15
+  T1:13: Read^req Plain PropertyNamingStrategy[]#14[1]
+    hb: T-1:0, T0:15
+  T1:14: Read^rsp Plain PropertyNamingStrategy[]#14[1] read=PropertyNamingStrategy#17
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:15: Write Plain PropertyNamingStrategy[]#35[1] write=PropertyNamingStrategy#17
+    hb: T-1:0, T0:15
+  T1:16: Read^req Plain PropertyNamingStrategy[]#14[2]
+    hb: T-1:0, T0:15
+  T1:17: Read^rsp Plain PropertyNamingStrategy[]#14[2] read=PropertyNamingStrategy#18
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:18: Write Plain PropertyNamingStrategy[]#35[2] write=PropertyNamingStrategy#18
+    hb: T-1:0, T0:15
+  T1:19: Read^req Plain PropertyNamingStrategy[]#14[3]
+    hb: T-1:0, T0:15
+  T1:20: Read^rsp Plain PropertyNamingStrategy[]#14[3] read=PropertyNamingStrategy#19
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:21: Write Plain PropertyNamingStrategy[]#35[3] write=PropertyNamingStrategy#19
+    hb: T-1:0, T0:15
+  T1:22: Read^req Plain PropertyNamingStrategy[]#14[4]
+    hb: T-1:0, T0:15
+  T1:23: Read^rsp Plain PropertyNamingStrategy[]#14[4] read=PropertyNamingStrategy#20
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:24: Write Plain PropertyNamingStrategy[]#35[4] write=PropertyNamingStrategy#20
+    hb: T-1:0, T0:15
+  T1:25: Read^req Plain PropertyNamingStrategy[]#14[5]
+    hb: T-1:0, T0:15
+  T1:26: Read^rsp Plain PropertyNamingStrategy[]#14[5] read=PropertyNamingStrategy#21
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:27: Write Plain PropertyNamingStrategy[]#35[5] write=PropertyNamingStrategy#21
+    hb: T-1:0, T0:15
+  T1:28: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)
+    hb: T-1:0, T0:15
+  T1:29: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:656)
+    rf: T0:3
+    hb: T-1:0, T0:15
+  T1:30: Alloc long[]#36
+    hb: T-1:0, T0:15
+  T1:31: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    hb: T-1:0, T0:15
+  T1:32: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    rf: T0:3
+    hb: T-1:0, T0:15
+  T1:33: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0, T0:15
+  T1:34: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:3
+    hb: T-1:0, T0:15
+  T1:35: Read^req Plain FieldSerializer[]#3[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0, T0:15
+  T1:36: Read^rsp Plain FieldSerializer[]#3[0] read=FieldSerializer#5 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:4
+    hb: T-1:0, T0:15
+  T1:37: Read^req Plain FieldSerializer#5.fieldInfo final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0, T0:15
+  T1:38: Read^rsp Plain FieldSerializer#5.fieldInfo final read=FieldInfo#7 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:6
+    hb: T-1:0, T0:15
+  T1:39: Read^req Plain FieldInfo#7.name final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    hb: T-1:0, T0:15
+  T1:40: Read^rsp Plain FieldInfo#7.name final read=String#23("id") at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:659)
+    rf: T0:8
+    hb: T-1:0, T0:15
+  T1:41: Write Plain long[]#36[0] write=628021283683842752 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:660)
+    hb: T-1:0, T0:15
+  T1:42: Read^req Plain PropertyNamingStrategy[]#35[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:43: Read^rsp Plain PropertyNamingStrategy[]#35[0] read=PropertyNamingStrategy#16 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:12
+    hb: T-1:0, T0:15
+  T1:44: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:45: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:46: Read^req Plain int[]#24[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:47: Read^rsp Plain int[]#24[0] read=4 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:48: Read^req Plain PropertyNamingStrategy[]#35[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:49: Read^rsp Plain PropertyNamingStrategy[]#35[1] read=PropertyNamingStrategy#17 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:15
+    hb: T-1:0, T0:15
+  T1:50: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:51: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:52: Read^req Plain int[]#24[1] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:53: Read^rsp Plain int[]#24[1] read=3 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:54: Read^req Plain char[]#37[0] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0, T0:15
+  T1:55: Read^rsp Plain char[]#37[0] read='i' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:56: Write Plain char[]#37[0] write='I' at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:52)
+    hb: T-1:0, T0:15
+  T1:57: Freeze String#26("Id").coder, String#26("Id").value
+    hb: T-1:0, T0:15
+  T1:58: Write Plain long[]#36[1] write=658702056151387296 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:667)
+    hb: T-1:0, T0:15
+  T1:59: Read^req Plain PropertyNamingStrategy[]#35[2] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:60: Read^rsp Plain PropertyNamingStrategy[]#35[2] read=PropertyNamingStrategy#18 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:18
+    hb: T-1:0, T0:15
+  T1:61: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:62: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:63: Read^req Plain int[]#24[2] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:64: Read^rsp Plain int[]#24[2] read=1 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:65: Alloc StringBuilder#38
+    hb: T-1:0, T0:15
+  T1:66: Read^req Plain PropertyNamingStrategy[]#35[3] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:67: Read^rsp Plain PropertyNamingStrategy[]#35[3] read=PropertyNamingStrategy#19 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:21
+    hb: T-1:0, T0:15
+  T1:68: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:69: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:70: Read^req Plain int[]#24[3] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:71: Read^rsp Plain int[]#24[3] read=2 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:72: Alloc StringBuilder#39
+    hb: T-1:0, T0:15
+  T1:73: Read^req Plain PropertyNamingStrategy[]#35[4] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:74: Read^rsp Plain PropertyNamingStrategy[]#35[4] read=PropertyNamingStrategy#20 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:24
+    hb: T-1:0, T0:15
+  T1:75: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:76: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:77: Read^req Plain int[]#24[4] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:78: Read^rsp Plain int[]#24[4] read=5 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:79: Read^req Plain PropertyNamingStrategy[]#35[5] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    hb: T-1:0, T0:15
+  T1:80: Read^rsp Plain PropertyNamingStrategy[]#35[5] read=PropertyNamingStrategy#21 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:663)
+    rf: T1:27
+    hb: T-1:0, T0:15
+  T1:81: Read^req Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:82: Read^rsp Plain PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy final read=int[]#24 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:83: Read^req Plain int[]#24[5] at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    hb: T-1:0, T0:15
+  T1:84: Read^rsp Plain int[]#24[5] read=6 at com/alibaba/fastjson/PropertyNamingStrategy.translate(PropertyNamingStrategy.java:15)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:85: Read^req Plain JavaBeanSerializer#2.sortedGetters final at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    hb: T-1:0, T0:15
+  T1:86: Read^rsp Plain JavaBeanSerializer#2.sortedGetters final read=FieldSerializer[]#3 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:658)
+    rf: T0:3
+    hb: T-1:0, T0:15
+  T1:87: Read^req Plain long[]#36[0] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    hb: T-1:0, T0:15
+  T1:88: Read^rsp Plain long[]#36[0] read=628021283683842752 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    rf: T1:41
+    hb: T-1:0, T0:15
+  T1:89: Read^req Plain long[]#36[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    hb: T-1:0, T0:15
+  T1:90: Read^rsp Plain long[]#36[1] read=658702056151387296 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:670)
+    rf: T1:58
+    hb: T-1:0, T0:15
+  T1:91: Write Plain long[]#36[0] write=628021283683842752
+    hb: T-1:0, T0:15
+  T1:92: Write Plain long[]#36[1] write=658702056151387296
+    hb: T-1:0, T0:15
+  T1:93: Alloc long[]#32
+    hb: T-1:0, T0:15
+  T1:94: Write Volatile JavaBeanSerializer#2.hashArray write=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:672)
+    hb: T-1:0, T0:15
+  T1:95: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)
+    hb: T-1:0, T0:15
+  T1:96: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:673)
+    rf: T1:94
+    hb: T-1:0, T0:15
+  T1:97: Read^req Plain long[]#36[0]
+    hb: T-1:0, T0:15
+  T1:98: Read^rsp Plain long[]#36[0] read=628021283683842752
+    rf: T1:91
+    hb: T-1:0, T0:15
+  T1:99: Write Plain long[]#32[0] write=628021283683842752
+    hb: T-1:0, T0:15
+  T1:100: Read^req Plain long[]#36[1]
+    hb: T-1:0, T0:15
+  T1:101: Read^rsp Plain long[]#36[1] read=658702056151387296
+    rf: T1:92
+    hb: T-1:0, T0:15
+  T1:102: Write Plain long[]#32[1] write=658702056151387296
+    hb: T-1:0, T0:15
+  T1:103: Read^req Volatile JavaBeanSerializer#2.hashArray at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    hb: T-1:0, T0:15
+  T1:104: Read^rsp Volatile JavaBeanSerializer#2.hashArray read=long[]#32 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:676)
+    rf: T1:94
+    hb: T-1:0, T0:15
+  T1:105: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    hb: T-1:0, T0:15
+  T1:106: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:681)
+    rf: T0:185
+    hb: T-1:0, T0:185
+  T1:107: Read^req Volatile JavaBeanSerializer#2.hashArrayMapping at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T0:185
+  T1:108: Read^rsp Volatile JavaBeanSerializer#2.hashArrayMapping read=short[]#30 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:185
+    hb: T-1:0, T0:185
+  T1:109: Read^req Plain short[]#30[1] at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    hb: T-1:0, T0:185
+  T1:110: Read^rsp Plain short[]#30[1] read=-1 at com/alibaba/fastjson/serializer/JavaBeanSerializer.getFieldSerializer(JavaBeanSerializer.java:713)
+    rf: T0:126
+    hb: T-1:0, T0:185
+  T1:111: Actor End warm("Id")
+    hb: T-1:0, T0:185
+  T1:112: ThreadFinish [1]
+    hb: T-1:0, T0:185
+Coherence (adjacent atomic writes, including initialization):
+  FieldInfo#7.name: T0:8
+  FieldSerializer#5.fieldInfo: T0:6
+  FieldSerializer[]#3[0]: T0:4
+  FindingBeanSerializerMappingTest#1.serializer: T0:2
+  JavaBeanSerializer#2.hashArray: T0:3 -> T0:109 -> T1:94
+  JavaBeanSerializer#2.hashArrayMapping: T0:3 -> T0:185
+  JavaBeanSerializer#2.sortedGetters: T0:3
+  PropertyNamingStrategy$1.$SwitchMap$com$alibaba$fastjson$PropertyNamingStrategy: T-1:0
+  PropertyNamingStrategy.$VALUES: T-1:0
+  PropertyNamingStrategy[]#14[0]: T-1:0
+  PropertyNamingStrategy[]#14[1]: T-1:0
+  PropertyNamingStrategy[]#14[2]: T-1:0
+  PropertyNamingStrategy[]#14[3]: T-1:0
+  PropertyNamingStrategy[]#14[4]: T-1:0
+  PropertyNamingStrategy[]#14[5]: T-1:0
+  PropertyNamingStrategy[]#15[0]: T0:23
+  PropertyNamingStrategy[]#15[1]: T0:23
+  PropertyNamingStrategy[]#15[2]: T0:23
+  PropertyNamingStrategy[]#15[3]: T0:23
+  PropertyNamingStrategy[]#15[4]: T0:23
+  PropertyNamingStrategy[]#15[5]: T0:23
+  PropertyNamingStrategy[]#35[0]: T1:9
+  PropertyNamingStrategy[]#35[1]: T1:9
+  PropertyNamingStrategy[]#35[2]: T1:9
+  PropertyNamingStrategy[]#35[3]: T1:9
+  PropertyNamingStrategy[]#35[4]: T1:9
+  PropertyNamingStrategy[]#35[5]: T1:9
+  char[]#25[0]: T-1:0
+  char[]#31[0]: T-1:0
+  char[]#37[0]: T-1:0
+  int[]#24[0]: T-1:0
+  int[]#24[1]: T-1:0
+  int[]#24[2]: T-1:0
+  int[]#24[3]: T-1:0
+  int[]#24[4]: T-1:0
+  int[]#24[5]: T-1:0
+  long[]#22[0]: T0:44
+  long[]#22[1]: T0:44
+  long[]#29[0]: T0:108
+  long[]#29[1]: T0:108
+  long[]#36[0]: T1:30
+  long[]#36[1]: T1:30
+  short[]#30[0]: T0:124
+  short[]#30[1]: T0:124
+Additional coherence edges involving plain writes:
+  PropertyNamingStrategy[]#15[0]: T0:23 -> T0:26
+  PropertyNamingStrategy[]#15[1]: T0:23 -> T0:29
+  PropertyNamingStrategy[]#15[2]: T0:23 -> T0:32
+  PropertyNamingStrategy[]#15[3]: T0:23 -> T0:35
+  PropertyNamingStrategy[]#15[4]: T0:23 -> T0:38
+  PropertyNamingStrategy[]#15[5]: T0:23 -> T0:41
+  PropertyNamingStrategy[]#35[0]: T1:9 -> T1:12
+  PropertyNamingStrategy[]#35[1]: T1:9 -> T1:15
+  PropertyNamingStrategy[]#35[2]: T1:9 -> T1:18
+  PropertyNamingStrategy[]#35[3]: T1:9 -> T1:21
+  PropertyNamingStrategy[]#35[4]: T1:9 -> T1:24
+  PropertyNamingStrategy[]#35[5]: T1:9 -> T1:27
+  char[]#25[0]: T-1:0 -> T0:70
+  char[]#31[0]: T-1:0 -> T0:154
+  char[]#37[0]: T-1:0 -> T1:56
+  long[]#22[0]: T0:44 -> T0:55, T0:44 -> T0:106, T0:55 -> T0:106
+  long[]#22[1]: T0:44 -> T0:73, T0:44 -> T0:107, T0:73 -> T0:107
+  long[]#29[0]: T0:108 -> T0:114
+  long[]#29[1]: T0:108 -> T0:117
+  long[]#32[0]: T1:93 -> T1:99
+  long[]#32[1]: T1:93 -> T1:102
+  long[]#36[0]: T1:30 -> T1:41, T1:30 -> T1:91, T1:41 -> T1:91
+  long[]#36[1]: T1:30 -> T1:58, T1:30 -> T1:92, T1:58 -> T1:92
+  short[]#30[0]: T0:124 -> T0:125, T0:124 -> T0:139, T0:125 -> T0:139
+  short[]#30[1]: T0:124 -> T0:126
+
+---- FAILURE: jmm(FindingBeanSerializerMappingTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBeanSerializerMappingTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBeanSerializerMappingTest method=jmm status=FAIL millis=9115

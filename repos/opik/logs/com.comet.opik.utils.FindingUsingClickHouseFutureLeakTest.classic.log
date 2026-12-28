@@ -1,0 +1,181 @@
+18:11:20.378 [main] DEBUG reactor.util.Loggers -- Using Slf4j logging framework
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| subscribe() | cancel() |
+| ---------------------- |
+| complete()  |          |
+| closes()    |          |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+---- FAILURE: classic(com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------- |
+|     Thread 1      |    Thread 2    |
+| ---------------------------------- |
+| subscribe(): void | cancel(): void |
+| ---------------------------------- |
+| complete(): true  |                |
+| closes(): 0       |                |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| subscribe()      |          |
+|                  | cancel() |
+| --------------------------- |
+| complete(): true |          |
+| closes(): 0      |          |
+| --------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                           Thread 1                                                                                                           |                                                         Thread 2                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| subscribe()                                                                                                                                                                                                                  |                                                                                                                          |
+|   q.subscribe() at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:43)                                                                                                         |                                                                                                                          |
+|     mono.subscribe(CancellableSubscriber#1) at Query.subscribe(UsingClickHouseFutureTest.kt:54)                                                                                                                              |                                                                                                                          |
+|       Operators.toFluxOrMono(MonoContextWrite#1): MonoContextWrite#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                       |                                                                                                                          |
+|         Mono.fromDirect(MonoContextWrite#1): MonoContextWrite#1 at Operators.toFluxOrMono(Operators.java:994)                                                                                                                |                                                                                                                          |
+|           ContextPropagationSupport.shouldWrapPublisher(MonoContextWrite#1): false at Mono.fromDirect(Mono.java:585)                                                                                                         |                                                                                                                          |
+|             ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                                      |                                                                                                                          |
+|       MonoUsingWhen.ResourceSubscriber.<init>(CancellableSubscriber#1, Lambda#1, Lambda#2, Lambda#3, Lambda#2, true): ResourceSubscriber#1 at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                 |                                                                                                                          |
+|         Operators$DeferredSubscription.<init>(): ResourceSubscriber#1 at MonoUsingWhen.ResourceSubscriber.<init>(MonoUsingWhen.java:162)                                                                                     |                                                                                                                          |
+|           Object.<init>(): ResourceSubscriber#1 at Operators.DeferredSubscription.<init>(Operators.java:1670)                                                                                                                |                                                                                                                          |
+|       resourceSupplier.subscribe(ResourceSubscriber#1) at MonoUsingWhen.subscribe(MonoUsingWhen.java:97)                                                                                                                     |                                                                                                                          |
+|         Operators.onLastAssembly(MonoContextWrite#1): MonoContextWrite#1 at Mono.subscribe(Mono.java:4542)                                                                                                                   |                                                                                                                          |
+|           Hooks.onLastOperatorHook ➜ null at Operators.onLastAssembly(Operators.java:977)                                                                                                                                    |                                                                                                                          |
+|         Operators.toCoreSubscriber(ResourceSubscriber#1): ResourceSubscriber#1 at Mono.subscribe(Mono.java:4543)                                                                                                             |                                                                                                                          |
+|         loop(1 iterations) at Mono.subscribe(Mono.java:4553)                                                                                                                                                                 |                                                                                                                          |
+|           <iteration 1> at Mono.subscribe(Mono.java:4553)                                                                                                                                                                    |                                                                                                                          |
+|             subscribeOrReturn(ResourceSubscriber#1): ContextWriteSubscriber#1 at Mono.subscribe(Mono.java:4553)                                                                                                              |                                                                                                                          |
+|               actual.currentContext(): Context0#1 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39) [recursive call x 2 times]                                                                                 |                                                                                                                          |
+|                 Context.empty(): Context0#1 at CoreSubscriber.currentContext(CoreSubscriber.java:45)                                                                                                                         |                                                                                                                          |
+|               doOnContext.apply(Context0#1): Context1#1 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:39)                                                                                                      |                                                                                                                          |
+|                 ctx.getOrDefault("reactor.onDiscard.local", null): null at Operators.lambda$discardLocalAdapter$1(Operators.java:394)                                                                                        |                                                                                                                          |
+|                   hasKey("reactor.onDiscard.local"): false at ContextView.getOrDefault(ContextView.java:86)                                                                                                                  |                                                                                                                          |
+|                 ctx.put("reactor.onDiscard.local", Lambda#5): Context1#1 at Operators.lambda$discardLocalAdapter$1(Operators.java:396)                                                                                       |                                                                                                                          |
+|                   Context1.<init>("reactor.onDiscard.local", Lambda#5): Context1#1 at Context0.put(Context0.java:33)                                                                                                         |                                                                                                                          |
+|                     Object.<init>(): Context1#1 at Context1.<init>(Context1.java:31)                                                                                                                                         |                                                                                                                          |
+|               FluxContextWrite.ContextWriteSubscriber.<init>(ResourceSubscriber#1, Context1#1): ContextWriteSubscriber#1 at MonoContextWrite.subscribeOrReturn(MonoContextWrite.java:41)                                     |                                                                                                                          |
+|                 Object.<init>(): ContextWriteSubscriber#1 at FluxContextWrite.ContextWriteSubscriber.<init>(FluxContextWrite.java:68)                                                                                        |                                                                                                                          |
+|             nextOptimizableSource(): null at Mono.subscribe(Mono.java:4559)                                                                                                                                                  |                                                                                                                          |
+|         source(): MonoDefer#1 at Mono.subscribe(Mono.java:4561)                                                                                                                                                              |                                                                                                                          |
+|         Operators.restoreContextOnSubscriberIfPublisherNonInternal(MonoDefer#1, ContextWriteSubscriber#1): ContextWriteSubscriber#1 at Mono.subscribe(Mono.java:4568)                                                        |                                                                                                                          |
+|           ContextPropagationSupport.shouldWrapPublisher(MonoDefer#1): false at Operators.restoreContextOnSubscriberIfPublisherNonInternal(Operators.java:1009)                                                               |                                                                                                                          |
+|             ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                                      |                                                                                                                          |
+|         publisher.subscribe(ContextWriteSubscriber#1) at Mono.subscribe(Mono.java:4569)                                                                                                                                      |                                                                                                                          |
+|           supplier.get(): MonoCompletionStage#1 at MonoDefer.subscribe(MonoDefer.java:46) [recursive call x 2 times]                                                                                                         |                                                                                                                          |
+|             MonoCompletionStage.<init>(CompletableFuture#1, true): MonoCompletionStage#1 at Mono.lambda$fromFuture$0(Mono.java:681)                                                                                          |                                                                                                                          |
+|               Mono.<init>(): MonoCompletionStage#1 at MonoCompletionStage.<init>(MonoCompletionStage.java:48)                                                                                                                |                                                                                                                          |
+|                 Object.<init>(): MonoCompletionStage#1 at Mono.<init>(Mono.java:121)                                                                                                                                         |                                                                                                                          |
+|             Mono.onAssembly(MonoCompletionStage#1): MonoCompletionStage#1 at Mono.lambda$fromFuture$0(Mono.java:681)                                                                                                         |                                                                                                                          |
+|               Hooks.onEachOperatorHook ➜ null at Mono.onAssembly(Mono.java:5344)                                                                                                                                             |                                                                                                                          |
+|               Hooks.GLOBAL_TRACE ➜ false at Mono.onAssembly(Mono.java:5348)                                                                                                                                                  |                                                                                                                          |
+|           fromDirect(MonoCompletionStage#1): MonoCompletionStage#1 at MonoDefer.subscribe(MonoDefer.java:54)                                                                                                                 |                                                                                                                          |
+|             ContextPropagationSupport.shouldWrapPublisher(MonoCompletionStage#1): false at Mono.fromDirect(Mono.java:585)                                                                                                    |                                                                                                                          |
+|               ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at ContextPropagationSupport.shouldWrapPublisher(ContextPropagationSupport.java:92)                                                    |                                                                                                                          |
+|           MonoCompletionStage#1.subscribe(ContextWriteSubscriber#1) at MonoDefer.subscribe(MonoDefer.java:54)                                                                                                                |                                                                                                                          |
+|             Operators.restoreContextOnSubscriberIfAutoCPEnabled(MonoCompletionStage#1, ContextWriteSubscriber#1): ContextWriteSubscriber#1 at MonoCompletionStage.subscribe(MonoCompletionStage.java:55)                     |                                                                                                                          |
+|               ContextPropagationSupport.shouldPropagateContextToThreadLocals(): false at Operators.restoreContextOnSubscriberIfAutoCPEnabled(Operators.java:1017)                                                            |                                                                                                                          |
+|             MonoCompletionStage.MonoCompletionStageSubscription.<init>(ContextWriteSubscriber#1, CompletableFuture#1, true): MonoCompletionStageSubscription#1 at MonoCompletionStage.subscribe(MonoCompletionStage.java:56) |                                                                                                                          |
+|               Object.<init>(): MonoCompletionStageSubscription#1 at MonoCompletionStage.MonoCompletionStageSubscription.<init>(MonoCompletionStage.java:81)                                                                  |                                                                                                                          |
+|             wrapped.onSubscribe(MonoCompletionStageSubscription#1) at MonoCompletionStage.subscribe(MonoCompletionStage.java:56) [recursive call x 3 times]                                                                  |                                                                                                                          |
+|               Operators.validate(null, MonoCompletionStageSubscription#1): true at FluxContextWrite.ContextWriteSubscriber.onSubscribe(FluxContextWrite.java:98)                                                             |                                                                                                                          |
+|               subscription = ResourceSubscriber#1 at CancellableSubscriber.onSubscribe(UsingClickHouseFutureTest.kt:40)                                                                                                      |                                                                                                                          |
+|               s.request(9223372036854775807) at CancellableSubscriber.onSubscribe(UsingClickHouseFutureTest.kt:40)                                                                                                           |                                                                                                                          |
+|                 requested ➜ 0 at Operators.DeferredSubscription.request(Operators.java:1714)                                                                                                                                 |                                                                                                                          |
+|                 loop(1 iterations) at Operators.DeferredSubscription.request(Operators.java:1719)                                                                                                                            |                                                                                                                          |
+|                   <iteration 1> at Operators.DeferredSubscription.request(Operators.java:1719)                                                                                                                               |                                                                                                                          |
+|                     Operators.addCap(0, 9223372036854775807): 9223372036854775807 at Operators.DeferredSubscription.request(Operators.java:1722)                                                                             |                                                                                                                          |
+|                     requested.compareAndSet(0, 9223372036854775807): true at Operators.DeferredSubscription.request(Operators.java:1723)                                                                                     |                                                                                                                          |
+|                                                                                                                                                                                                                              | cancel()                                                                                                                 |
+|                                                                                                                                                                                                                              |   q.cancel() at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:44)        |
+|                                                                                                                                                                                                                              |     subscriber.getSubscription(): ResourceSubscriber#1 at Query.cancel(UsingClickHouseFutureTest.kt:55)                  |
+|                                                                                                                                                                                                                              |       subscription ➜ ResourceSubscriber#1 at CancellableSubscriber.getSubscription(UsingClickHouseFutureTest.kt:38)      |
+|                                                                                                                                                                                                                              |     ResourceSubscriber#1.cancel() at Query.cancel(UsingClickHouseFutureTest.kt:55) [recursive call x 3 times]            |
+|                                                                                                                                                                                                                              |       resourceProvided ➜ false at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:230)                        |
+|                                                                                                                                                                                                                              |       resourceSubscription ➜ ContextWriteSubscriber#1 at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:231) |
+|                                                                                                                                                                                                                              |       cancelled = true at MonoCompletionStage.MonoCompletionStageSubscription.cancel(MonoCompletionStage.java:150)       |
+|                                                                                                                                                                                                                              |       cancel() at MonoUsingWhen.ResourceSubscriber.cancel(MonoUsingWhen.java:234)                                        |
+|                                                                                                                                                                                                                              |         requested.getAndSet(-2): 9223372036854775807 at Operators.DeferredSubscription.cancel(Operators.java:1688)       |
+|                                                                                                                                                                                                                              |   result: void                                                                                                           |
+|   result: void                                                                                                                                                                                                               |                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| complete(): true                                                                                                                                                                                                             |                                                                                                                          |
+|   q.complete(): true at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:45)                                                                                                    |                                                                                                                          |
+|     CountingResponse.<init>(AtomicInteger#1): CountingResponse#1 at Query.complete(UsingClickHouseFutureTest.kt:56)                                                                                                          |                                                                                                                          |
+|       Object.<init>(): CountingResponse#1 at CountingResponse.<init>(UsingClickHouseFutureTest.kt:29)                                                                                                                        |                                                                                                                          |
+|     future.complete(CountingResponse#1): true at Query.complete(UsingClickHouseFutureTest.kt:56)                                                                                                                             |                                                                                                                          |
+|       completeValue(CountingResponse#1): true at CompletableFuture.complete(CompletableFuture.java:2146)                                                                                                                     |                                                                                                                          |
+|         result.compareAndSet(null, CountingResponse#1): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                                                  |                                                                                                                          |
+|       postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                                                                                                              |                                                                                                                          |
+|         loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                                     |                                                                                                                          |
+|           <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                                        |                                                                                                                          |
+|             stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                                                                       |                                                                                                                          |
+|   result: true                                                                                                                                                                                                               |                                                                                                                          |
+| closes(): 0                                                                                                                                                                                                                  |                                                                                                                          |
+|   q.getCloses(): AtomicInteger#1 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)                                                                                        |                                                                                                                          |
+|   AtomicInteger#1.get(): 0 at FindingUsingClickHouseFutureLeakTest.<unknown method>(FindingUsingClickHouseFutureLeakTest.kt:46)                                                                                              |                                                                                                                          |
+|   result: 0                                                                                                                                                                                                                  |                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest method=classic status=FAIL millis=25237

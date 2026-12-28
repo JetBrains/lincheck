@@ -1,0 +1,125 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| hash(1)  | hash(2)  |
+| ------------------- |
+
+= Invalid execution results =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| hash(1): 0 | hash(2): 2 |
+| ----------------------- |
+
+The following interleaving leads to the error:
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| hash(1): 0 |            |
+|            | hash(2): 2 |
+| ----------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                   |                                  Thread 2                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hash(1): 0                                                                  |                                                                             |
+|   v = 1 at ToolGapHashCodeOneTest.Key.<init>(ToolGapHashCodeOneTest.kt:12)  |                                                                             |
+|   v ➜ 1 at ToolGapHashCodeOneTest.Key.hashCode(ToolGapHashCodeOneTest.kt:0) |                                                                             |
+|   result: 0                                                                 |                                                                             |
+|                                                                             | hash(2): 2                                                                  |
+|                                                                             |   v = 2 at ToolGapHashCodeOneTest.Key.<init>(ToolGapHashCodeOneTest.kt:12)  |
+|                                                                             |   v ➜ 2 at ToolGapHashCodeOneTest.Key.hashCode(ToolGapHashCodeOneTest.kt:0) |
+|                                                                             |   result: 2                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapHashCodeOneTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start hash(1)
+    hb: T-1:0
+  T0:5: Alloc Key#2
+    hb: T-1:0
+  T0:6: Write Plain Key#2.ToolGapHashCodeOneTest$Key.v final write=1 at ToolGapHashCodeOneTest$Key.<init>(ToolGapHashCodeOneTest.kt:12)
+    hb: T-1:0
+  T0:7: Freeze Key#2.ToolGapHashCodeOneTest$Key.v
+    hb: T-1:0
+  T0:8: Read^req Plain Key#2.ToolGapHashCodeOneTest$Key.v final at ToolGapHashCodeOneTest$Key.hashCode(ToolGapHashCodeOneTest.kt:0)
+    hb: T-1:0
+  T0:9: Read^rsp Plain Key#2.ToolGapHashCodeOneTest$Key.v final read=1 at ToolGapHashCodeOneTest$Key.hashCode(ToolGapHashCodeOneTest.kt:0)
+    rf: T0:6
+    hb: T-1:0
+  T0:10: Actor End hash(1)
+    hb: T-1:0
+  T0:11: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start hash(2)
+    hb: T-1:0, T0:3
+  T1:3: Alloc Key#3
+    hb: T-1:0, T0:3
+  T1:4: Write Plain Key#3.ToolGapHashCodeOneTest$Key.v final write=2 at ToolGapHashCodeOneTest$Key.<init>(ToolGapHashCodeOneTest.kt:12)
+    hb: T-1:0, T0:3
+  T1:5: Freeze Key#3.ToolGapHashCodeOneTest$Key.v
+    hb: T-1:0, T0:3
+  T1:6: Read^req Plain Key#3.ToolGapHashCodeOneTest$Key.v final at ToolGapHashCodeOneTest$Key.hashCode(ToolGapHashCodeOneTest.kt:0)
+    hb: T-1:0, T0:3
+  T1:7: Read^rsp Plain Key#3.ToolGapHashCodeOneTest$Key.v final read=2 at ToolGapHashCodeOneTest$Key.hashCode(ToolGapHashCodeOneTest.kt:0)
+    rf: T1:4
+    hb: T-1:0, T0:3
+  T1:8: Actor End hash(2)
+    hb: T-1:0, T0:3
+  T1:9: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  Key#2.ToolGapHashCodeOneTest$Key.v: T0:5 -> T0:6
+  Key#3.ToolGapHashCodeOneTest$Key.v: T1:3 -> T1:4
+
+---- FAILURE: jmm(ToolGapHashCodeOneTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapHashCodeOneTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapHashCodeOneTest method=jmm status=FAIL millis=2887

@@ -1,0 +1,1745 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(10)  |          |
+| add(20)  |          |
+| ------------------- |
+| lows()   | reset()  |
+| ------------------- |
+| lows()   |          |
+| ------------------- |
+
+= Invalid execution results =
+| -------------------------------------- |
+|        Thread 1        |   Thread 2    |
+| -------------------------------------- |
+| add(10): void          |               |
+| add(20): void          |               |
+| -------------------------------------- |
+| lows(): 50.0/50.0/50.0 | reset(): void |
+| -------------------------------------- |
+| lows(): 50.0/50.0/50.0 |               |
+| -------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------- |
+|                      Thread 1                       |                   Thread 2                   |
+| -------------------------------------------------------------------------------------------------- |
+| add(10)                                             |                                              |
+| add(20)                                             |                                              |
+| -------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                              |                                              |
+|   switch                                            |                                              |
+|                                                     | reset()                                      |
+|                                                     |   switch                                     |
+|   stats ➜ FrameStats#1                              |                                              |
+|   stats.lows(10000000000): Lows#2                   |                                              |
+|     switch                                          |                                              |
+|                                                     |   switch                                     |
+|     switch                                          |                                              |
+|                                                     |   stats ➜ FrameStats#1                       |
+|                                                     |   stats.reset()                              |
+|                                                     |     switch                                   |
+|     MONITORENTER                                    |                                              |
+|     cachedLows ➜ Lows#1                             |                                              |
+|     FrameStats$Lows.Companion ➜ Companion#1         |                                              |
+|     Companion.getEMPTY(): Lows#1                    |                                              |
+|     lowsSize ➜ 2                                    |                                              |
+|     lowsRing ➜ LongArray#1                          |                                              |
+|     lowsSize ➜ 2                                    |                                              |
+|     Arrays.copyOf(LongArray#1, 2): LongArray#3      |                                              |
+|     copy.element = LongArray#3                      |                                              |
+|     Unit.INSTANCE ➜ Unit                            |                                              |
+|     MONITOREXIT                                     |                                              |
+|     copy.element ➜ LongArray#3                      |                                              |
+|     ArraysKt.sort(LongArray#3)                      |                                              |
+|       switch                                        |                                              |
+|                                                     |     MONITORENTER                             |
+|                                                     |     switch                                   |
+|       Arrays.sort(LongArray#3)                      |                                              |
+|     lows$at(ObjectRef#1, 0.99): 50.0                |                                              |
+|     lows$at(ObjectRef#1, 0.999): 50.0               |                                              |
+|     lows$at(ObjectRef#1, 0.9999): 50.0              |                                              |
+|     low1Fps = 50.0                                  |                                              |
+|     low01Fps = 50.0                                 |                                              |
+|     low001Fps = 50.0                                |                                              |
+|     MONITORENTER                                    |                                              |
+|     switch                                          |                                              |
+|                                                     |     graph ➜ FloatArray#1                     |
+|                                                     |     ArraysKt.fill(FloatArray#1, 0.0, 0, 200) |
+|                                                     |     graphHead = 0                            |
+|                                                     |     graphFrames = 0                          |
+|                                                     |     lastPresentNs = 0                        |
+|                                                     |     lastFpsUpdateNs = 0                      |
+|                                                     |     framesSinceUpdate = 0                    |
+|                                                     |     lowsHead = 0                             |
+|                                                     |     lowsSize = 0                             |
+|                                                     |     FrameStats$Lows.Companion ➜ Companion#1  |
+|                                                     |     Companion.getEMPTY(): Lows#1             |
+|                                                     |     cachedLows = Lows#1                      |
+|                                                     |     cachedLowsNs = 0                         |
+|                                                     |     sessionStartNs = 0                       |
+|                                                     |     sessionFrames = 0                        |
+|                                                     |     slowHead = 0                             |
+|                                                     |     slowSize = 0                             |
+|                                                     |     fps = 0.0                                |
+|                                                     |     count ➜ 2                                |
+|                                                     |     count = 3                                |
+|                                                     |     MONITOREXIT                              |
+|                                                     |   result: void                               |
+|     cachedLows = Lows#2                             |                                              |
+|     cachedLowsNs = 10000000000                      |                                              |
+|     Unit.INSTANCE ➜ Unit                            |                                              |
+|     MONITOREXIT                                     |                                              |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0" |                                              |
+|   result: 50.0/50.0/50.0                            |                                              |
+| -------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                              |                                              |
+| -------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                   Thread 1                                                                   |                                                    Thread 2                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(10)                                                                                                                                      |                                                                                                                 |
+|   stats ➜ FrameStats#1 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                              |                                                                                                                 |
+|   stats.add(10000000, 10000000000) at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                  |                                                                                                                 |
+|     MONITORENTER at FrameStats.add(GameFrames.kt:0)                                                                                          |                                                                                                                 |
+|     lastPresentNs ➜ 0 at FrameStats.add(GameFrames.kt:40)                                                                                    |                                                                                                                 |
+|     lastFpsUpdateNs ➜ 0 at FrameStats.add(GameFrames.kt:45)                                                                                  |                                                                                                                 |
+|     framesSinceUpdate ➜ 0 at FrameStats.add(GameFrames.kt:47)                                                                                |                                                                                                                 |
+|     fps = 0.0 at FrameStats.add(GameFrames.kt:47)                                                                                            |                                                                                                                 |
+|     framesSinceUpdate = 0 at FrameStats.add(GameFrames.kt:48)                                                                                |                                                                                                                 |
+|     lastFpsUpdateNs = 10000000000 at FrameStats.add(GameFrames.kt:49)                                                                        |                                                                                                                 |
+|     fpsUpdates ➜ 0 at FrameStats.add(GameFrames.kt:50)                                                                                       |                                                                                                                 |
+|     fpsUpdates = 1 at FrameStats.add(GameFrames.kt:50)                                                                                       |                                                                                                                 |
+|     lastPresentNs = 10000000000 at FrameStats.add(GameFrames.kt:52)                                                                          |                                                                                                                 |
+|     framesSinceUpdate ➜ 0 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                                 |
+|     framesSinceUpdate = 1 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                                 |
+|     lowsRing ➜ LongArray#1 at FrameStats.add(GameFrames.kt:56)                                                                               |                                                                                                                 |
+|     lowsHead ➜ 0 at FrameStats.add(GameFrames.kt:56)                                                                                         |                                                                                                                 |
+|     LongArray#1[0] = 10000000 at FrameStats.add(GameFrames.kt:56)                                                                            |                                                                                                                 |
+|     lowsHead ➜ 0 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                                 |
+|     lowsHead = 1 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                                 |
+|     lowsSize ➜ 0 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     lowsSize ➜ 0 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     lowsSize = 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     sessionStartNs ➜ 0 at FrameStats.add(GameFrames.kt:59)                                                                                   |                                                                                                                 |
+|     sessionStartNs = 9990000000 at FrameStats.add(GameFrames.kt:59)                                                                          |                                                                                                                 |
+|     sessionFrames ➜ 0 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                                 |
+|     sessionFrames = 1 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                                 |
+|     count ➜ 0 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                                 |
+|     count = 1 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                                 |
+|     MONITOREXIT at FrameStats.add(GameFrames.kt:68)                                                                                          |                                                                                                                 |
+|   result: void                                                                                                                               |                                                                                                                 |
+| add(20)                                                                                                                                      |                                                                                                                 |
+|   stats ➜ FrameStats#1 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                              |                                                                                                                 |
+|   stats.add(20000000, 10000000000) at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)                  |                                                                                                                 |
+|     MONITORENTER at FrameStats.add(GameFrames.kt:0)                                                                                          |                                                                                                                 |
+|     lastPresentNs ➜ 10000000000 at FrameStats.add(GameFrames.kt:40)                                                                          |                                                                                                                 |
+|     graph ➜ FloatArray#1 at FrameStats.add(GameFrames.kt:41)                                                                                 |                                                                                                                 |
+|     graphHead ➜ 0 at FrameStats.add(GameFrames.kt:41)                                                                                        |                                                                                                                 |
+|     FloatArray#1[0] = 20.0 at FrameStats.add(GameFrames.kt:41)                                                                               |                                                                                                                 |
+|     graphHead ➜ 0 at FrameStats.add(GameFrames.kt:42)                                                                                        |                                                                                                                 |
+|     graphHead = 1 at FrameStats.add(GameFrames.kt:42)                                                                                        |                                                                                                                 |
+|     graphFrames ➜ 0 at FrameStats.add(GameFrames.kt:43)                                                                                      |                                                                                                                 |
+|     graphFrames = 1 at FrameStats.add(GameFrames.kt:43)                                                                                      |                                                                                                                 |
+|     lastFpsUpdateNs ➜ 10000000000 at FrameStats.add(GameFrames.kt:45)                                                                        |                                                                                                                 |
+|     lastPresentNs = 10000000000 at FrameStats.add(GameFrames.kt:52)                                                                          |                                                                                                                 |
+|     framesSinceUpdate ➜ 1 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                                 |
+|     framesSinceUpdate = 2 at FrameStats.add(GameFrames.kt:53)                                                                                |                                                                                                                 |
+|     lowsRing ➜ LongArray#1 at FrameStats.add(GameFrames.kt:56)                                                                               |                                                                                                                 |
+|     lowsHead ➜ 1 at FrameStats.add(GameFrames.kt:56)                                                                                         |                                                                                                                 |
+|     LongArray#1[1] = 20000000 at FrameStats.add(GameFrames.kt:56)                                                                            |                                                                                                                 |
+|     lowsHead ➜ 1 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                                 |
+|     lowsHead = 2 at FrameStats.add(GameFrames.kt:57)                                                                                         |                                                                                                                 |
+|     lowsSize ➜ 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     lowsSize ➜ 1 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     lowsSize = 2 at FrameStats.add(GameFrames.kt:58)                                                                                         |                                                                                                                 |
+|     sessionStartNs ➜ 9990000000 at FrameStats.add(GameFrames.kt:59)                                                                          |                                                                                                                 |
+|     sessionFrames ➜ 1 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                                 |
+|     sessionFrames = 2 at FrameStats.add(GameFrames.kt:60)                                                                                    |                                                                                                                 |
+|     count ➜ 1 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                                 |
+|     count = 2 at FrameStats.add(GameFrames.kt:67)                                                                                            |                                                                                                                 |
+|     MONITOREXIT at FrameStats.add(GameFrames.kt:68)                                                                                          |                                                                                                                 |
+|   result: void                                                                                                                               |                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                                                                                                                       |                                                                                                                 |
+|   switch                                                                                                                                     |                                                                                                                 |
+|                                                                                                                                              | reset()                                                                                                         |
+|                                                                                                                                              |   switch                                                                                                        |
+|   stats ➜ FrameStats#1 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                              |                                                                                                                 |
+|   stats.lows(10000000000): Lows#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                   |                                                                                                                 |
+|     switch                                                                                                                                   |                                                                                                                 |
+|                                                                                                                                              |   switch                                                                                                        |
+|     switch                                                                                                                                   |                                                                                                                 |
+|                                                                                                                                              |   stats ➜ FrameStats#1 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:19) |
+|                                                                                                                                              |   stats.reset() at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:19)        |
+|                                                                                                                                              |     switch                                                                                                      |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:132)                                                                                       |                                                                                                                 |
+|     cachedLows ➜ Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                                 |
+|     FrameStats$Lows.Companion ➜ Companion#1 at FrameStats.lows(GameFrames.kt:133)                                                            |                                                                                                                 |
+|     Companion.getEMPTY(): Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                       |                                                                                                                 |
+|       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)                                            |                                                                                                                 |
+|         FrameStats$Lows.EMPTY ➜ Lows#1 at FrameStats.Lows.access$getEMPTY$cp(GameFrames.kt:124)                                              |                                                                                                                 |
+|     lowsSize ➜ 2 at FrameStats.lows(GameFrames.kt:134)                                                                                       |                                                                                                                 |
+|     lowsRing ➜ LongArray#1 at FrameStats.lows(GameFrames.kt:135)                                                                             |                                                                                                                 |
+|     lowsSize ➜ 2 at FrameStats.lows(GameFrames.kt:135)                                                                                       |                                                                                                                 |
+|     Arrays.copyOf(LongArray#1, 2): LongArray#3 at FrameStats.lows(GameFrames.kt:135)                                                         |                                                                                                                 |
+|     copy.element = LongArray#3 at FrameStats.lows(GameFrames.kt:135)                                                                         |                                                                                                                 |
+|     Unit.INSTANCE ➜ Unit at FrameStats.lows(GameFrames.kt:136)                                                                               |                                                                                                                 |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:132)                                                                                        |                                                                                                                 |
+|     copy.element ➜ LongArray#3 at FrameStats.lows(GameFrames.kt:137)                                                                         |                                                                                                                 |
+|     ArraysKt.sort(LongArray#3) at FrameStats.lows(GameFrames.kt:137)                                                                         |                                                                                                                 |
+|       switch                                                                                                                                 |                                                                                                                 |
+|                                                                                                                                              |     MONITORENTER at FrameStats.reset(GameFrames.kt:0)                                                           |
+|                                                                                                                                              |     switch                                                                                                      |
+|       Arrays.sort(LongArray#3) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)                                                |                                                                                                                 |
+|     lows$at(ObjectRef#1, 0.99): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                   |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       MathKt.roundToInt(0.99): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                                 |
+|       LongArray#3[1] ➜ 20000000 at FrameStats.lows$at(GameFrames.kt:139)                                                                     |                                                                                                                 |
+|     lows$at(ObjectRef#1, 0.999): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                  |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       MathKt.roundToInt(0.999): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                   |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                                 |
+|       LongArray#3[1] ➜ 20000000 at FrameStats.lows$at(GameFrames.kt:139)                                                                     |                                                                                                                 |
+|     lows$at(ObjectRef#1, 0.9999): 50.0 at FrameStats.lows(GameFrames.kt:142)                                                                 |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       MathKt.roundToInt(0.9999): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                  |                                                                                                                 |
+|       copy.element ➜ LongArray#3 at FrameStats.lows$at(GameFrames.kt:139)                                                                    |                                                                                                                 |
+|       RangesKt.coerceIn(1, 0, 1): 1 at FrameStats.lows$at(GameFrames.kt:139)                                                                 |                                                                                                                 |
+|       LongArray#3[1] ➜ 20000000 at FrameStats.lows$at(GameFrames.kt:139)                                                                     |                                                                                                                 |
+|     low1Fps = 50.0 at FrameStats.Lows.<init>(GameFrames.kt:124)                                                                              |                                                                                                                 |
+|     low01Fps = 50.0 at FrameStats.Lows.<init>(GameFrames.kt:124)                                                                             |                                                                                                                 |
+|     low001Fps = 50.0 at FrameStats.Lows.<init>(GameFrames.kt:124)                                                                            |                                                                                                                 |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:143)                                                                                       |                                                                                                                 |
+|     switch                                                                                                                                   |                                                                                                                 |
+|                                                                                                                                              |     graph ➜ FloatArray#1 at FrameStats.reset(GameFrames.kt:72)                                                  |
+|                                                                                                                                              |     ArraysKt.fill(FloatArray#1, 0.0, 0, 200) at FrameStats.reset(GameFrames.kt:72)                              |
+|                                                                                                                                              |       Arrays.fill(FloatArray#1, 0, 200, 0.0) at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1615)     |
+|                                                                                                                                              |         FloatArray#1[0] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[1] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[2] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[3] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[4] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[5] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[6] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[7] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[8] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[9] = 0.0 at Arrays.fill(Arrays.java:3416)                                                  |
+|                                                                                                                                              |         FloatArray#1[10] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[11] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[12] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[13] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[14] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[15] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[16] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[17] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[18] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[19] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[20] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[21] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[22] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[23] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[24] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[25] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[26] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[27] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[28] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[29] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[30] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[31] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[32] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[33] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[34] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[35] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[36] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[37] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[38] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[39] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[40] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[41] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[42] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[43] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[44] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[45] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[46] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[47] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[48] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[49] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[50] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[51] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[52] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[53] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[54] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[55] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[56] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[57] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[58] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[59] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[60] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[61] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[62] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[63] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[64] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[65] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[66] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[67] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[68] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[69] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[70] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[71] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[72] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[73] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[74] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[75] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[76] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[77] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[78] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[79] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[80] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[81] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[82] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[83] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[84] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[85] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[86] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[87] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[88] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[89] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[90] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[91] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[92] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[93] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[94] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[95] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[96] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[97] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[98] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[99] = 0.0 at Arrays.fill(Arrays.java:3416)                                                 |
+|                                                                                                                                              |         FloatArray#1[100] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[101] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[102] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[103] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[104] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[105] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[106] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[107] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[108] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[109] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[110] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[111] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[112] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[113] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[114] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[115] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[116] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[117] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[118] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[119] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[120] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[121] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[122] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[123] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[124] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[125] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[126] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[127] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[128] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[129] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[130] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[131] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[132] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[133] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[134] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[135] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[136] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[137] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[138] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[139] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[140] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[141] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[142] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[143] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[144] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[145] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[146] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[147] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[148] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[149] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[150] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[151] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[152] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[153] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[154] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[155] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[156] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[157] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[158] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[159] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[160] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[161] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[162] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[163] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[164] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[165] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[166] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[167] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[168] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[169] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[170] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[171] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[172] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[173] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[174] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[175] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[176] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[177] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[178] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[179] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[180] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[181] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[182] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[183] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[184] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[185] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[186] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[187] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[188] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[189] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[190] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[191] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[192] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[193] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[194] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[195] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[196] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[197] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[198] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |         FloatArray#1[199] = 0.0 at Arrays.fill(Arrays.java:3416)                                                |
+|                                                                                                                                              |     graphHead = 0 at FrameStats.reset(GameFrames.kt:73)                                                         |
+|                                                                                                                                              |     graphFrames = 0 at FrameStats.reset(GameFrames.kt:74)                                                       |
+|                                                                                                                                              |     lastPresentNs = 0 at FrameStats.reset(GameFrames.kt:75)                                                     |
+|                                                                                                                                              |     lastFpsUpdateNs = 0 at FrameStats.reset(GameFrames.kt:76)                                                   |
+|                                                                                                                                              |     framesSinceUpdate = 0 at FrameStats.reset(GameFrames.kt:77)                                                 |
+|                                                                                                                                              |     lowsHead = 0 at FrameStats.reset(GameFrames.kt:78)                                                          |
+|                                                                                                                                              |     lowsSize = 0 at FrameStats.reset(GameFrames.kt:79)                                                          |
+|                                                                                                                                              |     FrameStats$Lows.Companion ➜ Companion#1 at FrameStats.reset(GameFrames.kt:80)                               |
+|                                                                                                                                              |     Companion.getEMPTY(): Lows#1 at FrameStats.reset(GameFrames.kt:80)                                          |
+|                                                                                                                                              |       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)               |
+|                                                                                                                                              |         FrameStats$Lows.EMPTY ➜ Lows#1 at FrameStats.Lows.access$getEMPTY$cp(GameFrames.kt:124)                 |
+|                                                                                                                                              |     cachedLows = Lows#1 at FrameStats.reset(GameFrames.kt:80)                                                   |
+|                                                                                                                                              |     cachedLowsNs = 0 at FrameStats.reset(GameFrames.kt:81)                                                      |
+|                                                                                                                                              |     sessionStartNs = 0 at FrameStats.reset(GameFrames.kt:82)                                                    |
+|                                                                                                                                              |     sessionFrames = 0 at FrameStats.reset(GameFrames.kt:83)                                                     |
+|                                                                                                                                              |     slowHead = 0 at FrameStats.reset(GameFrames.kt:84)                                                          |
+|                                                                                                                                              |     slowSize = 0 at FrameStats.reset(GameFrames.kt:85)                                                          |
+|                                                                                                                                              |     fps = 0.0 at FrameStats.reset(GameFrames.kt:86)                                                             |
+|                                                                                                                                              |     count ➜ 2 at FrameStats.reset(GameFrames.kt:87)                                                             |
+|                                                                                                                                              |     count = 3 at FrameStats.reset(GameFrames.kt:87)                                                             |
+|                                                                                                                                              |     MONITOREXIT at FrameStats.reset(GameFrames.kt:88)                                                           |
+|                                                                                                                                              |   result: void                                                                                                  |
+|     cachedLows = Lows#2 at FrameStats.lows(GameFrames.kt:144)                                                                                |                                                                                                                 |
+|     cachedLowsNs = 10000000000 at FrameStats.lows(GameFrames.kt:145)                                                                         |                                                                                                                 |
+|     Unit.INSTANCE ➜ Unit at FrameStats.lows(GameFrames.kt:146)                                                                               |                                                                                                                 |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:143)                                                                                        |                                                                                                                 |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0" at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20) |                                                                                                                 |
+|     $this$render.getLow1Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                         |                                                                                                                 |
+|       low1Fps ➜ 50.0 at FrameStats.Lows.getLow1Fps(GameFrames.kt:124)                                                                        |                                                                                                                 |
+|     $this$render.getLow01Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                        |                                                                                                                 |
+|       low01Fps ➜ 50.0 at FrameStats.Lows.getLow01Fps(GameFrames.kt:124)                                                                      |                                                                                                                 |
+|     $this$render.getLow001Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                       |                                                                                                                 |
+|       low001Fps ➜ 50.0 at FrameStats.Lows.getLow001Fps(GameFrames.kt:124)                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|   result: 50.0/50.0/50.0                                                                                                                     |                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lows(): 50.0/50.0/50.0                                                                                                                       |                                                                                                                 |
+|   stats ➜ FrameStats#1 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                              |                                                                                                                 |
+|   stats.lows(10000000000): Lows#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)                   |                                                                                                                 |
+|     MONITORENTER at FrameStats.lows(GameFrames.kt:132)                                                                                       |                                                                                                                 |
+|     cachedLows ➜ Lows#2 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                                 |
+|     FrameStats$Lows.Companion ➜ Companion#1 at FrameStats.lows(GameFrames.kt:133)                                                            |                                                                                                                 |
+|     Companion.getEMPTY(): Lows#1 at FrameStats.lows(GameFrames.kt:133)                                                                       |                                                                                                                 |
+|       FrameStats.Lows.getEMPTY(): Lows#1 at FrameStats.Lows.Companion.getEMPTY(GameFrames.kt:126)                                            |                                                                                                                 |
+|         FrameStats$Lows.EMPTY ➜ Lows#1 at FrameStats.Lows.access$getEMPTY$cp(GameFrames.kt:124)                                              |                                                                                                                 |
+|     cachedLowsNs ➜ 10000000000 at FrameStats.lows(GameFrames.kt:133)                                                                         |                                                                                                                 |
+|     cachedLows ➜ Lows#2 at FrameStats.lows(GameFrames.kt:133)                                                                                |                                                                                                                 |
+|     MONITOREXIT at FrameStats.lows(GameFrames.kt:133)                                                                                        |                                                                                                                 |
+|   FrameStatsTestKt.render(Lows#2): "50.0/50.0/50.0" at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20) |                                                                                                                 |
+|     $this$render.getLow1Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                         |                                                                                                                 |
+|       low1Fps ➜ 50.0 at FrameStats.Lows.getLow1Fps(GameFrames.kt:124)                                                                        |                                                                                                                 |
+|     $this$render.getLow01Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                        |                                                                                                                 |
+|       low01Fps ➜ 50.0 at FrameStats.Lows.getLow01Fps(GameFrames.kt:124)                                                                      |                                                                                                                 |
+|     $this$render.getLow001Fps(): 50.0 at FrameStatsTestKt.render(FrameStatsTest.kt:24)                                                       |                                                                                                                 |
+|       low001Fps ➜ 50.0 at FrameStats.Lows.getLow001Fps(GameFrames.kt:124)                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|     CharArray#1[1] = '0' at Arrays.fill(Arrays.java:3275)                                                                                    |                                                                                                                 |
+|   result: 50.0/50.0/50.0                                                                                                                     |                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingFrameStatsLowsResetTest#1
+    hb: T-1:0
+  T0:3: Alloc FrameStats#2
+    hb: T-1:0
+  T0:4: Alloc float[]#3
+    hb: T-1:0
+  T0:5: Alloc long[]#4
+    hb: T-1:0
+  T0:6: Alloc Lows#5
+    hb: T-1:0
+  T0:7: Alloc long[]#6
+    hb: T-1:0
+  T0:8: Actor Start add(10)
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final read=FrameStats#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Lock^req FrameStats#2
+    hb: T-1:0
+  T0:12: Lock^rsp FrameStats#2
+    senders: T0:3
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) FrameStats#2.lastPresentNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:40)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) FrameStats#2.lastPresentNs read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:40)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) FrameStats#2.lastFpsUpdateNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:45)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) FrameStats#2.lastFpsUpdateNs read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:45)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) FrameStats#2.framesSinceUpdate at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:47)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) FrameStats#2.framesSinceUpdate read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:47)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Write Volatile FrameStats#2.fps write=Float#7(0.0) at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:47)
+    hb: T-1:0
+  T0:20: Write Plain (as Volatile) FrameStats#2.framesSinceUpdate write=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:48)
+    hb: T-1:0
+  T0:21: Write Plain (as Volatile) FrameStats#2.lastFpsUpdateNs write=10000000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:49)
+    hb: T-1:0
+  T0:22: Read^req Volatile FrameStats#2.fpsUpdates at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:50)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile FrameStats#2.fpsUpdates read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:50)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Write Volatile FrameStats#2.fpsUpdates write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:50)
+    hb: T-1:0
+  T0:25: Write Plain (as Volatile) FrameStats#2.lastPresentNs write=10000000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:52)
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) FrameStats#2.framesSinceUpdate at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) FrameStats#2.framesSinceUpdate read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    rf: T0:20
+    hb: T-1:0
+  T0:28: Write Plain (as Volatile) FrameStats#2.framesSinceUpdate write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) FrameStats#2.lowsRing final at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) FrameStats#2.lowsRing final read=long[]#4 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    rf: T0:3
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) FrameStats#2.lowsHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) FrameStats#2.lowsHead read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    rf: T0:3
+    hb: T-1:0
+  T0:33: Write Plain (as Volatile) long[]#4[0] write=10000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) FrameStats#2.lowsHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) FrameStats#2.lowsHead read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    rf: T0:3
+    hb: T-1:0
+  T0:36: Write Plain (as Volatile) FrameStats#2.lowsHead write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    rf: T0:3
+    hb: T-1:0
+  T0:39: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:40: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    rf: T0:3
+    hb: T-1:0
+  T0:41: Write Plain (as Volatile) FrameStats#2.lowsSize write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) FrameStats#2.sessionStartNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:59)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) FrameStats#2.sessionStartNs read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:59)
+    rf: T0:3
+    hb: T-1:0
+  T0:44: Write Plain (as Volatile) FrameStats#2.sessionStartNs write=9990000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:59)
+    hb: T-1:0
+  T0:45: Read^req Plain (as Volatile) FrameStats#2.sessionFrames at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    hb: T-1:0
+  T0:46: Read^rsp Plain (as Volatile) FrameStats#2.sessionFrames read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    rf: T0:3
+    hb: T-1:0
+  T0:47: Write Plain (as Volatile) FrameStats#2.sessionFrames write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    hb: T-1:0
+  T0:48: Read^req Volatile FrameStats#2.count at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile FrameStats#2.count read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    rf: T0:3
+    hb: T-1:0
+  T0:50: Write Volatile FrameStats#2.count write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    hb: T-1:0
+  T0:51: Unlock FrameStats#2
+    hb: T-1:0
+  T0:52: Actor End add(10)
+    hb: T-1:0
+  T0:53: Actor Start add(20)
+    hb: T-1:0
+  T0:54: Read^req Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)
+    hb: T-1:0
+  T0:55: Read^rsp Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final read=FrameStats#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:56: Lock^req FrameStats#2
+    hb: T-1:0
+  T0:57: Lock^rsp FrameStats#2
+    senders: T0:51
+    hb: T-1:0
+  T0:58: Read^req Plain (as Volatile) FrameStats#2.lastPresentNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:40)
+    hb: T-1:0
+  T0:59: Read^rsp Plain (as Volatile) FrameStats#2.lastPresentNs read=10000000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:40)
+    rf: T0:25
+    hb: T-1:0
+  T0:60: Read^req Plain (as Volatile) FrameStats#2.graph final at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:41)
+    hb: T-1:0
+  T0:61: Read^rsp Plain (as Volatile) FrameStats#2.graph final read=float[]#3 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:41)
+    rf: T0:3
+    hb: T-1:0
+  T0:62: Read^req Plain (as Volatile) FrameStats#2.graphHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:41)
+    hb: T-1:0
+  T0:63: Read^rsp Plain (as Volatile) FrameStats#2.graphHead read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:41)
+    rf: T0:3
+    hb: T-1:0
+  T0:64: Write Plain (as Volatile) float[]#3[0] write=Float#8(20.0) at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:41)
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) FrameStats#2.graphHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:42)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) FrameStats#2.graphHead read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:42)
+    rf: T0:3
+    hb: T-1:0
+  T0:67: Write Plain (as Volatile) FrameStats#2.graphHead write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:42)
+    hb: T-1:0
+  T0:68: Read^req Plain (as Volatile) FrameStats#2.graphFrames at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:43)
+    hb: T-1:0
+  T0:69: Read^rsp Plain (as Volatile) FrameStats#2.graphFrames read=0 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:43)
+    rf: T0:3
+    hb: T-1:0
+  T0:70: Write Plain (as Volatile) FrameStats#2.graphFrames write=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:43)
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) FrameStats#2.lastFpsUpdateNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:45)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) FrameStats#2.lastFpsUpdateNs read=10000000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:45)
+    rf: T0:21
+    hb: T-1:0
+  T0:73: Write Plain (as Volatile) FrameStats#2.lastPresentNs write=10000000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:52)
+    hb: T-1:0
+  T0:74: Read^req Plain (as Volatile) FrameStats#2.framesSinceUpdate at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    hb: T-1:0
+  T0:75: Read^rsp Plain (as Volatile) FrameStats#2.framesSinceUpdate read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    rf: T0:28
+    hb: T-1:0
+  T0:76: Write Plain (as Volatile) FrameStats#2.framesSinceUpdate write=2 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:53)
+    hb: T-1:0
+  T0:77: Read^req Plain (as Volatile) FrameStats#2.lowsRing final at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:78: Read^rsp Plain (as Volatile) FrameStats#2.lowsRing final read=long[]#4 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    rf: T0:3
+    hb: T-1:0
+  T0:79: Read^req Plain (as Volatile) FrameStats#2.lowsHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:80: Read^rsp Plain (as Volatile) FrameStats#2.lowsHead read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    rf: T0:36
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) long[]#4[1] write=20000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:56)
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) FrameStats#2.lowsHead at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) FrameStats#2.lowsHead read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    rf: T0:36
+    hb: T-1:0
+  T0:84: Write Plain (as Volatile) FrameStats#2.lowsHead write=2 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:57)
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    rf: T0:41
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    rf: T0:41
+    hb: T-1:0
+  T0:89: Write Plain (as Volatile) FrameStats#2.lowsSize write=2 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:58)
+    hb: T-1:0
+  T0:90: Read^req Plain (as Volatile) FrameStats#2.sessionStartNs at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:59)
+    hb: T-1:0
+  T0:91: Read^rsp Plain (as Volatile) FrameStats#2.sessionStartNs read=9990000000 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:59)
+    rf: T0:44
+    hb: T-1:0
+  T0:92: Read^req Plain (as Volatile) FrameStats#2.sessionFrames at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    hb: T-1:0
+  T0:93: Read^rsp Plain (as Volatile) FrameStats#2.sessionFrames read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    rf: T0:47
+    hb: T-1:0
+  T0:94: Write Plain (as Volatile) FrameStats#2.sessionFrames write=2 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:60)
+    hb: T-1:0
+  T0:95: Read^req Volatile FrameStats#2.count at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    hb: T-1:0
+  T0:96: Read^rsp Volatile FrameStats#2.count read=1 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    rf: T0:50
+    hb: T-1:0
+  T0:97: Write Volatile FrameStats#2.count write=2 at com/droiddeck/launcher/hud/FrameStats.add(GameFrames.kt:67)
+    hb: T-1:0
+  T0:98: Unlock FrameStats#2
+    hb: T-1:0
+  T0:99: Actor End add(20)
+    hb: T-1:0
+  T0:100: ThreadFinish [0]
+    hb: T-1:0
+  T0:101: ThreadFork [1]
+    hb: T-1:0
+  T0:102: Actor Start lows()
+    hb: T-1:0
+  T0:103: Read^req Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)
+    hb: T-1:0
+  T0:104: Read^rsp Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final read=FrameStats#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:105: Alloc ObjectRef#9
+    hb: T-1:0
+  T0:106: Lock^req FrameStats#2
+    hb: T-1:0
+  T0:107: Lock^rsp FrameStats#2
+    senders: T0:98
+    hb: T-1:0
+  T0:108: Read^req Plain (as Volatile) FrameStats#2.cachedLows at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0
+  T0:109: Read^rsp Plain (as Volatile) FrameStats#2.cachedLows read=Lows#5 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T0:3
+    hb: T-1:0
+  T0:110: Read^req Plain (as Volatile) FrameStats$Lows.Companion final at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0
+  T0:111: Read^rsp Plain (as Volatile) FrameStats$Lows.Companion final read=Companion#10 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Read^req Plain (as Volatile) FrameStats$Lows.EMPTY final at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    hb: T-1:0
+  T0:113: Read^rsp Plain (as Volatile) FrameStats$Lows.EMPTY final read=Lows#5 at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:114: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:134)
+    hb: T-1:0
+  T0:115: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=2 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:134)
+    rf: T0:89
+    hb: T-1:0
+  T0:116: Read^req Plain (as Volatile) FrameStats#2.lowsRing final at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:135)
+    hb: T-1:0
+  T0:117: Read^rsp Plain (as Volatile) FrameStats#2.lowsRing final read=long[]#4 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:135)
+    rf: T0:3
+    hb: T-1:0
+  T0:118: Read^req Plain (as Volatile) FrameStats#2.lowsSize at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:135)
+    hb: T-1:0
+  T0:119: Read^rsp Plain (as Volatile) FrameStats#2.lowsSize read=2 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:135)
+    rf: T0:89
+    hb: T-1:0
+  T0:120: Alloc long[]#11
+    hb: T-1:0
+  T0:121: Read^req Plain (as Volatile) long[]#4[0]
+    hb: T-1:0
+  T0:122: Read^rsp Plain (as Volatile) long[]#4[0] read=10000000
+    rf: T0:33
+    hb: T-1:0
+  T0:123: Write Plain (as Volatile) long[]#11[0] write=10000000
+    hb: T-1:0
+  T0:124: Read^req Plain (as Volatile) long[]#4[1]
+    hb: T-1:0
+  T0:125: Read^rsp Plain (as Volatile) long[]#4[1] read=20000000
+    rf: T0:81
+    hb: T-1:0
+  T0:126: Write Plain (as Volatile) long[]#11[1] write=20000000
+    hb: T-1:0
+  T0:127: Write Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element write=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:135)
+    hb: T-1:0
+  T0:128: Read^req Plain (as Volatile) Unit.INSTANCE final at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:136)
+    hb: T-1:0
+  T0:129: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:130: Unlock FrameStats#2
+    hb: T-1:0
+  T0:131: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:137)
+    hb: T-1:0
+  T0:132: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:137)
+    rf: T0:127
+    hb: T-1:0
+  T0:133: Read^req Plain (as Volatile) long[]#11[0] at kotlin/collections/ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)
+    hb: T-1:0
+  T0:134: Read^rsp Plain (as Volatile) long[]#11[0] read=10000000 at kotlin/collections/ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)
+    rf: T0:123
+    hb: T-1:0
+  T0:135: Read^req Plain (as Volatile) long[]#11[1] at kotlin/collections/ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)
+    hb: T-1:0
+  T0:136: Read^rsp Plain (as Volatile) long[]#11[1] read=20000000 at kotlin/collections/ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:1962)
+    rf: T0:126
+    hb: T-1:0
+  T0:137: Write Plain (as Volatile) long[]#11[0] write=10000000
+    hb: T-1:0
+  T0:138: Write Plain (as Volatile) long[]#11[1] write=20000000
+    hb: T-1:0
+  T0:139: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:140: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:141: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:142: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:143: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:144: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:145: Read^req Plain (as Volatile) long[]#11[1] at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:146: Read^rsp Plain (as Volatile) long[]#11[1] read=20000000 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:138
+    hb: T-1:0
+  T0:147: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:148: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:149: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:150: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:151: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:152: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:153: Read^req Plain (as Volatile) long[]#11[1] at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:154: Read^rsp Plain (as Volatile) long[]#11[1] read=20000000 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:138
+    hb: T-1:0
+  T0:155: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:156: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:157: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:158: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:159: Read^req Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:160: Read^rsp Plain (as Volatile) ObjectRef#9.Ref$ObjectRef.element read=long[]#11 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:127
+    hb: T-1:0
+  T0:161: Read^req Plain (as Volatile) long[]#11[1] at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    hb: T-1:0
+  T0:162: Read^rsp Plain (as Volatile) long[]#11[1] read=20000000 at com/droiddeck/launcher/hud/FrameStats.lows$at(GameFrames.kt:139)
+    rf: T0:138
+    hb: T-1:0
+  T0:163: Alloc Lows#13
+    hb: T-1:0
+  T0:164: Write Plain (as Volatile) Lows#13.FrameStats$Lows.low1Fps final write=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.<init>(GameFrames.kt:124)
+    hb: T-1:0
+  T0:165: Write Plain (as Volatile) Lows#13.FrameStats$Lows.low01Fps final write=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.<init>(GameFrames.kt:124)
+    hb: T-1:0
+  T0:166: Write Plain (as Volatile) Lows#13.FrameStats$Lows.low001Fps final write=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.<init>(GameFrames.kt:124)
+    hb: T-1:0
+  T0:167: Lock^req FrameStats#2
+    hb: T-1:0
+  T0:168: Lock^rsp FrameStats#2
+    senders: T1:230
+    hb: T-1:0, T1:230
+  T0:169: Write Plain (as Volatile) FrameStats#2.cachedLows write=Lows#13 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:144)
+    hb: T-1:0, T1:230
+  T0:170: Write Plain (as Volatile) FrameStats#2.cachedLowsNs write=10000000000 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:145)
+    hb: T-1:0, T1:230
+  T0:171: Read^req Plain (as Volatile) Unit.INSTANCE final at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:146)
+    hb: T-1:0, T1:230
+  T0:172: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:146)
+    rf: T-1:0
+    hb: T-1:0, T1:230
+  T0:173: Unlock FrameStats#2
+    hb: T-1:0, T1:230
+  T0:174: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low1Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow1Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:230
+  T0:175: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low1Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow1Fps(GameFrames.kt:124)
+    rf: T0:164
+    hb: T-1:0, T1:230
+  T0:176: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low01Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow01Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:230
+  T0:177: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low01Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow01Fps(GameFrames.kt:124)
+    rf: T0:165
+    hb: T-1:0, T1:230
+  T0:178: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low001Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow001Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:230
+  T0:179: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low001Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow001Fps(GameFrames.kt:124)
+    rf: T0:166
+    hb: T-1:0, T1:230
+  T0:180: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:230
+  T0:181: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:230
+  T0:182: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:230
+  T0:183: Alloc String#16("50.0/50.0/50.0")
+    hb: T-1:0, T1:230
+  T0:184: Actor End lows()
+    hb: T-1:0, T1:230
+  T0:185: ThreadFinish [0]
+    hb: T-1:0, T1:230
+  T0:186: ThreadJoin^req [1]
+    hb: T-1:0, T1:230
+  T0:187: ThreadJoin^rsp []
+    senders: T1:232
+    hb: T-1:0, T1:232
+  T0:188: Actor Start lows()
+    hb: T-1:0, T1:232
+  T0:189: Read^req Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)
+    hb: T-1:0, T1:232
+  T0:190: Read^rsp Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final read=FrameStats#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:232
+  T0:191: Alloc ObjectRef#17
+    hb: T-1:0, T1:232
+  T0:192: Lock^req FrameStats#2
+    hb: T-1:0, T1:232
+  T0:193: Lock^rsp FrameStats#2
+    senders: T0:173
+    hb: T-1:0, T1:232
+  T0:194: Read^req Plain (as Volatile) FrameStats#2.cachedLows at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0, T1:232
+  T0:195: Read^rsp Plain (as Volatile) FrameStats#2.cachedLows read=Lows#13 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T0:169
+    hb: T-1:0, T1:232
+  T0:196: Read^req Plain (as Volatile) FrameStats$Lows.Companion final at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0, T1:232
+  T0:197: Read^rsp Plain (as Volatile) FrameStats$Lows.Companion final read=Companion#10 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T-1:0
+    hb: T-1:0, T1:232
+  T0:198: Read^req Plain (as Volatile) FrameStats$Lows.EMPTY final at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    hb: T-1:0, T1:232
+  T0:199: Read^rsp Plain (as Volatile) FrameStats$Lows.EMPTY final read=Lows#5 at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    rf: T-1:0
+    hb: T-1:0, T1:232
+  T0:200: Read^req Plain (as Volatile) FrameStats#2.cachedLowsNs at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0, T1:232
+  T0:201: Read^rsp Plain (as Volatile) FrameStats#2.cachedLowsNs read=10000000000 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T0:170
+    hb: T-1:0, T1:232
+  T0:202: Read^req Plain (as Volatile) FrameStats#2.cachedLows at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    hb: T-1:0, T1:232
+  T0:203: Read^rsp Plain (as Volatile) FrameStats#2.cachedLows read=Lows#13 at com/droiddeck/launcher/hud/FrameStats.lows(GameFrames.kt:133)
+    rf: T0:169
+    hb: T-1:0, T1:232
+  T0:204: Unlock FrameStats#2
+    hb: T-1:0, T1:232
+  T0:205: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low1Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow1Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:232
+  T0:206: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low1Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow1Fps(GameFrames.kt:124)
+    rf: T0:164
+    hb: T-1:0, T1:232
+  T0:207: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low01Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow01Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:232
+  T0:208: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low01Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow01Fps(GameFrames.kt:124)
+    rf: T0:165
+    hb: T-1:0, T1:232
+  T0:209: Read^req Plain (as Volatile) Lows#13.FrameStats$Lows.low001Fps final at com/droiddeck/launcher/hud/FrameStats$Lows.getLow001Fps(GameFrames.kt:124)
+    hb: T-1:0, T1:232
+  T0:210: Read^rsp Plain (as Volatile) Lows#13.FrameStats$Lows.low001Fps final read=Float#14(50.0) at com/droiddeck/launcher/hud/FrameStats$Lows.getLow001Fps(GameFrames.kt:124)
+    rf: T0:166
+    hb: T-1:0, T1:232
+  T0:211: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:232
+  T0:212: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:232
+  T0:213: Write Plain (as Volatile) char[]#15[1] write='0' at java/util/Arrays.fill(Arrays.java:3275)
+    hb: T-1:0, T1:232
+  T0:214: Alloc String#18("50.0/50.0/50.0")
+    hb: T-1:0, T1:232
+  T0:215: Actor End lows()
+    hb: T-1:0, T1:232
+  T0:216: ThreadFinish [0]
+    hb: T-1:0, T1:232
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:101
+    hb: T-1:0, T0:101
+  T1:2: Actor Start reset()
+    hb: T-1:0, T0:101
+  T1:3: Read^req Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:19)
+    hb: T-1:0, T0:101
+  T1:4: Read^rsp Plain (as Volatile) FindingFrameStatsLowsResetTest#1.stats final read=FrameStats#2 at FindingFrameStatsLowsResetTest.<unknown method>(FindingFrameStatsLowsResetTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:101
+  T1:5: Lock^req FrameStats#2
+    hb: T-1:0, T0:101
+  T1:6: Lock^rsp FrameStats#2
+    senders: T0:130
+    hb: T-1:0, T0:130
+  T1:7: Read^req Plain (as Volatile) FrameStats#2.graph final at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:72)
+    hb: T-1:0, T0:130
+  T1:8: Read^rsp Plain (as Volatile) FrameStats#2.graph final read=float[]#3 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:72)
+    rf: T0:3
+    hb: T-1:0, T0:130
+  T1:9: Write Plain (as Volatile) float[]#3[0] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:10: Write Plain (as Volatile) float[]#3[1] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:11: Write Plain (as Volatile) float[]#3[2] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:12: Write Plain (as Volatile) float[]#3[3] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:13: Write Plain (as Volatile) float[]#3[4] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:14: Write Plain (as Volatile) float[]#3[5] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:15: Write Plain (as Volatile) float[]#3[6] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:16: Write Plain (as Volatile) float[]#3[7] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:17: Write Plain (as Volatile) float[]#3[8] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:18: Write Plain (as Volatile) float[]#3[9] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:19: Write Plain (as Volatile) float[]#3[10] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:20: Write Plain (as Volatile) float[]#3[11] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:21: Write Plain (as Volatile) float[]#3[12] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:22: Write Plain (as Volatile) float[]#3[13] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:23: Write Plain (as Volatile) float[]#3[14] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:24: Write Plain (as Volatile) float[]#3[15] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:25: Write Plain (as Volatile) float[]#3[16] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:26: Write Plain (as Volatile) float[]#3[17] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:27: Write Plain (as Volatile) float[]#3[18] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:28: Write Plain (as Volatile) float[]#3[19] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:29: Write Plain (as Volatile) float[]#3[20] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:30: Write Plain (as Volatile) float[]#3[21] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:31: Write Plain (as Volatile) float[]#3[22] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:32: Write Plain (as Volatile) float[]#3[23] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:33: Write Plain (as Volatile) float[]#3[24] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:34: Write Plain (as Volatile) float[]#3[25] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:35: Write Plain (as Volatile) float[]#3[26] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:36: Write Plain (as Volatile) float[]#3[27] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:37: Write Plain (as Volatile) float[]#3[28] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:38: Write Plain (as Volatile) float[]#3[29] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:39: Write Plain (as Volatile) float[]#3[30] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:40: Write Plain (as Volatile) float[]#3[31] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:41: Write Plain (as Volatile) float[]#3[32] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:42: Write Plain (as Volatile) float[]#3[33] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:43: Write Plain (as Volatile) float[]#3[34] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:44: Write Plain (as Volatile) float[]#3[35] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:45: Write Plain (as Volatile) float[]#3[36] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:46: Write Plain (as Volatile) float[]#3[37] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:47: Write Plain (as Volatile) float[]#3[38] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:48: Write Plain (as Volatile) float[]#3[39] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:49: Write Plain (as Volatile) float[]#3[40] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:50: Write Plain (as Volatile) float[]#3[41] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:51: Write Plain (as Volatile) float[]#3[42] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:52: Write Plain (as Volatile) float[]#3[43] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:53: Write Plain (as Volatile) float[]#3[44] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:54: Write Plain (as Volatile) float[]#3[45] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:55: Write Plain (as Volatile) float[]#3[46] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:56: Write Plain (as Volatile) float[]#3[47] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:57: Write Plain (as Volatile) float[]#3[48] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:58: Write Plain (as Volatile) float[]#3[49] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:59: Write Plain (as Volatile) float[]#3[50] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:60: Write Plain (as Volatile) float[]#3[51] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:61: Write Plain (as Volatile) float[]#3[52] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:62: Write Plain (as Volatile) float[]#3[53] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:63: Write Plain (as Volatile) float[]#3[54] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:64: Write Plain (as Volatile) float[]#3[55] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:65: Write Plain (as Volatile) float[]#3[56] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:66: Write Plain (as Volatile) float[]#3[57] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:67: Write Plain (as Volatile) float[]#3[58] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:68: Write Plain (as Volatile) float[]#3[59] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:69: Write Plain (as Volatile) float[]#3[60] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:70: Write Plain (as Volatile) float[]#3[61] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:71: Write Plain (as Volatile) float[]#3[62] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:72: Write Plain (as Volatile) float[]#3[63] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:73: Write Plain (as Volatile) float[]#3[64] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:74: Write Plain (as Volatile) float[]#3[65] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:75: Write Plain (as Volatile) float[]#3[66] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:76: Write Plain (as Volatile) float[]#3[67] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:77: Write Plain (as Volatile) float[]#3[68] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:78: Write Plain (as Volatile) float[]#3[69] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:79: Write Plain (as Volatile) float[]#3[70] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:80: Write Plain (as Volatile) float[]#3[71] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:81: Write Plain (as Volatile) float[]#3[72] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:82: Write Plain (as Volatile) float[]#3[73] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:83: Write Plain (as Volatile) float[]#3[74] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:84: Write Plain (as Volatile) float[]#3[75] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:85: Write Plain (as Volatile) float[]#3[76] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:86: Write Plain (as Volatile) float[]#3[77] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:87: Write Plain (as Volatile) float[]#3[78] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:88: Write Plain (as Volatile) float[]#3[79] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:89: Write Plain (as Volatile) float[]#3[80] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:90: Write Plain (as Volatile) float[]#3[81] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:91: Write Plain (as Volatile) float[]#3[82] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:92: Write Plain (as Volatile) float[]#3[83] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:93: Write Plain (as Volatile) float[]#3[84] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:94: Write Plain (as Volatile) float[]#3[85] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:95: Write Plain (as Volatile) float[]#3[86] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:96: Write Plain (as Volatile) float[]#3[87] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:97: Write Plain (as Volatile) float[]#3[88] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:98: Write Plain (as Volatile) float[]#3[89] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:99: Write Plain (as Volatile) float[]#3[90] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:100: Write Plain (as Volatile) float[]#3[91] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:101: Write Plain (as Volatile) float[]#3[92] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:102: Write Plain (as Volatile) float[]#3[93] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:103: Write Plain (as Volatile) float[]#3[94] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:104: Write Plain (as Volatile) float[]#3[95] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:105: Write Plain (as Volatile) float[]#3[96] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:106: Write Plain (as Volatile) float[]#3[97] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:107: Write Plain (as Volatile) float[]#3[98] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:108: Write Plain (as Volatile) float[]#3[99] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:109: Write Plain (as Volatile) float[]#3[100] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:110: Write Plain (as Volatile) float[]#3[101] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:111: Write Plain (as Volatile) float[]#3[102] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:112: Write Plain (as Volatile) float[]#3[103] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:113: Write Plain (as Volatile) float[]#3[104] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:114: Write Plain (as Volatile) float[]#3[105] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:115: Write Plain (as Volatile) float[]#3[106] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:116: Write Plain (as Volatile) float[]#3[107] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:117: Write Plain (as Volatile) float[]#3[108] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:118: Write Plain (as Volatile) float[]#3[109] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:119: Write Plain (as Volatile) float[]#3[110] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:120: Write Plain (as Volatile) float[]#3[111] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:121: Write Plain (as Volatile) float[]#3[112] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:122: Write Plain (as Volatile) float[]#3[113] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:123: Write Plain (as Volatile) float[]#3[114] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:124: Write Plain (as Volatile) float[]#3[115] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:125: Write Plain (as Volatile) float[]#3[116] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:126: Write Plain (as Volatile) float[]#3[117] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:127: Write Plain (as Volatile) float[]#3[118] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:128: Write Plain (as Volatile) float[]#3[119] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:129: Write Plain (as Volatile) float[]#3[120] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:130: Write Plain (as Volatile) float[]#3[121] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:131: Write Plain (as Volatile) float[]#3[122] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:132: Write Plain (as Volatile) float[]#3[123] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:133: Write Plain (as Volatile) float[]#3[124] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:134: Write Plain (as Volatile) float[]#3[125] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:135: Write Plain (as Volatile) float[]#3[126] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:136: Write Plain (as Volatile) float[]#3[127] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:137: Write Plain (as Volatile) float[]#3[128] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:138: Write Plain (as Volatile) float[]#3[129] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:139: Write Plain (as Volatile) float[]#3[130] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:140: Write Plain (as Volatile) float[]#3[131] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:141: Write Plain (as Volatile) float[]#3[132] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:142: Write Plain (as Volatile) float[]#3[133] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:143: Write Plain (as Volatile) float[]#3[134] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:144: Write Plain (as Volatile) float[]#3[135] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:145: Write Plain (as Volatile) float[]#3[136] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:146: Write Plain (as Volatile) float[]#3[137] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:147: Write Plain (as Volatile) float[]#3[138] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:148: Write Plain (as Volatile) float[]#3[139] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:149: Write Plain (as Volatile) float[]#3[140] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:150: Write Plain (as Volatile) float[]#3[141] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:151: Write Plain (as Volatile) float[]#3[142] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:152: Write Plain (as Volatile) float[]#3[143] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:153: Write Plain (as Volatile) float[]#3[144] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:154: Write Plain (as Volatile) float[]#3[145] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:155: Write Plain (as Volatile) float[]#3[146] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:156: Write Plain (as Volatile) float[]#3[147] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:157: Write Plain (as Volatile) float[]#3[148] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:158: Write Plain (as Volatile) float[]#3[149] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:159: Write Plain (as Volatile) float[]#3[150] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:160: Write Plain (as Volatile) float[]#3[151] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:161: Write Plain (as Volatile) float[]#3[152] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:162: Write Plain (as Volatile) float[]#3[153] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:163: Write Plain (as Volatile) float[]#3[154] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:164: Write Plain (as Volatile) float[]#3[155] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:165: Write Plain (as Volatile) float[]#3[156] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:166: Write Plain (as Volatile) float[]#3[157] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:167: Write Plain (as Volatile) float[]#3[158] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:168: Write Plain (as Volatile) float[]#3[159] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:169: Write Plain (as Volatile) float[]#3[160] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:170: Write Plain (as Volatile) float[]#3[161] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:171: Write Plain (as Volatile) float[]#3[162] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:172: Write Plain (as Volatile) float[]#3[163] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:173: Write Plain (as Volatile) float[]#3[164] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:174: Write Plain (as Volatile) float[]#3[165] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:175: Write Plain (as Volatile) float[]#3[166] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:176: Write Plain (as Volatile) float[]#3[167] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:177: Write Plain (as Volatile) float[]#3[168] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:178: Write Plain (as Volatile) float[]#3[169] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:179: Write Plain (as Volatile) float[]#3[170] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:180: Write Plain (as Volatile) float[]#3[171] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:181: Write Plain (as Volatile) float[]#3[172] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:182: Write Plain (as Volatile) float[]#3[173] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:183: Write Plain (as Volatile) float[]#3[174] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:184: Write Plain (as Volatile) float[]#3[175] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:185: Write Plain (as Volatile) float[]#3[176] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:186: Write Plain (as Volatile) float[]#3[177] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:187: Write Plain (as Volatile) float[]#3[178] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:188: Write Plain (as Volatile) float[]#3[179] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:189: Write Plain (as Volatile) float[]#3[180] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:190: Write Plain (as Volatile) float[]#3[181] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:191: Write Plain (as Volatile) float[]#3[182] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:192: Write Plain (as Volatile) float[]#3[183] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:193: Write Plain (as Volatile) float[]#3[184] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:194: Write Plain (as Volatile) float[]#3[185] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:195: Write Plain (as Volatile) float[]#3[186] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:196: Write Plain (as Volatile) float[]#3[187] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:197: Write Plain (as Volatile) float[]#3[188] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:198: Write Plain (as Volatile) float[]#3[189] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:199: Write Plain (as Volatile) float[]#3[190] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:200: Write Plain (as Volatile) float[]#3[191] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:201: Write Plain (as Volatile) float[]#3[192] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:202: Write Plain (as Volatile) float[]#3[193] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:203: Write Plain (as Volatile) float[]#3[194] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:204: Write Plain (as Volatile) float[]#3[195] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:205: Write Plain (as Volatile) float[]#3[196] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:206: Write Plain (as Volatile) float[]#3[197] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:207: Write Plain (as Volatile) float[]#3[198] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:208: Write Plain (as Volatile) float[]#3[199] write=Float#7(0.0) at java/util/Arrays.fill(Arrays.java:3416)
+    hb: T-1:0, T0:130
+  T1:209: Write Plain (as Volatile) FrameStats#2.graphHead write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:73)
+    hb: T-1:0, T0:130
+  T1:210: Write Plain (as Volatile) FrameStats#2.graphFrames write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:74)
+    hb: T-1:0, T0:130
+  T1:211: Write Plain (as Volatile) FrameStats#2.lastPresentNs write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:75)
+    hb: T-1:0, T0:130
+  T1:212: Write Plain (as Volatile) FrameStats#2.lastFpsUpdateNs write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:76)
+    hb: T-1:0, T0:130
+  T1:213: Write Plain (as Volatile) FrameStats#2.framesSinceUpdate write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:77)
+    hb: T-1:0, T0:130
+  T1:214: Write Plain (as Volatile) FrameStats#2.lowsHead write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:78)
+    hb: T-1:0, T0:130
+  T1:215: Write Plain (as Volatile) FrameStats#2.lowsSize write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:79)
+    hb: T-1:0, T0:130
+  T1:216: Read^req Plain (as Volatile) FrameStats$Lows.Companion final at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:80)
+    hb: T-1:0, T0:130
+  T1:217: Read^rsp Plain (as Volatile) FrameStats$Lows.Companion final read=Companion#10 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:80)
+    rf: T-1:0
+    hb: T-1:0, T0:130
+  T1:218: Read^req Plain (as Volatile) FrameStats$Lows.EMPTY final at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    hb: T-1:0, T0:130
+  T1:219: Read^rsp Plain (as Volatile) FrameStats$Lows.EMPTY final read=Lows#5 at com/droiddeck/launcher/hud/FrameStats$Lows.access$getEMPTY$cp(GameFrames.kt:124)
+    rf: T-1:0
+    hb: T-1:0, T0:130
+  T1:220: Write Plain (as Volatile) FrameStats#2.cachedLows write=Lows#5 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:80)
+    hb: T-1:0, T0:130
+  T1:221: Write Plain (as Volatile) FrameStats#2.cachedLowsNs write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:81)
+    hb: T-1:0, T0:130
+  T1:222: Write Plain (as Volatile) FrameStats#2.sessionStartNs write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:82)
+    hb: T-1:0, T0:130
+  T1:223: Write Plain (as Volatile) FrameStats#2.sessionFrames write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:83)
+    hb: T-1:0, T0:130
+  T1:224: Write Plain (as Volatile) FrameStats#2.slowHead write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:84)
+    hb: T-1:0, T0:130
+  T1:225: Write Plain (as Volatile) FrameStats#2.slowSize write=0 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:85)
+    hb: T-1:0, T0:130
+  T1:226: Write Volatile FrameStats#2.fps write=Float#7(0.0) at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:86)
+    hb: T-1:0, T0:130
+  T1:227: Read^req Volatile FrameStats#2.count at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:87)
+    hb: T-1:0, T0:130
+  T1:228: Read^rsp Volatile FrameStats#2.count read=2 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:87)
+    rf: T0:97
+    hb: T-1:0, T0:130
+  T1:229: Write Volatile FrameStats#2.count write=3 at com/droiddeck/launcher/hud/FrameStats.reset(GameFrames.kt:87)
+    hb: T-1:0, T0:130
+  T1:230: Unlock FrameStats#2
+    hb: T-1:0, T0:130
+  T1:231: Actor End reset()
+    hb: T-1:0, T0:130
+  T1:232: ThreadFinish [1]
+    hb: T-1:0, T0:130
+Coherence (adjacent atomic writes, including initialization):
+  FindingFrameStatsLowsResetTest#1.stats: T0:2
+  FrameStats#2.cachedLows: T0:3 -> T1:220 -> T0:169
+  FrameStats#2.cachedLowsNs: T0:3 -> T1:221 -> T0:170
+  FrameStats#2.count: T0:3 -> T0:50 -> T0:97 -> T1:229
+  FrameStats#2.fps: T0:3 -> T0:19 -> T1:226
+  FrameStats#2.fpsUpdates: T0:3 -> T0:24
+  FrameStats#2.framesSinceUpdate: T0:3 -> T0:20 -> T0:28 -> T0:76 -> T1:213
+  FrameStats#2.graph: T0:3
+  FrameStats#2.graphFrames: T0:3 -> T0:70 -> T1:210
+  FrameStats#2.graphHead: T0:3 -> T0:67 -> T1:209
+  FrameStats#2.lastFpsUpdateNs: T0:3 -> T0:21 -> T1:212
+  FrameStats#2.lastPresentNs: T0:3 -> T0:25 -> T0:73 -> T1:211
+  FrameStats#2.lowsHead: T0:3 -> T0:36 -> T0:84 -> T1:214
+  FrameStats#2.lowsRing: T0:3
+  FrameStats#2.lowsSize: T0:3 -> T0:41 -> T0:89 -> T1:215
+  FrameStats#2.sessionFrames: T0:3 -> T0:47 -> T0:94 -> T1:223
+  FrameStats#2.sessionStartNs: T0:3 -> T0:44 -> T1:222
+  FrameStats#2.slowHead: T0:3 -> T1:224
+  FrameStats#2.slowSize: T0:3 -> T1:225
+  FrameStats$Lows.Companion: T-1:0
+  FrameStats$Lows.EMPTY: T-1:0
+  Lows#13.FrameStats$Lows.low001Fps: T0:163 -> T0:166
+  Lows#13.FrameStats$Lows.low01Fps: T0:163 -> T0:165
+  Lows#13.FrameStats$Lows.low1Fps: T0:163 -> T0:164
+  ObjectRef#9.Ref$ObjectRef.element: T0:105 -> T0:127
+  Unit.INSTANCE: T-1:0
+  char[]#15[1]: T-1:0 -> T0:180 -> T0:181 -> T0:182 -> T0:211 -> T0:212 -> T0:213
+  float[]#3[0]: T0:4 -> T0:64 -> T1:9
+  float[]#3[100]: T0:4 -> T1:109
+  float[]#3[101]: T0:4 -> T1:110
+  float[]#3[102]: T0:4 -> T1:111
+  float[]#3[103]: T0:4 -> T1:112
+  float[]#3[104]: T0:4 -> T1:113
+  float[]#3[105]: T0:4 -> T1:114
+  float[]#3[106]: T0:4 -> T1:115
+  float[]#3[107]: T0:4 -> T1:116
+  float[]#3[108]: T0:4 -> T1:117
+  float[]#3[109]: T0:4 -> T1:118
+  float[]#3[10]: T0:4 -> T1:19
+  float[]#3[110]: T0:4 -> T1:119
+  float[]#3[111]: T0:4 -> T1:120
+  float[]#3[112]: T0:4 -> T1:121
+  float[]#3[113]: T0:4 -> T1:122
+  float[]#3[114]: T0:4 -> T1:123
+  float[]#3[115]: T0:4 -> T1:124
+  float[]#3[116]: T0:4 -> T1:125
+  float[]#3[117]: T0:4 -> T1:126
+  float[]#3[118]: T0:4 -> T1:127
+  float[]#3[119]: T0:4 -> T1:128
+  float[]#3[11]: T0:4 -> T1:20
+  float[]#3[120]: T0:4 -> T1:129
+  float[]#3[121]: T0:4 -> T1:130
+  float[]#3[122]: T0:4 -> T1:131
+  float[]#3[123]: T0:4 -> T1:132
+  float[]#3[124]: T0:4 -> T1:133
+  float[]#3[125]: T0:4 -> T1:134
+  float[]#3[126]: T0:4 -> T1:135
+  float[]#3[127]: T0:4 -> T1:136
+  float[]#3[128]: T0:4 -> T1:137
+  float[]#3[129]: T0:4 -> T1:138
+  float[]#3[12]: T0:4 -> T1:21
+  float[]#3[130]: T0:4 -> T1:139
+  float[]#3[131]: T0:4 -> T1:140
+  float[]#3[132]: T0:4 -> T1:141
+  float[]#3[133]: T0:4 -> T1:142
+  float[]#3[134]: T0:4 -> T1:143
+  float[]#3[135]: T0:4 -> T1:144
+  float[]#3[136]: T0:4 -> T1:145
+  float[]#3[137]: T0:4 -> T1:146
+  float[]#3[138]: T0:4 -> T1:147
+  float[]#3[139]: T0:4 -> T1:148
+  float[]#3[13]: T0:4 -> T1:22
+  float[]#3[140]: T0:4 -> T1:149
+  float[]#3[141]: T0:4 -> T1:150
+  float[]#3[142]: T0:4 -> T1:151
+  float[]#3[143]: T0:4 -> T1:152
+  float[]#3[144]: T0:4 -> T1:153
+  float[]#3[145]: T0:4 -> T1:154
+  float[]#3[146]: T0:4 -> T1:155
+  float[]#3[147]: T0:4 -> T1:156
+  float[]#3[148]: T0:4 -> T1:157
+  float[]#3[149]: T0:4 -> T1:158
+  float[]#3[14]: T0:4 -> T1:23
+  float[]#3[150]: T0:4 -> T1:159
+  float[]#3[151]: T0:4 -> T1:160
+  float[]#3[152]: T0:4 -> T1:161
+  float[]#3[153]: T0:4 -> T1:162
+  float[]#3[154]: T0:4 -> T1:163
+  float[]#3[155]: T0:4 -> T1:164
+  float[]#3[156]: T0:4 -> T1:165
+  float[]#3[157]: T0:4 -> T1:166
+  float[]#3[158]: T0:4 -> T1:167
+  float[]#3[159]: T0:4 -> T1:168
+  float[]#3[15]: T0:4 -> T1:24
+  float[]#3[160]: T0:4 -> T1:169
+  float[]#3[161]: T0:4 -> T1:170
+  float[]#3[162]: T0:4 -> T1:171
+  float[]#3[163]: T0:4 -> T1:172
+  float[]#3[164]: T0:4 -> T1:173
+  float[]#3[165]: T0:4 -> T1:174
+  float[]#3[166]: T0:4 -> T1:175
+  float[]#3[167]: T0:4 -> T1:176
+  float[]#3[168]: T0:4 -> T1:177
+  float[]#3[169]: T0:4 -> T1:178
+  float[]#3[16]: T0:4 -> T1:25
+  float[]#3[170]: T0:4 -> T1:179
+  float[]#3[171]: T0:4 -> T1:180
+  float[]#3[172]: T0:4 -> T1:181
+  float[]#3[173]: T0:4 -> T1:182
+  float[]#3[174]: T0:4 -> T1:183
+  float[]#3[175]: T0:4 -> T1:184
+  float[]#3[176]: T0:4 -> T1:185
+  float[]#3[177]: T0:4 -> T1:186
+  float[]#3[178]: T0:4 -> T1:187
+  float[]#3[179]: T0:4 -> T1:188
+  float[]#3[17]: T0:4 -> T1:26
+  float[]#3[180]: T0:4 -> T1:189
+  float[]#3[181]: T0:4 -> T1:190
+  float[]#3[182]: T0:4 -> T1:191
+  float[]#3[183]: T0:4 -> T1:192
+  float[]#3[184]: T0:4 -> T1:193
+  float[]#3[185]: T0:4 -> T1:194
+  float[]#3[186]: T0:4 -> T1:195
+  float[]#3[187]: T0:4 -> T1:196
+  float[]#3[188]: T0:4 -> T1:197
+  float[]#3[189]: T0:4 -> T1:198
+  float[]#3[18]: T0:4 -> T1:27
+  float[]#3[190]: T0:4 -> T1:199
+  float[]#3[191]: T0:4 -> T1:200
+  float[]#3[192]: T0:4 -> T1:201
+  float[]#3[193]: T0:4 -> T1:202
+  float[]#3[194]: T0:4 -> T1:203
+  float[]#3[195]: T0:4 -> T1:204
+  float[]#3[196]: T0:4 -> T1:205
+  float[]#3[197]: T0:4 -> T1:206
+  float[]#3[198]: T0:4 -> T1:207
+  float[]#3[199]: T0:4 -> T1:208
+  float[]#3[19]: T0:4 -> T1:28
+  float[]#3[1]: T0:4 -> T1:10
+  float[]#3[20]: T0:4 -> T1:29
+  float[]#3[21]: T0:4 -> T1:30
+  float[]#3[22]: T0:4 -> T1:31
+  float[]#3[23]: T0:4 -> T1:32
+  float[]#3[24]: T0:4 -> T1:33
+  float[]#3[25]: T0:4 -> T1:34
+  float[]#3[26]: T0:4 -> T1:35
+  float[]#3[27]: T0:4 -> T1:36
+  float[]#3[28]: T0:4 -> T1:37
+  float[]#3[29]: T0:4 -> T1:38
+  float[]#3[2]: T0:4 -> T1:11
+  float[]#3[30]: T0:4 -> T1:39
+  float[]#3[31]: T0:4 -> T1:40
+  float[]#3[32]: T0:4 -> T1:41
+  float[]#3[33]: T0:4 -> T1:42
+  float[]#3[34]: T0:4 -> T1:43
+  float[]#3[35]: T0:4 -> T1:44
+  float[]#3[36]: T0:4 -> T1:45
+  float[]#3[37]: T0:4 -> T1:46
+  float[]#3[38]: T0:4 -> T1:47
+  float[]#3[39]: T0:4 -> T1:48
+  float[]#3[3]: T0:4 -> T1:12
+  float[]#3[40]: T0:4 -> T1:49
+  float[]#3[41]: T0:4 -> T1:50
+  float[]#3[42]: T0:4 -> T1:51
+  float[]#3[43]: T0:4 -> T1:52
+  float[]#3[44]: T0:4 -> T1:53
+  float[]#3[45]: T0:4 -> T1:54
+  float[]#3[46]: T0:4 -> T1:55
+  float[]#3[47]: T0:4 -> T1:56
+  float[]#3[48]: T0:4 -> T1:57
+  float[]#3[49]: T0:4 -> T1:58
+  float[]#3[4]: T0:4 -> T1:13
+  float[]#3[50]: T0:4 -> T1:59
+  float[]#3[51]: T0:4 -> T1:60
+  float[]#3[52]: T0:4 -> T1:61
+  float[]#3[53]: T0:4 -> T1:62
+  float[]#3[54]: T0:4 -> T1:63
+  float[]#3[55]: T0:4 -> T1:64
+  float[]#3[56]: T0:4 -> T1:65
+  float[]#3[57]: T0:4 -> T1:66
+  float[]#3[58]: T0:4 -> T1:67
+  float[]#3[59]: T0:4 -> T1:68
+  float[]#3[5]: T0:4 -> T1:14
+  float[]#3[60]: T0:4 -> T1:69
+  float[]#3[61]: T0:4 -> T1:70
+  float[]#3[62]: T0:4 -> T1:71
+  float[]#3[63]: T0:4 -> T1:72
+  float[]#3[64]: T0:4 -> T1:73
+  float[]#3[65]: T0:4 -> T1:74
+  float[]#3[66]: T0:4 -> T1:75
+  float[]#3[67]: T0:4 -> T1:76
+  float[]#3[68]: T0:4 -> T1:77
+  float[]#3[69]: T0:4 -> T1:78
+  float[]#3[6]: T0:4 -> T1:15
+  float[]#3[70]: T0:4 -> T1:79
+  float[]#3[71]: T0:4 -> T1:80
+  float[]#3[72]: T0:4 -> T1:81
+  float[]#3[73]: T0:4 -> T1:82
+  float[]#3[74]: T0:4 -> T1:83
+  float[]#3[75]: T0:4 -> T1:84
+  float[]#3[76]: T0:4 -> T1:85
+  float[]#3[77]: T0:4 -> T1:86
+  float[]#3[78]: T0:4 -> T1:87
+  float[]#3[79]: T0:4 -> T1:88
+  float[]#3[7]: T0:4 -> T1:16
+  float[]#3[80]: T0:4 -> T1:89
+  float[]#3[81]: T0:4 -> T1:90
+  float[]#3[82]: T0:4 -> T1:91
+  float[]#3[83]: T0:4 -> T1:92
+  float[]#3[84]: T0:4 -> T1:93
+  float[]#3[85]: T0:4 -> T1:94
+  float[]#3[86]: T0:4 -> T1:95
+  float[]#3[87]: T0:4 -> T1:96
+  float[]#3[88]: T0:4 -> T1:97
+  float[]#3[89]: T0:4 -> T1:98
+  float[]#3[8]: T0:4 -> T1:17
+  float[]#3[90]: T0:4 -> T1:99
+  float[]#3[91]: T0:4 -> T1:100
+  float[]#3[92]: T0:4 -> T1:101
+  float[]#3[93]: T0:4 -> T1:102
+  float[]#3[94]: T0:4 -> T1:103
+  float[]#3[95]: T0:4 -> T1:104
+  float[]#3[96]: T0:4 -> T1:105
+  float[]#3[97]: T0:4 -> T1:106
+  float[]#3[98]: T0:4 -> T1:107
+  float[]#3[99]: T0:4 -> T1:108
+  float[]#3[9]: T0:4 -> T1:18
+  long[]#11[0]: T0:120 -> T0:123 -> T0:137
+  long[]#11[1]: T0:120 -> T0:126 -> T0:138
+  long[]#4[0]: T0:5 -> T0:33
+  long[]#4[1]: T0:5 -> T0:81
+
+---- FAILURE: sc(FindingFrameStatsLowsResetTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingFrameStatsLowsResetTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingFrameStatsLowsResetTest method=sc status=FAIL millis=18866

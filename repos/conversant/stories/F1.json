@@ -1,0 +1,32 @@
+{
+  "finding": "F1",
+  "caption": "DisruptorBlockingQueue of capacity 2 that holds 1 and 2; thread T1 polls while thread T2 peeks.",
+  "threads": [
+    {"id": "T1", "name": "poller"},
+    {"id": "T2", "name": "peeker"}
+  ],
+  "state": [
+    {"key": "tail", "label": "tail (finished offers)", "kind": "value"},
+    {"key": "headCursor", "label": "headCursor (claimed polls)", "kind": "value"},
+    {"key": "head", "label": "head (finished polls)", "kind": "value"},
+    {"key": "buffer", "label": "buffer", "kind": "array"}
+  ],
+  "initial": {"tail": 0, "headCursor": 0, "head": 0, "buffer": [null, null]},
+  "steps": [
+    {"thread": "init", "op": "offer(1)", "action": "claims slot 0 with a CAS of tailCursor, stores 1 and moves tail to 1",
+     "src": "MultithreadConcurrentQueue.java:105, 113, 117", "set": {"tail": 1, "buffer": ["1", null]}, "result": "true"},
+    {"thread": "init", "op": "offer(2)", "action": "claims slot 1, stores 2 and moves tail to 2",
+     "src": "MultithreadConcurrentQueue.java:105, 113, 117", "set": {"tail": 2, "buffer": ["1", "2"]}, "result": "true"},
+    {"thread": "T2", "op": "peek()", "action": "reads head to find the first slot, then is paused before it reads the slot",
+     "src": "MultithreadConcurrentQueue.java:164", "reads": "head → 0 (slot 0)"},
+    {"thread": "T1", "op": "poll()", "action": "head 0 is below tail 2: claims slot 0 with a CAS of headCursor 0 → 1",
+     "src": "MultithreadConcurrentQueue.java:134-138", "reads": "head → 0, tail → 2", "set": {"headCursor": 1}},
+    {"thread": "T1", "op": "poll()", "action": "takes 1 from slot 0 and clears the slot",
+     "src": "MultithreadConcurrentQueue.java:142, 145", "set": {"buffer": [null, "2"]}},
+    {"thread": "T1", "op": "poll()", "action": "moves head to 1",
+     "src": "MultithreadConcurrentQueue.java:149", "set": {"head": 1}, "result": "1"},
+    {"thread": "T2", "op": "peek()", "action": "reads slot 0, the slot of the stale head value, which poll has just cleared",
+     "src": "MultithreadConcurrentQueue.java:164", "reads": "buffer[0] → null", "mark": "bad", "result": "null"}
+  ],
+  "outcome": "peek() returned null although the queue was never empty: it held 1 and 2 before the poll and 2 after it. Before the poll, peek must return 1; after it, 2."
+}

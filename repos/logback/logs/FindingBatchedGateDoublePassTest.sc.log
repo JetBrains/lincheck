@@ -1,0 +1,366 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| isTooSoon(5) | isTooSoon(5) |
+| --------------------------- |
+| isTooSoon(5) |              |
+| --------------------------- |
+
+= Invalid execution results =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| isTooSoon(5): false | isTooSoon(5): false |
+| ----------------------------------------- |
+| isTooSoon(5): true  |                     |
+| ----------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                       |                                                      Thread 2                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(5): false                                                                                                 |                                                                                                                     |
+|   switch                                                                                                            |                                                                                                                     |
+|                                                                                                                     | isTooSoon(5): false                                                                                                 |
+|                                                                                                                     |   switch                                                                                                            |
+|   gate ➜ BatchedFixedIntervalInvocationGate#1                                                                       |                                                                                                                     |
+|   gate.isTooSoon(5): false                                                                                          |                                                                                                                     |
+|     switch                                                                                                          |                                                                                                                     |
+|                                                                                                                     |   switch                                                                                                            |
+|     atomicNext ➜ AtomicLong#1                                                                                       |                                                                                                                     |
+|     switch                                                                                                          |                                                                                                                     |
+|                                                                                                                     |   gate ➜ BatchedFixedIntervalInvocationGate#1                                                                       |
+|                                                                                                                     |   gate.isTooSoon(5): false                                                                                          |
+|                                                                                                                     |     switch                                                                                                          |
+|     switch                                                                                                          |                                                                                                                     |
+|                                                                                                                     |     atomicNext ➜ AtomicLong#1                                                                                       |
+|                                                                                                                     |     switch                                                                                                          |
+|     atomicNext.get(): 0                                                                                             |                                                                                                                     |
+|     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148) |                                                                                                                     |
+|       <iteration 1>                                                                                                 |                                                                                                                     |
+|         remaining ➜ AtomicInteger#1                                                                                 |                                                                                                                     |
+|         switch                                                                                                      |                                                                                                                     |
+|                                                                                                                     |     switch                                                                                                          |
+|         remaining.get(): 1                                                                                          |                                                                                                                     |
+|         remaining ➜ AtomicInteger#1                                                                                 |                                                                                                                     |
+|         remaining.compareAndSet(1, 0): true                                                                         |                                                                                                                     |
+|     atomicNext ➜ AtomicLong#1                                                                                       |                                                                                                                     |
+|     increment ➜ Duration#1                                                                                          |                                                                                                                     |
+|     increment.getMilliseconds(): 10                                                                                 |                                                                                                                     |
+|     atomicNext.set(15)                                                                                              |                                                                                                                     |
+|     remaining ➜ AtomicInteger#1                                                                                     |                                                                                                                     |
+|     batchSize ➜ 1                                                                                                   |                                                                                                                     |
+|     remaining.set(1)                                                                                                |                                                                                                                     |
+|   result: false                                                                                                     |                                                                                                                     |
+|                                                                                                                     |     atomicNext.get(): 0                                                                                             |
+|                                                                                                                     |     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148) |
+|                                                                                                                     |     atomicNext ➜ AtomicLong#1                                                                                       |
+|                                                                                                                     |     increment ➜ Duration#1                                                                                          |
+|                                                                                                                     |     increment.getMilliseconds(): 10                                                                                 |
+|                                                                                                                     |     atomicNext.set(15)                                                                                              |
+|                                                                                                                     |     remaining ➜ AtomicInteger#1                                                                                     |
+|                                                                                                                     |     batchSize ➜ 1                                                                                                   |
+|                                                                                                                     |     remaining.set(1)                                                                                                |
+|                                                                                                                     |   result: false                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(5): true                                                                                                  |                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                                 Thread 2                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(5): false                                                                                                                      |                                                                                                                                          |
+|   switch                                                                                                                                 |                                                                                                                                          |
+|                                                                                                                                          | isTooSoon(5): false                                                                                                                      |
+|                                                                                                                                          |   switch                                                                                                                                 |
+|   gate ➜ BatchedFixedIntervalInvocationGate#1 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)      |                                                                                                                                          |
+|   gate.isTooSoon(5): false at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)                         |                                                                                                                                          |
+|     switch                                                                                                                               |                                                                                                                                          |
+|                                                                                                                                          |   switch                                                                                                                                 |
+|     atomicNext ➜ AtomicLong#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)               |                                                                                                                                          |
+|     switch                                                                                                                               |                                                                                                                                          |
+|                                                                                                                                          |   gate ➜ BatchedFixedIntervalInvocationGate#1 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)      |
+|                                                                                                                                          |   gate.isTooSoon(5): false at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)                         |
+|                                                                                                                                          |     switch                                                                                                                               |
+|     switch                                                                                                                               |                                                                                                                                          |
+|                                                                                                                                          |     atomicNext ➜ AtomicLong#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)               |
+|                                                                                                                                          |     switch                                                                                                                               |
+|     atomicNext.get(): 0 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                     |                                                                                                                                          |
+|     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                      |                                                                                                                                          |
+|       <iteration 1> at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                         |                                                                                                                                          |
+|         remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)         |                                                                                                                                          |
+|         switch                                                                                                                           |                                                                                                                                          |
+|                                                                                                                                          |     switch                                                                                                                               |
+|         remaining.get(): 1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                  |                                                                                                                                          |
+|         remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)         |                                                                                                                                          |
+|         remaining.compareAndSet(1, 0): true at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153) |                                                                                                                                          |
+|     atomicNext ➜ AtomicLong#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)               |                                                                                                                                          |
+|     increment ➜ Duration#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)                  |                                                                                                                                          |
+|     increment.getMilliseconds(): 10 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)         |                                                                                                                                          |
+|       millis ➜ 10 at Duration.getMilliseconds(Duration.java:85)                                                                          |                                                                                                                                          |
+|     atomicNext.set(15) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)                      |                                                                                                                                          |
+|     remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)             |                                                                                                                                          |
+|     batchSize ➜ 1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)                           |                                                                                                                                          |
+|     remaining.set(1) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)                        |                                                                                                                                          |
+|   result: false                                                                                                                          |                                                                                                                                          |
+|                                                                                                                                          |     atomicNext.get(): 0 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                     |
+|                                                                                                                                          |     loop(1 iterations) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                      |
+|                                                                                                                                          |       <iteration 1> at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                         |
+|                                                                                                                                          |         remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)         |
+|                                                                                                                                          |         remaining.get(): 1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)                  |
+|                                                                                                                                          |         remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)         |
+|                                                                                                                                          |         remaining.compareAndSet(1, 0): true at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153) |
+|                                                                                                                                          |     atomicNext ➜ AtomicLong#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)               |
+|                                                                                                                                          |     increment ➜ Duration#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)                  |
+|                                                                                                                                          |     increment.getMilliseconds(): 10 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)         |
+|                                                                                                                                          |       millis ➜ 10 at Duration.getMilliseconds(Duration.java:85)                                                                          |
+|                                                                                                                                          |     atomicNext.set(15) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)                      |
+|                                                                                                                                          |     remaining ➜ AtomicInteger#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)             |
+|                                                                                                                                          |     batchSize ➜ 1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)                           |
+|                                                                                                                                          |     remaining.set(1) at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)                        |
+|                                                                                                                                          |   result: false                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isTooSoon(5): true                                                                                                                       |                                                                                                                                          |
+|   gate ➜ BatchedFixedIntervalInvocationGate#1 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)      |                                                                                                                                          |
+|   gate.isTooSoon(5): true at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)                          |                                                                                                                                          |
+|     atomicNext ➜ AtomicLong#1 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)               |                                                                                                                                          |
+|     atomicNext.get(): 15 at BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)                    |                                                                                                                                          |
+|   result: true                                                                                                                           |                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBatchedGateDoublePassTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start isTooSoon(5)
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingBatchedGateDoublePassTest#1.gate final at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingBatchedGateDoublePassTest#1.gate final read=BatchedFixedIntervalInvocationGate#2 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final read=AtomicLong#3 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile AtomicLong#3.value at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile AtomicLong#3.value read=0 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicInteger#4.value at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicInteger#4.value read=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicInteger#4.value compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicInteger#4.value read=1 compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Volatile AtomicInteger#4.value write=0 compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0
+  T0:20: Read^req Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final read=AtomicLong#3 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile BatchedFixedIntervalInvocationGate#2.increment final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.increment final read=Duration#5 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile Duration#5.millis final at ch/qos/logback/core/util/Duration.getMilliseconds(Duration.java:85)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile Duration#5.millis final read=10 at ch/qos/logback/core/util/Duration.getMilliseconds(Duration.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile AtomicLong#3.value write=15 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0
+  T0:27: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile BatchedFixedIntervalInvocationGate#2.batchSize final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.batchSize final read=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Write Volatile AtomicInteger#4.value write=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0
+  T0:32: Actor End isTooSoon(5)
+    hb: T-1:0
+  T0:33: ThreadFinish [0]
+    hb: T-1:0
+  T0:34: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:35: ThreadJoin^rsp []
+    senders: T1:31
+    hb: T-1:0, T1:31
+  T0:36: Actor Start isTooSoon(5)
+    hb: T-1:0, T1:31
+  T0:37: Read^req Volatile FindingBatchedGateDoublePassTest#1.gate final at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    hb: T-1:0, T1:31
+  T0:38: Read^rsp Volatile FindingBatchedGateDoublePassTest#1.gate final read=BatchedFixedIntervalInvocationGate#2 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:31
+  T0:39: Read^req Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0, T1:31
+  T0:40: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final read=AtomicLong#3 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T-1:0
+    hb: T-1:0, T1:31
+  T0:41: Read^req Volatile AtomicLong#3.value at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0, T1:31
+  T0:42: Read^rsp Volatile AtomicLong#3.value read=15 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T1:24
+    hb: T-1:0, T1:31
+  T0:43: Actor End isTooSoon(5)
+    hb: T-1:0, T1:31
+  T0:44: ThreadFinish [0]
+    hb: T-1:0, T1:31
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start isTooSoon(5)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingBatchedGateDoublePassTest#1.gate final at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingBatchedGateDoublePassTest#1.gate final read=BatchedFixedIntervalInvocationGate#2 at FindingBatchedGateDoublePassTest.isTooSoon(FindingBatchedGateDoublePassTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final read=AtomicLong#3 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicLong#3.value at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicLong#3.value read=0 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:143)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile AtomicInteger#4.value at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile AtomicInteger#4.value read=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:148)
+    rf: T0:31
+    hb: T-1:0, T0:31
+  T1:13: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0, T0:31
+  T1:14: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:15: Read^req Volatile AtomicInteger#4.value compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0, T0:31
+  T1:16: Read^rsp Volatile AtomicInteger#4.value read=1 compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    rf: T0:31
+    hb: T-1:0, T0:31
+  T1:17: Write Volatile AtomicInteger#4.value write=0 compareAndSet(1, 0) at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:153)
+    hb: T-1:0, T0:31
+  T1:18: Read^req Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0, T0:31
+  T1:19: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.atomicNext final read=AtomicLong#3 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:20: Read^req Volatile BatchedFixedIntervalInvocationGate#2.increment final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0, T0:31
+  T1:21: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.increment final read=Duration#5 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:22: Read^req Volatile Duration#5.millis final at ch/qos/logback/core/util/Duration.getMilliseconds(Duration.java:85)
+    hb: T-1:0, T0:31
+  T1:23: Read^rsp Volatile Duration#5.millis final read=10 at ch/qos/logback/core/util/Duration.getMilliseconds(Duration.java:85)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:24: Write Volatile AtomicLong#3.value write=15 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:157)
+    hb: T-1:0, T0:31
+  T1:25: Read^req Volatile BatchedFixedIntervalInvocationGate#2.remaining final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0, T0:31
+  T1:26: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.remaining final read=AtomicInteger#4 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:27: Read^req Volatile BatchedFixedIntervalInvocationGate#2.batchSize final at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0, T0:31
+  T1:28: Read^rsp Volatile BatchedFixedIntervalInvocationGate#2.batchSize final read=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    rf: T-1:0
+    hb: T-1:0, T0:31
+  T1:29: Write Volatile AtomicInteger#4.value write=1 at ch/qos/logback/core/util/BatchedFixedIntervalInvocationGate.isTooSoon(BatchedFixedIntervalInvocationGate.java:158)
+    hb: T-1:0, T0:31
+  T1:30: Actor End isTooSoon(5)
+    hb: T-1:0, T0:31
+  T1:31: ThreadFinish [1]
+    hb: T-1:0, T0:31
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#4.value: T-1:0 -> T0:19 -> T0:31 -> T1:17 -> T1:29
+  AtomicLong#3.value: T-1:0 -> T0:26 -> T1:24
+  BatchedFixedIntervalInvocationGate#2.atomicNext: T-1:0
+  BatchedFixedIntervalInvocationGate#2.batchSize: T-1:0
+  BatchedFixedIntervalInvocationGate#2.increment: T-1:0
+  BatchedFixedIntervalInvocationGate#2.remaining: T-1:0
+  Duration#5.millis: T-1:0
+  FindingBatchedGateDoublePassTest#1.gate: T0:2
+
+---- FAILURE: sc(FindingBatchedGateDoublePassTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBatchedGateDoublePassTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBatchedGateDoublePassTest method=sc status=FAIL millis=11780

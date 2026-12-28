@@ -1,0 +1,573 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 5) | get(2)   |
+|           | keys()   |
+| -------------------- |
+
+= Invalid execution results =
+| ---------------------------- |
+|    Thread 1     |  Thread 2  |
+| ---------------------------- |
+| put(2, 5): null | get(2): 5  |
+|                 | keys(): [] |
+| ---------------------------- |
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                       Thread 1                                        |                             Thread 2                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 5): null                                                                       |                                                                  |
+|   switch                                                                              |                                                                  |
+|                                                                                       | get(2): 5                                                        |
+|                                                                                       |   switch                                                         |
+|   map ➜ Tree#1                                                                        |                                                                  |
+|   map.put(2, 5): null                                                                 |                                                                  |
+|     switch                                                                            |                                                                  |
+|                                                                                       |   switch                                                         |
+|     MONITORENTER                                                                      |                                                                  |
+|     copy(): TreeMap#2                                                                 |                                                                  |
+|       copy(): TreeMap#2                                                               |                                                                  |
+|         switch                                                                        |                                                                  |
+|                                                                                       |   map ➜ Tree#1                                                   |
+|                                                                                       |   map.get(2): 5                                                  |
+|                                                                                       |     switch                                                       |
+|         comparator ➜ null                                                             |                                                                  |
+|         size = 0                                                                      |                                                                  |
+|         modCount = 0                                                                  |                                                                  |
+|         comparator = null                                                             |                                                                  |
+|         core ➜ TreeMap#1                                                              |                                                                  |
+|         m.putAll(TreeMap#1)                                                           |                                                                  |
+|     m.put(2, 5): null                                                                 |                                                                  |
+|     update(TreeMap#2)                                                                 |                                                                  |
+|       core = TreeMap#2                                                                |                                                                  |
+|       createView(): UnmodifiableNavigableMap#2                                        |                                                                  |
+|         createView(): UnmodifiableNavigableMap#2                                      |                                                                  |
+|           core ➜ TreeMap#2                                                            |                                                                  |
+|           Collections.unmodifiableNavigableMap(TreeMap#2): UnmodifiableNavigableMap#2 |                                                                  |
+|             m.getClass(): TreeMap.class                                               |                                                                  |
+|             switch                                                                    |                                                                  |
+|                                                                                       |     core ➜ TreeMap#2                                             |
+|                                                                                       |     core.get(2): 5                                               |
+|                                                                                       |       getEntry(2): Entry#1                                       |
+|                                                                                       |         switch                                                   |
+|             switch                                                                    |                                                                  |
+|                                                                                       |         comparator ➜ null                                        |
+|                                                                                       |         switch                                                   |
+|             m = TreeMap#2                                                             |                                                                  |
+|             switch                                                                    |                                                                  |
+|                                                                                       |         root ➜ Entry#1                                           |
+|                                                                                       |         loop(1 iterations) at TreeMap.getEntry(TreeMap.java:384) |
+|                                                                                       |           <iteration 1>                                          |
+|                                                                                       |             switch                                               |
+|             sm = TreeMap#2                                                            |                                                                  |
+|             switch                                                                    |                                                                  |
+|                                                                                       |             p.key ➜ 2                                            |
+|                                                                                       |             k.compareTo(2): 0                                    |
+|                                                                                       |       switch                                                     |
+|             nm = TreeMap#2                                                            |                                                                  |
+|       switch                                                                          |                                                                  |
+|                                                                                       |       p.value ➜ 5                                                |
+|                                                                                       |   result: 5                                                      |
+|                                                                                       | keys(): []                                                       |
+|                                                                                       |   map ➜ Tree#1                                                   |
+|                                                                                       |   map.keySet(): UnmodifiableSet#1                                |
+|                                                                                       |     view ➜ UnmodifiableNavigableMap#1                            |
+|                                                                                       |     view.keySet(): UnmodifiableSet#1 [recursive call x 2 times]  |
+|                                                                                       |       switch                                                     |
+|       view = UnmodifiableNavigableMap#2                                               |                                                                  |
+|     MONITOREXIT                                                                       |                                                                  |
+|   result: null                                                                        |                                                                  |
+|                                                                                       |       keySet ➜ null                                              |
+|                                                                                       |       m ➜ TreeMap#1                                              |
+|                                                                                       |       navigableKeySet(): KeySet#1                                |
+|                                                                                       |       Collections.unmodifiableSet(KeySet#1): UnmodifiableSet#1   |
+|                                                                                       |       keySet = UnmodifiableSet#1                                 |
+|                                                                                       |       keySet ➜ UnmodifiableSet#1                                 |
+|                                                                                       |   UnmodifiableSet#1.toString(): "[]"                             |
+|                                                                                       |   result: []                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                     Thread 1                                                                     |                                                          Thread 2                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| put(2, 5): null                                                                                                                                  |                                                                                                                             |
+|   switch                                                                                                                                         |                                                                                                                             |
+|                                                                                                                                                  | get(2): 5                                                                                                                   |
+|                                                                                                                                                  |   switch                                                                                                                    |
+|   map ➜ Tree#1 at FindingCopyOnWriteMapViewTest.put(FindingCopyOnWriteMapViewTest.kt:14)                                                         |                                                                                                                             |
+|   map.put(2, 5): null at FindingCopyOnWriteMapViewTest.put(FindingCopyOnWriteMapViewTest.kt:14)                                                  |                                                                                                                             |
+|     switch                                                                                                                                       |                                                                                                                             |
+|                                                                                                                                                  |   switch                                                                                                                    |
+|     MONITORENTER at CopyOnWriteMap.put(CopyOnWriteMap.java:0)                                                                                    |                                                                                                                             |
+|     copy(): TreeMap#2 at CopyOnWriteMap.put(CopyOnWriteMap.java:120)                                                                             |                                                                                                                             |
+|       copy(): TreeMap#2 at CopyOnWriteMap.Tree.copy(CopyOnWriteMap.java:233)                                                                     |                                                                                                                             |
+|         switch                                                                                                                                   |                                                                                                                             |
+|                                                                                                                                                  |   map ➜ Tree#1 at FindingCopyOnWriteMapViewTest.get(FindingCopyOnWriteMapViewTest.kt:15)                                    |
+|                                                                                                                                                  |   map.get(2): 5 at FindingCopyOnWriteMapViewTest.get(FindingCopyOnWriteMapViewTest.kt:15)                                   |
+|                                                                                                                                                  |     switch                                                                                                                  |
+|         comparator ➜ null at CopyOnWriteMap.Tree.copy(CopyOnWriteMap.java:252)                                                                   |                                                                                                                             |
+|         size = 0 at TreeMap.<init>(TreeMap.java:141)                                                                                             |                                                                                                                             |
+|         modCount = 0 at TreeMap.<init>(TreeMap.java:146)                                                                                         |                                                                                                                             |
+|         comparator = null at TreeMap.<init>(TreeMap.java:179)                                                                                    |                                                                                                                             |
+|         core ➜ TreeMap#1 at CopyOnWriteMap.Tree.copy(CopyOnWriteMap.java:253)                                                                    |                                                                                                                             |
+|         m.putAll(TreeMap#1) at CopyOnWriteMap.Tree.copy(CopyOnWriteMap.java:253)                                                                 |                                                                                                                             |
+|           map.size(): 0 at TreeMap.putAll(TreeMap.java:349)                                                                                      |                                                                                                                             |
+|             size ➜ 0 at TreeMap.size(TreeMap.java:227)                                                                                           |                                                                                                                             |
+|           size ➜ 0 at TreeMap.putAll(TreeMap.java:350)                                                                                           |                                                                                                                             |
+|           putAll(TreeMap#1) at TreeMap.putAll(TreeMap.java:361)                                                                                  |                                                                                                                             |
+|             m.entrySet(): EntrySet#1 at AbstractMap.putAll(AbstractMap.java:284)                                                                 |                                                                                                                             |
+|               entrySet ➜ null at TreeMap.entrySet(TreeMap.java:1200)                                                                             |                                                                                                                             |
+|               entrySet = EntrySet#1 at TreeMap.entrySet(TreeMap.java:1201)                                                                       |                                                                                                                             |
+|             EntrySet#1.iterator(): EntryIterator#1 at AbstractMap.putAll(AbstractMap.java:284)                                                   |                                                                                                                             |
+|               this$0 ➜ TreeMap#1 at TreeMap.EntrySet.iterator(TreeMap.java:1375)                                                                 |                                                                                                                             |
+|               this$0 ➜ TreeMap#1 at TreeMap.EntrySet.iterator(TreeMap.java:1375)                                                                 |                                                                                                                             |
+|               getFirstEntry(): null at TreeMap.EntrySet.iterator(TreeMap.java:1375)                                                              |                                                                                                                             |
+|                 root ➜ null at TreeMap.getFirstEntry(TreeMap.java:2480)                                                                          |                                                                                                                             |
+|               modCount ➜ 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                                             |                                                                                                                             |
+|               expectedModCount = 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                                     |                                                                                                                             |
+|               lastReturned = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1508)                                                      |                                                                                                                             |
+|               next = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1509)                                                              |                                                                                                                             |
+|             loop(1 iterations) at AbstractMap.putAll(AbstractMap.java:284)                                                                       |                                                                                                                             |
+|               <iteration 1> at AbstractMap.putAll(AbstractMap.java:284)                                                                          |                                                                                                                             |
+|                 EntryIterator#1.hasNext(): false at AbstractMap.putAll(AbstractMap.java:284)                                                     |                                                                                                                             |
+|                   next ➜ null at TreeMap.PrivateEntryIterator.hasNext(TreeMap.java:1513)                                                         |                                                                                                                             |
+|     m.put(2, 5): null at CopyOnWriteMap.put(CopyOnWriteMap.java:121)                                                                             |                                                                                                                             |
+|       put(2, 5, true): null at TreeMap.put(TreeMap.java:569)                                                                                     |                                                                                                                             |
+|         root ➜ null at TreeMap.put(TreeMap.java:818)                                                                                             |                                                                                                                             |
+|         addEntryToEmptyMap(2, 5) at TreeMap.put(TreeMap.java:820)                                                                                |                                                                                                                             |
+|           compare(2, 2): 0 at TreeMap.addEntryToEmptyMap(TreeMap.java:811)                                                                       |                                                                                                                             |
+|             comparator ➜ null at TreeMap.compare(TreeMap.java:1604)                                                                              |                                                                                                                             |
+|             k1.compareTo(2): 0 at TreeMap.compare(TreeMap.java:1604)                                                                             |                                                                                                                             |
+|           color = true at TreeMap.Entry.<init>(TreeMap.java:2415)                                                                                |                                                                                                                             |
+|           key = 2 at TreeMap.Entry.<init>(TreeMap.java:2422)                                                                                     |                                                                                                                             |
+|           value = 5 at TreeMap.Entry.<init>(TreeMap.java:2423)                                                                                   |                                                                                                                             |
+|           parent = null at TreeMap.Entry.<init>(TreeMap.java:2424)                                                                               |                                                                                                                             |
+|           root = Entry#1 at TreeMap.addEntryToEmptyMap(TreeMap.java:812)                                                                         |                                                                                                                             |
+|           size = 1 at TreeMap.addEntryToEmptyMap(TreeMap.java:813)                                                                               |                                                                                                                             |
+|           modCount ➜ 0 at TreeMap.addEntryToEmptyMap(TreeMap.java:814)                                                                           |                                                                                                                             |
+|           modCount = 1 at TreeMap.addEntryToEmptyMap(TreeMap.java:814)                                                                           |                                                                                                                             |
+|     update(TreeMap#2) at CopyOnWriteMap.put(CopyOnWriteMap.java:122)                                                                             |                                                                                                                             |
+|       core = TreeMap#2 at CopyOnWriteMap.update(CopyOnWriteMap.java:79)                                                                          |                                                                                                                             |
+|       createView(): UnmodifiableNavigableMap#2 at CopyOnWriteMap.update(CopyOnWriteMap.java:80)                                                  |                                                                                                                             |
+|         createView(): UnmodifiableNavigableMap#2 at CopyOnWriteMap.Tree.createView(CopyOnWriteMap.java:233)                                      |                                                                                                                             |
+|           core ➜ TreeMap#2 at CopyOnWriteMap.Tree.createView(CopyOnWriteMap.java:271)                                                            |                                                                                                                             |
+|           Collections.unmodifiableNavigableMap(TreeMap#2): UnmodifiableNavigableMap#2 at CopyOnWriteMap.Tree.createView(CopyOnWriteMap.java:271) |                                                                                                                             |
+|             m.getClass(): TreeMap.class at Collections.unmodifiableNavigableMap(Collections.java:2107)                                           |                                                                                                                             |
+|             switch                                                                                                                               |                                                                                                                             |
+|                                                                                                                                                  |     core ➜ TreeMap#2 at CopyOnWriteMap.get(CopyOnWriteMap.java:115)                                                         |
+|                                                                                                                                                  |     core.get(2): 5 at CopyOnWriteMap.get(CopyOnWriteMap.java:115)                                                           |
+|                                                                                                                                                  |       getEntry(2): Entry#1 at TreeMap.get(TreeMap.java:290)                                                                 |
+|                                                                                                                                                  |         switch                                                                                                              |
+|             switch                                                                                                                               |                                                                                                                             |
+|                                                                                                                                                  |         comparator ➜ null at TreeMap.getEntry(TreeMap.java:378)                                                             |
+|                                                                                                                                                  |         switch                                                                                                              |
+|             m = TreeMap#2 at Collections.UnmodifiableMap.<init>(Collections.java:1650)                                                           |                                                                                                                             |
+|             switch                                                                                                                               |                                                                                                                             |
+|                                                                                                                                                  |         root ➜ Entry#1 at TreeMap.getEntry(TreeMap.java:383)                                                                |
+|                                                                                                                                                  |         loop(1 iterations) at TreeMap.getEntry(TreeMap.java:384)                                                            |
+|                                                                                                                                                  |           <iteration 1> at TreeMap.getEntry(TreeMap.java:384)                                                               |
+|                                                                                                                                                  |             switch                                                                                                          |
+|             sm = TreeMap#2 at Collections.UnmodifiableSortedMap.<init>(Collections.java:2074)                                                    |                                                                                                                             |
+|             switch                                                                                                                               |                                                                                                                             |
+|                                                                                                                                                  |             p.key ➜ 2 at TreeMap.getEntry(TreeMap.java:385)                                                                 |
+|                                                                                                                                                  |             k.compareTo(2): 0 at TreeMap.getEntry(TreeMap.java:385)                                                         |
+|                                                                                                                                                  |       switch                                                                                                                |
+|             nm = TreeMap#2 at Collections.UnmodifiableNavigableMap.<init>(Collections.java:2158)                                                 |                                                                                                                             |
+|       switch                                                                                                                                     |                                                                                                                             |
+|                                                                                                                                                  |       p.value ➜ 5 at TreeMap.get(TreeMap.java:291)                                                                          |
+|                                                                                                                                                  |   result: 5                                                                                                                 |
+|                                                                                                                                                  | keys(): []                                                                                                                  |
+|                                                                                                                                                  |   map ➜ Tree#1 at FindingCopyOnWriteMapViewTest.keys(FindingCopyOnWriteMapViewTest.kt:16)                                   |
+|                                                                                                                                                  |   map.keySet(): UnmodifiableSet#1 at FindingCopyOnWriteMapViewTest.keys(FindingCopyOnWriteMapViewTest.kt:16)                |
+|                                                                                                                                                  |     view ➜ UnmodifiableNavigableMap#1 at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)                                     |
+|                                                                                                                                                  |     view.keySet(): UnmodifiableSet#1 at CopyOnWriteMap.keySet(CopyOnWriteMap.java:155) [recursive call x 2 times]           |
+|                                                                                                                                                  |       switch                                                                                                                |
+|       view = UnmodifiableNavigableMap#2 at CopyOnWriteMap.update(CopyOnWriteMap.java:80)                                                         |                                                                                                                             |
+|     MONITOREXIT at CopyOnWriteMap.put(CopyOnWriteMap.java:124)                                                                                   |                                                                                                                             |
+|   result: null                                                                                                                                   |                                                                                                                             |
+|                                                                                                                                                  |       keySet ➜ null at Collections.UnmodifiableMap.keySet(Collections.java:1677)                                            |
+|                                                                                                                                                  |       m ➜ TreeMap#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678)                                            |
+|                                                                                                                                                  |       navigableKeySet(): KeySet#1 at TreeMap.keySet(TreeMap.java:1129)                                                      |
+|                                                                                                                                                  |         navigableKeySet ➜ null at TreeMap.navigableKeySet(TreeMap.java:1136)                                                |
+|                                                                                                                                                  |         m = TreeMap#1 at TreeMap.KeySet.<init>(TreeMap.java:1429)                                                           |
+|                                                                                                                                                  |         navigableKeySet = KeySet#1 at TreeMap.navigableKeySet(TreeMap.java:1137)                                            |
+|                                                                                                                                                  |       Collections.unmodifiableSet(KeySet#1): UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678) |
+|                                                                                                                                                  |         s.getClass(): KeySet.class at Collections.unmodifiableSet(Collections.java:1238)                                    |
+|                                                                                                                                                  |         c = KeySet#1 at Collections.UnmodifiableCollection.<init>(Collections.java:1063)                                    |
+|                                                                                                                                                  |       keySet = UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1678)                               |
+|                                                                                                                                                  |       keySet ➜ UnmodifiableSet#1 at Collections.UnmodifiableMap.keySet(Collections.java:1679)                               |
+|                                                                                                                                                  |   UnmodifiableSet#1.toString(): "[]" at FindingCopyOnWriteMapViewTest.keys(FindingCopyOnWriteMapViewTest.kt:16)             |
+|                                                                                                                                                  |     c ➜ KeySet#1 at Collections.UnmodifiableCollection.toString(Collections.java:1072)                                      |
+|                                                                                                                                                  |     c.toString(): "[]" at Collections.UnmodifiableCollection.toString(Collections.java:1072)                                |
+|                                                                                                                                                  |       iterator(): KeyIterator#1 at AbstractCollection.toString(AbstractCollection.java:451)                                 |
+|                                                                                                                                                  |         m ➜ TreeMap#1 at TreeMap.KeySet.iterator(TreeMap.java:1432)                                                         |
+|                                                                                                                                                  |         m ➜ TreeMap#1 at TreeMap.KeySet.iterator(TreeMap.java:1433)                                                         |
+|                                                                                                                                                  |         m.keyIterator(): KeyIterator#1 at TreeMap.KeySet.iterator(TreeMap.java:1433)                                        |
+|                                                                                                                                                  |           getFirstEntry(): null at TreeMap.keyIterator(TreeMap.java:1420)                                                   |
+|                                                                                                                                                  |             root ➜ null at TreeMap.getFirstEntry(TreeMap.java:2480)                                                         |
+|                                                                                                                                                  |           modCount ➜ 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                            |
+|                                                                                                                                                  |           expectedModCount = 0 at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1507)                                    |
+|                                                                                                                                                  |           lastReturned = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1508)                                     |
+|                                                                                                                                                  |           next = null at TreeMap.PrivateEntryIterator.<init>(TreeMap.java:1509)                                             |
+|                                                                                                                                                  |       it.hasNext(): false at AbstractCollection.toString(AbstractCollection.java:452)                                       |
+|                                                                                                                                                  |         next ➜ null at TreeMap.PrivateEntryIterator.hasNext(TreeMap.java:1513)                                              |
+|                                                                                                                                                  |   result: []                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCopyOnWriteMapViewTest#1
+    hb: T-1:0
+  T0:3: Alloc Tree#2
+    hb: T-1:0
+  T0:4: Alloc TreeMap#3
+    hb: T-1:0
+  T0:5: Alloc UnmodifiableNavigableMap#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start put(2, 5)
+    hb: T-1:0
+  T0:8: Read^req Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final at FindingCopyOnWriteMapViewTest.put(FindingCopyOnWriteMapViewTest.kt:14)
+    hb: T-1:0
+  T0:9: Read^rsp Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final read=Tree#2 at FindingCopyOnWriteMapViewTest.put(FindingCopyOnWriteMapViewTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Lock^req Tree#2
+    hb: T-1:0
+  T0:11: Lock^rsp Tree#2
+    senders: T0:3
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) Tree#2.CopyOnWriteMap$Tree.comparator final at hudson/util/CopyOnWriteMap$Tree.copy(CopyOnWriteMap.java:252)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) Tree#2.CopyOnWriteMap$Tree.comparator final read=null at hudson/util/CopyOnWriteMap$Tree.copy(CopyOnWriteMap.java:252)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Alloc TreeMap#5
+    hb: T-1:0
+  T0:15: Write Plain (as Volatile) TreeMap#5.size write=0 at java/util/TreeMap.<init>(TreeMap.java:141)
+    hb: T-1:0
+  T0:16: Write Plain (as Volatile) TreeMap#5.modCount write=0 at java/util/TreeMap.<init>(TreeMap.java:146)
+    hb: T-1:0
+  T0:17: Write Plain (as Volatile) TreeMap#5.comparator final write=null at java/util/TreeMap.<init>(TreeMap.java:179)
+    hb: T-1:0
+  T0:18: Read^req Volatile Tree#2.CopyOnWriteMap.core at hudson/util/CopyOnWriteMap$Tree.copy(CopyOnWriteMap.java:253)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile Tree#2.CopyOnWriteMap.core read=TreeMap#3 at hudson/util/CopyOnWriteMap$Tree.copy(CopyOnWriteMap.java:253)
+    rf: T0:3
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) TreeMap#3.size at java/util/TreeMap.size(TreeMap.java:227)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) TreeMap#3.size read=0 at java/util/TreeMap.size(TreeMap.java:227)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) TreeMap#5.size at java/util/TreeMap.putAll(TreeMap.java:350)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) TreeMap#5.size read=0 at java/util/TreeMap.putAll(TreeMap.java:350)
+    rf: T0:15
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) TreeMap#3.entrySet at java/util/TreeMap.entrySet(TreeMap.java:1200)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) TreeMap#3.entrySet read=null at java/util/TreeMap.entrySet(TreeMap.java:1200)
+    rf: T0:4
+    hb: T-1:0
+  T0:26: Alloc EntrySet#6
+    hb: T-1:0
+  T0:27: Write Plain (as Volatile) EntrySet#6.TreeMap$EntrySet.this$0 final write=TreeMap#3 at java/util/TreeMap$EntrySet.<init>(TreeMap.java:1373)
+    hb: T-1:0
+  T0:28: Write Plain (as Volatile) TreeMap#3.entrySet write=EntrySet#6 at java/util/TreeMap.entrySet(TreeMap.java:1201)
+    hb: T-1:0
+  T0:29: Read^req Plain (as Volatile) EntrySet#6.TreeMap$EntrySet.this$0 final at java/util/TreeMap$EntrySet.iterator(TreeMap.java:1375)
+    hb: T-1:0
+  T0:30: Read^rsp Plain (as Volatile) EntrySet#6.TreeMap$EntrySet.this$0 final read=TreeMap#3 at java/util/TreeMap$EntrySet.iterator(TreeMap.java:1375)
+    rf: T0:27
+    hb: T-1:0
+  T0:31: Read^req Plain (as Volatile) EntrySet#6.TreeMap$EntrySet.this$0 final at java/util/TreeMap$EntrySet.iterator(TreeMap.java:1375)
+    hb: T-1:0
+  T0:32: Read^rsp Plain (as Volatile) EntrySet#6.TreeMap$EntrySet.this$0 final read=TreeMap#3 at java/util/TreeMap$EntrySet.iterator(TreeMap.java:1375)
+    rf: T0:27
+    hb: T-1:0
+  T0:33: Read^req Plain (as Volatile) TreeMap#3.root at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    hb: T-1:0
+  T0:34: Read^rsp Plain (as Volatile) TreeMap#3.root read=null at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    rf: T0:4
+    hb: T-1:0
+  T0:35: Alloc EntryIterator#7
+    hb: T-1:0
+  T0:36: Write Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.this$0 final write=TreeMap#3 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1506)
+    hb: T-1:0
+  T0:37: Read^req Plain (as Volatile) TreeMap#3.modCount at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0
+  T0:38: Read^rsp Plain (as Volatile) TreeMap#3.modCount read=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    rf: T0:4
+    hb: T-1:0
+  T0:39: Write Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.expectedModCount write=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0
+  T0:40: Write Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.lastReturned write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1508)
+    hb: T-1:0
+  T0:41: Write Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.next write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1509)
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.next at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) EntryIterator#7.TreeMap$PrivateEntryIterator.next read=null at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    rf: T0:41
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) TreeMap#5.root at java/util/TreeMap.put(TreeMap.java:818)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) TreeMap#5.root read=null at java/util/TreeMap.put(TreeMap.java:818)
+    rf: T0:14
+    hb: T-1:0
+  T0:46: Read^req Plain (as Volatile) TreeMap#5.comparator final at java/util/TreeMap.compare(TreeMap.java:1604)
+    hb: T-1:0
+  T0:47: Read^rsp Plain (as Volatile) TreeMap#5.comparator final read=null at java/util/TreeMap.compare(TreeMap.java:1604)
+    rf: T0:17
+    hb: T-1:0
+  T0:48: Alloc Entry#8
+    hb: T-1:0
+  T0:49: Write Plain (as Volatile) Entry#8.TreeMap$Entry.color write=true at java/util/TreeMap$Entry.<init>(TreeMap.java:2415)
+    hb: T-1:0
+  T0:50: Write Plain (as Volatile) Entry#8.TreeMap$Entry.key write=Integer#9(2) at java/util/TreeMap$Entry.<init>(TreeMap.java:2422)
+    hb: T-1:0
+  T0:51: Write Plain (as Volatile) Entry#8.TreeMap$Entry.value write=Integer#10(5) at java/util/TreeMap$Entry.<init>(TreeMap.java:2423)
+    hb: T-1:0
+  T0:52: Write Plain (as Volatile) Entry#8.TreeMap$Entry.parent write=null at java/util/TreeMap$Entry.<init>(TreeMap.java:2424)
+    hb: T-1:0
+  T0:53: Write Plain (as Volatile) TreeMap#5.root write=Entry#8 at java/util/TreeMap.addEntryToEmptyMap(TreeMap.java:812)
+    hb: T-1:0
+  T0:54: Write Plain (as Volatile) TreeMap#5.size write=1 at java/util/TreeMap.addEntryToEmptyMap(TreeMap.java:813)
+    hb: T-1:0
+  T0:55: Read^req Plain (as Volatile) TreeMap#5.modCount at java/util/TreeMap.addEntryToEmptyMap(TreeMap.java:814)
+    hb: T-1:0
+  T0:56: Read^rsp Plain (as Volatile) TreeMap#5.modCount read=0 at java/util/TreeMap.addEntryToEmptyMap(TreeMap.java:814)
+    rf: T0:16
+    hb: T-1:0
+  T0:57: Write Plain (as Volatile) TreeMap#5.modCount write=1 at java/util/TreeMap.addEntryToEmptyMap(TreeMap.java:814)
+    hb: T-1:0
+  T0:58: Write Volatile Tree#2.CopyOnWriteMap.core write=TreeMap#5 at hudson/util/CopyOnWriteMap.update(CopyOnWriteMap.java:79)
+    hb: T-1:0
+  T0:59: Read^req Volatile Tree#2.CopyOnWriteMap.core at hudson/util/CopyOnWriteMap$Tree.createView(CopyOnWriteMap.java:271)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile Tree#2.CopyOnWriteMap.core read=TreeMap#5 at hudson/util/CopyOnWriteMap$Tree.createView(CopyOnWriteMap.java:271)
+    rf: T0:58
+    hb: T-1:0
+  T0:61: Alloc UnmodifiableNavigableMap#11
+    hb: T-1:0
+  T0:62: Write Plain (as Volatile) UnmodifiableNavigableMap#11.Collections$UnmodifiableMap.m final write=TreeMap#5 at java/util/Collections$UnmodifiableMap.<init>(Collections.java:1650)
+    hb: T-1:0
+  T0:63: Write Plain (as Volatile) UnmodifiableNavigableMap#11.Collections$UnmodifiableSortedMap.sm final write=TreeMap#5 at java/util/Collections$UnmodifiableSortedMap.<init>(Collections.java:2074)
+    hb: T-1:0
+  T0:64: Write Plain (as Volatile) UnmodifiableNavigableMap#11.Collections$UnmodifiableNavigableMap.nm final write=TreeMap#5 at java/util/Collections$UnmodifiableNavigableMap.<init>(Collections.java:2158)
+    hb: T-1:0
+  T0:65: Write Volatile Tree#2.CopyOnWriteMap.view write=UnmodifiableNavigableMap#11 at hudson/util/CopyOnWriteMap.update(CopyOnWriteMap.java:80)
+    hb: T-1:0
+  T0:66: Unlock Tree#2
+    hb: T-1:0
+  T0:67: Actor End put(2, 5)
+    hb: T-1:0
+  T0:68: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start get(2)
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final at FindingCopyOnWriteMapViewTest.get(FindingCopyOnWriteMapViewTest.kt:15)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final read=Tree#2 at FindingCopyOnWriteMapViewTest.get(FindingCopyOnWriteMapViewTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Volatile Tree#2.CopyOnWriteMap.core at hudson/util/CopyOnWriteMap.get(CopyOnWriteMap.java:115)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Volatile Tree#2.CopyOnWriteMap.core read=TreeMap#5 at hudson/util/CopyOnWriteMap.get(CopyOnWriteMap.java:115)
+    rf: T0:58
+    hb: T-1:0, T0:58
+  T1:7: Read^req Plain (as Volatile) TreeMap#5.comparator final at java/util/TreeMap.getEntry(TreeMap.java:378)
+    hb: T-1:0, T0:58
+  T1:8: Read^rsp Plain (as Volatile) TreeMap#5.comparator final read=null at java/util/TreeMap.getEntry(TreeMap.java:378)
+    rf: T0:17
+    hb: T-1:0, T0:58
+  T1:9: Read^req Plain (as Volatile) TreeMap#5.root at java/util/TreeMap.getEntry(TreeMap.java:383)
+    hb: T-1:0, T0:58
+  T1:10: Read^rsp Plain (as Volatile) TreeMap#5.root read=Entry#8 at java/util/TreeMap.getEntry(TreeMap.java:383)
+    rf: T0:53
+    hb: T-1:0, T0:58
+  T1:11: Read^req Plain (as Volatile) Entry#8.TreeMap$Entry.key at java/util/TreeMap.getEntry(TreeMap.java:385)
+    hb: T-1:0, T0:58
+  T1:12: Read^rsp Plain (as Volatile) Entry#8.TreeMap$Entry.key read=Integer#9(2) at java/util/TreeMap.getEntry(TreeMap.java:385)
+    rf: T0:50
+    hb: T-1:0, T0:58
+  T1:13: Read^req Plain (as Volatile) Entry#8.TreeMap$Entry.value at java/util/TreeMap.get(TreeMap.java:291)
+    hb: T-1:0, T0:58
+  T1:14: Read^rsp Plain (as Volatile) Entry#8.TreeMap$Entry.value read=Integer#10(5) at java/util/TreeMap.get(TreeMap.java:291)
+    rf: T0:51
+    hb: T-1:0, T0:58
+  T1:15: Actor End get(2)
+    hb: T-1:0, T0:58
+  T1:16: Actor Start keys()
+    hb: T-1:0, T0:58
+  T1:17: Read^req Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final at FindingCopyOnWriteMapViewTest.keys(FindingCopyOnWriteMapViewTest.kt:16)
+    hb: T-1:0, T0:58
+  T1:18: Read^rsp Plain (as Volatile) FindingCopyOnWriteMapViewTest#1.map final read=Tree#2 at FindingCopyOnWriteMapViewTest.keys(FindingCopyOnWriteMapViewTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:58
+  T1:19: Read^req Volatile Tree#2.CopyOnWriteMap.view at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    hb: T-1:0, T0:58
+  T1:20: Read^rsp Volatile Tree#2.CopyOnWriteMap.view read=UnmodifiableNavigableMap#4 at hudson/util/CopyOnWriteMap.keySet(CopyOnWriteMap.java:155)
+    rf: T0:3
+    hb: T-1:0, T0:58
+  T1:21: Read^req Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    hb: T-1:0, T0:58
+  T1:22: Read^rsp Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=null at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1677)
+    rf: T0:5
+    hb: T-1:0, T0:58
+  T1:23: Read^req Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.m final at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    hb: T-1:0, T0:58
+  T1:24: Read^rsp Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.m final read=TreeMap#3 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    rf: T0:5
+    hb: T-1:0, T0:58
+  T1:25: Read^req Plain (as Volatile) TreeMap#3.navigableKeySet at java/util/TreeMap.navigableKeySet(TreeMap.java:1136)
+    hb: T-1:0, T0:58
+  T1:26: Read^rsp Plain (as Volatile) TreeMap#3.navigableKeySet read=null at java/util/TreeMap.navigableKeySet(TreeMap.java:1136)
+    rf: T0:4
+    hb: T-1:0, T0:58
+  T1:27: Alloc KeySet#12
+    hb: T-1:0, T0:58
+  T1:28: Write Plain (as Volatile) KeySet#12.TreeMap$KeySet.m final write=TreeMap#3 at java/util/TreeMap$KeySet.<init>(TreeMap.java:1429)
+    hb: T-1:0, T0:58
+  T1:29: Write Plain (as Volatile) TreeMap#3.navigableKeySet write=KeySet#12 at java/util/TreeMap.navigableKeySet(TreeMap.java:1137)
+    hb: T-1:0, T0:58
+  T1:30: Alloc UnmodifiableSet#13
+    hb: T-1:0, T0:58
+  T1:31: Write Plain (as Volatile) UnmodifiableSet#13.Collections$UnmodifiableCollection.c final write=KeySet#12 at java/util/Collections$UnmodifiableCollection.<init>(Collections.java:1063)
+    hb: T-1:0, T0:58
+  T1:32: Write Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet write=UnmodifiableSet#13 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1678)
+    hb: T-1:0, T0:58
+  T1:33: Read^req Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    hb: T-1:0, T0:58
+  T1:34: Read^rsp Plain (as Volatile) UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet read=UnmodifiableSet#13 at java/util/Collections$UnmodifiableMap.keySet(Collections.java:1679)
+    rf: T1:32
+    hb: T-1:0, T0:58
+  T1:35: Read^req Plain (as Volatile) UnmodifiableSet#13.Collections$UnmodifiableCollection.c final at java/util/Collections$UnmodifiableCollection.toString(Collections.java:1072)
+    hb: T-1:0, T0:58
+  T1:36: Read^rsp Plain (as Volatile) UnmodifiableSet#13.Collections$UnmodifiableCollection.c final read=KeySet#12 at java/util/Collections$UnmodifiableCollection.toString(Collections.java:1072)
+    rf: T1:31
+    hb: T-1:0, T0:58
+  T1:37: Read^req Plain (as Volatile) KeySet#12.TreeMap$KeySet.m final at java/util/TreeMap$KeySet.iterator(TreeMap.java:1432)
+    hb: T-1:0, T0:58
+  T1:38: Read^rsp Plain (as Volatile) KeySet#12.TreeMap$KeySet.m final read=TreeMap#3 at java/util/TreeMap$KeySet.iterator(TreeMap.java:1432)
+    rf: T1:28
+    hb: T-1:0, T0:58
+  T1:39: Read^req Plain (as Volatile) KeySet#12.TreeMap$KeySet.m final at java/util/TreeMap$KeySet.iterator(TreeMap.java:1433)
+    hb: T-1:0, T0:58
+  T1:40: Read^rsp Plain (as Volatile) KeySet#12.TreeMap$KeySet.m final read=TreeMap#3 at java/util/TreeMap$KeySet.iterator(TreeMap.java:1433)
+    rf: T1:28
+    hb: T-1:0, T0:58
+  T1:41: Read^req Plain (as Volatile) TreeMap#3.root at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    hb: T-1:0, T0:58
+  T1:42: Read^rsp Plain (as Volatile) TreeMap#3.root read=null at java/util/TreeMap.getFirstEntry(TreeMap.java:2480)
+    rf: T0:4
+    hb: T-1:0, T0:58
+  T1:43: Alloc KeyIterator#14
+    hb: T-1:0, T0:58
+  T1:44: Write Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.this$0 final write=TreeMap#3 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1506)
+    hb: T-1:0, T0:58
+  T1:45: Read^req Plain (as Volatile) TreeMap#3.modCount at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0, T0:58
+  T1:46: Read^rsp Plain (as Volatile) TreeMap#3.modCount read=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    rf: T0:4
+    hb: T-1:0, T0:58
+  T1:47: Write Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.expectedModCount write=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1507)
+    hb: T-1:0, T0:58
+  T1:48: Write Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.lastReturned write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1508)
+    hb: T-1:0, T0:58
+  T1:49: Write Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.next write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1509)
+    hb: T-1:0, T0:58
+  T1:50: Read^req Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.next at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    hb: T-1:0, T0:58
+  T1:51: Read^rsp Plain (as Volatile) KeyIterator#14.TreeMap$PrivateEntryIterator.next read=null at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1513)
+    rf: T1:49
+    hb: T-1:0, T0:58
+  T1:52: Actor End keys()
+    hb: T-1:0, T0:58
+  T1:53: ThreadFinish [1]
+    hb: T-1:0, T0:58
+Coherence (adjacent atomic writes, including initialization):
+  Entry#8.TreeMap$Entry.color: T0:48 -> T0:49
+  Entry#8.TreeMap$Entry.key: T0:48 -> T0:50
+  Entry#8.TreeMap$Entry.parent: T0:48 -> T0:52
+  Entry#8.TreeMap$Entry.value: T0:48 -> T0:51
+  EntryIterator#7.TreeMap$PrivateEntryIterator.expectedModCount: T0:35 -> T0:39
+  EntryIterator#7.TreeMap$PrivateEntryIterator.lastReturned: T0:35 -> T0:40
+  EntryIterator#7.TreeMap$PrivateEntryIterator.next: T0:35 -> T0:41
+  EntryIterator#7.TreeMap$PrivateEntryIterator.this$0: T0:35 -> T0:36
+  EntrySet#6.TreeMap$EntrySet.this$0: T0:26 -> T0:27
+  FindingCopyOnWriteMapViewTest#1.map: T0:2
+  KeyIterator#14.TreeMap$PrivateEntryIterator.expectedModCount: T1:43 -> T1:47
+  KeyIterator#14.TreeMap$PrivateEntryIterator.lastReturned: T1:43 -> T1:48
+  KeyIterator#14.TreeMap$PrivateEntryIterator.next: T1:43 -> T1:49
+  KeyIterator#14.TreeMap$PrivateEntryIterator.this$0: T1:43 -> T1:44
+  KeySet#12.TreeMap$KeySet.m: T1:27 -> T1:28
+  Tree#2.CopyOnWriteMap$Tree.comparator: T0:3
+  Tree#2.CopyOnWriteMap.core: T0:3 -> T0:58
+  Tree#2.CopyOnWriteMap.view: T0:3 -> T0:65
+  TreeMap#3.entrySet: T0:4 -> T0:28
+  TreeMap#3.modCount: T0:4
+  TreeMap#3.navigableKeySet: T0:4 -> T1:29
+  TreeMap#3.root: T0:4
+  TreeMap#3.size: T0:4
+  TreeMap#5.comparator: T0:14 -> T0:17
+  TreeMap#5.modCount: T0:14 -> T0:16 -> T0:57
+  TreeMap#5.root: T0:14 -> T0:53
+  TreeMap#5.size: T0:14 -> T0:15 -> T0:54
+  UnmodifiableNavigableMap#11.Collections$UnmodifiableMap.m: T0:61 -> T0:62
+  UnmodifiableNavigableMap#11.Collections$UnmodifiableNavigableMap.nm: T0:61 -> T0:64
+  UnmodifiableNavigableMap#11.Collections$UnmodifiableSortedMap.sm: T0:61 -> T0:63
+  UnmodifiableNavigableMap#4.Collections$UnmodifiableMap.keySet: T0:5 -> T1:32
+  UnmodifiableSet#13.Collections$UnmodifiableCollection.c: T1:30 -> T1:31
+
+---- FAILURE: sc(FindingCopyOnWriteMapViewTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingCopyOnWriteMapViewTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCopyOnWriteMapViewTest method=sc status=FAIL millis=12549

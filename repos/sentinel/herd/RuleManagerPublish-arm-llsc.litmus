@@ -1,0 +1,17 @@
+AArch64 RuleManagerPublish-arm-llsc
+"As RuleManagerPublish-arm-casal, with the monitorenter CAS compiled to an LDAXR/STLXR pair (no LSE atomics)."
+{
+slot=0; ref=0; lk=0;
+0:X1=ref; 0:X2=slot; 0:X4=lk;
+1:X1=ref; 1:X2=slot;
+0:X6=1;
+}
+ P0                  | P1                   ;
+ STR W6,[X2]         | LDR W3,[X1]          ;
+ LDAXR W5,[X4]       | EOR W7,W3,W3         ;
+ CBNZ W5,Lfail       | LDR W4,[X2,W7,SXTW]  ;
+ STLXR W8,W6,[X4]    |                      ;
+ CBNZ W8,Lfail       |                      ;
+ STR W6,[X1]         |                      ;
+ Lfail:              |                      ;
+exists (1:X3=1 /\ 1:X4=0)

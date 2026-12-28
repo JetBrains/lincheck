@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "ATTManagerv2 with a running reader thread; the AirPods hold TRANSPARENCY (0x18) = 11 and HEARING_AID (0x2A) = 22; two threads read one each.",
+  "threads": [
+    {"id": "T1", "name": "reads TRANSPARENCY"},
+    {"id": "T2", "name": "reads HEARING_AID"},
+    {"id": "T3", "name": "ATT reader thread"}
+  ],
+  "state": [
+    {"key": "wire", "label": "responses the AirPods have sent, not yet read", "kind": "pending"},
+    {"key": "queue", "label": "responseQueues[0x0B]", "kind": "array"},
+    {"key": "cache", "label": "characteristicList", "kind": "text"}
+  ],
+  "initial": {"wire": [], "queue": [], "cache": "empty"},
+  "steps": [
+    {"thread": "T1", "op": "read(TRANSPARENCY)", "action": "writes the read request 0A 18 00 under the output lock; the AirPods answer 0B 11",
+     "src": "ATTManager.kt:93-96", "set": {"wire": ["0B 11"]}},
+    {"thread": "T1", "op": "read(TRANSPARENCY)", "action": "logs the request and waits on the 0x0B queue, which is empty",
+     "src": "ATTManager.kt:97, 205"},
+    {"thread": "T3", "op": "reader loop", "action": "reads 0B 11 and puts it into the queue of its opcode",
+     "src": "ATTManager.kt:165, 176-177", "set": {"wire": [], "queue": ["0B 11"]}},
+    {"thread": "T2", "op": "read(HEARING_AID)", "action": "writes the read request 0A 2A 00; the AirPods answer 0B 22",
+     "src": "ATTManager.kt:93-96", "set": {"wire": ["0B 22"]}},
+    {"thread": "T2", "op": "read(HEARING_AID)", "action": "polls the 0x0B queue first and takes 0B 11, the answer to T1's request, and caches it as HEARING_AID",
+     "src": "ATTManager.kt:205, 105-106", "set": {"queue": [], "cache": "HEARING_AID=11"}, "result": "11", "mark": "bad"},
+    {"thread": "T3", "op": "reader loop", "action": "reads 0B 22 and puts it into the queue",
+     "src": "ATTManager.kt:165, 176-177", "set": {"wire": [], "queue": ["0B 22"]}},
+    {"thread": "T1", "op": "read(TRANSPARENCY)", "action": "takes 0B 22 and caches it as TRANSPARENCY",
+     "src": "ATTManager.kt:205, 105-106", "set": {"queue": [], "cache": "HEARING_AID=11, TRANSPARENCY=22"}, "result": "22", "mark": "bad"}
+  ],
+  "outcome": "The TRANSPARENCY read returned 22 and the HEARING_AID read returned 11, and the cache holds both swapped values. In any sequential order each read gets its own setting's value."
+}

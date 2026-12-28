@@ -1,0 +1,11 @@
+X86_64 RelayedVisibilityVolatileFlag
+"the relay publishes after it has read x == 1; the reader learns it through a volatile flag"
+{
+[x]=0; [f]=0;
+}
+ P0             | P1             | P2             ;
+ movl $1,(x)    | movl (x),%ebx  | movl (f),%ebx  ;
+                | movl $1,(f)    | movl (x),%edx  ;
+                | mfence         |                ;
+locations [1:rbx; 2:rbx; 2:rdx;]
+exists (1:rbx=1 /\ 2:rbx=1 /\ 2:rdx=0)

@@ -1,0 +1,20 @@
+Java MemoryPoolSbVolatileVolatile
+
+{
+h = 0; n = 0;
+0:H=h; 0:N=n;
+1:H=h; 1:N=n;
+}
+
+Thread0 {
+  H.setVolatile(6);
+  int r = N.getVolatile();
+}
+
+Thread1 {
+  N.setVolatile(6);
+  int r = H.getVolatile();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

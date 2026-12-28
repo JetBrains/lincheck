@@ -1,0 +1,36 @@
+# Sourced by the hunt-* scripts: toolchain and classpath locations of the JMM bug hunt.
+export HUNT_HOME="${HUNT_HOME:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+export JAVA_HOME=${HUNT_JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}
+export PATH="$JAVA_HOME/bin:$PATH"
+# HUNT_LINCHECK_LIBS=<dir> selects another Lincheck build of the kit root (default lincheck-libs, made by setup.sh).
+LINCHECK_LIBS="$HUNT_HOME/${HUNT_LINCHECK_LIBS:-lincheck-libs}"
+LINCHECK_JAR="$(ls "$LINCHECK_LIBS"/lincheck-[0-9]*.jar | head -1)"
+LINCHECK_CP="$(ls "$LINCHECK_LIBS"/*.jar | tr '\n' ':')"
+# HUNT_HARNESS_JAR=<path> selects a harness built against another Lincheck build (default harness/build/harness.jar).
+HARNESS_JAR="${HUNT_HARNESS_JAR:-$HUNT_HOME/harness/build/harness.jar}"
+HARNESS_CP="$HARNESS_JAR:$(ls "$HUNT_HOME"/harness/lib/*.jar | tr '\n' ':')"
+KOTLINC="$HUNT_HOME/tools/kotlinc/bin/kotlinc"
+BOOTSTRAP_JAR="$HUNT_HOME/harness/compile-only/bootstrap.jar"
+# Heavy processes (test JVMs, kotlinc, javac) queue on HUNT_SLOTS lock files (default: the number of CPUs minus two,
+# at least 2; the first run had a 2-CPU box and two slots). hunt_take_slot blocks until one slot is free and keeps it locked on file descriptor 8 until the
+# calling script exits; hunt_take_slots N takes N slots at once (jcstress wants most of the machine).
+HUNT_SLOTS="${HUNT_SLOTS:-$(n=$(nproc); [ "$n" -gt 4 ] && echo $((n - 2)) || echo 2)}"
+hunt_take_slot() {
+  while true; do
+    for i in $(seq 1 "$HUNT_SLOTS"); do
+      exec 8>"/tmp/hunt-run.slot$i.lock"
+      if flock -n 8; then return 0; fi
+      exec 8>&-
+    done
+    sleep 2
+  done
+}
+hunt_take_slots() {
+  local n="$1" fd
+  [ "$n" -gt "$HUNT_SLOTS" ] && n="$HUNT_SLOTS"
+  for i in $(seq 1 "$n"); do
+    fd=$((19 + i))
+    eval "exec $fd>/tmp/hunt-run.slot$i.lock"
+    flock "$fd"
+  done
+}

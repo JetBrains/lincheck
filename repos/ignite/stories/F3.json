@@ -1,0 +1,129 @@
+{
+  "finding": "F3",
+  "caption": "GridBoundedConcurrentLinkedHashMap with a bound of 1 entry, holding 2 = 1 (key 2 in segment 0, key 3 in segment 1); T1 inserts key 3, T2 overwrites key 2.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "inserter (evicts)"
+    },
+    {
+      "id": "T2",
+      "name": "overwriter"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "mappings",
+      "kind": "text"
+    },
+    {
+      "key": "queue",
+      "label": "eviction queue",
+      "kind": "text"
+    },
+    {
+      "key": "size",
+      "label": "sizex()",
+      "kind": "value"
+    },
+    {
+      "key": "lock0",
+      "label": "segment 0 lock",
+      "kind": "value"
+    },
+    {
+      "key": "held",
+      "label": "T1 eviction holds",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "map": "{}",
+    "queue": "",
+    "size": 0,
+    "lock0": "free",
+    "held": "—"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "put(2, 1)",
+      "action": "inserts key 2 and appends its entry to the queue; within the bound",
+      "src": "ConcurrentLinkedHashMap.java:738, 772",
+      "set": {
+        "map": "{2=1}",
+        "queue": "E2",
+        "size": 1
+      },
+      "result": "null"
+    },
+    {
+      "thread": "T2",
+      "op": "put(2, 2)",
+      "action": "takes the lock of segment 0 and starts to grow the segment's table; paused while holding the lock",
+      "src": "ConcurrentLinkedHashMap.java:688, 697-698",
+      "set": {
+        "lock0": "T2"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(3, 1)",
+      "action": "inserts key 3 into segment 1 and appends it to the queue; leaves the lock and starts the eviction",
+      "src": "ConcurrentLinkedHashMap.java:738, 772, 781",
+      "set": {
+        "map": "{2=1, 3=1}",
+        "queue": "E2, E3",
+        "size": 2
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(3, 1)",
+      "action": "reads the size, polls the eldest entry (key 2) and reads its value; the entry leaves the queue",
+      "reads": "sizex() → 2, E2.val → 1",
+      "src": "ConcurrentLinkedHashMap.java:1740-1746",
+      "set": {
+        "queue": "E3",
+        "held": "E2, value 1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(3, 1)",
+      "action": "remove(2, …, 1) waits for the lock of segment 0",
+      "src": "ConcurrentLinkedHashMap.java:1746, 898"
+    },
+    {
+      "thread": "T2",
+      "op": "put(2, 2)",
+      "action": "finds the entry of key 2 and overwrites its value; the entry's queue node is already empty, so the queue is not touched; releases the lock",
+      "src": "ConcurrentLinkedHashMap.java:704-725, 777",
+      "set": {
+        "map": "{2=2, 3=1}",
+        "lock0": "free"
+      },
+      "result": "1"
+    },
+    {
+      "thread": "T1",
+      "op": "put(3, 1)",
+      "action": "gets the lock; key 2 now maps to 2, not 1, so nothing is removed; the size is still 2 and the loop has run its one round",
+      "reads": "E2.val → 2",
+      "src": "ConcurrentLinkedHashMap.java:935-937, 1750",
+      "set": {
+        "held": "—"
+      },
+      "result": "null",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "get(2), get(3)",
+      "action": "both keys are still there; key 2 is no longer in the queue, so no later insert evicts it",
+      "result": "2, 1"
+    }
+  ],
+  "outcome": "put(2, 2) returned 1 and both keys stayed: two entries in a map bounded to one. Sequentially the map ends as {3=1} (overwrite first) or {2=2} (insert first). In a follow-up run, a later put(4, 1) was evicted by its own insert, while key 2, the eldest, stayed."
+}

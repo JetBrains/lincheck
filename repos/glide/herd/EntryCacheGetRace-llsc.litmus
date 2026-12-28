@@ -1,0 +1,18 @@
+AArch64 EntryCacheGetRace-llsc
+"Verifier variant of EntryCacheGetRace: the read-lock CAS compiled to an LDAXR/STLXR pair (ARMv8.0 cores without LSE atomics, HotSpot -XX:-UseLSE, ART's CAS intrinsic without LSE); writer stores file, then state (plain STR); reader loads state, branches, loads file (plain LDR)"
+{
+s=0; file=0; state=0;
+0:X0=1; 0:X1=s; 0:X2=file; 0:X3=state; 0:X6=1;
+1:X1=s; 1:X2=file; 1:X3=state; 1:X8=2;
+}
+ P0                | P1                ;
+ LDAXR W5,[X1]     | LDAXR W7,[X1]     ;
+ CBNZ W5,Lf0       | CMP W7,#1         ;
+ STLXR W9,W6,[X1]  | B.NE Lf1          ;
+ CBNZ W9,Lf0       | STLXR W9,W8,[X1]  ;
+ DMB ISHST         | CBNZ W9,Lf1       ;
+ STR W0,[X2]       | LDR W3,[X3]       ;
+ STR W0,[X3]       | CBZ W3,Lf1        ;
+ Lf0:              | LDR W4,[X2]       ;
+                   | Lf1:              ;
+exists (0:X5=0 /\ 0:X9=0 /\ 1:X7=1 /\ 1:X9=0 /\ 1:X3=1 /\ 1:X4=0)

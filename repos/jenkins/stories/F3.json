@@ -1,0 +1,85 @@
+{
+  "finding": "F3",
+  "caption": "An empty CopyOnWriteMap.Tree; T1 calls put(2, 5) while T2 calls get(2) and then keySet().",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "writer"
+    },
+    {
+      "id": "T2",
+      "name": "reader"
+    }
+  ],
+  "state": [
+    {
+      "key": "core",
+      "label": "core (volatile, read by get)",
+      "kind": "text"
+    },
+    {
+      "key": "view",
+      "label": "view (volatile, read by keySet)",
+      "kind": "text"
+    },
+    {
+      "key": "copy",
+      "label": "T1's new map",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "core": "M0 = {}",
+    "view": "view of M0 = {}",
+    "copy": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "put(2, 5)",
+      "action": "takes the monitor, copies the current map and puts the key into the copy",
+      "src": "CopyOnWriteMap.java:119-121",
+      "set": {
+        "copy": "M1 = {2=5}"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "put(2, 5)",
+      "action": "update() publishes the new map in core; the view is not written yet",
+      "src": "CopyOnWriteMap.java:79",
+      "set": {
+        "core": "M1 = {2=5}"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "get(2)",
+      "action": "reads core and finds the key",
+      "src": "CopyOnWriteMap.java:115",
+      "reads": "core → M1",
+      "result": "5"
+    },
+    {
+      "thread": "T2",
+      "op": "keySet()",
+      "action": "reads view, which still wraps the old map",
+      "src": "CopyOnWriteMap.java:155",
+      "reads": "view → view of M0",
+      "mark": "bad",
+      "result": "[]"
+    },
+    {
+      "thread": "T1",
+      "op": "put(2, 5)",
+      "action": "update() publishes the view of the new map and put returns",
+      "src": "CopyOnWriteMap.java:80",
+      "set": {
+        "view": "view of M1 = {2=5}",
+        "copy": "-"
+      },
+      "result": "null"
+    }
+  ],
+  "outcome": "The reader's get(2) returned 5, so the put had taken effect, yet its later keySet() was empty. In every order of the three calls a keySet() after a get(2) that returned 5 contains 2."
+}

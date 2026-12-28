@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "One new DefaultRequestFuture; the gRPC thread completes it with a response while the requesting thread asks for the response without waiting.",
+  "threads": [
+    {"id": "T1", "name": "gRPC thread"},
+    {"id": "T2", "name": "requesting thread"}
+  ],
+  "state": [
+    {"key": "isDone", "label": "isDone (volatile)", "kind": "value"},
+    {"key": "response", "label": "response (plain)", "kind": "value"},
+    {"key": "isSuccess", "label": "isSuccess", "kind": "value"}
+  ],
+  "initial": {"isDone": false, "response": "null", "isSuccess": false},
+  "steps": [
+    {"thread": "T1", "op": "setResponse(r1)", "action": "marks the future done before storing the response",
+     "src": "DefaultRequestFuture.java:91", "set": {"isDone": true}},
+    {"thread": "T2", "op": "get(0)", "action": "timeout 0 skips both wait loops; reads the done flag",
+     "src": "DefaultRequestFuture.java:163", "reads": "isDone → true"},
+    {"thread": "T2", "op": "get(0)", "action": "returns the response field, which is not written yet",
+     "src": "DefaultRequestFuture.java:164", "reads": "response → null", "result": "null", "mark": "bad"},
+    {"thread": "T1", "op": "setResponse(r1)", "action": "stores the response and its success flag",
+     "src": "DefaultRequestFuture.java:92-93", "set": {"response": "r1", "isSuccess": true}},
+    {"thread": "T1", "op": "setResponse(r1)", "action": "wakes the waiters under the monitor; no callback is registered",
+     "src": "DefaultRequestFuture.java:97-101", "result": "void"},
+    {"thread": "after", "op": "get(0)", "action": "a later read sees the flag and the response",
+     "src": "DefaultRequestFuture.java:163-164", "reads": "isDone → true, response → r1", "result": "r1"}
+  ],
+  "outcome": "get(0) returned null from a future that was completed with r1. Sequentially it either throws TimeoutException (before setResponse) or returns r1 (after it)."
+}

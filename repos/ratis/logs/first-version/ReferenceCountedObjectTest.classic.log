@@ -1,0 +1,139 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| close()   | close()  |
+| retain()  | get()    |
+| -------------------- |
+| release() |          |
+| get()     |          |
+| -------------------- |
+
+
+= Scenario 2 / 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| retain()  |          |
+| -------------------- |
+| release() | close()  |
+| retain()  | get()    |
+| -------------------- |
+| get()     |          |
+| -------------------- |
+
+
+= Scenario 3 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| release()   |             |
+| ------------------------- |
+| release()   | closerGet() |
+| closerGet() | retain()    |
+| get()       | get()       |
+| ------------------------- |
+| close()     |             |
+| ------------------------- |
+
+
+= Scenario 4 / 10 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| retain()    |             |
+| ------------------------- |
+| release()   | closerGet() |
+| close()     | close()     |
+| get()       | retain()    |
+| ------------------------- |
+| closerGet() |             |
+| ------------------------- |
+
+
+= Scenario 5 / 10 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| closerGet() |           |
+| ----------------------- |
+| close()     | release() |
+| closerGet() | retain()  |
+| release()   | get()     |
+| ----------------------- |
+| retain()    |           |
+| ----------------------- |
+
+
+= Scenario 6 / 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| retain()  |          |
+| -------------------- |
+| release() | close()  |
+| close()   | get()    |
+| retain()  | close()  |
+| -------------------- |
+| retain()  |          |
+| -------------------- |
+
+
+= Scenario 7 / 10 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| retain()    |           |
+| ----------------------- |
+| retain()    | retain()  |
+| close()     | release() |
+| retain()    | get()     |
+| ----------------------- |
+| closerGet() |           |
+| ----------------------- |
+
+
+= Scenario 8 / 10 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| release() |             |
+| ----------------------- |
+| retain()  | closerGet() |
+| retain()  | release()   |
+| close()   | get()       |
+| ----------------------- |
+| retain()  |             |
+| ----------------------- |
+
+
+= Scenario 9 / 10 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| get()       |          |
+| ---------------------- |
+| retain()    | retain() |
+| get()       | retain() |
+| closerGet() | get()    |
+| ---------------------- |
+| get()       |          |
+| ---------------------- |
+
+
+= Scenario 10 / 10 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| get()     |             |
+| ----------------------- |
+| release() | closerGet() |
+| get()     | close()     |
+| retain()  | closerGet() |
+| ----------------------- |
+| get()     |             |
+| ----------------------- |
+
+HUNT_RESULT class=ReferenceCountedObjectTest method=classic status=PASS millis=25109

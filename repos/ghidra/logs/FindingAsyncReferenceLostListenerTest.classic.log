@@ -1,0 +1,212 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| addListener(0) | addListener(1) |
+| ------------------------------- |
+| set(2)         |                |
+| ------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingAsyncReferenceLostListenerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| addListener(0): void | addListener(1): void |
+| ------------------------------------------- |
+| set(2): [0]          |                      |
+| ------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------- |
+|                    Thread 1                    |                    Thread 2                    |
+| ----------------------------------------------------------------------------------------------- |
+|                                                | addListener(1)                                 |
+|                                                |   Array<TriConsumer>#1[1] ➜ Lambda#1           |
+|                                                |   ref.addChangeListener(Lambda#1)              |
+|                                                |     listeners ➜ ArrayList#1                    |
+|                                                |     ArrayList.<init>(ArrayList#1): ArrayList#2 |
+|                                                |     copy.add(Lambda#1): true                   |
+|                                                |     MONITORENTER                               |
+|                                                |     switch                                     |
+| addListener(0)                                 |                                                |
+|   Array<TriConsumer>#1[0] ➜ Lambda#2           |                                                |
+|   ref.addChangeListener(Lambda#2)              |                                                |
+|     listeners ➜ ArrayList#1                    |                                                |
+|     ArrayList.<init>(ArrayList#1): ArrayList#3 |                                                |
+|     copy.add(Lambda#2): true                   |                                                |
+|     MONITORENTER                               |                                                |
+|     switch (reason: lock is already acquired)  |                                                |
+|                                                |     listeners = ArrayList#2                    |
+|                                                |     MONITOREXIT                                |
+|                                                |   result: void                                 |
+|     listeners = ArrayList#3                    |                                                |
+|     MONITOREXIT                                |                                                |
+|   result: void                                 |                                                |
+| ----------------------------------------------------------------------------------------------- |
+| set(2): [0]                                    |                                                |
+| ----------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                Thread 1                                                                |                                                                Thread 2                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                        | addListener(1)                                                                                                                         |
+|                                                                                                                                        |   Array<TriConsumer>#1[1] ➜ Lambda#1 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15) |
+|                                                                                                                                        |   ref.addChangeListener(Lambda#1) at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)    |
+|                                                                                                                                        |     listeners ➜ ArrayList#1 at AsyncReference.addChangeListener(AsyncReference.java:277)                                               |
+|                                                                                                                                        |     ArrayList.<init>(ArrayList#1): ArrayList#2 at AsyncReference.addChangeListener(AsyncReference.java:277)                            |
+|                                                                                                                                        |       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:180)                                                       |
+|                                                                                                                                        |         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                          |
+|                                                                                                                                        |           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                        |
+|                                                                                                                                        |       c.toArray(): Array<Object>#2 at ArrayList.<init>(ArrayList.java:181)                                                             |
+|                                                                                                                                        |         elementData ➜ Array<Object>#1 at ArrayList.toArray(ArrayList.java:369)                                                         |
+|                                                                                                                                        |         size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                              |
+|                                                                                                                                        |         Arrays.copyOf(Array<Object>#1, 0): Array<Object>#2 at ArrayList.toArray(ArrayList.java:369)                                    |
+|                                                                                                                                        |     copy.add(Lambda#1): true at AsyncReference.addChangeListener(AsyncReference.java:278)                                              |
+|                                                                                                                                        |       add(Lambda#1, Array<Object>#3, 0) at ArrayList.add(ArrayList.java:467)                                                           |
+|                                                                                                                                        |         grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                        |
+|                                                                                                                                        |           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                                                    |
+|                                                                                                                                        |           Arrays.copyOf(Array<Object>#3, 1): Array<Object>#4 at ArrayList.grow(ArrayList.java:237)                                     |
+|                                                                                                                                        |     MONITORENTER at AsyncReference.addChangeListener(AsyncReference.java:279)                                                          |
+|                                                                                                                                        |     switch                                                                                                                             |
+| addListener(0)                                                                                                                         |                                                                                                                                        |
+|   Array<TriConsumer>#1[0] ➜ Lambda#2 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15) |                                                                                                                                        |
+|   ref.addChangeListener(Lambda#2) at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)    |                                                                                                                                        |
+|     listeners ➜ ArrayList#1 at AsyncReference.addChangeListener(AsyncReference.java:277)                                               |                                                                                                                                        |
+|     ArrayList.<init>(ArrayList#1): ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)                            |                                                                                                                                        |
+|       AbstractList.<init>(): ArrayList#3 at ArrayList.<init>(ArrayList.java:180)                                                       |                                                                                                                                        |
+|         AbstractCollection.<init>(): ArrayList#3 at AbstractList.<init>(AbstractList.java:78)                                          |                                                                                                                                        |
+|           Object.<init>(): ArrayList#3 at AbstractCollection.<init>(AbstractCollection.java:68)                                        |                                                                                                                                        |
+|       c.toArray(): Array<Object>#5 at ArrayList.<init>(ArrayList.java:181)                                                             |                                                                                                                                        |
+|         elementData ➜ Array<Object>#1 at ArrayList.toArray(ArrayList.java:369)                                                         |                                                                                                                                        |
+|         size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                              |                                                                                                                                        |
+|         Arrays.copyOf(Array<Object>#1, 0): Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                                    |                                                                                                                                        |
+|     copy.add(Lambda#2): true at AsyncReference.addChangeListener(AsyncReference.java:278)                                              |                                                                                                                                        |
+|       add(Lambda#2, Array<Object>#3, 0) at ArrayList.add(ArrayList.java:467)                                                           |                                                                                                                                        |
+|         grow(): Array<Object>#6 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                        |                                                                                                                                        |
+|           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                                                    |                                                                                                                                        |
+|           Arrays.copyOf(Array<Object>#3, 1): Array<Object>#6 at ArrayList.grow(ArrayList.java:237)                                     |                                                                                                                                        |
+|     MONITORENTER at AsyncReference.addChangeListener(AsyncReference.java:279)                                                          |                                                                                                                                        |
+|     switch (reason: lock is already acquired)                                                                                          |                                                                                                                                        |
+|                                                                                                                                        |     listeners = ArrayList#2 at AsyncReference.addChangeListener(AsyncReference.java:280)                                               |
+|                                                                                                                                        |     MONITOREXIT at AsyncReference.addChangeListener(AsyncReference.java:281)                                                           |
+|                                                                                                                                        |   result: void                                                                                                                         |
+|     listeners = ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:280)                                               |                                                                                                                                        |
+|     MONITOREXIT at AsyncReference.addChangeListener(AsyncReference.java:281)                                                           |                                                                                                                                        |
+|   result: void                                                                                                                         |                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| set(2): [0]                                                                                                                            |                                                                                                                                        |
+|   ArrayList.<init>(): ArrayList#4 at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:19)            |                                                                                                                                        |
+|     AbstractList.<init>(): ArrayList#4 at ArrayList.<init>(ArrayList.java:168)                                                         |                                                                                                                                        |
+|       AbstractCollection.<init>(): ArrayList#4 at AbstractList.<init>(AbstractList.java:78)                                            |                                                                                                                                        |
+|         Object.<init>(): ArrayList#4 at AbstractCollection.<init>(AbstractCollection.java:68)                                          |                                                                                                                                        |
+|   ref.set(2, ArrayList#4): true at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)              |                                                                                                                                        |
+|     ArrayList.<init>(): ArrayList#5 at AsyncReference.set(AsyncReference.java:208)                                                     |                                                                                                                                        |
+|       AbstractList.<init>(): ArrayList#5 at ArrayList.<init>(ArrayList.java:168)                                                       |                                                                                                                                        |
+|         AbstractCollection.<init>(): ArrayList#5 at AbstractList.<init>(AbstractList.java:78)                                          |                                                                                                                                        |
+|           Object.<init>(): ArrayList#5 at AbstractCollection.<init>(AbstractCollection.java:68)                                        |                                                                                                                                        |
+|     MONITORENTER at AsyncReference.set(AsyncReference.java:210)                                                                        |                                                                                                                                        |
+|     val ➜ 0 at AsyncReference.set(AsyncReference.java:211)                                                                             |                                                                                                                                        |
+|     filterAndSet(2, ArrayList#4): true at AsyncReference.set(AsyncReference.java:212)                                                  |                                                                                                                                        |
+|       filter ➜ Lambda#3 at AsyncReference.filterAndSet(AsyncReference.java:156)                                                        |                                                                                                                                        |
+|       val ➜ 0 at AsyncReference.filterAndSet(AsyncReference.java:156)                                                                  |                                                                                                                                        |
+|       filter.filter(0, 2, ArrayList#4): 2 at AsyncReference.filterAndSet(AsyncReference.java:156)                                      |                                                                                                                                        |
+|       val ➜ 0 at AsyncReference.filterAndSet(AsyncReference.java:157)                                                                  |                                                                                                                                        |
+|       val = 2 at AsyncReference.filterAndSet(AsyncReference.java:160)                                                                  |                                                                                                                                        |
+|     val ➜ 2 at AsyncReference.set(AsyncReference.java:215)                                                                             |                                                                                                                                        |
+|     listeners ➜ ArrayList#3 at AsyncReference.set(AsyncReference.java:218)                                                             |                                                                                                                                        |
+|     getAndClearChangePromise(): null at AsyncReference.set(AsyncReference.java:219)                                                    |                                                                                                                                        |
+|       changePromise ➜ null at AsyncReference.getAndClearChangePromise(AsyncReference.java:134)                                         |                                                                                                                                        |
+|       changePromise = null at AsyncReference.getAndClearChangePromise(AsyncReference.java:135)                                         |                                                                                                                                        |
+|     getAndRemoveWaitFor(2): null at AsyncReference.set(AsyncReference.java:220)                                                        |                                                                                                                                        |
+|       waitsFor.remove(2): null at AsyncReference.getAndRemoveWaitFor(AsyncReference.java:140)                                          |                                                                                                                                        |
+|         hash(2): 2 at HashMap.remove(HashMap.java:797)                                                                                 |                                                                                                                                        |
+|         removeNode(2, 2, null, false, true): null at HashMap.remove(HashMap.java:797)                                                  |                                                                                                                                        |
+|           table ➜ null at HashMap.removeNode(HashMap.java:814)                                                                         |                                                                                                                                        |
+|     getAndRemoveUntils(2): ArrayList#6 at AsyncReference.set(AsyncReference.java:221)                                                  |                                                                                                                                        |
+|       ArrayList.<init>(): ArrayList#6 at AsyncReference.getAndRemoveUntils(AsyncReference.java:144)                                    |                                                                                                                                        |
+|         AbstractList.<init>(): ArrayList#6 at ArrayList.<init>(ArrayList.java:168)                                                     |                                                                                                                                        |
+|           AbstractCollection.<init>(): ArrayList#6 at AbstractList.<init>(AbstractList.java:78)                                        |                                                                                                                                        |
+|             Object.<init>(): ArrayList#6 at AbstractCollection.<init>(AbstractCollection.java:68)                                      |                                                                                                                                        |
+|       waitsUntil.iterator(): Itr#1 at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                       |                                                                                                                                        |
+|         ArrayList.Itr.<init>(ArrayList#7): Itr#1 at ArrayList.iterator(ArrayList.java:947)                                             |                                                                                                                                        |
+|           Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:959)                                                           |                                                                                                                                        |
+|           modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                     |                                                                                                                                        |
+|       loop(1 iterations) at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                 |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                    |                                                                                                                                        |
+|           it.hasNext(): false at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                            |                                                                                                                                        |
+|             size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                      |                                                                                                                                        |
+|     MONITOREXIT at AsyncReference.set(AsyncReference.java:222)                                                                         |                                                                                                                                        |
+|     invokeListeners(ArrayList#3, 0, 2, ArrayList#4) at AsyncReference.set(AsyncReference.java:223)                                     |                                                                                                                                        |
+|       copy.iterator(): Itr#2 at AsyncReference.invokeListeners(AsyncReference.java:166)                                                |                                                                                                                                        |
+|         ArrayList.Itr.<init>(ArrayList#3): Itr#2 at ArrayList.iterator(ArrayList.java:947)                                             |                                                                                                                                        |
+|           Object.<init>(): Itr#2 at ArrayList.Itr.<init>(ArrayList.java:959)                                                           |                                                                                                                                        |
+|           modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                     |                                                                                                                                        |
+|       loop(2 iterations) at AsyncReference.invokeListeners(AsyncReference.java:166)                                                    |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.invokeListeners(AsyncReference.java:166)                                                       |                                                                                                                                        |
+|           Itr#2.hasNext(): true at AsyncReference.invokeListeners(AsyncReference.java:166)                                             |                                                                                                                                        |
+|             size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                      |                                                                                                                                        |
+|           Itr#2.next(): Lambda#2 at AsyncReference.invokeListeners(AsyncReference.java:166)                                            |                                                                                                                                        |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                         |                                                                                                                                        |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                |                                                                                                                                        |
+|             size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                                         |                                                                                                                                        |
+|             elementData ➜ Array<Object>#6 at ArrayList.Itr.next(ArrayList.java:971)                                                    |                                                                                                                                        |
+|             Array<Object>#6[0] ➜ Lambda#2 at ArrayList.Itr.next(ArrayList.java:975)                                                    |                                                                                                                                        |
+|           listener.accept(0, 2, ArrayList#4) at AsyncReference.invokeListeners(AsyncReference.java:168)                                |                                                                                                                                        |
+|             seen.add(0): true at AsyncReferenceTestKt.recordingListener$lambda$0(AsyncReferenceTest.kt:21) [recursive call x 2 times]  |                                                                                                                                        |
+|               grow(): Array<Object>#7 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                  |                                                                                                                                        |
+|                 Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                              |                                                                                                                                        |
+|         <iteration 2> at AsyncReference.invokeListeners(AsyncReference.java:166)                                                       |                                                                                                                                        |
+|           Itr#2.hasNext(): false at AsyncReference.invokeListeners(AsyncReference.java:166)                                            |                                                                                                                                        |
+|             size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                      |                                                                                                                                        |
+|     invokePromise(null, 2) at AsyncReference.set(AsyncReference.java:224)                                                              |                                                                                                                                        |
+|     invokeWaitFor(null) at AsyncReference.set(AsyncReference.java:225)                                                                 |                                                                                                                                        |
+|     invokeWaitUntils(ArrayList#6, 2) at AsyncReference.set(AsyncReference.java:226)                                                    |                                                                                                                                        |
+|       untils.iterator(): Itr#3 at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                             |                                                                                                                                        |
+|         ArrayList.Itr.<init>(ArrayList#6): Itr#3 at ArrayList.iterator(ArrayList.java:947)                                             |                                                                                                                                        |
+|           Object.<init>(): Itr#3 at ArrayList.Itr.<init>(ArrayList.java:959)                                                           |                                                                                                                                        |
+|       loop(1 iterations) at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                   |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                      |                                                                                                                                        |
+|           Itr#3.hasNext(): false at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                           |                                                                                                                                        |
+|   result: [0]                                                                                                                          |                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingAsyncReferenceLostListenerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAsyncReferenceLostListenerTest method=classic status=FAIL millis=5814

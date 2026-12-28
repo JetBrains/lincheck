@@ -1,0 +1,305 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 30 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| last()   |          |
+| ------------------- |
+| last()   | last()   |
+| add(2)   | size()   |
+| ------------------- |
+| first()  |          |
+| ------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| last()   |          |
+| ------------------- |
+| last()   | last()   |
+| add(2)   |          |
+| ------------------- |
+| first()  |          |
+| ------------------- |
+
+
+= Scenario 2 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| last()   |
+| add(2)   |
+| first()  |
+| -------- |
+
+
+= Scenario 3 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| last()   |
+| add(2)   |
+| -------- |
+
+
+= Scenario 4 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| last()   |
+| first()  |
+| -------- |
+
+
+= Scenario 5 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| add(2)   |
+| first()  |
+| -------- |
+
+
+= Scenario 6 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| add(2)   |
+| -------- |
+
+
+= Scenario 7 =
+| -------- |
+| Thread 1 |
+| -------- |
+| last()   |
+| first()  |
+| -------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| first()  |
+| -------- |
+
+
+= Scenario 9 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| first()  |
+| -------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+| first()  |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| first()  |
+| -------- |
+
+= Invalid execution results =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| add(2): true |
+| ------------ |
+| first(): 1   |
+| ------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| add(2): true |
+| ------------ |
+| first(): 1   |
+| ------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------ |
+|                                                   Thread 1                                                   |
+| ------------------------------------------------------------------------------------------------------------ |
+| add(2): true                                                                                                 |
+|   list ➜ VolatileSizeArrayList#1 at VolatileSizeArrayListTest.add(VolatileSizeArrayListTest.kt:21)           |
+|   list.add(2): true at VolatileSizeArrayListTest.add(VolatileSizeArrayListTest.kt:21)                        |
+|     list ➜ ArrayList#1 at VolatileSizeArrayList.add(VolatileSizeArrayList.java:73)                           |
+|     list.add(2): true at VolatileSizeArrayList.add(VolatileSizeArrayList.java:73) [recursive call x 2 times] |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                      |
+|       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                      |
+|       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                     |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                          |
+|       Array<Object>#1[0] = 2 at ArrayList.add(ArrayList.java:455)                                            |
+|       size = 1 at ArrayList.add(ArrayList.java:456)                                                          |
+|     list ➜ ArrayList#1 at VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)                           |
+|     list.size(): 1 at VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)                               |
+|       size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                         |
+|     VolatileSizeArrayList#1.lazySet(1) at VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)           |
+|   result: true                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ |
+| first(): 1                                                                                                   |
+|   list ➜ VolatileSizeArrayList#1 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)         |
+|   list.size(): 1 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)                         |
+|     VolatileSizeArrayList#1.get(): 1 at VolatileSizeArrayList.size(VolatileSizeArrayList.java:43)            |
+|   list ➜ VolatileSizeArrayList#1 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)         |
+|   VolatileSizeArrayList#1.get(0): 1 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)      |
+|   result: 1                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc VolatileSizeArrayListTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(2)
+    hb: T-1:0
+  T0:4: Read^req Volatile VolatileSizeArrayListTest#1.list final at VolatileSizeArrayListTest.add(VolatileSizeArrayListTest.kt:21)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile VolatileSizeArrayListTest#1.list final read=VolatileSizeArrayList#2 at VolatileSizeArrayListTest.add(VolatileSizeArrayListTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile VolatileSizeArrayList#2.list final at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.add(VolatileSizeArrayList.java:73)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile VolatileSizeArrayList#2.list final read=ArrayList#3 at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.add(VolatileSizeArrayList.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ArrayList#3.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ArrayList#3.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Write Volatile ArrayList#3.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:11: Read^req Volatile ArrayList#3.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile ArrayList#3.elementData read=Object[]#4 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile ArrayList#3.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile ArrayList#3.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile Object[]#4[0] write=Integer#5(2) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:16: Write Volatile ArrayList#3.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:17: Read^req Volatile VolatileSizeArrayList#2.list final at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile VolatileSizeArrayList#2.list final read=ArrayList#3 at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile ArrayList#3.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile ArrayList#3.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:16
+    hb: T-1:0
+  T0:21: Write Volatile VolatileSizeArrayList#2.value write=1 at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.add(VolatileSizeArrayList.java:74)
+    hb: T-1:0
+  T0:22: Actor End add(2)
+    hb: T-1:0
+  T0:23: ThreadFinish [0]
+    hb: T-1:0
+  T0:24: Actor Start first()
+    hb: T-1:0
+  T0:25: Read^req Volatile VolatileSizeArrayListTest#1.list final at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile VolatileSizeArrayListTest#1.list final read=VolatileSizeArrayList#2 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Read^req Volatile VolatileSizeArrayList#2.value at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.size(VolatileSizeArrayList.java:43)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile VolatileSizeArrayList#2.value read=1 at io/reactivex/rxjava3/internal/util/VolatileSizeArrayList.size(VolatileSizeArrayList.java:43)
+    rf: T0:21
+    hb: T-1:0
+  T0:29: Read^req Volatile VolatileSizeArrayListTest#1.list final at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile VolatileSizeArrayListTest#1.list final read=VolatileSizeArrayList#2 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:31: Read^req Volatile VolatileSizeArrayList#2.value at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile VolatileSizeArrayList#2.value read=1 at VolatileSizeArrayListTest.first(VolatileSizeArrayListTest.kt:23)
+    rf: T0:21
+    hb: T-1:0
+  T0:33: Actor End first()
+    hb: T-1:0
+  T0:34: ThreadFinish [0]
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#3.AbstractList.modCount: T-1:0 -> T0:10
+  ArrayList#3.size: T-1:0 -> T0:16
+  Object[]#4[0]: T-1:0 -> T0:15
+  VolatileSizeArrayList#2.value: T-1:0 -> T0:21
+
+---- FAILURE: sc(VolatileSizeArrayListTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at VolatileSizeArrayListTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VolatileSizeArrayListTest method=sc status=FAIL millis=5012

@@ -1,0 +1,4343 @@
+[
+ {
+  "slug": "jctools",
+  "run": 1,
+  "repo": "JCTools/JCTools",
+  "stars": 3888,
+  "artifacts": [
+   "org.jctools:jctools-core:4.0.7"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v4.0.7",
+  "commit": "dfa98695d836c0cf2817657753ee36551c0c8ad8",
+  "primary_artifact": "org.jctools:jctools-core:4.0.7"
+ },
+ {
+  "slug": "guava",
+  "run": 1,
+  "repo": "google/guava",
+  "stars": 51925,
+  "artifacts": [
+   "com.google.guava:guava:33.8.0-jre"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v33.8.0",
+  "commit": "309d377f8178f54af3e2cf893c3c4d2014e537c5",
+  "primary_artifact": null,
+  "top100_rank": 21
+ },
+ {
+  "slug": "rxjava",
+  "run": 1,
+  "repo": "ReactiveX/RxJava",
+  "stars": 48148,
+  "artifacts": [
+   "io.reactivex.rxjava3:rxjava:3.1.12"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v3.1.12",
+  "commit": "2e066505a104f3326bb31a960047b0c183b3d027",
+  "primary_artifact": null,
+  "top100_rank": 25
+ },
+ {
+  "slug": "jdk",
+  "run": 1,
+  "repo": "openjdk/jdk",
+  "stars": 23540,
+  "artifacts": [],
+  "artifacts_source": "planned",
+  "jdk": 17,
+  "tag": null,
+  "commit": null,
+  "top100_rank": 111
+ },
+ {
+  "slug": "disruptor",
+  "run": 1,
+  "repo": "LMAX-Exchange/disruptor",
+  "stars": 18499,
+  "artifacts": [
+   "com.lmax:disruptor:4.0.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "4.0.0",
+  "commit": "95c705f60c1833b07f1fed6e08a08d7bee7f0971",
+  "primary_artifact": null
+ },
+ {
+  "slug": "caffeine",
+  "run": 1,
+  "repo": "ben-manes/caffeine",
+  "stars": 17951,
+  "artifacts": [
+   "com.github.ben-manes.caffeine:caffeine:3.3.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v3.3.1",
+  "commit": "aabb24230296101f179e425b71bb64d62ded3189",
+  "primary_artifact": null
+ },
+ {
+  "slug": "scala",
+  "run": 1,
+  "repo": "scala/scala",
+  "stars": 14541,
+  "artifacts": [
+   "org.scala-lang:scala-library:2.13.18"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.13.18",
+  "commit": "98f40d00ddcf59a802862d38a9fe79806cde59fa",
+  "primary_artifact": null
+ },
+ {
+  "slug": "coroutines",
+  "run": 1,
+  "repo": "Kotlin/kotlinx.coroutines",
+  "stars": 13818,
+  "artifacts": [
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "1.11.0",
+  "commit": "8564f65764d3d05893cec026c6e94250e2b23874",
+  "primary_artifact": null
+ },
+ {
+  "slug": "akka",
+  "run": 1,
+  "repo": "akka/akka-core",
+  "stars": 13290,
+  "artifacts": [
+   "com.typesafe.akka:akka-actor_2.13:2.8.8"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.8.8",
+  "commit": "a7ebe0ca46a55d62270b959942e6698727e400aa",
+  "primary_artifact": null
+ },
+ {
+  "slug": "clojure",
+  "run": 1,
+  "repo": "clojure/clojure",
+  "stars": 10997,
+  "artifacts": [
+   "org.clojure:clojure:1.12.6"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "clojure-1.12.6",
+  "commit": "31a3138ab25343a619fc3734a503a48affe236d1",
+  "primary_artifact": null
+ },
+ {
+  "slug": "reactor",
+  "run": 1,
+  "repo": "reactor/reactor-core",
+  "stars": 5241,
+  "artifacts": [
+   "io.projectreactor:reactor-core:3.8.8"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v3.8.8",
+  "commit": "fbc03a4334b4ceb437ed2f64083496d83d8e8027",
+  "primary_artifact": null
+ },
+ {
+  "slug": "quasar",
+  "run": 1,
+  "repo": "puniverse/quasar",
+  "stars": 4541,
+  "artifacts": [
+   "co.paralleluniverse:quasar-core:0.8.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v0.8.0",
+  "commit": "96460178e13c24fab71820b31e0ecb790c9a1087",
+  "primary_artifact": null
+ },
+ {
+  "slug": "zio",
+  "run": 1,
+  "repo": "zio/zio",
+  "stars": 4435,
+  "artifacts": [
+   "dev.zio:zio_2.13:2.1.27"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.1.27",
+  "commit": "df52071a6bd53275abb108b41205451204c7d358",
+  "primary_artifact": null
+ },
+ {
+  "slug": "agrona",
+  "run": 1,
+  "repo": "aeron-io/agrona",
+  "stars": 3269,
+  "artifacts": [
+   "org.agrona:agrona:2.7.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.7.1",
+  "commit": "1c62d18385ec948acb407802beff76eae0181f0b",
+  "primary_artifact": null
+ },
+ {
+  "slug": "eclipse-collections",
+  "run": 1,
+  "repo": "eclipse-collections/eclipse-collections",
+  "stars": 2663,
+  "artifacts": [
+   "org.eclipse.collections:eclipse-collections:13.0.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "13.0.0",
+  "commit": "cff067d4fb8b306f394a140d043ec6ee1666093d",
+  "primary_artifact": null
+ },
+ {
+  "slug": "hdrhistogram",
+  "run": 1,
+  "repo": "HdrHistogram/HdrHistogram",
+  "stars": 2319,
+  "artifacts": [
+   "org.hdrhistogram:HdrHistogram:2.2.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "HdrHistogram-2.2.2",
+  "commit": "3ae7ae18d81887484974011c1c7a2bdc9178ab09",
+  "primary_artifact": null
+ },
+ {
+  "slug": "cats-effect",
+  "run": 1,
+  "repo": "typelevel/cats-effect",
+  "stars": 2252,
+  "artifacts": [
+   "org.typelevel:cats-effect-kernel_2.13:3.7.1",
+   "org.typelevel:cats-effect-std_2.13:3.7.1",
+   "org.typelevel:cats-effect_2.13:3.7.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v3.7.1",
+  "commit": "eb0cc258fc732fc37f22f117c2e81d5554d67024",
+  "primary_artifact": null
+ },
+ {
+  "slug": "elasticsearch",
+  "run": 1,
+  "repo": "elastic/elasticsearch",
+  "stars": 78686,
+  "artifacts": [
+   "org.elasticsearch:elasticsearch-core:9.5.6",
+   "org.elasticsearch:elasticsearch:9.5.6"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "v9.5.6",
+  "commit": "fd1e8011342a0988e432b999cea4bf884ca120ed",
+  "primary_artifact": null,
+  "top100_rank": 6
+ },
+ {
+  "slug": "spring",
+  "run": 1,
+  "repo": "spring-projects/spring-framework",
+  "stars": 60320,
+  "artifacts": [
+   "io.projectreactor:reactor-core:3.8.8",
+   "org.springframework:spring-core:7.0.10"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v7.0.10",
+  "commit": "33a85b0bec67adb759aa898e3b80d603786be082",
+  "primary_artifact": "org.springframework:spring-core:7.0.10",
+  "top100_rank": 16
+ },
+ {
+  "slug": "dubbo",
+  "run": 1,
+  "repo": "apache/dubbo",
+  "stars": 41567,
+  "artifacts": [
+   "org.apache.dubbo:dubbo-common:3.3.7",
+   "org.apache.dubbo:dubbo-metrics-api:3.3.7",
+   "org.apache.dubbo:dubbo-rpc-api:3.3.7"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "3.3.7",
+  "commit": "481d41c4d433fd955f12a6e81e35f37602202c19",
+  "primary_artifact": null,
+  "top100_rank": 34
+ },
+ {
+  "slug": "netty",
+  "run": 1,
+  "repo": "netty/netty",
+  "stars": 35067,
+  "artifacts": [
+   "io.netty:netty-buffer:4.2.21.Final",
+   "io.netty:netty-common:4.2.21.Final"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "netty-4.2.21.Final",
+  "commit": "6416031822ea659beb0a684b16f15680b9282c78",
+  "primary_artifact": null,
+  "top100_rank": 48
+ },
+ {
+  "slug": "kafka",
+  "run": 1,
+  "repo": "apache/kafka",
+  "stars": 34229,
+  "artifacts": [
+   "org.apache.kafka:kafka-clients:4.4.0",
+   "org.apache.kafka:kafka-server-common:4.4.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "4.4.0",
+  "commit": "1156b2752aaa28eafc0b4c4d387e63356793268d",
+  "primary_artifact": null,
+  "top100_rank": 51
+ },
+ {
+  "slug": "skywalking",
+  "run": 1,
+  "repo": "apache/skywalking",
+  "stars": 25012,
+  "artifacts": [
+   "org.apache.skywalking:apm-datacarrier:8.8.1",
+   "org.apache.skywalking:library-datacarrier-queue:10.1.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v8.8.1",
+  "commit": "5f4584cc37872343767ef1e1b2d4f9b6f66ba46a",
+  "primary_artifact": null,
+  "top100_rank": 98
+ },
+ {
+  "slug": "hystrix",
+  "run": 1,
+  "repo": "Netflix/Hystrix",
+  "stars": 24477,
+  "artifacts": [
+   "com.netflix.hystrix:hystrix-core:1.5.18"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.5.18",
+  "commit": "809104c8751be0065a8269df3677965f3092e6b9",
+  "primary_artifact": null,
+  "top100_rank": 103
+ },
+ {
+  "slug": "redisson",
+  "run": 1,
+  "repo": "redisson/redisson",
+  "stars": 24434,
+  "artifacts": [
+   "org.redisson:redisson:4.8.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "redisson-4.8.0",
+  "commit": "36172f9ecbc575918649ad6b0ad5a47e2ecde395",
+  "primary_artifact": null,
+  "top100_rank": 106
+ },
+ {
+  "slug": "sentinel",
+  "run": 1,
+  "repo": "alibaba/Sentinel",
+  "stars": 23145,
+  "artifacts": [
+   "com.alibaba.csp:sentinel-core:1.8.10"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "1.8.10",
+  "commit": "cf97bba55d260f3182e2e2a65af9d0e3ee5abf1c",
+  "primary_artifact": null,
+  "top100_rank": 114
+ },
+ {
+  "slug": "rocketmq",
+  "run": 1,
+  "repo": "apache/rocketmq",
+  "stars": 22656,
+  "artifacts": [
+   "org.apache.rocketmq:rocketmq-common:5.5.1",
+   "org.apache.rocketmq:rocketmq-remoting:5.5.1",
+   "org.apache.rocketmq:rocketmq-store:5.5.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rocketmq-all-5.5.1",
+  "commit": "efa1be59d6fc747ad220f036c86030f05f0419f9",
+  "primary_artifact": null,
+  "top100_rank": 117
+ },
+ {
+  "slug": "hikaricp",
+  "run": 1,
+  "repo": "brettwooldridge/HikariCP",
+  "stars": 21256,
+  "artifacts": [
+   "com.zaxxer:HikariCP:7.1.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "HikariCP-7.1.0",
+  "commit": "e4c04e8b6d33790e7769608c8f5fa0a6921d7c8f",
+  "primary_artifact": null
+ },
+ {
+  "slug": "intellij",
+  "run": 1,
+  "repo": "JetBrains/intellij-community",
+  "stars": 20742,
+  "artifacts": [],
+  "artifacts_source": "planned",
+  "jdk": 17,
+  "tag": null,
+  "commit": null
+ },
+ {
+  "slug": "questdb",
+  "run": 1,
+  "repo": "questdb/questdb",
+  "stars": 17543,
+  "artifacts": [
+   "org.questdb:questdb:10.2.0",
+   "org.questdb:questdb:9.3.5"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "10.2.0",
+  "commit": "14d560b27e6911828f7315496e90d0209aec8831",
+  "primary_artifact": null
+ },
+ {
+  "slug": "neo4j",
+  "run": 1,
+  "repo": "neo4j/neo4j",
+  "stars": 17454,
+  "artifacts": [
+   "org.neo4j:neo4j-collections:2026.10.2",
+   "org.neo4j:neo4j-common:2026.10.2",
+   "org.neo4j:neo4j-concurrent:2026.10.2",
+   "org.neo4j:neo4j-id-generator:2026.10.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "2026.10.2",
+  "commit": "11fe55832db7219cbdb9e4535cda9795a069610e",
+  "primary_artifact": null
+ },
+ {
+  "slug": "pulsar",
+  "run": 1,
+  "repo": "apache/pulsar",
+  "stars": 15364,
+  "artifacts": [
+   "org.apache.pulsar:pulsar-common:5.0.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "v5.0.1",
+  "commit": "9ef1a62af60850cfae91c386e8d3bf84aa401a5c",
+  "primary_artifact": null
+ },
+ {
+  "slug": "vertx",
+  "run": 1,
+  "repo": "eclipse-vertx/vert.x",
+  "stars": 14686,
+  "artifacts": [
+   "io.vertx:vertx-core:5.2.3"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "5.2.3",
+  "commit": "e9df54ae446b920df126139f0128957b9ed9b2c7",
+  "primary_artifact": null
+ },
+ {
+  "slug": "ktor",
+  "run": 1,
+  "repo": "ktorio/ktor",
+  "stars": 14570,
+  "artifacts": [
+   "io.ktor:ktor-events-jvm:3.6.1",
+   "io.ktor:ktor-io-jvm:3.6.1",
+   "io.ktor:ktor-utils-jvm:3.6.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "3.6.1",
+  "commit": "26cc0037c9f671bbd090633aa2880badb7045855",
+  "primary_artifact": null
+ },
+ {
+  "slug": "druid",
+  "run": 1,
+  "repo": "apache/druid",
+  "stars": 14097,
+  "artifacts": [
+   "org.apache.druid:druid-processing:37.0.0",
+   "org.apache.druid:druid-processing:39.0.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "druid-37.0.0",
+  "commit": "b206640c830bc2c3bdc2867cfb317c902a0e1acb",
+  "primary_artifact": null
+ },
+ {
+  "slug": "grpc",
+  "run": 1,
+  "repo": "grpc/grpc-java",
+  "stars": 12078,
+  "artifacts": [
+   "io.grpc:grpc-api:1.85.1",
+   "io.grpc:grpc-core:1.85.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.85.1",
+  "commit": "54c634aed4b5c78a29d0fa51d9282e9538722543",
+  "primary_artifact": null
+ },
+ {
+  "slug": "resilience4j",
+  "run": 1,
+  "repo": "resilience4j/resilience4j",
+  "stars": 10809,
+  "artifacts": [
+   "io.github.resilience4j:resilience4j-bulkhead:2.4.0",
+   "io.github.resilience4j:resilience4j-circuitbreaker:2.4.0",
+   "io.github.resilience4j:resilience4j-circularbuffer:2.4.0",
+   "io.github.resilience4j:resilience4j-core:2.4.0",
+   "io.github.resilience4j:resilience4j-ratelimiter:2.4.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.4.0",
+  "commit": "f1c3be8e79d09c70d457b2f89c3f89d03f1b5720",
+  "primary_artifact": null
+ },
+ {
+  "slug": "cassandra",
+  "run": 1,
+  "repo": "apache/cassandra",
+  "stars": 10152,
+  "artifacts": [
+   "org.apache.cassandra:cassandra-all:5.0.9"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "cassandra-5.0.9",
+  "commit": "b5f2a54210d541339c2e7c17a794195cac0e67c2",
+  "primary_artifact": null
+ },
+ {
+  "slug": "tomcat",
+  "run": 1,
+  "repo": "apache/tomcat",
+  "stars": 8278,
+  "artifacts": [
+   "org.apache.tomcat:tomcat-coyote:11.0.29",
+   "org.apache.tomcat:tomcat-jdbc:11.0.29",
+   "org.apache.tomcat:tomcat-util:11.0.29"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "11.0.29",
+  "commit": "0b6efc14f491edfd9d648d010cd5e9407edf276d",
+  "primary_artifact": null
+ },
+ {
+  "slug": "metrics",
+  "run": 1,
+  "repo": "dropwizard/metrics",
+  "stars": 7845,
+  "artifacts": [
+   "io.dropwizard.metrics:metrics-core:4.2.40"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v4.2.40",
+  "commit": "deca21f04c19814017af4f1b788378f5393a1ced",
+  "primary_artifact": null
+ },
+ {
+  "slug": "hazelcast",
+  "run": 2,
+  "repo": "hazelcast/hazelcast",
+  "stars": 6641,
+  "artifacts": [
+   "com.hazelcast:hazelcast:5.7.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v5.7.0",
+  "commit": "60c31e3750cbad64f5720e2e02f0a9830973193c",
+  "primary_artifact": "com.hazelcast:hazelcast:5.7.0"
+ },
+ {
+  "slug": "ehcache",
+  "run": 2,
+  "repo": "ehcache/ehcache3",
+  "stars": 2087,
+  "artifacts": [
+   "org.ehcache:ehcache:3.12.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v3.12.0",
+  "commit": "f4a96f47758e8d0bbe3de81c371bdbb33d620b88",
+  "primary_artifact": "org.ehcache:ehcache:3.12.0"
+ },
+ {
+  "slug": "cache2k",
+  "run": 2,
+  "repo": "cache2k/cache2k",
+  "stars": 746,
+  "artifacts": [
+   "org.cache2k:cache2k-core:2.6.1.Final"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.6.1.Final",
+  "commit": "334aced7a6aa6bcbf4060c379050488484bb00fb",
+  "primary_artifact": "org.cache2k:cache2k-core:2.6.1.Final"
+ },
+ {
+  "slug": "ignite",
+  "run": 2,
+  "repo": "apache/ignite",
+  "stars": 5094,
+  "artifacts": [
+   "org.apache.ignite:ignite-commons:2.18.0",
+   "org.apache.ignite:ignite-core:2.18.0",
+   "org.apache.ignite:ignite-grid-unsafe:2.18.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.18.0",
+  "commit": "d49adada19829f2186dfb5e2e8d12e7d79c1c3a7",
+  "primary_artifact": "org.apache.ignite:ignite-core:2.18.0"
+ },
+ {
+  "slug": "h2",
+  "run": 2,
+  "repo": "h2database/h2database",
+  "stars": 4647,
+  "artifacts": [
+   "com.h2database:h2:2.5.252"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "version-2.5.252",
+  "commit": "f986838bbbf4941d2edcd5298b18c9936d1b7359",
+  "primary_artifact": "com.h2database:h2:2.5.252"
+ },
+ {
+  "slug": "orientdb",
+  "run": 2,
+  "repo": "orientechnologies/orientdb",
+  "stars": 5003,
+  "artifacts": [
+   "com.orientechnologies:orientdb-core:3.2.58"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "3.2.58",
+  "commit": "8176b027e394c30f87c348bb3917f4133c1f9597",
+  "primary_artifact": "com.orientechnologies:orientdb-core:3.2.58"
+ },
+ {
+  "slug": "clhm",
+  "run": 2,
+  "repo": "ben-manes/concurrentlinkedhashmap",
+  "stars": 478,
+  "artifacts": [
+   "com.googlecode.concurrentlinkedhashmap:concurrentlinkedhashmap-lru:1.4.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "concurrentlinkedhashmap-lru-1.4.2",
+  "commit": "895a7c3de9dc05a0526ace73cbb2622e03231083",
+  "primary_artifact": "com.googlecode.concurrentlinkedhashmap:concurrentlinkedhashmap-lru:1.4.2"
+ },
+ {
+  "slug": "xodus",
+  "run": 2,
+  "repo": "JetBrains/xodus",
+  "stars": 1260,
+  "artifacts": [
+   "org.jetbrains.xodus:xodus-utils:2.0.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.0.1",
+  "commit": "6bd73b62d3f39ae27b018005727b8471d2bceb21",
+  "primary_artifact": "org.jetbrains.xodus:xodus-utils:2.0.1"
+ },
+ {
+  "slug": "jetty",
+  "run": 2,
+  "repo": "jetty/jetty.project",
+  "stars": 4108,
+  "artifacts": [
+   "org.eclipse.jetty:jetty-util:12.1.16"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "jetty-12.1.16",
+  "commit": "dce2fbc10abcc2da9f2bbbe3cebbc319102b21a8",
+  "primary_artifact": "org.eclipse.jetty:jetty-util:12.1.16"
+ },
+ {
+  "slug": "undertow",
+  "run": 2,
+  "repo": "undertow-io/undertow",
+  "stars": 3760,
+  "artifacts": [
+   "io.undertow:undertow-core:2.4.4.Final"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.4.4.Final",
+  "commit": "e2fdab60cb22a324688ed1ddd4f2e4fa13395a20",
+  "primary_artifact": "io.undertow:undertow-core:2.4.4.Final"
+ },
+ {
+  "slug": "armeria",
+  "run": 2,
+  "repo": "line/armeria",
+  "stars": 5153,
+  "artifacts": [
+   "com.linecorp.armeria:armeria:1.43.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "armeria-1.43.1",
+  "commit": "32ebd05ab62ba2d91427d30cc0baca084716d75c",
+  "primary_artifact": "com.linecorp.armeria:armeria:1.43.1"
+ },
+ {
+  "slug": "servicetalk",
+  "run": 2,
+  "repo": "apple/servicetalk",
+  "stars": 1056,
+  "artifacts": [
+   "io.servicetalk:servicetalk-concurrent-api:0.42.68",
+   "io.servicetalk:servicetalk-concurrent-internal:0.42.68"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "0.42.68",
+  "commit": "add173a1183c4537fa5daac9326e0927d2883eee",
+  "primary_artifact": "io.servicetalk:servicetalk-concurrent-api:0.42.68"
+ },
+ {
+  "slug": "mutiny",
+  "run": 2,
+  "repo": "smallrye/smallrye-mutiny",
+  "stars": 937,
+  "artifacts": [
+   "io.smallrye.reactive:mutiny:3.3.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "3.3.2",
+  "commit": "99de5eb93f11b49183e0f00e26f218465fb443c6",
+  "primary_artifact": "io.smallrye.reactive:mutiny:3.3.2"
+ },
+ {
+  "slug": "rsocket",
+  "run": 2,
+  "repo": "rsocket/rsocket-java",
+  "stars": 2380,
+  "artifacts": [
+   "io.rsocket:rsocket-core:1.1.5"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "1.1.5",
+  "commit": "6e725d6d94f15de87ad7d67c8cc8e3e422e72acd",
+  "primary_artifact": "io.rsocket:rsocket-core:1.1.5"
+ },
+ {
+  "slug": "micronaut",
+  "run": 2,
+  "repo": "micronaut-projects/micronaut-core",
+  "stars": 6436,
+  "artifacts": [
+   "io.micronaut:micronaut-core:4.10.37"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v4.10.37",
+  "commit": "007b92a220a55390ccd6e1e2c9ccdfd2c6f197f7",
+  "primary_artifact": "io.micronaut:micronaut-core:4.10.37"
+ },
+ {
+  "slug": "okio",
+  "run": 2,
+  "repo": "square/okio",
+  "stars": 9052,
+  "artifacts": [
+   "com.squareup.okio:okio-jvm:3.18.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "parent-3.18.2",
+  "commit": "9403a094ac98d5a6ba8bad4ec3301399796fad67",
+  "primary_artifact": "com.squareup.okio:okio-jvm:3.18.2"
+ },
+ {
+  "slug": "httpcore5",
+  "run": 2,
+  "repo": "apache/httpcomponents-core",
+  "stars": 367,
+  "artifacts": [
+   "org.apache.httpcomponents.core5:httpcore5:5.5"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rel/v5.5",
+  "commit": "4edc2fbeebe00eccb8818889b151aaa65573d21b",
+  "primary_artifact": "org.apache.httpcomponents.core5:httpcore5:5.5"
+ },
+ {
+  "slug": "artemis",
+  "run": 2,
+  "repo": "apache/activemq-artemis",
+  "stars": 1077,
+  "artifacts": [
+   "org.apache.activemq:artemis-commons:2.57.0",
+   "org.apache.artemis:artemis-commons:2.57.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.57.0",
+  "commit": "20cab945f0944d669a0aac383a7578e2a6fd7346",
+  "primary_artifact": "org.apache.activemq:artemis-commons:2.57.0"
+ },
+ {
+  "slug": "micrometer",
+  "run": 2,
+  "repo": "micrometer-metrics/micrometer",
+  "stars": 4910,
+  "artifacts": [
+   "io.micrometer:micrometer-core:1.18.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.18.0",
+  "commit": "0c42a48364e13da7584a85f927971a48f0cc5051",
+  "primary_artifact": "io.micrometer:micrometer-core:1.18.0"
+ },
+ {
+  "slug": "prometheus",
+  "run": 2,
+  "repo": "prometheus/client_java",
+  "stars": 2290,
+  "artifacts": [
+   "io.prometheus:prometheus-metrics-core:1.10.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.10.0",
+  "commit": "4fa963eec3189c2424220a34d7f24e779d6b6d1f",
+  "primary_artifact": "io.prometheus:prometheus-metrics-core:1.10.0"
+ },
+ {
+  "slug": "opentelemetry",
+  "run": 2,
+  "repo": "open-telemetry/opentelemetry-java",
+  "stars": 2491,
+  "artifacts": [
+   "io.opentelemetry:opentelemetry-sdk-metrics:1.68.0",
+   "io.opentelemetry:opentelemetry-sdk-testing:1.68.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.68.0",
+  "commit": "6700a70601092dab677d0b6103484ef21e766393",
+  "primary_artifact": "io.opentelemetry:opentelemetry-sdk-metrics:1.68.0"
+ },
+ {
+  "slug": "log4j2",
+  "run": 2,
+  "repo": "apache/logging-log4j2",
+  "stars": 3643,
+  "artifacts": [
+   "org.apache.logging.log4j:log4j-api:2.26.1",
+   "org.apache.logging.log4j:log4j-core:2.26.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rel/2.26.1",
+  "commit": "dd0f9d255e24e6bcc13bd2641407a409c0524803",
+  "primary_artifact": "org.apache.logging.log4j:log4j-core:2.26.1"
+ },
+ {
+  "slug": "logback",
+  "run": 2,
+  "repo": "qos-ch/logback",
+  "stars": 3243,
+  "artifacts": [
+   "ch.qos.logback:logback-classic:1.6.8",
+   "ch.qos.logback:logback-core:1.6.8"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v_1.6.8",
+  "commit": "2f625e4c587b6bd33aa3e97576c040cb03140c8d",
+  "primary_artifact": "ch.qos.logback:logback-classic:1.6.8"
+ },
+ {
+  "slug": "spectator",
+  "run": 2,
+  "repo": "Netflix/spectator",
+  "stars": 769,
+  "artifacts": [
+   "com.netflix.spectator:spectator-api:1.10.12"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.10.12",
+  "commit": "405c7389f19a9c2db26a695f2e546bc15c77023b",
+  "primary_artifact": "com.netflix.spectator:spectator-api:1.10.12"
+ },
+ {
+  "slug": "skywalking-java",
+  "run": 2,
+  "repo": "apache/skywalking-java",
+  "stars": 928,
+  "artifacts": [
+   "org.apache.skywalking:apm-agent-core:9.6.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v9.6.0",
+  "commit": "8c649c4d249cce327474fd117bb81ed48378e535",
+  "primary_artifact": "org.apache.skywalking:apm-agent-core:9.6.0"
+ },
+ {
+  "slug": "jackson-core",
+  "run": 2,
+  "repo": "FasterXML/jackson-core",
+  "stars": 2378,
+  "artifacts": [
+   "com.fasterxml.jackson.core:jackson-core:2.23.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "jackson-core-2.23.0",
+  "commit": "c2c637f03b61e2e27c9525c20c3365b7737792ef",
+  "primary_artifact": "com.fasterxml.jackson.core:jackson-core:2.23.0"
+ },
+ {
+  "slug": "jackson-databind",
+  "run": 2,
+  "repo": "FasterXML/jackson-databind",
+  "stars": 3756,
+  "artifacts": [
+   "com.fasterxml.jackson.core:jackson-databind:2.23.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "jackson-databind-2.23.0",
+  "commit": "4d6a0a23a8640e37bcbf37bc351dbe8cb16d7003",
+  "primary_artifact": "com.fasterxml.jackson.core:jackson-databind:2.23.0"
+ },
+ {
+  "slug": "commons-pool",
+  "run": 2,
+  "repo": "apache/commons-pool",
+  "stars": 556,
+  "artifacts": [
+   "org.apache.commons:commons-pool2:2.13.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rel/commons-pool-2.13.1",
+  "commit": "33078499af82dc1bdef3680916fd0a5b9322bab3",
+  "primary_artifact": "org.apache.commons:commons-pool2:2.13.1"
+ },
+ {
+  "slug": "mongodb",
+  "run": 2,
+  "repo": "mongodb/mongo-java-driver",
+  "stars": 2664,
+  "artifacts": [
+   "org.mongodb:mongodb-driver-core:5.17.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "r5.17.0",
+  "commit": "7491178fb5ad0cb459e01a02a8aec6aae9f83287",
+  "primary_artifact": "org.mongodb:mongodb-driver-core:5.17.0"
+ },
+ {
+  "slug": "lettuce",
+  "run": 2,
+  "repo": "redis/lettuce",
+  "stars": 5792,
+  "artifacts": [
+   "io.lettuce:lettuce-core:7.9.0.RELEASE"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "7.9.0.RELEASE",
+  "commit": "1d7b2b276b5582484ab34718cd935098d5119dc5",
+  "primary_artifact": "io.lettuce:lettuce-core:7.9.0.RELEASE"
+ },
+ {
+  "slug": "aws-sdk",
+  "run": 2,
+  "repo": "aws/aws-sdk-java-v2",
+  "stars": 2636,
+  "artifacts": [
+   "software.amazon.awssdk:utils:2.60.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.60.1",
+  "commit": "af9707fd15b0afd332f8a405039678823d663c36",
+  "primary_artifact": "software.amazon.awssdk:utils:2.60.1"
+ },
+ {
+  "slug": "commons-lang",
+  "run": 2,
+  "repo": "apache/commons-lang",
+  "stars": 3019,
+  "artifacts": [
+   "org.apache.commons:commons-lang3:3.22.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rel/commons-lang-3.22.0",
+  "commit": "562de6e40e0742f471adefcf05bd4b273d995028",
+  "primary_artifact": "org.apache.commons:commons-lang3:3.22.0"
+ },
+ {
+  "slug": "vavr",
+  "run": 2,
+  "repo": "vavr-io/vavr",
+  "stars": 6181,
+  "artifacts": [
+   "io.vavr:vavr:1.1.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v1.1.0",
+  "commit": "16010385c27004a4d347b91312fc6b3680988c68",
+  "primary_artifact": "io.vavr:vavr:1.1.0"
+ },
+ {
+  "slug": "conversant",
+  "run": 2,
+  "repo": "conversant/disruptor",
+  "stars": 322,
+  "artifacts": [
+   "com.conversantmedia:disruptor:1.2.21"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "1.2.21",
+  "commit": "0803a76016d3255ef503100ed1d3bc3a17183331",
+  "primary_artifact": "com.conversantmedia:disruptor:1.2.21"
+ },
+ {
+  "slug": "concurrent-trees",
+  "run": 2,
+  "repo": "npgall/concurrent-trees",
+  "stars": 517,
+  "artifacts": [
+   "com.googlecode.concurrent-trees:concurrent-trees:2.6.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "2.6.1",
+  "commit": "a0c776706eec90e425960a056b20f260bca238b2",
+  "primary_artifact": "com.googlecode.concurrent-trees:concurrent-trees:2.6.1"
+ },
+ {
+  "slug": "ctrie",
+  "run": 2,
+  "repo": "romix/java-concurrent-hash-trie-map",
+  "stars": 155,
+  "artifacts": [
+   "com.github.romix:java-concurrent-hash-trie-map:0.2.23",
+   "org.scala-lang:scala-library:2.13.18"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "java-concurrent-hash-trie-map-0.2.23",
+  "commit": "e0347a23510a7e2c0a75f7b8f8c379649c11214c",
+  "primary_artifact": "com.github.romix:java-concurrent-hash-trie-map:0.2.23"
+ },
+ {
+  "slug": "high-scale-lib",
+  "run": 2,
+  "repo": "stephenc/high-scale-lib",
+  "stars": 165,
+  "artifacts": [
+   "com.github.stephenc.high-scale-lib:high-scale-lib:1.1.4"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "high-scale-lib-parent-1.1.4",
+  "commit": "468d93774282aff67b5f64e4126e905a852e7ba4",
+  "primary_artifact": "com.github.stephenc.high-scale-lib:high-scale-lib:1.1.4"
+ },
+ {
+  "slug": "airlift",
+  "run": 2,
+  "repo": "airlift/airlift",
+  "stars": 646,
+  "artifacts": [
+   "io.airlift:concurrent:305",
+   "io.airlift:stats:305"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "305",
+  "commit": "b40ff17dbbed7b5257fa6c5ed1194102e8dc0c7d",
+  "primary_artifact": "io.airlift:concurrent:305"
+ },
+ {
+  "slug": "parseq",
+  "run": 2,
+  "repo": "linkedin/parseq",
+  "stars": 1174,
+  "artifacts": [
+   "com.linkedin.parseq:parseq:4.0.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v4.0.1",
+  "commit": "1a47c1855301ab82c99c0d087be944f9cf15c55e",
+  "primary_artifact": "com.linkedin.parseq:parseq:4.0.1"
+ },
+ {
+  "slug": "groovy",
+  "run": 2,
+  "repo": "apache/groovy",
+  "stars": 5501,
+  "artifacts": [
+   "org.apache.groovy:groovy:5.1.4"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "GROOVY_5_1_4",
+  "commit": "78e83c7b60071bf81956dc544478463ba7333121",
+  "primary_artifact": "org.apache.groovy:groovy:5.1.4"
+ },
+ {
+  "slug": "pekko",
+  "run": 2,
+  "repo": "apache/pekko",
+  "stars": 1679,
+  "artifacts": [
+   "org.apache.pekko:pekko-actor_2.13:2.0.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v2.0.0",
+  "commit": "9fbd2283b1cf701c90a1223bf621942c191db61f",
+  "primary_artifact": "org.apache.pekko:pekko-actor_2.13:2.0.0"
+ },
+ {
+  "slug": "twitter-util",
+  "run": 2,
+  "repo": "twitter/util",
+  "stars": 2717,
+  "artifacts": [
+   "com.twitter:util-core_2.13:24.2.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "util-24.2.0",
+  "commit": "ee95c70b924506098d89f4974d53dbc93725725b",
+  "primary_artifact": "com.twitter:util-core_2.13:24.2.0"
+ },
+ {
+  "slug": "hbase",
+  "run": 2,
+  "repo": "apache/hbase",
+  "stars": 5571,
+  "artifacts": [
+   "org.apache.hbase:hbase-common:2.6.7"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "rel/2.6.7",
+  "commit": "a1fad67ad9df4e81335b0524efbc7743fd6be811",
+  "primary_artifact": "org.apache.hbase:hbase-common:2.6.7"
+ },
+ {
+  "slug": "bookkeeper",
+  "run": 2,
+  "repo": "apache/bookkeeper",
+  "stars": 2022,
+  "artifacts": [
+   "org.apache.bookkeeper:bookkeeper-common:4.18.2",
+   "org.apache.bookkeeper:bookkeeper-server:4.18.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": null,
+  "commit": null,
+  "primary_artifact": "org.apache.bookkeeper:bookkeeper-common:4.18.2"
+ },
+ {
+  "slug": "ratis",
+  "run": 2,
+  "repo": "apache/ratis",
+  "stars": 1494,
+  "artifacts": [
+   "org.apache.ratis:ratis-common:3.3.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "ratis-3.3.1",
+  "commit": "379c90a00291252beffa81c6d10d47ac0d015dce",
+  "primary_artifact": "org.apache.ratis:ratis-common:3.3.1"
+ },
+ {
+  "slug": "lucene",
+  "run": 2,
+  "repo": "apache/lucene",
+  "stars": 3622,
+  "artifacts": [
+   "org.apache.lucene:lucene-core:10.6.1"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 21,
+  "tag": "releases/lucene/10.6.1",
+  "commit": "e9bf7d4ff571ccd9271c8c7d24943418f5c2ad52",
+  "primary_artifact": "org.apache.lucene:lucene-core:10.6.1"
+ },
+ {
+  "slug": "jgroups",
+  "run": 2,
+  "repo": "belaban/JGroups",
+  "stars": 1079,
+  "artifacts": [
+   "org.jgroups:jgroups:5.5.8.Final"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "jgroups-5.5.8.Final",
+  "commit": "33816e09dea9d48086fc46d764b29d95366a5164",
+  "primary_artifact": "org.jgroups:jgroups:5.5.8.Final"
+ },
+ {
+  "slug": "failsafe",
+  "run": 2,
+  "repo": "failsafe-lib/failsafe",
+  "stars": 4315,
+  "artifacts": [
+   "dev.failsafe:failsafe:3.3.2"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "failsafe-parent-3.3.2",
+  "commit": "8ae344fda21eb00c32a34bbd9517babe5b6fadc5",
+  "primary_artifact": "dev.failsafe:failsafe:3.3.2"
+ },
+ {
+  "slug": "concurrency-limits",
+  "run": 2,
+  "repo": "Netflix/concurrency-limits",
+  "stars": 3629,
+  "artifacts": [
+   "com.netflix.concurrency-limits:concurrency-limits-core:0.5.4"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "v0.5.4",
+  "commit": "39c74f7ef47fb48cd605be98870b51896f4b2fae",
+  "primary_artifact": "com.netflix.concurrency-limits:concurrency-limits-core:0.5.4"
+ },
+ {
+  "slug": "bucket4j",
+  "run": 2,
+  "repo": "bucket4j/bucket4j",
+  "stars": 2827,
+  "artifacts": [
+   "com.bucket4j:bucket4j_jdk17-core:8.23.0"
+  ],
+  "artifacts_source": "fetched",
+  "jdk": 17,
+  "tag": "8.23.0",
+  "commit": "88fcf6cb44818e328a54d593980c44a773f55491",
+  "primary_artifact": "com.bucket4j:bucket4j_jdk17-core:8.23.0"
+ },
+ {
+  "slug": "ghidra",
+  "run": 3,
+  "repo": "NationalSecurityAgency/ghidra",
+  "stars": 102815,
+  "top100_rank": 1,
+  "language": "Java",
+  "artifacts": [
+   "github:NationalSecurityAgency/ghidra@89a3e1f6f0cf3749f0e894f9dd4cce771955dde7"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "89a3e1f6f0cf3749f0e894f9dd4cce771955dde7",
+  "primary_artifact": "github:NationalSecurityAgency/ghidra@89a3e1f6f0cf3749f0e894f9dd4cce771955dde7",
+  "inventory_size": 30,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "cache": 5,
+   "other": 5,
+   "listeners": 4,
+   "work queue": 2,
+   "pool": 2,
+   "listeners / state machine": 1,
+   "map / cache": 1,
+   "lazy init / cache": 1,
+   "scheduler": 1,
+   "other / queue": 1,
+   "state machine": 1,
+   "buffer": 1,
+   "lock": 1,
+   "map": 1,
+   "lazy init": 1,
+   "registry": 1,
+   "lock / scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "mall",
+  "run": 3,
+  "repo": "macrozheng/mall",
+  "stars": 85109,
+  "top100_rank": 3,
+  "language": "Java",
+  "artifacts": [
+   "github:macrozheng/mall@dcaa93b3150352e5044708d7211b5bed0af4509f"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "dcaa93b3150352e5044708d7211b5bed0af4509f",
+  "primary_artifact": "github:macrozheng/mall@dcaa93b3150352e5044708d7211b5bed0af4509f",
+  "inventory_size": 9,
+  "inventory_tested": 1,
+  "structures_tested": 1,
+  "inventory_kinds": {
+   "other": 3,
+   "cache": 2,
+   "lazy init": 1,
+   "counter": 1,
+   "id generator": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 2
+ },
+ {
+  "slug": "spring-boot",
+  "run": 3,
+  "repo": "spring-projects/spring-boot",
+  "stars": 81902,
+  "top100_rank": 5,
+  "language": "Java",
+  "artifacts": [
+   "org.springframework.boot:spring-boot:4.2.0",
+   "org.springframework.boot:spring-boot-micrometer-metrics:4.2.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "3a36e91f4d92d2e5986092baf8fa1e4848098f01",
+  "primary_artifact": "org.springframework.boot:spring-boot:4.2.0",
+  "inventory_size": 33,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 6,
+   "registry": 6,
+   "lazy init": 5,
+   "buffer": 4,
+   "state machine": 4,
+   "other": 4,
+   "scheduler": 2,
+   "counter": 1,
+   "rate limiter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "the-algorithm",
+  "run": 3,
+  "repo": "twitter/the-algorithm",
+  "stars": 74136,
+  "top100_rank": 9,
+  "language": "Scala",
+  "artifacts": [
+   "github:twitter/the-algorithm@c54bec0d4e029fe34926ef3258a86ccacc0d0182"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "c54bec0d4e029fe34926ef3258a86ccacc0d0182",
+  "primary_artifact": "github:twitter/the-algorithm@c54bec0d4e029fe34926ef3258a86ccacc0d0182",
+  "inventory_size": 31,
+  "inventory_tested": 5,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "map": 4,
+   "work queue": 4,
+   "other": 3,
+   "counter": 3,
+   "lock": 2,
+   "cache": 2,
+   "rate limiter": 2,
+   "state machine": 2,
+   "other (skip list)": 1,
+   "other (posting list + snapshot reader)": 1,
+   "buffer": 1,
+   "other (graph index)": 1,
+   "id generator": 1,
+   "scheduler": 1,
+   "queue": 1,
+   "registry": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "v2rayng",
+  "run": 3,
+  "repo": "2dust/v2rayNG",
+  "stars": 67594,
+  "top100_rank": 10,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:2dust/v2rayNG@ea08ab06671a72de70b3c915d512e7ff06de1f44",
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0 (lib-first, the app's pinned version)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "ea08ab06671a72de70b3c915d512e7ff06de1f44",
+  "primary_artifact": "github:2dust/v2rayNG@ea08ab06671a72de70b3c915d512e7ff06de1f44",
+  "inventory_size": 18,
+  "inventory_tested": 1,
+  "structures_tested": 1,
+  "inventory_kinds": {
+   "other": 6,
+   "cache": 4,
+   "state machine": 2,
+   "lazy init": 2,
+   "registry": 1,
+   "lock": 1,
+   "scheduler": 1,
+   "counter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "termux",
+  "run": 3,
+  "repo": "termux/termux-app",
+  "stars": 66828,
+  "top100_rank": 12,
+  "language": "Java",
+  "artifacts": [
+   "github:termux/termux-app@29e2f153cbc2434c7a448b16125cd800889ccf15"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "29e2f153cbc2434c7a448b16125cd800889ccf15",
+  "primary_artifact": "github:termux/termux-app@29e2f153cbc2434c7a448b16125cd800889ccf15",
+  "inventory_size": 24,
+  "inventory_tested": 2,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 8,
+   "lazy init": 5,
+   "state machine": 3,
+   "registry": 2,
+   "buffer": 1,
+   "map": 1,
+   "cache": 1,
+   "id generator": 1,
+   "counter": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "magisk",
+  "run": 3,
+  "repo": "topjohnwu/Magisk",
+  "stars": 64728,
+  "top100_rank": 14,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:topjohnwu/Magisk@5ac1a11142c4211d371b08edf2a60d67650d0adc"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "5ac1a11142c4211d371b08edf2a60d67650d0adc",
+  "primary_artifact": "github:topjohnwu/Magisk@5ac1a11142c4211d371b08edf2a60d67650d0adc",
+  "inventory_size": 19,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 6,
+   "cache": 3,
+   "registry": 2,
+   "lazy init": 2,
+   "buffer": 2,
+   "lock": 1,
+   "future": 1,
+   "event bus": 1,
+   "id generator": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "penpot",
+  "run": 3,
+  "repo": "penpot/penpot",
+  "stars": 63417,
+  "top100_rank": 15,
+  "language": "Clojure",
+  "artifacts": [
+   "github:penpot/penpot@31c139b49f349699cb838968c8504f0f6813a360",
+   "com.cognitect:transit-clj:1.2.372",
+   "frankiesardo:linked:1.3.0",
+   "funcool:cuerdas:2026.415",
+   "funcool:datoteka:3.0.66",
+   "lambdaisland:uri:1.19.155",
+   "me.flowthing:pp:2026-03-01.107",
+   "metosin:malli:0.20.3",
+   "org.clojure:clojure:1.12.7",
+   "org.clojure:data.fressian:1.1.1",
+   "org.clojure:data.json:2.5.2",
+   "org.clojure:test.check:1.1.3"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "31c139b49f349699cb838968c8504f0f6813a360",
+  "primary_artifact": "github:penpot/penpot@31c139b49f349699cb838968c8504f0f6813a360",
+  "inventory_size": 25,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "cache": 4,
+   "other": 4,
+   "rate limiter": 3,
+   "registry": 3,
+   "work queue": 3,
+   "event bus": 2,
+   "scheduler": 2,
+   "lazy init": 1,
+   "lock": 1,
+   "state machine": 1,
+   "id generator": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 1
+ },
+ {
+  "slug": "kotlin",
+  "run": 3,
+  "repo": "JetBrains/kotlin",
+  "stars": 53791,
+  "top100_rank": 18,
+  "language": "Kotlin",
+  "artifacts": [
+   "org.jetbrains.kotlin:kotlin-stdlib:2.5.0",
+   "org.jetbrains.kotlin:kotlin-reflect:2.5.0",
+   "org.jetbrains.kotlin:kotlin-compiler-embeddable:2.5.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "9e595e8c8769c928d75875e38cf9daa27f10105e",
+  "primary_artifact": "org.jetbrains.kotlin:kotlin-stdlib:2.5.0",
+  "inventory_size": 25,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "lazy init": 7,
+   "cache": 7,
+   "other": 3,
+   "lock": 2,
+   "state machine": 1,
+   "future": 1,
+   "counter": 1,
+   "id generator": 1,
+   "registry": 1,
+   "map": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 0
+ },
+ {
+  "slug": "dbeaver",
+  "run": 3,
+  "repo": "dbeaver/dbeaver",
+  "stars": 52676,
+  "top100_rank": 19,
+  "language": "Java",
+  "artifacts": [
+   "github:dbeaver/dbeaver@aec078132e7c71b0e418f5cf448165eb40e22764",
+   "github:dbeaver/dbeaver-common@3705a50aea29a3e2c76e7245e3321c207e482cf6"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 21,
+  "tag": null,
+  "commit": "aec078132e7c71b0e418f5cf448165eb40e22764",
+  "primary_artifact": "github:dbeaver/dbeaver@aec078132e7c71b0e418f5cf448165eb40e22764",
+  "inventory_size": 24,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 7,
+   "registry": 4,
+   "cache": 4,
+   "lazy init": 4,
+   "scheduler": 2,
+   "lock": 1,
+   "event bus": 1,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 4
+ },
+ {
+  "slug": "jadx",
+  "run": 3,
+  "repo": "skylot/jadx",
+  "stars": 52291,
+  "top100_rank": 20,
+  "language": "Java",
+  "artifacts": [
+   "io.github.skylot:jadx-core:1.5.6",
+   "io.github.skylot:jadx-gui:1.5.6"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "28ff15e4ae69950aebea110a13e5ab895d234dfc",
+  "primary_artifact": "io.github.skylot:jadx-core:1.5.6",
+  "inventory_size": 32,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 11,
+   "lazy init": 5,
+   "scheduler": 3,
+   "map": 2,
+   "registry": 2,
+   "other": 2,
+   "state machine": 1,
+   "lock": 1,
+   "counter": 1,
+   "event bus": 1,
+   "id generator": 1,
+   "future": 1,
+   "pool": 1
+  },
+  "fetch_manual": false,
+  "candidates": 5,
+  "confirmed": 2
+ },
+ {
+  "slug": "spotube",
+  "run": 3,
+  "repo": "team-spotube/spotube",
+  "stars": 51313,
+  "top100_rank": 22,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:team-spotube/spotube@8fbb86ea430c663362832a790f60914e2371fe5b"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "8fbb86ea430c663362832a790f60914e2371fe5b",
+  "primary_artifact": "github:team-spotube/spotube@8fbb86ea430c663362832a790f60914e2371fe5b",
+  "inventory_size": 21,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "cache": 4,
+   "other": 4,
+   "state machine": 4,
+   "lazy init": 2,
+   "queue": 2,
+   "scheduler": 2,
+   "rate limiter": 1,
+   "registry": 1,
+   "counter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "metabase",
+  "run": 3,
+  "repo": "metabase/metabase",
+  "stars": 50897,
+  "top100_rank": 23,
+  "language": "Clojure",
+  "artifacts": [
+   "github:metabase/metabase@94ab3cde66ad79d3b88c544d2b00b8b0dc77ed8b",
+   "org.clojure:clojure:1.12.7",
+   "net.cgrand:macrovich:0.2.2",
+   "clojure.java-time:clojure.java-time:1.4.3",
+   "org.quartz-scheduler:quartz:2.3.2"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "94ab3cde66ad79d3b88c544d2b00b8b0dc77ed8b",
+  "primary_artifact": "github:metabase/metabase@94ab3cde66ad79d3b88c544d2b00b8b0dc77ed8b",
+  "inventory_size": 24,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 6,
+   "registry": 4,
+   "queue": 3,
+   "scheduler": 3,
+   "rate limiter": 2,
+   "pool": 2,
+   "state machine": 1,
+   "counter": 1,
+   "other": 1,
+   "lock": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "jeecgboot",
+  "run": 3,
+  "repo": "jeecgboot/JeecgBoot",
+  "stars": 48783,
+  "top100_rank": 24,
+  "language": "Java",
+  "artifacts": [
+   "github:jeecgboot/JeecgBoot@909c80430912d03b9ebd090b64919a3e187cf183"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "909c80430912d03b9ebd090b64919a3e187cf183",
+  "primary_artifact": "github:jeecgboot/JeecgBoot@909c80430912d03b9ebd090b64919a3e187cf183",
+  "inventory_size": 24,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 5,
+   "registry": 4,
+   "lazy init": 3,
+   "other": 3,
+   "id generator": 3,
+   "scheduler": 2,
+   "counter": 2,
+   "rate limiter": 1,
+   "pool": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 4
+ },
+ {
+  "slug": "legado",
+  "run": 3,
+  "repo": "gedoor/legado",
+  "stars": 47381,
+  "top100_rank": 26,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:gedoor/legado@9bb0569269ed557753fc3866250970de6d454fcf"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "9bb0569269ed557753fc3866250970de6d454fcf",
+  "primary_artifact": "github:gedoor/legado@9bb0569269ed557753fc3866250970de6d454fcf",
+  "inventory_size": 0,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {},
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "okhttp",
+  "run": 3,
+  "repo": "lysine-dev/okhttp",
+  "stars": 47134,
+  "top100_rank": 27,
+  "language": "Kotlin",
+  "artifacts": [
+   "com.squareup.okhttp3:okhttp-jvm:5.5.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "be5151ac3b63d3db405b9dbb62632c36cc6a657e",
+  "primary_artifact": "com.squareup.okhttp3:okhttp-jvm:5.5.1",
+  "inventory_size": 25,
+  "inventory_tested": 6,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 7,
+   "scheduler": 3,
+   "state machine": 3,
+   "counter": 3,
+   "cache": 3,
+   "lazy init": 2,
+   "pool": 1,
+   "buffer": 1,
+   "queue": 1,
+   "map": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "gkd",
+  "run": 3,
+  "repo": "gkd-kit/gkd",
+  "stars": 46270,
+  "top100_rank": 28,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:gkd-kit/gkd@301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.12.0"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+  "primary_artifact": "github:gkd-kit/gkd@301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+  "inventory_size": 25,
+  "inventory_tested": 1,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "buffer": 4,
+   "other": 4,
+   "state machine": 4,
+   "registry": 3,
+   "lazy init": 2,
+   "scheduler": 2,
+   "lock": 2,
+   "queue": 1,
+   "cache": 1,
+   "future": 1,
+   "pool": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "logseq",
+  "run": 3,
+  "repo": "logseq/logseq",
+  "stars": 45865,
+  "top100_rank": 30,
+  "language": "Clojure",
+  "artifacts": [
+   "github:logseq/logseq@004026859c6889add81b0e6ee72a6344926a4850",
+   "org.clojure:clojure:1.12.4"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "004026859c6889add81b0e6ee72a6344926a4850",
+  "primary_artifact": "github:logseq/logseq@004026859c6889add81b0e6ee72a6344926a4850",
+  "inventory_size": 10,
+  "inventory_tested": 1,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "registry": 3,
+   "other": 3,
+   "state machine": 2,
+   "listeners": 1,
+   "event bus": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "spark",
+  "run": 3,
+  "repo": "apache/spark",
+  "stars": 44770,
+  "top100_rank": 31,
+  "language": "Scala",
+  "artifacts": [
+   "org.apache.spark:spark-core_2.13:4.3.0",
+   "org.apache.spark:spark-network-common_2.13:4.3.0",
+   "org.apache.spark:spark-common-utils_2.13:4.3.0",
+   "github:apache/spark@8aa711ca0f84893123975c34d3d56b9660c9141f"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "98bc0212c94705434471627068f41e374ccab143",
+  "primary_artifact": "org.apache.spark:spark-core_2.13:4.3.0",
+  "inventory_size": 27,
+  "inventory_tested": 4,
+  "structures_tested": 8,
+  "inventory_kinds": {
+   "pool": 4,
+   "lock": 3,
+   "event bus": 3,
+   "registry": 3,
+   "lazy init": 2,
+   "cache": 2,
+   "queue": 2,
+   "future": 2,
+   "listeners": 1,
+   "counter": 1,
+   "buffer": 1,
+   "other": 1,
+   "id generator": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "retrofit",
+  "run": 3,
+  "repo": "lysine-dev/retrofit",
+  "stars": 43943,
+  "top100_rank": 32,
+  "language": "Java",
+  "artifacts": [
+   "com.squareup.retrofit2:retrofit:3.0.0",
+   "com.squareup.retrofit2:adapter-rxjava:3.0.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "3ab0f1a2c18666adb79ebf4eacef6fbc40d3e801",
+  "primary_artifact": "com.squareup.retrofit2:retrofit:3.0.0",
+  "inventory_size": 17,
+  "inventory_tested": 3,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "other": 6,
+   "state machine": 4,
+   "future": 3,
+   "lazy init": 2,
+   "cache": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "newpipe",
+  "run": 3,
+  "repo": "TeamNewPipe/NewPipe",
+  "stars": 41356,
+  "top100_rank": 35,
+  "language": "Java",
+  "artifacts": [
+   "github:TeamNewPipe/NewPipe@a3e8fdeb0857f5854963a9ece9c3f099d78fc088"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "a3e8fdeb0857f5854963a9ece9c3f099d78fc088",
+  "primary_artifact": "github:TeamNewPipe/NewPipe@a3e8fdeb0857f5854963a9ece9c3f099d78fc088",
+  "inventory_size": 24,
+  "inventory_tested": 1,
+  "structures_tested": 1,
+  "inventory_kinds": {
+   "other": 6,
+   "lazy init": 5,
+   "cache": 3,
+   "registry": 3,
+   "state machine": 2,
+   "counter": 2,
+   "queue": 1,
+   "map": 1,
+   "event bus": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "ruoyi-vue-pro",
+  "run": 3,
+  "repo": "YunaiV/ruoyi-vue-pro",
+  "stars": 40948,
+  "top100_rank": 36,
+  "language": "Java",
+  "artifacts": [
+   "github:YunaiV/ruoyi-vue-pro@8a508568ae57887b5cd45ccc9485561343200459"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "8a508568ae57887b5cd45ccc9485561343200459",
+  "primary_artifact": "github:YunaiV/ruoyi-vue-pro@8a508568ae57887b5cd45ccc9485561343200459",
+  "inventory_size": 29,
+  "inventory_tested": 3,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "registry": 6,
+   "other": 5,
+   "cache": 3,
+   "scheduler": 2,
+   "buffer": 2,
+   "queue": 2,
+   "lazy init": 2,
+   "state machine": 1,
+   "future": 1,
+   "event bus": 1,
+   "lock": 1,
+   "rate limiter": 1,
+   "pool": 1,
+   "id generator": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 1
+ },
+ {
+  "slug": "halo",
+  "run": 3,
+  "repo": "halo-dev/halo",
+  "stars": 40646,
+  "top100_rank": 37,
+  "language": "Java",
+  "artifacts": [
+   "github:halo-dev/halo@822e106e4bc240e861c435de41811d7ebd5f4eb8",
+   "https://github.com/halo-dev/halo/releases/download/v2.28.0-beta.3/halo-2.28.0-beta.3.jar (BOOT-INF/classes = run.halo.app:application:2.28.0-beta.3; BOOT-INF/lib/api-2.28.0-beta.3.jar = run.halo.app:api:2.28.0-beta.3)",
+   "org.springframework.session:spring-session-core:4.2.0 (BOOT-INF/lib)"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 21,
+  "tag": null,
+  "commit": "822e106e4bc240e861c435de41811d7ebd5f4eb8",
+  "primary_artifact": "github:halo-dev/halo@822e106e4bc240e861c435de41811d7ebd5f4eb8",
+  "inventory_size": 29,
+  "inventory_tested": 7,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "registry": 5,
+   "cache": 5,
+   "map": 3,
+   "other": 2,
+   "state machine": 2,
+   "scheduler": 2,
+   "lock, map": 1,
+   "registry, future": 1,
+   "lock": 1,
+   "queue": 1,
+   "listeners": 1,
+   "registry, listeners": 1,
+   "rate limiter": 1,
+   "future": 1,
+   "buffer": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": true,
+  "candidates": 6,
+  "confirmed": 5
+ },
+ {
+  "slug": "keycloak",
+  "run": 3,
+  "repo": "keycloak/keycloak",
+  "stars": 38345,
+  "top100_rank": 38,
+  "language": "Java",
+  "artifacts": [
+   "org.keycloak:keycloak-adapter-spi:26.8.2",
+   "org.keycloak:keycloak-model-infinispan:26.8.2",
+   "org.keycloak:keycloak-authz-policy-common:26.8.2"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+  "primary_artifact": "org.keycloak:keycloak-adapter-spi:26.8.2",
+  "inventory_size": 28,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 8,
+   "lazy init": 4,
+   "registry": 2,
+   "buffer": 2,
+   "lock": 2,
+   "state machine": 2,
+   "other": 2,
+   "scheduler": 2,
+   "future": 1,
+   "listeners": 1,
+   "map": 1,
+   "pool": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "mpandroidchart",
+  "run": 3,
+  "repo": "PhilJay/MPAndroidChart",
+  "stars": 38184,
+  "top100_rank": 39,
+  "language": "Kotlin",
+  "artifacts": [
+   "com.github.PhilJay.MPAndroidChart:MPChartLib:v4.0.1 (JitPack AAR: https://jitpack.io/com/github/PhilJay/MPAndroidChart/MPChartLib/v4.0.1/MPChartLib-v4.0.1.aar)"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "5e97310da3d50a55b922bf3c07c998aeaa18fa20",
+  "primary_artifact": "com.github.PhilJay.MPAndroidChart:MPChartLib:v4.0.1 (JitPack AAR: https://jitpack.io/com/github/PhilJay/MPAndroidChart/MPChartLib/v4.0.1/MPChartLib-v4.0.1.aar)",
+  "inventory_size": 14,
+  "inventory_tested": 1,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 4,
+   "pool": 3,
+   "lazy init": 2,
+   "id generator": 1,
+   "queue": 1,
+   "listeners": 1,
+   "state machine": 1,
+   "cache": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 0
+ },
+ {
+  "slug": "arthas",
+  "run": 3,
+  "repo": "alibaba/arthas",
+  "stars": 37650,
+  "top100_rank": 40,
+  "language": "Java",
+  "artifacts": [
+   "com.taobao.arthas:arthas-common:4.3.6",
+   "com.taobao.arthas:arthas-mcp-server:4.3.6"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "f320dddd3a7041135834aa6cc208a60bf6d4b8dc",
+  "primary_artifact": "com.taobao.arthas:arthas-common:4.3.6",
+  "inventory_size": 24,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "registry": 8,
+   "buffer": 2,
+   "counter": 2,
+   "other": 2,
+   "state machine": 2,
+   "lazy init": 2,
+   "map": 1,
+   "event bus": 1,
+   "lock": 1,
+   "cache": 1,
+   "queue": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "smarttube",
+  "run": 3,
+  "repo": "yuliskov/SmartTube",
+  "stars": 37138,
+  "top100_rank": 42,
+  "language": "Java",
+  "artifacts": [
+   "github:yuliskov/SmartTube@d0f199eee5db3b46e2a6af54c75bd3c1efea9831"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "d0f199eee5db3b46e2a6af54c75bd3c1efea9831",
+  "primary_artifact": "github:yuliskov/SmartTube@d0f199eee5db3b46e2a6af54c75bd3c1efea9831",
+  "inventory_size": 28,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 12,
+   "cache": 3,
+   "state machine": 3,
+   "future": 1,
+   "registry": 1,
+   "map": 1,
+   "lazy init": 1,
+   "buffer": 1,
+   "latch": 1,
+   "lock": 1,
+   "queue": 1,
+   "pool": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "shadowsocks",
+  "run": 3,
+  "repo": "shadowsocks/shadowsocks-android",
+  "stars": 36889,
+  "top100_rank": 43,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:shadowsocks/shadowsocks-android@ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56",
+  "primary_artifact": "github:shadowsocks/shadowsocks-android@ae28fd91931fe4d2d5aab044de9ceaf9ed07ad56",
+  "inventory_size": 14,
+  "inventory_tested": 2,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 3,
+   "scheduler": 2,
+   "state machine": 2,
+   "listeners": 2,
+   "cache": 2,
+   "counter": 1,
+   "event bus": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 2
+ },
+ {
+  "slug": "shizuku",
+  "run": 3,
+  "repo": "RikkaApps/Shizuku",
+  "stars": 36289,
+  "top100_rank": 45,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:RikkaApps/Shizuku@b844bc491f1790c72328e1a8e5b2349f8978f0ea",
+   "github:RikkaApps/Shizuku-API@a27f6e4151ba7b39965ca47edb2bf0aeed7102e5 (api submodule: server-shared sources)",
+   "https://repo1.maven.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar",
+   "https://repo1.maven.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.aar",
+   "https://repo1.maven.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "b844bc491f1790c72328e1a8e5b2349f8978f0ea",
+  "primary_artifact": "github:RikkaApps/Shizuku@b844bc491f1790c72328e1a8e5b2349f8978f0ea",
+  "inventory_size": 21,
+  "inventory_tested": 3,
+  "structures_tested": 11,
+  "inventory_kinds": {
+   "registry": 7,
+   "other": 5,
+   "cache": 3,
+   "listeners": 2,
+   "future": 2,
+   "state machine": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "lottie",
+  "run": 3,
+  "repo": "airbnb/lottie-android",
+  "stars": 35797,
+  "top100_rank": 47,
+  "language": "Java",
+  "artifacts": [
+   "com.airbnb.android:lottie:6.7.1 (https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1.aar)"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "c8addcb776f6cd940abaf55ae6b471e55b626eb9",
+  "primary_artifact": "com.airbnb.android:lottie:6.7.1 (https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1.aar)",
+  "inventory_size": 16,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 5,
+   "cache": 4,
+   "future": 3,
+   "registry": 1,
+   "lazy init": 1,
+   "id generator": 1,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "glide",
+  "run": 3,
+  "repo": "bumptech/glide",
+  "stars": 34988,
+  "top100_rank": 49,
+  "language": "Java",
+  "artifacts": [
+   "com.github.bumptech.glide:glide:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/glide/5.0.10/glide-5.0.10.aar)",
+   "com.github.bumptech.glide:disklrucache:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/disklrucache/5.0.10/disklrucache-5.0.10.aar)",
+   "com.github.bumptech.glide:sqljournaldiskcache:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/sqljournaldiskcache/5.0.10/sqljournaldiskcache-5.0.10.aar)",
+   "com.github.bumptech.glide:cronet-integration:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/cronet-integration/5.0.10/cronet-integration-5.0.10.aar)",
+   "org.chromium.net:cronet-api:72.3626.96 (https://dl.google.com/dl/android/maven2/org/chromium/net/cronet-api/72.3626.96/cronet-api-72.3626.96.aar)",
+   "androidx.core:core:1.8.0 (https://dl.google.com/dl/android/maven2/androidx/core/core/1.8.0/core-1.8.0.aar)",
+   "androidx.collection:collection-jvm:1.4.2",
+   "androidx.annotation:annotation-jvm:1.8.1",
+   "com.google.guava:guava:28.1-android",
+   "com.google.guava:failureaccess:1.0.1",
+   "com.google.errorprone:error_prone_annotations:2.36.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "cd50607a7888c7b1cf0861ba7940ff4589329f6d",
+  "primary_artifact": "com.github.bumptech.glide:glide:5.0.10 (https://repo1.maven.org/maven2/com/github/bumptech/glide/glide/5.0.10/glide-5.0.10.aar)",
+  "inventory_size": 36,
+  "inventory_tested": 4,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "cache": 7,
+   "lazy init": 6,
+   "other": 4,
+   "state machine": 4,
+   "registry": 3,
+   "pool": 3,
+   "lock": 2,
+   "buffer": 2,
+   "future": 2,
+   "listeners": 2,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 4
+ },
+ {
+  "slug": "selenium",
+  "run": 3,
+  "repo": "SeleniumHQ/selenium",
+  "stars": 34658,
+  "top100_rank": 50,
+  "language": "Java",
+  "artifacts": [
+   "org.seleniumhq.selenium:selenium-grid:4.55.0",
+   "org.seleniumhq.selenium:selenium-remote-driver:4.55.0",
+   "io.netty:netty-codec-http:4.2.21.Final"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "a6f212a93808ec168f1f1f8a16fa73f84fd5e33c",
+  "primary_artifact": "org.seleniumhq.selenium:selenium-grid:4.55.0",
+  "inventory_size": 27,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "registry": 7,
+   "other": 6,
+   "lazy init": 4,
+   "state machine": 2,
+   "event bus": 2,
+   "cache": 2,
+   "queue": 1,
+   "scheduler": 1,
+   "lock": 1,
+   "buffer": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "zxing",
+  "run": 3,
+  "repo": "zxing/zxing",
+  "stars": 34394,
+  "top100_rank": 52,
+  "language": "Java",
+  "artifacts": [
+   "com.google.zxing:core:3.5.4",
+   "com.google.zxing:zxingorg:3.5.4 (war: https://repo1.maven.org/maven2/com/google/zxing/zxingorg/3.5.4/zxingorg-3.5.4.war, WEB-INF/classes as lib/zxingorg-3.5.4-classes.jar)",
+   "github:zxing/zxing@1ef99b74a35fd8bd9ab509359fd1083f221e1a63 (survey; test-only copy of master's ECIEncoderSet as ECIEncoderSetFixed)"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "1ef99b74a35fd8bd9ab509359fd1083f221e1a63",
+  "primary_artifact": "com.google.zxing:core:3.5.4",
+  "inventory_size": 22,
+  "inventory_tested": 3,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 8,
+   "lazy init": 2,
+   "map": 2,
+   "rate limiter": 2,
+   "state machine": 2,
+   "scheduler": 2,
+   "cache": 1,
+   "registry": 1,
+   "queue": 1,
+   "buffer": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 1
+ },
+ {
+  "slug": "androidutilcode",
+  "run": 3,
+  "repo": "Blankj/AndroidUtilCode",
+  "stars": 33585,
+  "top100_rank": 54,
+  "language": "Java",
+  "artifacts": [
+   "github:Blankj/AndroidUtilCode@7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809 (ThreadUtils.java, BusUtils.java; byte-identical in com.blankj:utilcodex:1.31.1)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809",
+  "primary_artifact": "github:Blankj/AndroidUtilCode@7b4caf9e5440046b3fefb63b6b6e2ead7ebaf809 (ThreadUtils.java, BusUtils.java; byte-identical in com.blankj:utilcodex:1.31.1)",
+  "inventory_size": 29,
+  "inventory_tested": 3,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "registry": 7,
+   "lazy init": 6,
+   "cache": 3,
+   "listeners": 3,
+   "state machine": 2,
+   "pool": 2,
+   "event bus": 2,
+   "future": 1,
+   "id generator": 1,
+   "rate limiter": 1,
+   "other": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "nacos",
+  "run": 3,
+  "repo": "alibaba/nacos",
+  "stars": 33568,
+  "top100_rank": 55,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba.nacos:nacos-client:3.3.1",
+   "com.alibaba.nacos:nacos-common:3.3.1",
+   "com.alibaba.nacos:nacos-api:3.3.1",
+   "com.alibaba.nacos:nacos-client-basic:3.3.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "87d8e1e24f4ff63a25e151213f17ad6878efe5c6",
+  "primary_artifact": "com.alibaba.nacos:nacos-client:3.3.1",
+  "inventory_size": 23,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "event bus": 3,
+   "lazy init": 3,
+   "listeners, future": 2,
+   "registry": 2,
+   "listeners, state machine": 1,
+   "future": 1,
+   "scheduler, map": 1,
+   "state machine, registry": 1,
+   "state machine": 1,
+   "queue": 1,
+   "registry, state machine": 1,
+   "cache": 1,
+   "state machine, listeners": 1,
+   "scheduler": 1,
+   "listeners": 1,
+   "rate limiter": 1,
+   "counter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "easyexcel",
+  "run": 3,
+  "repo": "alibaba/easyexcel",
+  "stars": 33497,
+  "top100_rank": 56,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba:easyexcel:4.0.3",
+   "com.alibaba:easyexcel-core:4.0.3"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "aae9c61ab603c04331333782eedd2896d7bc5386",
+  "primary_artifact": "com.alibaba:easyexcel:4.0.3",
+  "inventory_size": 17,
+  "inventory_tested": 2,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "cache": 7,
+   "registry": 5,
+   "other": 4,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "wxjava",
+  "run": 3,
+  "repo": "binarywang/WxJava",
+  "stars": 33238,
+  "top100_rank": 57,
+  "language": "Java",
+  "artifacts": [
+   "com.github.binarywang:weixin-java-common:4.8.7.B",
+   "com.github.binarywang:weixin-java-mp:4.8.7.B",
+   "com.github.binarywang:weixin-java-cp:4.8.7.B",
+   "com.github.binarywang:weixin-java-open:4.8.7.B"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "d9bd1bc136142641d1bdedb91f1e186c974375a9",
+  "primary_artifact": "com.github.binarywang:weixin-java-common:4.8.7.B",
+  "inventory_size": 27,
+  "inventory_tested": 7,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "lazy init": 13,
+   "registry": 4,
+   "other": 3,
+   "cache": 2,
+   "scheduler": 2,
+   "state machine": 1,
+   "pool": 1,
+   "lock": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 4
+ },
+ {
+  "slug": "conductor",
+  "run": 3,
+  "repo": "conductor-oss/conductor",
+  "stars": 32580,
+  "top100_rank": 58,
+  "language": "Java",
+  "artifacts": [
+   "org.conductoross:conductor-core:3.33.3",
+   "org.conductoross:conductor-common:3.33.3",
+   "org.conductoross:conductor-ai:3.33.3",
+   "org.conductoross:conductor-agentspan:3.33.3"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 21,
+  "tag": null,
+  "commit": "ced7a993946ca618f7d8a0fd97455c7e06c6a4ec",
+  "primary_artifact": "org.conductoross:conductor-core:3.33.3",
+  "inventory_size": 29,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "cache": 5,
+   "lock": 4,
+   "queue": 4,
+   "registry": 4,
+   "rate limiter": 2,
+   "pool": 2,
+   "buffer": 2,
+   "other": 2,
+   "event bus": 1,
+   "map": 1,
+   "lazy init": 1,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "floci",
+  "run": 3,
+  "repo": "floci-io/floci",
+  "stars": 32493,
+  "top100_rank": 59,
+  "language": "Java",
+  "artifacts": [
+   "github:floci-io/floci@03a5a482bf1f230f2259d2dfd1a9c8503a77aba2",
+   "io.floci:floci-core:0.1.0 (sources jar: 8 storage files compiled with JDK 17; its class files are Java 25)"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "03a5a482bf1f230f2259d2dfd1a9c8503a77aba2",
+  "primary_artifact": "github:floci-io/floci@03a5a482bf1f230f2259d2dfd1a9c8503a77aba2",
+  "inventory_size": 29,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 6,
+   "queue": 4,
+   "map": 4,
+   "registry": 3,
+   "pool": 3,
+   "lock": 2,
+   "rate limiter": 2,
+   "state machine": 1,
+   "scheduler": 1,
+   "lazy init": 1,
+   "future": 1,
+   "cache": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "seal",
+  "run": 3,
+  "repo": "JunkFood02/Seal",
+  "stars": 31547,
+  "top100_rank": 60,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:JunkFood02/Seal@5a4f5fb920e668424b4ffffa321d36f269c2e019 (download/DownloaderV2.kt, Task.kt, TaskFactory.kt, util/VideoInfo.kt, database/objects/CommandTemplate.kt, unmodified)",
+   "org.jetbrains.compose.runtime:runtime-desktop:1.8.0 (JVM build of the Compose runtime; the app uses androidx.compose.runtime 1.8.0-rc02)",
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 (lib-first, the app's pinned version)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "5a4f5fb920e668424b4ffffa321d36f269c2e019",
+  "primary_artifact": "github:JunkFood02/Seal@5a4f5fb920e668424b4ffffa321d36f269c2e019 (download/DownloaderV2.kt, Task.kt, TaskFactory.kt, util/VideoInfo.kt, database/objects/CommandTemplate.kt, unmodified)",
+  "inventory_size": 8,
+  "inventory_tested": 1,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 5,
+   "queue": 1,
+   "registry": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "librepods",
+  "run": 3,
+  "repo": "librepods-org/librepods",
+  "stars": 31235,
+  "top100_rank": 61,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:librepods-org/librepods@89356c08cea3db0b6b54792d9329d09a87cc85fa"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "89356c08cea3db0b6b54792d9329d09a87cc85fa",
+  "primary_artifact": "github:librepods-org/librepods@89356c08cea3db0b6b54792d9329d09a87cc85fa",
+  "inventory_size": 17,
+  "inventory_tested": 5,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "other": 9,
+   "registry": 3,
+   "state machine": 3,
+   "cache": 1,
+   "buffer": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "p3c",
+  "run": 3,
+  "repo": "alibaba/p3c",
+  "stars": 30847,
+  "top100_rank": 62,
+  "language": "Kotlin",
+  "artifacts": [
+   "com.alibaba.p3c:p3c-pmd:2.1.1",
+   "github:alibaba/p3c@6c59c8c36ecd8722c712d5685b8c3822c1c8b030 (read: idea-plugin, eclipse-plugin)"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "6c59c8c36ecd8722c712d5685b8c3822c1c8b030",
+  "primary_artifact": "com.alibaba.p3c:p3c-pmd:2.1.1",
+  "inventory_size": 17,
+  "inventory_tested": 1,
+  "structures_tested": 1,
+  "inventory_kinds": {
+   "other": 5,
+   "cache": 4,
+   "registry": 2,
+   "lock": 2,
+   "lazy init": 2,
+   "other (pmd rule with per-file state)": 1,
+   "work queue": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "xxl-job",
+  "run": 3,
+  "repo": "xuxueli/xxl-job",
+  "stars": 30711,
+  "top100_rank": 63,
+  "language": "Java",
+  "artifacts": [
+   "github:xuxueli/xxl-job@693d27640be76d02ed7214ede57ce75f7f9ebb71",
+   "com.xuxueli:xxl-job-core:3.5.0"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "693d27640be76d02ed7214ede57ce75f7f9ebb71",
+  "primary_artifact": "github:xuxueli/xxl-job@693d27640be76d02ed7214ede57ce75f7f9ebb71",
+  "inventory_size": 17,
+  "inventory_tested": 3,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 5,
+   "scheduler": 4,
+   "other": 3,
+   "counter": 2,
+   "lazy init": 1,
+   "registry": 1,
+   "queue": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "telegram",
+  "run": 3,
+  "repo": "TelegramMessenger/Telegram-Android",
+  "stars": 30637,
+  "top100_rank": 64,
+  "language": "Java",
+  "artifacts": [
+   "github:TelegramMessenger/Telegram-Android@4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+   "androidx.annotation:annotation:1.1.0 (Google Maven, compile dependency)",
+   "androidx.collection:collection:1.1.0 (Google Maven, compile dependency)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+  "primary_artifact": "github:TelegramMessenger/Telegram-Android@4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+  "inventory_size": 23,
+  "inventory_tested": 4,
+  "structures_tested": 9,
+  "inventory_kinds": {
+   "other": 8,
+   "cache": 4,
+   "lazy init": 3,
+   "scheduler": 3,
+   "registry": 2,
+   "listeners": 1,
+   "event bus": 1,
+   "rate limiter": 1
+  },
+  "fetch_manual": true,
+  "candidates": 5,
+  "confirmed": 5
+ },
+ {
+  "slug": "kestra",
+  "run": 3,
+  "repo": "kestra-io/kestra",
+  "stars": 30493,
+  "top100_rank": 65,
+  "language": "Java",
+  "artifacts": [
+   "github:kestra-io/kestra@a7e1237dce6388208ba10146fd3d91dfa4c29a68",
+   "io.kestra:core:1.3.50",
+   "io.kestra:model:1.3.50"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 21,
+  "tag": null,
+  "commit": "a7e1237dce6388208ba10146fd3d91dfa4c29a68",
+  "primary_artifact": "github:kestra-io/kestra@a7e1237dce6388208ba10146fd3d91dfa4c29a68",
+  "inventory_size": 28,
+  "inventory_tested": 4,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "state machine": 7,
+   "registry": 5,
+   "other": 4,
+   "scheduler": 3,
+   "counter": 2,
+   "cache": 2,
+   "queue": 1,
+   "buffer": 1,
+   "pool": 1,
+   "lazy init": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "opendataloader-pdf",
+  "run": 3,
+  "repo": "opendataloader-project/opendataloader-pdf",
+  "stars": 30447,
+  "top100_rank": 66,
+  "language": "Java",
+  "artifacts": [
+   "github:opendataloader-project/opendataloader-pdf@f4993de31bf677005e37071b880fdefb4934c499 (read only; newest release org.opendataloader:opendataloader-pdf-core:2.6.0 = tag v2.6.0 1087bb3c, no concurrency-relevant difference)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "f4993de31bf677005e37071b880fdefb4934c499",
+  "primary_artifact": "github:opendataloader-project/opendataloader-pdf@f4993de31bf677005e37071b880fdefb4934c499 (read only; newest release org.opendataloader:opendataloader-pdf-core:2.6.0 = tag v2.6.0 1087bb3c, no concurrency-relevant difference)",
+  "inventory_size": 13,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {
+   "other": 5,
+   "scheduler": 2,
+   "cache": 2,
+   "registry": 1,
+   "listeners": 1,
+   "future": 1,
+   "counter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "revanced-manager",
+  "run": 3,
+  "repo": "ReVanced/revanced-manager",
+  "stars": 30409,
+  "top100_rank": 67,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:ReVanced/revanced-manager@2a88257b71d35c9f141907ffea67c87e51bbb0db (app/src/main/java/app/revanced/manager/data/redux/Redux.kt, util/Constants.kt)",
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2 (lib-first, the app's transitive version)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "2a88257b71d35c9f141907ffea67c87e51bbb0db",
+  "primary_artifact": "github:ReVanced/revanced-manager@2a88257b71d35c9f141907ffea67c87e51bbb0db (app/src/main/java/app/revanced/manager/data/redux/Redux.kt, util/Constants.kt)",
+  "inventory_size": 15,
+  "inventory_tested": 1,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 5,
+   "registry": 2,
+   "cache": 2,
+   "future": 2,
+   "event bus": 1,
+   "counter": 1,
+   "lazy init": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "hutool",
+  "run": 3,
+  "repo": "chinabugotech/hutool",
+  "stars": 30210,
+  "top100_rank": 69,
+  "language": "Java",
+  "artifacts": [
+   "cn.hutool:hutool-all:5.8.48"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "87ec11862baae72914df703e25939eb44a8a843c",
+  "primary_artifact": "cn.hutool:hutool-all:5.8.48",
+  "inventory_size": 30,
+  "inventory_tested": 4,
+  "structures_tested": 8,
+  "inventory_kinds": {
+   "cache": 7,
+   "lazy init": 5,
+   "map": 3,
+   "counter": 3,
+   "other": 3,
+   "scheduler": 3,
+   "registry": 2,
+   "id generator": 2,
+   "lock": 1,
+   "pool": 1
+  },
+  "fetch_manual": false,
+  "candidates": 6,
+  "confirmed": 6
+ },
+ {
+  "slug": "mindustry",
+  "run": 3,
+  "repo": "Anuken/Mindustry",
+  "stars": 30112,
+  "top100_rank": 70,
+  "language": "Java",
+  "artifacts": [
+   "github:Anuken/Mindustry@19a0f40d44514f4802a8b79770456e7e32e34da0",
+   "com.github.Anuken.Mindustry:core:19a0f40d44 (jitpack.io build of that commit)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "19a0f40d44514f4802a8b79770456e7e32e34da0",
+  "primary_artifact": "github:Anuken/Mindustry@19a0f40d44514f4802a8b79770456e7e32e34da0",
+  "inventory_size": 24,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 15,
+   "buffer": 3,
+   "cache": 2,
+   "registry": 2,
+   "id generator": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "leakcanary",
+  "run": 3,
+  "repo": "square/leakcanary",
+  "stars": 30019,
+  "top100_rank": 71,
+  "language": "Kotlin",
+  "artifacts": [
+   "com.squareup.leakcanary:leakcanary-object-watcher:3.0-alpha-9",
+   "github:square/leakcanary@7534888044a4acff60a220f5ab951df7b77ca769 (shark-hprof, shark-graph)",
+   "com.squareup.okio:okio-jvm:3.18.2"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "7534888044a4acff60a220f5ab951df7b77ca769",
+  "primary_artifact": "com.squareup.leakcanary:leakcanary-object-watcher:3.0-alpha-9",
+  "inventory_size": 28,
+  "inventory_tested": 9,
+  "structures_tested": 7,
+  "inventory_kinds": {
+   "other": 9,
+   "registry": 3,
+   "scheduler": 3,
+   "cache": 3,
+   "pool": 2,
+   "map": 2,
+   "lazy init": 2,
+   "state machine": 2,
+   "counter": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "apollo",
+  "run": 3,
+  "repo": "apolloconfig/apollo",
+  "stars": 29815,
+  "top100_rank": 72,
+  "language": "Java",
+  "artifacts": [
+   "com.ctrip.framework.apollo:apollo-client:2.5.0",
+   "com.ctrip.framework.apollo:apollo-core:2.5.0",
+   "org.springframework:spring-core:5.3.31",
+   "github:apolloconfig/apollo@8e025b1db6c1335b9cba4e46408800f309c0f7ff"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "8e025b1db6c1335b9cba4e46408800f309c0f7ff",
+  "primary_artifact": "com.ctrip.framework.apollo:apollo-client:2.5.0",
+  "inventory_size": 32,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 12,
+   "state machine": 3,
+   "lazy init": 3,
+   "registry": 2,
+   "map": 2,
+   "listeners": 2,
+   "cache, listeners": 1,
+   "lazy init, registry": 1,
+   "registry, event bus": 1,
+   "counter, registry": 1,
+   "event bus": 1,
+   "future": 1,
+   "queue": 1,
+   "queue, scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "signal",
+  "run": 3,
+  "repo": "signalapp/Signal-Android",
+  "stars": 29782,
+  "top100_rank": 73,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f",
+   "androidx.annotation:annotation-jvm:1.10.0"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "a012ce59ad3838d4fa90c0e899cf4c59774abb6f",
+  "primary_artifact": "github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f",
+  "inventory_size": 28,
+  "inventory_tested": 4,
+  "structures_tested": 9,
+  "inventory_kinds": {
+   "scheduler": 6,
+   "cache": 4,
+   "other": 4,
+   "future": 3,
+   "lazy init": 2,
+   "event bus": 2,
+   "registry": 2,
+   "state machine": 2,
+   "listeners": 1,
+   "rate limiter": 1,
+   "counter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "canal",
+  "run": 3,
+  "repo": "alibaba/canal",
+  "stars": 29749,
+  "top100_rank": 74,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba.otter:canal.server:1.1.8",
+   "com.alibaba.otter:canal.instance.core:1.1.8",
+   "com.alibaba.otter:canal.store:1.1.8",
+   "com.alibaba.otter:canal.sink:1.1.8",
+   "com.alibaba.otter:canal.meta:1.1.8",
+   "com.alibaba.otter:canal.common:1.1.8",
+   "com.alibaba.otter:canal.protocol:1.1.8",
+   "com.alibaba.otter:canal.parse:1.1.8",
+   "com.alibaba.otter:canal.filter:1.1.8"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "89ce385dd94a8d48bf5916ed914b8be67da2e172",
+  "primary_artifact": "com.alibaba.otter:canal.server:1.1.8",
+  "inventory_size": 27,
+  "inventory_tested": 6,
+  "structures_tested": 7,
+  "inventory_kinds": {
+   "state machine": 5,
+   "other": 4,
+   "registry": 4,
+   "queue": 4,
+   "buffer": 3,
+   "lock": 2,
+   "cache": 2,
+   "scheduler": 2,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 1
+ },
+ {
+  "slug": "smsforwarder",
+  "run": 3,
+  "repo": "pppscn/SmsForwarder",
+  "stars": 29513,
+  "top100_rank": 75,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:pppscn/SmsForwarder@a142f9270624e96b15ecfae53035581354fb6434"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "a142f9270624e96b15ecfae53035581354fb6434",
+  "primary_artifact": "github:pppscn/SmsForwarder@a142f9270624e96b15ecfae53035581354fb6434",
+  "inventory_size": 14,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {
+   "lazy init": 3,
+   "scheduler": 3,
+   "rate limiter": 2,
+   "lock": 1,
+   "map": 1,
+   "registry": 1,
+   "other": 1,
+   "future": 1,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "spring-cloud-alibaba",
+  "run": 3,
+  "repo": "alibaba/spring-cloud-alibaba",
+  "stars": 29150,
+  "top100_rank": 76,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba.cloud:spring-alibaba-nacos-config:2025.1.0.0",
+   "com.alibaba.cloud:spring-cloud-starter-alibaba-nacos-discovery:2025.1.0.0",
+   "com.alibaba.cloud:spring-cloud-alibaba-commons:2025.1.0.0",
+   "com.alibaba.nacos:nacos-api:3.1.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "09d0a1a767e21571fd5df83c57326e7b08ce14c6",
+  "primary_artifact": "com.alibaba.cloud:spring-alibaba-nacos-config:2025.1.0.0",
+  "inventory_size": 26,
+  "inventory_tested": 3,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 5,
+   "listeners": 5,
+   "registry": 4,
+   "state machine": 3,
+   "cache": 3,
+   "lazy init": 2,
+   "scheduler": 2,
+   "buffer": 1,
+   "queue": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "chat2db",
+  "run": 3,
+  "repo": "OtterMind/Chat2DB",
+  "stars": 28390,
+  "top100_rank": 79,
+  "language": "Java",
+  "artifacts": [
+   "github:OtterMind/Chat2DB@96428d5a6598fc3a78f7fb47553f47ce4e71b02a"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "96428d5a6598fc3a78f7fb47553f47ce4e71b02a",
+  "primary_artifact": "github:OtterMind/Chat2DB@96428d5a6598fc3a78f7fb47553f47ce4e71b02a",
+  "inventory_size": 28,
+  "inventory_tested": 5,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "other": 6,
+   "cache": 4,
+   "registry": 4,
+   "state machine": 4,
+   "buffer": 2,
+   "lazy init": 2,
+   "rate limiter": 2,
+   "counter": 1,
+   "pool": 1,
+   "buffer / work queue": 1,
+   "lock": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "alibaba-druid",
+  "run": 3,
+  "repo": "alibaba/druid",
+  "stars": 28126,
+  "top100_rank": 80,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba:druid:1.2.28"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "fa8dc9912637a2f729eef9f55356621fec18d40e",
+  "primary_artifact": "com.alibaba:druid:1.2.28",
+  "inventory_size": 21,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "registry": 6,
+   "cache": 4,
+   "counter": 3,
+   "pool": 2,
+   "state machine": 1,
+   "other": 1,
+   "scheduler": 1,
+   "registry, id generator": 1,
+   "listeners": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 5,
+  "confirmed": 4
+ },
+ {
+  "slug": "vhr",
+  "run": 3,
+  "repo": "lenve/vhr",
+  "stars": 27996,
+  "top100_rank": 81,
+  "language": "Java",
+  "artifacts": [
+   "github:lenve/vhr@28a9f8a5b5619234b9d6d99389f9046dd79c99d5",
+   "org.springframework.security:spring-security-web:7.1.2",
+   "org.springframework.security:spring-security-core:7.1.2",
+   "org.springframework:spring-test:7.0.10"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "28a9f8a5b5619234b9d6d99389f9046dd79c99d5",
+  "primary_artifact": "github:lenve/vhr@28a9f8a5b5619234b9d6d99389f9046dd79c99d5",
+  "inventory_size": 10,
+  "inventory_tested": 1,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 7,
+   "registry": 1,
+   "cache": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "apktool",
+  "run": 3,
+  "repo": "iBotPeaches/Apktool",
+  "stars": 27566,
+  "top100_rank": 82,
+  "language": "Java",
+  "artifacts": [
+   "org.apktool:apktool-lib:3.0.3",
+   "org.apktool:brut.j.util:3.0.3"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "18b5e99cb56ff9451e8aa55b065dcf5bbd616975",
+  "primary_artifact": "org.apktool:apktool-lib:3.0.3",
+  "inventory_size": 13,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 7,
+   "cache": 3,
+   "pool": 1,
+   "counter": 1,
+   "registry": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "openapi-generator",
+  "run": 3,
+  "repo": "OpenAPITools/openapi-generator",
+  "stars": 26903,
+  "top100_rank": 83,
+  "language": "Java",
+  "artifacts": [
+   "org.openapitools:openapi-generator:7.28.0",
+   "org.openapitools:openapi-generator-core:7.28.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "62ebc57910195cb0e4c63a02aeba2146c40e6c7b",
+  "primary_artifact": "org.openapitools:openapi-generator:7.28.0",
+  "inventory_size": 19,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "cache": 7,
+   "registry": 4,
+   "other": 4,
+   "rate limiter": 1,
+   "lazy init": 1,
+   "counter": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "jenkins",
+  "run": 3,
+  "repo": "jenkinsci/jenkins",
+  "stars": 26845,
+  "top100_rank": 84,
+  "language": "Java",
+  "artifacts": [
+   "org.jenkins-ci.main:jenkins-core:2.594"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 21,
+  "tag": null,
+  "commit": "348ba99fc0820e84d093a5433da053b5951c2b51",
+  "primary_artifact": "org.jenkins-ci.main:jenkins-core:2.594",
+  "inventory_size": 27,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 4,
+   "lock": 4,
+   "scheduler": 3,
+   "registry": 3,
+   "map": 2,
+   "state machine": 2,
+   "lazy init": 2,
+   "listeners, other (list)": 1,
+   "other (list)": 1,
+   "map, lazy init": 1,
+   "buffer": 1,
+   "future": 1,
+   "queue, scheduler": 1,
+   "registry, lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 3
+ },
+ {
+  "slug": "flink",
+  "run": 3,
+  "repo": "apache/flink",
+  "stars": 26518,
+  "top100_rank": 87,
+  "language": "Java",
+  "artifacts": [
+   "org.apache.flink:flink-runtime:2.3.1",
+   "org.apache.flink:flink-streaming-java:2.3.1",
+   "org.apache.flink:flink-core:2.3.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "ae887b4ee203565e859a7008a23dd4b86a6bbcfc",
+  "primary_artifact": "org.apache.flink:flink-runtime:2.3.1",
+  "inventory_size": 26,
+  "inventory_tested": 7,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "state machine": 5,
+   "pool": 3,
+   "scheduler": 3,
+   "registry": 3,
+   "buffer": 3,
+   "queue": 2,
+   "future": 2,
+   "other": 2,
+   "map": 1,
+   "work queue": 1,
+   "cache": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "bazel",
+  "run": 3,
+  "repo": "bazelbuild/bazel",
+  "stars": 26205,
+  "top100_rank": 88,
+  "language": "Java",
+  "artifacts": [
+   "github:bazelbuild/bazel@241f456ccc8c3114e1459b4e915d8a2573e27221"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 21,
+  "tag": null,
+  "commit": "241f456ccc8c3114e1459b4e915d8a2573e27221",
+  "primary_artifact": "github:bazelbuild/bazel@241f456ccc8c3114e1459b4e915d8a2573e27221",
+  "inventory_size": 27,
+  "inventory_tested": 5,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "lock": 4,
+   "cache": 4,
+   "future / counter": 3,
+   "future": 2,
+   "state machine": 2,
+   "scheduler": 2,
+   "pool": 2,
+   "counter": 2,
+   "buffer": 1,
+   "registry / future": 1,
+   "queue": 1,
+   "lock / registry": 1,
+   "map": 1,
+   "other": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "mihon",
+  "run": 3,
+  "repo": "mihonapp/mihon",
+  "stars": 26131,
+  "top100_rank": 89,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:mihonapp/mihon@2cf5477dd03632af1ba30b5a1a5da0dfaedb8637"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "2cf5477dd03632af1ba30b5a1a5da0dfaedb8637",
+  "primary_artifact": "github:mihonapp/mihon@2cf5477dd03632af1ba30b5a1a5da0dfaedb8637",
+  "inventory_size": 18,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "scheduler": 4,
+   "other": 3,
+   "cache": 2,
+   "registry": 2,
+   "lazy init": 2,
+   "queue": 1,
+   "buffer": 1,
+   "future": 1,
+   "rate limiter": 1,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "seata",
+  "run": 3,
+  "repo": "apache/incubator-seata",
+  "stars": 26003,
+  "top100_rank": 90,
+  "language": "Java",
+  "artifacts": [
+   "org.apache.seata:seata-config-core:2.6.0",
+   "org.apache.seata:seata-discovery-core:2.6.0",
+   "github:apache/incubator-seata@b33d3e1053d5b9afb20be121993e836677d347d5"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "b33d3e1053d5b9afb20be121993e836677d347d5",
+  "primary_artifact": "org.apache.seata:seata-config-core:2.6.0",
+  "inventory_size": 30,
+  "inventory_tested": 3,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "counter": 4,
+   "queue": 3,
+   "registry": 3,
+   "lazy init": 2,
+   "lock": 2,
+   "registry, listeners": 2,
+   "cache": 1,
+   "rate limiter": 1,
+   "cache, lazy init": 1,
+   "id generator": 1,
+   "future, registry": 1,
+   "future": 1,
+   "registry, pool": 1,
+   "state machine": 1,
+   "scheduler, lazy init": 1,
+   "registry, lazy init": 1,
+   "listeners": 1,
+   "counter, state machine": 1,
+   "event bus": 1,
+   "other": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "lsposed",
+  "run": 3,
+  "repo": "LSPosed/LSPosed",
+  "stars": 25923,
+  "top100_rank": 91,
+  "language": "Java",
+  "artifacts": [
+   "github:LSPosed/LSPosed@df74d83eb03a44cc6ad268841ac2ada28d077c77"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "df74d83eb03a44cc6ad268841ac2ada28d077c77",
+  "primary_artifact": "github:LSPosed/LSPosed@df74d83eb03a44cc6ad268841ac2ada28d077c77",
+  "inventory_size": 23,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "cache": 7,
+   "registry": 5,
+   "lazy init": 4,
+   "other": 3,
+   "listeners": 1,
+   "map": 1,
+   "id generator": 1,
+   "future": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "ai-edge-gallery",
+  "run": 3,
+  "repo": "google-ai-edge/gallery",
+  "stars": 25712,
+  "top100_rank": 92,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:google-ai-edge/gallery@ec4f562d81d586a415494a9da2aa770b6899df39"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "ec4f562d81d586a415494a9da2aa770b6899df39",
+  "primary_artifact": "github:google-ai-edge/gallery@ec4f562d81d586a415494a9da2aa770b6899df39",
+  "inventory_size": 29,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 7,
+   "registry": 5,
+   "cache": 4,
+   "lazy init": 4,
+   "state machine": 4,
+   "counter": 2,
+   "future": 1,
+   "lock": 1,
+   "queue": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "libgdx",
+  "run": 3,
+  "repo": "libgdx/libgdx",
+  "stars": 25612,
+  "top100_rank": 93,
+  "language": "Java",
+  "artifacts": [
+   "com.badlogicgames.gdx:gdx:1.14.2"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "6b164672625ff2f009d3628e592e032b9269f112",
+  "primary_artifact": "com.badlogicgames.gdx:gdx:1.14.2",
+  "inventory_size": 25,
+  "inventory_tested": 4,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "other": 14,
+   "queue": 3,
+   "state machine": 3,
+   "registry": 2,
+   "scheduler": 1,
+   "cache": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "fastjson",
+  "run": 3,
+  "repo": "alibaba/fastjson",
+  "stars": 25539,
+  "top100_rank": 94,
+  "language": "Java",
+  "artifacts": [
+   "com.alibaba:fastjson:1.2.84"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "72553ed7c60f560018445cf23efbf6e1eaa89ce6",
+  "primary_artifact": "com.alibaba:fastjson:1.2.84",
+  "inventory_size": 22,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "lazy init": 6,
+   "cache": 6,
+   "other": 3,
+   "registry": 2,
+   "listeners": 2,
+   "id generator": 1,
+   "pool": 1,
+   "map": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "butterknife",
+  "run": 3,
+  "repo": "JakeWharton/butterknife",
+  "stars": 25292,
+  "top100_rank": 95,
+  "language": "Java",
+  "artifacts": [
+   "com.jakewharton:butterknife:10.2.3",
+   "com.jakewharton:butterknife-runtime:10.2.3",
+   "com.jakewharton:butterknife-reflect:10.2.3",
+   "github:JakeWharton/butterknife@fcdebedf3276096db2f51bf6372b849b5a9c75ed"
+  ],
+  "artifacts_source": "mixed",
+  "jdk": 17,
+  "tag": null,
+  "commit": "fcdebedf3276096db2f51bf6372b849b5a9c75ed",
+  "primary_artifact": "com.jakewharton:butterknife:10.2.3",
+  "inventory_size": 10,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {
+   "other": 6,
+   "state machine": 3,
+   "cache": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "smartrefreshlayout",
+  "run": 3,
+  "repo": "scwang90/SmartRefreshLayout",
+  "stars": 25072,
+  "top100_rank": 97,
+  "language": "Java",
+  "artifacts": [
+   "github:scwang90/SmartRefreshLayout@224db48f8af897a930b810a6b6fc55af8cef0d57"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "224db48f8af897a930b810a6b6fc55af8cef0d57",
+  "primary_artifact": "github:scwang90/SmartRefreshLayout@224db48f8af897a930b810a6b6fc55af8cef0d57",
+  "inventory_size": 8,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {
+   "other": 3,
+   "registry": 2,
+   "map": 2,
+   "state machine": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "dataease",
+  "run": 3,
+  "repo": "dataease/dataease",
+  "stars": 24782,
+  "top100_rank": 99,
+  "language": "Java",
+  "artifacts": [
+   "github:dataease/dataease@22b2fe0ea91ca630e1190fee6652dd68805ce501"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 21,
+  "tag": null,
+  "commit": "22b2fe0ea91ca630e1190fee6652dd68805ce501",
+  "primary_artifact": "github:dataease/dataease@22b2fe0ea91ca630e1190fee6652dd68805ce501",
+  "inventory_size": 30,
+  "inventory_tested": 2,
+  "structures_tested": 2,
+  "inventory_kinds": {
+   "other": 7,
+   "counter": 5,
+   "lazy init": 4,
+   "lock": 3,
+   "state machine": 2,
+   "queue": 2,
+   "registry": 2,
+   "scheduler": 2,
+   "id generator": 2,
+   "rate limiter": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ },
+ {
+  "slug": "eventbus",
+  "run": 3,
+  "repo": "greenrobot/EventBus",
+  "stars": 24664,
+  "top100_rank": 100,
+  "language": "Java",
+  "artifacts": [
+   "org.greenrobot:eventbus-java:3.3.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "c7993322e531653789777360cc4821dd2183c4d7",
+  "primary_artifact": "org.greenrobot:eventbus-java:3.3.1",
+  "inventory_size": 15,
+  "inventory_tested": 7,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 3,
+   "lazy init": 3,
+   "scheduler": 2,
+   "queue": 2,
+   "cache": 2,
+   "pool": 1,
+   "event bus": 1,
+   "registry": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 1
+ },
+ {
+  "slug": "proxyee-down",
+  "run": 3,
+  "repo": "proxyee-down-org/proxyee-down",
+  "stars": 24575,
+  "top100_rank": 101,
+  "language": "Java",
+  "artifacts": [
+   "github:proxyee-down-org/proxyee-down@a8f1709f1603ef0c92e4818261842cb4eb804f79",
+   "com.github.monkeywie:proxyee:1.0.4",
+   "org.pdown:core:1.0",
+   "org.pdown:rest:1.0.1 (main/pom.xml asks for 1.0.2-SNAPSHOT, no longer published)",
+   "io.netty:netty-codec-http:4.1.25.Final",
+   "com.fasterxml.jackson.core:jackson-databind:2.9.5"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "a8f1709f1603ef0c92e4818261842cb4eb804f79",
+  "primary_artifact": "github:proxyee-down-org/proxyee-down@a8f1709f1603ef0c92e4818261842cb4eb804f79",
+  "inventory_size": 14,
+  "inventory_tested": 4,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "other": 9,
+   "listeners": 2,
+   "registry": 1,
+   "future": 1,
+   "scheduler": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "brvah",
+  "run": 3,
+  "repo": "CymChad/BaseRecyclerViewAdapterHelper",
+  "stars": 24546,
+  "top100_rank": 102,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:CymChad/BaseRecyclerViewAdapterHelper@40997b531652019b10ed2fdd2712da5709dd90d3"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "40997b531652019b10ed2fdd2712da5709dd90d3",
+  "primary_artifact": "github:CymChad/BaseRecyclerViewAdapterHelper@40997b531652019b10ed2fdd2712da5709dd90d3",
+  "inventory_size": 14,
+  "inventory_tested": 0,
+  "structures_tested": 0,
+  "inventory_kinds": {
+   "other": 6,
+   "state machine": 3,
+   "registry": 2,
+   "rate limiter": 1,
+   "cache": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "komi-store",
+  "run": 3,
+  "repo": "komi-store/komi-store",
+  "stars": 24470,
+  "top100_rank": 104,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:komi-store/komi-store@19eb74474f5f45a63cca45fc1dc9b8f7314687f0 (51 Kotlin files under core/data and core/domain, unmodified: HostTokenRepositoryImpl, CacheManager, DefaultDownloadOrchestrator and their models, interfaces and helpers)",
+   "androidx.room:room-common-jvm:2.8.4 (annotations of CacheDao/CacheEntryEntity)",
+   "co.touchlab:kermit-jvm:2.0.8 (Logger)",
+   "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0 (the app pins 1.11.0)",
+   "io.ktor:ktor-client-core-jvm:3.2.3 (compile-time types of the untested validate(); the app pins 3.6.0)",
+   "eu.anifantakis:ksafe-jvm:3.3.0 (sources read for the stub kotlin-src/stubs/KSafe.kt; not on the classpath)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "19eb74474f5f45a63cca45fc1dc9b8f7314687f0",
+  "primary_artifact": "github:komi-store/komi-store@19eb74474f5f45a63cca45fc1dc9b8f7314687f0 (51 Kotlin files under core/data and core/domain, unmodified: HostTokenRepositoryImpl, CacheManager, DefaultDownloadOrchestrator and their models, interfaces and helpers)",
+  "inventory_size": 27,
+  "inventory_tested": 3,
+  "structures_tested": 6,
+  "inventory_kinds": {
+   "lazy init": 10,
+   "cache": 5,
+   "registry": 4,
+   "other": 3,
+   "state machine": 2,
+   "lock": 2,
+   "future": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "droiddeck",
+  "run": 3,
+  "repo": "Droid-Deck/DroidDeck",
+  "stars": 24468,
+  "top100_rank": 105,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:Droid-Deck/DroidDeck@0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f",
+  "primary_artifact": "github:Droid-Deck/DroidDeck@0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f",
+  "inventory_size": 30,
+  "inventory_tested": 2,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 9,
+   "cache": 5,
+   "registry": 3,
+   "pool": 3,
+   "scheduler": 2,
+   "state machine": 2,
+   "listeners": 2,
+   "counter": 1,
+   "work queue": 1,
+   "buffer": 1,
+   "future": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 0
+ },
+ {
+  "slug": "gson",
+  "run": 3,
+  "repo": "google/gson",
+  "stars": 24239,
+  "top100_rank": 108,
+  "language": "Java",
+  "artifacts": [
+   "com.google.code.gson:gson:2.15.0"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "b222bd63834fe33649c621ecf25b8b1d1f9b0640",
+  "primary_artifact": "com.google.code.gson:gson:2.15.0",
+  "inventory_size": 15,
+  "inventory_tested": 7,
+  "structures_tested": 7,
+  "inventory_kinds": {
+   "other": 6,
+   "lazy init": 5,
+   "registry": 2,
+   "cache": 1,
+   "map": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 0
+ },
+ {
+  "slug": "nekobox",
+  "run": 3,
+  "repo": "MatsuriDayo/NekoBoxForAndroid",
+  "stars": 23700,
+  "top100_rank": 110,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:MatsuriDayo/NekoBoxForAndroid@5768494d8ae3c74a057bb6d46c0f8dc071b0d821",
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 (from the kit's Lincheck classpath; the app pins kotlinx-coroutines-android 1.6.4)"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "5768494d8ae3c74a057bb6d46c0f8dc071b0d821",
+  "primary_artifact": "github:MatsuriDayo/NekoBoxForAndroid@5768494d8ae3c74a057bb6d46c0f8dc071b0d821",
+  "inventory_size": 22,
+  "inventory_tested": 2,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "counter": 4,
+   "registry": 3,
+   "other": 3,
+   "listeners": 3,
+   "state machine": 2,
+   "cache": 1,
+   "lazy init": 1,
+   "event bus": 1,
+   "pool": 1,
+   "scheduler": 1,
+   "lock": 1,
+   "future": 1
+  },
+  "fetch_manual": false,
+  "candidates": 4,
+  "confirmed": 4
+ },
+ {
+  "slug": "opik",
+  "run": 3,
+  "repo": "comet-ml/opik",
+  "stars": 23606,
+  "top100_rank": 112,
+  "language": "Java",
+  "artifacts": [
+   "github:comet-ml/opik@25d8c05df8da173c5b020210663b9f75298fb10d"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "25d8c05df8da173c5b020210663b9f75298fb10d",
+  "primary_artifact": "github:comet-ml/opik@25d8c05df8da173c5b020210663b9f75298fb10d",
+  "inventory_size": 31,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "future": 5,
+   "lazy init": 5,
+   "cache": 4,
+   "other": 3,
+   "rate limiter": 3,
+   "state machine": 2,
+   "buffer": 2,
+   "registry": 2,
+   "pool": 1,
+   "scheduler": 1,
+   "lock": 1,
+   "counter": 1,
+   "event bus": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "thingsboard",
+  "run": 3,
+  "repo": "thingsboard/thingsboard",
+  "stars": 22778,
+  "top100_rank": 116,
+  "language": "Java",
+  "artifacts": [
+   "github:thingsboard/thingsboard@03fddb466b015e4b2e8899e6154260e0633a7e7e"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "03fddb466b015e4b2e8899e6154260e0633a7e7e",
+  "primary_artifact": "github:thingsboard/thingsboard@03fddb466b015e4b2e8899e6154260e0633a7e7e",
+  "inventory_size": 33,
+  "inventory_tested": 4,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "queue": 8,
+   "counter": 6,
+   "cache": 5,
+   "state machine": 3,
+   "registry": 2,
+   "other": 2,
+   "lazy init": 2,
+   "rate limiter": 1,
+   "pool": 1,
+   "future": 1,
+   "id generator": 1,
+   "buffer": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "animeko",
+  "run": 3,
+  "repo": "open-ani/animeko",
+  "stars": 22517,
+  "top100_rank": 118,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:open-ani/animeko@6e12644f142bd3c5dd134b41cc74d48702727275",
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "6e12644f142bd3c5dd134b41cc74d48702727275",
+  "primary_artifact": "github:open-ani/animeko@6e12644f142bd3c5dd134b41cc74d48702727275",
+  "inventory_size": 27,
+  "inventory_tested": 3,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "state machine": 5,
+   "scheduler": 4,
+   "registry": 4,
+   "cache": 4,
+   "other": 3,
+   "buffer": 2,
+   "pool": 1,
+   "queue": 1,
+   "counter": 1,
+   "lazy init": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 3
+ },
+ {
+  "slug": "exoplayer",
+  "run": 3,
+  "repo": "google/ExoPlayer",
+  "stars": 21928,
+  "top100_rank": 120,
+  "language": "Java",
+  "artifacts": [
+   "com.google.android.exoplayer:exoplayer-common:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-common/2.19.1/exoplayer-common-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-core:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-core/2.19.1/exoplayer-core-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-datasource:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-datasource/2.19.1/exoplayer-datasource-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-decoder:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-decoder/2.19.1/exoplayer-decoder-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-database:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-database/2.19.1/exoplayer-database-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-extractor:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-extractor/2.19.1/exoplayer-extractor-2.19.1.aar)",
+   "com.google.android.exoplayer:exoplayer-container:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-container/2.19.1/exoplayer-container-2.19.1.aar)",
+   "com.google.guava:guava:31.1-android",
+   "com.google.guava:failureaccess:1.0.1",
+   "androidx.annotation:annotation:1.3.0",
+   "org.checkerframework:checker-qual:3.12.0",
+   "com.google.android:android:4.1.1.4 (API stub jar, class-path base)"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "dd430f7053a1a3958deea3ead6a0565150c06bfc",
+  "primary_artifact": "com.google.android.exoplayer:exoplayer-common:2.19.1 (https://dl.google.com/dl/android/maven2/com/google/android/exoplayer/exoplayer-common/2.19.1/exoplayer-common-2.19.1.aar)",
+  "inventory_size": 34,
+  "inventory_tested": 6,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "state machine": 4,
+   "other": 4,
+   "queue": 3,
+   "lazy init": 3,
+   "future": 2,
+   "pool": 2,
+   "scheduler": 2,
+   "counter": 2,
+   "listeners": 2,
+   "other (cancellable copy)": 1,
+   "other (latch)": 1,
+   "cache": 1,
+   "other (region index)": 1,
+   "lock (priority gate)": 1,
+   "other (multiset)": 1,
+   "buffer": 1,
+   "other (estimator)": 1,
+   "registry": 1,
+   "other (playlist)": 1
+  },
+  "fetch_manual": false,
+  "candidates": 3,
+  "confirmed": 2
+ },
+ {
+  "slug": "eladmin",
+  "run": 3,
+  "repo": "elunez/eladmin",
+  "stars": 21877,
+  "top100_rank": 121,
+  "language": "Java",
+  "artifacts": [
+   "github:elunez/eladmin@248ebd3268631727e2fccf8aacf66b7bf03e462e"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "248ebd3268631727e2fccf8aacf66b7bf03e462e",
+  "primary_artifact": "github:elunez/eladmin@248ebd3268631727e2fccf8aacf66b7bf03e462e",
+  "inventory_size": 19,
+  "inventory_tested": 4,
+  "structures_tested": 3,
+  "inventory_kinds": {
+   "registry": 2,
+   "lazy init": 2,
+   "cache": 2,
+   "other (one-time ticket)": 1,
+   "registry (online sessions)": 1,
+   "registry (callbacks), lazy init (static context)": 1,
+   "cache (ttl snapshot)": 1,
+   "rate limiter (login lockout)": 1,
+   "rate limiter": 1,
+   "other (single-use captcha)": 1,
+   "other (single-use email code)": 1,
+   "other (session renewal)": 1,
+   "scheduler": 1,
+   "scheduler (thread pools)": 1,
+   "other (thread-local)": 1,
+   "lock": 1
+  },
+  "fetch_manual": false,
+  "candidates": 0,
+  "confirmed": 0
+ },
+ {
+  "slug": "kernelsu",
+  "run": 3,
+  "repo": "tiann/KernelSU",
+  "stars": 21790,
+  "top100_rank": 122,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:tiann/KernelSU@fdd2012b811825045f757d6dc502707558f140f7"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "fdd2012b811825045f757d6dc502707558f140f7",
+  "primary_artifact": "github:tiann/KernelSU@fdd2012b811825045f757d6dc502707558f140f7",
+  "inventory_size": 20,
+  "inventory_tested": 4,
+  "structures_tested": 5,
+  "inventory_kinds": {
+   "registry": 8,
+   "cache": 4,
+   "other": 4,
+   "lazy init": 3,
+   "future": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "graal",
+  "run": 3,
+  "repo": "oracle/graal",
+  "stars": 21770,
+  "top100_rank": 123,
+  "language": "Java",
+  "artifacts": [
+   "org.graalvm.sdk:collections:25.6.5.1",
+   "org.graalvm.truffle:truffle-api:25.6.5.1"
+  ],
+  "artifacts_source": "maven",
+  "jdk": 17,
+  "tag": null,
+  "commit": "cb5e6e35f7025d8f3bf004aaf2079bd5be7f1dae",
+  "primary_artifact": "org.graalvm.sdk:collections:25.6.5.1",
+  "inventory_size": 28,
+  "inventory_tested": 4,
+  "structures_tested": 8,
+  "inventory_kinds": {
+   "other": 7,
+   "lazy init": 5,
+   "map": 4,
+   "state machine": 3,
+   "pool": 2,
+   "scheduler": 2,
+   "counter": 2,
+   "cache": 1,
+   "registry": 1,
+   "listeners": 1
+  },
+  "fetch_manual": false,
+  "candidates": 2,
+  "confirmed": 2
+ },
+ {
+  "slug": "iosched",
+  "run": 3,
+  "repo": "google/iosched",
+  "stars": 21613,
+  "top100_rank": 124,
+  "language": "Kotlin",
+  "artifacts": [
+   "github:google/iosched@738e1e008096fad5f36612325275e80c33dbe436"
+  ],
+  "artifacts_source": "upstream",
+  "jdk": 17,
+  "tag": null,
+  "commit": "738e1e008096fad5f36612325275e80c33dbe436",
+  "primary_artifact": "github:google/iosched@738e1e008096fad5f36612325275e80c33dbe436",
+  "inventory_size": 9,
+  "inventory_tested": 2,
+  "structures_tested": 4,
+  "inventory_kinds": {
+   "other": 4,
+   "cache": 2,
+   "queue": 1,
+   "state machine": 1,
+   "lazy init": 1
+  },
+  "fetch_manual": false,
+  "candidates": 1,
+  "confirmed": 1
+ }
+]

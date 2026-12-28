@@ -1,0 +1,29 @@
+{
+  "finding": "F2",
+  "caption": "StepLong with steps of 1 ms and five events in the step [0, 1); at time 1 two threads poll for the last completed step.",
+  "threads": [
+    {"id": "T1", "name": "poll()"},
+    {"id": "T2", "name": "poll()"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock", "kind": "value"},
+    {"key": "current", "label": "current (LongAdder)", "kind": "value"},
+    {"key": "lastInitPos", "label": "lastInitPos", "kind": "value"},
+    {"key": "previous", "label": "previous", "kind": "value"},
+    {"key": "v", "label": "T2 local v", "kind": "value"}
+  ],
+  "initial": {"clock": 0, "current": 0, "lastInitPos": 0, "previous": 0, "v": null},
+  "steps": [
+    {"thread": "init", "op": "add(5)", "action": "five events in the current step", "src": "StepLong.java:25", "set": {"current": 5}},
+    {"thread": "init", "op": "tick()", "action": "the clock moves to the start of step 1", "set": {"clock": 1}},
+    {"thread": "T2", "op": "poll()", "action": "rollCount(1): step 1 is past lastInitPos 0, so the CAS moves lastInitPos to 1",
+     "src": "StepValue.java:69-71", "reads": "lastInitPos → 0", "set": {"lastInitPos": 1}},
+    {"thread": "T2", "op": "poll()", "action": "takes the finished step's value and resets the adder; stops before storing previous",
+     "src": "StepValue.java:72, StepLong.java:33", "set": {"current": 0, "v": 5}},
+    {"thread": "T1", "op": "poll()", "action": "lastInitPos is already at step 1, so it skips the roll-over and returns previous",
+     "src": "StepValue.java:70-71, 86", "reads": "lastInitPos → 1, previous → 0", "mark": "bad", "result": "0"},
+    {"thread": "T2", "op": "poll()", "action": "stores the finished step's value in previous and returns it",
+     "src": "StepValue.java:77, 86", "set": {"previous": 5}, "result": "5"}
+  ],
+  "outcome": "One poll() returned 0 and the other 5 at time 1. Both asked for the step [0, 1), which held 5, so both had to return 5; the first one returned the value of the step before."
+}

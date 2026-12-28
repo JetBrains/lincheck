@@ -1,0 +1,285 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| reducedLocale() | reducedLocale() |
+| --------------------------------- |
+
+
+= No failure found: 1 scenario, 6 invocations (fewest in one scenario: 6); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=reducedLocale/classic outcome=PASS
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| reducedLocale() | reducedLocale() |
+| --------------------------------- |
+
+= Invalid execution results =
+| --------------------------------------------------------------------- |
+|        Thread 1        |                   Thread 2                   |
+| --------------------------------------------------------------------- |
+| reducedLocale(): false | reducedLocale(): ClassCastException #1 [1,0] |
+| --------------------------------------------------------------------- |
+
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------- |
+|        Thread 1        |                Thread 2                |
+| --------------------------------------------------------------- |
+| reducedLocale(): false |                                        |
+|                        | reducedLocale(): ClassCastException #1 |
+| --------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.ClassCastException: class ReducedLocaleConfiguration cannot be cast to class java.util.Locale (ReducedLocaleConfiguration is in unnamed module of loader 'app'; java.util.Locale is in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:28)
+	at ToolGapStaticPreRunObjectTest.reducedLocale(ToolGapStaticPreRunObjectTest.kt:67)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                               Thread 1                                                               |                                        Thread 2                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| reducedLocale(): false                                                                                                               |                                                                                         |
+|   flag = true at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:27)                                              |                                                                                         |
+|   Locale.defaultLocale ➜ null at Locale.getDefault(Locale.java:924)                                                                  |                                                                                         |
+|   locale = null at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:28)                                            |                                                                                         |
+|   ReducedLocaleConfiguration#1.getLocale(): null at ToolGapStaticPreRunObjectTest.reducedLocale(ToolGapStaticPreRunObjectTest.kt:67) |                                                                                         |
+|     locale ➜ null at ReducedLocaleConfiguration.getLocale(ToolGapStaticPreRunObjectTest.kt:28)                                       |                                                                                         |
+|   result: false                                                                                                                      |                                                                                         |
+|                                                                                                                                      | reducedLocale(): ClassCastException #1                                                  |
+|                                                                                                                                      |   flag = true at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:27) |
+|                                                                                                                                      |   result: ClassCastException #1                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapStaticPreRunObjectTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start reducedLocale()
+    hb: T-1:0
+  T0:5: Alloc ReducedLocaleConfiguration#2
+    hb: T-1:0
+  T0:6: Write Plain (as Volatile) ReducedLocaleConfiguration#2.flag final write=Boolean#3(true) at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:27)
+    hb: T-1:0
+  T0:7: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile Locale.defaultLocale read=ReducedLocaleConfiguration#4 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Write Plain (as Volatile) ReducedLocaleConfiguration#2.locale final write=null at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:28)
+    hb: T-1:0
+  T0:10: Read^req Plain (as Volatile) ReducedLocaleConfiguration#2.locale final at ReducedLocaleConfiguration.getLocale(ToolGapStaticPreRunObjectTest.kt:28)
+    hb: T-1:0
+  T0:11: Read^rsp Plain (as Volatile) ReducedLocaleConfiguration#2.locale final read=null at ReducedLocaleConfiguration.getLocale(ToolGapStaticPreRunObjectTest.kt:28)
+    rf: T0:9
+    hb: T-1:0
+  T0:12: Actor End reducedLocale()
+    hb: T-1:0
+  T0:13: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start reducedLocale()
+    hb: T-1:0, T0:3
+  T1:3: Alloc ReducedLocaleConfiguration#4
+    hb: T-1:0, T0:3
+  T1:4: Write Plain (as Volatile) ReducedLocaleConfiguration#4.flag final write=Boolean#3(true) at ReducedLocaleConfiguration.<init>(ToolGapStaticPreRunObjectTest.kt:27)
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile Locale.defaultLocale read=ReducedLocaleConfiguration#4 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Actor End reducedLocale()
+    hb: T-1:0, T0:3
+  T1:8: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  ReducedLocaleConfiguration#2.flag: T0:5 -> T0:6
+  ReducedLocaleConfiguration#2.locale: T0:5 -> T0:9
+  ReducedLocaleConfiguration#4.flag: T1:3 -> T1:4
+
+Lincheck found a failure, see the report above
+TOOLGAP run=reducedLocale/sc outcome=FAIL
+
+= Scenario 1 / 1 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| reducedOwnStatic() | reducedOwnStatic() |
+| --------------------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+TOOLGAP run=reducedOwnStatic/sc outcome=PASS
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| agentShape() | agentShape() |
+| --------------------------- |
+
+= Invalid execution results =
+| --------------------------------------------------------------------------------- |
+|               Thread 1                |                 Thread 2                  |
+| --------------------------------------------------------------------------------- |
+| agentShape(): NullPointerException #1 | agentShape(): ClassCastException #2 [1,0] |
+| --------------------------------------------------------------------------------- |
+
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------- |
+|               Thread 1                |              Thread 2               |
+| --------------------------------------------------------------------------- |
+| agentShape(): NullPointerException #1 |                                     |
+|                                       | agentShape(): ClassCastException #2 |
+| --------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: getDefault(...) must not be null
+	at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:22)
+	at ToolGapStaticPreRunObjectTest.agentShape(ToolGapStaticPreRunObjectTest.kt:65)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+#2: java.lang.ClassCastException: class PlainConfiguration cannot be cast to class java.util.Locale (PlainConfiguration is in unnamed module of loader 'app'; java.util.Locale is in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:22)
+	at ToolGapStaticPreRunObjectTest.agentShape(ToolGapStaticPreRunObjectTest.kt:65)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                           |                                           Thread 2                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| agentShape(): NullPointerException #1                                                        |                                                                                              |
+|   autoTrim = true at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:20)          |                                                                                              |
+|   use1904windowing = false at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:21) |                                                                                              |
+|   Locale.defaultLocale ➜ null at Locale.getDefault(Locale.java:924)                          |                                                                                              |
+|   result: NullPointerException #1                                                            |                                                                                              |
+|                                                                                              | agentShape(): ClassCastException #2                                                          |
+|                                                                                              |   autoTrim = true at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:20)          |
+|                                                                                              |   use1904windowing = false at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:21) |
+|                                                                                              |   result: ClassCastException #2                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapStaticPreRunObjectTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start agentShape()
+    hb: T-1:0
+  T0:5: Alloc PlainConfiguration#2
+    hb: T-1:0
+  T0:6: Write Plain (as Volatile) PlainConfiguration#2.autoTrim final write=Boolean#3(true) at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:20)
+    hb: T-1:0
+  T0:7: Write Plain (as Volatile) PlainConfiguration#2.use1904windowing final write=Boolean#4(false) at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:21)
+    hb: T-1:0
+  T0:8: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile Locale.defaultLocale read=PlainConfiguration#5 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Actor End agentShape()
+    hb: T-1:0
+  T0:11: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start agentShape()
+    hb: T-1:0, T0:3
+  T1:3: Alloc PlainConfiguration#5
+    hb: T-1:0, T0:3
+  T1:4: Write Plain (as Volatile) PlainConfiguration#5.autoTrim final write=Boolean#3(true) at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:20)
+    hb: T-1:0, T0:3
+  T1:5: Write Plain (as Volatile) PlainConfiguration#5.use1904windowing final write=Boolean#4(false) at PlainConfiguration.<init>(ToolGapStaticInitialValueTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:6: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0, T0:3
+  T1:7: Read^rsp Volatile Locale.defaultLocale read=PlainConfiguration#5 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:8: Actor End agentShape()
+    hb: T-1:0, T0:3
+  T1:9: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  PlainConfiguration#2.autoTrim: T0:5 -> T0:6
+  PlainConfiguration#2.use1904windowing: T0:5 -> T0:7
+  PlainConfiguration#5.autoTrim: T1:3 -> T1:4
+  PlainConfiguration#5.use1904windowing: T1:3 -> T1:5
+
+Lincheck found a failure, see the report above
+TOOLGAP run=agentShape/sc outcome=FAIL
+---- FAILURE: variants(ToolGapStaticPreRunObjectTest)
+java.lang.AssertionError: tool gap G2 reproduced under [reducedLocale/sc, agentShape/sc]
+	at ToolGapStaticPreRunObjectTest.variants(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapStaticPreRunObjectTest method=variants status=FAIL millis=9439

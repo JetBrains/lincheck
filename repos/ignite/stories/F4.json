@@ -1,0 +1,32 @@
+{
+  "finding": "F4",
+  "caption": "GridBoundedConcurrentLinkedHashMap with a bound of 2 entries, one segment and four bins (keys 3 and 8 share bin 3); one thread.",
+  "threads": [
+    {"id": "T1", "name": "caller"}
+  ],
+  "state": [
+    {"key": "bin3", "label": "bin 3 (table)", "kind": "text"},
+    {"key": "queue", "label": "eviction queue (entry: value)", "kind": "text"},
+    {"key": "map", "label": "mappings", "kind": "text"}
+  ],
+  "initial": {"bin3": "—", "queue": "", "map": "{}"},
+  "steps": [
+    {"thread": "init", "op": "put(3, 1)", "action": "puts entry E3 into bin 3 and appends E3 to the queue",
+     "src": "ConcurrentLinkedHashMap.java:738, 1730", "set": {"bin3": "E3", "queue": "E3: 1", "map": "{3=1}"}, "result": "null"},
+    {"thread": "init", "op": "put(8, 1)", "action": "puts entry E8 in front of E3 in bin 3 and appends E8 to the queue",
+     "src": "ConcurrentLinkedHashMap.java:738, 1730", "set": {"bin3": "E8 → E3", "queue": "E3: 1, E8: 1", "map": "{3=1, 8=1}"}, "result": "null"},
+    {"thread": "init", "op": "remove(3)", "action": "copies E8, which stands in front of E3, into E8′ (same queue node) and makes E8′ the bin; unlinks E3 from the queue",
+     "src": "ConcurrentLinkedHashMap.java:947-952, 978", "set": {"bin3": "E8′", "queue": "E8: 1", "map": "{8=1}"}, "result": "1"},
+    {"thread": "init", "op": "replace(8, 9)", "action": "sets the value of E8′, the table's entry, to 9; the queued original E8 keeps 1",
+     "src": "ConcurrentLinkedHashMap.java:674-677", "set": {"bin3": "E8′ (9)", "map": "{8=9}"}, "result": "1", "mark": "stale"},
+    {"thread": "init", "op": "put(2, 1)", "action": "adds key 2; two entries, within the bound",
+     "src": "ConcurrentLinkedHashMap.java:738, 1730", "set": {"queue": "E8: 1, E2: 1", "map": "{8=9, 2=1}"}, "result": "null"},
+    {"thread": "init", "op": "put(6, 1)", "action": "adds key 6; three entries, so the eviction polls the eldest entry, E8, and calls remove(8, …, 1)",
+     "reads": "E8.val → 1", "src": "ConcurrentLinkedHashMap.java:1740-1746", "set": {"queue": "E2: 1, E6: 1", "map": "{8=9, 2=1, 6=1}"}},
+    {"thread": "init", "op": "put(6, 1)", "action": "removeLocked finds E8′ with value 9; 1 is not 9, so nothing is removed; the loop has run its one round",
+     "reads": "E8′.val → 9", "src": "ConcurrentLinkedHashMap.java:935-937, 1750", "result": "null", "mark": "bad"},
+    {"thread": "T1", "op": "get(8), size()", "action": "key 8 is still mapped and the map holds three entries; key 8 is no longer in the queue",
+     "src": "ConcurrentLinkedHashMap.java:489-499", "result": "9, 3"}
+  ],
+  "outcome": "get(8) returned 9 and size() returned 3: the eldest key survived the eviction and the map is over its bound of 2. A LinkedHashMap with the same bound evicts key 8, as does the same sequence with put(8, 9) instead of replace(8, 9)."
+}

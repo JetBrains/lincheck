@@ -1,0 +1,184 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| first()  | first()  |
+| ------------------- |
+
+= Invalid execution results =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| first(): 7 | first(): 0 |
+| ----------------------- |
+
+The following interleaving leads to the error:
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| first(): 7 |            |
+|            | first(): 0 |
+| ----------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                       Thread 1                                                       |                                                       Thread 2                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| first(): 7                                                                                                           |                                                                                                                      |
+|   lazy ➜ PureLazy#1 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)        |                                                                                                                      |
+|   lazy.value(): IntArray#3 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27) |                                                                                                                      |
+|     value ➜ null at LazyUtil.PureLazy.value(LazyUtil.java:153)                                                       |                                                                                                                      |
+|     supplier ➜ TableSupplier#1 at LazyUtil.PureLazy.value(LazyUtil.java:155)                                         |                                                                                                                      |
+|     supplier.get(): IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:155)                                         |                                                                                                                      |
+|       get(): IntArray#3 at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:15)                             |                                                                                                                      |
+|         loop(3 iterations) at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                          |                                                                                                                      |
+|           <iteration 1> at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                             |                                                                                                                      |
+|             IntArray#3[0] = 7 at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                       |                                                                                                                      |
+|           <iteration 2> at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                             |                                                                                                                      |
+|             IntArray#3[1] = 8 at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                       |                                                                                                                      |
+|           <iteration 3> at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)                             |                                                                                                                      |
+|     LazyUtil.wrapNull(IntArray#3): IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:156)                          |                                                                                                                      |
+|     value = IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:156)                                                 |                                                                                                                      |
+|     LazyUtil.unwrapNull(IntArray#3): IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:158)                        |                                                                                                                      |
+|       LazyUtil.NULL ➜ LazyUtil$1 at LazyUtil.unwrapNull(LazyUtil.java:37)                                            |                                                                                                                      |
+|       Cast.cast(IntArray#3): IntArray#3 at LazyUtil.unwrapNull(LazyUtil.java:37)                                     |                                                                                                                      |
+|   IntArray#3[0] ➜ 7 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)        |                                                                                                                      |
+|   result: 7                                                                                                          |                                                                                                                      |
+|                                                                                                                      | first(): 0                                                                                                           |
+|                                                                                                                      |   lazy ➜ PureLazy#1 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)        |
+|                                                                                                                      |   lazy.value(): IntArray#3 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27) |
+|                                                                                                                      |     value ➜ IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:153)                                                 |
+|                                                                                                                      |     LazyUtil.unwrapNull(IntArray#3): IntArray#3 at LazyUtil.PureLazy.value(LazyUtil.java:158)                        |
+|                                                                                                                      |       LazyUtil.NULL ➜ LazyUtil$1 at LazyUtil.unwrapNull(LazyUtil.java:37)                                            |
+|                                                                                                                      |       Cast.cast(IntArray#3): IntArray#3 at LazyUtil.unwrapNull(LazyUtil.java:37)                                     |
+|                                                                                                                      |   IntArray#3[0] ➜ 0 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)        |
+|                                                                                                                      |   result: 0                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPureLazyUnsafePublicationTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start first()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingPureLazyUnsafePublicationTest#1.lazy final at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingPureLazyUnsafePublicationTest#1.lazy final read=PureLazy#2 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain PureLazy#2.LazyUtil$PureLazy.value at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:153)
+    hb: T-1:0
+  T0:8: Read^rsp Plain PureLazy#2.LazyUtil$PureLazy.value read=null at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:153)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain PureLazy#2.LazyUtil$PureLazy.supplier final at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:155)
+    hb: T-1:0
+  T0:10: Read^rsp Plain PureLazy#2.LazyUtil$PureLazy.supplier final read=TableSupplier#3 at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Alloc int[]#4
+    hb: T-1:0
+  T0:12: Write Plain int[]#4[0] write=7 at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)
+    hb: T-1:0
+  T0:13: Write Plain int[]#4[1] write=8 at TableSupplier.get(FindingPureLazyUnsafePublicationTest.kt:18)
+    hb: T-1:0
+  T0:14: Write Plain PureLazy#2.LazyUtil$PureLazy.value write=int[]#4 at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:156)
+    hb: T-1:0
+  T0:15: Read^req Plain LazyUtil.NULL final at org/apache/logging/log4j/util/LazyUtil.unwrapNull(LazyUtil.java:37)
+    hb: T-1:0
+  T0:16: Read^rsp Plain LazyUtil.NULL final read=#5 at org/apache/logging/log4j/util/LazyUtil.unwrapNull(LazyUtil.java:37)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain int[]#4[0] at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    hb: T-1:0
+  T0:18: Read^rsp Plain int[]#4[0] read=7 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    rf: T0:12
+    hb: T-1:0
+  T0:19: Actor End first()
+    hb: T-1:0
+  T0:20: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start first()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingPureLazyUnsafePublicationTest#1.lazy final at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingPureLazyUnsafePublicationTest#1.lazy final read=PureLazy#2 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain PureLazy#2.LazyUtil$PureLazy.value at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:153)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain PureLazy#2.LazyUtil$PureLazy.value read=int[]#4 at org/apache/logging/log4j/util/LazyUtil$PureLazy.value(LazyUtil.java:153)
+    rf: T0:14
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain LazyUtil.NULL final at org/apache/logging/log4j/util/LazyUtil.unwrapNull(LazyUtil.java:37)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain LazyUtil.NULL final read=#5 at org/apache/logging/log4j/util/LazyUtil.unwrapNull(LazyUtil.java:37)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain int[]#4[0] at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain int[]#4[0] read=0 at FindingPureLazyUnsafePublicationTest.first(FindingPureLazyUnsafePublicationTest.kt:27)
+    rf: T0:11
+    hb: T-1:0, T0:3
+  T1:11: Actor End first()
+    hb: T-1:0, T0:3
+  T1:12: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  FindingPureLazyUnsafePublicationTest#1.lazy: T0:2
+  LazyUtil.NULL: T-1:0
+  PureLazy#2.LazyUtil$PureLazy.supplier: T-1:0
+  PureLazy#2.LazyUtil$PureLazy.value: T-1:0
+  int[]#4[0]: T0:11
+  int[]#4[1]: T0:11
+Additional coherence edges involving plain writes:
+  PureLazy#2.LazyUtil$PureLazy.value: T-1:0 -> T0:14
+  int[]#4[0]: T0:11 -> T0:12
+  int[]#4[1]: T0:11 -> T0:13
+
+---- FAILURE: jmm(FindingPureLazyUnsafePublicationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingPureLazyUnsafePublicationTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPureLazyUnsafePublicationTest method=jmm status=FAIL millis=12391

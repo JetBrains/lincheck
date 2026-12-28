@@ -1,0 +1,45 @@
+DIAG CacheTag.class: identityHashCode=2093176254 HashMap.hash=2093164925
+DIAG before ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG before ReadInside: classRedefinedCount=0 annotationData=null
+DIAG before NewThenRead: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| readBefore() |
+| readInside() |
+| ------------ |
+
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+DIAG run A (readBefore; readInside), classic: PASS
+DIAG after A, before any plain query ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after A, before any plain query ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after A, before any plain query NewThenRead: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after A, plain JVM: readBefore=1 readInside=2
+DIAG after A and the plain queries ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after A and the plain queries ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after A and the plain queries NewThenRead: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+
+= Scenario 1 / 1 =
+| ------------- |
+|   Thread 1    |
+| ------------- |
+| newThenRead() |
+| ------------- |
+| newThenRead() |
+| ------------- |
+
+
+= No failure found: 1 scenario, 3 invocations (fewest in one scenario: 3); exploration exhausted in 1 of 1 scenarios =
+DIAG run B (scout's shape: new NewThenRead(), then query), classic: PASS
+DIAG after B, before any plain query ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after B, before any plain query ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after B, before any plain query NewThenRead: classRedefinedCount=2 cache.redefinedCount=1 (stale=true) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after B, plain JVM: newThenRead=3
+DIAG after B and the plain query ReadBefore: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after B and the plain query ReadInside: classRedefinedCount=0 cache.redefinedCount=0 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+DIAG after B and the plain query NewThenRead: classRedefinedCount=2 cache.redefinedCount=2 (stale=false) [bucket 7] Metadata storedHash=1702271751 realHash=1702271751, [bucket 13] CacheTag storedHash=2093164925 realHash=2093164925
+HUNT_RESULT class=ToolGapAnnotationCacheTest method=diag status=PASS millis=2938

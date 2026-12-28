@@ -1,0 +1,1095 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------------ |
+|     Thread 1      |     Thread 2     |
+| ------------------------------------ |
+| closeChild()      | parentRefCount() |
+| parentTryIncRef() | useParent()      |
+| ------------------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| --------------------------------------------- |
+|        Thread 1         |      Thread 2       |
+| --------------------------------------------- |
+| closeChild(): void      | parentRefCount(): 1 |
+| parentTryIncRef(): true | useParent(): closed |
+| --------------------------------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                            Thread 1                                             |                                        Thread 2                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| closeChild()                                                                                    |                                                                                         |
+|   switch                                                                                        |                                                                                         |
+|                                                                                                 | parentRefCount(): 1                                                                     |
+|                                                                                                 |   switch                                                                                |
+|   child ➜ MultiReader#1                                                                         |                                                                                         |
+|   child.close()                                                                                 |                                                                                         |
+|     switch                                                                                      |                                                                                         |
+|                                                                                                 |   switch                                                                                |
+|     MONITORENTER                                                                                |                                                                                         |
+|     switch                                                                                      |                                                                                         |
+|                                                                                                 |   parent ➜ MultiReader#2                                                                |
+|                                                                                                 |   parent.getRefCount(): 1                                                               |
+|                                                                                                 |     switch                                                                              |
+|     closed ➜ false                                                                              |                                                                                         |
+|     decRef()                                                                                    |                                                                                         |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |     refCount ➜ AtomicInteger#2                                                          |
+|                                                                                                 |     switch                                                                              |
+|       refCount ➜ AtomicInteger#1                                                                |                                                                                         |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |     switch                                                                              |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |     refCount.get(): 1                                                                   |
+|                                                                                                 |   result: 1                                                                             |
+|                                                                                                 | useParent(): closed                                                                     |
+|                                                                                                 |   switch                                                                                |
+|       refCount.get(): 1                                                                         |                                                                                         |
+|       refCount ➜ AtomicInteger#1                                                                |                                                                                         |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |   switch                                                                                |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |   parent ➜ MultiReader#2                                                                |
+|                                                                                                 |   parent.getDocCount("f"): threw AlreadyClosedException                                 |
+|                                                                                                 |     ensureOpen()                                                                        |
+|                                                                                                 |       switch                                                                            |
+|       refCount.decrementAndGet(): 0                                                             |                                                                                         |
+|       closed = true                                                                             |                                                                                         |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |       refCount ➜ AtomicInteger#2                                                        |
+|                                                                                                 |       switch                                                                            |
+|       switch                                                                                    |                                                                                         |
+|                                                                                                 |       switch                                                                            |
+|       doClose()                                                                                 |                                                                                         |
+|         switch                                                                                  |                                                                                         |
+|                                                                                                 |       refCount.get(): 1                                                                 |
+|                                                                                                 |       closedByChild ➜ false                                                             |
+|                                                                                                 |     switch                                                                              |
+|         MONITORENTER                                                                            |                                                                                         |
+|         getSequentialSubReaders(): UnmodifiableRandomAccessList#1                               |                                                                                         |
+|         subReadersList.iterator(): UnmodifiableCollection$1                                     |                                                                                         |
+|         loop(1 iterations) at MultiReader.doClose(MultiReader.java:99)                          |                                                                                         |
+|         MONITOREXIT                                                                             |                                                                                         |
+|       finalizer1.close()                                                                        |                                                                                         |
+|       finalizer.close()                                                                         |                                                                                         |
+|         parentReaders ➜ SynchronizedSet#1                                                       |                                                                                         |
+|         MONITORENTER                                                                            |                                                                                         |
+|         parentReaders ➜ SynchronizedSet#1                                                       |                                                                                         |
+|         parentReaders.iterator(): KeyIterator#15                                                |                                                                                         |
+|         loop(2 iterations) at IndexReader.reportCloseToParentReaders(IndexReader.java:178)      |                                                                                         |
+|           <iteration 1>                                                                         |                                                                                         |
+|           <iteration 2>                                                                         |                                                                                         |
+|             KeyIterator#15.hasNext(): false                                                     |                                                                                         |
+|               this$0 ➜ WeakHashMap#1                                                            |                                                                                         |
+|               table ➜ Array<Entry>#1                                                            |                                                                                         |
+|               loop(1 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)      |                                                                                         |
+|                 <iteration 1>                                                                   |                                                                                         |
+|                   nextKey ➜ null                                                                |                                                                                         |
+|                   entry ➜ null                                                                  |                                                                                         |
+|                   index ➜ 13                                                                    |                                                                                         |
+|                   loop(14 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797) |                                                                                         |
+|                     <iteration 1>                                                               |                                                                                         |
+|                     <iteration 2>                                                               |                                                                                         |
+|                     <iteration 3>                                                               |                                                                                         |
+|                     <iteration 4>                                                               |                                                                                         |
+|                     <iteration 5>                                                               |                                                                                         |
+|                     <iteration 6>                                                               |                                                                                         |
+|                     <iteration 7>                                                               |                                                                                         |
+|                     <iteration 8>                                                               |                                                                                         |
+|                     <iteration 9>                                                               |                                                                                         |
+|                     <iteration 10>                                                              |                                                                                         |
+|                       switch                                                                    |                                                                                         |
+|                                                                                                 |     subReaders ➜ Array<IndexReader>#2                                                   |
+|                                                                                                 |     loop(1 iterations) at BaseCompositeReader.getDocCount(BaseCompositeReader.java:239) |
+|                                                                                                 |   e.getMessage(): "this IndexReader is closed"                                          |
+|                                                                                                 |   result: closed                                                                        |
+|                       Array<Entry>#1[3] ➜ null                                                  |                                                                                         |
+|                     <iteration 11>                                                              |                                                                                         |
+|                     <iteration 12>                                                              |                                                                                         |
+|                     <iteration 13>                                                              |                                                                                         |
+|                     <iteration 14>                                                              |                                                                                         |
+|                   entry = null                                                                  |                                                                                         |
+|                   index = 0                                                                     |                                                                                         |
+|               currentKey = null                                                                 |                                                                                         |
+|         MONITOREXIT                                                                             |                                                                                         |
+|     closed = true                                                                               |                                                                                         |
+|     MONITOREXIT                                                                                 |                                                                                         |
+|   result: void                                                                                  |                                                                                         |
+| parentTryIncRef(): true                                                                         |                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                Thread 1                                                                |                                                               Thread 2                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| closeChild()                                                                                                                           |                                                                                                                                       |
+|   switch                                                                                                                               |                                                                                                                                       |
+|                                                                                                                                        | parentRefCount(): 1                                                                                                                   |
+|                                                                                                                                        |   switch                                                                                                                              |
+|   child ➜ MultiReader#1 at IndexReaderClosedByChildTest.closeChild(IndexReaderClosedByChildTest.kt:18)                                 |                                                                                                                                       |
+|   child.close() at IndexReaderClosedByChildTest.closeChild(IndexReaderClosedByChildTest.kt:18)                                         |                                                                                                                                       |
+|     switch                                                                                                                             |                                                                                                                                       |
+|                                                                                                                                        |   switch                                                                                                                              |
+|     MONITORENTER at IndexReader.close(IndexReader.java:0)                                                                              |                                                                                                                                       |
+|     switch                                                                                                                             |                                                                                                                                       |
+|                                                                                                                                        |   parent ➜ MultiReader#2 at IndexReaderClosedByChildTest.parentRefCount(IndexReaderClosedByChildTest.kt:20)                           |
+|                                                                                                                                        |   parent.getRefCount(): 1 at IndexReaderClosedByChildTest.parentRefCount(IndexReaderClosedByChildTest.kt:20)                          |
+|                                                                                                                                        |     switch                                                                                                                            |
+|     closed ➜ false at IndexReader.close(IndexReader.java:384)                                                                          |                                                                                                                                       |
+|     decRef() at IndexReader.close(IndexReader.java:385)                                                                                |                                                                                                                                       |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |     refCount ➜ AtomicInteger#2 at IndexReader.getRefCount(IndexReader.java:192)                                                       |
+|                                                                                                                                        |     switch                                                                                                                            |
+|       refCount ➜ AtomicInteger#1 at IndexReader.decRef(IndexReader.java:249)                                                           |                                                                                                                                       |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |     switch                                                                                                                            |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |     refCount.get(): 1 at IndexReader.getRefCount(IndexReader.java:192)                                                                |
+|                                                                                                                                        |   result: 1                                                                                                                           |
+|                                                                                                                                        | useParent(): closed                                                                                                                   |
+|                                                                                                                                        |   switch                                                                                                                              |
+|       refCount.get(): 1 at IndexReader.decRef(IndexReader.java:249)                                                                    |                                                                                                                                       |
+|       refCount ➜ AtomicInteger#1 at IndexReader.decRef(IndexReader.java:253)                                                           |                                                                                                                                       |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |   switch                                                                                                                              |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |   parent ➜ MultiReader#2 at IndexReaderClosedByChildTest.useParent(IndexReaderClosedByChildTest.kt:24)                                |
+|                                                                                                                                        |   parent.getDocCount("f"): threw AlreadyClosedException at IndexReaderClosedByChildTest.useParent(IndexReaderClosedByChildTest.kt:24) |
+|                                                                                                                                        |     ensureOpen() at BaseCompositeReader.getDocCount(BaseCompositeReader.java:237)                                                     |
+|                                                                                                                                        |       switch                                                                                                                          |
+|       refCount.decrementAndGet(): 0 at IndexReader.decRef(IndexReader.java:253)                                                        |                                                                                                                                       |
+|       closed = true at IndexReader.decRef(IndexReader.java:255)                                                                        |                                                                                                                                       |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |       refCount ➜ AtomicInteger#2 at IndexReader.ensureOpen(IndexReader.java:271)                                                      |
+|                                                                                                                                        |       switch                                                                                                                          |
+|       switch                                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |       switch                                                                                                                          |
+|       doClose() at IndexReader.decRef(IndexReader.java:258)                                                                            |                                                                                                                                       |
+|         switch                                                                                                                         |                                                                                                                                       |
+|                                                                                                                                        |       refCount.get(): 1 at IndexReader.ensureOpen(IndexReader.java:271)                                                               |
+|                                                                                                                                        |       closedByChild ➜ false at IndexReader.ensureOpen(IndexReader.java:276)                                                           |
+|                                                                                                                                        |     switch                                                                                                                            |
+|         MONITORENTER at MultiReader.doClose(MultiReader.java:0)                                                                        |                                                                                                                                       |
+|         getSequentialSubReaders(): UnmodifiableRandomAccessList#1 at MultiReader.doClose(MultiReader.java:99)                          |                                                                                                                                       |
+|           subReadersList ➜ UnmodifiableRandomAccessList#1 at BaseCompositeReader.getSequentialSubReaders(BaseCompositeReader.java:281) |                                                                                                                                       |
+|         subReadersList.iterator(): UnmodifiableCollection$1 at MultiReader.doClose(MultiReader.java:99)                                |                                                                                                                                       |
+|           this$0 ➜ UnmodifiableRandomAccessList#1 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1076)                |                                                                                                                                       |
+|           c ➜ ArrayList#1 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1076)                                        |                                                                                                                                       |
+|           c.iterator(): ArrayItr#8 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1076)                               |                                                                                                                                       |
+|             a ➜ Array<IndexReader>#1 at Arrays.ArrayList.iterator(Arrays.java:4325)                                                    |                                                                                                                                       |
+|             a = Array<IndexReader>#1 at Arrays.ArrayItr.<init>(Arrays.java:4334)                                                       |                                                                                                                                       |
+|           i = ArrayItr#8 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1076)                                         |                                                                                                                                       |
+|         loop(1 iterations) at MultiReader.doClose(MultiReader.java:99)                                                                 |                                                                                                                                       |
+|           <iteration 1> at MultiReader.doClose(MultiReader.java:99)                                                                    |                                                                                                                                       |
+|             UnmodifiableCollection$1.hasNext(): false at MultiReader.doClose(MultiReader.java:99) [recursive call x 2 times]           |                                                                                                                                       |
+|               i ➜ ArrayItr#8 at Collections.UnmodifiableCollection$1.hasNext(Collections.java:1078)                                    |                                                                                                                                       |
+|               cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4339)                                                                  |                                                                                                                                       |
+|               a ➜ Array<IndexReader>#1 at Arrays.ArrayItr.hasNext(Arrays.java:4339)                                                    |                                                                                                                                       |
+|         MONITOREXIT at MultiReader.doClose(MultiReader.java:112)                                                                       |                                                                                                                                       |
+|       finalizer1.close() at IndexReader.decRef(IndexReader.java:259)                                                                   |                                                                                                                                       |
+|       finalizer.close() at IndexReader.decRef(IndexReader.java:259)                                                                    |                                                                                                                                       |
+|         parentReaders ➜ SynchronizedSet#1 at IndexReader.reportCloseToParentReaders(IndexReader.java:177)                              |                                                                                                                                       |
+|         MONITORENTER at IndexReader.reportCloseToParentReaders(IndexReader.java:177)                                                   |                                                                                                                                       |
+|         parentReaders ➜ SynchronizedSet#1 at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                              |                                                                                                                                       |
+|         parentReaders.iterator(): KeyIterator#15 at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                       |                                                                                                                                       |
+|           c ➜ SetFromMap#1 at Collections.SynchronizedCollection.iterator(Collections.java:2321)                                       |                                                                                                                                       |
+|           c.iterator(): KeyIterator#15 at Collections.SynchronizedCollection.iterator(Collections.java:2321)                           |                                                                                                                                       |
+|             s ➜ KeySet#1 at Collections.SetFromMap.iterator(Collections.java:5931)                                                     |                                                                                                                                       |
+|             s.iterator(): KeyIterator#15 at Collections.SetFromMap.iterator(Collections.java:5931)                                     |                                                                                                                                       |
+|               this$0 ➜ WeakHashMap#1 at WeakHashMap.KeySet.iterator(WeakHashMap.java:886)                                              |                                                                                                                                       |
+|               this$0 ➜ WeakHashMap#1 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                          |                                                                                                                                       |
+|               modCount ➜ 1 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                                    |                                                                                                                                       |
+|               expectedModCount = 1 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                            |                                                                                                                                       |
+|               isEmpty(): false at WeakHashMap.HashIterator.<init>(WeakHashMap.java:788)                                                |                                                                                                                                       |
+|                 size(): 1 at WeakHashMap.isEmpty(WeakHashMap.java:385)                                                                 |                                                                                                                                       |
+|                   size ➜ 1 at WeakHashMap.size(WeakHashMap.java:372)                                                                   |                                                                                                                                       |
+|                   expungeStaleEntries() at WeakHashMap.size(WeakHashMap.java:374)                                                      |                                                                                                                                       |
+|                     loop(1 iterations) at WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)                                        |                                                                                                                                       |
+|                       <iteration 1> at WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)                                           |                                                                                                                                       |
+|                         queue ➜ ReferenceQueue#1 at WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)                              |                                                                                                                                       |
+|                         queue.poll(): null at WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)                                    |                                                                                                                                       |
+|                   size ➜ 1 at WeakHashMap.size(WeakHashMap.java:375)                                                                   |                                                                                                                                       |
+|               table ➜ Array<Entry>#1 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:788)                                          |                                                                                                                                       |
+|               KeyIterator#15.index = 16 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:788)                                       |                                                                                                                                       |
+|         loop(2 iterations) at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                                             |                                                                                                                                       |
+|           <iteration 1> at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                                                |                                                                                                                                       |
+|             KeyIterator#15.hasNext(): true at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                             |                                                                                                                                       |
+|               this$0 ➜ WeakHashMap#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                         |                                                                                                                                       |
+|               table ➜ Array<Entry>#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                         |                                                                                                                                       |
+|               loop(2 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                             |                                                                                                                                       |
+|                 <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                                |                                                                                                                                       |
+|                   nextKey ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                             |                                                                                                                                       |
+|                   entry ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:795)                                               |                                                                                                                                       |
+|                   index ➜ 16 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:796)                                                 |                                                                                                                                       |
+|                   loop(4 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                         |                                                                                                                                       |
+|                     <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[15] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                              |                                                                                                                                       |
+|                     <iteration 2> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[14] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                              |                                                                                                                                       |
+|                     <iteration 3> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[13] ➜ Entry#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                           |                                                                                                                                       |
+|                     <iteration 4> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                   entry = Entry#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:799)                                            |                                                                                                                                       |
+|                   index = 13 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:800)                                                 |                                                                                                                                       |
+|                   e.get(): MultiReader#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:805)                                     |                                                                                                                                       |
+|                   nextKey = MultiReader#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:805)                                    |                                                                                                                                       |
+|                   nextKey ➜ MultiReader#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:806)                                    |                                                                                                                                       |
+|                 <iteration 2> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                                |                                                                                                                                       |
+|                   nextKey ➜ MultiReader#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                    |                                                                                                                                       |
+|             KeyIterator#15.next(): MultiReader#2 at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                       |                                                                                                                                       |
+|               nextEntry(): Entry#1 at WeakHashMap.KeyIterator.next(WeakHashMap.java:848)                                               |                                                                                                                                       |
+|                 this$0 ➜ WeakHashMap#1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:814)                                     |                                                                                                                                       |
+|                 modCount ➜ 1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:814)                                               |                                                                                                                                       |
+|                 expectedModCount ➜ 1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:814)                                       |                                                                                                                                       |
+|                 nextKey ➜ MultiReader#2 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:816)                                    |                                                                                                                                       |
+|                 entry ➜ Entry#1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:819)                                            |                                                                                                                                       |
+|                 lastReturned = Entry#1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:819)                                     |                                                                                                                                       |
+|                 entry ➜ Entry#1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:820)                                            |                                                                                                                                       |
+|                 entry.next ➜ null at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:820)                                          |                                                                                                                                       |
+|                 entry = null at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:820)                                               |                                                                                                                                       |
+|                 nextKey ➜ MultiReader#2 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:821)                                    |                                                                                                                                       |
+|                 currentKey = MultiReader#2 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:821)                                 |                                                                                                                                       |
+|                 nextKey = null at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:822)                                             |                                                                                                                                       |
+|                 lastReturned ➜ Entry#1 at WeakHashMap.HashIterator.nextEntry(WeakHashMap.java:823)                                     |                                                                                                                                       |
+|               lastReturned.getKey(): MultiReader#2 at WeakHashMap.KeyIterator.next(WeakHashMap.java:848)                               |                                                                                                                                       |
+|                 get(): MultiReader#2 at WeakHashMap.Entry.getKey(WeakHashMap.java:731)                                                 |                                                                                                                                       |
+|                 WeakHashMap.unmaskNull(MultiReader#2): MultiReader#2 at WeakHashMap.Entry.getKey(WeakHashMap.java:731)                 |                                                                                                                                       |
+|                   WeakHashMap.NULL_KEY ➜ Object#1 at WeakHashMap.unmaskNull(WeakHashMap.java:284)                                      |                                                                                                                                       |
+|             parent.closedByChild = true at IndexReader.reportCloseToParentReaders(IndexReader.java:179)                                |                                                                                                                                       |
+|             parent.refCount ➜ AtomicInteger#2 at IndexReader.reportCloseToParentReaders(IndexReader.java:181)                          |                                                                                                                                       |
+|             AtomicInteger#2.addAndGet(0): 1 at IndexReader.reportCloseToParentReaders(IndexReader.java:181)                            |                                                                                                                                       |
+|             parent.reportCloseToParentReaders() at IndexReader.reportCloseToParentReaders(IndexReader.java:183)                        |                                                                                                                                       |
+|               parentReaders ➜ SynchronizedSet#2 at IndexReader.reportCloseToParentReaders(IndexReader.java:177)                        |                                                                                                                                       |
+|               MONITORENTER at IndexReader.reportCloseToParentReaders(IndexReader.java:177)                                             |                                                                                                                                       |
+|               parentReaders ➜ SynchronizedSet#2 at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                        |                                                                                                                                       |
+|               parentReaders.iterator(): KeyIterator#16 at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                 |                                                                                                                                       |
+|                 c ➜ SetFromMap#2 at Collections.SynchronizedCollection.iterator(Collections.java:2321)                                 |                                                                                                                                       |
+|                 c.iterator(): KeyIterator#16 at Collections.SynchronizedCollection.iterator(Collections.java:2321)                     |                                                                                                                                       |
+|                   s ➜ KeySet#2 at Collections.SetFromMap.iterator(Collections.java:5931)                                               |                                                                                                                                       |
+|                   s.iterator(): KeyIterator#16 at Collections.SetFromMap.iterator(Collections.java:5931)                               |                                                                                                                                       |
+|                     this$0 ➜ WeakHashMap#2 at WeakHashMap.KeySet.iterator(WeakHashMap.java:886)                                        |                                                                                                                                       |
+|                     this$0 ➜ WeakHashMap#2 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                    |                                                                                                                                       |
+|                     modCount ➜ 0 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                              |                                                                                                                                       |
+|                     expectedModCount = 0 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:773)                                      |                                                                                                                                       |
+|                     isEmpty(): true at WeakHashMap.HashIterator.<init>(WeakHashMap.java:788)                                           |                                                                                                                                       |
+|                       size(): 0 at WeakHashMap.isEmpty(WeakHashMap.java:385)                                                           |                                                                                                                                       |
+|                         size ➜ 0 at WeakHashMap.size(WeakHashMap.java:372)                                                             |                                                                                                                                       |
+|                     KeyIterator#16.index = 0 at WeakHashMap.HashIterator.<init>(WeakHashMap.java:788)                                  |                                                                                                                                       |
+|               loop(1 iterations) at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                                       |                                                                                                                                       |
+|                 <iteration 1> at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                                          |                                                                                                                                       |
+|                   KeyIterator#16.hasNext(): false at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                      |                                                                                                                                       |
+|                     this$0 ➜ WeakHashMap#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                   |                                                                                                                                       |
+|                     table ➜ Array<Entry>#2 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                   |                                                                                                                                       |
+|                     loop(1 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                       |                                                                                                                                       |
+|                       <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                          |                                                                                                                                       |
+|                         nextKey ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                       |                                                                                                                                       |
+|                         entry ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:795)                                         |                                                                                                                                       |
+|                         index ➜ 0 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:796)                                            |                                                                                                                                       |
+|                         loop(1 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                   |                                                                                                                                       |
+|                           <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                      |                                                                                                                                       |
+|                         entry = null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:799)                                         |                                                                                                                                       |
+|                         index = 0 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:800)                                            |                                                                                                                                       |
+|                     currentKey = null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:802)                                        |                                                                                                                                       |
+|               MONITOREXIT at IndexReader.reportCloseToParentReaders(IndexReader.java:185)                                              |                                                                                                                                       |
+|           <iteration 2> at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                                                |                                                                                                                                       |
+|             KeyIterator#15.hasNext(): false at IndexReader.reportCloseToParentReaders(IndexReader.java:178)                            |                                                                                                                                       |
+|               this$0 ➜ WeakHashMap#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                         |                                                                                                                                       |
+|               table ➜ Array<Entry>#1 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:792)                                         |                                                                                                                                       |
+|               loop(1 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                             |                                                                                                                                       |
+|                 <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                                |                                                                                                                                       |
+|                   nextKey ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:794)                                             |                                                                                                                                       |
+|                   entry ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:795)                                               |                                                                                                                                       |
+|                   index ➜ 13 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:796)                                                 |                                                                                                                                       |
+|                   loop(14 iterations) at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                        |                                                                                                                                       |
+|                     <iteration 1> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[12] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                              |                                                                                                                                       |
+|                     <iteration 2> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[11] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                              |                                                                                                                                       |
+|                     <iteration 3> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[10] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                              |                                                                                                                                       |
+|                     <iteration 4> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[9] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 5> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[8] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 6> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[7] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 7> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[6] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 8> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[5] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 9> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                            |                                                                                                                                       |
+|                       Array<Entry>#1[4] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 10> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                           |                                                                                                                                       |
+|                       switch                                                                                                           |                                                                                                                                       |
+|                                                                                                                                        |     subReaders ➜ Array<IndexReader>#2 at BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)                                |
+|                                                                                                                                        |     loop(1 iterations) at BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)                                               |
+|                                                                                                                                        |       <iteration 1> at BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)                                                  |
+|                                                                                                                                        |         Array<IndexReader>#2[0] ➜ MultiReader#1 at BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)                      |
+|                                                                                                                                        |         reader.getDocCount("f"): threw AlreadyClosedException at BaseCompositeReader.getDocCount(BaseCompositeReader.java:240)        |
+|                                                                                                                                        |           ensureOpen(): threw AlreadyClosedException at BaseCompositeReader.getDocCount(BaseCompositeReader.java:237)                 |
+|                                                                                                                                        |             refCount ➜ AtomicInteger#1 at IndexReader.ensureOpen(IndexReader.java:271)                                                |
+|                                                                                                                                        |             refCount.get(): 0 at IndexReader.ensureOpen(IndexReader.java:271)                                                         |
+|                                                                                                                                        |   e.getMessage(): "this IndexReader is closed" at IndexReaderClosedByChildTest.useParent(IndexReaderClosedByChildTest.kt:27)          |
+|                                                                                                                                        |   result: closed                                                                                                                      |
+|                       Array<Entry>#1[3] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 11> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                           |                                                                                                                                       |
+|                       Array<Entry>#1[2] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 12> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                           |                                                                                                                                       |
+|                       Array<Entry>#1[1] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 13> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                           |                                                                                                                                       |
+|                       Array<Entry>#1[0] ➜ null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:798)                               |                                                                                                                                       |
+|                     <iteration 14> at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:797)                                           |                                                                                                                                       |
+|                   entry = null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:799)                                               |                                                                                                                                       |
+|                   index = 0 at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:800)                                                  |                                                                                                                                       |
+|               currentKey = null at WeakHashMap.HashIterator.hasNext(WeakHashMap.java:802)                                              |                                                                                                                                       |
+|         MONITOREXIT at IndexReader.reportCloseToParentReaders(IndexReader.java:185)                                                    |                                                                                                                                       |
+|     closed = true at IndexReader.close(IndexReader.java:386)                                                                           |                                                                                                                                       |
+|     MONITOREXIT at IndexReader.close(IndexReader.java:388)                                                                             |                                                                                                                                       |
+|   result: void                                                                                                                         |                                                                                                                                       |
+| parentTryIncRef(): true                                                                                                                |                                                                                                                                       |
+|   parent ➜ MultiReader#2 at IndexReaderClosedByChildTest.parentTryIncRef(IndexReaderClosedByChildTest.kt:19)                           |                                                                                                                                       |
+|   parent.tryIncRef(): true at IndexReaderClosedByChildTest.parentTryIncRef(IndexReaderClosedByChildTest.kt:19)                         |                                                                                                                                       |
+|     loop(1 iterations) at IndexReader.tryIncRef(IndexReader.java:230)                                                                  |                                                                                                                                       |
+|       <iteration 1> at IndexReader.tryIncRef(IndexReader.java:230)                                                                     |                                                                                                                                       |
+|         refCount ➜ AtomicInteger#2 at IndexReader.tryIncRef(IndexReader.java:230)                                                      |                                                                                                                                       |
+|         refCount.get(): 1 at IndexReader.tryIncRef(IndexReader.java:230)                                                               |                                                                                                                                       |
+|         refCount ➜ AtomicInteger#2 at IndexReader.tryIncRef(IndexReader.java:231)                                                      |                                                                                                                                       |
+|         refCount.compareAndSet(1, 2): true at IndexReader.tryIncRef(IndexReader.java:231)                                              |                                                                                                                                       |
+|   result: true                                                                                                                         |                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc IndexReaderClosedByChildTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start closeChild()
+    hb: T-1:0
+  T0:5: Read^req Volatile IndexReaderClosedByChildTest#1.child final at IndexReaderClosedByChildTest.closeChild(IndexReaderClosedByChildTest.kt:18)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile IndexReaderClosedByChildTest#1.child final read=MultiReader#2 at IndexReaderClosedByChildTest.closeChild(IndexReaderClosedByChildTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Lock^req MultiReader#2
+    hb: T-1:0
+  T0:8: Lock^rsp MultiReader#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile MultiReader#2.IndexReader.closed at org/apache/lucene/index/IndexReader.close(IndexReader.java:384)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile MultiReader#2.IndexReader.closed read=false at org/apache/lucene/index/IndexReader.close(IndexReader.java:384)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile MultiReader#2.IndexReader.refCount final at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:249)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile MultiReader#2.IndexReader.refCount final read=AtomicInteger#3 at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:249)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicInteger#3.value at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:249)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicInteger#3.value read=1 at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:249)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile MultiReader#2.IndexReader.refCount final at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:253)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile MultiReader#2.IndexReader.refCount final read=AtomicInteger#3 at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Post) at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:253)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(-1, Post) at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Volatile AtomicInteger#3.value write=0 fetchAndAdd(-1, Post) at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:253)
+    hb: T-1:0
+  T0:20: Write Volatile MultiReader#2.IndexReader.closed write=true at org/apache/lucene/index/IndexReader.decRef(IndexReader.java:255)
+    hb: T-1:0
+  T0:21: Alloc IndexReader$$Lambda#4
+    hb: T-1:0
+  T0:22: Alloc IndexReader$$Lambda#5
+    hb: T-1:0
+  T0:23: Lock^req MultiReader#2
+    hb: T-1:0
+  T0:24: Lock^rsp MultiReader#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile MultiReader#2.BaseCompositeReader.subReadersList final at org/apache/lucene/index/BaseCompositeReader.getSequentialSubReaders(BaseCompositeReader.java:281)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile MultiReader#2.BaseCompositeReader.subReadersList final read=UnmodifiableRandomAccessList#6 at org/apache/lucene/index/BaseCompositeReader.getSequentialSubReaders(BaseCompositeReader.java:281)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Alloc #7
+    hb: T-1:0
+  T0:28: Read^req Volatile #7.Collections$UnmodifiableCollection$1.this$0 final at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1076)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile #7.Collections$UnmodifiableCollection$1.this$0 final read=UnmodifiableRandomAccessList#6 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1076)
+    rf: T0:27
+    hb: T-1:0
+  T0:30: Read^req Volatile UnmodifiableRandomAccessList#6.Collections$UnmodifiableCollection.c final at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1076)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile UnmodifiableRandomAccessList#6.Collections$UnmodifiableCollection.c final read=ArrayList#8 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1076)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile ArrayList#8.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4325)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile ArrayList#8.Arrays$ArrayList.a final read=IndexReader[]#9 at java/util/Arrays$ArrayList.iterator(Arrays.java:4325)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc ArrayItr#10
+    hb: T-1:0
+  T0:35: Write Volatile ArrayItr#10.Arrays$ArrayItr.a final write=IndexReader[]#9 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4334)
+    hb: T-1:0
+  T0:36: Write Volatile #7.Collections$UnmodifiableCollection$1.i final write=ArrayItr#10 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1076)
+    hb: T-1:0
+  T0:37: Read^req Volatile #7.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1078)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile #7.Collections$UnmodifiableCollection$1.i final read=ArrayItr#10 at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1078)
+    rf: T0:36
+    hb: T-1:0
+  T0:39: Read^req Volatile ArrayItr#10.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4339)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile ArrayItr#10.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4339)
+    rf: T0:34
+    hb: T-1:0
+  T0:41: Read^req Volatile ArrayItr#10.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4339)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile ArrayItr#10.Arrays$ArrayItr.a final read=IndexReader[]#9 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4339)
+    rf: T0:35
+    hb: T-1:0
+  T0:43: Unlock MultiReader#2
+    hb: T-1:0
+  T0:44: Read^req Volatile MultiReader#2.IndexReader.parentReaders final at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:177)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile MultiReader#2.IndexReader.parentReaders final read=SynchronizedSet#11 at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:177)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Lock^req SynchronizedSet#11
+    hb: T-1:0
+  T0:47: Lock^rsp SynchronizedSet#11
+    senders: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile MultiReader#2.IndexReader.parentReaders final at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:178)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile MultiReader#2.IndexReader.parentReaders final read=SynchronizedSet#11 at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile SynchronizedSet#11.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2321)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile SynchronizedSet#11.Collections$SynchronizedCollection.c final read=SetFromMap#12 at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2321)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile SetFromMap#12.Collections$SetFromMap.s at java/util/Collections$SetFromMap.iterator(Collections.java:5931)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile SetFromMap#12.Collections$SetFromMap.s read=KeySet#13 at java/util/Collections$SetFromMap.iterator(Collections.java:5931)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile KeySet#13.WeakHashMap$KeySet.this$0 final at java/util/WeakHashMap$KeySet.iterator(WeakHashMap.java:886)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile KeySet#13.WeakHashMap$KeySet.this$0 final read=WeakHashMap#14 at java/util/WeakHashMap$KeySet.iterator(WeakHashMap.java:886)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Alloc KeyIterator#15
+    hb: T-1:0
+  T0:57: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#14 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    rf: T0:56
+    hb: T-1:0
+  T0:59: Read^req Volatile WeakHashMap#14.modCount at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile WeakHashMap#14.modCount read=1 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.expectedModCount write=1 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:62: Read^req Volatile WeakHashMap#14.size at java/util/WeakHashMap.size(WeakHashMap.java:372)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile WeakHashMap#14.size read=1 at java/util/WeakHashMap.size(WeakHashMap.java:372)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Volatile WeakHashMap#14.queue final at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile WeakHashMap#14.queue final read=ReferenceQueue#16 at java/util/WeakHashMap.expungeStaleEntries(WeakHashMap.java:329)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile WeakHashMap#14.size at java/util/WeakHashMap.size(WeakHashMap.java:375)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile WeakHashMap#14.size read=1 at java/util/WeakHashMap.size(WeakHashMap.java:375)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile WeakHashMap#14.table at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:788)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile WeakHashMap#14.table read=Entry[]#17 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:788)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.index write=16 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:788)
+    hb: T-1:0
+  T0:71: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#14 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T0:56
+    hb: T-1:0
+  T0:73: Read^req Volatile WeakHashMap#14.table at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile WeakHashMap#14.table read=Entry[]#17 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    rf: T0:56
+    hb: T-1:0
+  T0:77: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.entry at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.entry read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    rf: T0:56
+    hb: T-1:0
+  T0:79: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.index at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.index read=16 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    rf: T0:70
+    hb: T-1:0
+  T0:81: Read^req Volatile Entry[]#17[15] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:82: Read^rsp Volatile Entry[]#17[15] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Volatile Entry[]#17[14] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile Entry[]#17[14] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Volatile Entry[]#17[13] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:86: Read^rsp Volatile Entry[]#17[13] read=Entry#18 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.entry write=Entry#18 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:799)
+    hb: T-1:0
+  T0:88: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.index write=13 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:800)
+    hb: T-1:0
+  T0:89: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey write=MultiReader#19 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:805)
+    hb: T-1:0
+  T0:90: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:806)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=MultiReader#19 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:806)
+    rf: T0:89
+    hb: T-1:0
+  T0:92: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    hb: T-1:0
+  T0:93: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=MultiReader#19 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    rf: T0:89
+    hb: T-1:0
+  T0:94: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#14 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    rf: T0:56
+    hb: T-1:0
+  T0:96: Read^req Volatile WeakHashMap#14.modCount at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile WeakHashMap#14.modCount read=1 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    rf: T-1:0
+    hb: T-1:0
+  T0:98: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.expectedModCount at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.expectedModCount read=1 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:814)
+    rf: T0:61
+    hb: T-1:0
+  T0:100: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:816)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=MultiReader#19 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:816)
+    rf: T0:89
+    hb: T-1:0
+  T0:102: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.entry at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:819)
+    hb: T-1:0
+  T0:103: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.entry read=Entry#18 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:819)
+    rf: T0:87
+    hb: T-1:0
+  T0:104: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.lastReturned write=Entry#18 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:819)
+    hb: T-1:0
+  T0:105: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.entry at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:820)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.entry read=Entry#18 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:820)
+    rf: T0:87
+    hb: T-1:0
+  T0:107: Read^req Volatile Entry#18.WeakHashMap$Entry.next at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:820)
+    hb: T-1:0
+  T0:108: Read^rsp Volatile Entry#18.WeakHashMap$Entry.next read=null at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:820)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.entry write=null at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:820)
+    hb: T-1:0
+  T0:110: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:821)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=MultiReader#19 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:821)
+    rf: T0:89
+    hb: T-1:0
+  T0:112: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.currentKey write=MultiReader#19 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:821)
+    hb: T-1:0
+  T0:113: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey write=null at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:822)
+    hb: T-1:0
+  T0:114: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.lastReturned at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:823)
+    hb: T-1:0
+  T0:115: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.lastReturned read=Entry#18 at java/util/WeakHashMap$HashIterator.nextEntry(WeakHashMap.java:823)
+    rf: T0:104
+    hb: T-1:0
+  T0:116: Read^req Volatile WeakHashMap.NULL_KEY final at java/util/WeakHashMap.unmaskNull(WeakHashMap.java:284)
+    hb: T-1:0
+  T0:117: Read^rsp Volatile WeakHashMap.NULL_KEY final read=Object#20 at java/util/WeakHashMap.unmaskNull(WeakHashMap.java:284)
+    rf: T-1:0
+    hb: T-1:0
+  T0:118: Write Volatile MultiReader#19.IndexReader.closedByChild write=true at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:179)
+    hb: T-1:0
+  T0:119: Read^req Volatile MultiReader#19.IndexReader.refCount final at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:181)
+    hb: T-1:0
+  T0:120: Read^rsp Volatile MultiReader#19.IndexReader.refCount final read=AtomicInteger#21 at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Read^req Volatile AtomicInteger#21.value fetchAndAdd(0, Post) at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:181)
+    hb: T-1:0
+  T0:122: Read^rsp Volatile AtomicInteger#21.value read=1 fetchAndAdd(0, Post) at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Write Volatile AtomicInteger#21.value write=1 fetchAndAdd(0, Post) at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:181)
+    hb: T-1:0
+  T0:124: Read^req Volatile MultiReader#19.IndexReader.parentReaders final at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:177)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile MultiReader#19.IndexReader.parentReaders final read=SynchronizedSet#22 at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:177)
+    rf: T-1:0
+    hb: T-1:0
+  T0:126: Lock^req SynchronizedSet#22
+    hb: T-1:0
+  T0:127: Lock^rsp SynchronizedSet#22
+    senders: T-1:0
+    hb: T-1:0
+  T0:128: Read^req Volatile MultiReader#19.IndexReader.parentReaders final at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:178)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile MultiReader#19.IndexReader.parentReaders final read=SynchronizedSet#22 at org/apache/lucene/index/IndexReader.reportCloseToParentReaders(IndexReader.java:178)
+    rf: T-1:0
+    hb: T-1:0
+  T0:130: Read^req Volatile SynchronizedSet#22.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2321)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile SynchronizedSet#22.Collections$SynchronizedCollection.c final read=SetFromMap#23 at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2321)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Read^req Volatile SetFromMap#23.Collections$SetFromMap.s at java/util/Collections$SetFromMap.iterator(Collections.java:5931)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile SetFromMap#23.Collections$SetFromMap.s read=KeySet#24 at java/util/Collections$SetFromMap.iterator(Collections.java:5931)
+    rf: T-1:0
+    hb: T-1:0
+  T0:134: Read^req Volatile KeySet#24.WeakHashMap$KeySet.this$0 final at java/util/WeakHashMap$KeySet.iterator(WeakHashMap.java:886)
+    hb: T-1:0
+  T0:135: Read^rsp Volatile KeySet#24.WeakHashMap$KeySet.this$0 final read=WeakHashMap#25 at java/util/WeakHashMap$KeySet.iterator(WeakHashMap.java:886)
+    rf: T-1:0
+    hb: T-1:0
+  T0:136: Alloc KeyIterator#26
+    hb: T-1:0
+  T0:137: Read^req Volatile KeyIterator#26.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:138: Read^rsp Volatile KeyIterator#26.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#25 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    rf: T0:136
+    hb: T-1:0
+  T0:139: Read^req Volatile WeakHashMap#25.modCount at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:140: Read^rsp Volatile WeakHashMap#25.modCount read=0 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    rf: T-1:0
+    hb: T-1:0
+  T0:141: Write Volatile KeyIterator#26.WeakHashMap$HashIterator.expectedModCount write=0 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:773)
+    hb: T-1:0
+  T0:142: Read^req Volatile WeakHashMap#25.size at java/util/WeakHashMap.size(WeakHashMap.java:372)
+    hb: T-1:0
+  T0:143: Read^rsp Volatile WeakHashMap#25.size read=0 at java/util/WeakHashMap.size(WeakHashMap.java:372)
+    rf: T-1:0
+    hb: T-1:0
+  T0:144: Write Volatile KeyIterator#26.WeakHashMap$HashIterator.index write=0 at java/util/WeakHashMap$HashIterator.<init>(WeakHashMap.java:788)
+    hb: T-1:0
+  T0:145: Read^req Volatile KeyIterator#26.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:146: Read^rsp Volatile KeyIterator#26.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#25 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T0:136
+    hb: T-1:0
+  T0:147: Read^req Volatile WeakHashMap#25.table at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:148: Read^rsp Volatile WeakHashMap#25.table read=Entry[]#27 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T-1:0
+    hb: T-1:0
+  T0:149: Read^req Volatile KeyIterator#26.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    hb: T-1:0
+  T0:150: Read^rsp Volatile KeyIterator#26.WeakHashMap$HashIterator.nextKey read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    rf: T0:136
+    hb: T-1:0
+  T0:151: Read^req Volatile KeyIterator#26.WeakHashMap$HashIterator.entry at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    hb: T-1:0
+  T0:152: Read^rsp Volatile KeyIterator#26.WeakHashMap$HashIterator.entry read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    rf: T0:136
+    hb: T-1:0
+  T0:153: Read^req Volatile KeyIterator#26.WeakHashMap$HashIterator.index at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    hb: T-1:0
+  T0:154: Read^rsp Volatile KeyIterator#26.WeakHashMap$HashIterator.index read=0 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    rf: T0:144
+    hb: T-1:0
+  T0:155: Write Volatile KeyIterator#26.WeakHashMap$HashIterator.entry write=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:799)
+    hb: T-1:0
+  T0:156: Write Volatile KeyIterator#26.WeakHashMap$HashIterator.index write=0 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:800)
+    hb: T-1:0
+  T0:157: Write Volatile KeyIterator#26.WeakHashMap$HashIterator.currentKey write=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:802)
+    hb: T-1:0
+  T0:158: Unlock SynchronizedSet#22
+    hb: T-1:0
+  T0:159: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:160: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.this$0 final read=WeakHashMap#14 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T0:56
+    hb: T-1:0
+  T0:161: Read^req Volatile WeakHashMap#14.table at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    hb: T-1:0
+  T0:162: Read^rsp Volatile WeakHashMap#14.table read=Entry[]#17 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:792)
+    rf: T-1:0
+    hb: T-1:0
+  T0:163: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.nextKey read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:794)
+    rf: T0:113
+    hb: T-1:0
+  T0:165: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.entry at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    hb: T-1:0
+  T0:166: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.entry read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:795)
+    rf: T0:109
+    hb: T-1:0
+  T0:167: Read^req Volatile KeyIterator#15.WeakHashMap$HashIterator.index at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    hb: T-1:0
+  T0:168: Read^rsp Volatile KeyIterator#15.WeakHashMap$HashIterator.index read=13 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:796)
+    rf: T0:88
+    hb: T-1:0
+  T0:169: Read^req Volatile Entry[]#17[12] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:170: Read^rsp Volatile Entry[]#17[12] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:171: Read^req Volatile Entry[]#17[11] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:172: Read^rsp Volatile Entry[]#17[11] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:173: Read^req Volatile Entry[]#17[10] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:174: Read^rsp Volatile Entry[]#17[10] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:175: Read^req Volatile Entry[]#17[9] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:176: Read^rsp Volatile Entry[]#17[9] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:177: Read^req Volatile Entry[]#17[8] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:178: Read^rsp Volatile Entry[]#17[8] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:179: Read^req Volatile Entry[]#17[7] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:180: Read^rsp Volatile Entry[]#17[7] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:181: Read^req Volatile Entry[]#17[6] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:182: Read^rsp Volatile Entry[]#17[6] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:183: Read^req Volatile Entry[]#17[5] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:184: Read^rsp Volatile Entry[]#17[5] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Read^req Volatile Entry[]#17[4] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:186: Read^rsp Volatile Entry[]#17[4] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:187: Read^req Volatile Entry[]#17[3] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:188: Read^rsp Volatile Entry[]#17[3] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:189: Read^req Volatile Entry[]#17[2] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:190: Read^rsp Volatile Entry[]#17[2] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:191: Read^req Volatile Entry[]#17[1] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:192: Read^rsp Volatile Entry[]#17[1] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:193: Read^req Volatile Entry[]#17[0] at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    hb: T-1:0
+  T0:194: Read^rsp Volatile Entry[]#17[0] read=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:798)
+    rf: T-1:0
+    hb: T-1:0
+  T0:195: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.entry write=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:799)
+    hb: T-1:0
+  T0:196: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.index write=0 at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:800)
+    hb: T-1:0
+  T0:197: Write Volatile KeyIterator#15.WeakHashMap$HashIterator.currentKey write=null at java/util/WeakHashMap$HashIterator.hasNext(WeakHashMap.java:802)
+    hb: T-1:0
+  T0:198: Unlock SynchronizedSet#11
+    hb: T-1:0
+  T0:199: Write Volatile MultiReader#2.IndexReader.closed write=true at org/apache/lucene/index/IndexReader.close(IndexReader.java:386)
+    hb: T-1:0
+  T0:200: Unlock MultiReader#2
+    hb: T-1:0
+  T0:201: Actor End closeChild()
+    hb: T-1:0
+  T0:202: Actor Start parentTryIncRef()
+    hb: T-1:0
+  T0:203: Read^req Volatile IndexReaderClosedByChildTest#1.parent final at IndexReaderClosedByChildTest.parentTryIncRef(IndexReaderClosedByChildTest.kt:19)
+    hb: T-1:0
+  T0:204: Read^rsp Volatile IndexReaderClosedByChildTest#1.parent final read=MultiReader#19 at IndexReaderClosedByChildTest.parentTryIncRef(IndexReaderClosedByChildTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:205: Read^req Volatile MultiReader#19.IndexReader.refCount final at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:230)
+    hb: T-1:0
+  T0:206: Read^rsp Volatile MultiReader#19.IndexReader.refCount final read=AtomicInteger#21 at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:230)
+    rf: T-1:0
+    hb: T-1:0
+  T0:207: Read^req Volatile AtomicInteger#21.value at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:230)
+    hb: T-1:0
+  T0:208: Read^rsp Volatile AtomicInteger#21.value read=1 at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:230)
+    rf: T0:123
+    hb: T-1:0
+  T0:209: Read^req Volatile MultiReader#19.IndexReader.refCount final at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:231)
+    hb: T-1:0
+  T0:210: Read^rsp Volatile MultiReader#19.IndexReader.refCount final read=AtomicInteger#21 at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:231)
+    rf: T-1:0
+    hb: T-1:0
+  T0:211: Read^req Volatile AtomicInteger#21.value compareAndSet(1, 2) at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:231)
+    hb: T-1:0
+  T0:212: Read^rsp Volatile AtomicInteger#21.value read=1 compareAndSet(1, 2) at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:231)
+    rf: T0:123
+    hb: T-1:0
+  T0:213: Write Volatile AtomicInteger#21.value write=2 compareAndSet(1, 2) at org/apache/lucene/index/IndexReader.tryIncRef(IndexReader.java:231)
+    hb: T-1:0
+  T0:214: Actor End parentTryIncRef()
+    hb: T-1:0
+  T0:215: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start parentRefCount()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile IndexReaderClosedByChildTest#1.parent final at IndexReaderClosedByChildTest.parentRefCount(IndexReaderClosedByChildTest.kt:20)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile IndexReaderClosedByChildTest#1.parent final read=MultiReader#19 at IndexReaderClosedByChildTest.parentRefCount(IndexReaderClosedByChildTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile MultiReader#19.IndexReader.refCount final at org/apache/lucene/index/IndexReader.getRefCount(IndexReader.java:192)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile MultiReader#19.IndexReader.refCount final read=AtomicInteger#21 at org/apache/lucene/index/IndexReader.getRefCount(IndexReader.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicInteger#21.value at org/apache/lucene/index/IndexReader.getRefCount(IndexReader.java:192)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicInteger#21.value read=1 at org/apache/lucene/index/IndexReader.getRefCount(IndexReader.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Actor End parentRefCount()
+    hb: T-1:0, T0:3
+  T1:10: Actor Start useParent()
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile IndexReaderClosedByChildTest#1.parent final at IndexReaderClosedByChildTest.useParent(IndexReaderClosedByChildTest.kt:24)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile IndexReaderClosedByChildTest#1.parent final read=MultiReader#19 at IndexReaderClosedByChildTest.useParent(IndexReaderClosedByChildTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile MultiReader#19.IndexReader.refCount final at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile MultiReader#19.IndexReader.refCount final read=AtomicInteger#21 at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile AtomicInteger#21.value at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile AtomicInteger#21.value read=1 at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile MultiReader#19.IndexReader.closedByChild at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:276)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile MultiReader#19.IndexReader.closedByChild read=false at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:276)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile MultiReader#19.BaseCompositeReader.subReaders final at org/apache/lucene/index/BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile MultiReader#19.BaseCompositeReader.subReaders final read=IndexReader[]#28 at org/apache/lucene/index/BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile IndexReader[]#28[0] at org/apache/lucene/index/BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile IndexReader[]#28[0] read=MultiReader#2 at org/apache/lucene/index/BaseCompositeReader.getDocCount(BaseCompositeReader.java:239)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile MultiReader#2.IndexReader.refCount final at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile MultiReader#2.IndexReader.refCount final read=AtomicInteger#3 at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile AtomicInteger#3.value at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile AtomicInteger#3.value read=0 at org/apache/lucene/index/IndexReader.ensureOpen(IndexReader.java:271)
+    rf: T0:19
+    hb: T-1:0, T0:19
+  T1:27: Alloc AlreadyClosedException#29
+    hb: T-1:0, T0:19
+  T1:28: Write Volatile AlreadyClosedException#29.Throwable.cause write=AlreadyClosedException#29 at java/lang/Throwable.<init>(Throwable.java:200)
+    hb: T-1:0, T0:19
+  T1:29: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0, T0:19
+  T1:30: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#30 at java/lang/Throwable.<init>(Throwable.java:213)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:31: Write Volatile AlreadyClosedException#29.Throwable.stackTrace write=StackTraceElement[]#30 at java/lang/Throwable.<init>(Throwable.java:213)
+    hb: T-1:0, T0:19
+  T1:32: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0, T0:19
+  T1:33: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#31 at java/lang/Throwable.<init>(Throwable.java:234)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:34: Write Volatile AlreadyClosedException#29.Throwable.suppressedExceptions write=EmptyList#31 at java/lang/Throwable.<init>(Throwable.java:234)
+    hb: T-1:0, T0:19
+  T1:35: Lock^req AlreadyClosedException#29
+    hb: T-1:0, T0:19
+  T1:36: Lock^rsp AlreadyClosedException#29
+    senders: T1:27
+    hb: T-1:0, T0:19
+  T1:37: Read^req Volatile AlreadyClosedException#29.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    hb: T-1:0, T0:19
+  T1:38: Read^rsp Volatile AlreadyClosedException#29.Throwable.stackTrace read=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:818)
+    rf: T1:31
+    hb: T-1:0, T0:19
+  T1:39: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0, T0:19
+  T1:40: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    rf: T-1:0
+    hb: T-1:0, T0:19
+  T1:41: Write Volatile AlreadyClosedException#29.Throwable.stackTrace write=StackTraceElement[]#30 at java/lang/Throwable.fillInStackTrace(Throwable.java:821)
+    hb: T-1:0, T0:19
+  T1:42: Unlock AlreadyClosedException#29
+    hb: T-1:0, T0:19
+  T1:43: Write Volatile AlreadyClosedException#29.Throwable.detailMessage write=String#32("this IndexReader is closed") at java/lang/Throwable.<init>(Throwable.java:274)
+    hb: T-1:0, T0:19
+  T1:44: Read^req Volatile AlreadyClosedException#29.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:384)
+    hb: T-1:0, T0:19
+  T1:45: Read^rsp Volatile AlreadyClosedException#29.Throwable.detailMessage read=String#32("this IndexReader is closed") at java/lang/Throwable.getMessage(Throwable.java:384)
+    rf: T1:43
+    hb: T-1:0, T0:19
+  T1:46: Actor End useParent()
+    hb: T-1:0, T0:19
+  T1:47: ThreadFinish [1]
+    hb: T-1:0, T0:19
+Coherence (adjacent atomic writes, including initialization):
+  #7.Collections$UnmodifiableCollection$1.i: T0:27 -> T0:36
+  #7.Collections$UnmodifiableCollection$1.this$0: T0:27
+  AlreadyClosedException#29.Throwable.cause: T1:27 -> T1:28
+  AlreadyClosedException#29.Throwable.detailMessage: T1:27 -> T1:43
+  AlreadyClosedException#29.Throwable.stackTrace: T1:27 -> T1:31 -> T1:41
+  AlreadyClosedException#29.Throwable.suppressedExceptions: T1:27 -> T1:34
+  ArrayItr#10.Arrays$ArrayItr.a: T0:34 -> T0:35
+  ArrayItr#10.Arrays$ArrayItr.cursor: T0:34
+  ArrayList#8.Arrays$ArrayList.a: T-1:0
+  AtomicInteger#21.value: T-1:0 -> T0:123 -> T0:213
+  AtomicInteger#3.value: T-1:0 -> T0:19
+  Entry#18.WeakHashMap$Entry.next: T-1:0
+  Entry[]#17[10]: T-1:0
+  Entry[]#17[11]: T-1:0
+  Entry[]#17[12]: T-1:0
+  Entry[]#17[13]: T-1:0
+  Entry[]#17[14]: T-1:0
+  Entry[]#17[15]: T-1:0
+  Entry[]#17[4]: T-1:0
+  Entry[]#17[5]: T-1:0
+  Entry[]#17[6]: T-1:0
+  Entry[]#17[7]: T-1:0
+  Entry[]#17[8]: T-1:0
+  Entry[]#17[9]: T-1:0
+  IndexReaderClosedByChildTest#1.child: T0:2
+  IndexReaderClosedByChildTest#1.parent: T0:2
+  KeyIterator#15.WeakHashMap$HashIterator.currentKey: T0:56 -> T0:112 -> T0:197
+  KeyIterator#15.WeakHashMap$HashIterator.entry: T0:56 -> T0:87 -> T0:109 -> T0:195
+  KeyIterator#15.WeakHashMap$HashIterator.expectedModCount: T0:56 -> T0:61
+  KeyIterator#15.WeakHashMap$HashIterator.index: T0:56 -> T0:70 -> T0:88 -> T0:196
+  KeyIterator#15.WeakHashMap$HashIterator.lastReturned: T0:56 -> T0:104
+  KeyIterator#15.WeakHashMap$HashIterator.nextKey: T0:56 -> T0:89 -> T0:113
+  KeyIterator#15.WeakHashMap$HashIterator.this$0: T0:56
+  KeyIterator#26.WeakHashMap$HashIterator.currentKey: T0:136 -> T0:157
+  KeyIterator#26.WeakHashMap$HashIterator.entry: T0:136 -> T0:155
+  KeyIterator#26.WeakHashMap$HashIterator.expectedModCount: T0:136 -> T0:141
+  KeyIterator#26.WeakHashMap$HashIterator.index: T0:136 -> T0:144 -> T0:156
+  KeyIterator#26.WeakHashMap$HashIterator.nextKey: T0:136
+  KeyIterator#26.WeakHashMap$HashIterator.this$0: T0:136
+  KeySet#13.WeakHashMap$KeySet.this$0: T-1:0
+  KeySet#24.WeakHashMap$KeySet.this$0: T-1:0
+  MultiReader#19.IndexReader.closedByChild: T-1:0 -> T0:118
+  MultiReader#19.IndexReader.parentReaders: T-1:0
+  MultiReader#19.IndexReader.refCount: T-1:0
+  MultiReader#2.BaseCompositeReader.subReadersList: T-1:0
+  MultiReader#2.IndexReader.closed: T-1:0 -> T0:20 -> T0:199
+  MultiReader#2.IndexReader.parentReaders: T-1:0
+  MultiReader#2.IndexReader.refCount: T-1:0
+  SetFromMap#12.Collections$SetFromMap.s: T-1:0
+  SetFromMap#23.Collections$SetFromMap.s: T-1:0
+  SynchronizedSet#11.Collections$SynchronizedCollection.c: T-1:0
+  SynchronizedSet#22.Collections$SynchronizedCollection.c: T-1:0
+  UnmodifiableRandomAccessList#6.Collections$UnmodifiableCollection.c: T-1:0
+  WeakHashMap#14.modCount: T-1:0
+  WeakHashMap#14.queue: T-1:0
+  WeakHashMap#14.size: T-1:0
+  WeakHashMap#14.table: T-1:0
+  WeakHashMap#25.modCount: T-1:0
+  WeakHashMap#25.size: T-1:0
+  WeakHashMap#25.table: T-1:0
+  WeakHashMap.NULL_KEY: T-1:0
+
+---- FAILURE: sc(IndexReaderClosedByChildTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at IndexReaderClosedByChildTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=IndexReaderClosedByChildTest method=sc status=FAIL millis=19179

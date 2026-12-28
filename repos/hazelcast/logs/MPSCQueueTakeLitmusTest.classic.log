@@ -1,0 +1,7 @@
+---- FAILURE: initializationError(org.junit.runner.manipulation.Filter)
+java.lang.Exception: No tests found matching Method classic(MPSCQueueTakeLitmusTest) from org.junit.internal.requests.ClassRequest@39a054a5
+	at org.junit.internal.requests.FilterRequest.getRunner(FilterRequest.java:40)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MPSCQueueTakeLitmusTest method=classic status=FAIL millis=920

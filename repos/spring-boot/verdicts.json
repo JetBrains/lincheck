@@ -1,0 +1,198 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not counted: the implementation keeps an 'estimatedSize' on purpose; if counted as a bug: low (a diagnostic buffer holds a few steps more than its capacity, bounded by the racing records and reset by the next drain)",
+   "title": "BufferingApplicationStartup buffers more steps than its capacity when steps end concurrently or a drain races a recording",
+   "structure": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "summary": "record() tests estimatedSize.get() < capacity (BufferingApplicationStartup.java:113) and increments in a separate call (line 114) before adding the event (line 115), so two steps that both read 0 are both buffered with capacity 1; drainBufferedTimeline() resets the counter after its iterator loop (lines 154-159), leaving a concurrently recorded step uncounted. The commit that made the class thread safe (73131e99da, gh-25792) replaced a strictly bounded LinkedBlockingQueue(capacity) by this counter and named it estimatedSize: an approximate bound chosen on purpose for a diagnostic buffer.",
+   "evidence": "classic re-runs FAIL: FindingStartupCapacityTest step(1) || step(2), snapshot(): s2,s1; FindingStartupDrainResetTest step(1) || drain(): '', then step(2), snapshot(): s1,s2 (capacity 1)",
+   "contract": "Literally violated: BufferingApplicationStartup.java:28-30 'Once recording has been started, steps are buffered up until the configured capacity; after that, new steps are not recorded.' and line 64. Tolerated by the implementation: the counter is named estimatedSize since commit 73131e99da ('Make BufferingApplicationStartup thread safe'); class Javadoc line 32 presents the capacity as a way 'to keep the buffer size low'.",
+   "upstream": "not found (issue search BufferingApplicationStartup: 19 results, none on capacity; drainBufferedTimeline: 0); unchanged on main",
+   "repro": [
+    {
+     "class": "org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.springframework.boot.context.metrics.buffering.FindingStartupDrainResetTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStartupCapacityTest.kt",
+    "FindingStartupDrainResetTest.kt"
+   ],
+   "logs": [
+    "verify-logs/org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest.classic.log",
+    "verify-logs/org.springframework.boot.context.metrics.buffering.FindingStartupDrainResetTest.classic.log",
+    "org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest.classic.log",
+    "org.springframework.boot.context.metrics.buffering.FindingStartupDrainResetTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Judgement call between BY-DESIGN and REAL-BUG (low): the Javadoc bound is strict, the code's 'estimatedSize' shows the approximation is intended (same reasoning as cache2k-f1). explanations/F1.md and stories/F1.json are left in place in case the lead counts it."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "low",
+   "severity_reason": "a drained startup step is returned by two drains, i.e. shown in two responses of the actuator startup endpoint; diagnostic data only, no application state affected",
+   "title": "Two concurrent drainBufferedTimeline() calls both return the same buffered startup step",
+   "structure": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "summary": "drainBufferedTimeline() copies iterator.next() into its list and calls iterator.remove() (BufferingApplicationStartup.java:156-157). The JDK 17 ConcurrentLinkedQueue iterator captures the next item when created or advanced and returns it even if it is being removed, and remove() only nulls the node's item without reporting a prior removal, so two drains whose iterators both captured the step both return it.",
+   "evidence": "classic re-run FAIL: step(1), then drain(): s1 || drain(): s1 (same interleaving as the agent's log); JDK 17 ConcurrentLinkedQueue.Itr lines 751-803 read in upstream-dl/ConcurrentLinkedQueue-jdk17u.java",
+   "contract": "BufferingApplicationStartup.java:146-148 'Return the timeline by pulling steps from the buffer. This removes steps from the buffer'; the class was made thread safe in 2.4.6 (commit 73131e99da, gh-25792) and the drain is called by every POST /actuator/startup (StartupEndpoint.java:53-57, spring-boot-actuator 4.2.0)",
+   "upstream": "not found (issue search drainBufferedTimeline: 0, BufferingApplicationStartup: none on this); unchanged on main",
+   "repro": [
+    {
+     "class": "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingStartupDoubleDrainTest.kt"
+   ],
+   "logs": [
+    "verify-logs/org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest.classic.log",
+    "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest.classic.log",
+    "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest.sc.log",
+    "org.springframework.boot.context.metrics.buffering.FindingStartupDoubleDrainTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Plain interleaving; draining with poll() would hand each step to one caller. Before 2.4.6 LinkedBlockingQueue.drainTo did."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "after two overlapping binds the cache of a mutable property source stays enabled for good: a later Binder.bind returns a map without a property the source contains, and the configured caching setting is lost",
+   "title": "Two overlapping Binder.bind calls leave a mutable property source's configuration-property cache enabled for good, so later binds miss new properties",
+   "structure": "org.springframework.boot.context.properties.source.SoftReferenceConfigurationPropertyCache",
+   "summary": "Every Binder.bind wraps the bind in ConfigurationPropertyCaching.override() (Binder.java:353); the override saves timeToLive and lastAccessed, enables caching, and close() writes the saved pair back (SoftReferenceConfigurationPropertyCache.java:67-79, 133-142). This only works for nested overrides: when bind 2 starts after bind 1 it saves bind 1's temporary UNLIMITED, and if bind 1 closes first, bind 2 restores UNLIMITED last. After the next read outside a bind records an access time, the source's property-name cache is never refreshed again, so properties added later are missing from binds that list names.",
+   "evidence": "classic re-run FAIL: cachingDisabled(): true; bind() || bind(); cachingDisabled(): false. Without Lincheck or threads (FindingCacheOverrideImpactTest, real Binder, the four override calls in the trace's order): binding app.map after adding app.map.b gives {a=1} (nested order: {a=1, b=2})",
+   "contract": "ConfigurationPropertyCaching.java:45-46 'Override caching to temporarily enable it. Once caching is no longer needed the returned CacheOverride should be closed to restore previous cache settings.' Concurrent binds: Spring Boot aliases applicationTaskExecutor as bootstrapExecutor for background bean initialization (TaskExecutorConfigurations.java:203-218 at 1e2393b), ConfigurationPropertiesBinder binds every @ConfigurationProperties bean through one Binder kept in a volatile field (ConfigurationPropertiesBinder.java:71, 173-181), and Binder.get(environment) instances share the attached sources' caches",
+   "upstream": "not found (issue search CacheOverride: 0, SoftReferenceConfigurationPropertyCache: 0, ConfigurationPropertyCaching: 7, none on this); unchanged on main since gh-44860 (3.5.0)",
+   "repro": [
+    {
+     "class": "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheOverrideImpactTest",
+     "method": "impact",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingCacheOverrideRestoreTest.kt",
+    "FindingCacheOverrideImpactTest.kt"
+   ],
+   "logs": [
+    "verify-logs/org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest.classic.log",
+    "verify-logs/FindingCacheOverrideImpactTest.impact.log",
+    "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest.classic.log",
+    "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest.sc.log",
+    "org.springframework.boot.context.properties.source.FindingCacheOverrideRestoreTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Verifier corrected the consequence in explanations/F3.md: with UNLIMITED the cache still refreshes while lastAccessed is null (lines 109-110); it freezes after the first read outside a bind (line 98, e.g. a missing-name lookup through SpringIterableConfigurationPropertySource.java:101, which Environment.getProperty makes). FindingCacheOverrideImpactTest.impact is a plain JUnit test (no Lincheck) added by the verifier. Against the contract: in 2017 (gh-10460) a maintainer called binding main-thread only."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "low",
+   "severity_reason": "the tag-cardinality cap is exceeded by one value per racing registration (one extra meter); the cap still bounds the growth; metrics only",
+   "title": "MaximumAllowableTagsMeterFilter accepts more tag values than its cap when one filter shared by two registries sees new values concurrently",
+   "structure": "org.springframework.boot.micrometer.metrics.MaximumAllowableTagsMeterFilter",
+   "summary": "accept() checks contains (MaximumAllowableTagsMeterFilter.java:89) and size() >= maximumTagValues (line 90) and adds the value afterwards (line 93), so two new values that both pass the size check are both accepted. Micrometer serializes accept() only per registry (meterMapLock), but Spring Boot installs the same filter bean in every MeterRegistry bean and the auto-configured composite and adds each to Metrics.globalRegistry (MeterRegistryPostProcessor.java:107-119), so two registries can call it at once.",
+   "evidence": "classic re-run FAIL of FindingMaxTagsTwoRegistriesTest: register1(): true || register2(): true (both real counters, cap 1), one filter in two SimpleMeterRegistry instances",
+   "contract": "MaximumAllowableTagsMeterFilter.java:51 (and 62) 'maximumTagValues the total number of tag values that are allowable'; lines 22-23 'deny a Meter.Id after a number of attempts for a given tag'",
+   "upstream": "not found (spring-boot issue search MaximumAllowableTagsMeterFilter: 0; micrometer maximumAllowableTags: 16, none on a race); unchanged on main; Micrometer's MeterFilter.maximumAllowableTags has the same check-then-add (agent's reading)",
+   "repro": [
+    {
+     "class": "FindingMaxTagsTwoRegistriesTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMaxTagsTwoRegistriesTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMaxTagsTwoRegistriesTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingMaxTagsOvershootTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingMaxTagsTwoRegistriesTest.kt",
+    "FindingMaxTagsOvershootTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingMaxTagsTwoRegistriesTest.classic.log",
+    "FindingMaxTagsTwoRegistriesTest.classic.log",
+    "FindingMaxTagsTwoRegistriesTest.sc.log",
+    "FindingMaxTagsTwoRegistriesTest.jmm.log",
+    "FindingMaxTagsOvershootTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The demonstrating test is the two-registry one: a single registry never calls accept() concurrently, so FindingMaxTagsOvershootTest (accept() from two threads on the bare filter) only illustrates the race. In a Spring Boot app the race needs two or more registries (e.g. meters created through Metrics.globalRegistry and through the composite)."
+  }
+ ]
+}

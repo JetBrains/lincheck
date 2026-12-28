@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "SnackbarMessageManager showing message 2 (its list holds [2]); the main thread's Snackbar timer dismisses it while a Dispatchers.Default worker runs addMessage for message 3; afterwards message 4 is added.",
+  "threads": [
+    {"id": "T1", "name": "main thread (Snackbar dismissed)"},
+    {"id": "T2", "name": "worker (addMessage 3)"}
+  ],
+  "state": [
+    {"key": "size", "label": "messages.size", "kind": "value"},
+    {"key": "slots", "label": "messages backing array (slots 0-1)", "kind": "array"},
+    {"key": "s", "label": "T2's copy of size (ArrayList.add, parameter s)", "kind": "value"},
+    {"key": "current", "label": "currentSnackbar", "kind": "value"}
+  ],
+  "initial": {"size": 0, "slots": [null, null], "s": "-", "current": "null"},
+  "steps": [
+    {"thread": "init", "op": "add(2)", "action": "the coroutine finds no pending message for change 2, appends it and, since nothing is shown, shows it",
+     "src": "SnackbarMessageManager.kt:70-76, 81-85", "set": {"size": 1, "slots": ["2", null], "current": "2"}, "result": "ok"},
+    {"thread": "T2", "op": "add(3)", "action": "the body of addMessage runs on the worker: one message is pending, and find walks the list without seeing change 3",
+     "src": "SnackbarMessageManager.kt:65, 70-72", "reads": "messages.size → 1, slot 0 → message 2"},
+    {"thread": "T2", "op": "add(3)", "action": "messages.add(msg3) enters ArrayList.add, which copies size into its parameter s; the thread pauses before the store",
+     "src": "SnackbarMessageManager.kt:74; ArrayList.java:466-467", "reads": "size → 1", "set": {"s": 1}},
+    {"thread": "T1", "op": "dismiss()", "action": "the Snackbar timer calls removeMessageAndLoadNext(message 2); removeAll finds it at index 0 and removes it, which clears slot 0",
+     "src": "SnackbarMessageManager.kt:88; MutableCollections.kt:284-296; ArrayList.java:637-642", "set": {"size": 0, "slots": [null, null]}},
+    {"thread": "T1", "op": "dismiss()", "action": "message 2 was the one shown, so currentSnackbar becomes null; loadNext sees nothing shown and an empty list, and stores null again",
+     "src": "SnackbarMessageManager.kt:89-92, 81-85", "set": {"current": "null"}, "result": "2"},
+    {"thread": "T2", "op": "add(3)", "action": "ArrayList.add resumes with the old s = 1: it stores message 3 in slot 1 and sets size = s + 1 = 2, so slot 0, now empty, counts as an element",
+     "src": "ArrayList.java:455-456", "set": {"slots": [null, "3"], "size": 2}, "mark": "bad"},
+    {"thread": "T2", "op": "add(3)", "action": "loadNext sees nothing shown and shows messages.firstOrNull(), the empty slot 0",
+     "src": "SnackbarMessageManager.kt:82-83", "reads": "firstOrNull() → null (slot 0)", "set": {"current": "null"}, "result": "ok", "mark": "bad"},
+    {"thread": "after", "op": "current()", "action": "nothing is shown, although message 3 is pending",
+     "src": "SnackbarMessageManager.kt:59", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "add(4)", "action": "find reads slot 0 and calls requestChangeId on null: the coroutine ends with NullPointerException; in the app this exception is uncaught on Dispatchers.Default and ends the process, and so does every later addMessage",
+     "src": "SnackbarMessageManager.kt:70-71", "result": "NullPointerException", "mark": "bad"}
+  ],
+  "outcome": "dismiss() returned 2 and add(3) returned ok, yet nothing is shown and the next addMessage throws NullPointerException. In either sequential order message 3 is shown after the two calls and add(4) succeeds; here the list is left as [null, 3] with size 2."
+}

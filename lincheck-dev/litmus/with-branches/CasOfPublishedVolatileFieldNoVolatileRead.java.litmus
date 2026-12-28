@@ -1,0 +1,25 @@
+Java CasOfPublishedVolatileFieldNoVolatileRead
+
+{
+value = 0; slot = 0;
+0:VALUE=value; 0:SLOT=slot;
+1:VALUE=value; 1:SLOT=slot;
+}
+
+Thread0 {
+  VALUE.setVolatile(2);
+  SLOT.set(1);
+}
+
+Thread1 {
+  int s = SLOT.get();
+  int v = 77;
+  int w = 99;
+  if (s == 1) {
+    v = VALUE.getVolatile();
+    w = VALUE.compareAndExchangeRelease(v, v + 8);
+  }
+}
+
+exists
+(1:s=1 /\ 1:v=0 /\ 1:w=0)

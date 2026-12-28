@@ -1,0 +1,129 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) |          |
+| ------------------- |
+| offer(2) | offer(3) |
+| poll()   |          |
+| ------------------- |
+| poll()   |          |
+| poll()   |          |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 2 / 9 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| offer(1) |           |
+| -------------------- |
+| offer(1) | offer(1)  |
+| poll()   | offer(-1) |
+| peek()   | offer(2)  |
+| -------------------- |
+| poll()   |           |
+| -------------------- |
+
+
+= Scenario 3 / 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| peek()    |          |
+| -------------------- |
+| offer(0)  | offer(1) |
+| offer(0)  | offer(1) |
+| peek()    | offer(1) |
+| -------------------- |
+| offer(-1) |          |
+| -------------------- |
+
+
+= Scenario 4 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+| peek()   | offer(1) |
+| poll()   | offer(1) |
+| poll()   | offer(0) |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 5 / 9 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| poll()   |           |
+| -------------------- |
+| peek()   | offer(0)  |
+| offer(0) | offer(1)  |
+| poll()   | offer(-1) |
+| -------------------- |
+| offer(2) |           |
+| -------------------- |
+
+
+= Scenario 6 / 9 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| peek()    |           |
+| --------------------- |
+| offer(0)  | offer(1)  |
+| offer(-1) | offer(-1) |
+| offer(-1) | offer(-1) |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+
+
+= Scenario 7 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(0) |          |
+| ------------------- |
+| poll()   | offer(0) |
+| poll()   | offer(0) |
+| poll()   | offer(1) |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+
+= Scenario 8 / 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(0)  |          |
+| -------------------- |
+| poll()    | offer(1) |
+| peek()    | offer(0) |
+| poll()    | offer(0) |
+| -------------------- |
+| offer(-1) |          |
+| -------------------- |
+
+
+= Scenario 9 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| poll()   | offer(0) |
+| peek()   | offer(0) |
+| poll()   | offer(1) |
+| ------------------- |
+| peek()   |          |
+| ------------------- |
+
+HUNT_RESULT class=EmbeddedMpscUnboundedArrayQueueTest method=classic status=PASS millis=34997

@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "A fresh IdLock with no locked ids; Thread 1 locks and releases id 2 and then asks whether it holds id 2, while Thread 2 waits for id 2.",
+  "threads": [
+    {"id": "T1", "name": "Thread 1: getLockEntry, releaseLockEntry, isHeldByCurrentThread"},
+    {"id": "T2", "name": "Thread 2: getLockEntry, releaseLockEntry"}
+  ],
+  "state": [
+    {"key": "map", "label": "map (id → Entry)", "kind": "text"},
+    {"key": "locked", "label": "Entry#1.locked", "kind": "value"},
+    {"key": "waiters", "label": "Entry#1.numWaiters", "kind": "value"},
+    {"key": "holder", "label": "Entry#1.holder", "kind": "value"},
+    {"key": "t2", "label": "Thread 2", "kind": "text"}
+  ],
+  "initial": {"map": "empty", "locked": "—", "waiters": "—", "holder": "—", "t2": "not started"},
+  "steps": [
+    {"thread": "T1", "op": "getLockEntry(2)", "action": "creates Entry#1 (locked = true, holder = Thread 1); putIfAbsent puts it into the empty map, so Thread 1 owns id 2",
+     "src": "IdLock.java:77, 79, 113", "set": {"map": "2 → Entry#1", "locked": "true", "waiters": 0, "holder": "Thread 1"}, "result": "Entry#1"},
+    {"thread": "T2", "op": "getLockEntry(2)", "action": "putIfAbsent returns Entry#1; under its monitor Thread 2 sees locked = true, counts itself as a waiter and waits, which frees the monitor",
+     "src": "IdLock.java:79-85", "reads": "Entry#1.locked → true", "set": {"waiters": 1, "t2": "waiting on Entry#1"}},
+    {"thread": "T1", "op": "releaseLockEntry(Entry#1)", "action": "clears locked; there is a waiter, so it notifies it and leaves Entry#1 in the map; holder is not touched",
+     "src": "IdLock.java:186-188", "set": {"locked": "false", "t2": "notified, needs the monitor"}},
+    {"thread": "T1", "op": "isHeldByCurrentThread(2)", "action": "finds Entry#1 in the map and takes its monitor before Thread 2 gets it back",
+     "src": "IdLock.java:200, 204", "reads": "map.get(2) → Entry#1"},
+    {"thread": "T1", "op": "isHeldByCurrentThread(2)", "action": "compares holder with the current thread and never looks at locked: answers that Thread 1 holds id 2",
+     "src": "IdLock.java:205", "reads": "Entry#1.holder → Thread 1", "result": "true", "mark": "bad"},
+    {"thread": "T2", "op": "getLockEntry(2)", "action": "wakes up with the monitor, sees locked = false, leaves the waiters and takes the lock",
+     "src": "IdLock.java:83, 103-106", "set": {"waiters": 0, "locked": "true", "holder": "Thread 2", "t2": "holds id 2"}, "result": "Entry#1"},
+    {"thread": "T2", "op": "releaseLockEntry(Entry#1)", "action": "clears locked; no waiter is left, so it removes the entry from the map",
+     "src": "IdLock.java:186, 190", "set": {"map": "empty", "locked": "false", "t2": "done"}}
+  ],
+  "outcome": "isHeldByCurrentThread(2) returned true to Thread 1 after Thread 1 had released id 2 and while nobody held it. In every sequential order of the three operations, no thread holds id 2 between operations, so the answer must be false."
+}

@@ -1,0 +1,128 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a release request is lost: the released, unleased snapshot keeps its cells (up to 32 MiB of heap), spilled files and any database cursor and connection until a later release reaches it, at most its 30-minute lifetime (resource leak)",
+   "title": "Chat2DB FileResultSnapshotStore: a release that arrives while the last lease is dropped is lost, and the snapshot is kept until a later release or the 30-minute expiry sweep",
+   "structure": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "summary": "release() reads the lease count (FileResultSnapshotStore.java:499, AtomicInteger.get) and only later sets the deferred-release flag (501, volatile write); unhold() drops its lease (483, updateAndGet) and then reads the flag (484). When the whole unhold() runs between lines 499 and 501, release() acted on count 1 and unhold() on flag false, so neither deletes the snapshot. In the server the query execution releases the previous snapshot of a re-run result unconditionally on its own thread (SqlExecutionConsumer.java:219-220) while a download of it ends on a request thread (DbCellValueServiceImpl.java:350-359).",
+   "evidence": "classic model checker on real memory, re-run by the verifier (verify-logs/FindingSnapshotLostReleaseTest.classic.log, FAIL, same report as the agent's): hold(); unhold() || release(); exists(): true. Trace: release -> hasLease(): true (leases.get(): 1) -> switch -> unhold: updateAndGet 1->0, isReleaseRequested(): false -> releaseRequested = true -> exists(): true; both sequential orders give false. The agent's sc and jmm FAIL with the same result.",
+   "contract": "ResultSnapshot.java:54-57 'Set when a release arrives while a lease is still open: the content is deleted as soon as the last lease is dropped, so a running stream is never cut short.'; upstream FileResultSnapshotStoreTest.java:783-785 'the deferred release happens as soon as the last lease is gone'; PR #2975 'a release is deferred rather than truncating a transfer'",
+   "upstream": "not found: issue search (snapshot release, snapshot lease, unhold, snapshotExpired, FileResultSnapshotStore) finds nothing relevant; PRs #2972/#2975/#2980 add the feature, #3013 (closed, unmerged) does not touch the lease methods. main head is the pinned 96428d5a (2026-11-11); the newest release v5.3.9-beta.2 (2026-10-29) has FileResultSnapshotStore.java and ResultSnapshot.java byte-identical; the newest stable v5.3.8 (2026-10-09) has the same hold/unhold/release (lines 408-447)",
+   "repro": [
+    {
+     "class": "FindingSnapshotLostReleaseTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotLostReleaseTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotLostReleaseTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingSnapshotLostReleaseTest.kt",
+    "SnapshotSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingSnapshotLostReleaseTest.classic.log",
+    "FindingSnapshotLostReleaseTest.classic.log",
+    "FindingSnapshotLostReleaseTest.sc.log",
+    "FindingSnapshotLostReleaseTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Setup checked against the pinned upstream files: the six delomboked files differ only by one appended line of Lombok-generated members (@Slf4j loggers; @Data accessors; @Builder constructor and builder; equals/hashCode/toString omitted, unused on the tested paths); the ConfigUtils stub is referenced only by the no-argument constructor, which the tests do not call; the ignored file methods (snapshotDirectory, deleteDirectory, writeIndex) run only after the lease check and the map removal and only touch files, so they cannot change the outcome. Correction: the snapshot is not 'never deleted': any later release deletes it (no lease is left), e.g. the store's expiry sweep after its 30-minute lifetime (lines 171-177, 518-533, SNAPSHOT_TTL line 85) or the token service's sweep when its last read token expires (10 min); explanation and story corrected. One finding or two: two with the same root cause (release()'s check and act are not atomic with hold/unhold): different racing pairs (release||unhold vs release||hold), branches, effects and severities, and each has a minimal fix that leaves the other; one lock per snapshot (or one per-key compute, or count+flag in one atomic word) around hold/unhold/release fixes both. Merge F1 into F2 if the report wants one entry per fix. Source: github:OtterMind/Chat2DB@96428d5a (CodePhiliaX/Chat2DB redirects there); compiled with hunt-javac from java-src/."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the store deletes a snapshot's content under an open lease: the lease's exclusion against release is broken, and the holder loses the data it was promised (a running download is cut short with largeCellValue.snapshotExpired)",
+   "title": "Chat2DB FileResultSnapshotStore.release() deletes a snapshot under a lease taken between its lease check and its delete",
+   "structure": "ai.chat2db.community.storage.snapshot.FileResultSnapshotStore",
+   "summary": "release() reads the lease count (FileResultSnapshotStore.java:499) and, seeing 0, removes the snapshot (504) and clears its cells, cursor readers, cursor holds and files (508-514) without reading the count again. A hold() that reads the map (471) and increments the count (473) between the two steps is not noticed, so the snapshot is deleted although a lease is open. In the server a download takes its lease on a request thread (DbCellValueServiceImpl.java:346) while idle snapshots are released on other threads (POST /api/rdb/cell/release and the token sweep, DbLargeValueTokenServiceImpl.java:308; the store's sweeps, 518-560; SqlExecutionConsumer.java:220); the download's next read fails in requireSnapshot (562-567).",
+   "evidence": "classic model checker on real memory, re-run by the verifier (verify-logs/FindingSnapshotReleaseUnderHoldTest.classic.log, FAIL, same report as the agent's): release() || hold(), exists(): true; exists(): false. Trace: release -> hasLease(): false -> snapshots.remove -> replaceNode takes the bin lock -> switch -> hold() (lock-free get finds the node, lease 0->1), exists(): true -> setTabAt(null), cells cleared, cursor holds closed -> exists(): false. hold first would defer the release (final true); release first would make thread 2's exists false. The agent's sc and jmm FAIL with the same result; the random ResultSnapshotStoreTest found it under all three checkers.",
+   "contract": "ResultSnapshot.java:48-51 'Number of open writers or readers that need the content to stay on disk, so a streaming execution or a long download is never cut short by a release.'; IResultSnapshotStore.java:87-92 (hold) 'Keeps the content alive while a writer or a long download still needs it.'; PR #2975 'leases keep content alive while an execution streams or a download runs; a release is deferred rather than truncating a transfer'",
+   "upstream": "not found: issue search (snapshot release, snapshot lease, unhold, snapshotExpired, FileResultSnapshotStore) finds nothing relevant; PRs #2972/#2975/#2980 add the feature, #3013 (closed, unmerged) does not touch the lease methods. main head is the pinned 96428d5a (2026-11-11); the newest release v5.3.9-beta.2 (2026-10-29) has FileResultSnapshotStore.java and ResultSnapshot.java byte-identical; the newest stable v5.3.8 (2026-10-09) has the same hold/unhold/release (lines 408-447)",
+   "repro": [
+    {
+     "class": "FindingSnapshotReleaseUnderHoldTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotReleaseUnderHoldTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSnapshotReleaseUnderHoldTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "tests": [
+    "FindingSnapshotReleaseUnderHoldTest.kt",
+    "SnapshotSupport.kt",
+    "ResultSnapshotStoreTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingSnapshotReleaseUnderHoldTest.classic.log",
+    "FindingSnapshotReleaseUnderHoldTest.classic.log",
+    "FindingSnapshotReleaseUnderHoldTest.sc.log",
+    "FindingSnapshotReleaseUnderHoldTest.jmm.log",
+    "ResultSnapshotStoreTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Setup checked against the pinned upstream files: the six delomboked files differ only by one appended line of Lombok-generated members (@Slf4j loggers; @Data accessors; @Builder constructor and builder; equals/hashCode/toString omitted, unused on the tested paths); the ConfigUtils stub is referenced only by the no-argument constructor, which the tests do not call; the ignored file methods (snapshotDirectory, deleteDirectory, writeIndex) run only after the lease check and the map removal and only touch files, so they cannot change the outcome. One finding or two: two with the same root cause (release()'s check and act are not atomic with hold/unhold): different racing pairs (release||unhold vs release||hold), branches, effects and severities, and each has a minimal fix that leaves the other; one lock per snapshot (or one per-key compute, or count+flag in one atomic word) around hold/unhold/release fixes both. Merge F1 into F2 if the report wants one entry per fix. Severity: critical by 'data lost' / broken exclusion; the lost data is a copy of a query result (re-running the query recovers it unless it was a value leased from a now-closed cursor), so high ('a core operation throws') is the alternative. A release that lands wholly before the void hold() also fails the download (legal order); the illegal part is a download that read after taking its lease and is then cut short."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "java.nio.file calls in analysed code are faked and throw 'File operations are not supported in Lincheck' (Path.resolve in FileResultSnapshotStore.snapshotDirectory:1018, reached from release <- unhold)",
+   "defect": "new",
+   "genuine": true,
+   "test": "n/a (agent's first run of tests/FindingSnapshotLostReleaseTest.kt, before the ignore guarantee)",
+   "log": "first-run/FindingSnapshotLostReleaseTest.classic.log",
+   "notes": "Same limitation as gkd's G3 in this run (DeterministicFileMethodDescriptor.kt:53); not in data/lincheck-issues.json. A deliberate restriction of the deterministic file model, not a mis-modelling. Not reduced or re-run (per the lead). The workaround (ignored snapshotDirectory/deleteDirectory/writeIndex) cannot change the findings' outcomes."
+  },
+  {
+   "title": "Experimental checker slow on TaskEventThrottle's ConcurrentHashMap putIfAbsent/replace CAS loop: sc and jmm TIMEOUT at 120 s where classic passes in 85 s (12 x 2000 invocations, 3 operations per thread)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/TaskEventThrottleTest.kt (first version)",
+   "log": "first-run/ai.chat2db.community.domain.core.impl.task.TaskEventThrottleTest.sc.log",
+   "notes": "L26 (lock-based code and CAS retry loops slow under the experimental strategy; partly fixed). Not re-run; the reduced test (6 x 400, 2 operations per thread) passes jmm with 1220 executions."
+  }
+ ]
+}

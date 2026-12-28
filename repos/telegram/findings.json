@@ -1,0 +1,340 @@
+{
+ "slug": "telegram",
+ "repo": "TelegramMessenger/Telegram-Android",
+ "source": "upstream",
+ "commit": "4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+ "artifacts": [
+  "github:TelegramMessenger/Telegram-Android@4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+  "androidx.annotation:annotation:1.1.0 (Google Maven, compile dependency)",
+  "androidx.collection:collection:1.1.0 (Google Maven, compile dependency)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.telegram.messenger.AccountInstance",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking: plain read of a slot of static volatile AccountInstance[] Instance outside synchronized (AccountInstance.class), plain array store of the new object; its only field currentAccount is not final",
+   "tested": "tests/FindingAccountInstanceDclTest.kt"
+  },
+  {
+   "fqn": "32 more per-account singletons with the same getInstance (org.telegram.messenger.MessagesController, MessagesStorage, ContactsController, MediaDataController, NotificationsController, NotificationCenter, SendMessagesHelper, SecretChatHelper, FileLoader, FileRefController, DownloadController, LocationController, StatsController, UserConfig, ChatThemeController, GiftAuctionController, MemberRequestsController, BotForumHelper, BotGuardHelper, BirthdayController, FactCheckController, HashtagSearchController, utils.EphemeralMessagesHelper, voip.GroupCallMessagesController; org.telegram.tgnet.ConnectionsManager; org.telegram.ui.Stars.StarsController, Stars.BotStarsController, Business.BusinessLinksController, Business.BusinessChatbotController, Business.QuickRepliesController, Business.TimezonesController, Wallet.GramWallet)",
+   "kind": "lazy init",
+   "mechanism": "the same double-checked locking over a plain array slot (28 volatile arrays, as in AccountInstance, and 4 final ones); many non-final fields set in constructors and field initialisers",
+   "tested": "no: same code as AccountInstance (F1 applies to each); constructors need SQLite, SharedPreferences, the native network library or the UI"
+  },
+  {
+   "fqn": "me.vkryl.core.reference.ReferenceList",
+   "kind": "listeners",
+   "mechanism": "synchronized (items); during an iteration (isLocked) add/remove go to plain itemsToAdd/itemsToRemove lists applied by unlock(); optional Semaphore for iterating threads; WeakReference entries",
+   "tested": "tests/ReferenceListTest.kt, tests/FindingReferenceListReAddTest.kt, tests/FindingReferenceListAddRemoveTest.kt"
+  },
+  {
+   "fqn": "me.vkryl.core.reference.ReferenceMap",
+   "kind": "registry",
+   "mechanism": "synchronized (map) over a HashMap of ReferenceLists recycled through a plain reuse chain; iterator(key) calls the list's iterator() (may wait on its semaphore) under the map's monitor",
+   "tested": "no: delegates to ReferenceList; the app uses it with isThreadSafe = false on the main thread (LeakDetector, GiftAuctionController)"
+  },
+  {
+   "fqn": "org.telegram.messenger.LruCache",
+   "kind": "cache",
+   "mechanism": "synchronized (this) for get/put/remove/trimToSize over an access-ordered LinkedHashMap; moveToFront, contains, getFilterKeys and the mapFilters index (plain LinkedHashMap of ArrayLists, updated by put/remove after the monitor) without it",
+   "tested": "tests/LruCacheTest.kt, tests/FindingLruCacheMoveToFrontTest.kt, tests/FindingLruCacheFilterKeysTest.kt"
+  },
+  {
+   "fqn": "org.telegram.messenger.AnimatedFileDrawableStream",
+   "kind": "other",
+   "mechanism": "plain countDownLatch field created by the reader, opened and cleared by newDataAvailable on the download's stage queue; volatile boolean canceled; synchronized (sync) around the cancel checks",
+   "tested": "tests/FindingStreamLostWakeupTest.kt, tests/FindingStreamReadZeroTest.kt"
+  },
+  {
+   "fqn": "org.telegram.messenger.DispatchQueue2",
+   "kind": "scheduler",
+   "mechanism": "pending list under lock for tasks posted before the looper runs; volatile Handler published inside the same lock after the hand-over; CountDownLatch readyLatch",
+   "tested": "no: Android Handler/Looper/Message/SystemClock (not to be stubbed); read: every path re-checks pending under the lock, no race found"
+  },
+  {
+   "fqn": "org.telegram.messenger.DispatchQueue",
+   "kind": "scheduler",
+   "mechanism": "Thread + Android Looper; volatile Handler; posts wait on a CountDownLatch until the looper is ready",
+   "tested": "no: Android Looper"
+  },
+  {
+   "fqn": "org.telegram.DispatchQueuePriority",
+   "kind": "scheduler",
+   "mechanism": "ThreadPoolExecutor(1, 1) over a PriorityBlockingQueue; beforeExecute waits on a volatile CountDownLatch pauseLatch; pause() is check-then-act",
+   "tested": "no: a real thread pool; pause/resume have no caller in the app"
+  },
+  {
+   "fqn": "org.telegram.messenger.FileLoadOperation",
+   "kind": "other",
+   "mechanism": "confined to Utilities.stageQueue; getDownloadedLengthFromOffset posts there and waits on a CountDownLatch; synchronized (this) around the parts file; volatile flags",
+   "tested": "no: network, files, 2800 lines; faked in the stream tests"
+  },
+  {
+   "fqn": "org.telegram.messenger.KeepAliveJob",
+   "kind": "other",
+   "mechanism": "static volatile CountDownLatch + volatile boolean startingJob + synchronized (sync)",
+   "tested": "no: Android JobIntentService, static state"
+  },
+  {
+   "fqn": "org.telegram.utils.settings.BooleanSetting (+ IntSetting, LongSetting, FloatSetting, StringSetting, EnumSetting)",
+   "kind": "lazy init",
+   "mechanism": "volatile loaded flag + double-checked load under synchronized (this); synchronized setters",
+   "tested": "no: correct volatile double-checked locking; needs SharedPreferences"
+  },
+  {
+   "fqn": "org.telegram.utils.server.config.ConfigIntImpl (+ LongValueEntry, ConfigDoubleImpl, ...)",
+   "kind": "other",
+   "mechanism": "two volatile fields hasValue/value; one writer thread (ConfigRegistry Javadoc), readers on any thread",
+   "tested": "no: by reading, a reader paused between its two volatile reads while a key goes absent and then gets a new value can see the new value and then the default; config updates come minutes apart"
+  },
+  {
+   "fqn": "org.telegram.messenger.time.FormatCache (+ FastDateParser, FastDatePrinter)",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap get, create, putIfAbsent; static caches (commons-lang 3.x copy)",
+   "tested": "no: correct idiom; static state"
+  },
+  {
+   "fqn": "org.telegram.messenger.ImageLoader",
+   "kind": "cache",
+   "mechanism": "three LruCaches, plain HashMaps of tasks confined to the UI thread and imageLoadQueue, DispatchQueuePriority/DispatchQueue2 queues",
+   "tested": "no: Android, network; its LruCache is tested"
+  },
+  {
+   "fqn": "org.telegram.messenger.NotificationCenter",
+   "kind": "event bus",
+   "mechanism": "@UiThread; observers in SparseArrays",
+   "tested": "no: main thread only, Android"
+  },
+  {
+   "fqn": "org.telegram.messenger.FileLog",
+   "kind": "other",
+   "mechanism": "static DispatchQueue2 logQueue, AtomicInteger pendingProtocolDumps",
+   "tested": "no: static, files"
+  },
+  {
+   "fqn": "org.telegram.messenger.utils.BitmapsCache",
+   "kind": "cache",
+   "mechanism": "AtomicBoolean cancelled, AtomicInteger framesProcessed, monitors on the cache file",
+   "tested": "no: Android Bitmap, files"
+  },
+  {
+   "fqn": "org.telegram.messenger.voip.VoiceLiveTap",
+   "kind": "other",
+   "mechanism": "static volatile Sink; clearSink compares and then writes (not a CAS)",
+   "tested": "no: static, two statements"
+  },
+  {
+   "fqn": "org.telegram.utils.twidget.WidgetGate",
+   "kind": "rate limiter",
+   "mechanism": "every method synchronized; SystemClock",
+   "tested": "no: every access under one monitor"
+  },
+  {
+   "fqn": "org.telegram.ui.Components.RLottieDrawable",
+   "kind": "other",
+   "mechanism": "volatile bitmaps and flags, CountDownLatch frameWaitSync, native renderer",
+   "tested": "no: native code, Android Bitmap"
+  },
+  {
+   "fqn": "org.telegram.ui.Dictation.DictationAsr (+ DictationModels)",
+   "kind": "registry",
+   "mechanism": "volatile model fields and native handles; static CountDownLatch fetching under static synchronized",
+   "tested": "no: native speech models, network"
+  },
+  {
+   "fqn": "org.telegram.ui.Wallet.GramWalletStorage (+ WalletEngine2)",
+   "kind": "other",
+   "mechanism": "static synchronized listener list, synchronized (LOCK) epochs; synchronized engine calls with AtomicBoolean cancel flags",
+   "tested": "no: network, Android storage"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.telegram.messenger.AccountInstance",
+   "test": "tests/FindingAccountInstanceDclTest.kt",
+   "operations": "account() || account(), account() = getInstance(1).getCurrentAccount()",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.vkryl.core.reference.ReferenceList",
+   "test": "tests/ReferenceListTest.kt",
+   "operations": "add(i)/remove(i)/iterate() (one iterating thread), random",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.vkryl.core.reference.ReferenceList",
+   "test": "tests/FindingReferenceListReAddTest.kt",
+   "operations": "init add(0); iterate() || remove(0), add(0); post iterate()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "me.vkryl.core.reference.ReferenceList",
+   "test": "tests/FindingReferenceListAddRemoveTest.kt",
+   "operations": "init add(0); iterate() || add(1), remove(1); post iterate()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.telegram.messenger.LruCache",
+   "test": "tests/LruCacheTest.kt",
+   "operations": "put/get/remove/moveToFront(key in a, b, a@1, a@2), filters(), random",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.telegram.messenger.LruCache",
+   "test": "tests/FindingLruCacheMoveToFrontTest.kt",
+   "operations": "init put(a); moveToFront(a) || get(a); post get(a)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.telegram.messenger.LruCache",
+   "test": "tests/FindingLruCacheFilterKeysTest.kt",
+   "operations": "put(a@1) || put(a@2); post filters()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.telegram.messenger.AnimatedFileDrawableStream",
+   "test": "tests/FindingStreamLostWakeupTest.kt",
+   "operations": "read() || arrive(), read's result not checked",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.telegram.messenger.AnimatedFileDrawableStream",
+   "test": "tests/FindingStreamReadZeroTest.kt",
+   "operations": "read() || arrive()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "AccountInstance.getInstance publishes the new instance through a plain slot of a static array (double-checked locking): another thread can see the instance of account 1 report currentAccount = 0",
+   "structure": "org.telegram.messenger.AccountInstance",
+   "class": "BUG-JMM-WEAK",
+   "test": "tests/FindingAccountInstanceDclTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "getInstance reads Instance[num] outside synchronized (AccountInstance.java:13); the array field is volatile (line 11) but the element access is a plain aaload. The creator writes currentAccount = instance (line 26, plain, field not final, line 10) and stores the object with a plain aastore (line 18). In the jmm graph thread 2's plain read of the slot reads from that store (T0:19) and its read of currentAccount (line 106) reads the allocation's 0 (T0:17), not the constructor's write (T0:18): unsafe publication through a plain array slot. 32 more singletons of the app use the same getInstance.",
+   "contract": "No Javadoc; evident contract of getInstance(num): the AccountInstance of account num, whose getters pick controllers by currentAccount (AccountInstance.java:30 ...). Concurrent use is intended (volatile array; called from the native network thread via ConnectionsManager.onBytesSent, ConnectionsManager.java:901-903 / TgNetWrapper.cpp:371-372, and from BaseController's constructor, BaseController.java:12). JLS 17.4.5 / 17.5: only final fields are safe without happens-before.",
+   "herd": "herd/AccountInstanceDcl.java.litmus: JAM21 Sometimes; herd/AccountInstanceDcl-c1.litmus: Arm Sometimes (C1: barrier only after the allocation, none at the end of a constructor without final fields); herd/AccountInstanceDcl-ctorbarrier-st.litmus: Arm Never (interpreter's DMB ISHST at constructor return, or C2 folding the store into the allocation)",
+   "upstream": "not found (GitHub issue/PR search in TelegramMessenger/Telegram-Android for AccountInstance: 0); master = pinned commit",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "ReferenceList: add/remove while another thread iterates look only at the main list, not at the pending lists: a listener removed and re-added is gone after the iteration (add returns false), a listener added and removed stays registered (remove returns false)",
+   "structure": "me.vkryl.core.reference.ReferenceList",
+   "class": "BUG-SC",
+   "test": "tests/FindingReferenceListReAddTest.kt, tests/FindingReferenceListAddRemoveTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "While an iteration runs (isLocked, ReferenceList.java:236), remove records the reference in itemsToRemove (line 176) and add records a new one in itemsToAdd (line 155); unlock() applies both (lines 104-117). Both start with indexOf (lines 119-131), which scans only items: a listener pending removal is still there, so add returns false (lines 150-152) and line 156 never cancels the removal; a listener added during the iteration is only in itemsToAdd, so remove returns false (lines 169-171). Results: init add(0); iterate(): \"0\" || remove(0): true, add(0): false; post iterate(): \"\" (and the mirror: add(1): true, remove(1): false; post \"10\"). Reachable on one thread when a callback re-registers during the iteration.",
+   "contract": "ReferenceList.java:33-37: 'Object that keeps references to items and allows modifying itself during iteration. All methods are thread-safe, except {@link #iterator()}.'; add, lines 145-147: '@return False when item is already present in the list'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found in Telegram-Android (issue/PR search for ReferenceList: 0); the same add/remove are in X-Core's current ReferenceList (TGX-Android/X-Core main)",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "LruCache.moveToFront removes and re-inserts the entry without the cache's monitor: a concurrent get returns null for an image that is cached all the time",
+   "structure": "org.telegram.messenger.LruCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingLruCacheMoveToFrontTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "moveToFront (LruCache.java:76-81) runs map.remove(key) then map.put(key, value) without the monitor that get holds (lines 59-64); a get between the two returns null (line 65). init put(a); moveToFront(a) || get(a): null; post get(a): v. ImageLoader calls moveToFront on the UI thread (ImageLoader.java:3393-3500, ImageReceiver.java:3229-3247) while NotificationsController reads the same cache on its queue (getImageFromMemory, NotificationsController.java:4701).",
+   "contract": "LruCache.java:18-24 'Static library version of android.util.LruCache ... See the framework SDK documentation for a class overview'; AOSP android/util/LruCache.java:48 'This class is thread-safe.' and lines 55-57 'A return value of null from get, put or remove is unambiguous: the key was not in the cache.'; LruCache.java:47-52 get 'returns null if a value is not cached'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue/PR search for moveToFront: 0)",
+   "confidence": "high"
+  },
+  {
+   "key": "F4",
+   "title": "LruCache.put updates the filter-key index mapFilters after leaving the monitor: two puts of filtered versions of one image lose one filter, and a reader sees an empty filter list",
+   "structure": "org.telegram.messenger.LruCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingLruCacheFilterKeysTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "put updates mapFilters (plain LinkedHashMap of ArrayLists) outside its synchronized block (LruCache.java:103-113): get (105), create and put a list (106-109), add the filter (111). Two puts both find no list and the second mapFilters.put replaces the first list: put(a@1) || put(a@2); post filters(): \"2\". The random test: filters(): \"\" || put(a@1): null (list inserted, filter not yet added). getFilterKeys (68-74) and remove (178-188) use the index without the lock too. ImageLoader.replaceImageInCacheInternal (ImageLoader.java:2949-2968) renames the versions listed there.",
+   "contract": "AOSP android/util/LruCache.java:48 'This class is thread-safe.', by reference from LruCache.java:18-24",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue/PR search for getFilterKeys: 0)",
+   "confidence": "high"
+  },
+  {
+   "key": "F5",
+   "title": "AnimatedFileDrawableStream.read loses the wakeup of a part that arrives between its length check and the creation of its latch: the decoder thread waits for bytes that are already downloaded",
+   "structure": "org.telegram.messenger.AnimatedFileDrawableStream",
+   "class": "BUG-SC",
+   "test": "tests/FindingStreamLostWakeupTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "read asks for the downloaded length (AnimatedFileDrawableStream.java:65), then creates a latch in the plain field countDownLatch (line 78) and awaits it (97-99). newDataAvailable (179-184), called by the download's stage queue for every part (FileLoadOperation.java:678, 687-693), opens the latch only if the field holds one. A part arriving after the check and before line 78 finds none: read() || arrive() hangs under all three checkers (classic labels it a livelock, the thread is parked in await). Tested with a fake download that keeps the stage queue's two steps atomic.",
+   "contract": "none written; evident contract of a blocking read over a download: it returns once the requested bytes are downloaded (FileLoadOperationStream.newDataAvailable)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue/PR search for AnimatedFileDrawableStream: 0)",
+   "confidence": "high"
+  },
+  {
+   "key": "F6",
+   "title": "AnimatedFileDrawableStream.read reads its latch field twice: a part arriving between the null check and await() makes it throw NullPointerException internally and return 0 bytes, which makes the native decoder stop (AVERROR_EXIT)",
+   "structure": "org.telegram.messenger.AnimatedFileDrawableStream",
+   "class": "BUG-SC",
+   "test": "tests/FindingStreamReadZeroTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "read checks countDownLatch != null (AnimatedFileDrawableStream.java:97) and reads the plain field again for await() (line 99); newDataAvailable counts down and sets it to null (180-182). In between, await() is called on null; the NullPointerException is caught (105) and read returns availableLength = 0 (108): read() || arrive() gives read(): 0 under all three checkers. gifvideo.cpp:260-266 returns AVERROR_EXIT for 0. Same unguarded field as F5; one fix closes both.",
+   "contract": "none written; evident contract as F5: read returns the bytes once downloaded, and the native caller treats 0 as stop (gifvideo.cpp:265-266)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (see F5)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": []
+}

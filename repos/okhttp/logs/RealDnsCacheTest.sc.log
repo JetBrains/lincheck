@@ -1,0 +1,156 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| setUp()  |           |
+| query()  |           |
+| -------------------- |
+| query()  | respond() |
+| -------------------- |
+
+[WARN] Failed to retransform classes in batch of size 5, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at RealDnsCacheTest.setUp(RealDnsCacheTest.kt:47)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to retransform classes in batch of size 1, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeMethodCall(ManagedStrategy.kt:2225)
+		at sun.nio.ch.lincheck.Injections.beforeMethodCall(Injections.java:821)
+		at okhttp3.internal.dns.RealDnsCache$CacheQuery.enqueue(RealDnsCache.kt:160)
+		at RealDnsCacheTest.query(RealDnsCacheTest.kt:73)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 5 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| setUp()  |           |
+| -------------------- |
+| query()  | query()   |
+|          | respond() |
+| -------------------- |
+
+WATCHDOG thread dump after 105 s
+"Notification Thread" RUNNABLE
+"Signal Dispatcher" RUNNABLE
+"Reference Handler" RUNNABLE
+    at java.base@17.0.21.1/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.Reference.processPendingReferences(Reference.java:253)
+    at java.base@17.0.21.1/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:215)
+"Attach Listener" RUNNABLE
+"Lincheck-RealDnsCacheTest-0" RUNNABLE
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.ExecutionOrder.compute(ExecutionOrder.kt:248)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.checkSequentialConsistency(CoherenceOrder.kt:186)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceOrder.compute(CoherenceOrder.kt:159)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.CoherenceChecker.check(CoherenceChecker.kt:33)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.findInconsistency(SequentialConsistencyChecker.kt:187)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.consistency.SequentialConsistencyChecker.check(SequentialConsistencyChecker.kt:83)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.ExtendedExecutionImpl.checkConsistency(ExtendedExecution.kt:248)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.canAppendLockResponse(EventStructure.kt:1306)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.chooseResponse(EventStructure.kt:1159)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1133)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addLockResponseEvent(EventStructure.kt:1517)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.tryCompleteLockResponse(EventStructureStrategy.kt:1103)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.acquireMonitor(EventStructureStrategy.kt:1063)
+    at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.lock(ManagedStrategy.kt:1049)
+    at sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+    at app//okhttp3.internal.concurrent.TaskRunner$runnable$1.run(TaskRunner.kt:365)
+    at app//RecordingBackend.drain(OkHttpSupport.kt:111)
+    at app//RealDnsCacheTest.oneAnswerPerQueryAndOneNetworkQueryAtATime(RealDnsCacheTest.kt:96)
+    at org.jetbrains.lincheck.runner.TestThreadExecution7.run(Unknown Source)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$165/0x0000752a201ec1f0.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+"Lincheck-RealDnsCacheTest-1" WAITING
+    at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+    at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getTask(ActiveThreadPoolExecutor.kt:212)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:189)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$165/0x0000752a201ec1f0.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+"hunt-watchdog" RUNNABLE
+    at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+    at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+    at app//ThreadDumpWatchdog.start$lambda$0(OkHttpSupport.kt:80)
+    at app//ThreadDumpWatchdog$$Lambda$38/0x0000752a200335b0.run(Unknown Source)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+"Finalizer" WAITING
+    at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:176)
+    at java.base@17.0.21.1/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:172)
+"main" TIMED_WAITING
+    at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+    at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:376)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getResult(ActiveThreadPoolExecutor.kt:180)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.awaitTask(ActiveThreadPoolExecutor.kt:162)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.await(ActiveThreadPoolExecutor.kt:145)
+    at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.submitAndAwait(ActiveThreadPoolExecutor.kt:113)
+    at app//org.jetbrains.lincheck.runner.ExecutionScenarioRunner.runInvocation(ExecutionScenarioRunner.kt:337)
+    at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocationImpl(ManagedStrategy.kt:267)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runNextExploration(EventStructureStrategy.kt:164)
+    at app//org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runInvocationImpl(EventStructureStrategy.kt:138)
+    at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocation(ManagedStrategy.kt:248)
+    at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:149)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+    at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+    at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+    at app//org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+    at app//RealDnsCacheTest.sc(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+    at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+    at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+    at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+    at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+    at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+    at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+    at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+    at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+    at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+    at app//org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+    at app//org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+"Common-Cleaner" TIMED_WAITING
+    at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+    at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+    at java.base@17.0.21.1/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
+    at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+    at java.base@17.0.21.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:162)
+
+HUNT_RESULT class=RealDnsCacheTest method=sc status=TIMEOUT millis=120000

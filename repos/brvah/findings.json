@@ -1,0 +1,100 @@
+{
+  "slug": "brvah",
+  "repo": "CymChad/BaseRecyclerViewAdapterHelper",
+  "source": "upstream",
+  "commit": "40997b531652019b10ed2fdd2712da5709dd90d3",
+  "artifacts": [
+    "github:CymChad/BaseRecyclerViewAdapterHelper@40997b531652019b10ed2fdd2712da5709dd90d3"
+  ],
+  "jdk": 17,
+  "note": "Android UI library (RecyclerView.Adapter base classes, load-more adapters, drag-and-swipe, ConcatAdapter helper); 91 .java/.kt files, 30 in library/ (published on Maven Central as io.github.cymchad:BaseRecyclerViewAdapterHelper4:4.4.2, the versionName at this commit; not downloaded), 61 in the demo app. The survey grep matched 7 files with 44 hits, all 'notify' (RecyclerView notifyItem*/notifyDataSetChanged and two comments). No synchronized, volatile, Atomic*, lock, latch, concurrent collection, VarHandle, Unsafe or atomicfu. The only off-main-thread work is androidx AsyncListDiffer's DiffUtil on a background pool, which runs no BRVAH code and shares no BRVAH state (every diff-mode mutator submits a fresh copy); everything else is main-thread adapter/view state, and no document promises thread safety. Nothing was compiled or run (0 hunt-* calls). Observation O1 in RESULT.md (not a candidate, sequential, not reproduced): in diff mode, mutators read the lagging AsyncListDiffer.currentList, so mutations within one main-thread task overwrite each other; BaseNodeAdapter.closeAll does this itself and leaves children visible for nodes marked closed. No upstream issue found.",
+  "inventory": [
+    {
+      "fqn": "com.chad.library.adapter4.BaseQuickAdapter (diff mode)",
+      "kind": "other",
+      "mechanism": "androidx AsyncListDiffer (BaseQuickAdapter.kt:61-62); items = mDiffer.currentList (70-72); every mutator copies currentList, edits the copy and calls mDiffer.submitList (682-952); AndroidX diffs on a background pool (AsyncDifferConfig.java:128-134) and latches on the main looper, dropping stale generations (AsyncListDiffer.java:254, 289-354); list listener (210-224) runs on the main thread",
+      "tested": "no: main-thread RecyclerView.Adapter, no thread-safety promise; the async part is AndroidX code and runs no BRVAH code off the main thread; needs the Android runtime (Handler/Looper in AsyncListDiffer's class initializer). Sequential defect O1 noted by reading (RESULT.md)"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.BaseQuickAdapter (plain mode, listeners)",
+      "kind": "other",
+      "mechanism": "plain _items list cast to ArrayList and mutated in place (mutableItems, 961-968); plain listener fields, SparseArrays of child-click listeners (56-57, 984-1004), ArrayList of attach listeners (58-59, 1006-1021), plain mLastPosition (53)",
+      "tested": "no: main-thread adapter state"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.BaseNodeAdapter",
+      "kind": "other",
+      "mechanism": "per-instance NodeSets openedSet/closedSet (BaseNodeAdapter.kt:28-68) updated at once; visible list changed through BaseQuickAdapter's mutators (open 295-308, closeInternal 350-382, closeAll 388-395)",
+      "tested": "no: main-thread adapter state; in diff mode closeAll hits O1"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.BaseMultiItemAdapter",
+      "kind": "registry",
+      "mechanism": "SparseArray of view-type listeners (BaseMultiItemAdapter.kt:32-33) filled by addItemType (69-78); WeakReference back-pointer OnMultiItem.weakA (73, 161)",
+      "tested": "no: set-up-time registry of a main-thread adapter"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.BaseSingleItemAdapter",
+      "kind": "other",
+      "mechanism": "plain mItem (BaseSingleItemAdapter.kt:15); list mutators throw (62-108)",
+      "tested": "no: main-thread adapter state"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.QuickAdapterHelper",
+      "kind": "registry",
+      "mechanism": "ArrayLists of before/after adapters (QuickAdapterHelper.kt:65-66) around one ConcatAdapter (72); plain listener fields (105-107)",
+      "tested": "no: main-thread composition of adapters"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.loadState.LoadStateAdapter",
+      "kind": "state machine",
+      "mechanism": "plain loadState with a setter that calls notifyItem* and listeners (LoadStateAdapter.kt:23-45); ArrayList of listeners (60)",
+      "tested": "no: main-thread adapter state"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.loadState.trailing.TrailingLoadStateAdapter / com.chad.library.adapter4.loadState.leading.LeadingLoadStateAdapter",
+      "kind": "state machine",
+      "mechanism": "plain flags mNotFullPageNextLoadFlag/mDelayNextLoadFlag (TrailingLoadStateAdapter.kt:52-54, LeadingLoadStateAdapter.kt:34) set and cleared in recyclerView.post {} blocks (Trailing 90-93, 126-144; Leading 62-66)",
+      "tested": "no: every access runs on the main thread (View.post)"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.util.DebouncedClickListener (private; setOnDebouncedItemClick / addOnDebouncedChildClick)",
+      "kind": "rate limiter",
+      "mechanism": "plain mLastClickTime (ItemClickUtils.kt:15), check-then-set against System.currentTimeMillis() (25-33)",
+      "tested": "no: click callbacks run on the main thread"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.dragswipe.QuickDragAndSwipe",
+      "kind": "state machine",
+      "mechanism": "plain flags and positions (QuickDragAndSwipe.kt:20-41) driven by ItemTouchHelper callbacks",
+      "tested": "no: main-thread touch handling"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.viewholder.QuickViewHolder / com.chad.library.adapter4.layoutmanager.QuickGridLayoutManager",
+      "kind": "cache",
+      "mechanism": "SparseArray<View> view cache (QuickViewHolder.kt:34); plain adapter field and span lookup (QuickGridLayoutManager.kt:32-34)",
+      "tested": "no: per-view main-thread state"
+    },
+    {
+      "fqn": "com.chad.library.adapter4.loadState.LoadState",
+      "kind": "other",
+      "mechanism": "immutable sealed class; @JvmStatic companion singletons Complete/Incomplete (LoadState.kt:57-63)",
+      "tested": "no: immutable"
+    },
+    {
+      "fqn": "com.chad.baserecyclerviewadapterhelper.activity.loadmore.AutoLoadMoreRefreshUseActivity.Request / NoAutoAutoLoadMoreRefreshUseActivity.Request (demo app)",
+      "kind": "other",
+      "mechanism": "Thread subclasses (AutoLoadMoreRefreshUseActivity.kt:175, NoAutoAutoLoadMoreRefreshUseActivity.kt:181) reading and writing plain static flags mFirstPageNoMore/mFirstError (205-206, 212-213), then posting to a main-looper Handler",
+      "tested": "no: sample application (out of scope), self-described simulation"
+    },
+    {
+      "fqn": "com.chad.baserecyclerviewadapterhelper.utils.ClickableMovementMethod / activity.dragswipe.HeaderDragAndSwipeActivity.Request (demo app)",
+      "kind": "lazy init",
+      "mechanism": "unsynchronised lazy singleton sInstance (ClickableMovementMethod.java:13-20); GlobalScope.launch(Dispatchers.IO) then withContext(Dispatchers.Main) (HeaderDragAndSwipeActivity.kt:190-194)",
+      "tested": "no: sample application; singleton used from views on the main thread"
+    }
+  ],
+  "structures": [],
+  "candidates": [],
+  "tool_gaps": []
+}

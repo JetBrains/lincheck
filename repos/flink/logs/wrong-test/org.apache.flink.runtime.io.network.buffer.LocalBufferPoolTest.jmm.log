@@ -1,0 +1,767 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| resize(2)    |                |
+| otherTakes() |                |
+| request()    |                |
+| ----------------------------- |
+| request()    | otherReturns() |
+| available()  | available()    |
+| ----------------------------- |
+| request()    |                |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| resize(2)   |           |
+| request()   |           |
+| request()   |           |
+| ----------------------- |
+| resize(1)   | recycle() |
+| available() | request() |
+| ----------------------- |
+| available() |           |
+| ----------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| request()      |                |
+| ------------------------------- |
+| otherTakes()   | otherReturns() |
+| otherReturns() | otherTakes()   |
+| ------------------------------- |
+| request()      |                |
+| ------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| request()      |                |
+| ------------------------------- |
+| otherTakes()   | otherReturns() |
+| otherReturns() |                |
+| ------------------------------- |
+| request()      |                |
+| ------------------------------- |
+
+
+= Scenario 2 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| request()      |              |
+| ----------------------------- |
+| otherTakes()   | otherTakes() |
+| otherReturns() |              |
+| ----------------------------- |
+| request()      |              |
+| ----------------------------- |
+
+
+= Scenario 3 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| request()      |
+| otherTakes()   |
+| otherReturns() |
+| request()      |
+| -------------- |
+
+
+= Scenario 4 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| request()      |              |
+| ----------------------------- |
+| otherTakes()   | otherTakes() |
+| otherReturns() |              |
+| ----------------------------- |
+
+
+= Scenario 5 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| request()      |
+| otherTakes()   |
+| otherReturns() |
+| -------------- |
+
+
+= Scenario 6 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| request()    |              |
+| --------------------------- |
+| otherTakes() | otherTakes() |
+| --------------------------- |
+
+
+= Scenario 7 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| request()      |              |
+| ----------------------------- |
+| otherReturns() | otherTakes() |
+| ----------------------------- |
+
+
+= Scenario 8 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| otherTakes()   | otherTakes() |
+| otherReturns() |              |
+| ----------------------------- |
+
+
+= Scenario 9 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| otherTakes()   |
+| otherReturns() |
+| -------------- |
+
+
+= Scenario 10 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| otherTakes() | otherTakes() |
+| --------------------------- |
+
+
+= Scenario 11 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| otherReturns() | otherTakes() |
+| ----------------------------- |
+
+
+= Scenario 12 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| otherTakes() |
+| ------------ |
+
+
+= Scenario 13 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| otherReturns() |
+| -------------- |
+
+
+= Scenario 14 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| otherTakes() |
+| ------------ |
+
+
+= Scenario 15 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| otherTakes() |
+| ------------ |
+
+
+= Scenario 16 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| otherReturns() |
+| -------------- |
+
+
+= Scenario 17 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| otherTakes() |
+| ------------ |
+
+
+= Scenario 18 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| otherTakes()   |              |
+| ----------------------------- |
+| otherReturns() | otherTakes() |
+| ----------------------------- |
+
+
+= Scenario 19 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| otherTakes()   |
+| -------------- |
+| otherTakes()   |
+| otherReturns() |
+| -------------- |
+
+
+= Scenario 20 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| otherTakes()   | otherTakes() |
+| ----------------------------- |
+| otherReturns() |              |
+| ----------------------------- |
+
+
+= Scenario 21 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| otherTakes()   |
+| otherReturns() |
+| -------------- |
+| otherTakes()   |
+| -------------- |
+
+= Invalid execution results =
+| ------------------------------------------ |
+|       Thread 1        |      Thread 2      |
+| ------------------------------------------ |
+| otherTakes(): false   | otherTakes(): true |
+| otherReturns(): false |                    |
+| ------------------------------------------ |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------ |
+|                   Thread 1                    |                        Thread 2                        |
+| ------------------------------------------------------------------------------------------------------ |
+| otherTakes(): false                           |                                                        |
+|   global ➜ NetworkBufferPool#1                |                                                        |
+|   global.requestPooledMemorySegment(): null   |                                                        |
+|     availableMemorySegments ➜ ArrayDeque#1    |                                                        |
+|     MONITORENTER                              |                                                        |
+|     switch                                    |                                                        |
+|                                               | otherTakes(): true                                     |
+|                                               |   global ➜ NetworkBufferPool#1                         |
+|                                               |   global.requestPooledMemorySegment(): MemorySegment#1 |
+|                                               |   switch                                               |
+|     internalRequestMemorySegment(): null      |                                                        |
+|       switch                                  |                                                        |
+|                                               |   others ➜ Held#2                                      |
+|                                               |   others.add(MemorySegment#1)                          |
+|                                               |     segments ➜ ArrayDeque#5                            |
+|                                               |     MONITORENTER                                       |
+|                                               |     switch                                             |
+|       $assertionsDisabled ➜ true              |                                                        |
+|       availableMemorySegments ➜ ArrayDeque#1  |                                                        |
+|       availableMemorySegments.poll(): null    |                                                        |
+|       availableMemorySegments ➜ ArrayDeque#1  |                                                        |
+|       availableMemorySegments.isEmpty(): true |                                                        |
+|     MONITOREXIT                               |                                                        |
+|   result: false                               |                                                        |
+| otherReturns(): false                         |                                                        |
+|   others ➜ Held#2                             |                                                        |
+|   others.poll(): null                         |                                                        |
+|   switch                                      |                                                        |
+|                                               |     switch                                             |
+|   result: false                               |                                                        |
+|                                               |     segments ➜ ArrayDeque#5                            |
+|                                               |     segments.addLast(MemorySegment#1)                  |
+|                                               |     Unit.INSTANCE ➜ Unit                               |
+|                                               |     MONITOREXIT                                        |
+|                                               |   result: true                                         |
+| ------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          Thread 1                                                           |                                                                    Thread 2                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| otherTakes(): false                                                                                                         |                                                                                                                                                |
+|   global ➜ NetworkBufferPool#1 at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)                                 |                                                                                                                                                |
+|   global.requestPooledMemorySegment(): null at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)                    |                                                                                                                                                |
+|     availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)      |                                                                                                                                                |
+|     MONITORENTER at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)                                |                                                                                                                                                |
+|     switch                                                                                                                  |                                                                                                                                                |
+|                                                                                                                             | otherTakes(): true                                                                                                                             |
+|                                                                                                                             |   global ➜ NetworkBufferPool#1 at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)                                                    |
+|                                                                                                                             |   global.requestPooledMemorySegment(): MemorySegment#1 at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)                            |
+|                                                                                                                             |     availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)                         |
+|                                                                                                                             |     MONITORENTER at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)                                                   |
+|                                                                                                                             |     internalRequestMemorySegment(): MemorySegment#1 at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:173)                |
+|                                                                                                                             |       $assertionsDisabled ➜ true at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)                                 |
+|                                                                                                                             |       availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)                     |
+|                                                                                                                             |       availableMemorySegments.poll(): MemorySegment#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)            |
+|                                                                                                                             |         pollFirst(): MemorySegment#1 at ArrayDeque.poll(ArrayDeque.java:537)                                                                   |
+|                                                                                                                             |           elements ➜ Array<Object>#1 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                                              |
+|                                                                                                                             |           head ➜ 1 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                                                                |
+|                                                                                                                             |           elementAt(Array<Object>#1, 1): MemorySegment#1 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                          |
+|                                                                                                                             |             Array<Object>#1[1] ➜ MemorySegment#1 at ArrayDeque.elementAt(ArrayDeque.java:259)                                                  |
+|                                                                                                                             |           Array<Object>#1[1] = null at ArrayDeque.pollFirst(ArrayDeque.java:381)                                                               |
+|                                                                                                                             |           inc(1, 4): 2 at ArrayDeque.pollFirst(ArrayDeque.java:382)                                                                            |
+|                                                                                                                             |           head = 2 at ArrayDeque.pollFirst(ArrayDeque.java:382)                                                                                |
+|                                                                                                                             |       availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)                     |
+|                                                                                                                             |       availableMemorySegments.isEmpty(): true at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)                    |
+|                                                                                                                             |         head ➜ 2 at ArrayDeque.isEmpty(ArrayDeque.java:658)                                                                                    |
+|                                                                                                                             |         tail ➜ 2 at ArrayDeque.isEmpty(ArrayDeque.java:658)                                                                                    |
+|                                                                                                                             |       availabilityHelper ➜ AvailabilityHelper#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:279)                  |
+|                                                                                                                             |       availabilityHelper.resetUnavailable() at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:279)                      |
+|                                                                                                                             |         isAvailable(): true at AvailabilityProvider.AvailabilityHelper.resetUnavailable(AvailabilityProvider.java:117)                         |
+|                                                                                                                             |           getAvailableFuture(): CompletableFuture#1 at AvailabilityProvider.isAvailable(AvailabilityProvider.java:52)                          |
+|                                                                                                                             |             availableFuture ➜ CompletableFuture#1 at AvailabilityProvider.AvailabilityHelper.getAvailableFuture(AvailabilityProvider.java:152) |
+|                                                                                                                             |           AvailabilityProvider.AVAILABLE ➜ CompletableFuture#1 at AvailabilityProvider.isAvailable(AvailabilityProvider.java:53)               |
+|                                                                                                                             |         availableFuture = CompletableFuture#2 at AvailabilityProvider.AvailabilityHelper.resetUnavailable(AvailabilityProvider.java:118)       |
+|                                                                                                                             |     MONITOREXIT at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:173)                                                    |
+|                                                                                                                             |   switch                                                                                                                                       |
+|     internalRequestMemorySegment(): null at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:173)        |                                                                                                                                                |
+|       switch                                                                                                                |                                                                                                                                                |
+|                                                                                                                             |   others ➜ Held#2 at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:80)                                                                 |
+|                                                                                                                             |   others.add(MemorySegment#1) at LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:80)                                                     |
+|                                                                                                                             |     segments ➜ ArrayDeque#5 at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                                |
+|                                                                                                                             |     MONITORENTER at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                                           |
+|                                                                                                                             |     switch                                                                                                                                     |
+|       $assertionsDisabled ➜ true at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)              |                                                                                                                                                |
+|       availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)  |                                                                                                                                                |
+|       availableMemorySegments.poll(): null at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)    |                                                                                                                                                |
+|         pollFirst(): null at ArrayDeque.poll(ArrayDeque.java:537)                                                           |                                                                                                                                                |
+|           elements ➜ Array<Object>#1 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                           |                                                                                                                                                |
+|           head ➜ 2 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                                             |                                                                                                                                                |
+|           elementAt(Array<Object>#1, 2): null at ArrayDeque.pollFirst(ArrayDeque.java:379)                                  |                                                                                                                                                |
+|             Array<Object>#1[2] ➜ null at ArrayDeque.elementAt(ArrayDeque.java:259)                                          |                                                                                                                                                |
+|       availableMemorySegments ➜ ArrayDeque#1 at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)  |                                                                                                                                                |
+|       availableMemorySegments.isEmpty(): true at NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278) |                                                                                                                                                |
+|         head ➜ 2 at ArrayDeque.isEmpty(ArrayDeque.java:658)                                                                 |                                                                                                                                                |
+|         tail ➜ 2 at ArrayDeque.isEmpty(ArrayDeque.java:658)                                                                 |                                                                                                                                                |
+|     MONITOREXIT at NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:173)                                 |                                                                                                                                                |
+|   result: false                                                                                                             |                                                                                                                                                |
+| otherReturns(): false                                                                                                       |                                                                                                                                                |
+|   others ➜ Held#2 at LocalBufferPoolTest.otherReturns(LocalBufferPoolTest.kt:85)                                            |                                                                                                                                                |
+|   others.poll(): null at LocalBufferPoolTest.otherReturns(LocalBufferPoolTest.kt:85)                                        |                                                                                                                                                |
+|     segments ➜ ArrayDeque#5 at Held.<unknown method>(LocalBufferPoolTest.kt:52)                                             |                                                                                                                                                |
+|     MONITORENTER at Held.<unknown method>(LocalBufferPoolTest.kt:52)                                                        |                                                                                                                                                |
+|     segments ➜ ArrayDeque#5 at Held.<unknown method>(LocalBufferPoolTest.kt:52)                                             |                                                                                                                                                |
+|     segments.pollFirst(): null at Held.<unknown method>(LocalBufferPoolTest.kt:52)                                          |                                                                                                                                                |
+|       elements ➜ Array<Object>#5 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                               |                                                                                                                                                |
+|       head ➜ 0 at ArrayDeque.pollFirst(ArrayDeque.java:379)                                                                 |                                                                                                                                                |
+|       elementAt(Array<Object>#5, 0): null at ArrayDeque.pollFirst(ArrayDeque.java:379)                                      |                                                                                                                                                |
+|         Array<Object>#5[0] ➜ null at ArrayDeque.elementAt(ArrayDeque.java:259)                                              |                                                                                                                                                |
+|     MONITOREXIT at Held.<unknown method>(LocalBufferPoolTest.kt:52)                                                         |                                                                                                                                                |
+|   switch                                                                                                                    |                                                                                                                                                |
+|                                                                                                                             |     switch                                                                                                                                     |
+|   result: false                                                                                                             |                                                                                                                                                |
+|                                                                                                                             |     segments ➜ ArrayDeque#5 at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                                |
+|                                                                                                                             |     segments.addLast(MemorySegment#1) at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                      |
+|                                                                                                                             |       elements ➜ Array<Object>#5 at ArrayDeque.addLast(ArrayDeque.java:304)                                                                    |
+|                                                                                                                             |       tail ➜ 0 at ArrayDeque.addLast(ArrayDeque.java:305)                                                                                      |
+|                                                                                                                             |       Array<Object>#5[0] = MemorySegment#1 at ArrayDeque.addLast(ArrayDeque.java:305)                                                          |
+|                                                                                                                             |       head ➜ 0 at ArrayDeque.addLast(ArrayDeque.java:306)                                                                                      |
+|                                                                                                                             |       tail ➜ 0 at ArrayDeque.addLast(ArrayDeque.java:306)                                                                                      |
+|                                                                                                                             |       inc(0, 17): 1 at ArrayDeque.addLast(ArrayDeque.java:306)                                                                                 |
+|                                                                                                                             |       tail = 1 at ArrayDeque.addLast(ArrayDeque.java:306)                                                                                      |
+|                                                                                                                             |     Unit.INSTANCE ➜ Unit at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                                   |
+|                                                                                                                             |     MONITOREXIT at Held.<unknown method>(LocalBufferPoolTest.kt:51)                                                                            |
+|                                                                                                                             |   result: true                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LocalBufferPoolTest#1
+    hb: T-1:0
+  T0:3: Alloc NetworkBufferPool#2
+    hb: T-1:0
+  T0:4: Alloc LocalBufferPool#3
+    hb: T-1:0
+  T0:5: Alloc Held#4
+    hb: T-1:0
+  T0:6: Alloc Held#5
+    hb: T-1:0
+  T0:7: Alloc ArrayDeque#6
+    hb: T-1:0
+  T0:8: Alloc Object#7
+    hb: T-1:0
+  T0:9: Alloc HashSet#8
+    hb: T-1:0
+  T0:10: Alloc HashSet#9
+    hb: T-1:0
+  T0:11: Alloc Duration#10
+    hb: T-1:0
+  T0:12: Alloc AvailabilityHelper#11
+    hb: T-1:0
+  T0:13: Alloc ArrayDeque#12
+    hb: T-1:0
+  T0:14: Alloc ArrayDeque#13
+    hb: T-1:0
+  T0:15: Alloc int[]#14
+    hb: T-1:0
+  T0:16: Alloc BufferRecycler[]#15
+    hb: T-1:0
+  T0:17: Alloc AvailabilityHelper#16
+    hb: T-1:0
+  T0:18: Alloc ArrayDeque#17
+    hb: T-1:0
+  T0:19: Alloc ArrayDeque#18
+    hb: T-1:0
+  T0:20: Alloc Object[]#19
+    hb: T-1:0
+  T0:21: Alloc HashMap#20
+    hb: T-1:0
+  T0:22: Alloc HashMap#21
+    hb: T-1:0
+  T0:23: Alloc CompletableFuture#22
+    hb: T-1:0
+  T0:24: Alloc Object[]#23
+    hb: T-1:0
+  T0:25: Alloc Object[]#24
+    hb: T-1:0
+  T0:26: Alloc Object[]#25
+    hb: T-1:0
+  T0:27: Alloc Object[]#26
+    hb: T-1:0
+  T0:28: Alloc MemorySegment#27
+    hb: T-1:0
+  T0:29: Alloc AltResult#28
+    hb: T-1:0
+  T0:30: Alloc MemorySegment#29
+    hb: T-1:0
+  T0:31: Alloc byte[]#30
+    hb: T-1:0
+  T0:32: Alloc AtomicBoolean#31
+    hb: T-1:0
+  T0:33: Alloc byte[]#32
+    hb: T-1:0
+  T0:34: Alloc AtomicBoolean#33
+    hb: T-1:0
+  T0:35: ThreadFork [1]
+    hb: T-1:0
+  T0:36: Actor Start otherTakes()
+    hb: T-1:0
+  T0:37: Read^req Plain LocalBufferPoolTest#1.global final at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)
+    hb: T-1:0
+  T0:38: Read^rsp Plain LocalBufferPoolTest#1.global final read=NetworkBufferPool#2 at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)
+    rf: T0:2
+    hb: T-1:0
+  T0:39: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)
+    hb: T-1:0
+  T0:40: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)
+    rf: T0:3
+    hb: T-1:0
+  T0:41: Lock^req ArrayDeque#6
+    hb: T-1:0
+  T0:42: Lock^rsp ArrayDeque#6
+    senders: T1:35
+    hb: T-1:0, T1:35
+  T0:43: Read^req Plain NetworkBufferPool.$assertionsDisabled final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)
+    hb: T-1:0, T1:35
+  T0:44: Read^rsp Plain NetworkBufferPool.$assertionsDisabled final read=true at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)
+    rf: T-1:0
+    hb: T-1:0, T1:35
+  T0:45: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)
+    hb: T-1:0, T1:35
+  T0:46: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)
+    rf: T0:3
+    hb: T-1:0, T1:35
+  T0:47: Read^req Plain ArrayDeque#6.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T1:35
+  T0:48: Read^rsp Plain ArrayDeque#6.elements read=Object[]#19 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:7
+    hb: T-1:0, T1:35
+  T0:49: Read^req Plain ArrayDeque#6.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T1:35
+  T0:50: Read^rsp Plain ArrayDeque#6.head read=2 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T1:20
+    hb: T-1:0, T1:35
+  T0:51: Read^req Plain Object[]#19[2] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0, T1:35
+  T0:52: Read^rsp Plain Object[]#19[2] read=null at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:20
+    hb: T-1:0, T1:35
+  T0:53: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)
+    hb: T-1:0, T1:35
+  T0:54: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)
+    rf: T0:3
+    hb: T-1:0, T1:35
+  T0:55: Read^req Plain ArrayDeque#6.head at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    hb: T-1:0, T1:35
+  T0:56: Read^rsp Plain ArrayDeque#6.head read=2 at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    rf: T1:20
+    hb: T-1:0, T1:35
+  T0:57: Read^req Plain ArrayDeque#6.tail at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    hb: T-1:0, T1:35
+  T0:58: Read^rsp Plain ArrayDeque#6.tail read=2 at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    rf: T0:7
+    hb: T-1:0, T1:35
+  T0:59: Unlock ArrayDeque#6
+    hb: T-1:0, T1:35
+  T0:60: Actor End otherTakes()
+    hb: T-1:0, T1:35
+  T0:61: Actor Start otherReturns()
+    hb: T-1:0, T1:35
+  T0:62: Read^req Plain LocalBufferPoolTest#1.others final at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherReturns(LocalBufferPoolTest.kt:85)
+    hb: T-1:0, T1:35
+  T0:63: Read^rsp Plain LocalBufferPoolTest#1.others final read=Held#5 at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherReturns(LocalBufferPoolTest.kt:85)
+    rf: T0:2
+    hb: T-1:0, T1:35
+  T0:64: Read^req Plain Held#5.segments final at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:52)
+    hb: T-1:0, T1:35
+  T0:65: Read^rsp Plain Held#5.segments final read=ArrayDeque#18 at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:52)
+    rf: T0:6
+    hb: T-1:0, T1:35
+  T0:66: Lock^req ArrayDeque#18
+    hb: T-1:0, T1:35
+  T0:67: Lock^rsp ArrayDeque#18
+    senders: T0:19
+    hb: T-1:0, T1:35
+  T0:68: Read^req Plain Held#5.segments final at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:52)
+    hb: T-1:0, T1:35
+  T0:69: Read^rsp Plain Held#5.segments final read=ArrayDeque#18 at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:52)
+    rf: T0:6
+    hb: T-1:0, T1:35
+  T0:70: Read^req Plain ArrayDeque#18.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T1:35
+  T0:71: Read^rsp Plain ArrayDeque#18.elements read=Object[]#26 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:19
+    hb: T-1:0, T1:35
+  T0:72: Read^req Plain ArrayDeque#18.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T1:35
+  T0:73: Read^rsp Plain ArrayDeque#18.head read=0 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:19
+    hb: T-1:0, T1:35
+  T0:74: Read^req Plain Object[]#26[0] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0, T1:35
+  T0:75: Read^rsp Plain Object[]#26[0] read=null at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:27
+    hb: T-1:0, T1:35
+  T0:76: Unlock ArrayDeque#18
+    hb: T-1:0, T1:35
+  T0:77: Actor End otherReturns()
+    hb: T-1:0, T1:35
+  T0:78: ThreadFinish [0]
+    hb: T-1:0, T1:35
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:35
+    hb: T-1:0, T0:35
+  T1:2: Actor Start otherTakes()
+    hb: T-1:0, T0:35
+  T1:3: Read^req Plain LocalBufferPoolTest#1.global final at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)
+    hb: T-1:0, T0:35
+  T1:4: Read^rsp Plain LocalBufferPoolTest#1.global final read=NetworkBufferPool#2 at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:79)
+    rf: T0:2
+    hb: T-1:0, T0:35
+  T1:5: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)
+    hb: T-1:0, T0:35
+  T1:6: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.requestPooledMemorySegment(NetworkBufferPool.java:172)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:7: Lock^req ArrayDeque#6
+    hb: T-1:0, T0:35
+  T1:8: Lock^rsp ArrayDeque#6
+    senders: T0:7
+    hb: T-1:0, T0:35
+  T1:9: Read^req Plain NetworkBufferPool.$assertionsDisabled final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)
+    hb: T-1:0, T0:35
+  T1:10: Read^rsp Plain NetworkBufferPool.$assertionsDisabled final read=true at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:275)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:11: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)
+    hb: T-1:0, T0:35
+  T1:12: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:277)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:13: Read^req Plain ArrayDeque#6.elements at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T0:35
+  T1:14: Read^rsp Plain ArrayDeque#6.elements read=Object[]#19 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:7
+    hb: T-1:0, T0:35
+  T1:15: Read^req Plain ArrayDeque#6.head at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    hb: T-1:0, T0:35
+  T1:16: Read^rsp Plain ArrayDeque#6.head read=1 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:379)
+    rf: T0:7
+    hb: T-1:0, T0:35
+  T1:17: Read^req Plain Object[]#19[1] at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    hb: T-1:0, T0:35
+  T1:18: Read^rsp Plain Object[]#19[1] read=MemorySegment#27 at java/util/ArrayDeque.elementAt(ArrayDeque.java:259)
+    rf: T0:20
+    hb: T-1:0, T0:35
+  T1:19: Write Plain Object[]#19[1] write=null at java/util/ArrayDeque.pollFirst(ArrayDeque.java:381)
+    hb: T-1:0, T0:35
+  T1:20: Write Plain ArrayDeque#6.head write=2 at java/util/ArrayDeque.pollFirst(ArrayDeque.java:382)
+    hb: T-1:0, T0:35
+  T1:21: Read^req Plain NetworkBufferPool#2.availableMemorySegments final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)
+    hb: T-1:0, T0:35
+  T1:22: Read^rsp Plain NetworkBufferPool#2.availableMemorySegments final read=ArrayDeque#6 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:278)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:23: Read^req Plain ArrayDeque#6.head at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    hb: T-1:0, T0:35
+  T1:24: Read^rsp Plain ArrayDeque#6.head read=2 at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    rf: T1:20
+    hb: T-1:0, T0:35
+  T1:25: Read^req Plain ArrayDeque#6.tail at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    hb: T-1:0, T0:35
+  T1:26: Read^rsp Plain ArrayDeque#6.tail read=2 at java/util/ArrayDeque.isEmpty(ArrayDeque.java:658)
+    rf: T0:7
+    hb: T-1:0, T0:35
+  T1:27: Read^req Plain NetworkBufferPool#2.availabilityHelper final at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:279)
+    hb: T-1:0, T0:35
+  T1:28: Read^rsp Plain NetworkBufferPool#2.availabilityHelper final read=AvailabilityHelper#11 at org/apache/flink/runtime/io/network/buffer/NetworkBufferPool.internalRequestMemorySegment(NetworkBufferPool.java:279)
+    rf: T0:3
+    hb: T-1:0, T0:35
+  T1:29: Read^req Plain AvailabilityHelper#11.AvailabilityProvider$AvailabilityHelper.availableFuture at org/apache/flink/runtime/io/AvailabilityProvider$AvailabilityHelper.getAvailableFuture(AvailabilityProvider.java:152)
+    hb: T-1:0, T0:35
+  T1:30: Read^rsp Plain AvailabilityHelper#11.AvailabilityProvider$AvailabilityHelper.availableFuture read=CompletableFuture#22 at org/apache/flink/runtime/io/AvailabilityProvider$AvailabilityHelper.getAvailableFuture(AvailabilityProvider.java:152)
+    rf: T0:12
+    hb: T-1:0, T0:35
+  T1:31: Read^req Plain AvailabilityProvider.AVAILABLE final at org/apache/flink/runtime/io/AvailabilityProvider.isAvailable(AvailabilityProvider.java:53)
+    hb: T-1:0, T0:35
+  T1:32: Read^rsp Plain AvailabilityProvider.AVAILABLE final read=CompletableFuture#22 at org/apache/flink/runtime/io/AvailabilityProvider.isAvailable(AvailabilityProvider.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:33: Alloc CompletableFuture#34
+    hb: T-1:0, T0:35
+  T1:34: Write Plain AvailabilityHelper#11.AvailabilityProvider$AvailabilityHelper.availableFuture write=CompletableFuture#34 at org/apache/flink/runtime/io/AvailabilityProvider$AvailabilityHelper.resetUnavailable(AvailabilityProvider.java:118)
+    hb: T-1:0, T0:35
+  T1:35: Unlock ArrayDeque#6
+    hb: T-1:0, T0:35
+  T1:36: Read^req Plain LocalBufferPoolTest#1.others final at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:80)
+    hb: T-1:0, T0:35
+  T1:37: Read^rsp Plain LocalBufferPoolTest#1.others final read=Held#5 at org/apache/flink/runtime/io/network/buffer/LocalBufferPoolTest.otherTakes(LocalBufferPoolTest.kt:80)
+    rf: T0:2
+    hb: T-1:0, T0:35
+  T1:38: Read^req Plain Held#5.segments final at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    hb: T-1:0, T0:35
+  T1:39: Read^rsp Plain Held#5.segments final read=ArrayDeque#18 at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    rf: T0:6
+    hb: T-1:0, T0:35
+  T1:40: Lock^req ArrayDeque#18
+    hb: T-1:0, T0:35
+  T1:41: Lock^rsp ArrayDeque#18
+    senders: T0:76
+    hb: T-1:0, T0:76
+  T1:42: Read^req Plain Held#5.segments final at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    hb: T-1:0, T0:76
+  T1:43: Read^rsp Plain Held#5.segments final read=ArrayDeque#18 at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    rf: T0:6
+    hb: T-1:0, T0:76
+  T1:44: Read^req Plain ArrayDeque#18.elements at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    hb: T-1:0, T0:76
+  T1:45: Read^rsp Plain ArrayDeque#18.elements read=Object[]#26 at java/util/ArrayDeque.addLast(ArrayDeque.java:304)
+    rf: T0:19
+    hb: T-1:0, T0:76
+  T1:46: Read^req Plain ArrayDeque#18.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0, T0:76
+  T1:47: Read^rsp Plain ArrayDeque#18.tail read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    rf: T0:19
+    hb: T-1:0, T0:76
+  T1:48: Write Plain Object[]#26[0] write=MemorySegment#27 at java/util/ArrayDeque.addLast(ArrayDeque.java:305)
+    hb: T-1:0, T0:76
+  T1:49: Read^req Plain ArrayDeque#18.head at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0, T0:76
+  T1:50: Read^rsp Plain ArrayDeque#18.head read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:19
+    hb: T-1:0, T0:76
+  T1:51: Read^req Plain ArrayDeque#18.tail at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0, T0:76
+  T1:52: Read^rsp Plain ArrayDeque#18.tail read=0 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    rf: T0:19
+    hb: T-1:0, T0:76
+  T1:53: Write Plain ArrayDeque#18.tail write=1 at java/util/ArrayDeque.addLast(ArrayDeque.java:306)
+    hb: T-1:0, T0:76
+  T1:54: Read^req Plain Unit.INSTANCE final at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    hb: T-1:0, T0:76
+  T1:55: Read^rsp Plain Unit.INSTANCE final read=Unit#35 at org/apache/flink/runtime/io/network/buffer/Held.<unknown method>(LocalBufferPoolTest.kt:51)
+    rf: T-1:0
+    hb: T-1:0, T0:76
+  T1:56: Unlock ArrayDeque#18
+    hb: T-1:0, T0:76
+  T1:57: Actor End otherTakes()
+    hb: T-1:0, T0:76
+  T1:58: ThreadFinish [1]
+    hb: T-1:0, T0:76
+Coherence (adjacent atomic writes, including initialization):
+  ArrayDeque#6.elements: T0:7
+  ArrayDeque#6.head: T0:7
+  ArrayDeque#6.tail: T0:7
+  AvailabilityHelper#11.AvailabilityProvider$AvailabilityHelper.availableFuture: T0:12
+  AvailabilityProvider.AVAILABLE: T-1:0
+  Held#5.segments: T0:6
+  LocalBufferPoolTest#1.global: T0:2
+  LocalBufferPoolTest#1.others: T0:2
+  NetworkBufferPool#2.availabilityHelper: T0:3
+  NetworkBufferPool#2.availableMemorySegments: T0:3
+  NetworkBufferPool.$assertionsDisabled: T-1:0
+  Object[]#19[1]: T0:20
+  Object[]#19[2]: T0:20
+Additional coherence edges involving plain writes:
+  ArrayDeque#18.tail: T0:19 -> T1:53
+  ArrayDeque#6.head: T0:7 -> T1:20
+  AvailabilityHelper#11.AvailabilityProvider$AvailabilityHelper.availableFuture: T0:12 -> T1:34
+  Object[]#19[1]: T0:20 -> T1:19
+  Object[]#26[0]: T0:27 -> T1:48
+
+---- FAILURE: jmm(org.apache.flink.runtime.io.network.buffer.LocalBufferPoolTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at org.apache.flink.runtime.io.network.buffer.LocalBufferPoolTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.apache.flink.runtime.io.network.buffer.LocalBufferPoolTest method=jmm status=FAIL millis=58807

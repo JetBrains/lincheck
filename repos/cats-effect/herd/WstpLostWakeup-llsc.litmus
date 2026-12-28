@@ -1,0 +1,15 @@
+AArch64 WstpLostWakeup-llsc
+"As WstpLostWakeup-lse, with getAndAdd compiled to an LDAXR/STLXR loop (no LSE atomics)"
+{
+tail=0; state=0;
+0:X1=tail; 0:X2=state; 0:X5=1;
+1:X1=tail; 1:X2=state; 1:X5=1;
+}
+ P0              | P1                   ;
+ DMB ISH         | LDAXR W6,[X2]        ;
+ STR W5,[X1]     | ADD W7,W6,W5         ;
+ LDAR W3,[X2]    | STLXR W8,W7,[X2]     ;
+                 | CBNZ W8,Lfail        ;
+                 | LDAR W4,[X1]         ;
+                 | Lfail:               ;
+exists (0:X3=0 /\ 1:X4=0 /\ 1:X8=0)

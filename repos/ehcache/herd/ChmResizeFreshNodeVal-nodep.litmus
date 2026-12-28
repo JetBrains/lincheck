@@ -1,0 +1,13 @@
+AArch64 ChmResizeFreshNodeVal-nodep
+"Control: the same accesses as ChmResizeFreshNodeVal without the address dependencies of the reader (not what HotSpot emits: each load needs the reference the previous one returned)"
+{
+val=0; nslot=0; oslot=0; tbl=1;
+0:X1=val; 0:X2=nslot; 0:X3=oslot; 0:X5=20; 0:X6=1;
+1:X1=val; 1:X2=nslot; 1:X3=oslot; 1:X4=tbl;
+}
+ P0                  | P1                  ;
+ STLR W5,[X1]        | LDAR W7,[X4]        ;
+ STLR W6,[X2]        | LDR W8,[X3]         ;
+ STLR W6,[X3]        | LDR W11,[X2]        ;
+                     | LDAR W14,[X1]       ;
+exists (1:X8=1 /\ 1:X11=1 /\ 1:X14=0)

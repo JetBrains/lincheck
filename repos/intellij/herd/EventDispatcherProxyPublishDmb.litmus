@@ -1,0 +1,12 @@
+AArch64 EventDispatcherProxyPublishDmb
+"As EventDispatcherProxyPublish, with a full barrier between the two stores of the writer (what a JNI thread-state transition after the constructor call of NativeConstructorAccessorImpl gives)."
+{
+h=0; dummy=7; m=dummy;
+0:X1=m; 0:X2=h; 0:X5=1;
+1:X1=m;
+}
+ P0             | P1            ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ DMB SY         | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X3=h /\ 1:X4=0)

@@ -1,0 +1,13 @@
+AArch64 SbRfiReleaseVolatile
+"lazySet(x) (DMB ISH; STR), volatile load of x (LDAR), volatile load of y (LDAR), against the mirror image."
+{
+x=0; y=0;
+0:X1=x; 0:X2=y; 0:X9=1;
+1:X1=x; 1:X2=y; 1:X9=1;
+}
+ P0              | P1              ;
+ DMB ISH         | DMB ISH         ;
+ STR W9,[X1]     | STR W9,[X2]     ;
+ LDAR W3,[X1]    | LDAR W3,[X2]    ;
+ LDAR W4,[X2]    | LDAR W4,[X1]    ;
+exists (0:X4=0 /\ 1:X4=0)

@@ -1,0 +1,117 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| add(2)   | contains(2) |
+|          | size()      |
+| ---------------------- |
+
+
+= Scenario 2 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(2) |             |
+| ------------------------- |
+| remove(2)   | contains(2) |
+| size()      | remove(3)   |
+| ------------------------- |
+| remove(3)   |             |
+| ------------------------- |
+
+
+= Scenario 3 / 9 =
+| ------------------------ |
+|  Thread 1  |  Thread 2   |
+| ------------------------ |
+| remove(2)  |             |
+| ------------------------ |
+| remove(2)  | snapshot()  |
+| snapshot() | contains(2) |
+| ------------------------ |
+| size()     |             |
+| ------------------------ |
+
+
+= Scenario 4 / 9 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| add(3)    |             |
+| ----------------------- |
+| add(2)    | contains(3) |
+| remove(3) | contains(2) |
+| ----------------------- |
+| size()    |             |
+| ----------------------- |
+
+
+= Scenario 5 / 9 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| contains(2) |           |
+| ----------------------- |
+| contains(3) | remove(2) |
+| size()      | remove(2) |
+| ----------------------- |
+| contains(3) |           |
+| ----------------------- |
+
+
+= Scenario 6 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| snapshot()  |             |
+| ------------------------- |
+| contains(2) | contains(2) |
+| remove(2)   | contains(2) |
+| ------------------------- |
+| size()      |             |
+| ------------------------- |
+
+
+= Scenario 7 / 9 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| add(2)     |            |
+| ----------------------- |
+| size()     | snapshot() |
+| snapshot() | size()     |
+| ----------------------- |
+| remove(2)  |            |
+| ----------------------- |
+
+
+= Scenario 8 / 9 =
+| ------------------------ |
+|  Thread 1  |  Thread 2   |
+| ------------------------ |
+| snapshot() |             |
+| ------------------------ |
+| add(2)     | size()      |
+| remove(2)  | contains(3) |
+| ------------------------ |
+| snapshot() |             |
+| ------------------------ |
+
+
+= Scenario 9 / 9 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| contains(2) |           |
+| ----------------------- |
+| remove(3)   | remove(2) |
+| size()      | add(2)    |
+| ----------------------- |
+| add(2)      |           |
+| ----------------------- |
+
+
+= No failure found: 9 scenarios, 45 invocations (fewest in one scenario: 3); exploration exhausted in 9 of 9 scenarios =
+HUNT_RESULT class=CopyOnWriteWeakSetTest method=sc status=PASS millis=25589

@@ -1,0 +1,123 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 9 =
+| ----------------------------- |
+|  Thread 1   |    Thread 2     |
+| ----------------------------- |
+| logA(1)     |                 |
+| ----------------------------- |
+| logA(2)     | switchOverAll() |
+| logB(1)     | delivered()     |
+| ----------------------------- |
+| delivered() |                 |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 9 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| logB(1)     |          |
+| ---------------------- |
+| logA(1)     | logB(1)  |
+| delivered() | logA(2)  |
+| ---------------------- |
+| logA(2)     |          |
+| ---------------------- |
+
+
+= Scenario 3 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| logA(1)         |          |
+| -------------------------- |
+| logA(1)         | logB(1)  |
+| switchOverAll() | logA(2)  |
+| -------------------------- |
+| switchOverAll() |          |
+| -------------------------- |
+
+
+= Scenario 4 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| logB(1)         |          |
+| -------------------------- |
+| switchOverAll() | logA(1)  |
+| logB(1)         | logA(1)  |
+| -------------------------- |
+| logB(1)         |          |
+| -------------------------- |
+
+
+= Scenario 5 / 9 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| delivered() |          |
+| ---------------------- |
+| logB(1)     | logA(1)  |
+| logA(1)     | logB(1)  |
+| ---------------------- |
+| logA(1)     |          |
+| ---------------------- |
+
+
+= Scenario 6 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| logB(1)         |          |
+| -------------------------- |
+| switchOverAll() | logA(1)  |
+| delivered()     | logB(2)  |
+| -------------------------- |
+| switchOverAll() |          |
+| -------------------------- |
+
+
+= Scenario 7 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| delivered()     |          |
+| -------------------------- |
+| switchOverAll() | logA(1)  |
+| logA(2)         | logB(1)  |
+| -------------------------- |
+| logB(1)         |          |
+| -------------------------- |
+
+
+= Scenario 8 / 9 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| delivered() |          |
+| ---------------------- |
+| logA(1)     | logA(1)  |
+| logB(2)     | logB(1)  |
+| ---------------------- |
+| delivered() |          |
+| ---------------------- |
+
+
+= Scenario 9 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| logA(2)         |          |
+| -------------------------- |
+| logA(1)         | logA(1)  |
+| switchOverAll() | logB(2)  |
+| -------------------------- |
+| logA(1)         |          |
+| -------------------------- |
+
+
+= No failure found: 9 scenarios, 52 invocations (fewest in one scenario: 3); exploration exhausted in 9 of 9 scenarios =
+HUNT_RESULT class=DeferredLogsTest method=jmm status=PASS millis=21892

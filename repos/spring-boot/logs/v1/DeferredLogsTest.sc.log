@@ -1,0 +1,1911 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 9 =
+| ----------------------------- |
+|  Thread 1   |    Thread 2     |
+| ----------------------------- |
+| logA(1)     |                 |
+| ----------------------------- |
+| logA(2)     | switchOverAll() |
+| logB(1)     | delivered()     |
+| ----------------------------- |
+| delivered() |                 |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| logB(1)     |             |
+| ------------------------- |
+| logB(1)     | logB(1)     |
+| delivered() | delivered() |
+| ------------------------- |
+| delivered() |             |
+| ------------------------- |
+
+
+= Scenario 3 / 9 =
+| -------------------------- |
+|    Thread 1     | Thread 2 |
+| -------------------------- |
+| logA(2)         |          |
+| -------------------------- |
+| logB(2)         | logB(1)  |
+| logA(1)         | logA(2)  |
+| -------------------------- |
+| switchOverAll() |          |
+| -------------------------- |
+
+
+= Scenario 4 / 9 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| ----------------------------- |
+| logA(1)         | delivered() |
+| switchOverAll() | logA(2)     |
+| ----------------------------- |
+| logA(1)         |             |
+| ----------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| ----------------------------- |
+| logA(1)         | delivered() |
+| switchOverAll() |             |
+| ----------------------------- |
+| logA(1)         |             |
+| ----------------------------- |
+
+
+= Scenario 2 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| switchOverAll() |
+| logA(1)         |
+| --------------- |
+
+
+= Scenario 3 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| ----------------------------- |
+| logA(1)         | delivered() |
+| switchOverAll() |             |
+| ----------------------------- |
+
+
+= Scenario 4 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 5 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| logB(1)  |             |
+| ---------------------- |
+| logA(1)  | delivered() |
+| ---------------------- |
+
+
+= Scenario 6 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 7 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logA(1)         | delivered() |
+| switchOverAll() |             |
+| ----------------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| logB(1)  |
+| logA(1)  |
+| -------- |
+
+
+= Scenario 9 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 10 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| logB(1)  |
+| logA(1)  |
+| -------- |
+
+
+= Scenario 12 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logB(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 13 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| logA(1)  | delivered() |
+| ---------------------- |
+
+
+= Scenario 14 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 15 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logB(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 16 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 17 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 18 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| logA(1)  | delivered() |
+| ---------------------- |
+
+
+= Scenario 19 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 20 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| logA(1)         |             |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 21 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 22 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logB(1)     |
+| logA(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 23 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logB(1)         |             |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 24 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| logA(1)         |             |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| logB(1)  |
+| logA(1)  |
+| -------- |
+
+
+= Scenario 26 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 27 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 28 =
+| -------- |
+| Thread 1 |
+| -------- |
+| logB(1)  |
+| logA(1)  |
+| -------- |
+
+
+= Scenario 29 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logB(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 30 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logA(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 31 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 32 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logB(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 33 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 34 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 35 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| logA(1)     |
+| delivered() |
+| ----------- |
+
+
+= Scenario 36 =
+| ----------------------------- |
+|    Thread 1     |  Thread 2   |
+| ----------------------------- |
+| switchOverAll() | delivered() |
+| ----------------------------- |
+
+
+= Scenario 37 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| switchOverAll() |
+| --------------- |
+| delivered()     |
+| --------------- |
+
+
+= Scenario 38 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| delivered()     |
+| --------------- |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 39 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| --------------- |
+| delivered()     |
+| --------------- |
+| switchOverAll() |
+| --------------- |
+
+
+= Scenario 40 =
+| --------------- |
+|    Thread 1     |
+| --------------- |
+| logB(1)         |
+| logA(1)         |
+| --------------- |
+| switchOverAll() |
+| --------------- |
+| delivered()     |
+| --------------- |
+
+= Invalid execution results =
+| --------------------------------------- |
+|       Thread 1        |    Thread 2     |
+| --------------------------------------- |
+| logB(1): void         |                 |
+| logA(1): void         |                 |
+| --------------------------------------- |
+| switchOverAll(): void | delivered(): b1 |
+| --------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                  Thread 1                                  |                                Thread 2                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| logB(1)                                                                    |                                                                         |
+| logA(1)                                                                    |                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| switchOverAll()                                                            |                                                                         |
+|   switch                                                                   |                                                                         |
+|                                                                            | delivered(): b1                                                         |
+|                                                                            |   switch                                                                |
+|   logs ➜ DeferredLogs#1                                                    |                                                                         |
+|   logs.switchOverAll()                                                     |                                                                         |
+|     switch                                                                 |                                                                         |
+|                                                                            |   switch                                                                |
+|     lines ➜ Lines#1                                                        |                                                                         |
+|     switch                                                                 |                                                                         |
+|                                                                            |   sink ➜ Sink#1                                                         |
+|                                                                            |   sink.render(): "b1"                                                   |
+|                                                                            |     switch                                                              |
+|     MONITORENTER                                                           |                                                                         |
+|     switch                                                                 |                                                                         |
+|                                                                            |     lines ➜ ArrayList#1                                                 |
+|                                                                            |     switch                                                              |
+|     lines ➜ Lines#1                                                        |                                                                         |
+|     lines.iterator(): Itr#1                                                |                                                                         |
+|     loop(3 iterations) at DeferredLogs.switchOverAll(DeferredLogs.java:72) |                                                                         |
+|       <iteration 1>                                                        |                                                                         |
+|       <iteration 2>                                                        |                                                                         |
+|         Itr#1.hasNext(): true                                              |                                                                         |
+|           cursor ➜ 1                                                       |                                                                         |
+|           switch                                                           |                                                                         |
+|                                                                            |     MONITORENTER                                                        |
+|                                                                            |     switch                                                              |
+|           this$0 ➜ ArrayList#3                                             |                                                                         |
+|           size ➜ 2                                                         |                                                                         |
+|         Itr#1.next(): Line#2                                               |                                                                         |
+|         line.getLevel(): INFO                                              |                                                                         |
+|         line.getDestination(): RecordingLog#1                              |                                                                         |
+|         line.getMessage(): "a1"                                            |                                                                         |
+|         line.getThrowable(): null                                          |                                                                         |
+|         INFO.log(RecordingLog#1, "a1", null)                               |                                                                         |
+|           logMethod ➜ Lambda#3                                             |                                                                         |
+|           logMethod ➜ Lambda#3                                             |                                                                         |
+|           logMethod.log(RecordingLog#1, "a1", null)                        |                                                                         |
+|             sink ➜ Sink#1                                                  |                                                                         |
+|             sink.add("a1")                                                 |                                                                         |
+|               lines ➜ ArrayList#1                                          |                                                                         |
+|               MONITORENTER                                                 |                                                                         |
+|               switch                                                       |                                                                         |
+|                                                                            |     lines ➜ ArrayList#1                                                 |
+|                                                                            |     lines.iterator(): Itr#2                                             |
+|                                                                            |     loop(2 iterations) at Sink.<unknown method>(DeferredLogsTest.kt:23) |
+|                                                                            |     sb.toString(): "b1"                                                 |
+|                                                                            |     MONITOREXIT                                                         |
+|                                                                            |   result: b1                                                            |
+|               lines ➜ ArrayList#1                                          |                                                                         |
+|               lines.add("a1"): true [recursive call x 2 times]             |                                                                         |
+|               Unit.INSTANCE ➜ Unit                                         |                                                                         |
+|               MONITOREXIT                                                  |                                                                         |
+|       <iteration 3>                                                        |                                                                         |
+|     loggers ➜ ArrayList#2                                                  |                                                                         |
+|     loggers.iterator(): Itr#3                                              |                                                                         |
+|     loop(3 iterations) at DeferredLogs.switchOverAll(DeferredLogs.java:75) |                                                                         |
+|     lines ➜ Lines#1                                                        |                                                                         |
+|     lines.clear()                                                          |                                                                         |
+|     MONITOREXIT                                                            |                                                                         |
+|   result: void                                                             |                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                           Thread 1                                                           |                                           Thread 2                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| logB(1)                                                                                                                      |                                                                                               |
+|   b ➜ DeferredLog#2 at DeferredLogsTest.logB(DeferredLogsTest.kt:62)                                                         |                                                                                               |
+|   b.info("b1") at DeferredLogsTest.logB(DeferredLogsTest.kt:62)                                                              |                                                                                               |
+|     LogLevel.INFO ➜ INFO at DeferredLog.info(DeferredLog.java:117)                                                           |                                                                                               |
+|     log(INFO, "b1", null) at DeferredLog.info(DeferredLog.java:117)                                                          |                                                                                               |
+|       lines ➜ Lines#1 at DeferredLog.log(DeferredLog.java:156)                                                               |                                                                                               |
+|       MONITORENTER at DeferredLog.log(DeferredLog.java:156)                                                                  |                                                                                               |
+|       destination ➜ null at DeferredLog.log(DeferredLog.java:157)                                                            |                                                                                               |
+|       lines ➜ Lines#1 at DeferredLog.log(DeferredLog.java:161)                                                               |                                                                                               |
+|       destinationSupplier ➜ Lambda#5 at DeferredLog.log(DeferredLog.java:161)                                                |                                                                                               |
+|       lines.add(Lambda#5, INFO, "b1", null) at DeferredLog.log(DeferredLog.java:161)                                         |                                                                                               |
+|         lines ➜ ArrayList#3 at DeferredLog.Lines.add(DeferredLog.java:244)                                                   |                                                                                               |
+|         destinationSupplier = Lambda#5 at DeferredLog.Line.<init>(DeferredLog.java:270)                                      |                                                                                               |
+|         level = INFO at DeferredLog.Line.<init>(DeferredLog.java:271)                                                        |                                                                                               |
+|         message = "b1" at DeferredLog.Line.<init>(DeferredLog.java:272)                                                      |                                                                                               |
+|         throwable = null at DeferredLog.Line.<init>(DeferredLog.java:273)                                                    |                                                                                               |
+|         lines.add(Line#1): true at DeferredLog.Lines.add(DeferredLog.java:244)                                               |                                                                                               |
+|           modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                  |                                                                                               |
+|           modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                  |                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                 |                                                                                               |
+|           size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                      |                                                                                               |
+|           add(Line#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                               |                                                                                               |
+|             grow(): Array<Object>#3 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                          |                                                                                               |
+|               size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                 |                                                                                               |
+|               elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                            |                                                                                               |
+|               elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                            |                                                                                               |
+|               DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                      |                                                                                               |
+|               Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                      |                                                                                               |
+|               elementData = Array<Object>#3 at ArrayList.grow(ArrayList.java:239)                                            |                                                                                               |
+|             Array<Object>#3[0] = Line#1 at ArrayList.add(ArrayList.java:455)                                                 |                                                                                               |
+|             size = 1 at ArrayList.add(ArrayList.java:456)                                                                    |                                                                                               |
+|       MONITOREXIT at DeferredLog.log(DeferredLog.java:163)                                                                   |                                                                                               |
+|   result: void                                                                                                               |                                                                                               |
+| logA(1)                                                                                                                      |                                                                                               |
+|   a ➜ DeferredLog#1 at DeferredLogsTest.logA(DeferredLogsTest.kt:60)                                                         |                                                                                               |
+|   a.info("a1") at DeferredLogsTest.logA(DeferredLogsTest.kt:60)                                                              |                                                                                               |
+|     LogLevel.INFO ➜ INFO at DeferredLog.info(DeferredLog.java:117)                                                           |                                                                                               |
+|     log(INFO, "a1", null) at DeferredLog.info(DeferredLog.java:117)                                                          |                                                                                               |
+|       lines ➜ Lines#1 at DeferredLog.log(DeferredLog.java:156)                                                               |                                                                                               |
+|       MONITORENTER at DeferredLog.log(DeferredLog.java:156)                                                                  |                                                                                               |
+|       destination ➜ null at DeferredLog.log(DeferredLog.java:157)                                                            |                                                                                               |
+|       lines ➜ Lines#1 at DeferredLog.log(DeferredLog.java:161)                                                               |                                                                                               |
+|       destinationSupplier ➜ Lambda#4 at DeferredLog.log(DeferredLog.java:161)                                                |                                                                                               |
+|       lines.add(Lambda#4, INFO, "a1", null) at DeferredLog.log(DeferredLog.java:161)                                         |                                                                                               |
+|         lines ➜ ArrayList#3 at DeferredLog.Lines.add(DeferredLog.java:244)                                                   |                                                                                               |
+|         destinationSupplier = Lambda#4 at DeferredLog.Line.<init>(DeferredLog.java:270)                                      |                                                                                               |
+|         level = INFO at DeferredLog.Line.<init>(DeferredLog.java:271)                                                        |                                                                                               |
+|         message = "a1" at DeferredLog.Line.<init>(DeferredLog.java:272)                                                      |                                                                                               |
+|         throwable = null at DeferredLog.Line.<init>(DeferredLog.java:273)                                                    |                                                                                               |
+|         lines.add(Line#2): true at DeferredLog.Lines.add(DeferredLog.java:244)                                               |                                                                                               |
+|           modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                  |                                                                                               |
+|           modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                  |                                                                                               |
+|           elementData ➜ Array<Object>#3 at ArrayList.add(ArrayList.java:467)                                                 |                                                                                               |
+|           size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                      |                                                                                               |
+|           add(Line#2, Array<Object>#3, 1) at ArrayList.add(ArrayList.java:467)                                               |                                                                                               |
+|             Array<Object>#3[1] = Line#2 at ArrayList.add(ArrayList.java:455)                                                 |                                                                                               |
+|             size = 2 at ArrayList.add(ArrayList.java:456)                                                                    |                                                                                               |
+|       MONITOREXIT at DeferredLog.log(DeferredLog.java:163)                                                                   |                                                                                               |
+|   result: void                                                                                                               |                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| switchOverAll()                                                                                                              |                                                                                               |
+|   switch                                                                                                                     |                                                                                               |
+|                                                                                                                              | delivered(): b1                                                                               |
+|                                                                                                                              |   switch                                                                                      |
+|   logs ➜ DeferredLogs#1 at DeferredLogsTest.switchOverAll(DeferredLogsTest.kt:64)                                            |                                                                                               |
+|   logs.switchOverAll() at DeferredLogsTest.switchOverAll(DeferredLogsTest.kt:64)                                             |                                                                                               |
+|     switch                                                                                                                   |                                                                                               |
+|                                                                                                                              |   switch                                                                                      |
+|     lines ➜ Lines#1 at DeferredLogs.switchOverAll(DeferredLogs.java:71)                                                      |                                                                                               |
+|     switch                                                                                                                   |                                                                                               |
+|                                                                                                                              |   sink ➜ Sink#1 at DeferredLogsTest.delivered(DeferredLogsTest.kt:67)                         |
+|                                                                                                                              |   sink.render(): "b1" at DeferredLogsTest.delivered(DeferredLogsTest.kt:67)                   |
+|                                                                                                                              |     switch                                                                                    |
+|     MONITORENTER at DeferredLogs.switchOverAll(DeferredLogs.java:71)                                                         |                                                                                               |
+|     switch                                                                                                                   |                                                                                               |
+|                                                                                                                              |     lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:21)                      |
+|                                                                                                                              |     switch                                                                                    |
+|     lines ➜ Lines#1 at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                                      |                                                                                               |
+|     lines.iterator(): Itr#1 at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                              |                                                                                               |
+|       lines ➜ ArrayList#3 at DeferredLog.Lines.iterator(DeferredLog.java:253)                                                |                                                                                               |
+|       lines.iterator(): Itr#1 at DeferredLog.Lines.iterator(DeferredLog.java:253)                                            |                                                                                               |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                             |                                                                                               |
+|         this$0 ➜ ArrayList#3 at ArrayList.Itr.<init>(ArrayList.java:956)                                                     |                                                                                               |
+|         modCount ➜ 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                             |                                                                                               |
+|         expectedModCount = 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                     |                                                                                               |
+|     loop(3 iterations) at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                                   |                                                                                               |
+|       <iteration 1> at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                                      |                                                                                               |
+|         Itr#1.hasNext(): true at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                            |                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|         Itr#1.next(): Line#1 at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                             |                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                 |                                                                                               |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                        |                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                               |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:969)                                                     |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                 |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:971)                                                     |                                                                                               |
+|           elementData ➜ Array<Object>#3 at ArrayList.Itr.next(ArrayList.java:971)                                            |                                                                                               |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                               |                                                                                               |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                              |                                                                                               |
+|           Array<Object>#3[0] ➜ Line#1 at ArrayList.Itr.next(ArrayList.java:975)                                              |                                                                                               |
+|         line.getLevel(): INFO at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                            |                                                                                               |
+|           level ➜ INFO at DeferredLog.Line.getLevel(DeferredLog.java:282)                                                    |                                                                                               |
+|         line.getDestination(): RecordingLog#2 at DeferredLogs.switchOverAll(DeferredLogs.java:73)                            |                                                                                               |
+|           destinationSupplier ➜ Lambda#5 at DeferredLog.Line.getDestination(DeferredLog.java:277)                            |                                                                                               |
+|           Assert.state(true, "destinationSupplier hasn't been set") at DeferredLog.Line.getDestination(DeferredLog.java:277) |                                                                                               |
+|           destinationSupplier ➜ Lambda#5 at DeferredLog.Line.getDestination(DeferredLog.java:278)                            |                                                                                               |
+|           destinationSupplier.get(): RecordingLog#2 at DeferredLog.Line.getDestination(DeferredLog.java:278)                 |                                                                                               |
+|         line.getMessage(): "b1" at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                          |                                                                                               |
+|           message ➜ "b1" at DeferredLog.Line.getMessage(DeferredLog.java:286)                                                |                                                                                               |
+|         line.getThrowable(): null at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                        |                                                                                               |
+|           throwable ➜ null at DeferredLog.Line.getThrowable(DeferredLog.java:290)                                            |                                                                                               |
+|         INFO.log(RecordingLog#2, "b1", null) at DeferredLogs.switchOverAll(DeferredLogs.java:73)                             |                                                                                               |
+|           logMethod ➜ Lambda#3 at LogLevel.log(LogLevel.java:56)                                                             |                                                                                               |
+|           logMethod ➜ Lambda#3 at LogLevel.log(LogLevel.java:57)                                                             |                                                                                               |
+|           logMethod.log(RecordingLog#2, "b1", null) at LogLevel.log(LogLevel.java:57)                                        |                                                                                               |
+|             sink ➜ Sink#1 at RecordingLog.info(DeferredLogsTest.kt:44)                                                       |                                                                                               |
+|             sink.add("b1") at RecordingLog.info(DeferredLogsTest.kt:44)                                                      |                                                                                               |
+|               lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:19)                                           |                                                                                               |
+|               MONITORENTER at Sink.<unknown method>(DeferredLogsTest.kt:19)                                                  |                                                                                               |
+|               lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:19)                                           |                                                                                               |
+|               lines.add("b1"): true at Sink.<unknown method>(DeferredLogsTest.kt:19) [recursive call x 2 times]              |                                                                                               |
+|                 modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                            |                                                                                               |
+|                 modCount = 1 at ArrayList.add(ArrayList.java:466)                                                            |                                                                                               |
+|                 elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                           |                                                                                               |
+|                 size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                |                                                                                               |
+|                 grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                      |                                                                                               |
+|                   size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                             |                                                                                               |
+|                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                        |                                                                                               |
+|                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                        |                                                                                               |
+|                   DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                  |                                                                                               |
+|                   Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                  |                                                                                               |
+|                   elementData = Array<Object>#4 at ArrayList.grow(ArrayList.java:239)                                        |                                                                                               |
+|                 Array<Object>#4[0] = "b1" at ArrayList.add(ArrayList.java:455)                                               |                                                                                               |
+|                 size = 1 at ArrayList.add(ArrayList.java:456)                                                                |                                                                                               |
+|               Unit.INSTANCE ➜ Unit at Sink.<unknown method>(DeferredLogsTest.kt:19)                                          |                                                                                               |
+|               MONITOREXIT at Sink.<unknown method>(DeferredLogsTest.kt:19)                                                   |                                                                                               |
+|       <iteration 2> at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                                      |                                                                                               |
+|         Itr#1.hasNext(): true at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                            |                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           switch                                                                                                             |                                                                                               |
+|                                                                                                                              |     MONITORENTER at Sink.<unknown method>(DeferredLogsTest.kt:21)                             |
+|                                                                                                                              |     switch                                                                                    |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|         Itr#1.next(): Line#2 at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                             |                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                 |                                                                                               |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                        |                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                               |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:969)                                                     |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                 |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:971)                                                     |                                                                                               |
+|           elementData ➜ Array<Object>#3 at ArrayList.Itr.next(ArrayList.java:971)                                            |                                                                                               |
+|           cursor = 2 at ArrayList.Itr.next(ArrayList.java:974)                                                               |                                                                                               |
+|           lastRet = 1 at ArrayList.Itr.next(ArrayList.java:975)                                                              |                                                                                               |
+|           Array<Object>#3[1] ➜ Line#2 at ArrayList.Itr.next(ArrayList.java:975)                                              |                                                                                               |
+|         line.getLevel(): INFO at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                            |                                                                                               |
+|           level ➜ INFO at DeferredLog.Line.getLevel(DeferredLog.java:282)                                                    |                                                                                               |
+|         line.getDestination(): RecordingLog#1 at DeferredLogs.switchOverAll(DeferredLogs.java:73)                            |                                                                                               |
+|           destinationSupplier ➜ Lambda#4 at DeferredLog.Line.getDestination(DeferredLog.java:277)                            |                                                                                               |
+|           Assert.state(true, "destinationSupplier hasn't been set") at DeferredLog.Line.getDestination(DeferredLog.java:277) |                                                                                               |
+|           destinationSupplier ➜ Lambda#4 at DeferredLog.Line.getDestination(DeferredLog.java:278)                            |                                                                                               |
+|           destinationSupplier.get(): RecordingLog#1 at DeferredLog.Line.getDestination(DeferredLog.java:278)                 |                                                                                               |
+|         line.getMessage(): "a1" at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                          |                                                                                               |
+|           message ➜ "a1" at DeferredLog.Line.getMessage(DeferredLog.java:286)                                                |                                                                                               |
+|         line.getThrowable(): null at DeferredLogs.switchOverAll(DeferredLogs.java:73)                                        |                                                                                               |
+|           throwable ➜ null at DeferredLog.Line.getThrowable(DeferredLog.java:290)                                            |                                                                                               |
+|         INFO.log(RecordingLog#1, "a1", null) at DeferredLogs.switchOverAll(DeferredLogs.java:73)                             |                                                                                               |
+|           logMethod ➜ Lambda#3 at LogLevel.log(LogLevel.java:56)                                                             |                                                                                               |
+|           logMethod ➜ Lambda#3 at LogLevel.log(LogLevel.java:57)                                                             |                                                                                               |
+|           logMethod.log(RecordingLog#1, "a1", null) at LogLevel.log(LogLevel.java:57)                                        |                                                                                               |
+|             sink ➜ Sink#1 at RecordingLog.info(DeferredLogsTest.kt:44)                                                       |                                                                                               |
+|             sink.add("a1") at RecordingLog.info(DeferredLogsTest.kt:44)                                                      |                                                                                               |
+|               lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:19)                                           |                                                                                               |
+|               MONITORENTER at Sink.<unknown method>(DeferredLogsTest.kt:19)                                                  |                                                                                               |
+|               switch                                                                                                         |                                                                                               |
+|                                                                                                                              |     lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:23)                      |
+|                                                                                                                              |     lines.iterator(): Itr#2 at Sink.<unknown method>(DeferredLogsTest.kt:23)                  |
+|                                                                                                                              |       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                |
+|                                                                                                                              |       this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                        |
+|                                                                                                                              |       modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                |
+|                                                                                                                              |       expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                        |
+|                                                                                                                              |     loop(2 iterations) at Sink.<unknown method>(DeferredLogsTest.kt:23)                       |
+|                                                                                                                              |       <iteration 1> at Sink.<unknown method>(DeferredLogsTest.kt:23)                          |
+|                                                                                                                              |         Itr#2.hasNext(): true at Sink.<unknown method>(DeferredLogsTest.kt:23)                |
+|                                                                                                                              |           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                             |
+|                                                                                                                              |           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                   |
+|                                                                                                                              |           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                               |
+|                                                                                                                              |         Itr#2.next(): "b1" at Sink.<unknown method>(DeferredLogsTest.kt:23)                   |
+|                                                                                                                              |           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                  |
+|                                                                                                                              |             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012) |
+|                                                                                                                              |             modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)         |
+|                                                                                                                              |             expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012) |
+|                                                                                                                              |           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                |
+|                                                                                                                              |           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                      |
+|                                                                                                                              |           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                  |
+|                                                                                                                              |           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                      |
+|                                                                                                                              |           elementData ➜ Array<Object>#4 at ArrayList.Itr.next(ArrayList.java:971)             |
+|                                                                                                                              |           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                |
+|                                                                                                                              |           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                               |
+|                                                                                                                              |           Array<Object>#4[0] ➜ "b1" at ArrayList.Itr.next(ArrayList.java:975)                 |
+|                                                                                                                              |         sb.length(): 0 at Sink.<unknown method>(DeferredLogsTest.kt:24)                       |
+|                                                                                                                              |         sb.append("b1"): StringBuilder#1 at Sink.<unknown method>(DeferredLogsTest.kt:25)     |
+|                                                                                                                              |       <iteration 2> at Sink.<unknown method>(DeferredLogsTest.kt:23)                          |
+|                                                                                                                              |         Itr#2.hasNext(): false at Sink.<unknown method>(DeferredLogsTest.kt:23)               |
+|                                                                                                                              |           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                             |
+|                                                                                                                              |           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                   |
+|                                                                                                                              |           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                               |
+|                                                                                                                              |     sb.toString(): "b1" at Sink.<unknown method>(DeferredLogsTest.kt:27)                      |
+|                                                                                                                              |     MONITOREXIT at Sink.<unknown method>(DeferredLogsTest.kt:21)                              |
+|                                                                                                                              |   result: b1                                                                                  |
+|               lines ➜ ArrayList#1 at Sink.<unknown method>(DeferredLogsTest.kt:19)                                           |                                                                                               |
+|               lines.add("a1"): true at Sink.<unknown method>(DeferredLogsTest.kt:19) [recursive call x 2 times]              |                                                                                               |
+|                 modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                            |                                                                                               |
+|                 modCount = 2 at ArrayList.add(ArrayList.java:466)                                                            |                                                                                               |
+|                 elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                           |                                                                                               |
+|                 size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                |                                                                                               |
+|                 Array<Object>#4[1] = "a1" at ArrayList.add(ArrayList.java:455)                                               |                                                                                               |
+|                 size = 2 at ArrayList.add(ArrayList.java:456)                                                                |                                                                                               |
+|               Unit.INSTANCE ➜ Unit at Sink.<unknown method>(DeferredLogsTest.kt:19)                                          |                                                                                               |
+|               MONITOREXIT at Sink.<unknown method>(DeferredLogsTest.kt:19)                                                   |                                                                                               |
+|       <iteration 3> at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                                      |                                                                                               |
+|         Itr#1.hasNext(): false at DeferredLogs.switchOverAll(DeferredLogs.java:72)                                           |                                                                                               |
+|           cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|     loggers ➜ ArrayList#2 at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                                |                                                                                               |
+|     loggers.iterator(): Itr#3 at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                            |                                                                                               |
+|       lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                               |                                                                                               |
+|       this$0 ➜ ArrayList#2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                       |                                                                                               |
+|       modCount ➜ 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                               |                                                                                               |
+|       expectedModCount = 2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                       |                                                                                               |
+|     loop(3 iterations) at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                                   |                                                                                               |
+|       <iteration 1> at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                                      |                                                                                               |
+|         Itr#3.hasNext(): true at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                            |                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|         Itr#3.next(): DeferredLog#1 at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                      |                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                 |                                                                                               |
+|             this$0 ➜ ArrayList#2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                        |                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                               |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:969)                                                     |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                 |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:971)                                                     |                                                                                               |
+|           elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:971)                                            |                                                                                               |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                               |                                                                                               |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                              |                                                                                               |
+|           Array<Object>#2[0] ➜ DeferredLog#1 at ArrayList.Itr.next(ArrayList.java:975)                                       |                                                                                               |
+|         logger.switchOver() at DeferredLogs.switchOverAll(DeferredLogs.java:76)                                              |                                                                                               |
+|           lines ➜ Lines#1 at DeferredLog.switchOver(DeferredLog.java:167)                                                    |                                                                                               |
+|           MONITORENTER at DeferredLog.switchOver(DeferredLog.java:167)                                                       |                                                                                               |
+|           destinationSupplier ➜ Lambda#4 at DeferredLog.switchOver(DeferredLog.java:168)                                     |                                                                                               |
+|           Assert.state(true, "destinationSupplier hasn't been set") at DeferredLog.switchOver(DeferredLog.java:168)          |                                                                                               |
+|           destinationSupplier ➜ Lambda#4 at DeferredLog.switchOver(DeferredLog.java:169)                                     |                                                                                               |
+|           destinationSupplier.get(): RecordingLog#1 at DeferredLog.switchOver(DeferredLog.java:169)                          |                                                                                               |
+|           destination = RecordingLog#1 at DeferredLog.switchOver(DeferredLog.java:169)                                       |                                                                                               |
+|           MONITOREXIT at DeferredLog.switchOver(DeferredLog.java:170)                                                        |                                                                                               |
+|       <iteration 2> at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                                      |                                                                                               |
+|         Itr#3.hasNext(): true at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                            |                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|         Itr#3.next(): DeferredLog#2 at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                      |                                                                                               |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                 |                                                                                               |
+|             this$0 ➜ ArrayList#2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|             modCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                        |                                                                                               |
+|             expectedModCount ➜ 2 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                |                                                                                               |
+|           cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                               |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:969)                                                     |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                 |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.next(ArrayList.java:971)                                                     |                                                                                               |
+|           elementData ➜ Array<Object>#2 at ArrayList.Itr.next(ArrayList.java:971)                                            |                                                                                               |
+|           cursor = 2 at ArrayList.Itr.next(ArrayList.java:974)                                                               |                                                                                               |
+|           lastRet = 1 at ArrayList.Itr.next(ArrayList.java:975)                                                              |                                                                                               |
+|           Array<Object>#2[1] ➜ DeferredLog#2 at ArrayList.Itr.next(ArrayList.java:975)                                       |                                                                                               |
+|         logger.switchOver() at DeferredLogs.switchOverAll(DeferredLogs.java:76)                                              |                                                                                               |
+|           lines ➜ Lines#1 at DeferredLog.switchOver(DeferredLog.java:167)                                                    |                                                                                               |
+|           MONITORENTER at DeferredLog.switchOver(DeferredLog.java:167)                                                       |                                                                                               |
+|           destinationSupplier ➜ Lambda#5 at DeferredLog.switchOver(DeferredLog.java:168)                                     |                                                                                               |
+|           Assert.state(true, "destinationSupplier hasn't been set") at DeferredLog.switchOver(DeferredLog.java:168)          |                                                                                               |
+|           destinationSupplier ➜ Lambda#5 at DeferredLog.switchOver(DeferredLog.java:169)                                     |                                                                                               |
+|           destinationSupplier.get(): RecordingLog#2 at DeferredLog.switchOver(DeferredLog.java:169)                          |                                                                                               |
+|           destination = RecordingLog#2 at DeferredLog.switchOver(DeferredLog.java:169)                                       |                                                                                               |
+|           MONITOREXIT at DeferredLog.switchOver(DeferredLog.java:170)                                                        |                                                                                               |
+|       <iteration 3> at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                                      |                                                                                               |
+|         Itr#3.hasNext(): false at DeferredLogs.switchOverAll(DeferredLogs.java:75)                                           |                                                                                               |
+|           cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                            |                                                                                               |
+|           this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                  |                                                                                               |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                              |                                                                                               |
+|     lines ➜ Lines#1 at DeferredLogs.switchOverAll(DeferredLogs.java:78)                                                      |                                                                                               |
+|     lines.clear() at DeferredLogs.switchOverAll(DeferredLogs.java:78)                                                        |                                                                                               |
+|       lines ➜ ArrayList#3 at DeferredLog.Lines.clear(DeferredLog.java:248)                                                   |                                                                                               |
+|       lines.clear() at DeferredLog.Lines.clear(DeferredLog.java:248)                                                         |                                                                                               |
+|         modCount ➜ 2 at ArrayList.clear(ArrayList.java:650)                                                                  |                                                                                               |
+|         modCount = 3 at ArrayList.clear(ArrayList.java:650)                                                                  |                                                                                               |
+|         elementData ➜ Array<Object>#3 at ArrayList.clear(ArrayList.java:651)                                                 |                                                                                               |
+|         size ➜ 2 at ArrayList.clear(ArrayList.java:652)                                                                      |                                                                                               |
+|         size = 0 at ArrayList.clear(ArrayList.java:652)                                                                      |                                                                                               |
+|         loop(3 iterations) at ArrayList.clear(ArrayList.java:652)                                                            |                                                                                               |
+|           <iteration 1> at ArrayList.clear(ArrayList.java:652)                                                               |                                                                                               |
+|             Array<Object>#3[0] = null at ArrayList.clear(ArrayList.java:653)                                                 |                                                                                               |
+|           <iteration 2> at ArrayList.clear(ArrayList.java:652)                                                               |                                                                                               |
+|             Array<Object>#3[1] = null at ArrayList.clear(ArrayList.java:653)                                                 |                                                                                               |
+|           <iteration 3> at ArrayList.clear(ArrayList.java:652)                                                               |                                                                                               |
+|     MONITOREXIT at DeferredLogs.switchOverAll(DeferredLogs.java:79)                                                          |                                                                                               |
+|   result: void                                                                                                               |                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc DeferredLogsTest#1
+    hb: T-1:0
+  T0:3: Alloc Sink#2
+    hb: T-1:0
+  T0:4: Alloc DeferredLogs#3
+    hb: T-1:0
+  T0:5: Alloc DeferredLog#4
+    hb: T-1:0
+  T0:6: Alloc DeferredLog#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc Lines#7
+    hb: T-1:0
+  T0:9: Alloc ArrayList#8
+    hb: T-1:0
+  T0:10: Alloc DeferredLogs$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc DeferredLogs$$Lambda#10
+    hb: T-1:0
+  T0:12: Alloc Object[]#11
+    hb: T-1:0
+  T0:13: Alloc ArrayList#12
+    hb: T-1:0
+  T0:14: Alloc Object[]#13
+    hb: T-1:0
+  T0:15: Alloc RecordingLog#14
+    hb: T-1:0
+  T0:16: Alloc RecordingLog#15
+    hb: T-1:0
+  T0:17: Actor Start logB(1)
+    hb: T-1:0
+  T0:18: Read^req Plain (as Volatile) DeferredLogsTest#1.b final at DeferredLogsTest.logB(DeferredLogsTest.kt:62)
+    hb: T-1:0
+  T0:19: Read^rsp Plain (as Volatile) DeferredLogsTest#1.b final read=DeferredLog#5 at DeferredLogsTest.logB(DeferredLogsTest.kt:62)
+    rf: T0:2
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) LogLevel.INFO final at org/springframework/boot/logging/DeferredLog.info(DeferredLog.java:117)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) LogLevel.INFO final read=LogLevel#16 at org/springframework/boot/logging/DeferredLog.info(DeferredLog.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain (as Volatile) DeferredLog#5.lines final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:156)
+    hb: T-1:0
+  T0:23: Read^rsp Plain (as Volatile) DeferredLog#5.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:156)
+    rf: T0:6
+    hb: T-1:0
+  T0:24: Lock^req Lines#7
+    hb: T-1:0
+  T0:25: Lock^rsp Lines#7
+    senders: T0:8
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) DeferredLog#5.destination at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:157)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) DeferredLog#5.destination read=null at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:157)
+    rf: T0:6
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) DeferredLog#5.lines final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) DeferredLog#5.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    rf: T0:6
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) DeferredLog#5.destinationSupplier final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) DeferredLog#5.destinationSupplier final read=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    rf: T0:6
+    hb: T-1:0
+  T0:32: Read^req Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final at org/springframework/boot/logging/DeferredLog$Lines.add(DeferredLog.java:244)
+    hb: T-1:0
+  T0:33: Read^rsp Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final read=ArrayList#12 at org/springframework/boot/logging/DeferredLog$Lines.add(DeferredLog.java:244)
+    rf: T0:8
+    hb: T-1:0
+  T0:34: Alloc Line#17
+    hb: T-1:0
+  T0:35: Write Plain (as Volatile) Line#17.DeferredLog$Line.destinationSupplier final write=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:270)
+    hb: T-1:0
+  T0:36: Write Plain (as Volatile) Line#17.DeferredLog$Line.level final write=LogLevel#16 at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:271)
+    hb: T-1:0
+  T0:37: Write Plain (as Volatile) Line#17.DeferredLog$Line.message final write=String#18("b1") at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:272)
+    hb: T-1:0
+  T0:38: Write Plain (as Volatile) Line#17.DeferredLog$Line.throwable final write=null at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:273)
+    hb: T-1:0
+  T0:39: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:40: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:13
+    hb: T-1:0
+  T0:41: Write Plain (as Volatile) ArrayList#12.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:42: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:43: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:13
+    hb: T-1:0
+  T0:44: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:45: Read^rsp Plain (as Volatile) ArrayList#12.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:13
+    hb: T-1:0
+  T0:46: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:47: Read^rsp Plain (as Volatile) ArrayList#12.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:13
+    hb: T-1:0
+  T0:48: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:49: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:13
+    hb: T-1:0
+  T0:50: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:51: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:13
+    hb: T-1:0
+  T0:52: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:53: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Alloc Object[]#19
+    hb: T-1:0
+  T0:55: Write Plain (as Volatile) ArrayList#12.elementData write=Object[]#19 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:56: Write Plain (as Volatile) Object[]#19[0] write=Line#17 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:57: Write Plain (as Volatile) ArrayList#12.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:58: Unlock Lines#7
+    hb: T-1:0
+  T0:59: Actor End logB(1)
+    hb: T-1:0
+  T0:60: Actor Start logA(1)
+    hb: T-1:0
+  T0:61: Read^req Plain (as Volatile) DeferredLogsTest#1.a final at DeferredLogsTest.logA(DeferredLogsTest.kt:60)
+    hb: T-1:0
+  T0:62: Read^rsp Plain (as Volatile) DeferredLogsTest#1.a final read=DeferredLog#4 at DeferredLogsTest.logA(DeferredLogsTest.kt:60)
+    rf: T0:2
+    hb: T-1:0
+  T0:63: Read^req Plain (as Volatile) LogLevel.INFO final at org/springframework/boot/logging/DeferredLog.info(DeferredLog.java:117)
+    hb: T-1:0
+  T0:64: Read^rsp Plain (as Volatile) LogLevel.INFO final read=LogLevel#16 at org/springframework/boot/logging/DeferredLog.info(DeferredLog.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain (as Volatile) DeferredLog#4.lines final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:156)
+    hb: T-1:0
+  T0:66: Read^rsp Plain (as Volatile) DeferredLog#4.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:156)
+    rf: T0:5
+    hb: T-1:0
+  T0:67: Lock^req Lines#7
+    hb: T-1:0
+  T0:68: Lock^rsp Lines#7
+    senders: T0:58
+    hb: T-1:0
+  T0:69: Read^req Plain (as Volatile) DeferredLog#4.destination at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:157)
+    hb: T-1:0
+  T0:70: Read^rsp Plain (as Volatile) DeferredLog#4.destination read=null at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:157)
+    rf: T0:5
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) DeferredLog#4.lines final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) DeferredLog#4.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    rf: T0:5
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) DeferredLog#4.destinationSupplier final at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) DeferredLog#4.destinationSupplier final read=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog.log(DeferredLog.java:161)
+    rf: T0:5
+    hb: T-1:0
+  T0:75: Read^req Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final at org/springframework/boot/logging/DeferredLog$Lines.add(DeferredLog.java:244)
+    hb: T-1:0
+  T0:76: Read^rsp Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final read=ArrayList#12 at org/springframework/boot/logging/DeferredLog$Lines.add(DeferredLog.java:244)
+    rf: T0:8
+    hb: T-1:0
+  T0:77: Alloc Line#20
+    hb: T-1:0
+  T0:78: Write Plain (as Volatile) Line#20.DeferredLog$Line.destinationSupplier final write=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:270)
+    hb: T-1:0
+  T0:79: Write Plain (as Volatile) Line#20.DeferredLog$Line.level final write=LogLevel#16 at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:271)
+    hb: T-1:0
+  T0:80: Write Plain (as Volatile) Line#20.DeferredLog$Line.message final write=String#21("a1") at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:272)
+    hb: T-1:0
+  T0:81: Write Plain (as Volatile) Line#20.DeferredLog$Line.throwable final write=null at org/springframework/boot/logging/DeferredLog$Line.<init>(DeferredLog.java:273)
+    hb: T-1:0
+  T0:82: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:83: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:41
+    hb: T-1:0
+  T0:84: Write Plain (as Volatile) ArrayList#12.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#19 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:55
+    hb: T-1:0
+  T0:87: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:88: Read^rsp Plain (as Volatile) ArrayList#12.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:57
+    hb: T-1:0
+  T0:89: Write Plain (as Volatile) Object[]#19[1] write=Line#20 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:90: Write Plain (as Volatile) ArrayList#12.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:91: Unlock Lines#7
+    hb: T-1:0
+  T0:92: Actor End logA(1)
+    hb: T-1:0
+  T0:93: ThreadFinish [0]
+    hb: T-1:0
+  T0:94: ThreadFork [1]
+    hb: T-1:0
+  T0:95: Actor Start switchOverAll()
+    hb: T-1:0
+  T0:96: Read^req Plain (as Volatile) DeferredLogsTest#1.logs final at DeferredLogsTest.switchOverAll(DeferredLogsTest.kt:64)
+    hb: T-1:0
+  T0:97: Read^rsp Plain (as Volatile) DeferredLogsTest#1.logs final read=DeferredLogs#3 at DeferredLogsTest.switchOverAll(DeferredLogsTest.kt:64)
+    rf: T0:2
+    hb: T-1:0
+  T0:98: Read^req Plain (as Volatile) DeferredLogs#3.lines final at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:71)
+    hb: T-1:0
+  T0:99: Read^rsp Plain (as Volatile) DeferredLogs#3.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:71)
+    rf: T0:4
+    hb: T-1:0
+  T0:100: Lock^req Lines#7
+    hb: T-1:0
+  T0:101: Lock^rsp Lines#7
+    senders: T0:91
+    hb: T-1:0
+  T0:102: Read^req Plain (as Volatile) DeferredLogs#3.lines final at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:72)
+    hb: T-1:0
+  T0:103: Read^rsp Plain (as Volatile) DeferredLogs#3.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:72)
+    rf: T0:4
+    hb: T-1:0
+  T0:104: Read^req Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final at org/springframework/boot/logging/DeferredLog$Lines.iterator(DeferredLog.java:253)
+    hb: T-1:0
+  T0:105: Read^rsp Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final read=ArrayList#12 at org/springframework/boot/logging/DeferredLog$Lines.iterator(DeferredLog.java:253)
+    rf: T0:8
+    hb: T-1:0
+  T0:106: Alloc Itr#22
+    hb: T-1:0
+  T0:107: Write Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final write=ArrayList#12 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0
+  T0:108: Write Plain (as Volatile) Itr#22.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:109: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:110: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:107
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:84
+    hb: T-1:0
+  T0:113: Write Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount write=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:114: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:115: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:106
+    hb: T-1:0
+  T0:116: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:117: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:107
+    hb: T-1:0
+  T0:118: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:119: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:90
+    hb: T-1:0
+  T0:120: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:121: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:107
+    hb: T-1:0
+  T0:122: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:123: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:84
+    hb: T-1:0
+  T0:124: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:125: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:113
+    hb: T-1:0
+  T0:126: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:127: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:106
+    hb: T-1:0
+  T0:128: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:129: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:107
+    hb: T-1:0
+  T0:130: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:131: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:90
+    hb: T-1:0
+  T0:132: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:133: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:107
+    hb: T-1:0
+  T0:134: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:135: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#19 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:55
+    hb: T-1:0
+  T0:136: Write Plain (as Volatile) Itr#22.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:137: Write Plain (as Volatile) Itr#22.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:138: Read^req Plain (as Volatile) Object[]#19[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:139: Read^rsp Plain (as Volatile) Object[]#19[0] read=Line#17 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:56
+    hb: T-1:0
+  T0:140: Read^req Plain (as Volatile) Line#17.DeferredLog$Line.level final at org/springframework/boot/logging/DeferredLog$Line.getLevel(DeferredLog.java:282)
+    hb: T-1:0
+  T0:141: Read^rsp Plain (as Volatile) Line#17.DeferredLog$Line.level final read=LogLevel#16 at org/springframework/boot/logging/DeferredLog$Line.getLevel(DeferredLog.java:282)
+    rf: T0:36
+    hb: T-1:0
+  T0:142: Read^req Plain (as Volatile) Line#17.DeferredLog$Line.destinationSupplier final at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:277)
+    hb: T-1:0
+  T0:143: Read^rsp Plain (as Volatile) Line#17.DeferredLog$Line.destinationSupplier final read=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:277)
+    rf: T0:35
+    hb: T-1:0
+  T0:144: Read^req Plain (as Volatile) Line#17.DeferredLog$Line.destinationSupplier final at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:278)
+    hb: T-1:0
+  T0:145: Read^rsp Plain (as Volatile) Line#17.DeferredLog$Line.destinationSupplier final read=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:278)
+    rf: T0:35
+    hb: T-1:0
+  T0:146: Read^req Plain (as Volatile) Line#17.DeferredLog$Line.message final at org/springframework/boot/logging/DeferredLog$Line.getMessage(DeferredLog.java:286)
+    hb: T-1:0
+  T0:147: Read^rsp Plain (as Volatile) Line#17.DeferredLog$Line.message final read=String#18("b1") at org/springframework/boot/logging/DeferredLog$Line.getMessage(DeferredLog.java:286)
+    rf: T0:37
+    hb: T-1:0
+  T0:148: Read^req Plain (as Volatile) Line#17.DeferredLog$Line.throwable final at org/springframework/boot/logging/DeferredLog$Line.getThrowable(DeferredLog.java:290)
+    hb: T-1:0
+  T0:149: Read^rsp Plain (as Volatile) Line#17.DeferredLog$Line.throwable final read=null at org/springframework/boot/logging/DeferredLog$Line.getThrowable(DeferredLog.java:290)
+    rf: T0:38
+    hb: T-1:0
+  T0:150: Read^req Plain (as Volatile) LogLevel#16.logMethod final at org/springframework/boot/logging/LogLevel.log(LogLevel.java:56)
+    hb: T-1:0
+  T0:151: Read^rsp Plain (as Volatile) LogLevel#16.logMethod final read=LogLevel$$Lambda$184#23 at org/springframework/boot/logging/LogLevel.log(LogLevel.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Plain (as Volatile) LogLevel#16.logMethod final at org/springframework/boot/logging/LogLevel.log(LogLevel.java:57)
+    hb: T-1:0
+  T0:153: Read^rsp Plain (as Volatile) LogLevel#16.logMethod final read=LogLevel$$Lambda$184#23 at org/springframework/boot/logging/LogLevel.log(LogLevel.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:154: Read^req Plain (as Volatile) RecordingLog#15.sink final at RecordingLog.info(DeferredLogsTest.kt:44)
+    hb: T-1:0
+  T0:155: Read^rsp Plain (as Volatile) RecordingLog#15.sink final read=Sink#2 at RecordingLog.info(DeferredLogsTest.kt:44)
+    rf: T0:16
+    hb: T-1:0
+  T0:156: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0
+  T0:157: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T0:3
+    hb: T-1:0
+  T0:158: Lock^req ArrayList#6
+    hb: T-1:0
+  T0:159: Lock^rsp ArrayList#6
+    senders: T0:7
+    hb: T-1:0
+  T0:160: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0
+  T0:161: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T0:3
+    hb: T-1:0
+  T0:162: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:163: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:7
+    hb: T-1:0
+  T0:164: Write Plain (as Volatile) ArrayList#6.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:165: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:166: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:7
+    hb: T-1:0
+  T0:167: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:168: Read^rsp Plain (as Volatile) ArrayList#6.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:7
+    hb: T-1:0
+  T0:169: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:170: Read^rsp Plain (as Volatile) ArrayList#6.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:7
+    hb: T-1:0
+  T0:171: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:172: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:7
+    hb: T-1:0
+  T0:173: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:174: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:7
+    hb: T-1:0
+  T0:175: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:176: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#11 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:177: Alloc Object[]#24
+    hb: T-1:0
+  T0:178: Write Plain (as Volatile) ArrayList#6.elementData write=Object[]#24 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:179: Write Plain (as Volatile) Object[]#24[0] write=String#18("b1") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:180: Write Plain (as Volatile) ArrayList#6.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:181: Read^req Plain (as Volatile) Unit.INSTANCE final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0
+  T0:182: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#25 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:183: Unlock ArrayList#6
+    hb: T-1:0
+  T0:184: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:185: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:136
+    hb: T-1:0
+  T0:186: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:187: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:107
+    hb: T-1:0
+  T0:188: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:189: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:90
+    hb: T-1:0
+  T0:190: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:191: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:107
+    hb: T-1:0
+  T0:192: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:193: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:84
+    hb: T-1:0
+  T0:194: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:195: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:113
+    hb: T-1:0
+  T0:196: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:197: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:136
+    hb: T-1:0
+  T0:198: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:199: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:107
+    hb: T-1:0
+  T0:200: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:201: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:90
+    hb: T-1:0
+  T0:202: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:203: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:107
+    hb: T-1:0
+  T0:204: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:205: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#19 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:55
+    hb: T-1:0
+  T0:206: Write Plain (as Volatile) Itr#22.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:207: Write Plain (as Volatile) Itr#22.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:208: Read^req Plain (as Volatile) Object[]#19[1] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:209: Read^rsp Plain (as Volatile) Object[]#19[1] read=Line#20 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:89
+    hb: T-1:0
+  T0:210: Read^req Plain (as Volatile) Line#20.DeferredLog$Line.level final at org/springframework/boot/logging/DeferredLog$Line.getLevel(DeferredLog.java:282)
+    hb: T-1:0
+  T0:211: Read^rsp Plain (as Volatile) Line#20.DeferredLog$Line.level final read=LogLevel#16 at org/springframework/boot/logging/DeferredLog$Line.getLevel(DeferredLog.java:282)
+    rf: T0:79
+    hb: T-1:0
+  T0:212: Read^req Plain (as Volatile) Line#20.DeferredLog$Line.destinationSupplier final at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:277)
+    hb: T-1:0
+  T0:213: Read^rsp Plain (as Volatile) Line#20.DeferredLog$Line.destinationSupplier final read=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:277)
+    rf: T0:78
+    hb: T-1:0
+  T0:214: Read^req Plain (as Volatile) Line#20.DeferredLog$Line.destinationSupplier final at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:278)
+    hb: T-1:0
+  T0:215: Read^rsp Plain (as Volatile) Line#20.DeferredLog$Line.destinationSupplier final read=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog$Line.getDestination(DeferredLog.java:278)
+    rf: T0:78
+    hb: T-1:0
+  T0:216: Read^req Plain (as Volatile) Line#20.DeferredLog$Line.message final at org/springframework/boot/logging/DeferredLog$Line.getMessage(DeferredLog.java:286)
+    hb: T-1:0
+  T0:217: Read^rsp Plain (as Volatile) Line#20.DeferredLog$Line.message final read=String#21("a1") at org/springframework/boot/logging/DeferredLog$Line.getMessage(DeferredLog.java:286)
+    rf: T0:80
+    hb: T-1:0
+  T0:218: Read^req Plain (as Volatile) Line#20.DeferredLog$Line.throwable final at org/springframework/boot/logging/DeferredLog$Line.getThrowable(DeferredLog.java:290)
+    hb: T-1:0
+  T0:219: Read^rsp Plain (as Volatile) Line#20.DeferredLog$Line.throwable final read=null at org/springframework/boot/logging/DeferredLog$Line.getThrowable(DeferredLog.java:290)
+    rf: T0:81
+    hb: T-1:0
+  T0:220: Read^req Plain (as Volatile) LogLevel#16.logMethod final at org/springframework/boot/logging/LogLevel.log(LogLevel.java:56)
+    hb: T-1:0
+  T0:221: Read^rsp Plain (as Volatile) LogLevel#16.logMethod final read=LogLevel$$Lambda$184#23 at org/springframework/boot/logging/LogLevel.log(LogLevel.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:222: Read^req Plain (as Volatile) LogLevel#16.logMethod final at org/springframework/boot/logging/LogLevel.log(LogLevel.java:57)
+    hb: T-1:0
+  T0:223: Read^rsp Plain (as Volatile) LogLevel#16.logMethod final read=LogLevel$$Lambda$184#23 at org/springframework/boot/logging/LogLevel.log(LogLevel.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:224: Read^req Plain (as Volatile) RecordingLog#14.sink final at RecordingLog.info(DeferredLogsTest.kt:44)
+    hb: T-1:0
+  T0:225: Read^rsp Plain (as Volatile) RecordingLog#14.sink final read=Sink#2 at RecordingLog.info(DeferredLogsTest.kt:44)
+    rf: T0:15
+    hb: T-1:0
+  T0:226: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0
+  T0:227: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T0:3
+    hb: T-1:0
+  T0:228: Lock^req ArrayList#6
+    hb: T-1:0
+  T0:229: Lock^rsp ArrayList#6
+    senders: T1:52
+    hb: T-1:0, T1:52
+  T0:230: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0, T1:52
+  T0:231: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T0:3
+    hb: T-1:0, T1:52
+  T0:232: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:52
+  T0:233: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:164
+    hb: T-1:0, T1:52
+  T0:234: Write Plain (as Volatile) ArrayList#6.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:52
+  T0:235: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:52
+  T0:236: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#24 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:178
+    hb: T-1:0, T1:52
+  T0:237: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:52
+  T0:238: Read^rsp Plain (as Volatile) ArrayList#6.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:180
+    hb: T-1:0, T1:52
+  T0:239: Write Plain (as Volatile) Object[]#24[1] write=String#21("a1") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:52
+  T0:240: Write Plain (as Volatile) ArrayList#6.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:52
+  T0:241: Read^req Plain (as Volatile) Unit.INSTANCE final at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    hb: T-1:0, T1:52
+  T0:242: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#25 at Sink.<unknown method>(DeferredLogsTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T1:52
+  T0:243: Unlock ArrayList#6
+    hb: T-1:0, T1:52
+  T0:244: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:245: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:206
+    hb: T-1:0, T1:52
+  T0:246: Read^req Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:247: Read^rsp Plain (as Volatile) Itr#22.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:107
+    hb: T-1:0, T1:52
+  T0:248: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:249: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:90
+    hb: T-1:0, T1:52
+  T0:250: Read^req Plain (as Volatile) DeferredLogs#3.loggers final at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:75)
+    hb: T-1:0, T1:52
+  T0:251: Read^rsp Plain (as Volatile) DeferredLogs#3.loggers final read=ArrayList#8 at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:75)
+    rf: T0:4
+    hb: T-1:0, T1:52
+  T0:252: Alloc Itr#26
+    hb: T-1:0, T1:52
+  T0:253: Write Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final write=ArrayList#8 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:52
+  T0:254: Write Plain (as Volatile) Itr#26.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:52
+  T0:255: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:52
+  T0:256: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:257: Read^req Plain (as Volatile) ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:52
+  T0:258: Read^rsp Plain (as Volatile) ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:259: Write Plain (as Volatile) Itr#26.ArrayList$Itr.expectedModCount write=2 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:52
+  T0:260: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:261: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:252
+    hb: T-1:0, T1:52
+  T0:262: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:263: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:264: Read^req Plain (as Volatile) ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:265: Read^rsp Plain (as Volatile) ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:266: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:267: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:268: Read^req Plain (as Volatile) ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:269: Read^rsp Plain (as Volatile) ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:270: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:271: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:259
+    hb: T-1:0, T1:52
+  T0:272: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:52
+  T0:273: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:252
+    hb: T-1:0, T1:52
+  T0:274: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:52
+  T0:275: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:276: Read^req Plain (as Volatile) ArrayList#8.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:52
+  T0:277: Read^rsp Plain (as Volatile) ArrayList#8.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:278: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:52
+  T0:279: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:280: Read^req Plain (as Volatile) ArrayList#8.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:52
+  T0:281: Read^rsp Plain (as Volatile) ArrayList#8.elementData read=Object[]#13 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:282: Write Plain (as Volatile) Itr#26.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:52
+  T0:283: Write Plain (as Volatile) Itr#26.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:52
+  T0:284: Read^req Plain (as Volatile) Object[]#13[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:52
+  T0:285: Read^rsp Plain (as Volatile) Object[]#13[0] read=DeferredLog#4 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:14
+    hb: T-1:0, T1:52
+  T0:286: Read^req Plain (as Volatile) DeferredLog#4.lines final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:167)
+    hb: T-1:0, T1:52
+  T0:287: Read^rsp Plain (as Volatile) DeferredLog#4.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:167)
+    rf: T0:5
+    hb: T-1:0, T1:52
+  T0:288: Lock^req Lines#7
+    hb: T-1:0, T1:52
+  T0:289: Lock^rsp Lines#7
+    senders: T0:8
+    hb: T-1:0, T1:52
+  T0:290: Read^req Plain (as Volatile) DeferredLog#4.destinationSupplier final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:168)
+    hb: T-1:0, T1:52
+  T0:291: Read^rsp Plain (as Volatile) DeferredLog#4.destinationSupplier final read=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:168)
+    rf: T0:5
+    hb: T-1:0, T1:52
+  T0:292: Read^req Plain (as Volatile) DeferredLog#4.destinationSupplier final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    hb: T-1:0, T1:52
+  T0:293: Read^rsp Plain (as Volatile) DeferredLog#4.destinationSupplier final read=DeferredLogs$$Lambda#9 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    rf: T0:5
+    hb: T-1:0, T1:52
+  T0:294: Write Plain (as Volatile) DeferredLog#4.destination write=RecordingLog#14 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    hb: T-1:0, T1:52
+  T0:295: Unlock Lines#7
+    hb: T-1:0, T1:52
+  T0:296: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:297: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:282
+    hb: T-1:0, T1:52
+  T0:298: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:299: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:300: Read^req Plain (as Volatile) ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:301: Read^rsp Plain (as Volatile) ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:302: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:303: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:304: Read^req Plain (as Volatile) ArrayList#8.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:305: Read^rsp Plain (as Volatile) ArrayList#8.AbstractList.modCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:306: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:52
+  T0:307: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.expectedModCount read=2 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:259
+    hb: T-1:0, T1:52
+  T0:308: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:52
+  T0:309: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:282
+    hb: T-1:0, T1:52
+  T0:310: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:52
+  T0:311: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:312: Read^req Plain (as Volatile) ArrayList#8.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:52
+  T0:313: Read^rsp Plain (as Volatile) ArrayList#8.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:314: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:52
+  T0:315: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:316: Read^req Plain (as Volatile) ArrayList#8.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:52
+  T0:317: Read^rsp Plain (as Volatile) ArrayList#8.elementData read=Object[]#13 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:318: Write Plain (as Volatile) Itr#26.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:52
+  T0:319: Write Plain (as Volatile) Itr#26.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:52
+  T0:320: Read^req Plain (as Volatile) Object[]#13[1] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:52
+  T0:321: Read^rsp Plain (as Volatile) Object[]#13[1] read=DeferredLog#5 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:14
+    hb: T-1:0, T1:52
+  T0:322: Read^req Plain (as Volatile) DeferredLog#5.lines final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:167)
+    hb: T-1:0, T1:52
+  T0:323: Read^rsp Plain (as Volatile) DeferredLog#5.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:167)
+    rf: T0:6
+    hb: T-1:0, T1:52
+  T0:324: Lock^req Lines#7
+    hb: T-1:0, T1:52
+  T0:325: Lock^rsp Lines#7
+    senders: T0:8
+    hb: T-1:0, T1:52
+  T0:326: Read^req Plain (as Volatile) DeferredLog#5.destinationSupplier final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:168)
+    hb: T-1:0, T1:52
+  T0:327: Read^rsp Plain (as Volatile) DeferredLog#5.destinationSupplier final read=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:168)
+    rf: T0:6
+    hb: T-1:0, T1:52
+  T0:328: Read^req Plain (as Volatile) DeferredLog#5.destinationSupplier final at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    hb: T-1:0, T1:52
+  T0:329: Read^rsp Plain (as Volatile) DeferredLog#5.destinationSupplier final read=DeferredLogs$$Lambda#10 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    rf: T0:6
+    hb: T-1:0, T1:52
+  T0:330: Write Plain (as Volatile) DeferredLog#5.destination write=RecordingLog#15 at org/springframework/boot/logging/DeferredLog.switchOver(DeferredLog.java:169)
+    hb: T-1:0, T1:52
+  T0:331: Unlock Lines#7
+    hb: T-1:0, T1:52
+  T0:332: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:333: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:318
+    hb: T-1:0, T1:52
+  T0:334: Read^req Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:335: Read^rsp Plain (as Volatile) Itr#26.ArrayList$Itr.this$0 final read=ArrayList#8 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:253
+    hb: T-1:0, T1:52
+  T0:336: Read^req Plain (as Volatile) ArrayList#8.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:52
+  T0:337: Read^rsp Plain (as Volatile) ArrayList#8.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:9
+    hb: T-1:0, T1:52
+  T0:338: Read^req Plain (as Volatile) DeferredLogs#3.lines final at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:78)
+    hb: T-1:0, T1:52
+  T0:339: Read^rsp Plain (as Volatile) DeferredLogs#3.lines final read=Lines#7 at org/springframework/boot/logging/DeferredLogs.switchOverAll(DeferredLogs.java:78)
+    rf: T0:4
+    hb: T-1:0, T1:52
+  T0:340: Read^req Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final at org/springframework/boot/logging/DeferredLog$Lines.clear(DeferredLog.java:248)
+    hb: T-1:0, T1:52
+  T0:341: Read^rsp Plain (as Volatile) Lines#7.DeferredLog$Lines.lines final read=ArrayList#12 at org/springframework/boot/logging/DeferredLog$Lines.clear(DeferredLog.java:248)
+    rf: T0:8
+    hb: T-1:0, T1:52
+  T0:342: Read^req Plain (as Volatile) ArrayList#12.AbstractList.modCount at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:52
+  T0:343: Read^rsp Plain (as Volatile) ArrayList#12.AbstractList.modCount read=2 at java/util/ArrayList.clear(ArrayList.java:650)
+    rf: T0:84
+    hb: T-1:0, T1:52
+  T0:344: Write Plain (as Volatile) ArrayList#12.AbstractList.modCount write=3 at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T1:52
+  T0:345: Read^req Plain (as Volatile) ArrayList#12.elementData at java/util/ArrayList.clear(ArrayList.java:651)
+    hb: T-1:0, T1:52
+  T0:346: Read^rsp Plain (as Volatile) ArrayList#12.elementData read=Object[]#19 at java/util/ArrayList.clear(ArrayList.java:651)
+    rf: T0:55
+    hb: T-1:0, T1:52
+  T0:347: Read^req Plain (as Volatile) ArrayList#12.size at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:52
+  T0:348: Read^rsp Plain (as Volatile) ArrayList#12.size read=2 at java/util/ArrayList.clear(ArrayList.java:652)
+    rf: T0:90
+    hb: T-1:0, T1:52
+  T0:349: Write Plain (as Volatile) ArrayList#12.size write=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T1:52
+  T0:350: Write Plain (as Volatile) Object[]#19[0] write=null at java/util/ArrayList.clear(ArrayList.java:653)
+    hb: T-1:0, T1:52
+  T0:351: Write Plain (as Volatile) Object[]#19[1] write=null at java/util/ArrayList.clear(ArrayList.java:653)
+    hb: T-1:0, T1:52
+  T0:352: Unlock Lines#7
+    hb: T-1:0, T1:52
+  T0:353: Actor End switchOverAll()
+    hb: T-1:0, T1:52
+  T0:354: ThreadFinish [0]
+    hb: T-1:0, T1:52
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:94
+    hb: T-1:0, T0:94
+  T1:2: Actor Start delivered()
+    hb: T-1:0, T0:94
+  T1:3: Read^req Plain (as Volatile) DeferredLogsTest#1.sink final at DeferredLogsTest.delivered(DeferredLogsTest.kt:67)
+    hb: T-1:0, T0:94
+  T1:4: Read^rsp Plain (as Volatile) DeferredLogsTest#1.sink final read=Sink#2 at DeferredLogsTest.delivered(DeferredLogsTest.kt:67)
+    rf: T0:2
+    hb: T-1:0, T0:94
+  T1:5: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:21)
+    hb: T-1:0, T0:94
+  T1:6: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:21)
+    rf: T0:3
+    hb: T-1:0, T0:94
+  T1:7: Lock^req ArrayList#6
+    hb: T-1:0, T0:94
+  T1:8: Lock^rsp ArrayList#6
+    senders: T0:183
+    hb: T-1:0, T0:183
+  T1:9: Alloc StringBuilder#27
+    hb: T-1:0, T0:183
+  T1:10: Read^req Plain (as Volatile) Sink#2.lines final at Sink.<unknown method>(DeferredLogsTest.kt:23)
+    hb: T-1:0, T0:183
+  T1:11: Read^rsp Plain (as Volatile) Sink#2.lines final read=ArrayList#6 at Sink.<unknown method>(DeferredLogsTest.kt:23)
+    rf: T0:3
+    hb: T-1:0, T0:183
+  T1:12: Alloc Itr#28
+    hb: T-1:0, T0:183
+  T1:13: Write Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final write=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T0:183
+  T1:14: Write Plain (as Volatile) Itr#28.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T0:183
+  T1:15: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:183
+  T1:16: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:17: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:183
+  T1:18: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:164
+    hb: T-1:0, T0:183
+  T1:19: Write Plain (as Volatile) Itr#28.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:183
+  T1:20: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:21: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:12
+    hb: T-1:0, T0:183
+  T1:22: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:23: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:24: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:25: Read^rsp Plain (as Volatile) ArrayList#6.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:180
+    hb: T-1:0, T0:183
+  T1:26: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:183
+  T1:27: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:28: Read^req Plain (as Volatile) ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:183
+  T1:29: Read^rsp Plain (as Volatile) ArrayList#6.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:164
+    hb: T-1:0, T0:183
+  T1:30: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:183
+  T1:31: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:19
+    hb: T-1:0, T0:183
+  T1:32: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T0:183
+  T1:33: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T1:12
+    hb: T-1:0, T0:183
+  T1:34: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:183
+  T1:35: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:36: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:183
+  T1:37: Read^rsp Plain (as Volatile) ArrayList#6.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:180
+    hb: T-1:0, T0:183
+  T1:38: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:183
+  T1:39: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:40: Read^req Plain (as Volatile) ArrayList#6.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:183
+  T1:41: Read^rsp Plain (as Volatile) ArrayList#6.elementData read=Object[]#24 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:178
+    hb: T-1:0, T0:183
+  T1:42: Write Plain (as Volatile) Itr#28.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T0:183
+  T1:43: Write Plain (as Volatile) Itr#28.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:183
+  T1:44: Read^req Plain (as Volatile) Object[]#24[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:183
+  T1:45: Read^rsp Plain (as Volatile) Object[]#24[0] read=String#18("b1") at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:179
+    hb: T-1:0, T0:183
+  T1:46: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:47: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:42
+    hb: T-1:0, T0:183
+  T1:48: Read^req Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:49: Read^rsp Plain (as Volatile) Itr#28.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:13
+    hb: T-1:0, T0:183
+  T1:50: Read^req Plain (as Volatile) ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:183
+  T1:51: Read^rsp Plain (as Volatile) ArrayList#6.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:180
+    hb: T-1:0, T0:183
+  T1:52: Unlock ArrayList#6
+    hb: T-1:0, T0:183
+  T1:53: Actor End delivered()
+    hb: T-1:0, T0:183
+  T1:54: ThreadFinish [1]
+    hb: T-1:0, T0:183
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#12.AbstractList.modCount: T0:13 -> T0:41 -> T0:84 -> T0:344
+  ArrayList#12.elementData: T0:13 -> T0:55
+  ArrayList#12.size: T0:13 -> T0:57 -> T0:90 -> T0:349
+  ArrayList#6.AbstractList.modCount: T0:7 -> T0:164 -> T0:234
+  ArrayList#6.elementData: T0:7 -> T0:178
+  ArrayList#6.size: T0:7 -> T0:180 -> T0:240
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  DeferredLog#4.destination: T0:5 -> T0:294
+  DeferredLog#4.destinationSupplier: T0:5
+  DeferredLog#4.lines: T0:5
+  DeferredLog#5.destination: T0:6 -> T0:330
+  DeferredLog#5.destinationSupplier: T0:6
+  DeferredLog#5.lines: T0:6
+  DeferredLogs#3.lines: T0:4
+  DeferredLogsTest#1.a: T0:2
+  DeferredLogsTest#1.b: T0:2
+  DeferredLogsTest#1.logs: T0:2
+  DeferredLogsTest#1.sink: T0:2
+  Itr#22.ArrayList$Itr.cursor: T0:106 -> T0:136 -> T0:206
+  Itr#22.ArrayList$Itr.expectedModCount: T0:106 -> T0:113
+  Itr#22.ArrayList$Itr.lastRet: T0:106 -> T0:108 -> T0:137 -> T0:207
+  Itr#22.ArrayList$Itr.this$0: T0:106 -> T0:107
+  Itr#26.ArrayList$Itr.cursor: T0:252 -> T0:282 -> T0:318
+  Itr#26.ArrayList$Itr.expectedModCount: T0:252 -> T0:259
+  Itr#26.ArrayList$Itr.lastRet: T0:252 -> T0:254 -> T0:283 -> T0:319
+  Itr#26.ArrayList$Itr.this$0: T0:252 -> T0:253
+  Itr#28.ArrayList$Itr.cursor: T1:12 -> T1:42
+  Itr#28.ArrayList$Itr.expectedModCount: T1:12 -> T1:19
+  Itr#28.ArrayList$Itr.lastRet: T1:12 -> T1:14 -> T1:43
+  Itr#28.ArrayList$Itr.this$0: T1:12 -> T1:13
+  Line#17.DeferredLog$Line.destinationSupplier: T0:34 -> T0:35
+  Line#17.DeferredLog$Line.level: T0:34 -> T0:36
+  Line#17.DeferredLog$Line.message: T0:34 -> T0:37
+  Line#17.DeferredLog$Line.throwable: T0:34 -> T0:38
+  Line#20.DeferredLog$Line.destinationSupplier: T0:77 -> T0:78
+  Line#20.DeferredLog$Line.level: T0:77 -> T0:79
+  Line#20.DeferredLog$Line.message: T0:77 -> T0:80
+  Line#20.DeferredLog$Line.throwable: T0:77 -> T0:81
+  Lines#7.DeferredLog$Lines.lines: T0:8
+  LogLevel#16.logMethod: T-1:0
+  LogLevel.INFO: T-1:0
+  Object[]#19[0]: T0:54 -> T0:56 -> T0:350
+  Object[]#19[1]: T0:54 -> T0:89 -> T0:351
+  Object[]#24[0]: T0:177 -> T0:179
+  Object[]#24[1]: T0:177 -> T0:239
+  RecordingLog#14.sink: T0:15
+  RecordingLog#15.sink: T0:16
+  Sink#2.lines: T0:3
+  Unit.INSTANCE: T-1:0
+
+---- FAILURE: sc(DeferredLogsTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at DeferredLogsTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=DeferredLogsTest method=sc status=FAIL millis=45287

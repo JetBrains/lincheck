@@ -1,0 +1,300 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ----------------------------------------------------- |
+|   Thread 1   |   Thread 2   |        Thread 3         |
+| ----------------------------------------------------- |
+| add(1): void | add(2): void | getReturnsNull(0): true |
+| ----------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAccumulatorNullElementTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1, 2]
+    hb: T-1:0
+  T0:4: Actor Start add(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingAccumulatorNullElementTest#1.acc final at FindingAccumulatorNullElementTest.add(FindingAccumulatorNullElementTest.kt:12)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingAccumulatorNullElementTest#1.acc final read=Accumulator#2 at FindingAccumulatorNullElementTest.add(FindingAccumulatorNullElementTest.kt:12)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile Accumulator#2.nextIndex at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:59)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile Accumulator#2.nextIndex read=0 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:60)
+    hb: T-1:0
+  T0:10: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain Accumulator.nextIndexUpdater final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0
+  T0:12: Read^rsp Plain Accumulator.nextIndexUpdater final read=AtomicIntegerFieldUpdaterImpl#4 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile Accumulator#2.nextIndex compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile Accumulator#2.nextIndex read=0 compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile Accumulator#2.nextIndex write=1 compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0
+  T0:16: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    hb: T-1:0
+  T0:17: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain Object[]#3[0] write=Integer#5(1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    hb: T-1:0
+  T0:19: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile Accumulator#2.presentCount read=0 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain Accumulator.presentCountUpdater final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Accumulator.presentCountUpdater final read=AtomicIntegerFieldUpdaterImpl#6 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile Accumulator#2.presentCount compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile Accumulator#2.presentCount read=1 compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T1:29
+    hb: T-1:0, T1:29
+  T0:25: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    hb: T-1:0, T1:29
+  T0:26: Read^rsp Volatile Accumulator#2.presentCount read=1 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    rf: T1:29
+    hb: T-1:0, T1:29
+  T0:27: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:28: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:29: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:30: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:31: Read^req Plain Object[]#3[1] at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:32: Read^rsp Plain Object[]#3[1] read=Integer#7(2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T1:16
+    hb: T-1:0, T1:29
+  T0:33: Read^req Plain Accumulator.presentCountUpdater final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T1:29
+  T0:34: Read^rsp Plain Accumulator.presentCountUpdater final read=AtomicIntegerFieldUpdaterImpl#6 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:35: Read^req Volatile Accumulator#2.presentCount compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T1:29
+  T0:36: Read^rsp Volatile Accumulator#2.presentCount read=1 compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T1:29
+    hb: T-1:0, T1:29
+  T0:37: Write Volatile Accumulator#2.presentCount write=2 compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T1:29
+  T0:38: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    hb: T-1:0, T1:29
+  T0:39: Read^rsp Volatile Accumulator#2.presentCount read=2 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    rf: T0:37
+    hb: T-1:0, T1:29
+  T0:40: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:41: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:42: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:43: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:44: Read^req Plain Object[]#3[2] at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T1:29
+  T0:45: Read^rsp Plain Object[]#3[2] read=null at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T1:29
+  T0:46: Actor End add(1)
+    hb: T-1:0, T1:29
+  T0:47: ThreadFinish [0]
+    hb: T-1:0, T1:29
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add(2)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingAccumulatorNullElementTest#1.acc final at FindingAccumulatorNullElementTest.add(FindingAccumulatorNullElementTest.kt:12)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingAccumulatorNullElementTest#1.acc final read=Accumulator#2 at FindingAccumulatorNullElementTest.add(FindingAccumulatorNullElementTest.kt:12)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile Accumulator#2.nextIndex at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:59)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile Accumulator#2.nextIndex read=1 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:59)
+    rf: T0:15
+    hb: T-1:0, T0:15
+  T1:7: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:60)
+    hb: T-1:0, T0:15
+  T1:8: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:60)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:9: Read^req Plain Accumulator.nextIndexUpdater final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0, T0:15
+  T1:10: Read^rsp Plain Accumulator.nextIndexUpdater final read=AtomicIntegerFieldUpdaterImpl#4 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:11: Read^req Volatile Accumulator#2.nextIndex compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0, T0:15
+  T1:12: Read^rsp Volatile Accumulator#2.nextIndex read=1 compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    rf: T0:15
+    hb: T-1:0, T0:15
+  T1:13: Write Volatile Accumulator#2.nextIndex write=2 compareAndSet(1, 2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:62)
+    hb: T-1:0, T0:15
+  T1:14: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    hb: T-1:0, T0:15
+  T1:15: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:16: Write Plain Object[]#3[1] write=Integer#7(2) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:65)
+    hb: T-1:0, T0:15
+  T1:17: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    hb: T-1:0, T0:15
+  T1:18: Read^rsp Volatile Accumulator#2.presentCount read=0 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:19: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:15
+  T1:20: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:21: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:15
+  T1:22: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:23: Read^req Plain Object[]#3[0] at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:15
+  T1:24: Read^rsp Plain Object[]#3[0] read=Integer#5(1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T0:18
+    hb: T-1:0, T0:15
+  T1:25: Read^req Plain Accumulator.presentCountUpdater final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T0:15
+  T1:26: Read^rsp Plain Accumulator.presentCountUpdater final read=AtomicIntegerFieldUpdaterImpl#6 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:27: Read^req Volatile Accumulator#2.presentCount compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T0:15
+  T1:28: Read^rsp Volatile Accumulator#2.presentCount read=0 compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:29: Write Volatile Accumulator#2.presentCount write=1 compareAndSet(0, 1) at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:87)
+    hb: T-1:0, T0:15
+  T1:30: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    hb: T-1:0, T0:15
+  T1:31: Read^rsp Volatile Accumulator#2.presentCount read=2 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:74)
+    rf: T0:37
+    hb: T-1:0, T0:37
+  T1:32: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:37
+  T1:33: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:34: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:37
+  T1:35: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:36: Read^req Plain Object[]#3[2] at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    hb: T-1:0, T0:37
+  T1:37: Read^rsp Plain Object[]#3[2] read=null at org/apache/cassandra/utils/concurrent/Accumulator.add(Accumulator.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:37
+  T1:38: Actor End add(2)
+    hb: T-1:0, T0:37
+  T1:39: ThreadFinish [1]
+    hb: T-1:0, T0:37
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T2:2: Actor Start getReturnsNull(0)
+    hb: T-1:0, T0:3
+  T2:3: Read^req Plain FindingAccumulatorNullElementTest#1.acc final at FindingAccumulatorNullElementTest.getReturnsNull(FindingAccumulatorNullElementTest.kt:20)
+    hb: T-1:0, T0:3
+  T2:4: Read^rsp Plain FindingAccumulatorNullElementTest#1.acc final read=Accumulator#2 at FindingAccumulatorNullElementTest.getReturnsNull(FindingAccumulatorNullElementTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T2:5: Read^req Volatile Accumulator#2.presentCount at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:136)
+    hb: T-1:0, T0:3
+  T2:6: Read^rsp Volatile Accumulator#2.presentCount read=1 at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:136)
+    rf: T1:29
+    hb: T-1:0, T0:15, T1:29
+  T2:7: Read^req Plain Accumulator#2.values final at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:138)
+    hb: T-1:0, T0:15, T1:29
+  T2:8: Read^rsp Plain Accumulator#2.values final read=Object[]#3 at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:138)
+    rf: T-1:0
+    hb: T-1:0, T0:15, T1:29
+  T2:9: Read^req Plain Object[]#3[0] at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:138)
+    hb: T-1:0, T0:15, T1:29
+  T2:10: Read^rsp Plain Object[]#3[0] read=null at org/apache/cassandra/utils/concurrent/Accumulator.get(Accumulator.java:138)
+    rf: T-1:0
+    hb: T-1:0, T0:15, T1:29
+  T2:11: Actor End getReturnsNull(0)
+    hb: T-1:0, T0:15, T1:29
+  T2:12: ThreadFinish [2]
+    hb: T-1:0, T0:15, T1:29
+Coherence (adjacent atomic writes, including initialization):
+  Accumulator#2.nextIndex: T-1:0 -> T0:15 -> T1:13
+  Accumulator#2.presentCount: T-1:0 -> T1:29 -> T0:37
+  Accumulator#2.values: T-1:0
+  Accumulator.nextIndexUpdater: T-1:0
+  Accumulator.presentCountUpdater: T-1:0
+  FindingAccumulatorNullElementTest#1.acc: T0:2
+  Object[]#3[0]: T-1:0
+  Object[]#3[1]: T-1:0
+  Object[]#3[2]: T-1:0
+Additional coherence edges involving plain writes:
+  Object[]#3[0]: T-1:0 -> T0:18
+  Object[]#3[1]: T-1:0 -> T1:16
+
+---- FAILURE: jmm(FindingAccumulatorNullElementTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingAccumulatorNullElementTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAccumulatorNullElementTest method=jmm status=FAIL millis=5371

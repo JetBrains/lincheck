@@ -1,0 +1,117 @@
+{
+  "finding": "F1",
+  "caption": "JournaledLruDiskCache with no file for k3, driven as in the test (EntryCacheSupport.kt); thread 1 puts k3 while thread 2 clears the cache and puts k3.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "put(k3)"
+    },
+    {
+      "id": "T2",
+      "name": "clear(), put(k3)"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "entries[k3]",
+      "kind": "value"
+    },
+    {
+      "key": "e1",
+      "label": "E1 lockCount / lock",
+      "kind": "value"
+    },
+    {
+      "key": "e2",
+      "label": "E2 lockCount / lock",
+      "kind": "value"
+    },
+    {
+      "key": "file",
+      "label": "file k3 on disk",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "map": "none",
+    "e1": "-",
+    "e2": "-",
+    "file": "absent"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "put(k3)",
+      "action": "beginPut gets a new entry E1 and takes its write lock",
+      "src": "JournaledLruDiskCache.java:297-298, EntryCache.java:105-111",
+      "set": {
+        "map": "E1",
+        "e1": "1 / L1 (T1 holds it)"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "clear()",
+      "action": "deletes all files and empties the entry maps; E1 is dropped although T1 holds its lock",
+      "src": "JournaledLruDiskCache.java:182, 185; EntryCache.java:17-20",
+      "set": {
+        "map": "none"
+      },
+      "mark": "bad",
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "put(k3)",
+      "action": "entries.get creates a new entry E2; takes its lock, writes and commits the file",
+      "src": "EntryCache.java:22-31; JournaledLruDiskCache.java:356-363",
+      "set": {
+        "map": "E2",
+        "e2": "1 / L2",
+        "file": "present"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "put(k3)",
+      "action": "abortPutIfNotCommitted releases E2: the count drops to 0 and the lock field is cleared",
+      "src": "JournaledLruDiskCache.java:399-400, EntryCache.java:113-119",
+      "set": {
+        "e2": "0 / null"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "put(k3)",
+      "action": "beginPut finds the committed file and returns null: nothing to write",
+      "src": "JournaledLruDiskCache.java:301-302",
+      "reads": "exists(k3) → true"
+    },
+    {
+      "thread": "T1",
+      "op": "put(k3)",
+      "action": "abortPutIfNotCommitted looks k3 up again, gets E2, lowers its count to -1 and calls writeLock() on null",
+      "src": "JournaledLruDiskCache.java:399-400, EntryCache.java:100-102",
+      "reads": "entries[k3] → E2, not E1",
+      "set": {
+        "e2": "-1 / null"
+      },
+      "mark": "bad",
+      "result": "NullPointerException"
+    },
+    {
+      "thread": "after",
+      "op": "get(k3)",
+      "action": "acquireReadLock raises the count from -1 to 0, which creates no lock, and calls readLock() on null",
+      "src": "EntryCache.java:83-85, 105-111",
+      "set": {
+        "e2": "0 / null"
+      },
+      "mark": "bad",
+      "result": "NullPointerException"
+    }
+  ],
+  "outcome": "Thread 1's put and the later get both throw NullPointerException, and E1's write lock is never released, so a get that found E1 before clear() would wait forever. In every sequential order each put takes and releases the lock of one entry and every call completes."
+}

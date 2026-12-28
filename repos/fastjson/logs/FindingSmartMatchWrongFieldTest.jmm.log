@@ -1,0 +1,1044 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| smartMatch(x)         |                       |
+| --------------------------------------------- |
+| smartMatch(user_name) | smartMatch(user_name) |
+| --------------------------------------------- |
+| smartMatch(user_name) |                       |
+| --------------------------------------------- |
+
+= Invalid execution results =
+| ------------------------------------------------------------- |
+|            Thread 1             |          Thread 2           |
+| ------------------------------------------------------------- |
+| smartMatch(x): null             |                             |
+| ------------------------------------------------------------- |
+| smartMatch(user_name): userName | smartMatch(user_name): null |
+| ------------------------------------------------------------- |
+| smartMatch(user_name): userName |                             |
+| ------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                            |                                Thread 2                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("x"): null                                                                         |                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("user_name"): userName                                                             |                                                                         |
+|   deserializer ➜ JavaBeanDeserializer#1                                                       |                                                                         |
+|   deserializer.smartMatch("user_name"): DefaultFieldDeserializer#2 [recursive call x 2 times] |                                                                         |
+|     getFieldDeserializer("user_name", null): null                                             |                                                                         |
+|     smartMatchHashArray ➜ LongArray#1                                                         |                                                                         |
+|     TypeUtils.fnv1a_64_lower("user_name"): -2849603574742027788                               |                                                                         |
+|     switch                                                                                    |                                                                         |
+|                                                                                               | smartMatch("user_name"): null                                           |
+|                                                                                               |   deserializer ➜ JavaBeanDeserializer#1                                 |
+|                                                                                               |   deserializer.smartMatch("user_name"): null [recursive call x 2 times] |
+|                                                                                               |     getFieldDeserializer("user_name", null): null                       |
+|                                                                                               |     smartMatchHashArray ➜ LongArray#1                                   |
+|                                                                                               |     TypeUtils.fnv1a_64_lower("user_name"): -2849603574742027788         |
+|                                                                                               |     switch                                                              |
+|     smartMatchHashArray ➜ LongArray#1                                                         |                                                                         |
+|     Arrays.binarySearch(LongArray#1, -2849603574742027788): -2                                |                                                                         |
+|     TypeUtils.fnv1a_64_extract("user_name"): -7735419762015468167                             |                                                                         |
+|     switch                                                                                    |                                                                         |
+|                                                                                               |     smartMatchHashArray ➜ LongArray#1                                   |
+|                                                                                               |     Arrays.binarySearch(LongArray#1, -2849603574742027788): -2          |
+|                                                                                               |     TypeUtils.fnv1a_64_extract("user_name"): -7735419762015468167       |
+|                                                                                               |     switch                                                              |
+|     smartMatchHashArray ➜ LongArray#1                                                         |                                                                         |
+|     Arrays.binarySearch(LongArray#1, -7735419762015468167): 0                                 |                                                                         |
+|     smartMatchHashArrayMapping ➜ null                                                         |                                                                         |
+|     smartMatchHashArray ➜ LongArray#1                                                         |                                                                         |
+|     Arrays.fill(ShortArray#1, -1)                                                             |                                                                         |
+|       ShortArray#1[0] = -1 [W186]                                                             |                                                                         |
+|       ShortArray#1[1] = -1                                                                    |                                                                         |
+|     loop(3 iterations) at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)     |                                                                         |
+|     smartMatchHashArrayMapping = ShortArray#1                                                 |                                                                         |
+|     smartMatchHashArrayMapping ➜ ShortArray#1                                                 |                                                                         |
+|     ShortArray#1[0] ➜ 1                                                                       |                                                                         |
+|     isSetFlag(1, null): false                                                                 |                                                                         |
+|     sortedFieldDeserializers ➜ Array<FieldDeserializer>#2                                     |                                                                         |
+|     Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2                                |                                                                         |
+|     fieldDeserializer.fieldInfo ➜ FieldInfo#2                                                 |                                                                         |
+|     fieldInfo.parserFeatures ➜ 0                                                              |                                                                         |
+|     Feature.DisableFieldSmartMatch ➜ DisableFieldSmartMatch                                   |                                                                         |
+|     DisableFieldSmartMatch.mask ➜ 524288                                                      |                                                                         |
+|     fieldInfo.fieldClass ➜ String.class                                                       |                                                                         |
+|   DefaultFieldDeserializer#2.fieldInfo ➜ FieldInfo#2                                          |                                                                         |
+|   FieldInfo#2.name ➜ "userName"                                                               |                                                                         |
+|   result: userName                                                                            |                                                                         |
+|                                                                                               |     smartMatchHashArray ➜ LongArray#1                                   |
+|                                                                                               |     Arrays.binarySearch(LongArray#1, -7735419762015468167): 0           |
+|                                                                                               |     smartMatchHashArrayMapping ➜ ShortArray#1                           |
+|                                                                                               |     smartMatchHashArrayMapping ➜ ShortArray#1                           |
+|                                                                                               |     ShortArray#1[0] ➜ -1 [reads-from W186]                              |
+|                                                                                               |   result: null                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("user_name"): userName                                                             |                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                      Thread 1                                                                                      |                                                                           Thread 2                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("x"): null                                                                                                                                                              |                                                                                                                                                              |
+|   deserializer ➜ JavaBeanDeserializer#1 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                                       |                                                                                                                                                              |
+|   deserializer.smartMatch("x"): null at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19) [recursive call x 2 times]                               |                                                                                                                                                              |
+|     getFieldDeserializer("x", null): null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1298)                                                                       |                                                                                                                                                              |
+|       fieldDeserializerMap ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)                                                                      |                                                                                                                                                              |
+|       sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)                                            |                                                                                                                                                              |
+|       loop(3 iterations) at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                               |                                                                                                                                                              |
+|         <iteration 1> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "id" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                           |                                                                                                                                                              |
+|         <iteration 2> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "userName" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                     |                                                                                                                                                              |
+|         <iteration 3> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|       alterNameFieldDeserializers ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)                                                               |                                                                                                                                                              |
+|     smartMatchHashArray ➜ null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)                                                                                  |                                                                                                                                                              |
+|     sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1302)                                                       |                                                                                                                                                              |
+|     loop(3 iterations) at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                                                          |                                                                                                                                                              |
+|       <iteration 1> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                   |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                   |                                                                                                                                                              |
+|         Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                              |                                                                                                                                                              |
+|         sortedFieldDeserializers[i].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                     |                                                                                                                                                              |
+|         sortedFieldDeserializers[i]fieldInfo.nameHashCode ➜ 628021283683842752 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                  |                                                                                                                                                              |
+|         LongArray#1[0] = 628021283683842752 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                                     |                                                                                                                                                              |
+|       <iteration 2> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                   |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                   |                                                                                                                                                              |
+|         Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                              |                                                                                                                                                              |
+|         sortedFieldDeserializers[i].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                     |                                                                                                                                                              |
+|         sortedFieldDeserializers[i]fieldInfo.nameHashCode ➜ -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                |                                                                                                                                                              |
+|         LongArray#1[1] = -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)                                                                   |                                                                                                                                                              |
+|       <iteration 3> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)                                                   |                                                                                                                                                              |
+|     Arrays.sort(LongArray#1) at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1306)                                                                                    |                                                                                                                                                              |
+|     smartMatchHashArray = LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1307)                                                                           |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_lower("x"): -5808529385363204345 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1311)                                                         |                                                                                                                                                              |
+|       loop(2 iterations) at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                          |                                                                                                                                                              |
+|         <iterations 1-2> at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                          |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -5808529385363204345): -2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                  |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_extract("x"): -5808529385363204345 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1314)                                                       |                                                                                                                                                              |
+|       loop(2 iterations) at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                        |                                                                                                                                                              |
+|         <iterations 1-2> at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                        |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -5808529385363204345): -2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                  |                                                                                                                                                              |
+|   result: null                                                                                                                                                                     |                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("user_name"): userName                                                                                                                                                  |                                                                                                                                                              |
+|   deserializer ➜ JavaBeanDeserializer#1 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                                       |                                                                                                                                                              |
+|   deserializer.smartMatch("user_name"): DefaultFieldDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19) [recursive call x 2 times] |                                                                                                                                                              |
+|     getFieldDeserializer("user_name", null): null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1298)                                                               |                                                                                                                                                              |
+|       fieldDeserializerMap ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)                                                                      |                                                                                                                                                              |
+|       sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)                                            |                                                                                                                                                              |
+|       loop(3 iterations) at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                               |                                                                                                                                                              |
+|         <iteration 1> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "id" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                           |                                                                                                                                                              |
+|         <iteration 2> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "userName" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                     |                                                                                                                                                              |
+|         <iteration 3> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|       alterNameFieldDeserializers ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)                                                               |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)                                                                           |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_lower("user_name"): -2849603574742027788 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1311)                                                 |                                                                                                                                                              |
+|       loop(10 iterations) at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                         |                                                                                                                                                              |
+|         <iterations 1-10> at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                         |                                                                                                                                                              |
+|     switch                                                                                                                                                                         |                                                                                                                                                              |
+|                                                                                                                                                                                    | smartMatch("user_name"): null                                                                                                                                |
+|                                                                                                                                                                                    |   deserializer ➜ JavaBeanDeserializer#1 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                 |
+|                                                                                                                                                                                    |   deserializer.smartMatch("user_name"): null at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19) [recursive call x 2 times] |
+|                                                                                                                                                                                    |     getFieldDeserializer("user_name", null): null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1298)                                         |
+|                                                                                                                                                                                    |       fieldDeserializerMap ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)                                                |
+|                                                                                                                                                                                    |       sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)                      |
+|                                                                                                                                                                                    |       loop(3 iterations) at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                         |
+|                                                                                                                                                                                    |         <iteration 1> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                            |
+|                                                                                                                                                                                    |           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                  |
+|                                                                                                                                                                                    |           Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)             |
+|                                                                                                                                                                                    |           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                  |
+|                                                                                                                                                                                    |           sortedFieldDeserializers[mid]fieldInfo.name ➜ "id" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                     |
+|                                                                                                                                                                                    |         <iteration 2> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                            |
+|                                                                                                                                                                                    |           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                  |
+|                                                                                                                                                                                    |           Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)             |
+|                                                                                                                                                                                    |           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                  |
+|                                                                                                                                                                                    |           sortedFieldDeserializers[mid]fieldInfo.name ➜ "userName" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)               |
+|                                                                                                                                                                                    |         <iteration 3> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                            |
+|                                                                                                                                                                                    |       alterNameFieldDeserializers ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)                                         |
+|                                                                                                                                                                                    |     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)                                                     |
+|                                                                                                                                                                                    |     TypeUtils.fnv1a_64_lower("user_name"): -2849603574742027788 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1311)                           |
+|                                                                                                                                                                                    |       loop(10 iterations) at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                   |
+|                                                                                                                                                                                    |         <iterations 1-10> at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                   |
+|                                                                                                                                                                                    |     switch                                                                                                                                                   |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -2849603574742027788): -2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                  |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_extract("user_name"): -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1314)                                               |                                                                                                                                                              |
+|       loop(10 iterations) at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                       |                                                                                                                                                              |
+|         <iterations 1-10> at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                       |                                                                                                                                                              |
+|     switch                                                                                                                                                                         |                                                                                                                                                              |
+|                                                                                                                                                                                    |     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                     |
+|                                                                                                                                                                                    |     Arrays.binarySearch(LongArray#1, -2849603574742027788): -2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                            |
+|                                                                                                                                                                                    |     TypeUtils.fnv1a_64_extract("user_name"): -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1314)                         |
+|                                                                                                                                                                                    |       loop(10 iterations) at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                 |
+|                                                                                                                                                                                    |         <iterations 1-10> at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                 |
+|                                                                                                                                                                                    |     switch                                                                                                                                                   |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -7735419762015468167): 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                   |                                                                                                                                                              |
+|     smartMatchHashArrayMapping ➜ null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)                                                                           |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1326)                                                                           |                                                                                                                                                              |
+|     Arrays.fill(ShortArray#1, -1) at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1327)                                                                               |                                                                                                                                                              |
+|       ShortArray#1[0] = -1 [W186] at Arrays.fill(Arrays.java:3217)                                                                                                                 |                                                                                                                                                              |
+|       ShortArray#1[1] = -1 at Arrays.fill(Arrays.java:3217)                                                                                                                        |                                                                                                                                                              |
+|     loop(3 iterations) at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                                                          |                                                                                                                                                              |
+|       <iteration 1> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                   |                                                                                                                                                              |
+|         smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                                       |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                   |                                                                                                                                                              |
+|         Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                              |                                                                                                                                                              |
+|         sortedFieldDeserializers[i].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                     |                                                                                                                                                              |
+|         sortedFieldDeserializers[i]fieldInfo.nameHashCode ➜ 628021283683842752 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                  |                                                                                                                                                              |
+|         Arrays.binarySearch(LongArray#1, 628021283683842752): 1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                 |                                                                                                                                                              |
+|         ShortArray#1[1] = 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1331)                                                                                     |                                                                                                                                                              |
+|       <iteration 2> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                   |                                                                                                                                                              |
+|         smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                                       |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                   |                                                                                                                                                              |
+|         Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                              |                                                                                                                                                              |
+|         sortedFieldDeserializers[i].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                                     |                                                                                                                                                              |
+|         sortedFieldDeserializers[i]fieldInfo.nameHashCode ➜ -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                |                                                                                                                                                              |
+|         Arrays.binarySearch(LongArray#1, -7735419762015468167): 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)                                               |                                                                                                                                                              |
+|         ShortArray#1[0] = 1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1331)                                                                                     |                                                                                                                                                              |
+|       <iteration 3> at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                                                             |                                                                                                                                                              |
+|         sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)                                                   |                                                                                                                                                              |
+|     smartMatchHashArrayMapping = ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1334)                                                                   |                                                                                                                                                              |
+|     smartMatchHashArrayMapping ➜ ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                                                   |                                                                                                                                                              |
+|     ShortArray#1[0] ➜ 1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                                                                         |                                                                                                                                                              |
+|     isSetFlag(1, null): false at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1339)                                                                                   |                                                                                                                                                              |
+|     sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)                                                       |                                                                                                                                                              |
+|     Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)                                                  |                                                                                                                                                              |
+|     fieldDeserializer.fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)                                                                   |                                                                                                                                                              |
+|     fieldInfo.parserFeatures ➜ 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                                                |                                                                                                                                                              |
+|     Feature.DisableFieldSmartMatch ➜ DisableFieldSmartMatch at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                     |                                                                                                                                                              |
+|     DisableFieldSmartMatch.mask ➜ 524288 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                                        |                                                                                                                                                              |
+|     fieldInfo.fieldClass ➜ String.class at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)                                                                         |                                                                                                                                                              |
+|   DefaultFieldDeserializer#2.fieldInfo ➜ FieldInfo#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                          |                                                                                                                                                              |
+|   FieldInfo#2.name ➜ "userName" at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                                               |                                                                                                                                                              |
+|   result: userName                                                                                                                                                                 |                                                                                                                                                              |
+|                                                                                                                                                                                    |     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                     |
+|                                                                                                                                                                                    |     Arrays.binarySearch(LongArray#1, -7735419762015468167): 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                             |
+|                                                                                                                                                                                    |     smartMatchHashArrayMapping ➜ ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)                                             |
+|                                                                                                                                                                                    |     smartMatchHashArrayMapping ➜ ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                             |
+|                                                                                                                                                                                    |     ShortArray#1[0] ➜ -1 [reads-from W186] at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                                |
+|                                                                                                                                                                                    |   result: null                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smartMatch("user_name"): userName                                                                                                                                                  |                                                                                                                                                              |
+|   deserializer ➜ JavaBeanDeserializer#1 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                                       |                                                                                                                                                              |
+|   deserializer.smartMatch("user_name"): DefaultFieldDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19) [recursive call x 2 times] |                                                                                                                                                              |
+|     getFieldDeserializer("user_name", null): null at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1298)                                                               |                                                                                                                                                              |
+|       fieldDeserializerMap ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)                                                                      |                                                                                                                                                              |
+|       sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)                                            |                                                                                                                                                              |
+|       loop(3 iterations) at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                               |                                                                                                                                                              |
+|         <iteration 1> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[0] ➜ DefaultFieldDeserializer#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#1 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "id" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                           |                                                                                                                                                              |
+|         <iteration 2> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|           sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                   |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid].fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                        |                                                                                                                                                              |
+|           sortedFieldDeserializers[mid]fieldInfo.name ➜ "userName" at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)                                     |                                                                                                                                                              |
+|         <iteration 3> at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:117)                                                                                  |                                                                                                                                                              |
+|       alterNameFieldDeserializers ➜ null at JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)                                                               |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)                                                                           |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_lower("user_name"): -2849603574742027788 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1311)                                                 |                                                                                                                                                              |
+|       loop(10 iterations) at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                         |                                                                                                                                                              |
+|         <iterations 1-10> at TypeUtils.fnv1a_64_lower(TypeUtils.java:3081)                                                                                                         |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -2849603574742027788): -2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)                                                  |                                                                                                                                                              |
+|     TypeUtils.fnv1a_64_extract("user_name"): -7735419762015468167 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1314)                                               |                                                                                                                                                              |
+|       loop(10 iterations) at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                       |                                                                                                                                                              |
+|         <iterations 1-10> at TypeUtils.fnv1a_64_extract(TypeUtils.java:3065)                                                                                                       |                                                                                                                                                              |
+|     smartMatchHashArray ➜ LongArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                                           |                                                                                                                                                              |
+|     Arrays.binarySearch(LongArray#1, -7735419762015468167): 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)                                                   |                                                                                                                                                              |
+|     smartMatchHashArrayMapping ➜ ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)                                                                   |                                                                                                                                                              |
+|     smartMatchHashArrayMapping ➜ ShortArray#1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                                                   |                                                                                                                                                              |
+|     ShortArray#1[0] ➜ 1 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)                                                                                         |                                                                                                                                                              |
+|     isSetFlag(1, null): false at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1339)                                                                                   |                                                                                                                                                              |
+|     sortedFieldDeserializers ➜ Array<FieldDeserializer>#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)                                                       |                                                                                                                                                              |
+|     Array<FieldDeserializer>#2[1] ➜ DefaultFieldDeserializer#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)                                                  |                                                                                                                                                              |
+|     fieldDeserializer.fieldInfo ➜ FieldInfo#2 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)                                                                   |                                                                                                                                                              |
+|     fieldInfo.parserFeatures ➜ 0 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                                                |                                                                                                                                                              |
+|     Feature.DisableFieldSmartMatch ➜ DisableFieldSmartMatch at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                     |                                                                                                                                                              |
+|     DisableFieldSmartMatch.mask ➜ 524288 at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)                                                                        |                                                                                                                                                              |
+|     fieldInfo.fieldClass ➜ String.class at JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)                                                                         |                                                                                                                                                              |
+|   DefaultFieldDeserializer#2.fieldInfo ➜ FieldInfo#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                          |                                                                                                                                                              |
+|   FieldInfo#2.name ➜ "userName" at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)                                                               |                                                                                                                                                              |
+|   result: userName                                                                                                                                                                 |                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSmartMatchWrongFieldTest#1
+    hb: T-1:0
+  T0:3: Alloc JavaBeanDeserializer#2
+    hb: T-1:0
+  T0:4: Alloc FieldDeserializer[]#3
+    hb: T-1:0
+  T0:5: Alloc FieldDeserializer[]#4
+    hb: T-1:0
+  T0:6: Alloc JavaBeanInfo#5
+    hb: T-1:0
+  T0:7: Alloc DefaultFieldDeserializer#6
+    hb: T-1:0
+  T0:8: Alloc DefaultFieldDeserializer#7
+    hb: T-1:0
+  T0:9: Alloc Constructor#8
+    hb: T-1:0
+  T0:10: Alloc FieldInfo[]#9
+    hb: T-1:0
+  T0:11: Alloc FieldInfo#10
+    hb: T-1:0
+  T0:12: Alloc FieldInfo#11
+    hb: T-1:0
+  T0:13: Alloc Method#12
+    hb: T-1:0
+  T0:14: Alloc Field#13
+    hb: T-1:0
+  T0:15: Alloc char[]#14
+    hb: T-1:0
+  T0:16: Alloc String[]#15
+    hb: T-1:0
+  T0:17: Alloc Method#16
+    hb: T-1:0
+  T0:18: Alloc Field#17
+    hb: T-1:0
+  T0:19: Alloc char[]#18
+    hb: T-1:0
+  T0:20: Alloc String[]#19
+    hb: T-1:0
+  T0:21: Alloc EmptyMap#20
+    hb: T-1:0
+  T0:22: Actor Start smartMatch("x")
+    hb: T-1:0
+  T0:23: Read^req Plain FindingSmartMatchWrongFieldTest#1.deserializer final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0
+  T0:24: Read^rsp Plain FindingSmartMatchWrongFieldTest#1.deserializer final read=JavaBeanDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:25: Read^req Plain JavaBeanDeserializer#2.fieldDeserializerMap at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    hb: T-1:0
+  T0:26: Read^rsp Plain JavaBeanDeserializer#2.fieldDeserializerMap read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    rf: T0:3
+    hb: T-1:0
+  T0:27: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    hb: T-1:0
+  T0:28: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    rf: T0:3
+    hb: T-1:0
+  T0:29: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:30: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0
+  T0:31: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0
+  T0:33: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:34: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:7
+    hb: T-1:0
+  T0:35: Read^req Plain FieldInfo#10.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:36: Read^rsp Plain FieldInfo#10.name final read=String#21("id") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:11
+    hb: T-1:0
+  T0:37: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:38: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0
+  T0:39: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:40: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0
+  T0:41: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:42: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:8
+    hb: T-1:0
+  T0:43: Read^req Plain FieldInfo#11.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:44: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:12
+    hb: T-1:0
+  T0:45: Read^req Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    hb: T-1:0
+  T0:46: Read^rsp Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    rf: T0:3
+    hb: T-1:0
+  T0:47: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    hb: T-1:0
+  T0:48: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    rf: T0:3
+    hb: T-1:0
+  T0:49: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1302)
+    hb: T-1:0
+  T0:50: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1302)
+    rf: T0:3
+    hb: T-1:0
+  T0:51: Alloc long[]#23
+    hb: T-1:0
+  T0:52: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    hb: T-1:0
+  T0:53: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    rf: T0:3
+    hb: T-1:0
+  T0:54: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:55: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:3
+    hb: T-1:0
+  T0:56: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:57: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:5
+    hb: T-1:0
+  T0:58: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:59: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:7
+    hb: T-1:0
+  T0:60: Read^req Plain FieldInfo#10.nameHashCode final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:61: Read^rsp Plain FieldInfo#10.nameHashCode final read=628021283683842752 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:11
+    hb: T-1:0
+  T0:62: Write Plain long[]#23[0] write=628021283683842752 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:63: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    hb: T-1:0
+  T0:64: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    rf: T0:3
+    hb: T-1:0
+  T0:65: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:66: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:3
+    hb: T-1:0
+  T0:67: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:68: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:5
+    hb: T-1:0
+  T0:69: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:70: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:8
+    hb: T-1:0
+  T0:71: Read^req Plain FieldInfo#11.nameHashCode final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:72: Read^rsp Plain FieldInfo#11.nameHashCode final read=-7735419762015468167 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    rf: T0:12
+    hb: T-1:0
+  T0:73: Write Plain long[]#23[1] write=-7735419762015468167 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1304)
+    hb: T-1:0
+  T0:74: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    hb: T-1:0
+  T0:75: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1303)
+    rf: T0:3
+    hb: T-1:0
+  T0:76: Read^req Plain long[]#23[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1306)
+    hb: T-1:0
+  T0:77: Read^rsp Plain long[]#23[0] read=628021283683842752 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1306)
+    rf: T0:62
+    hb: T-1:0
+  T0:78: Read^req Plain long[]#23[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1306)
+    hb: T-1:0
+  T0:79: Read^rsp Plain long[]#23[1] read=-7735419762015468167 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1306)
+    rf: T0:73
+    hb: T-1:0
+  T0:80: Write Plain long[]#23[0] write=-7735419762015468167
+    hb: T-1:0
+  T0:81: Write Plain long[]#23[1] write=628021283683842752
+    hb: T-1:0
+  T0:82: Write Plain JavaBeanDeserializer#2.smartMatchHashArray write=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1307)
+    hb: T-1:0
+  T0:83: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    hb: T-1:0
+  T0:84: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    rf: T0:82
+    hb: T-1:0
+  T0:85: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    hb: T-1:0
+  T0:86: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    rf: T0:82
+    hb: T-1:0
+  T0:87: Actor End smartMatch("x")
+    hb: T-1:0
+  T0:88: ThreadFinish [0]
+    hb: T-1:0
+  T0:89: ThreadFork [1]
+    hb: T-1:0
+  T0:90: Actor Start smartMatch("user_name")
+    hb: T-1:0
+  T0:91: Read^req Plain FindingSmartMatchWrongFieldTest#1.deserializer final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0
+  T0:92: Read^rsp Plain FindingSmartMatchWrongFieldTest#1.deserializer final read=JavaBeanDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:93: Read^req Plain JavaBeanDeserializer#2.fieldDeserializerMap at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    hb: T-1:0
+  T0:94: Read^rsp Plain JavaBeanDeserializer#2.fieldDeserializerMap read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    rf: T0:3
+    hb: T-1:0
+  T0:95: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    hb: T-1:0
+  T0:96: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    rf: T0:3
+    hb: T-1:0
+  T0:97: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:98: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0
+  T0:99: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:100: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0
+  T0:101: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:102: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:7
+    hb: T-1:0
+  T0:103: Read^req Plain FieldInfo#10.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:104: Read^rsp Plain FieldInfo#10.name final read=String#21("id") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:11
+    hb: T-1:0
+  T0:105: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:106: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0
+  T0:107: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:108: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0
+  T0:109: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:110: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:8
+    hb: T-1:0
+  T0:111: Read^req Plain FieldInfo#11.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0
+  T0:112: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:12
+    hb: T-1:0
+  T0:113: Read^req Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    hb: T-1:0
+  T0:114: Read^rsp Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    rf: T0:3
+    hb: T-1:0
+  T0:115: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    hb: T-1:0
+  T0:116: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    rf: T0:82
+    hb: T-1:0
+  T0:117: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    hb: T-1:0
+  T0:118: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    rf: T0:82
+    hb: T-1:0
+  T0:119: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    hb: T-1:0
+  T0:120: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    rf: T0:82
+    hb: T-1:0
+  T0:121: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    hb: T-1:0
+  T0:122: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    rf: T0:3
+    hb: T-1:0
+  T0:123: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1326)
+    hb: T-1:0
+  T0:124: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1326)
+    rf: T0:82
+    hb: T-1:0
+  T0:125: Alloc short[]#24
+    hb: T-1:0
+  T0:126: Write Plain short[]#24[0] write=-1 at java/util/Arrays.fill(Arrays.java:3217)
+    hb: T-1:0
+  T0:127: Write Plain short[]#24[1] write=-1 at java/util/Arrays.fill(Arrays.java:3217)
+    hb: T-1:0
+  T0:128: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    hb: T-1:0
+  T0:129: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    rf: T0:3
+    hb: T-1:0
+  T0:130: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:131: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:82
+    hb: T-1:0
+  T0:132: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:133: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:3
+    hb: T-1:0
+  T0:134: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:135: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:5
+    hb: T-1:0
+  T0:136: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:137: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:7
+    hb: T-1:0
+  T0:138: Read^req Plain FieldInfo#10.nameHashCode final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:139: Read^rsp Plain FieldInfo#10.nameHashCode final read=628021283683842752 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:11
+    hb: T-1:0
+  T0:140: Write Plain short[]#24[1] write=0 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1331)
+    hb: T-1:0
+  T0:141: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    hb: T-1:0
+  T0:142: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    rf: T0:3
+    hb: T-1:0
+  T0:143: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:144: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:82
+    hb: T-1:0
+  T0:145: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:146: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:3
+    hb: T-1:0
+  T0:147: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:148: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:5
+    hb: T-1:0
+  T0:149: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:150: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:8
+    hb: T-1:0
+  T0:151: Read^req Plain FieldInfo#11.nameHashCode final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    hb: T-1:0
+  T0:152: Read^rsp Plain FieldInfo#11.nameHashCode final read=-7735419762015468167 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1329)
+    rf: T0:12
+    hb: T-1:0
+  T0:153: Write Plain short[]#24[0] write=1 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1331)
+    hb: T-1:0
+  T0:154: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    hb: T-1:0
+  T0:155: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1328)
+    rf: T0:3
+    hb: T-1:0
+  T0:156: Write Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping write=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1334)
+    hb: T-1:0
+  T0:157: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0
+  T0:158: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:156
+    hb: T-1:0
+  T0:159: Read^req Plain short[]#24[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0
+  T0:160: Read^rsp Plain short[]#24[0] read=1 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:153
+    hb: T-1:0
+  T0:161: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    hb: T-1:0
+  T0:162: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    rf: T0:3
+    hb: T-1:0
+  T0:163: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    hb: T-1:0
+  T0:164: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    rf: T0:5
+    hb: T-1:0
+  T0:165: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)
+    hb: T-1:0
+  T0:166: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)
+    rf: T0:8
+    hb: T-1:0
+  T0:167: Read^req Plain FieldInfo#11.parserFeatures final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0
+  T0:168: Read^rsp Plain FieldInfo#11.parserFeatures final read=0 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T0:12
+    hb: T-1:0
+  T0:169: Read^req Plain Feature.DisableFieldSmartMatch final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0
+  T0:170: Read^rsp Plain Feature.DisableFieldSmartMatch final read=Feature#25 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:171: Read^req Plain Feature#25.mask final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0
+  T0:172: Read^rsp Plain Feature#25.mask final read=524288 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:173: Read^req Plain FieldInfo#11.fieldClass final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)
+    hb: T-1:0
+  T0:174: Read^rsp Plain FieldInfo#11.fieldClass final read=Class#26 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)
+    rf: T0:12
+    hb: T-1:0
+  T0:175: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0
+  T0:176: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:8
+    hb: T-1:0
+  T0:177: Read^req Plain FieldInfo#11.name final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0
+  T0:178: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:12
+    hb: T-1:0
+  T0:179: Actor End smartMatch("user_name")
+    hb: T-1:0
+  T0:180: ThreadFinish [0]
+    hb: T-1:0
+  T0:181: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:182: ThreadJoin^rsp []
+    senders: T1:40
+    hb: T-1:0, T1:40
+  T0:183: Actor Start smartMatch("user_name")
+    hb: T-1:0, T1:40
+  T0:184: Read^req Plain FindingSmartMatchWrongFieldTest#1.deserializer final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0, T1:40
+  T0:185: Read^rsp Plain FindingSmartMatchWrongFieldTest#1.deserializer final read=JavaBeanDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T1:40
+  T0:186: Read^req Plain JavaBeanDeserializer#2.fieldDeserializerMap at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    hb: T-1:0, T1:40
+  T0:187: Read^rsp Plain JavaBeanDeserializer#2.fieldDeserializerMap read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:188: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    hb: T-1:0, T1:40
+  T0:189: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:190: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:191: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:192: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:193: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0, T1:40
+  T0:194: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:195: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:7
+    hb: T-1:0, T1:40
+  T0:196: Read^req Plain FieldInfo#10.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:197: Read^rsp Plain FieldInfo#10.name final read=String#21("id") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:11
+    hb: T-1:0, T1:40
+  T0:198: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:199: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:200: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:201: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0, T1:40
+  T0:202: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:203: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:8
+    hb: T-1:0, T1:40
+  T0:204: Read^req Plain FieldInfo#11.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T1:40
+  T0:205: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:12
+    hb: T-1:0, T1:40
+  T0:206: Read^req Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    hb: T-1:0, T1:40
+  T0:207: Read^rsp Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:208: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    hb: T-1:0, T1:40
+  T0:209: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    rf: T0:82
+    hb: T-1:0, T1:40
+  T0:210: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    hb: T-1:0, T1:40
+  T0:211: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    rf: T0:82
+    hb: T-1:0, T1:40
+  T0:212: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    hb: T-1:0, T1:40
+  T0:213: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    rf: T0:82
+    hb: T-1:0, T1:40
+  T0:214: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    hb: T-1:0, T1:40
+  T0:215: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    rf: T0:156
+    hb: T-1:0, T1:40
+  T0:216: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0, T1:40
+  T0:217: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:156
+    hb: T-1:0, T1:40
+  T0:218: Read^req Plain short[]#24[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0, T1:40
+  T0:219: Read^rsp Plain short[]#24[0] read=1 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:153
+    hb: T-1:0, T1:40
+  T0:220: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    hb: T-1:0, T1:40
+  T0:221: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    rf: T0:3
+    hb: T-1:0, T1:40
+  T0:222: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    hb: T-1:0, T1:40
+  T0:223: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1340)
+    rf: T0:5
+    hb: T-1:0, T1:40
+  T0:224: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)
+    hb: T-1:0, T1:40
+  T0:225: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1346)
+    rf: T0:8
+    hb: T-1:0, T1:40
+  T0:226: Read^req Plain FieldInfo#11.parserFeatures final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0, T1:40
+  T0:227: Read^rsp Plain FieldInfo#11.parserFeatures final read=0 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T0:12
+    hb: T-1:0, T1:40
+  T0:228: Read^req Plain Feature.DisableFieldSmartMatch final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0, T1:40
+  T0:229: Read^rsp Plain Feature.DisableFieldSmartMatch final read=Feature#25 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T-1:0
+    hb: T-1:0, T1:40
+  T0:230: Read^req Plain Feature#25.mask final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    hb: T-1:0, T1:40
+  T0:231: Read^rsp Plain Feature#25.mask final read=524288 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1347)
+    rf: T-1:0
+    hb: T-1:0, T1:40
+  T0:232: Read^req Plain FieldInfo#11.fieldClass final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)
+    hb: T-1:0, T1:40
+  T0:233: Read^rsp Plain FieldInfo#11.fieldClass final read=Class#26 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1351)
+    rf: T0:12
+    hb: T-1:0, T1:40
+  T0:234: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0, T1:40
+  T0:235: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:8
+    hb: T-1:0, T1:40
+  T0:236: Read^req Plain FieldInfo#11.name final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0, T1:40
+  T0:237: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:12
+    hb: T-1:0, T1:40
+  T0:238: Actor End smartMatch("user_name")
+    hb: T-1:0, T1:40
+  T0:239: ThreadFinish [0]
+    hb: T-1:0, T1:40
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:89
+    hb: T-1:0, T0:89
+  T1:2: Actor Start smartMatch("user_name")
+    hb: T-1:0, T0:89
+  T1:3: Read^req Plain FindingSmartMatchWrongFieldTest#1.deserializer final at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    hb: T-1:0, T0:89
+  T1:4: Read^rsp Plain FindingSmartMatchWrongFieldTest#1.deserializer final read=JavaBeanDeserializer#2 at FindingSmartMatchWrongFieldTest.smartMatch(FindingSmartMatchWrongFieldTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:89
+  T1:5: Read^req Plain JavaBeanDeserializer#2.fieldDeserializerMap at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    hb: T-1:0, T0:89
+  T1:6: Read^rsp Plain JavaBeanDeserializer#2.fieldDeserializerMap read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:107)
+    rf: T0:3
+    hb: T-1:0, T0:89
+  T1:7: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    hb: T-1:0, T0:89
+  T1:8: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:115)
+    rf: T0:3
+    hb: T-1:0, T0:89
+  T1:9: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:10: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:89
+  T1:11: Read^req Plain FieldDeserializer[]#4[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:12: Read^rsp Plain FieldDeserializer[]#4[0] read=DefaultFieldDeserializer#6 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:13: Read^req Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:14: Read^rsp Plain DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo final read=FieldInfo#10 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:7
+    hb: T-1:0, T0:89
+  T1:15: Read^req Plain FieldInfo#10.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:16: Read^rsp Plain FieldInfo#10.name final read=String#21("id") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:11
+    hb: T-1:0, T0:89
+  T1:17: Read^req Plain JavaBeanDeserializer#2.sortedFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:18: Read^rsp Plain JavaBeanDeserializer#2.sortedFieldDeserializers final read=FieldDeserializer[]#4 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:89
+  T1:19: Read^req Plain FieldDeserializer[]#4[1] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:20: Read^rsp Plain FieldDeserializer[]#4[1] read=DefaultFieldDeserializer#7 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:5
+    hb: T-1:0, T0:89
+  T1:21: Read^req Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:22: Read^rsp Plain DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo final read=FieldInfo#11 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:8
+    hb: T-1:0, T0:89
+  T1:23: Read^req Plain FieldInfo#11.name final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    hb: T-1:0, T0:89
+  T1:24: Read^rsp Plain FieldInfo#11.name final read=String#22("userName") at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:120)
+    rf: T0:12
+    hb: T-1:0, T0:89
+  T1:25: Read^req Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    hb: T-1:0, T0:89
+  T1:26: Read^rsp Plain JavaBeanDeserializer#2.alterNameFieldDeserializers final read=null at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.getFieldDeserializer(JavaBeanDeserializer.java:137)
+    rf: T0:3
+    hb: T-1:0, T0:89
+  T1:27: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    hb: T-1:0, T0:89
+  T1:28: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1301)
+    rf: T0:82
+    hb: T-1:0, T0:89
+  T1:29: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    hb: T-1:0, T0:89
+  T1:30: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1312)
+    rf: T0:82
+    hb: T-1:0, T0:89
+  T1:31: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArray at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    hb: T-1:0, T0:89
+  T1:32: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArray read=long[]#23 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1315)
+    rf: T0:82
+    hb: T-1:0, T0:89
+  T1:33: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    hb: T-1:0, T0:89
+  T1:34: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1325)
+    rf: T0:156
+    hb: T-1:0, T0:89
+  T1:35: Read^req Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0, T0:89
+  T1:36: Read^rsp Plain JavaBeanDeserializer#2.smartMatchHashArrayMapping read=short[]#24 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:156
+    hb: T-1:0, T0:89
+  T1:37: Read^req Plain short[]#24[0] at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    hb: T-1:0, T0:89
+  T1:38: Read^rsp Plain short[]#24[0] read=-1 at com/alibaba/fastjson/parser/deserializer/JavaBeanDeserializer.smartMatch(JavaBeanDeserializer.java:1337)
+    rf: T0:126
+    hb: T-1:0, T0:89
+  T1:39: Actor End smartMatch("user_name")
+    hb: T-1:0, T0:89
+  T1:40: ThreadFinish [1]
+    hb: T-1:0, T0:89
+Coherence (adjacent atomic writes, including initialization):
+  DefaultFieldDeserializer#6.FieldDeserializer.fieldInfo: T0:7
+  DefaultFieldDeserializer#7.FieldDeserializer.fieldInfo: T0:8
+  Feature#25.mask: T-1:0
+  Feature.DisableFieldSmartMatch: T-1:0
+  FieldDeserializer[]#4[0]: T0:5
+  FieldDeserializer[]#4[1]: T0:5
+  FieldInfo#10.name: T0:11
+  FieldInfo#10.nameHashCode: T0:11
+  FieldInfo#11.fieldClass: T0:12
+  FieldInfo#11.name: T0:12
+  FieldInfo#11.nameHashCode: T0:12
+  FieldInfo#11.parserFeatures: T0:12
+  FindingSmartMatchWrongFieldTest#1.deserializer: T0:2
+  JavaBeanDeserializer#2.alterNameFieldDeserializers: T0:3
+  JavaBeanDeserializer#2.fieldDeserializerMap: T0:3
+  JavaBeanDeserializer#2.smartMatchHashArray: T0:3
+  JavaBeanDeserializer#2.smartMatchHashArrayMapping: T0:3
+  JavaBeanDeserializer#2.sortedFieldDeserializers: T0:3
+  long[]#23[0]: T0:51
+  long[]#23[1]: T0:51
+  short[]#24[0]: T0:125
+  short[]#24[1]: T0:125
+Additional coherence edges involving plain writes:
+  JavaBeanDeserializer#2.smartMatchHashArray: T0:3 -> T0:82
+  JavaBeanDeserializer#2.smartMatchHashArrayMapping: T0:3 -> T0:156
+  long[]#23[0]: T0:51 -> T0:62, T0:51 -> T0:80, T0:62 -> T0:80
+  long[]#23[1]: T0:51 -> T0:73, T0:51 -> T0:81, T0:73 -> T0:81
+  short[]#24[0]: T0:125 -> T0:126, T0:125 -> T0:153, T0:126 -> T0:153
+  short[]#24[1]: T0:125 -> T0:127, T0:125 -> T0:140, T0:127 -> T0:140
+
+---- FAILURE: jmm(FindingSmartMatchWrongFieldTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingSmartMatchWrongFieldTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSmartMatchWrongFieldTest method=jmm status=FAIL millis=7976

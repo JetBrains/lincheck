@@ -1,0 +1,154 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "A hooked app keeps the old value of a remote preference (0 while the daemon stores 1) and no listener is called, until the module app changes that key again: an update is lost.",
+   "title": "LSPosedRemotePreferences' constructor copies the daemon's reply after the daemon has subscribed its callback: a change delivered in between is overwritten with the older value",
+   "structure": "org.lsposed.lspd.impl.LSPosedRemotePreferences",
+   "summary": "The constructor calls requestRemotePreferences(group, callback) (LSPosedRemotePreferences.java:51); the daemon subscribes the callback (LSPInjectedModuleService.java:43-44) before it replies (51), and only then does the constructor run mMap.putAll(reply map) (53). A module-app commit stored after the snapshot is sent to the callback as a oneway call, which a binder pool thread of the hooked app runs (onUpdate, synchronized on the Stub, puts the new value at line 39) while the constructor's thread is still waiting for or unparcelling the reply; line 53 then writes the older snapshot value over it.",
+   "evidence": "classic FAIL re-run by the verifier (verify-logs/FindingRemotePrefsOpenOverwriteTest.classic.log, 20.1 s): init commit(0); open() || commit(1); post read() = 0 (1 in either sequential order); switch inside line 53's putAll before the key is written, thread 2 stores 1 and onUpdate puts a=1, thread 1 then puts a=0. sc FAIL re-run (read() = 0); agent's jmm FAIL agrees. The fake daemon does request and commit atomically, so the loss is the client's.",
+   "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API, raw line 25), table '|Name|API|Supported|Storage Location|Change Listener|Large Content|': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|'; item 7 (line 11): 'share SharedPreferences or blob file across your module and hooked app'; libxposed/api XposedInterface.java (e2588ee2, line 449): 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.' Successor's statement of intent: JingMatrix/Vector IRemotePreferenceCallback.aidl:7-8 'Without it a hooked process would keep serving values the module app has already replaced, until the process restarts.'",
+   "upstream": "not found (LSPosed/LSPosed and JingMatrix/Vector issue searches; #2778/#2794 and Vector #1083 are different causes); LSPosed master is the pinned commit; still present in JingMatrix/Vector master 7afa2b83 xposed/src/main/kotlin/org/matrix/vector/impl/VectorRemotePreferences.kt:73-82 (request 75, putAll 80)",
+   "repro": [
+    {
+     "class": "FindingRemotePrefsOpenOverwriteTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRemotePrefsOpenOverwriteTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRemotePrefsOpenOverwriteTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRemotePrefsOpenOverwriteTest.kt",
+    "LsposedSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingRemotePrefsOpenOverwriteTest.classic.log",
+    "verify-logs/FindingRemotePrefsOpenOverwriteTest.sc.log",
+    "FindingRemotePrefsOpenOverwriteTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Fix site: the client constructor (e.g. synchronized (callback) around lines 51-54). No daemon-side fix can close it: the oneway onUpdate can still run before line 53. Tested on the four upstream files, byte-identical to df74d83 (verified by cmp against raw.githubusercontent.com). Daemon fake ConfigManager keeps upstream's in-memory cache (ConcurrentHashMap per (module,user), compute installing a fresh HashMap, getOrDefault snapshot); the dropped parts (SQLite transaction inside compute, getInstance()'s brief synchronized(cacheHandler), fetchModuleConfig, size check) span none of the racing windows. Binder stubs run calls in the caller's thread; on the device the daemon and the hooked app have binder thread pools (AOSP app_main.cpp:79-83, 92-96), onUpdate is oneway and oneway calls to one node arrive in send order (binder.c v6.12:2854-2859, 2895, 4023-4030). The finding tests raise loopIterationsBeforeThreadSwitch=100/loopBound=300 because of L24 (b)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "A hooked app that opens a group while the module app commits keeps the old value and is never sent the change, until that key changes again: an update is lost.",
+   "title": "LSPInjectedModuleService.requestRemotePreferences snapshots the group before it subscribes the hooked app's callback: a commit in between is neither in the snapshot nor sent",
+   "structure": "org.lsposed.lspd.service.LSPInjectedModuleService",
+   "summary": "requestRemotePreferences puts ConfigManager.getModulePrefs(...) into the reply at LSPInjectedModuleService.java:41 and subscribes the callback at 43-44. A commit on another daemon binder thread installs the new group map (LSPModuleService.java:220 -> ConfigManager compute) and then sends to the callbacks subscribed at that moment (221 -> LSPInjectedModuleService.java:80-84); landing between 41 and 44, it is neither in the snapshot nor sent.",
+   "evidence": "classic FAIL re-run (verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest.classic.log, 21.7 s): init commit(0); open() || commit(1); post view() = 0 (1 in either order); switch after line 43 created the empty set, thread 2 installs {a=1} and finds the set empty, thread 1 adds the callback and returns {a=0}. sc FAIL re-run (102 s, view() = 0); jmm TIMEOUT (agent, L26). The recording subscriber applies the snapshot and every diff in order, so the loss is the daemon's.",
+   "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API, raw line 25), table '|Name|API|Supported|Storage Location|Change Listener|Large Content|': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|'; item 7 (line 11): 'share SharedPreferences or blob file across your module and hooked app'; libxposed/api XposedInterface.java (e2588ee2, line 449): 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.' Successor's statement of intent: JingMatrix/Vector IRemotePreferenceCallback.aidl:7-8 'Without it a hooked process would keep serving values the module app has already replaced, until the process restarts.'",
+   "upstream": "not found (same searches); still present in JingMatrix/Vector master 7afa2b83 daemon/src/main/kotlin/org/matrix/vector/daemon/ipc/InjectedModuleService.kt:43-60 (snapshot 49-50, subscribe 52-56)",
+   "repro": [
+    {
+     "class": "org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest",
+     "method": "sc",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDaemonPrefsLostUpdateTest.kt",
+    "DaemonSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest.classic.log",
+    "verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest.sc.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Fix site: the daemon's open (subscribe before the snapshot, or a per-group lock across lines 41-44); no client fix can recover a change that is never sent. jmm timed out (L26) and was not re-run. Tested on the four upstream files, byte-identical to df74d83 (verified by cmp against raw.githubusercontent.com). Daemon fake ConfigManager keeps upstream's in-memory cache (ConcurrentHashMap per (module,user), compute installing a fresh HashMap, getOrDefault snapshot); the dropped parts (SQLite transaction inside compute, getInstance()'s brief synchronized(cacheHandler), fetchModuleConfig, size check) span none of the racing windows. Binder stubs run calls in the caller's thread; on the device the daemon and the hooked app have binder thread pools (AOSP app_main.cpp:79-83, 92-96), onUpdate is oneway and oneway calls to one node arrive in send order (binder.c v6.12:2854-2859, 2895, 4023-4030). The finding tests raise loopIterationsBeforeThreadSwitch=100/loopBound=300 because of L24 (b)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "After two concurrent commits the hooked app keeps a value the daemon's database (and every later opener) does not hold, until the next change of that key: the winning update is lost for the hooked app.",
+   "title": "LSPModuleService.updateRemotePreferences stores and sends a commit without a lock: two concurrent commits can be stored in one order and sent in the other",
+   "structure": "org.lsposed.lspd.service.LSPModuleService",
+   "summary": "updateRemotePreferences stores the change (LSPModuleService.java:220, ordered per group by ConcurrentHashMap.compute) and then sends it (221 -> LSPInjectedModuleService.java:84, a oneway call delivered in send order), with no lock across the two lines. Two commits on two daemon binder threads can store as 2, 1 and send as 1, 2, so the hooked app ends with 2 while the daemon holds 1.",
+   "evidence": "classic FAIL re-run (verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsReorderTest.classic.log, 13.9 s): init commit(0), open(); commit(1) || commit(2); post stored() = 1, view() = 2 (equal in either order); thread 2 stores 2 and takes the callback, thread 1 stores and sends 1, thread 2 sends 2. sc FAIL re-run (stored 2, view 1); agent's jmm FAIL agrees.",
+   "contract": "LSPosed wiki 'Develop Xposed Modules Using Modern Xposed API' (https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API, raw line 25), table '|Name|API|Supported|Storage Location|Change Listener|Large Content|': '|Remote Preferences|Modern|✅ Since v1.9.0|LSPosed database|✅|❌|'; item 7 (line 11): 'share SharedPreferences or blob file across your module and hooked app'; libxposed/api XposedInterface.java (e2588ee2, line 449): 'Gets remote preferences stored in Xposed framework. Note that those are read-only in hooked apps.' Successor's statement of intent: JingMatrix/Vector IRemotePreferenceCallback.aidl:7-8 'Without it a hooked process would keep serving values the module app has already replaced, until the process restarts.' For concurrent commits, Android SharedPreferences.Editor.commit() (developer.android.com/reference/android/content/SharedPreferences.Editor#commit()), implemented by libxposed's RemotePreferences: 'This atomically performs the requested modifications, replacing whatever is currently in the SharedPreferences. Note that when two editors are modifying preferences at the same time, the last one to call commit wins.'",
+   "upstream": "not found (same searches); still present in JingMatrix/Vector master 7afa2b83 daemon/src/main/kotlin/org/matrix/vector/daemon/ipc/ModuleAppService.kt:731-735 (store 732, send 733-734, no lock)",
+   "repro": [
+    {
+     "class": "org.lsposed.lspd.service.FindingDaemonPrefsReorderTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.lsposed.lspd.service.FindingDaemonPrefsReorderTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.lsposed.lspd.service.FindingDaemonPrefsReorderTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDaemonPrefsReorderTest.kt",
+    "DaemonSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsReorderTest.classic.log",
+    "verify-logs/org.lsposed.lspd.service.FindingDaemonPrefsReorderTest.sc.log",
+    "org.lsposed.lspd.service.FindingDaemonPrefsReorderTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Fix site: the daemon's commit (a per-group lock across lines 220-221); independent of F2 (F2's reordering does not fix it, its lock does not fix F2). Concurrent commits from one module app: with libxposed/service of 2023 (6e422596) a background commit() (per-instance tryLock across the binder call, RemotePreferences.java:222) next to an apply() (main looper, no lock, 233); with the current library also two commit()s. The agent's text described only the current library; corrected in explanations/F3.md. Tested on the four upstream files, byte-identical to df74d83 (verified by cmp against raw.githubusercontent.com). Daemon fake ConfigManager keeps upstream's in-memory cache (ConcurrentHashMap per (module,user), compute installing a fresh HashMap, getOrDefault snapshot); the dropped parts (SQLite transaction inside compute, getInstance()'s brief synchronized(cacheHandler), fetchModuleConfig, size check) span none of the racing windows. Binder stubs run calls in the caller's thread; on the device the daemon and the hooked app have binder thread pools (AOSP app_main.cpp:79-83, 92-96), onUpdate is oneway and oneway calls to one node arrive in send order (binder.c v6.12:2854-2859, 2895, 4023-4030). The finding tests raise loopIterationsBeforeThreadSwitch=100/loopBound=300 because of L24 (b)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "TG1: classic forces a switch every 10th loop iteration; with HashMap walks of 16 buckets the first classic run printed 'Cannot reproduce the interleaving: cannot walk along the given interleaving path' and timed out (sc/jmm failed); with loopIterationsBeforeThreadSwitch=100, loopBound=300 classic fails in seconds",
+   "defect": "L24",
+   "genuine": true,
+   "test": "tests/FindingRemotePrefsOpenOverwriteTest.kt (agent's first run, default loop settings)",
+   "log": null,
+   "notes": "Open part of L24 (b), the same as shizuku's verified TG1 (repos/shizuku/verdicts.json, tests/ToolGapLoopSwitchTest.kt); not new, not a regression. Not re-run (lead's instruction); the agent's first-run log was overwritten by its re-run, so the evidence is RESULT.md's account. None of the verifier's three classic re-runs with the raised settings prints the warning."
+  },
+  {
+   "title": "jmm of FindingDaemonPrefsLostUpdateTest times out at 120 s (slow experimental strategy on ConcurrentHashMap/monitor-heavy code); sc of the same test needs 102 s",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingDaemonPrefsLostUpdateTest.kt",
+   "log": "org.lsposed.lspd.service.FindingDaemonPrefsLostUpdateTest.jmm.log",
+   "notes": "Known open performance defect; not re-run (lead's instruction). The verdict of F2 rests on classic and sc."
+  }
+ ]
+}

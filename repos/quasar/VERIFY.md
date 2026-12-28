@@ -1,0 +1,15 @@
+# Lead verification — puniverse/quasar, quasar-core 0.8.0
+
+Checked on 2026-11-18 against the agent's `RESULT.md` (a scouting pass), the tests, the logs, the sources and the upstream repository.
+The project is dormant: the last commit on `master` is of 2018-11-03 (GitHub API).
+
+| Agent candidate | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 `SingleConsumerArrayObjectQueue`: an enqueued element is invisible to the consumer | Confirmed: BUG-JMM-WEAK. `deq` clears the slot with a plain store and then stores `head` with `HEAD.setOpaque` (the old `UNSAFE.putOrderedLong` is still there as a comment); the two stores are unordered, so the `null` may land on top of the element a producer stored after seeing the new `head`. Impossible on x86. | `SingleConsumerArrayQueue.java` lines 66–86, 258–260; `SingleConsumerArrayObjectQueue.java` lines 41–66, 73–86; herd files re-run: JAM21 Sometimes / Never with `setRelease`; Arm Sometimes / Never with `DMB ISH; STR`; upstream commit a477a0eb6a "Unsafe -> VarHandle" of 2018-10-31 (GitHub API). The "channel stops in both directions" consequence is the agent's reading of the code and was not run. |
+| F2 `CircularObjectBuffer`: the consumer receives one element twice | Confirmed: BUG-JMM-WEAK. `poll0` loads the slot with a plain load and validates with a later volatile load of `tail`. Impossible on x86. | `CircularBuffer.java` lines 60–83, 119–131; `CircularObjectBuffer.java` lines 32–50, 64–66; herd files re-run (JAM21 and Arm: Sometimes, with either slot store). |
+| F3 `SingleConsumerArrayObjectQueue.enq` reports "full" although a completed `poll` freed a slot | Confirmed real by a lead jcstress run on x86-64: **18,010,104 of 163,691,028 samples (11.00%)** (`jcstress/hunt/QuasarScArrayEnqFull.java`, log `out/logs/jcstress.QuasarScArrayEnqFull.log`). Not counted as a finding of its own: it is the store-buffering pattern of the queue family; the queue classes have no Javadoc, and the sentence it stretches is from the user manual. | jcstress log; JAM21 litmus re-run (Sometimes). |
+| F4 `CircularObjectBuffer` with several producers: `poll()` returns `null`, a message is lost without overflow | Confirmed: BUG-SC. `lastWritten` counts completed enqueues, so the consumer's wait loop falls through while an earlier position is still unwritten. | `CircularBuffer.java` lines 60–83, 119–131; statuses of the three logs. |
+| F5 `ArrayQueue`: an element is delivered twice and a later one is lost | Confirmed: BUG-SC. `poll` advances `head` (line 93) before clearing the slot (line 94); interleaving re-derived by hand for capacity 1. | `ArrayQueue.java` lines 55–97; statuses of the six logs. |
+| F6 `ArrayQueue.enq` returns `false` with a free slot | Confirmed: BUG-SC, low severity. `cachedHead` is a plain field shared by all producers; the decision re-reads the field. | `ArrayQueue.java` lines 66–78. |
+
+Lead runs (2026-11-18): `classic` PASS for `ScArrayClearVsEnqTest` (F1), `CircularBufferSeqlockTest` (F2) and `ScArrayHeadSbTest` (F3).

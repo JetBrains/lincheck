@@ -1,0 +1,10 @@
+# herd7 7.58 verdicts for repos/metrics/herd (2026-11-18). 'Sometimes' = the outcome of the exists clause is allowed, 'Never' = forbidden.
+# *.java.litmus: JAM21 (bin/hunt-herd). AArch64 *.litmus: aarch64.cat (bin/hunt-herd).
+# StwmaTickSb-x86.litmus: herd7 run directly with -model x86tso-mixed.cat and, as a sanity check, -model sc.cat (HERDLIB as in bin/hunt-herd).
+StwmaTickSb.java.litmus: Observation StwmaTickSb Sometimes 1 27
+StwmaTickSbVolatileIndex.java.litmus: Observation StwmaTickSbVolatileIndex Never 0 48
+StwmaBucketCorr.java.litmus: Observation StwmaBucketCorr Sometimes 5 15
+StwmaTickSb-lse.litmus: Observation StwmaTickSb-lse Sometimes 4 28
+StwmaTickSb-llsc.litmus: Observation StwmaTickSb-llsc Sometimes 1 11
+StwmaTickSb-x86.litmus (x86tso-mixed.cat): Observation StwmaTickSb-x86 Sometimes 1 7
+StwmaTickSb-x86.litmus (sc.cat): Observation StwmaTickSb-x86 Never 0 6

@@ -1,0 +1,308 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(2)    |           |
+| --------------------- |
+| size()    | size()    |
+| add(2)    | records() |
+| --------------------- |
+| records() |           |
+| --------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(2)    |          |
+| -------------------- |
+| size()    | size()   |
+| add(2)    |          |
+| -------------------- |
+| records() |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(2)    |           |
+| --------------------- |
+| size()    | records() |
+| add(2)    |           |
+| --------------------- |
+| records() |           |
+| --------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| add(2)    |
+| size()    |
+| add(2)    |
+| records() |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add(2)   |           |
+| -------------------- |
+| size()   | records() |
+| add(2)   |           |
+| -------------------- |
+
+
+= Scenario 5 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| size()   |
+| add(2)   |
+| -------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add(2)   |           |
+| -------------------- |
+| size()   | records() |
+| -------------------- |
+
+
+= Scenario 7 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add(2)   |           |
+| -------------------- |
+| add(2)   | records() |
+| -------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| add(2)   |
+| -------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| add(2)    |
+| records() |
+| --------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| add(2)   | records() |
+| -------------------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 12 =
+| --------- |
+| Thread 1  |
+| --------- |
+| records() |
+| --------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| add(2)    |
+| --------- |
+| records() |
+| --------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| records() |
+| --------- |
+| add(2)    |
+| --------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| records() |
+| --------- |
+| add(2)    |
+| --------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| add(2)    |
+| --------- |
+| records() |
+| --------- |
+
+---- FAILURE: classic(com.alibaba.cloud.nacos.refresh.NacosRefreshHistoryTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------------------------ |
+|   Thread 1   |                   Thread 2                    |
+| ------------------------------------------------------------ |
+| add(2): void | records(): ConcurrentModificationException #1 |
+| ------------------------------------------------------------ |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------- |
+| Thread 1 |                                       Thread 2                                       |
+| ----------------------------------------------------------------------------------------------- |
+|          | records(): ConcurrentModificationException #1                                        |
+|          |   doRecords(): threw ConcurrentModificationException                                 |
+|          |     ArrayList.<init>(): ArrayList#1                                                  |
+|          |     history.getRecords(): LinkedList#1                                               |
+|          |     LinkedList#1.iterator(): ListItr#1                                               |
+|          |     loop(1 iterations) at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42) |
+|          |       <iteration 1>                                                                  |
+|          |         ListItr#1.hasNext(): true                                                    |
+|          |           switch                                                                     |
+| add(2)   |                                                                                      |
+|          |           size ➜ 1                                                                   |
+|          |         ListItr#1.next(): threw ConcurrentModificationException                      |
+|          |   result: ConcurrentModificationException #1                                         |
+| ----------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.ConcurrentModificationException: null
+	at java.base/java.util.LinkedList$ListItr.checkForComodification(LinkedList.java:970)
+	at java.base/java.util.LinkedList$ListItr.next(LinkedList.java:892)
+	at com.alibaba.cloud.nacos.refresh.RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)
+	at com.alibaba.cloud.nacos.refresh.NacosRefreshHistoryTest.records(NacosRefreshHistoryTest.kt:61)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                    Thread 1                                                                                     |                                                                           Thread 2                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                 | records(): ConcurrentModificationException #1                                                                                                                 |
+|                                                                                                                                                                                 |   doRecords(): threw ConcurrentModificationException at NacosRefreshHistoryTest.records(NacosRefreshHistoryTest.kt:61)                                        |
+|                                                                                                                                                                                 |     ArrayList.<init>(): ArrayList#1 at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:41)                                                             |
+|                                                                                                                                                                                 |       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:168)                                                                              |
+|                                                                                                                                                                                 |         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                                 |
+|                                                                                                                                                                                 |           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                               |
+|                                                                                                                                                                                 |     history.getRecords(): LinkedList#1 at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                                          |
+|                                                                                                                                                                                 |     LinkedList#1.iterator(): ListItr#1 at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                                          |
+|                                                                                                                                                                                 |       listIterator(): ListItr#1 at AbstractSequentialList.iterator(AbstractSequentialList.java:238)                                                           |
+|                                                                                                                                                                                 |         listIterator(0): ListItr#1 at AbstractList.listIterator(AbstractList.java:311)                                                                        |
+|                                                                                                                                                                                 |           checkPositionIndex(0) at LinkedList.listIterator(LinkedList.java:871)                                                                               |
+|                                                                                                                                                                                 |             isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)                                                                    |
+|                                                                                                                                                                                 |               size ➜ 0 at LinkedList.isPositionIndex(LinkedList.java:545)                                                                                     |
+|                                                                                                                                                                                 |           LinkedList.ListItr.<init>(LinkedList#1, 0): ListItr#1 at LinkedList.listIterator(LinkedList.java:872)                                               |
+|                                                                                                                                                                                 |             Object.<init>(): ListItr#1 at LinkedList.ListItr.<init>(LinkedList.java:881)                                                                      |
+|                                                                                                                                                                                 |             modCount ➜ 0 at LinkedList.ListItr.<init>(LinkedList.java:879)                                                                                    |
+|                                                                                                                                                                                 |             LinkedList#1.size ➜ 0 at LinkedList.ListItr.<init>(LinkedList.java:883)                                                                           |
+|                                                                                                                                                                                 |     loop(1 iterations) at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                                                          |
+|                                                                                                                                                                                 |       <iteration 1> at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                                                             |
+|                                                                                                                                                                                 |         ListItr#1.hasNext(): true at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                                               |
+|                                                                                                                                                                                 |           switch                                                                                                                                              |
+| add(2)                                                                                                                                                                          |                                                                                                                                                               |
+|   doAdd(2) at NacosRefreshHistoryTest.add(NacosRefreshHistoryTest.kt:60)                                                                                                        |                                                                                                                                                               |
+|     history.addRefreshRecord("2", "DEFAULT_GROUP", "") at RefreshHistoryOps.doAdd(NacosRefreshHistoryTest.kt:37)                                                                |                                                                                                                                                               |
+|       DATE_FORMAT.get(): SimpleDateFormat#1 at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:72)                                                                |                                                                                                                                                               |
+|       Date.<init>(): Date#1 at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:72) [recursive call x 2 times]                                                     |                                                                                                                                                               |
+|         System.currentTimeMillis(): 1337 at Date.<init>(Date.java:168)                                                                                                          |                                                                                                                                                               |
+|         Object.<init>(): Date#1 at Date.<init>(Date.java:180)                                                                                                                   |                                                                                                                                                               |
+|       md5(""): null at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:73)                                                                                        |                                                                                                                                                               |
+|         StringUtils.isEmpty(""): true at NacosRefreshHistory.md5(NacosRefreshHistory.java:84)                                                                                   |                                                                                                                                                               |
+|           cs.length(): 0 at StringUtils.isEmpty(StringUtils.java:64)                                                                                                            |                                                                                                                                                               |
+|       NacosRefreshHistory.Record.<init>("1970-01-01 00:00:01", "2", "DEFAULT_GROUP", null, null): Record#1 at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:73) |                                                                                                                                                               |
+|         Object.<init>(): Record#1 at NacosRefreshHistory.Record.<init>(NacosRefreshHistory.java:110)                                                                            |                                                                                                                                                               |
+|       records.addFirst(Record#1) at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:72)                                                                           |                                                                                                                                                               |
+|         linkFirst(Record#1) at LinkedList.addFirst(LinkedList.java:297)                                                                                                         |                                                                                                                                                               |
+|           first ➜ null at LinkedList.linkFirst(LinkedList.java:130)                                                                                                             |                                                                                                                                                               |
+|           LinkedList.Node.<init>(null, Record#1, null): Node#1 at LinkedList.linkFirst(LinkedList.java:131)                                                                     |                                                                                                                                                               |
+|             Object.<init>(): Node#1 at LinkedList.Node.<init>(LinkedList.java:979)                                                                                              |                                                                                                                                                               |
+|           first = Node#1 at LinkedList.linkFirst(LinkedList.java:132)                                                                                                           |                                                                                                                                                               |
+|           last = Node#1 at LinkedList.linkFirst(LinkedList.java:134)                                                                                                            |                                                                                                                                                               |
+|           size ➜ 0 at LinkedList.linkFirst(LinkedList.java:137)                                                                                                                 |                                                                                                                                                               |
+|           size = 1 at LinkedList.linkFirst(LinkedList.java:137)                                                                                                                 |                                                                                                                                                               |
+|           modCount ➜ 0 at LinkedList.linkFirst(LinkedList.java:138)                                                                                                             |                                                                                                                                                               |
+|           modCount = 1 at LinkedList.linkFirst(LinkedList.java:138)                                                                                                             |                                                                                                                                                               |
+|       records.size(): 1 at NacosRefreshHistory.addRefreshRecord(NacosRefreshHistory.java:74)                                                                                    |                                                                                                                                                               |
+|         size ➜ 1 at LinkedList.size(LinkedList.java:330)                                                                                                                        |                                                                                                                                                               |
+|   result: void                                                                                                                                                                  |                                                                                                                                                               |
+|                                                                                                                                                                                 |           size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)                                                                                         |
+|                                                                                                                                                                                 |         ListItr#1.next(): threw ConcurrentModificationException at RefreshHistoryOps.doRecords(NacosRefreshHistoryTest.kt:42)                                 |
+|                                                                                                                                                                                 |           checkForComodification(): threw ConcurrentModificationException at LinkedList.ListItr.next(LinkedList.java:892)                                     |
+|                                                                                                                                                                                 |             modCount ➜ 1 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)                                                                    |
+|                                                                                                                                                                                 |             ConcurrentModificationException.<init>(): ConcurrentModificationException#1 at LinkedList.ListItr.checkForComodification(LinkedList.java:970)     |
+|                                                                                                                                                                                 |               RuntimeException.<init>(): ConcurrentModificationException#1 at ConcurrentModificationException.<init>(ConcurrentModificationException.java:78) |
+|                                                                                                                                                                                 |   result: ConcurrentModificationException #1                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.alibaba.cloud.nacos.refresh.NacosRefreshHistoryTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.alibaba.cloud.nacos.refresh.NacosRefreshHistoryTest method=classic status=FAIL millis=29147

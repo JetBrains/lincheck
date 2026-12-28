@@ -1,0 +1,15 @@
+X86_64 CasAfterPlainPublicationBehindCas
+"a release-mode CAS replaces the default value of a volatile field of an object it reached through a plain read, although the constructor write and a successful CAS precede the publication"
+{
+[value]=0; [busy]=0; [slot]=0;
+}
+ P0                          | P1                          ;
+ movl $2,(value)             | movl (slot),%ebx            ;
+ mfence                      | movl (value),%edx           ;
+ movl $0,%eax                | movl $0,%eax                ;
+ movl $1,%ecx                | movl $8,%ecx                ;
+ lock cmpxchgl (busy),%ecx   | lock cmpxchgl (value),%ecx  ;
+ movl %eax,%ebx              | movl %eax,%esi              ;
+ movl $1,(slot)              |                             ;
+locations [0:rbx; 1:rbx; 1:rdx; 1:rsi;]
+exists (0:rbx=0 /\ 1:rbx=1 /\ 1:rdx=0 /\ 1:rsi=0)

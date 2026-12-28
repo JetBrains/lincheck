@@ -1,0 +1,1796 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| load(1): void |                  |
+| -------------------------------- |
+| load(2): void | thresholds(): [] |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc RuleManagerPublicationTest#1
+    hb: T-1:0
+  T0:3: Actor Start load(1)
+    hb: T-1:0
+  T0:4: Read^req Plain RuleManagerPublicationTest#1.manager final at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    hb: T-1:0
+  T0:5: Read^rsp Plain RuleManagerPublicationTest#1.manager final read=RuleManager#2 at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain RuleManagerPublicationTest#1.configA final at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    hb: T-1:0
+  T0:7: Read^rsp Plain RuleManagerPublicationTest#1.configA final read=HashMap#3 at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Write Plain RuleManager#2.originalRules write=HashMap#3 at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:56)
+    hb: T-1:0
+  T0:9: Alloc HashMap#4
+    hb: T-1:0
+  T0:10: Write Plain HashMap#4.loadFactor final write=Float#5(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:11: Freeze HashMap#4.loadFactor
+    hb: T-1:0
+  T0:12: Alloc HashMap#6
+    hb: T-1:0
+  T0:13: Write Plain HashMap#6.loadFactor final write=Float#5(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:14: Freeze HashMap#6.loadFactor
+    hb: T-1:0
+  T0:15: Read^req Plain HashMap#3.entrySet at java/util/HashMap.entrySet(HashMap.java:1091)
+    hb: T-1:0
+  T0:16: Read^rsp Plain HashMap#3.entrySet read=null at java/util/HashMap.entrySet(HashMap.java:1091)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Alloc EntrySet#7
+    hb: T-1:0
+  T0:18: Freeze EntrySet#7.HashMap$EntrySet.this$0
+    hb: T-1:0
+  T0:19: Write Plain HashMap#3.entrySet write=EntrySet#7 at java/util/HashMap.entrySet(HashMap.java:1091)
+    hb: T-1:0
+  T0:20: Read^req Plain EntrySet#7.HashMap$EntrySet.this$0 final at java/util/HashMap$EntrySet.iterator(HashMap.java:1098)
+    hb: T-1:0
+  T0:21: Read^rsp Plain EntrySet#7.HashMap$EntrySet.this$0 final read=HashMap#3 at java/util/HashMap$EntrySet.iterator(HashMap.java:1098)
+    rf: T0:17
+    hb: T-1:0
+  T0:22: Alloc EntryIterator#8
+    hb: T-1:0
+  T0:23: Read^req Plain HashMap#3.modCount at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0
+  T0:24: Read^rsp Plain HashMap#3.modCount read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Plain EntryIterator#8.HashMap$HashIterator.expectedModCount write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0
+  T0:26: Read^req Plain HashMap#3.table at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    hb: T-1:0
+  T0:27: Read^rsp Plain HashMap#3.table read=Node[]#9 at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0
+  T0:29: Write Plain EntryIterator#8.HashMap$HashIterator.current write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0
+  T0:30: Write Plain EntryIterator#8.HashMap$HashIterator.index write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1583)
+    hb: T-1:0
+  T0:31: Read^req Plain HashMap#3.size at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    hb: T-1:0
+  T0:32: Read^rsp Plain HashMap#3.size read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:34: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:30
+    hb: T-1:0
+  T0:35: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:36: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:30
+    hb: T-1:0
+  T0:37: Write Plain EntryIterator#8.HashMap$HashIterator.index write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:38: Read^req Plain Node[]#9[0] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:39: Read^rsp Plain Node[]#9[0] read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:41: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:42: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:37
+    hb: T-1:0
+  T0:43: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:44: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:37
+    hb: T-1:0
+  T0:45: Write Plain EntryIterator#8.HashMap$HashIterator.index write=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:46: Read^req Plain Node[]#9[1] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:47: Read^rsp Plain Node[]#9[1] read=Node#10 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Write Plain EntryIterator#8.HashMap$HashIterator.next write=Node#10 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:49: Freeze EntryIterator#8.HashMap$HashIterator.this$0
+    hb: T-1:0
+  T0:50: Freeze EntryIterator#8.HashMap$EntryIterator.this$0
+    hb: T-1:0
+  T0:51: Read^req Plain EntryIterator#8.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0
+  T0:52: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.next read=Node#10 at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:48
+    hb: T-1:0
+  T0:53: Read^req Plain EntryIterator#8.HashMap$HashIterator.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    hb: T-1:0
+  T0:54: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.next read=Node#10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    rf: T0:48
+    hb: T-1:0
+  T0:55: Read^req Plain EntryIterator#8.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:56: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.this$0 final read=HashMap#3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:22
+    hb: T-1:0
+  T0:57: Read^req Plain HashMap#3.modCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:58: Read^rsp Plain HashMap#3.modCount read=1 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain EntryIterator#8.HashMap$HashIterator.expectedModCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:60: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.expectedModCount read=1 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:25
+    hb: T-1:0
+  T0:61: Write Plain EntryIterator#8.HashMap$HashIterator.current write=Node#10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:62: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:63: Read^rsp Plain Node#10.HashMap$Node.next read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:65: Read^req Plain EntryIterator#8.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:66: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.this$0 final read=HashMap#3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T0:22
+    hb: T-1:0
+  T0:67: Read^req Plain HashMap#3.table at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:68: Read^rsp Plain HashMap#3.table read=Node[]#9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:70: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:45
+    hb: T-1:0
+  T0:71: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:72: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:45
+    hb: T-1:0
+  T0:73: Write Plain EntryIterator#8.HashMap$HashIterator.index write=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:74: Read^req Plain Node[]#9[2] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:75: Read^rsp Plain Node[]#9[2] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:77: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:78: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:73
+    hb: T-1:0
+  T0:79: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:80: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:73
+    hb: T-1:0
+  T0:81: Write Plain EntryIterator#8.HashMap$HashIterator.index write=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:82: Read^req Plain Node[]#9[3] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:83: Read^rsp Plain Node[]#9[3] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:84: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:85: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:86: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:81
+    hb: T-1:0
+  T0:87: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:88: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:81
+    hb: T-1:0
+  T0:89: Write Plain EntryIterator#8.HashMap$HashIterator.index write=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:90: Read^req Plain Node[]#9[4] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Node[]#9[4] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:93: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:94: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:89
+    hb: T-1:0
+  T0:95: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:96: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:89
+    hb: T-1:0
+  T0:97: Write Plain EntryIterator#8.HashMap$HashIterator.index write=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:98: Read^req Plain Node[]#9[5] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:99: Read^rsp Plain Node[]#9[5] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:101: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:102: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:97
+    hb: T-1:0
+  T0:103: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:104: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:97
+    hb: T-1:0
+  T0:105: Write Plain EntryIterator#8.HashMap$HashIterator.index write=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:106: Read^req Plain Node[]#9[6] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:107: Read^rsp Plain Node[]#9[6] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:109: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:110: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:105
+    hb: T-1:0
+  T0:111: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:112: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:105
+    hb: T-1:0
+  T0:113: Write Plain EntryIterator#8.HashMap$HashIterator.index write=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:114: Read^req Plain Node[]#9[7] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:115: Read^rsp Plain Node[]#9[7] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:116: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:117: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:118: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:113
+    hb: T-1:0
+  T0:119: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:120: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:113
+    hb: T-1:0
+  T0:121: Write Plain EntryIterator#8.HashMap$HashIterator.index write=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:122: Read^req Plain Node[]#9[8] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:123: Read^rsp Plain Node[]#9[8] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:125: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:126: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:121
+    hb: T-1:0
+  T0:127: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:128: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:121
+    hb: T-1:0
+  T0:129: Write Plain EntryIterator#8.HashMap$HashIterator.index write=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:130: Read^req Plain Node[]#9[9] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:131: Read^rsp Plain Node[]#9[9] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:133: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:134: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:129
+    hb: T-1:0
+  T0:135: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:136: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:129
+    hb: T-1:0
+  T0:137: Write Plain EntryIterator#8.HashMap$HashIterator.index write=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:138: Read^req Plain Node[]#9[10] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:139: Read^rsp Plain Node[]#9[10] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:141: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:142: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:137
+    hb: T-1:0
+  T0:143: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:144: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:137
+    hb: T-1:0
+  T0:145: Write Plain EntryIterator#8.HashMap$HashIterator.index write=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:146: Read^req Plain Node[]#9[11] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:147: Read^rsp Plain Node[]#9[11] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:148: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:149: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:150: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:145
+    hb: T-1:0
+  T0:151: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:152: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:145
+    hb: T-1:0
+  T0:153: Write Plain EntryIterator#8.HashMap$HashIterator.index write=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:154: Read^req Plain Node[]#9[12] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:155: Read^rsp Plain Node[]#9[12] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:156: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:157: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:158: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:153
+    hb: T-1:0
+  T0:159: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:160: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:153
+    hb: T-1:0
+  T0:161: Write Plain EntryIterator#8.HashMap$HashIterator.index write=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:162: Read^req Plain Node[]#9[13] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:163: Read^rsp Plain Node[]#9[13] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:164: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:165: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:166: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:161
+    hb: T-1:0
+  T0:167: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:168: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:161
+    hb: T-1:0
+  T0:169: Write Plain EntryIterator#8.HashMap$HashIterator.index write=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:170: Read^req Plain Node[]#9[14] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:171: Read^rsp Plain Node[]#9[14] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:172: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:173: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:174: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:169
+    hb: T-1:0
+  T0:175: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:176: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:169
+    hb: T-1:0
+  T0:177: Write Plain EntryIterator#8.HashMap$HashIterator.index write=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:178: Read^req Plain Node[]#9[15] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:179: Read^rsp Plain Node[]#9[15] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:180: Write Plain EntryIterator#8.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:181: Read^req Plain EntryIterator#8.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:182: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.index read=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:177
+    hb: T-1:0
+  T0:183: Read^req Plain Node#10.HashMap$Node.key final at java/util/HashMap$Node.getKey(HashMap.java:294)
+    hb: T-1:0
+  T0:184: Read^rsp Plain Node#10.HashMap$Node.key final read=String#11("res") at java/util/HashMap$Node.getKey(HashMap.java:294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Read^req Plain Node#10.HashMap$Node.value at java/util/HashMap$Node.getValue(HashMap.java:295)
+    hb: T-1:0
+  T0:186: Read^rsp Plain Node#10.HashMap$Node.value read=ArrayList#12 at java/util/HashMap$Node.getValue(HashMap.java:295)
+    rf: T-1:0
+    hb: T-1:0
+  T0:187: Alloc ArrayList#13
+    hb: T-1:0
+  T0:188: Write Plain ArrayList#13.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:189: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:190: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:191: Write Plain ArrayList#13.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:192: Alloc ArrayList#15
+    hb: T-1:0
+  T0:193: Write Plain ArrayList#15.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:194: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:195: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:196: Write Plain ArrayList#15.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:197: Alloc Itr#16
+    hb: T-1:0
+  T0:198: Write Plain Itr#16.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:199: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:200: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:197
+    hb: T-1:0
+  T0:201: Read^req Plain ArrayList#12.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:202: Read^rsp Plain ArrayList#12.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:203: Write Plain Itr#16.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:204: Freeze Itr#16.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:205: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:206: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0
+  T0:207: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:208: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0
+  T0:209: Read^req Plain ArrayList#12.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:210: Read^rsp Plain ArrayList#12.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:211: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:212: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:197
+    hb: T-1:0
+  T0:213: Read^req Plain ArrayList#12.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:214: Read^rsp Plain ArrayList#12.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:215: Read^req Plain Itr#16.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:216: Read^rsp Plain Itr#16.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:203
+    hb: T-1:0
+  T0:217: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:218: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:197
+    hb: T-1:0
+  T0:219: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:220: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:197
+    hb: T-1:0
+  T0:221: Read^req Plain ArrayList#12.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:222: Read^rsp Plain ArrayList#12.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:223: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:224: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:197
+    hb: T-1:0
+  T0:225: Read^req Plain ArrayList#12.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:226: Read^rsp Plain ArrayList#12.elementData read=Object[]#17 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:227: Write Plain Itr#16.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:228: Write Plain Itr#16.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:229: Read^req Plain Object[]#17[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:230: Read^rsp Plain Object[]#17[0] read=FlowRule#18 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:231: Read^req Plain RuleManager#2.predicate final at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:66)
+    hb: T-1:0
+  T0:232: Read^rsp Plain RuleManager#2.predicate final read=RuleManager$$Lambda$156#19 at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Plain FlowRule#18.AbstractRule.regex at com/alibaba/csp/sentinel/slots/block/AbstractRule.isRegex(AbstractRule.java:83)
+    hb: T-1:0
+  T0:234: Read^rsp Plain FlowRule#18.AbstractRule.regex read=false at com/alibaba/csp/sentinel/slots/block/AbstractRule.isRegex(AbstractRule.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:235: Read^req Plain ArrayList#13.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:236: Read^rsp Plain ArrayList#13.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:188
+    hb: T-1:0
+  T0:237: Write Plain ArrayList#13.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:238: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:239: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:191
+    hb: T-1:0
+  T0:240: Read^req Plain ArrayList#13.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:241: Read^rsp Plain ArrayList#13.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:187
+    hb: T-1:0
+  T0:242: Read^req Plain ArrayList#13.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:243: Read^rsp Plain ArrayList#13.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:187
+    hb: T-1:0
+  T0:244: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:245: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:191
+    hb: T-1:0
+  T0:246: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:247: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:191
+    hb: T-1:0
+  T0:248: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:249: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:250: Alloc Object[]#20
+    hb: T-1:0
+  T0:251: Write Plain ArrayList#13.elementData write=Object[]#20 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:252: Write Plain Object[]#20[0] write=FlowRule#18 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:253: Write Plain ArrayList#13.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:254: Read^req Plain Itr#16.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:255: Read^rsp Plain Itr#16.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:227
+    hb: T-1:0
+  T0:256: Read^req Plain Itr#16.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:257: Read^rsp Plain Itr#16.ArrayList$Itr.this$0 final read=ArrayList#12 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:197
+    hb: T-1:0
+  T0:258: Read^req Plain ArrayList#12.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:259: Read^rsp Plain ArrayList#12.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:260: Read^req Plain ArrayList#15.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:261: Read^rsp Plain ArrayList#15.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:192
+    hb: T-1:0
+  T0:262: Read^req Plain ArrayList#13.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:263: Read^rsp Plain ArrayList#13.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:253
+    hb: T-1:0
+  T0:264: Read^req Plain HashMap#6.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:265: Read^rsp Plain HashMap#6.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:12
+    hb: T-1:0
+  T0:266: Read^req Plain HashMap#6.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:267: Read^rsp Plain HashMap#6.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:12
+    hb: T-1:0
+  T0:268: Read^req Plain HashMap#6.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:269: Read^rsp Plain HashMap#6.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:12
+    hb: T-1:0
+  T0:270: Write Plain HashMap#6.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:271: Alloc Node[]#21
+    hb: T-1:0
+  T0:272: Write Plain HashMap#6.table write=Node[]#21 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:273: Read^req Plain Node[]#21[1] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:274: Read^rsp Plain Node[]#21[1] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:271
+    hb: T-1:0
+  T0:275: Alloc Node#22
+    hb: T-1:0
+  T0:276: Write Plain Node#22.HashMap$Node.hash final write=112801 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:277: Write Plain Node#22.HashMap$Node.key final write=String#11("res") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:278: Write Plain Node#22.HashMap$Node.value write=ArrayList#13 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:279: Write Plain Node#22.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:280: Freeze Node#22.HashMap$Node.hash, Node#22.HashMap$Node.key
+    hb: T-1:0
+  T0:281: Write Plain Node[]#21[1] write=Node#22 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:282: Read^req Plain HashMap#6.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:283: Read^rsp Plain HashMap#6.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:12
+    hb: T-1:0
+  T0:284: Write Plain HashMap#6.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:285: Read^req Plain HashMap#6.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:286: Read^rsp Plain HashMap#6.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:12
+    hb: T-1:0
+  T0:287: Write Plain HashMap#6.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:288: Read^req Plain HashMap#6.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:289: Read^rsp Plain HashMap#6.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:270
+    hb: T-1:0
+  T0:290: Read^req Plain EntryIterator#8.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0
+  T0:291: Read^rsp Plain EntryIterator#8.HashMap$HashIterator.next read=null at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:180
+    hb: T-1:0
+  T0:292: Lock^req RuleManager#2
+    hb: T-1:0
+  T0:293: Lock^rsp RuleManager#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:294: Write Plain RuleManager#2.regexRules write=HashMap#4 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:174)
+    hb: T-1:0
+  T0:295: Write Plain RuleManager#2.simpleRules write=HashMap#6 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:175)
+    hb: T-1:0
+  T0:296: Read^req Plain HashMap#4.size at java/util/HashMap.isEmpty(HashMap.java:534)
+    hb: T-1:0
+  T0:297: Read^rsp Plain HashMap#4.size read=0 at java/util/HashMap.isEmpty(HashMap.java:534)
+    rf: T0:9
+    hb: T-1:0
+  T0:298: Read^req Plain Collections.EMPTY_MAP final at java/util/Collections.emptyMap(Collections.java:4654)
+    hb: T-1:0
+  T0:299: Read^rsp Plain Collections.EMPTY_MAP final read=EmptyMap#23 at java/util/Collections.emptyMap(Collections.java:4654)
+    rf: T-1:0
+    hb: T-1:0
+  T0:300: Write Plain RuleManager#2.regexCacheRules write=EmptyMap#23 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:177)
+    hb: T-1:0
+  T0:301: Unlock RuleManager#2
+    hb: T-1:0
+  T0:302: Actor End load(1)
+    hb: T-1:0
+  T0:303: ThreadFinish [0]
+    hb: T-1:0
+  T0:304: ThreadFork [1]
+    hb: T-1:0
+  T0:305: Actor Start load(2)
+    hb: T-1:0
+  T0:306: Read^req Plain RuleManagerPublicationTest#1.manager final at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    hb: T-1:0
+  T0:307: Read^rsp Plain RuleManagerPublicationTest#1.manager final read=RuleManager#2 at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    rf: T0:2
+    hb: T-1:0
+  T0:308: Read^req Plain RuleManagerPublicationTest#1.configB final at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    hb: T-1:0
+  T0:309: Read^rsp Plain RuleManagerPublicationTest#1.configB final read=HashMap#24 at RuleManagerPublicationTest.load(RuleManagerTests.kt:60)
+    rf: T0:2
+    hb: T-1:0
+  T0:310: Write Plain RuleManager#2.originalRules write=HashMap#24 at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:56)
+    hb: T-1:0
+  T0:311: Alloc HashMap#25
+    hb: T-1:0
+  T0:312: Write Plain HashMap#25.loadFactor final write=Float#5(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:313: Freeze HashMap#25.loadFactor
+    hb: T-1:0
+  T0:314: Alloc HashMap#26
+    hb: T-1:0
+  T0:315: Write Plain HashMap#26.loadFactor final write=Float#5(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:316: Freeze HashMap#26.loadFactor
+    hb: T-1:0
+  T0:317: Read^req Plain HashMap#24.entrySet at java/util/HashMap.entrySet(HashMap.java:1091)
+    hb: T-1:0
+  T0:318: Read^rsp Plain HashMap#24.entrySet read=null at java/util/HashMap.entrySet(HashMap.java:1091)
+    rf: T-1:0
+    hb: T-1:0
+  T0:319: Alloc EntrySet#27
+    hb: T-1:0
+  T0:320: Freeze EntrySet#27.HashMap$EntrySet.this$0
+    hb: T-1:0
+  T0:321: Write Plain HashMap#24.entrySet write=EntrySet#27 at java/util/HashMap.entrySet(HashMap.java:1091)
+    hb: T-1:0
+  T0:322: Read^req Plain EntrySet#27.HashMap$EntrySet.this$0 final at java/util/HashMap$EntrySet.iterator(HashMap.java:1098)
+    hb: T-1:0
+  T0:323: Read^rsp Plain EntrySet#27.HashMap$EntrySet.this$0 final read=HashMap#24 at java/util/HashMap$EntrySet.iterator(HashMap.java:1098)
+    rf: T0:319
+    hb: T-1:0
+  T0:324: Alloc EntryIterator#28
+    hb: T-1:0
+  T0:325: Read^req Plain HashMap#24.modCount at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0
+  T0:326: Read^rsp Plain HashMap#24.modCount read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    rf: T-1:0
+    hb: T-1:0
+  T0:327: Write Plain EntryIterator#28.HashMap$HashIterator.expectedModCount write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0
+  T0:328: Read^req Plain HashMap#24.table at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    hb: T-1:0
+  T0:329: Read^rsp Plain HashMap#24.table read=Node[]#29 at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    rf: T-1:0
+    hb: T-1:0
+  T0:330: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0
+  T0:331: Write Plain EntryIterator#28.HashMap$HashIterator.current write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0
+  T0:332: Write Plain EntryIterator#28.HashMap$HashIterator.index write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1583)
+    hb: T-1:0
+  T0:333: Read^req Plain HashMap#24.size at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    hb: T-1:0
+  T0:334: Read^rsp Plain HashMap#24.size read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1584)
+    rf: T-1:0
+    hb: T-1:0
+  T0:335: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:336: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:332
+    hb: T-1:0
+  T0:337: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:338: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:332
+    hb: T-1:0
+  T0:339: Write Plain EntryIterator#28.HashMap$HashIterator.index write=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:340: Read^req Plain Node[]#29[0] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:341: Read^rsp Plain Node[]#29[0] read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T-1:0
+    hb: T-1:0
+  T0:342: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:343: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:344: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:339
+    hb: T-1:0
+  T0:345: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:346: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=1 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T0:339
+    hb: T-1:0
+  T0:347: Write Plain EntryIterator#28.HashMap$HashIterator.index write=2 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:348: Read^req Plain Node[]#29[1] at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:349: Read^rsp Plain Node[]#29[1] read=Node#30 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    rf: T-1:0
+    hb: T-1:0
+  T0:350: Write Plain EntryIterator#28.HashMap$HashIterator.next write=Node#30 at java/util/HashMap$HashIterator.<init>(HashMap.java:1585)
+    hb: T-1:0
+  T0:351: Freeze EntryIterator#28.HashMap$HashIterator.this$0
+    hb: T-1:0
+  T0:352: Freeze EntryIterator#28.HashMap$EntryIterator.this$0
+    hb: T-1:0
+  T0:353: Read^req Plain EntryIterator#28.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0
+  T0:354: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.next read=Node#30 at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:350
+    hb: T-1:0
+  T0:355: Read^req Plain EntryIterator#28.HashMap$HashIterator.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    hb: T-1:0
+  T0:356: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.next read=Node#30 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1595)
+    rf: T0:350
+    hb: T-1:0
+  T0:357: Read^req Plain EntryIterator#28.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:358: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.this$0 final read=HashMap#24 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:324
+    hb: T-1:0
+  T0:359: Read^req Plain HashMap#24.modCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:360: Read^rsp Plain HashMap#24.modCount read=1 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T-1:0
+    hb: T-1:0
+  T0:361: Read^req Plain EntryIterator#28.HashMap$HashIterator.expectedModCount at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    hb: T-1:0
+  T0:362: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.expectedModCount read=1 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1596)
+    rf: T0:327
+    hb: T-1:0
+  T0:363: Write Plain EntryIterator#28.HashMap$HashIterator.current write=Node#30 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:364: Read^req Plain Node#30.HashMap$Node.next at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:365: Read^rsp Plain Node#30.HashMap$Node.next read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0
+  T0:366: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:367: Read^req Plain EntryIterator#28.HashMap$HashIterator.this$0 final at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:368: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.this$0 final read=HashMap#24 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T0:324
+    hb: T-1:0
+  T0:369: Read^req Plain HashMap#24.table at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    hb: T-1:0
+  T0:370: Read^rsp Plain HashMap#24.table read=Node[]#29 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1600)
+    rf: T-1:0
+    hb: T-1:0
+  T0:371: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:372: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:347
+    hb: T-1:0
+  T0:373: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:374: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=2 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:347
+    hb: T-1:0
+  T0:375: Write Plain EntryIterator#28.HashMap$HashIterator.index write=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:376: Read^req Plain Node[]#29[2] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:377: Read^rsp Plain Node[]#29[2] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:378: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:379: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:380: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:375
+    hb: T-1:0
+  T0:381: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:382: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=3 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:375
+    hb: T-1:0
+  T0:383: Write Plain EntryIterator#28.HashMap$HashIterator.index write=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:384: Read^req Plain Node[]#29[3] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:385: Read^rsp Plain Node[]#29[3] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:386: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:387: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:388: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:383
+    hb: T-1:0
+  T0:389: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:390: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=4 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:383
+    hb: T-1:0
+  T0:391: Write Plain EntryIterator#28.HashMap$HashIterator.index write=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:392: Read^req Plain Node[]#29[4] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:393: Read^rsp Plain Node[]#29[4] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:394: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:395: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:396: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:391
+    hb: T-1:0
+  T0:397: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:398: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=5 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:391
+    hb: T-1:0
+  T0:399: Write Plain EntryIterator#28.HashMap$HashIterator.index write=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:400: Read^req Plain Node[]#29[5] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:401: Read^rsp Plain Node[]#29[5] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:402: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:403: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:404: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:399
+    hb: T-1:0
+  T0:405: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:406: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=6 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:399
+    hb: T-1:0
+  T0:407: Write Plain EntryIterator#28.HashMap$HashIterator.index write=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:408: Read^req Plain Node[]#29[6] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:409: Read^rsp Plain Node[]#29[6] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:410: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:411: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:412: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:407
+    hb: T-1:0
+  T0:413: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:414: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=7 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:407
+    hb: T-1:0
+  T0:415: Write Plain EntryIterator#28.HashMap$HashIterator.index write=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:416: Read^req Plain Node[]#29[7] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:417: Read^rsp Plain Node[]#29[7] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:418: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:419: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:420: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:415
+    hb: T-1:0
+  T0:421: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:422: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=8 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:415
+    hb: T-1:0
+  T0:423: Write Plain EntryIterator#28.HashMap$HashIterator.index write=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:424: Read^req Plain Node[]#29[8] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:425: Read^rsp Plain Node[]#29[8] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:426: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:427: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:428: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:423
+    hb: T-1:0
+  T0:429: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:430: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=9 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:423
+    hb: T-1:0
+  T0:431: Write Plain EntryIterator#28.HashMap$HashIterator.index write=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:432: Read^req Plain Node[]#29[9] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:433: Read^rsp Plain Node[]#29[9] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:434: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:435: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:436: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:431
+    hb: T-1:0
+  T0:437: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:438: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=10 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:431
+    hb: T-1:0
+  T0:439: Write Plain EntryIterator#28.HashMap$HashIterator.index write=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:440: Read^req Plain Node[]#29[10] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:441: Read^rsp Plain Node[]#29[10] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:442: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:443: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:444: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:439
+    hb: T-1:0
+  T0:445: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:446: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=11 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:439
+    hb: T-1:0
+  T0:447: Write Plain EntryIterator#28.HashMap$HashIterator.index write=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:448: Read^req Plain Node[]#29[11] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:449: Read^rsp Plain Node[]#29[11] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:450: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:451: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:452: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:447
+    hb: T-1:0
+  T0:453: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:454: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=12 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:447
+    hb: T-1:0
+  T0:455: Write Plain EntryIterator#28.HashMap$HashIterator.index write=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:456: Read^req Plain Node[]#29[12] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:457: Read^rsp Plain Node[]#29[12] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:458: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:459: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:460: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:455
+    hb: T-1:0
+  T0:461: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:462: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=13 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:455
+    hb: T-1:0
+  T0:463: Write Plain EntryIterator#28.HashMap$HashIterator.index write=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:464: Read^req Plain Node[]#29[13] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:465: Read^rsp Plain Node[]#29[13] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:466: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:467: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:468: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:463
+    hb: T-1:0
+  T0:469: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:470: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=14 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:463
+    hb: T-1:0
+  T0:471: Write Plain EntryIterator#28.HashMap$HashIterator.index write=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:472: Read^req Plain Node[]#29[14] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:473: Read^rsp Plain Node[]#29[14] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:474: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:475: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:476: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:471
+    hb: T-1:0
+  T0:477: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:478: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=15 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:471
+    hb: T-1:0
+  T0:479: Write Plain EntryIterator#28.HashMap$HashIterator.index write=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:480: Read^req Plain Node[]#29[15] at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:481: Read^rsp Plain Node[]#29[15] read=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T-1:0
+    hb: T-1:0
+  T0:482: Write Plain EntryIterator#28.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:483: Read^req Plain EntryIterator#28.HashMap$HashIterator.index at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    hb: T-1:0
+  T0:484: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.index read=16 at java/util/HashMap$HashIterator.nextNode(HashMap.java:1601)
+    rf: T0:479
+    hb: T-1:0
+  T0:485: Read^req Plain Node#30.HashMap$Node.key final at java/util/HashMap$Node.getKey(HashMap.java:294)
+    hb: T-1:0
+  T0:486: Read^rsp Plain Node#30.HashMap$Node.key final read=String#11("res") at java/util/HashMap$Node.getKey(HashMap.java:294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:487: Read^req Plain Node#30.HashMap$Node.value at java/util/HashMap$Node.getValue(HashMap.java:295)
+    hb: T-1:0
+  T0:488: Read^rsp Plain Node#30.HashMap$Node.value read=ArrayList#31 at java/util/HashMap$Node.getValue(HashMap.java:295)
+    rf: T-1:0
+    hb: T-1:0
+  T0:489: Alloc ArrayList#32
+    hb: T-1:0
+  T0:490: Write Plain ArrayList#32.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:491: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:492: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:493: Write Plain ArrayList#32.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:494: Alloc ArrayList#33
+    hb: T-1:0
+  T0:495: Write Plain ArrayList#33.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:496: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:497: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:498: Write Plain ArrayList#33.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:499: Alloc Itr#34
+    hb: T-1:0
+  T0:500: Write Plain Itr#34.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0
+  T0:501: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:502: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:499
+    hb: T-1:0
+  T0:503: Read^req Plain ArrayList#31.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:504: Read^rsp Plain ArrayList#31.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T-1:0
+    hb: T-1:0
+  T0:505: Write Plain Itr#34.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0
+  T0:506: Freeze Itr#34.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:507: Read^req Plain Itr#34.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:508: Read^rsp Plain Itr#34.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:499
+    hb: T-1:0
+  T0:509: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:510: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:499
+    hb: T-1:0
+  T0:511: Read^req Plain ArrayList#31.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:512: Read^rsp Plain ArrayList#31.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:513: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:514: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:499
+    hb: T-1:0
+  T0:515: Read^req Plain ArrayList#31.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:516: Read^rsp Plain ArrayList#31.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T-1:0
+    hb: T-1:0
+  T0:517: Read^req Plain Itr#34.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:518: Read^rsp Plain Itr#34.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:505
+    hb: T-1:0
+  T0:519: Read^req Plain Itr#34.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:520: Read^rsp Plain Itr#34.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:499
+    hb: T-1:0
+  T0:521: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:522: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:499
+    hb: T-1:0
+  T0:523: Read^req Plain ArrayList#31.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:524: Read^rsp Plain ArrayList#31.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T-1:0
+    hb: T-1:0
+  T0:525: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:526: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:499
+    hb: T-1:0
+  T0:527: Read^req Plain ArrayList#31.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:528: Read^rsp Plain ArrayList#31.elementData read=Object[]#35 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T-1:0
+    hb: T-1:0
+  T0:529: Write Plain Itr#34.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:530: Write Plain Itr#34.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:531: Read^req Plain Object[]#35[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:532: Read^rsp Plain Object[]#35[0] read=FlowRule#36 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T-1:0
+    hb: T-1:0
+  T0:533: Read^req Plain RuleManager#2.predicate final at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:66)
+    hb: T-1:0
+  T0:534: Read^rsp Plain RuleManager#2.predicate final read=RuleManager$$Lambda$156#19 at com/alibaba/csp/sentinel/slots/block/RuleManager.updateRules(RuleManager.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:535: Read^req Plain FlowRule#36.AbstractRule.regex at com/alibaba/csp/sentinel/slots/block/AbstractRule.isRegex(AbstractRule.java:83)
+    hb: T-1:0
+  T0:536: Read^rsp Plain FlowRule#36.AbstractRule.regex read=false at com/alibaba/csp/sentinel/slots/block/AbstractRule.isRegex(AbstractRule.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:537: Read^req Plain ArrayList#32.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:538: Read^rsp Plain ArrayList#32.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:490
+    hb: T-1:0
+  T0:539: Write Plain ArrayList#32.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:540: Read^req Plain ArrayList#32.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:541: Read^rsp Plain ArrayList#32.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:493
+    hb: T-1:0
+  T0:542: Read^req Plain ArrayList#32.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:543: Read^rsp Plain ArrayList#32.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:489
+    hb: T-1:0
+  T0:544: Read^req Plain ArrayList#32.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:545: Read^rsp Plain ArrayList#32.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:489
+    hb: T-1:0
+  T0:546: Read^req Plain ArrayList#32.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:547: Read^rsp Plain ArrayList#32.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:493
+    hb: T-1:0
+  T0:548: Read^req Plain ArrayList#32.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:549: Read^rsp Plain ArrayList#32.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:493
+    hb: T-1:0
+  T0:550: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:551: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:552: Alloc Object[]#37
+    hb: T-1:0
+  T0:553: Write Plain ArrayList#32.elementData write=Object[]#37 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:554: Write Plain Object[]#37[0] write=FlowRule#36 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:555: Write Plain ArrayList#32.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:556: Read^req Plain Itr#34.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:557: Read^rsp Plain Itr#34.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:529
+    hb: T-1:0
+  T0:558: Read^req Plain Itr#34.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:559: Read^rsp Plain Itr#34.ArrayList$Itr.this$0 final read=ArrayList#31 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:499
+    hb: T-1:0
+  T0:560: Read^req Plain ArrayList#31.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:561: Read^rsp Plain ArrayList#31.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T-1:0
+    hb: T-1:0
+  T0:562: Read^req Plain ArrayList#33.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:563: Read^rsp Plain ArrayList#33.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:494
+    hb: T-1:0
+  T0:564: Read^req Plain ArrayList#32.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:565: Read^rsp Plain ArrayList#32.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:555
+    hb: T-1:0
+  T0:566: Read^req Plain HashMap#26.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:567: Read^rsp Plain HashMap#26.table read=null at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T0:314
+    hb: T-1:0
+  T0:568: Read^req Plain HashMap#26.table at java/util/HashMap.resize(HashMap.java:676)
+    hb: T-1:0
+  T0:569: Read^rsp Plain HashMap#26.table read=null at java/util/HashMap.resize(HashMap.java:676)
+    rf: T0:314
+    hb: T-1:0
+  T0:570: Read^req Plain HashMap#26.threshold at java/util/HashMap.resize(HashMap.java:678)
+    hb: T-1:0
+  T0:571: Read^rsp Plain HashMap#26.threshold read=0 at java/util/HashMap.resize(HashMap.java:678)
+    rf: T0:314
+    hb: T-1:0
+  T0:572: Write Plain HashMap#26.threshold write=12 at java/util/HashMap.resize(HashMap.java:700)
+    hb: T-1:0
+  T0:573: Alloc Node[]#38
+    hb: T-1:0
+  T0:574: Write Plain HashMap#26.table write=Node[]#38 at java/util/HashMap.resize(HashMap.java:703)
+    hb: T-1:0
+  T0:575: Read^req Plain Node[]#38[1] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:576: Read^rsp Plain Node[]#38[1] read=null at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T0:573
+    hb: T-1:0
+  T0:577: Alloc Node#39
+    hb: T-1:0
+  T0:578: Write Plain Node#39.HashMap$Node.hash final write=112801 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:579: Write Plain Node#39.HashMap$Node.key final write=String#11("res") at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:580: Write Plain Node#39.HashMap$Node.value write=ArrayList#32 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:581: Write Plain Node#39.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:582: Freeze Node#39.HashMap$Node.hash, Node#39.HashMap$Node.key
+    hb: T-1:0
+  T0:583: Write Plain Node[]#38[1] write=Node#39 at java/util/HashMap.putVal(HashMap.java:629)
+    hb: T-1:0
+  T0:584: Read^req Plain HashMap#26.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:585: Read^rsp Plain HashMap#26.modCount read=0 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T0:314
+    hb: T-1:0
+  T0:586: Write Plain HashMap#26.modCount write=1 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:587: Read^req Plain HashMap#26.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:588: Read^rsp Plain HashMap#26.size read=0 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:314
+    hb: T-1:0
+  T0:589: Write Plain HashMap#26.size write=1 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:590: Read^req Plain HashMap#26.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:591: Read^rsp Plain HashMap#26.threshold read=12 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T0:572
+    hb: T-1:0
+  T0:592: Read^req Plain EntryIterator#28.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0
+  T0:593: Read^rsp Plain EntryIterator#28.HashMap$HashIterator.next read=null at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:482
+    hb: T-1:0
+  T0:594: Lock^req RuleManager#2
+    hb: T-1:0
+  T0:595: Lock^rsp RuleManager#2
+    senders: T0:301
+    hb: T-1:0
+  T0:596: Write Plain RuleManager#2.regexRules write=HashMap#25 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:174)
+    hb: T-1:0
+  T0:597: Write Plain RuleManager#2.simpleRules write=HashMap#26 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:175)
+    hb: T-1:0
+  T0:598: Read^req Plain HashMap#25.size at java/util/HashMap.isEmpty(HashMap.java:534)
+    hb: T-1:0
+  T0:599: Read^rsp Plain HashMap#25.size read=0 at java/util/HashMap.isEmpty(HashMap.java:534)
+    rf: T0:311
+    hb: T-1:0
+  T0:600: Read^req Plain Collections.EMPTY_MAP final at java/util/Collections.emptyMap(Collections.java:4654)
+    hb: T-1:0
+  T0:601: Read^rsp Plain Collections.EMPTY_MAP final read=EmptyMap#23 at java/util/Collections.emptyMap(Collections.java:4654)
+    rf: T-1:0
+    hb: T-1:0
+  T0:602: Write Plain RuleManager#2.regexCacheRules write=EmptyMap#23 at com/alibaba/csp/sentinel/slots/block/RuleManager.setRules(RuleManager.java:177)
+    hb: T-1:0
+  T0:603: Unlock RuleManager#2
+    hb: T-1:0
+  T0:604: Actor End load(2)
+    hb: T-1:0
+  T0:605: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:304
+    hb: T-1:0, T0:304
+  T1:2: Actor Start thresholds()
+    hb: T-1:0, T0:304
+  T1:3: Alloc ArrayList#40
+    hb: T-1:0, T0:304
+  T1:4: Write Plain ArrayList#40.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:304
+  T1:5: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:304
+  T1:6: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:304
+  T1:7: Write Plain ArrayList#40.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:304
+  T1:8: Read^req Plain RuleManagerPublicationTest#1.manager final at RuleManagerPublicationTest.thresholds(RuleManagerTests.kt:66)
+    hb: T-1:0, T0:304
+  T1:9: Read^rsp Plain RuleManagerPublicationTest#1.manager final read=RuleManager#2 at RuleManagerPublicationTest.thresholds(RuleManagerTests.kt:66)
+    rf: T0:2
+    hb: T-1:0, T0:304
+  T1:10: Read^req Plain RuleManager#2.simpleRules at com/alibaba/csp/sentinel/slots/block/RuleManager.getRules(RuleManager.java:89)
+    hb: T-1:0, T0:304
+  T1:11: Read^rsp Plain RuleManager#2.simpleRules read=HashMap#26 at com/alibaba/csp/sentinel/slots/block/RuleManager.getRules(RuleManager.java:89)
+    rf: T0:597
+    hb: T-1:0, T0:304
+  T1:12: Read^req Plain Collections.EMPTY_LIST final at java/util/Collections.emptyList(Collections.java:4552)
+    hb: T-1:0, T0:304
+  T1:13: Read^rsp Plain Collections.EMPTY_LIST final read=EmptyList#41 at java/util/Collections.emptyList(Collections.java:4552)
+    rf: T-1:0
+    hb: T-1:0, T0:304
+  T1:14: Read^req Plain HashMap#26.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0, T0:304
+  T1:15: Read^rsp Plain HashMap#26.table read=Node[]#38 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T0:574
+    hb: T-1:0, T0:304
+  T1:16: Read^req Plain Node[]#38[1] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0, T0:304
+  T1:17: Read^rsp Plain Node[]#38[1] read=Node#39 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T0:583
+    hb: T-1:0, T0:304
+  T1:18: Read^req Plain Node#39.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:304
+  T1:19: Read^rsp Plain Node#39.HashMap$Node.hash final read=112801 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:578
+    hb: T-1:0, T0:304
+  T1:20: Read^req Plain Node#39.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0, T0:304
+  T1:21: Read^rsp Plain Node#39.HashMap$Node.key final read=String#11("res") at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T0:579
+    hb: T-1:0, T0:304
+  T1:22: Read^req Plain Node#39.HashMap$Node.value at java/util/HashMap.getOrDefault(HashMap.java:1139)
+    hb: T-1:0, T0:304
+  T1:23: Read^rsp Plain Node#39.HashMap$Node.value read=ArrayList#32 at java/util/HashMap.getOrDefault(HashMap.java:1139)
+    rf: T0:580
+    hb: T-1:0, T0:304
+  T1:24: Alloc ArrayList#42
+    hb: T-1:0, T0:304
+  T1:25: Write Plain ArrayList#42.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:304
+  T1:26: Read^req Plain ArrayList#32.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:304
+  T1:27: Read^rsp Plain ArrayList#32.elementData read=Object[]#37 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:553
+    hb: T-1:0, T0:304
+  T1:28: Read^req Plain ArrayList#32.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:304
+  T1:29: Read^rsp Plain ArrayList#32.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:489
+    hb: T-1:0, T0:304
+  T1:30: Alloc Object[]#43
+    hb: T-1:0, T0:304
+  T1:31: Write Plain ArrayList#42.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T0:304
+  T1:32: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:304
+  T1:33: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#44 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:304
+  T1:34: Write Plain ArrayList#42.elementData write=Object[]#44 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:304
+  T1:35: Read^req Plain RuleManager#2.regexRules at com/alibaba/csp/sentinel/slots/block/RuleManager.getRules(RuleManager.java:90)
+    hb: T-1:0, T0:304
+  T1:36: Read^rsp Plain RuleManager#2.regexRules read=HashMap#25 at com/alibaba/csp/sentinel/slots/block/RuleManager.getRules(RuleManager.java:90)
+    rf: T0:596
+    hb: T-1:0, T0:304
+  T1:37: Read^req Plain HashMap#25.size at java/util/HashMap.isEmpty(HashMap.java:534)
+    hb: T-1:0, T0:304
+  T1:38: Read^rsp Plain HashMap#25.size read=0 at java/util/HashMap.isEmpty(HashMap.java:534)
+    rf: T0:311
+    hb: T-1:0, T0:304
+  T1:39: Alloc Itr#45
+    hb: T-1:0, T0:304
+  T1:40: Write Plain Itr#45.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T0:304
+  T1:41: Read^req Plain Itr#45.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:304
+  T1:42: Read^rsp Plain Itr#45.ArrayList$Itr.this$0 final read=ArrayList#42 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:39
+    hb: T-1:0, T0:304
+  T1:43: Read^req Plain ArrayList#42.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:304
+  T1:44: Read^rsp Plain ArrayList#42.AbstractList.modCount read=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:25
+    hb: T-1:0, T0:304
+  T1:45: Write Plain Itr#45.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:304
+  T1:46: Freeze Itr#45.ArrayList$Itr.this$0
+    hb: T-1:0, T0:304
+  T1:47: Read^req Plain Itr#45.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:304
+  T1:48: Read^rsp Plain Itr#45.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:39
+    hb: T-1:0, T0:304
+  T1:49: Read^req Plain Itr#45.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:304
+  T1:50: Read^rsp Plain Itr#45.ArrayList$Itr.this$0 final read=ArrayList#42 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:39
+    hb: T-1:0, T0:304
+  T1:51: Read^req Plain ArrayList#42.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:304
+  T1:52: Read^rsp Plain ArrayList#42.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:31
+    hb: T-1:0, T0:304
+  T1:53: Actor End thresholds()
+    hb: T-1:0, T0:304
+  T1:54: ThreadFinish [1]
+    hb: T-1:0, T0:304
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#12.AbstractList.modCount: T-1:0
+  ArrayList#12.elementData: T-1:0
+  ArrayList#12.size: T-1:0
+  ArrayList#13.AbstractList.modCount: T0:187
+  ArrayList#13.elementData: T0:187
+  ArrayList#13.size: T0:187
+  ArrayList#15.AbstractList.modCount: T0:192
+  ArrayList#15.elementData: T0:192
+  ArrayList#15.size: T0:192
+  ArrayList#31.AbstractList.modCount: T-1:0
+  ArrayList#31.elementData: T-1:0
+  ArrayList#31.size: T-1:0
+  ArrayList#32.AbstractList.modCount: T0:489
+  ArrayList#32.elementData: T0:489
+  ArrayList#32.size: T0:489
+  ArrayList#33.AbstractList.modCount: T0:494
+  ArrayList#33.elementData: T0:494
+  ArrayList#33.size: T0:494
+  ArrayList#40.AbstractList.modCount: T1:3
+  ArrayList#40.elementData: T1:3
+  ArrayList#42.AbstractList.modCount: T1:24
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  Collections.EMPTY_LIST: T-1:0
+  Collections.EMPTY_MAP: T-1:0
+  EntryIterator#28.HashMap$HashIterator.current: T0:324
+  EntryIterator#28.HashMap$HashIterator.expectedModCount: T0:324
+  EntryIterator#28.HashMap$HashIterator.index: T0:324
+  EntryIterator#28.HashMap$HashIterator.next: T0:324
+  EntryIterator#28.HashMap$HashIterator.this$0: T0:324
+  EntryIterator#8.HashMap$HashIterator.current: T0:22
+  EntryIterator#8.HashMap$HashIterator.expectedModCount: T0:22
+  EntryIterator#8.HashMap$HashIterator.index: T0:22
+  EntryIterator#8.HashMap$HashIterator.next: T0:22
+  EntryIterator#8.HashMap$HashIterator.this$0: T0:22
+  EntrySet#27.HashMap$EntrySet.this$0: T0:319
+  EntrySet#7.HashMap$EntrySet.this$0: T0:17
+  FlowRule#18.AbstractRule.regex: T-1:0
+  FlowRule#36.AbstractRule.regex: T-1:0
+  HashMap#24.entrySet: T-1:0
+  HashMap#24.modCount: T-1:0
+  HashMap#24.size: T-1:0
+  HashMap#24.table: T-1:0
+  HashMap#25.loadFactor: T0:311
+  HashMap#26.loadFactor: T0:314
+  HashMap#26.modCount: T0:314
+  HashMap#26.size: T0:314
+  HashMap#26.table: T0:314
+  HashMap#26.threshold: T0:314
+  HashMap#3.entrySet: T-1:0
+  HashMap#3.modCount: T-1:0
+  HashMap#3.size: T-1:0
+  HashMap#3.table: T-1:0
+  HashMap#4.loadFactor: T0:9
+  HashMap#4.size: T0:9
+  HashMap#6.loadFactor: T0:12
+  HashMap#6.modCount: T0:12
+  HashMap#6.size: T0:12
+  HashMap#6.table: T0:12
+  HashMap#6.threshold: T0:12
+  Itr#16.ArrayList$Itr.cursor: T0:197
+  Itr#16.ArrayList$Itr.expectedModCount: T0:197
+  Itr#16.ArrayList$Itr.lastRet: T0:197
+  Itr#16.ArrayList$Itr.this$0: T0:197
+  Itr#34.ArrayList$Itr.cursor: T0:499
+  Itr#34.ArrayList$Itr.expectedModCount: T0:499
+  Itr#34.ArrayList$Itr.lastRet: T0:499
+  Itr#34.ArrayList$Itr.this$0: T0:499
+  Node#10.HashMap$Node.key: T-1:0
+  Node#10.HashMap$Node.next: T-1:0
+  Node#10.HashMap$Node.value: T-1:0
+  Node#22.HashMap$Node.hash: T0:275
+  Node#22.HashMap$Node.key: T0:275
+  Node#22.HashMap$Node.next: T0:275
+  Node#22.HashMap$Node.value: T0:275
+  Node#30.HashMap$Node.key: T-1:0
+  Node#30.HashMap$Node.next: T-1:0
+  Node#30.HashMap$Node.value: T-1:0
+  Node#39.HashMap$Node.hash: T0:577
+  Node#39.HashMap$Node.key: T0:577
+  Node#39.HashMap$Node.next: T0:577
+  Node#39.HashMap$Node.value: T0:577
+  Node[]#21[1]: T0:271
+  Node[]#29[0]: T-1:0
+  Node[]#29[10]: T-1:0
+  Node[]#29[11]: T-1:0
+  Node[]#29[12]: T-1:0
+  Node[]#29[13]: T-1:0
+  Node[]#29[14]: T-1:0
+  Node[]#29[15]: T-1:0
+  Node[]#29[1]: T-1:0
+  Node[]#29[2]: T-1:0
+  Node[]#29[3]: T-1:0
+  Node[]#29[4]: T-1:0
+  Node[]#29[5]: T-1:0
+  Node[]#29[6]: T-1:0
+  Node[]#29[7]: T-1:0
+  Node[]#29[8]: T-1:0
+  Node[]#29[9]: T-1:0
+  Node[]#38[1]: T0:573
+  Node[]#9[0]: T-1:0
+  Node[]#9[10]: T-1:0
+  Node[]#9[11]: T-1:0
+  Node[]#9[12]: T-1:0
+  Node[]#9[13]: T-1:0
+  Node[]#9[14]: T-1:0
+  Node[]#9[15]: T-1:0
+  Node[]#9[1]: T-1:0
+  Node[]#9[2]: T-1:0
+  Node[]#9[3]: T-1:0
+  Node[]#9[4]: T-1:0
+  Node[]#9[5]: T-1:0
+  Node[]#9[6]: T-1:0
+  Node[]#9[7]: T-1:0
+  Node[]#9[8]: T-1:0
+  Node[]#9[9]: T-1:0
+  Object[]#17[0]: T-1:0
+  Object[]#20[0]: T0:250
+  Object[]#35[0]: T-1:0
+  Object[]#37[0]: T0:552
+  RuleManager#2.originalRules: T-1:0
+  RuleManager#2.predicate: T-1:0
+  RuleManager#2.regexCacheRules: T-1:0
+  RuleManager#2.regexRules: T-1:0
+  RuleManager#2.simpleRules: T-1:0
+  RuleManagerPublicationTest#1.configA: T0:2
+  RuleManagerPublicationTest#1.configB: T0:2
+  RuleManagerPublicationTest#1.manager: T0:2
+Additional coherence edges involving plain writes:
+  ArrayList#13.AbstractList.modCount: T0:187 -> T0:188, T0:187 -> T0:237, T0:188 -> T0:237
+  ArrayList#13.elementData: T0:187 -> T0:191, T0:187 -> T0:251, T0:191 -> T0:251
+  ArrayList#13.size: T0:187 -> T0:253
+  ArrayList#15.AbstractList.modCount: T0:192 -> T0:193
+  ArrayList#15.elementData: T0:192 -> T0:196
+  ArrayList#32.AbstractList.modCount: T0:489 -> T0:490, T0:489 -> T0:539, T0:490 -> T0:539
+  ArrayList#32.elementData: T0:489 -> T0:493, T0:489 -> T0:553, T0:493 -> T0:553
+  ArrayList#32.size: T0:489 -> T0:555
+  ArrayList#33.AbstractList.modCount: T0:494 -> T0:495
+  ArrayList#33.elementData: T0:494 -> T0:498
+  ArrayList#40.AbstractList.modCount: T1:3 -> T1:4
+  ArrayList#40.elementData: T1:3 -> T1:7
+  ArrayList#42.AbstractList.modCount: T1:24 -> T1:25
+  ArrayList#42.elementData: T1:24 -> T1:34
+  ArrayList#42.size: T1:24 -> T1:31
+  EntryIterator#28.HashMap$HashIterator.current: T0:324 -> T0:331, T0:324 -> T0:363, T0:331 -> T0:363
+  EntryIterator#28.HashMap$HashIterator.expectedModCount: T0:324 -> T0:327
+  EntryIterator#28.HashMap$HashIterator.index: T0:324 -> T0:332, T0:324 -> T0:339, T0:324 -> T0:347, T0:324 -> T0:375, T0:324 -> T0:383, T0:324 -> T0:391, T0:324 -> T0:399, T0:324 -> T0:407, T0:324 -> T0:415, T0:324 -> T0:423, T0:324 -> T0:431, T0:324 -> T0:439, T0:324 -> T0:447, T0:324 -> T0:455, T0:324 -> T0:463, T0:324 -> T0:471, T0:324 -> T0:479, T0:332 -> T0:339, T0:332 -> T0:347, T0:332 -> T0:375, T0:332 -> T0:383, T0:332 -> T0:391, T0:332 -> T0:399, T0:332 -> T0:407, T0:332 -> T0:415, T0:332 -> T0:423, T0:332 -> T0:431, T0:332 -> T0:439, T0:332 -> T0:447, T0:332 -> T0:455, T0:332 -> T0:463, T0:332 -> T0:471, T0:332 -> T0:479, T0:339 -> T0:347, T0:339 -> T0:375, T0:339 -> T0:383, T0:339 -> T0:391, T0:339 -> T0:399, T0:339 -> T0:407, T0:339 -> T0:415, T0:339 -> T0:423, T0:339 -> T0:431, T0:339 -> T0:439, T0:339 -> T0:447, T0:339 -> T0:455, T0:339 -> T0:463, T0:339 -> T0:471, T0:339 -> T0:479, T0:347 -> T0:375, T0:347 -> T0:383, T0:347 -> T0:391, T0:347 -> T0:399, T0:347 -> T0:407, T0:347 -> T0:415, T0:347 -> T0:423, T0:347 -> T0:431, T0:347 -> T0:439, T0:347 -> T0:447, T0:347 -> T0:455, T0:347 -> T0:463, T0:347 -> T0:471, T0:347 -> T0:479, T0:375 -> T0:383, T0:375 -> T0:391, T0:375 -> T0:399, T0:375 -> T0:407, T0:375 -> T0:415, T0:375 -> T0:423, T0:375 -> T0:431, T0:375 -> T0:439, T0:375 -> T0:447, T0:375 -> T0:455, T0:375 -> T0:463, T0:375 -> T0:471, T0:375 -> T0:479, T0:383 -> T0:391, T0:383 -> T0:399, T0:383 -> T0:407, T0:383 -> T0:415, T0:383 -> T0:423, T0:383 -> T0:431, T0:383 -> T0:439, T0:383 -> T0:447, T0:383 -> T0:455, T0:383 -> T0:463, T0:383 -> T0:471, T0:383 -> T0:479, T0:391 -> T0:399, T0:391 -> T0:407, T0:391 -> T0:415, T0:391 -> T0:423, T0:391 -> T0:431, T0:391 -> T0:439, T0:391 -> T0:447, T0:391 -> T0:455, T0:391 -> T0:463, T0:391 -> T0:471, T0:391 -> T0:479, T0:399 -> T0:407, T0:399 -> T0:415, T0:399 -> T0:423, T0:399 -> T0:431, T0:399 -> T0:439, T0:399 -> T0:447, T0:399 -> T0:455, T0:399 -> T0:463, T0:399 -> T0:471, T0:399 -> T0:479, T0:407 -> T0:415, T0:407 -> T0:423, T0:407 -> T0:431, T0:407 -> T0:439, T0:407 -> T0:447, T0:407 -> T0:455, T0:407 -> T0:463, T0:407 -> T0:471, T0:407 -> T0:479, T0:415 -> T0:423, T0:415 -> T0:431, T0:415 -> T0:439, T0:415 -> T0:447, T0:415 -> T0:455, T0:415 -> T0:463, T0:415 -> T0:471, T0:415 -> T0:479, T0:423 -> T0:431, T0:423 -> T0:439, T0:423 -> T0:447, T0:423 -> T0:455, T0:423 -> T0:463, T0:423 -> T0:471, T0:423 -> T0:479, T0:431 -> T0:439, T0:431 -> T0:447, T0:431 -> T0:455, T0:431 -> T0:463, T0:431 -> T0:471, T0:431 -> T0:479, T0:439 -> T0:447, T0:439 -> T0:455, T0:439 -> T0:463, T0:439 -> T0:471, T0:439 -> T0:479, T0:447 -> T0:455, T0:447 -> T0:463, T0:447 -> T0:471, T0:447 -> T0:479, T0:455 -> T0:463, T0:455 -> T0:471, T0:455 -> T0:479, T0:463 -> T0:471, T0:463 -> T0:479, T0:471 -> T0:479
+  EntryIterator#28.HashMap$HashIterator.next: T0:324 -> T0:330, T0:324 -> T0:342, T0:324 -> T0:350, T0:324 -> T0:366, T0:324 -> T0:378, T0:324 -> T0:386, T0:324 -> T0:394, T0:324 -> T0:402, T0:324 -> T0:410, T0:324 -> T0:418, T0:324 -> T0:426, T0:324 -> T0:434, T0:324 -> T0:442, T0:324 -> T0:450, T0:324 -> T0:458, T0:324 -> T0:466, T0:324 -> T0:474, T0:324 -> T0:482, T0:330 -> T0:342, T0:330 -> T0:350, T0:330 -> T0:366, T0:330 -> T0:378, T0:330 -> T0:386, T0:330 -> T0:394, T0:330 -> T0:402, T0:330 -> T0:410, T0:330 -> T0:418, T0:330 -> T0:426, T0:330 -> T0:434, T0:330 -> T0:442, T0:330 -> T0:450, T0:330 -> T0:458, T0:330 -> T0:466, T0:330 -> T0:474, T0:330 -> T0:482, T0:342 -> T0:350, T0:342 -> T0:366, T0:342 -> T0:378, T0:342 -> T0:386, T0:342 -> T0:394, T0:342 -> T0:402, T0:342 -> T0:410, T0:342 -> T0:418, T0:342 -> T0:426, T0:342 -> T0:434, T0:342 -> T0:442, T0:342 -> T0:450, T0:342 -> T0:458, T0:342 -> T0:466, T0:342 -> T0:474, T0:342 -> T0:482, T0:350 -> T0:366, T0:350 -> T0:378, T0:350 -> T0:386, T0:350 -> T0:394, T0:350 -> T0:402, T0:350 -> T0:410, T0:350 -> T0:418, T0:350 -> T0:426, T0:350 -> T0:434, T0:350 -> T0:442, T0:350 -> T0:450, T0:350 -> T0:458, T0:350 -> T0:466, T0:350 -> T0:474, T0:350 -> T0:482, T0:366 -> T0:378, T0:366 -> T0:386, T0:366 -> T0:394, T0:366 -> T0:402, T0:366 -> T0:410, T0:366 -> T0:418, T0:366 -> T0:426, T0:366 -> T0:434, T0:366 -> T0:442, T0:366 -> T0:450, T0:366 -> T0:458, T0:366 -> T0:466, T0:366 -> T0:474, T0:366 -> T0:482, T0:378 -> T0:386, T0:378 -> T0:394, T0:378 -> T0:402, T0:378 -> T0:410, T0:378 -> T0:418, T0:378 -> T0:426, T0:378 -> T0:434, T0:378 -> T0:442, T0:378 -> T0:450, T0:378 -> T0:458, T0:378 -> T0:466, T0:378 -> T0:474, T0:378 -> T0:482, T0:386 -> T0:394, T0:386 -> T0:402, T0:386 -> T0:410, T0:386 -> T0:418, T0:386 -> T0:426, T0:386 -> T0:434, T0:386 -> T0:442, T0:386 -> T0:450, T0:386 -> T0:458, T0:386 -> T0:466, T0:386 -> T0:474, T0:386 -> T0:482, T0:394 -> T0:402, T0:394 -> T0:410, T0:394 -> T0:418, T0:394 -> T0:426, T0:394 -> T0:434, T0:394 -> T0:442, T0:394 -> T0:450, T0:394 -> T0:458, T0:394 -> T0:466, T0:394 -> T0:474, T0:394 -> T0:482, T0:402 -> T0:410, T0:402 -> T0:418, T0:402 -> T0:426, T0:402 -> T0:434, T0:402 -> T0:442, T0:402 -> T0:450, T0:402 -> T0:458, T0:402 -> T0:466, T0:402 -> T0:474, T0:402 -> T0:482, T0:410 -> T0:418, T0:410 -> T0:426, T0:410 -> T0:434, T0:410 -> T0:442, T0:410 -> T0:450, T0:410 -> T0:458, T0:410 -> T0:466, T0:410 -> T0:474, T0:410 -> T0:482, T0:418 -> T0:426, T0:418 -> T0:434, T0:418 -> T0:442, T0:418 -> T0:450, T0:418 -> T0:458, T0:418 -> T0:466, T0:418 -> T0:474, T0:418 -> T0:482, T0:426 -> T0:434, T0:426 -> T0:442, T0:426 -> T0:450, T0:426 -> T0:458, T0:426 -> T0:466, T0:426 -> T0:474, T0:426 -> T0:482, T0:434 -> T0:442, T0:434 -> T0:450, T0:434 -> T0:458, T0:434 -> T0:466, T0:434 -> T0:474, T0:434 -> T0:482, T0:442 -> T0:450, T0:442 -> T0:458, T0:442 -> T0:466, T0:442 -> T0:474, T0:442 -> T0:482, T0:450 -> T0:458, T0:450 -> T0:466, T0:450 -> T0:474, T0:450 -> T0:482, T0:458 -> T0:466, T0:458 -> T0:474, T0:458 -> T0:482, T0:466 -> T0:474, T0:466 -> T0:482, T0:474 -> T0:482
+  EntryIterator#8.HashMap$HashIterator.current: T0:22 -> T0:29, T0:22 -> T0:61, T0:29 -> T0:61
+  EntryIterator#8.HashMap$HashIterator.expectedModCount: T0:22 -> T0:25
+  EntryIterator#8.HashMap$HashIterator.index: T0:22 -> T0:30, T0:22 -> T0:37, T0:22 -> T0:45, T0:22 -> T0:73, T0:22 -> T0:81, T0:22 -> T0:89, T0:22 -> T0:97, T0:22 -> T0:105, T0:22 -> T0:113, T0:22 -> T0:121, T0:22 -> T0:129, T0:22 -> T0:137, T0:22 -> T0:145, T0:22 -> T0:153, T0:22 -> T0:161, T0:22 -> T0:169, T0:22 -> T0:177, T0:30 -> T0:37, T0:30 -> T0:45, T0:30 -> T0:73, T0:30 -> T0:81, T0:30 -> T0:89, T0:30 -> T0:97, T0:30 -> T0:105, T0:30 -> T0:113, T0:30 -> T0:121, T0:30 -> T0:129, T0:30 -> T0:137, T0:30 -> T0:145, T0:30 -> T0:153, T0:30 -> T0:161, T0:30 -> T0:169, T0:30 -> T0:177, T0:37 -> T0:45, T0:37 -> T0:73, T0:37 -> T0:81, T0:37 -> T0:89, T0:37 -> T0:97, T0:37 -> T0:105, T0:37 -> T0:113, T0:37 -> T0:121, T0:37 -> T0:129, T0:37 -> T0:137, T0:37 -> T0:145, T0:37 -> T0:153, T0:37 -> T0:161, T0:37 -> T0:169, T0:37 -> T0:177, T0:45 -> T0:73, T0:45 -> T0:81, T0:45 -> T0:89, T0:45 -> T0:97, T0:45 -> T0:105, T0:45 -> T0:113, T0:45 -> T0:121, T0:45 -> T0:129, T0:45 -> T0:137, T0:45 -> T0:145, T0:45 -> T0:153, T0:45 -> T0:161, T0:45 -> T0:169, T0:45 -> T0:177, T0:73 -> T0:81, T0:73 -> T0:89, T0:73 -> T0:97, T0:73 -> T0:105, T0:73 -> T0:113, T0:73 -> T0:121, T0:73 -> T0:129, T0:73 -> T0:137, T0:73 -> T0:145, T0:73 -> T0:153, T0:73 -> T0:161, T0:73 -> T0:169, T0:73 -> T0:177, T0:81 -> T0:89, T0:81 -> T0:97, T0:81 -> T0:105, T0:81 -> T0:113, T0:81 -> T0:121, T0:81 -> T0:129, T0:81 -> T0:137, T0:81 -> T0:145, T0:81 -> T0:153, T0:81 -> T0:161, T0:81 -> T0:169, T0:81 -> T0:177, T0:89 -> T0:97, T0:89 -> T0:105, T0:89 -> T0:113, T0:89 -> T0:121, T0:89 -> T0:129, T0:89 -> T0:137, T0:89 -> T0:145, T0:89 -> T0:153, T0:89 -> T0:161, T0:89 -> T0:169, T0:89 -> T0:177, T0:97 -> T0:105, T0:97 -> T0:113, T0:97 -> T0:121, T0:97 -> T0:129, T0:97 -> T0:137, T0:97 -> T0:145, T0:97 -> T0:153, T0:97 -> T0:161, T0:97 -> T0:169, T0:97 -> T0:177, T0:105 -> T0:113, T0:105 -> T0:121, T0:105 -> T0:129, T0:105 -> T0:137, T0:105 -> T0:145, T0:105 -> T0:153, T0:105 -> T0:161, T0:105 -> T0:169, T0:105 -> T0:177, T0:113 -> T0:121, T0:113 -> T0:129, T0:113 -> T0:137, T0:113 -> T0:145, T0:113 -> T0:153, T0:113 -> T0:161, T0:113 -> T0:169, T0:113 -> T0:177, T0:121 -> T0:129, T0:121 -> T0:137, T0:121 -> T0:145, T0:121 -> T0:153, T0:121 -> T0:161, T0:121 -> T0:169, T0:121 -> T0:177, T0:129 -> T0:137, T0:129 -> T0:145, T0:129 -> T0:153, T0:129 -> T0:161, T0:129 -> T0:169, T0:129 -> T0:177, T0:137 -> T0:145, T0:137 -> T0:153, T0:137 -> T0:161, T0:137 -> T0:169, T0:137 -> T0:177, T0:145 -> T0:153, T0:145 -> T0:161, T0:145 -> T0:169, T0:145 -> T0:177, T0:153 -> T0:161, T0:153 -> T0:169, T0:153 -> T0:177, T0:161 -> T0:169, T0:161 -> T0:177, T0:169 -> T0:177
+  EntryIterator#8.HashMap$HashIterator.next: T0:22 -> T0:28, T0:22 -> T0:40, T0:22 -> T0:48, T0:22 -> T0:64, T0:22 -> T0:76, T0:22 -> T0:84, T0:22 -> T0:92, T0:22 -> T0:100, T0:22 -> T0:108, T0:22 -> T0:116, T0:22 -> T0:124, T0:22 -> T0:132, T0:22 -> T0:140, T0:22 -> T0:148, T0:22 -> T0:156, T0:22 -> T0:164, T0:22 -> T0:172, T0:22 -> T0:180, T0:28 -> T0:40, T0:28 -> T0:48, T0:28 -> T0:64, T0:28 -> T0:76, T0:28 -> T0:84, T0:28 -> T0:92, T0:28 -> T0:100, T0:28 -> T0:108, T0:28 -> T0:116, T0:28 -> T0:124, T0:28 -> T0:132, T0:28 -> T0:140, T0:28 -> T0:148, T0:28 -> T0:156, T0:28 -> T0:164, T0:28 -> T0:172, T0:28 -> T0:180, T0:40 -> T0:48, T0:40 -> T0:64, T0:40 -> T0:76, T0:40 -> T0:84, T0:40 -> T0:92, T0:40 -> T0:100, T0:40 -> T0:108, T0:40 -> T0:116, T0:40 -> T0:124, T0:40 -> T0:132, T0:40 -> T0:140, T0:40 -> T0:148, T0:40 -> T0:156, T0:40 -> T0:164, T0:40 -> T0:172, T0:40 -> T0:180, T0:48 -> T0:64, T0:48 -> T0:76, T0:48 -> T0:84, T0:48 -> T0:92, T0:48 -> T0:100, T0:48 -> T0:108, T0:48 -> T0:116, T0:48 -> T0:124, T0:48 -> T0:132, T0:48 -> T0:140, T0:48 -> T0:148, T0:48 -> T0:156, T0:48 -> T0:164, T0:48 -> T0:172, T0:48 -> T0:180, T0:64 -> T0:76, T0:64 -> T0:84, T0:64 -> T0:92, T0:64 -> T0:100, T0:64 -> T0:108, T0:64 -> T0:116, T0:64 -> T0:124, T0:64 -> T0:132, T0:64 -> T0:140, T0:64 -> T0:148, T0:64 -> T0:156, T0:64 -> T0:164, T0:64 -> T0:172, T0:64 -> T0:180, T0:76 -> T0:84, T0:76 -> T0:92, T0:76 -> T0:100, T0:76 -> T0:108, T0:76 -> T0:116, T0:76 -> T0:124, T0:76 -> T0:132, T0:76 -> T0:140, T0:76 -> T0:148, T0:76 -> T0:156, T0:76 -> T0:164, T0:76 -> T0:172, T0:76 -> T0:180, T0:84 -> T0:92, T0:84 -> T0:100, T0:84 -> T0:108, T0:84 -> T0:116, T0:84 -> T0:124, T0:84 -> T0:132, T0:84 -> T0:140, T0:84 -> T0:148, T0:84 -> T0:156, T0:84 -> T0:164, T0:84 -> T0:172, T0:84 -> T0:180, T0:92 -> T0:100, T0:92 -> T0:108, T0:92 -> T0:116, T0:92 -> T0:124, T0:92 -> T0:132, T0:92 -> T0:140, T0:92 -> T0:148, T0:92 -> T0:156, T0:92 -> T0:164, T0:92 -> T0:172, T0:92 -> T0:180, T0:100 -> T0:108, T0:100 -> T0:116, T0:100 -> T0:124, T0:100 -> T0:132, T0:100 -> T0:140, T0:100 -> T0:148, T0:100 -> T0:156, T0:100 -> T0:164, T0:100 -> T0:172, T0:100 -> T0:180, T0:108 -> T0:116, T0:108 -> T0:124, T0:108 -> T0:132, T0:108 -> T0:140, T0:108 -> T0:148, T0:108 -> T0:156, T0:108 -> T0:164, T0:108 -> T0:172, T0:108 -> T0:180, T0:116 -> T0:124, T0:116 -> T0:132, T0:116 -> T0:140, T0:116 -> T0:148, T0:116 -> T0:156, T0:116 -> T0:164, T0:116 -> T0:172, T0:116 -> T0:180, T0:124 -> T0:132, T0:124 -> T0:140, T0:124 -> T0:148, T0:124 -> T0:156, T0:124 -> T0:164, T0:124 -> T0:172, T0:124 -> T0:180, T0:132 -> T0:140, T0:132 -> T0:148, T0:132 -> T0:156, T0:132 -> T0:164, T0:132 -> T0:172, T0:132 -> T0:180, T0:140 -> T0:148, T0:140 -> T0:156, T0:140 -> T0:164, T0:140 -> T0:172, T0:140 -> T0:180, T0:148 -> T0:156, T0:148 -> T0:164, T0:148 -> T0:172, T0:148 -> T0:180, T0:156 -> T0:164, T0:156 -> T0:172, T0:156 -> T0:180, T0:164 -> T0:172, T0:164 -> T0:180, T0:172 -> T0:180
+  HashMap#24.entrySet: T-1:0 -> T0:321
+  HashMap#25.loadFactor: T0:311 -> T0:312
+  HashMap#26.loadFactor: T0:314 -> T0:315
+  HashMap#26.modCount: T0:314 -> T0:586
+  HashMap#26.size: T0:314 -> T0:589
+  HashMap#26.table: T0:314 -> T0:574
+  HashMap#26.threshold: T0:314 -> T0:572
+  HashMap#3.entrySet: T-1:0 -> T0:19
+  HashMap#4.loadFactor: T0:9 -> T0:10
+  HashMap#6.loadFactor: T0:12 -> T0:13
+  HashMap#6.modCount: T0:12 -> T0:284
+  HashMap#6.size: T0:12 -> T0:287
+  HashMap#6.table: T0:12 -> T0:272
+  HashMap#6.threshold: T0:12 -> T0:270
+  Itr#16.ArrayList$Itr.cursor: T0:197 -> T0:227
+  Itr#16.ArrayList$Itr.expectedModCount: T0:197 -> T0:203
+  Itr#16.ArrayList$Itr.lastRet: T0:197 -> T0:198, T0:197 -> T0:228, T0:198 -> T0:228
+  Itr#34.ArrayList$Itr.cursor: T0:499 -> T0:529
+  Itr#34.ArrayList$Itr.expectedModCount: T0:499 -> T0:505
+  Itr#34.ArrayList$Itr.lastRet: T0:499 -> T0:500, T0:499 -> T0:530, T0:500 -> T0:530
+  Itr#45.ArrayList$Itr.expectedModCount: T1:39 -> T1:45
+  Itr#45.ArrayList$Itr.lastRet: T1:39 -> T1:40
+  Node#22.HashMap$Node.hash: T0:275 -> T0:276
+  Node#22.HashMap$Node.key: T0:275 -> T0:277
+  Node#22.HashMap$Node.next: T0:275 -> T0:279
+  Node#22.HashMap$Node.value: T0:275 -> T0:278
+  Node#39.HashMap$Node.hash: T0:577 -> T0:578
+  Node#39.HashMap$Node.key: T0:577 -> T0:579
+  Node#39.HashMap$Node.next: T0:577 -> T0:581
+  Node#39.HashMap$Node.value: T0:577 -> T0:580
+  Node[]#21[1]: T0:271 -> T0:281
+  Node[]#38[1]: T0:573 -> T0:583
+  Object[]#20[0]: T0:250 -> T0:252
+  Object[]#37[0]: T0:552 -> T0:554
+  RuleManager#2.originalRules: T-1:0 -> T0:8, T-1:0 -> T0:310, T0:8 -> T0:310
+  RuleManager#2.regexCacheRules: T-1:0 -> T0:300, T-1:0 -> T0:602, T0:300 -> T0:602
+  RuleManager#2.regexRules: T-1:0 -> T0:294, T-1:0 -> T0:596, T0:294 -> T0:596
+  RuleManager#2.simpleRules: T-1:0 -> T0:295, T-1:0 -> T0:597, T0:295 -> T0:597
+
+---- FAILURE: jmm(RuleManagerPublicationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at RuleManagerPublicationTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=RuleManagerPublicationTest method=jmm status=FAIL millis=4137

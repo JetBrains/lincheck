@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F55 apache/druid · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=druid">apache/druid</a>
+  <span class="pager">
+    <a href="F21.html" id="prev" title="Previous (F21) — key ←">←&nbsp;F21</a>
+    <a href="F33.html" id="next" title="Next (F33) — key →">F33&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F55</span>Druid <code>NullableNumericAggregator.get()</code> returns the delegate&#x27;s start value while the first non-null row is being aggregated</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/druid">apache/druid</a> <span class="muted">★ 14,097 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.druid:druid-processing:37.0.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.druid.query.aggregation.NullableNumericAggregator</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">NullableNumericAggregatorTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">NullableNumericAggregatorTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">NullableNumericAggregatorTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/druid/logs/NullableNumericAggregatorTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5): void</td><td class='t1'>get(): -9223372036854775808</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  column.set(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  aggregator.aggregate() [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.isNull(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult ➜ true</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult = false</td><td class='t1 e'></td></tr><tr><td class='t0'>    max ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>get(): -9223372036854775808</td></tr><tr><td class='t0'>    selector.getLong(): 5</td><td class='t1 e'></td></tr><tr><td class='t0'>    Math.max(-9223372036854775808, 5): 5</td><td class='t1 e'></td></tr><tr><td class='t0'>    max = 5</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  column.set(5) at NullableNumericAggregatorTest.aggregate(NullableNumericAggregatorTest.kt:44)</td><td class='t1 e'></td></tr><tr><td class='t0'>    current = 5 at IngestedLongColumn.set(NullableNumericAggregatorTest.kt:28)</td><td class='t1 e'></td></tr><tr><td class='t0'>    currentIsNull = false at IngestedLongColumn.set(NullableNumericAggregatorTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>  aggregator.aggregate() at NullableNumericAggregatorTest.aggregate(NullableNumericAggregatorTest.kt:45) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.isNull(): false at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>      currentIsNull ➜ false at IngestedLongColumn.isNull(NullableNumericAggregatorTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult ➜ true at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult = false at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    max ➜ -9223372036854775808 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>get(): -9223372036854775808</td></tr><tr><td class='t0 e'></td><td class='t1'>  aggregator.get(): -9223372036854775808 at NullableNumericAggregatorTest.get(NullableNumericAggregatorTest.kt:49) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    isNullResult ➜ false at NullableNumericAggregator.get(NullableNumericAggregator.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    max ➜ -9223372036854775808 at LongMaxAggregator.get(LongMaxAggregator.java:52)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: -9223372036854775808</td></tr><tr><td class='t0'>    selector.getLong(): 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      current ➜ 5 at IngestedLongColumn.getLong(NullableNumericAggregatorTest.kt:32)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Math.max(-9223372036854775808, 5): 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    max = 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/druid/NullableNumericAggregatorTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5)</td><td class='t1'>get()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5): void</td><td class='t1'>get(): -9223372036854775808</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  column.set(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  aggregator.aggregate() [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.isNull(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult ➜ true</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult = false</td><td class='t1 e'></td></tr><tr><td class='t0'>    max ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.getLong(): 5</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>get(): -9223372036854775808</td></tr><tr><td class='t0'>      current ➜ 5</td><td class='t1 e'></td></tr><tr><td class='t0'>    Math.max(-9223372036854775808, 5): 5</td><td class='t1 e'></td></tr><tr><td class='t0'>    max = 5</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>aggregate(5)</td><td class='t1 e'></td></tr><tr><td class='t0'>  column.set(5) at NullableNumericAggregatorTest.aggregate(NullableNumericAggregatorTest.kt:45)</td><td class='t1 e'></td></tr><tr><td class='t0'>    current = 5 at IngestedLongColumn.set(NullableNumericAggregatorTest.kt:29)</td><td class='t1 e'></td></tr><tr><td class='t0'>    currentIsNull = false at IngestedLongColumn.set(NullableNumericAggregatorTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  aggregator.aggregate() at NullableNumericAggregatorTest.aggregate(NullableNumericAggregatorTest.kt:46) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.isNull(): false at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>      currentIsNull ➜ false at IngestedLongColumn.isNull(NullableNumericAggregatorTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult ➜ true at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isNullResult = false at NullableNumericAggregator.aggregate(NullableNumericAggregator.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    max ➜ -9223372036854775808 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    selector.getLong(): 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>get(): -9223372036854775808</td></tr><tr><td class='t0 e'></td><td class='t1'>  aggregator.get(): -9223372036854775808 at NullableNumericAggregatorTest.get(NullableNumericAggregatorTest.kt:50) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>    isNullResult ➜ false at NullableNumericAggregator.get(NullableNumericAggregator.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    max ➜ -9223372036854775808 at LongMaxAggregator.get(LongMaxAggregator.java:52)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: -9223372036854775808</td></tr><tr><td class='t0'>      current ➜ 5 at IngestedLongColumn.getLong(NullableNumericAggregatorTest.kt:33)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Math.max(-9223372036854775808, 5): 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    max = 5 at LongMaxAggregator.aggregate(LongMaxAggregator.java:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/druid/tests/NullableNumericAggregatorTest.kt</span><a class="raw" href="../../repos/druid/tests/NullableNumericAggregatorTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Druid, druid-processing 37.0.0 (both classes are byte-identical in 39.0.0 and on master) —</span>
+<span class="c1">// org.apache.druid.query.aggregation.NullableNumericAggregator around LongMaxAggregator: exactly what</span>
+<span class="c1">// NullableNumericAggregatorFactory.factorize() (NullableNumericAggregatorFactory.java:62-70) builds for a</span>
+<span class="c1">// "longMax" metric.</span>
+<span class="c1">//</span>
+<span class="c1">// Contract (Aggregator.java:36-38): "During ingestion, OnheapIncrementalIndex uses instances of this class from</span>
+<span class="c1">// multiple threads. In particular, ingestion threads call aggregate() simultaneously with query threads calling</span>
+<span class="c1">// the various "get" methods. Instances of this class must be thread-safe."</span>
+<span class="c1">//</span>
+<span class="c1">// One ingestion thread aggregates the first non-null value of a row while a query thread reads the aggregate:</span>
+<span class="c1">// the query thread may see null (before) or the value (after), nothing else.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.query.aggregation.Aggregator</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.query.aggregation.LongMaxAggregator</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.query.aggregation.NullableNumericAggregator</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.query.monomorphicprocessing.RuntimeShapeInspector</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.druid.segment.LongColumnSelector</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="cm">/** The metric column of the row being ingested; only the ingestion thread writes and reads it. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">IngestedLongColumn</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">LongColumnSelector</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">current</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">currentIsNull</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span>
+<span class="w">        </span><span class="n">currentIsNull</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getLong</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">isNull</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">currentIsNull</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">inspectRuntimeShape</span><span class="p">(</span><span class="n">inspector</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeShapeInspector</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">NullableNumericAggregatorTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">column</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IngestedLongColumn</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">aggregator</span><span class="p">:</span><span class="w"> </span><span class="n">Aggregator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NullableNumericAggregator</span><span class="p">(</span><span class="n">LongMaxAggregator</span><span class="p">(</span><span class="n">column</span><span class="p">),</span><span class="w"> </span><span class="n">column</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The ingestion thread folds one row with a non-null metric value into the aggregate. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"ingestion"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">aggregate</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">column</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">value</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span>
+<span class="w">        </span><span class="n">aggregator</span><span class="p">.</span><span class="na">aggregate</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** A query thread reads the aggregate (OnheapIncrementalIndex.getMetricObjectValue). */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Long?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aggregator</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">Long?</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">NullableNumericAggregatorTest</span><span class="o">::</span><span class="n">aggregate</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">NullableNumericAggregatorTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Loads the classes before the checker starts and records the sequential behaviour in the log.</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NullableNumericAggregatorTest</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">test</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">            </span><span class="n">test</span><span class="p">.</span><span class="na">aggregate</span><span class="p">(</span><span class="m">5</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_FACT sequential: get() before aggregate(5) = </span><span class="si">$</span><span class="n">before</span><span class="s">, after = </span><span class="si">${</span><span class="n">test</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F55</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

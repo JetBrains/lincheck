@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F97 airlift/airlift · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=airlift">airlift/airlift</a>
+  <span class="pager">
+    <a href="F160.html" id="prev" title="Previous (F160) — key ←">←&nbsp;F160</a>
+    <a href="F96.html" id="next" title="Next (F96) — key →">F96&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F97</span>DecayCounter: a.merge(b) and b.merge(a) at the same time deadlock</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=sync-protocol">Hand-rolled lock</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    <span class="tag known">known upstream</span>
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 6 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/airlift/airlift">airlift/airlift</a> <span class="muted">★ 646 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.airlift:concurrent:305, io.airlift:stats:305</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.airlift.stats.DecayCounter</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingDecayCounterMergeDeadlockTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingDecayCounterMergeDeadlockTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingDecayCounterMergeDeadlockTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingDecayCounterMergeDeadlockTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingDecayCounterMergeDeadlockTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingDecayCounterMergeDeadlockTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">Support.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/airlift/logs/FindingDecayCounterMergeDeadlockTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA()</td><td class='t1'>mergeAIntoB()</td></tr></tbody><tbody><tr><td class='t0'>countA()</td><td class='t1 e'></td></tr><tr><td class='t0'>countB()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>The execution has hung</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/airlift/verify-logs/FindingDecayCounterMergeDeadlockTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA()</td><td class='t1'>mergeAIntoB()</td></tr></tbody><tbody><tr><td class='t0'>countA()</td><td class='t1 e'></td></tr><tr><td class='t0'>countB()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>The execution has hung</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/airlift/FindingDecayCounterMergeDeadlockTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA()</td><td class='t1'>mergeAIntoB()</td></tr></tbody><tbody><tr><td class='t0'>countA()</td><td class='t1 e'></td></tr><tr><td class='t0'>countB()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>The execution has hung</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/airlift/logs/FindingDecayCounterMergeDeadlockTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA()</td><td class='t1'>mergeAIntoB()</td></tr></tbody><tbody><tr><td class='t0'>countA()</td><td class='t1 e'></td></tr><tr><td class='t0'>countB()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>The execution has hung</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  a ➜ DecayCounter#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  b ➜ DecayCounter#2</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  b ➜ DecayCounter#2</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a ➜ DecayCounter#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)</td><td class='t1 e'></td></tr><tr><td class='t0'>        secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)</td><td class='t1 e'></td></tr><tr><td class='t0'>        secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDecayCounterMergeDeadlockTest#1
+    hb: T-1:0
+  T0:3: Actor Start addA(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:7: Lock^rsp DecayCounter#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile DecayCounter#2.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile DecayCounter#2.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile DecayCounter#2.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile DecayCounter#2.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Volatile DecayCounter#2.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:29: Unlock DecayCounter#2
+    hb: T-1:0
+  T0:30: Actor End addA(1)
+    hb: T-1:0
+  T0:31: Actor Start addB(1)
+    hb: T-1:0
+  T0:32: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Lock^req DecayCounter#9
+    hb: T-1:0
+  T0:35: Lock^rsp DecayCounter#9
+    senders: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile DecayCounter#9.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile DecayCounter#9.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile DecayCounter#9.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile DecayCounter#9.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Volatile DecayCounter#9.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:57: Unlock DecayCounter#9
+    hb: T-1:0
+  T0:58: Actor End addB(1)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start mergeBIntoA()
+    hb: T-1:0
+  T0:62: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:66: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:67: Lock^rsp DecayCounter#2
+    senders: T0:29
+    hb: T-1:0
+  T0:68: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Lock^req DecayCounter#9
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start mergeAIntoB()
+    hb: T-1:0, T0:60
+  T1:3: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Volatile FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Volatile FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:7: Lock^req DecayCounter#9
+    hb: T-1:0, T0:60
+  T1:8: Lock^rsp DecayCounter#9
+    senders: T0:57
+    hb: T-1:0, T0:60
+  T1:9: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:11: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:13: Read^req Volatile DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:14: Read^rsp Volatile DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:15: Read^req Volatile DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:16: Read^rsp Volatile DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:17: Lock^req DecayCounter#2
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#5.value: T-1:0
+  DecayCounter#2.alpha: T-1:0
+  DecayCounter#2.count: T-1:0 -&gt; T0:28
+  DecayCounter#2.landmarkInSeconds: T-1:0
+  DecayCounter#2.ticker: T-1:0
+  DecayCounter#9.alpha: T-1:0
+  DecayCounter#9.count: T-1:0 -&gt; T0:56
+  DecayCounter#9.landmarkInSeconds: T-1:0
+  DecayCounter#9.ticker: T-1:0
+  FindingDecayCounterMergeDeadlockTest#1.a: T0:2
+  FindingDecayCounterMergeDeadlockTest#1.b: T0:2
+  ManualTicker#4.nanos: T-1:0
+  TimeUnit#3.scale: T-1:0
+  TimeUnit#3.secRatio: T-1:0
+  TimeUnit.NANOSECONDS: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/airlift/logs/FindingDecayCounterMergeDeadlockTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA()</td><td class='t1'>mergeAIntoB()</td></tr></tbody><tbody><tr><td class='t0'>countA()</td><td class='t1 e'></td></tr><tr><td class='t0'>countB()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>The execution has hung</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1): void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1): void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a ➜ DecayCounter#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  b ➜ DecayCounter#2</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b ➜ DecayCounter#2</td></tr><tr><td class='t0 e'></td><td class='t1'>  a ➜ DecayCounter#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>addA(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.add(1) at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)</td><td class='t1 e'></td></tr><tr><td class='t0'>        secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0'>addB(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b.add(1) at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.add(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      TimeUnit.NANOSECONDS ➜ NANOSECONDS at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker ➜ ManualTicker#1 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos ➜ AtomicLong#1 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanos.get(): 0 at ManualTicker.read(Support.kt:10)</td><td class='t1 e'></td></tr><tr><td class='t0'>      NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)</td><td class='t1 e'></td></tr><tr><td class='t0'>        scale ➜ 1 at TimeUnit.toSeconds(TimeUnit.java:313)</td><td class='t1 e'></td></tr><tr><td class='t0'>        secRatio ➜ 1000000000 at TimeUnit.toSeconds(TimeUnit.java:314)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)</td><td class='t1 e'></td></tr><tr><td class='t0'>    count = 1.0 at DecayCounter.add(DecayCounter.java:66)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DecayCounter.add(DecayCounter.java:67)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>mergeBIntoA(): &lt;hung&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  a.merge(DecayCounter#2) at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td><td class='t1 e'></td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch (reason: lock is already acquired)</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>mergeAIntoB(): &lt;hung&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>  b ➜ DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  a ➜ DecayCounter#1 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>  b.merge(DecayCounter#1) at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:0)</td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    decayCounter.alpha ➜ 0.016666666666666666 at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    Preconditions.checkArgument(true, &quot;Expected decayCounter to have alpha %s, but was %s&quot;, 0.016666666666666666, 0.016666666666666666) at DecayCounter.merge(DecayCounter.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at DecayCounter.merge(DecayCounter.java:74)</td></tr></tbody></table></div><div class='lc-text'>All unfinished threads are in deadlock</div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDecayCounterMergeDeadlockTest#1
+    hb: T-1:0
+  T0:3: Actor Start addA(1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.addA(FindingDecayCounterMergeDeadlockTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:7: Lock^rsp DecayCounter#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:9: Read^rsp Plain TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain DecayCounter#2.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:11: Read^rsp Plain DecayCounter#2.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:13: Read^rsp Plain ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:17: Read^rsp Plain TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:21: Read^rsp Plain DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain DecayCounter#2.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:23: Read^rsp Plain DecayCounter#2.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:25: Read^rsp Plain DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain DecayCounter#2.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:27: Read^rsp Plain DecayCounter#2.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Write Plain DecayCounter#2.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:29: Unlock DecayCounter#2
+    hb: T-1:0
+  T0:30: Actor End addA(1)
+    hb: T-1:0
+  T0:31: Actor Start addB(1)
+    hb: T-1:0
+  T0:32: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    hb: T-1:0
+  T0:33: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.addB(FindingDecayCounterMergeDeadlockTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Lock^req DecayCounter#9
+    hb: T-1:0
+  T0:35: Lock^rsp DecayCounter#9
+    senders: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Plain TimeUnit.NANOSECONDS final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:37: Read^rsp Plain TimeUnit.NANOSECONDS final read=TimeUnit#3 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Plain DecayCounter#9.ticker final at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    hb: T-1:0
+  T0:39: Read^rsp Plain DecayCounter#9.ticker final read=ManualTicker#4 at io/airlift/stats/DecayCounter.getTickInSeconds(DecayCounter.java:132)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Plain ManualTicker#4.nanos final at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ManualTicker#4.nanos final read=AtomicLong#5 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicLong#5.value at ManualTicker.read(Support.kt:10)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicLong#5.value read=0 at ManualTicker.read(Support.kt:10)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Plain TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    hb: T-1:0
+  T0:45: Read^rsp Plain TimeUnit#3.scale final read=1 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:313)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain TimeUnit#3.secRatio final at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    hb: T-1:0
+  T0:47: Read^rsp Plain TimeUnit#3.secRatio final read=1000000000 at java/util/concurrent/TimeUnit.toSeconds(TimeUnit.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    hb: T-1:0
+  T0:49: Read^rsp Plain DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain DecayCounter#9.count at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:51: Read^rsp Plain DecayCounter#9.count read=Double#6(0.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Plain DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:53: Read^rsp Plain DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Plain DecayCounter#9.landmarkInSeconds at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:55: Read^rsp Plain DecayCounter#9.landmarkInSeconds read=0 at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Write Plain DecayCounter#9.count write=Double#8(1.0) at io/airlift/stats/DecayCounter.add(DecayCounter.java:66)
+    hb: T-1:0
+  T0:57: Unlock DecayCounter#9
+    hb: T-1:0
+  T0:58: Actor End addB(1)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadFork [1]
+    hb: T-1:0
+  T0:61: Actor Start mergeBIntoA()
+    hb: T-1:0
+  T0:62: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:63: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:64: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    hb: T-1:0
+  T0:65: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeBIntoA(FindingDecayCounterMergeDeadlockTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:66: Lock^req DecayCounter#2
+    hb: T-1:0
+  T0:67: Lock^rsp DecayCounter#2
+    senders: T0:29
+    hb: T-1:0
+  T0:68: Read^req Plain DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:69: Read^rsp Plain DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Plain DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:71: Read^rsp Plain DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Plain DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:73: Read^rsp Plain DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:74: Read^req Plain DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0
+  T0:75: Read^rsp Plain DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Lock^req DecayCounter#9
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:60
+    hb: T-1:0, T0:60
+  T1:2: Actor Start mergeAIntoB()
+    hb: T-1:0, T0:60
+  T1:3: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.b final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:4: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.b final read=DecayCounter#9 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:5: Read^req Plain FindingDecayCounterMergeDeadlockTest#1.a final at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    hb: T-1:0, T0:60
+  T1:6: Read^rsp Plain FindingDecayCounterMergeDeadlockTest#1.a final read=DecayCounter#2 at FindingDecayCounterMergeDeadlockTest.mergeAIntoB(FindingDecayCounterMergeDeadlockTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:60
+  T1:7: Lock^req DecayCounter#9
+    hb: T-1:0, T0:60
+  T1:8: Lock^rsp DecayCounter#9
+    senders: T0:57
+    hb: T-1:0, T0:60
+  T1:9: Read^req Plain DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:10: Read^rsp Plain DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:11: Read^req Plain DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:12: Read^rsp Plain DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:13: Read^req Plain DecayCounter#9.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:14: Read^rsp Plain DecayCounter#9.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:15: Read^req Plain DecayCounter#2.alpha final at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    hb: T-1:0, T0:60
+  T1:16: Read^rsp Plain DecayCounter#2.alpha final read=Double#7(0.016666666666666666) at io/airlift/stats/DecayCounter.merge(DecayCounter.java:72)
+    rf: T-1:0
+    hb: T-1:0, T0:60
+  T1:17: Lock^req DecayCounter#2
+    hb: T-1:0, T0:60
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#5.value: T-1:0
+  DecayCounter#2.alpha: T-1:0
+  DecayCounter#2.count: T-1:0
+  DecayCounter#2.landmarkInSeconds: T-1:0
+  DecayCounter#2.ticker: T-1:0
+  DecayCounter#9.alpha: T-1:0
+  DecayCounter#9.count: T-1:0
+  DecayCounter#9.landmarkInSeconds: T-1:0
+  DecayCounter#9.ticker: T-1:0
+  FindingDecayCounterMergeDeadlockTest#1.a: T0:2
+  FindingDecayCounterMergeDeadlockTest#1.b: T0:2
+  ManualTicker#4.nanos: T-1:0
+  TimeUnit#3.scale: T-1:0
+  TimeUnit#3.secRatio: T-1:0
+  TimeUnit.NANOSECONDS: T-1:0
+Additional coherence edges involving plain writes:
+  DecayCounter#2.count: T-1:0 -&gt; T0:28
+  DecayCounter#9.count: T-1:0 -&gt; T0:56
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/airlift/tests/FindingDecayCounterMergeDeadlockTest.kt</span><a class="raw" href="../../repos/airlift/tests/FindingDecayCounterMergeDeadlockTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// airlift stats 305 — DecayCounter (@ThreadSafe): merge(other) is a synchronized method that also locks the other</span>
+<span class="c1">// counter (DecayCounter.java:69-87), so a.merge(b) and b.merge(a) take the two monitors in opposite orders.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.airlift.stats.DecayCounter</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.airlift.stats.ExponentialDecay</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingDecayCounterMergeDeadlockTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ticker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ManualTicker</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DecayCounter</span><span class="p">(</span><span class="n">ExponentialDecay</span><span class="p">.</span><span class="na">oneMinute</span><span class="p">(),</span><span class="w"> </span><span class="n">ticker</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DecayCounter</span><span class="p">(</span><span class="n">ExponentialDecay</span><span class="p">.</span><span class="na">oneMinute</span><span class="p">(),</span><span class="w"> </span><span class="n">ticker</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">addA</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">addB</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="na">toLong</span><span class="p">())</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">mergeBIntoA</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">mergeAIntoB</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">countA</span><span class="p">():</span><span class="w"> </span><span class="kt">Double</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">count</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">countB</span><span class="p">():</span><span class="w"> </span><span class="kt">Double</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">count</span>
+
+<span class="w">    </span><span class="c1">// Sequentially: (countA, countB) = (2, 3) or (3, 2).</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">addA</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">addB</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">mergeBIntoA</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">mergeAIntoB</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">countA</span><span class="p">)</span>
+<span class="w">                    </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDecayCounterMergeDeadlockTest</span><span class="o">::</span><span class="n">countB</span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads and initialises the classes once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ManualTicker</span><span class="p">()</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DecayCounter</span><span class="p">(</span><span class="n">ExponentialDecay</span><span class="p">.</span><span class="na">oneMinute</span><span class="p">(),</span><span class="w"> </span><span class="n">t</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DecayCounter</span><span class="p">(</span><span class="n">ExponentialDecay</span><span class="p">.</span><span class="na">oneMinute</span><span class="p">(),</span><span class="w"> </span><span class="n">t</span><span class="p">)</span>
+<span class="w">            </span><span class="n">x</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">x</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">y</span><span class="p">);</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="na">count</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="p">.</span><span class="na">count</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/airlift/tests/Support.kt</span><a class="raw" href="../../repos/airlift/tests/Support.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Helpers shared by the airlift tests (io.airlift:concurrent:305, io.airlift:stats:305, JDK 21).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.google.common.base.Ticker</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.Executor</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicLong</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.ToLongFunction</span>
+
+<span class="cm">/** A ticker the test sets by hand; an atomic, so the test itself adds no data race. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">ManualTicker</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Ticker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">nanos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicLong</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">read</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanos</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">advanceSeconds</span><span class="p">(</span><span class="n">seconds</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">nanos</span><span class="p">.</span><span class="na">addAndGet</span><span class="p">(</span><span class="n">seconds</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">1</span><span class="n">_000_000_000L</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/** Runs every task in the calling thread: the test controls all threads. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">DirectExecutor</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Executor</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="n">Runnable</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="na">run</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/** Element size function of the DynamicSizeBoundQueue tests: an element weighs its own value. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">IntSize</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ToLongFunction</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">applyAsLong</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">.</span><span class="na">toLong</span><span class="p">()</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F97</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

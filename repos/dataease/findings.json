@@ -1,0 +1,233 @@
+{
+ "slug": "dataease",
+ "repo": "dataease/dataease",
+ "source": "upstream",
+ "commit": "22b2fe0ea91ca630e1190fee6652dd68805ce501",
+ "artifacts": [
+  "github:dataease/dataease@22b2fe0ea91ca630e1190fee6652dd68805ce501"
+ ],
+ "jdk": 21,
+ "inventory": [
+  {
+   "fqn": "io.dataease.exportCenter.manage.ExportTaskExecutionService",
+   "kind": "state machine",
+   "mechanism": "ConcurrentHashMap of handles; synchronized tryStart/cancel/complete per handle; volatile state, future, exited; ThreadPoolExecutor FutureTasks with cancel(false/true)",
+   "tested": "tests/FindingExportQueuedCancelTest.kt"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiAdmission (local mode)",
+   "kind": "queue",
+   "mechanism": "synchronized on AiAdmission + per-Ticket monitor; FIFO LinkedHashMap; volatile startedAt/closed; Spring transaction synchronisation closes a ticket on rollback",
+   "tested": "tests/AiAdmissionLocalTest.kt"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiAdmission (cluster mode)",
+   "kind": "queue",
+   "mechanism": "Redis Lua script, ConcurrentHashMap leased, AtomicLong lease updateAndGet, renewal ScheduledExecutorService",
+   "tested": "no: the queue lives in a Redis Lua script"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.conversation.AiConversationManage",
+   "kind": "registry",
+   "mechanism": "synchronized on sessions/state/editor/operations, ConcurrentHashMap, ConcurrentLinkedQueue waiting, AtomicBoolean, volatile flags, timed wait/notifyAll",
+   "tested": "no: constructor starts a ScheduledExecutorService; needs scenes, runtime, AiAccess (Spring Security) and Spring AI"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.task.AiTaskManage",
+   "kind": "scheduler",
+   "mechanism": "leaseLock monitor, Semaphore wake-up, ConcurrentHashMap running, volatile fields, three schedulers and a worker pool, database leases",
+   "tested": "no: EntityManager/transactions and its own threads"
+  },
+  {
+   "fqn": "io.dataease.ai.server.AiConversationSocket",
+   "kind": "registry",
+   "mechanism": "synchronized(clients)/synchronized(client), ConcurrentHashMap, ScheduledThreadPoolExecutor timers",
+   "tested": "no: subscribe schedules on a final ScheduledThreadPoolExecutor (starts threads); untested observation in RESULT.md Notes"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiTransport",
+   "kind": "other",
+   "mechanism": "synchronized ExchangeDeadline/RequestCancellation, ScheduledThreadPoolExecutor, worker pools, Apache HttpClient",
+   "tested": "no: HTTP client and timer threads"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiRuntimeManage",
+   "kind": "state machine",
+   "mechanism": "synchronized Lifecycle/Streaming/ToolStreaming, volatile ticket and slot",
+   "tested": "no: needs Spring AI, request attributes, AiAccess, configuration beans"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiRecovery",
+   "kind": "counter",
+   "mechanism": "synchronized(this) and synchronized(usage), CompletableFuture.runAsync on virtual threads, Thread.sleep back-off",
+   "tested": "no: starts virtual threads and sleeps; monitor-protected counters"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiModelUsage",
+   "kind": "counter",
+   "mechanism": "synchronized",
+   "tested": "no: one monitor around a list and a flag"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiToolProtocol.Budget",
+   "kind": "counter",
+   "mechanism": "synchronized methods",
+   "tested": "no: trivial"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.conversation.EditorStepHistory",
+   "kind": "other",
+   "mechanism": "synchronized LinkedHashMap",
+   "tested": "no: trivial, one monitor"
+  },
+  {
+   "fqn": "io.dataease.ai.audit.AiAuditManage",
+   "kind": "other",
+   "mechanism": "ReentrantLock, synchronized(gaps), CompletableFuture writes, scheduled gap repair",
+   "tested": "no: REQUIRES_NEW database transactions and a scheduler thread"
+  },
+  {
+   "fqn": "io.dataease.ai.configuration.AiModelTestManage",
+   "kind": "rate limiter",
+   "mechanism": "two Semaphores, tryAcquire/release",
+   "tested": "no: JDK Semaphore only"
+  },
+  {
+   "fqn": "io.dataease.font.manage.FontManage",
+   "kind": "lock",
+   "mechanism": "Semaphore(1) tryAcquire around file writes",
+   "tested": "no: JDK Semaphore only; file I/O"
+  },
+  {
+   "fqn": "io.dataease.utils.SnowFlake",
+   "kind": "id generator",
+   "mechanism": "synchronized nextId over plain sequence/lastStmp",
+   "tested": "no: one monitor; wall clock"
+  },
+  {
+   "fqn": "io.dataease.utils.DelayQueueUtils",
+   "kind": "scheduler",
+   "mechanism": "static synchronizedSet of pending keys + static ScheduledThreadPoolExecutor",
+   "tested": "no: static state and a thread pool"
+  },
+  {
+   "fqn": "io.dataease.utils.HttpClientUtil",
+   "kind": "lazy init",
+   "mechanism": "static volatile double-checked locking",
+   "tested": "no: static; correct DCL with volatile"
+  },
+  {
+   "fqn": "io.dataease.utils.EncryptUtils",
+   "kind": "lazy init",
+   "mechanism": "static volatile check-then-act initKeys",
+   "tested": "no: static, called once at start-up"
+  },
+  {
+   "fqn": "io.dataease.dataset.manage.DatasetSQLBotManage",
+   "kind": "lazy init",
+   "mechanism": "volatile double-checked locking (getDeEngine)",
+   "tested": "no: correct DCL; Spring beans"
+  },
+  {
+   "fqn": "io.dataease.datasource.provider.CalciteProvider",
+   "kind": "lazy init",
+   "mechanism": "volatile DCL take(), schemaMonitor, StampedLocks in a Guava weak-values map",
+   "tested": "no: needs Calcite and JDBC pools; GC-dependent lock map"
+  },
+  {
+   "fqn": "io.dataease.datasource.manage.EngineManage",
+   "kind": "other",
+   "mechanism": "ConcurrentHashMap.newKeySet de-duplication + CommonThreadPool; static volatile DCL parserMap",
+   "tested": "no: thread pool and Calcite; static"
+  },
+  {
+   "fqn": "io.dataease.extensions.datasource.provider.Provider (getLport) / io.dataease.extensions.sync.provider.SyncProvider (getLocalPort)",
+   "kind": "id generator",
+   "mechanism": "instance-synchronized scan over a static ConcurrentHashMap, real socket probes",
+   "tested": "no: opens sockets; untested observation in RESULT.md Notes"
+  },
+  {
+   "fqn": "io.dataease.share.manage.XpackShareManage / io.dataease.map.manage.MapManage",
+   "kind": "lock",
+   "mechanism": "per-key lock maps: ConcurrentHashMap.computeIfAbsent + synchronized",
+   "tested": "no: the guarded work is database/file I/O"
+  },
+  {
+   "fqn": "io.dataease.sensitive.SensitiveServer",
+   "kind": "counter",
+   "mechanism": "Guava Cache of AtomicInteger + synchronized (password lock-out)",
+   "tested": "no: needs cache expiry/eviction, HTTP response and verifier beans"
+  },
+  {
+   "fqn": "io.dataease.substitute.permissions.login.CommunityCurrentPasswordVerifier",
+   "kind": "counter",
+   "mechanism": "synchronized ArrayDeque lock-out window",
+   "tested": "no: one monitor; static user context and configuration"
+  },
+  {
+   "fqn": "io.dataease.datasource.server.DatasourceTaskServer",
+   "kind": "other",
+   "mechanism": "synchronized check-then-act around database rows",
+   "tested": "no: the state is database rows"
+  },
+  {
+   "fqn": "io.dataease.resource.DatabaseResourceMoveGuard",
+   "kind": "lock",
+   "mechanism": "SELECT ... FOR UPDATE in the transaction",
+   "tested": "no: a database lock"
+  },
+  {
+   "fqn": "io.dataease.utils.CommonThreadPool",
+   "kind": "other",
+   "mechanism": "ThreadPoolExecutor + ScheduledThreadPoolExecutor timeouts",
+   "tested": "no: thread pools"
+  },
+  {
+   "fqn": "io.dataease.utils.RemoteTransfer",
+   "kind": "other",
+   "mechanism": "volatile flag set by a static timer thread",
+   "tested": "no: static timer thread; the flag is volatile"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "io.dataease.exportCenter.manage.ExportTaskExecutionService",
+   "test": "tests/FindingExportQueuedCancelTest.kt",
+   "operations": "submit(2) || cancel(2); post runQueued/drain/active (custom); sequentialLeak: plain one-thread submit/cancel/run/drain",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "io.dataease.ai.engine.runtime.AiAdmission (local mode)",
+   "test": "tests/AiAdmissionLocalTest.kt",
+   "operations": "enter0/1, start0/1 (Ticket.tryStart), close0/1, begin/finish (update barrier); 8 random + 3 custom",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "A queued export task cancelled with cancel() is never drained: its handle stays registered for good (reclaimed only if the cancel races with submit)",
+   "structure": "io.dataease.exportCenter.manage.ExportTaskExecutionService",
+   "class": "BUG-SC",
+   "test": "tests/FindingExportQueuedCancelTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL",
+    "sequentialLeak": "PASS (asserts the leak)"
+   },
+   "explanation": "cancel() of a QUEUED handle sets CANCELLED and calls future.cancel(false) when handle.future is set (ExportTaskExecutionService.java:159-165); a cancelled FutureTask never calls its task (FutureTask.java:164-167, 307-310, JDK 21), so the wrapper built in submit (lines 56-73), whose tryStart() check is written for this case and whose finally sets handle.exited (line 71), never runs. drainCompleted() removes only exited handles (lines 108-118), so the handle stays in handles and activeCount() never drops. Only when cancel() runs between handles.put (line 53) and handle.future = future (line 74) does the wrapper run and the handle get drained, which all three checkers report as non-linearizable (cancel=QUEUED_CANCELLED with drain=[2]); a one-thread run shows drained=[] and active=1 for good. Plain bug: monitors, volatiles, CHM and FutureTask CAS only.",
+   "contract": "ExportTaskExecutionService.java:19-21 '导出任务统一执行服务：提交、登记、查询、移除执行句柄。取消请求只把状态置为 CANCELLING；任务真正退出后由包装器移除句柄。'; line 107 (drainCompleted) '返回已结束并被移除的 taskId，供上层推送状态与清理。'; line 141 (exited) '工作线程真正退出后才置为 true；drainCompleted 以此回收句柄。'; the wrapper's queued-cancel branch (lines 58-60, '排队阶段已被原子取消，不执行任务体。') and tryStart's comment (line 149).",
+   "herd": "not run (sequential/interleaving bug, no relaxed memory)",
+   "upstream": "not found (GitHub issue search 'ExportTaskExecutionService', 2026-12-12: 0); regression of commit 71fb198 (2026-11-30), which changed drainCompleted from future.isDone() (true for a cancelled FutureTask) to the exited flag; present at the dev-v3 head 22b2fe0",
+   "confidence": "high for the behaviour (deterministic sequential reproduction, JDK-documented FutureTask semantics); low impact: a small unbounded in-memory leak per export cancelled while queued and a wrong active-task count"
+  }
+ ],
+ "tool_gaps": []
+}

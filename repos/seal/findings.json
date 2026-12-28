@@ -1,0 +1,115 @@
+{
+ "slug": "seal",
+ "repo": "JunkFood02/Seal",
+ "source": "upstream",
+ "commit": "5a4f5fb920e668424b4ffffa321d36f269c2e019",
+ "artifacts": [
+  "github:JunkFood02/Seal@5a4f5fb920e668424b4ffffa321d36f269c2e019 (download/DownloaderV2.kt, Task.kt, TaskFactory.kt, util/VideoInfo.kt, database/objects/CommandTemplate.kt, unmodified)",
+  "org.jetbrains.compose.runtime:runtime-desktop:1.8.0 (JVM build of the Compose runtime; the app uses androidx.compose.runtime 1.8.0-rc02)",
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 (lib-first, the app's pinned version)"
+ ],
+ "jdk": 17,
+ "javac_kotlinc_args": "-Xlambdas=class -Xskip-metadata-version-check",
+ "kotlinc_args": "-Xskip-metadata-version-check -Xlambdas=class",
+ "inventory": [
+  {
+   "fqn": "com.junkfood.seal.download.DownloaderV2Impl",
+   "kind": "queue",
+   "mechanism": "Compose SnapshotStateMap (atomic get/put: synchronized + copy-on-write persistent map) changed by read-check-write sequences without a lock; workers on Dispatchers.Default, progress callbacks on youtubedl-android's output thread, UI calls on the main thread; snapshotFlow collectors on Dispatchers.Default/IO",
+   "tested": "tests/FindingDownloaderV2CancelProgressTest.kt, tests/DownloaderV2Test.kt (constructor bypassed: its init block launches collectors on real thread pools)"
+  },
+  {
+   "fqn": "com.junkfood.seal.Downloader",
+   "kind": "registry",
+   "mechanism": "object; MutableStateFlow.update {} (CAS); mutableStateMapOf custom-command task list with unguarded read-modify-write from yt-dlp's output thread (updateTaskOutput), the main thread (onProcessCanceled) and IO coroutines (onTaskEnded/onTaskError); plain currentJob/downloadResultTemp",
+   "tested": "no: static singleton (state survives executions) whose init launches a collector on App.applicationScope; Android Context, toasts and notifications in most methods"
+  },
+  {
+   "fqn": "com.junkfood.seal.App",
+   "kind": "other",
+   "mechanism": "plain var isServiceRunning check-then-act in startService/stopService (App.kt:134-161), called from two collectors on Dispatchers.Default and set by onServiceConnected on the main thread",
+   "tested": "no: Android bindService/ServiceConnection; static"
+  },
+  {
+   "fqn": "com.junkfood.seal.util.SponsorUtil",
+   "kind": "lazy init",
+   "mechanism": "plain var sponsorData checked, then fetched over HTTP and stored (SponsorUtil.kt:38-51)",
+   "tested": "no: a lost race only costs a second request for the same immutable data; OkHttp network"
+  },
+  {
+   "fqn": "com.junkfood.seal.util.PreferenceUtil",
+   "kind": "other",
+   "mechanism": "MutableStateFlow.update {} launched on applicationScope with Dispatchers.IO (PreferenceUtil.kt:407-437); MMKV",
+   "tested": "no: delegates to MutableStateFlow (CAS); MMKV is native"
+  },
+  {
+   "fqn": "com.junkfood.seal.util.NotificationUtil",
+   "kind": "other",
+   "mechanism": "lateinit var serviceNotification (plain), built and re-posted for the foreground service",
+   "tested": "no: Android NotificationManager"
+  },
+  {
+   "fqn": "com.junkfood.seal.ui.page.* ViewModels (DownloadDialogViewModel, HomePageViewModel, VideoListViewModel, CookiesViewModel)",
+   "kind": "other",
+   "mechanism": "MutableStateFlow.update {} from viewModelScope coroutines on Dispatchers.IO and Main",
+   "tested": "no: delegate to MutableStateFlow; androidx ViewModel, Main dispatcher, Room"
+  },
+  {
+   "fqn": "com.junkfood.seal.util.DatabaseUtil, com.junkfood.seal.util.UpdateUtil",
+   "kind": "other",
+   "mechanism": "coroutines on applicationScope and flows on Dispatchers.IO around Room and OkHttp",
+   "tested": "no: no coordination of their own; Room/SQLite, network"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.junkfood.seal.download.DownloaderV2Impl",
+   "test": "tests/FindingDownloaderV2CancelProgressTest.kt",
+   "operations": "task Running; cancel() || progress(50) (the real download progress callback, DownloaderV2Impl$download$1$1); post: state()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.junkfood.seal.download.DownloaderV2Impl",
+   "test": "tests/DownloaderV2Test.kt",
+   "operations": "random, 8 scenarios x 300 invocations, minimization off: main thread {cancel, restart, state} || output thread {progress}",
+   "classic": "FAIL",
+   "sc": "FAIL (with -Dsun.reflect.inflationThreshold=2147483647; without it: checker error G1, no verdict)",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "DownloaderV2Impl: a yt-dlp progress line handled while the user cancels puts the canceled task back into Running",
+   "structure": "com.junkfood.seal.download.DownloaderV2Impl",
+   "class": "BUG-SC",
+   "test": "tests/FindingDownloaderV2CancelProgressTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "The download progress callback (DownloaderV2.kt:293-309), run on youtubedl-android's output thread, reads the task's state from the Compose SnapshotStateMap and checks 'is Running' (line 295), then writes Running(progress) through the downloadState setter (val prevState = state; taskStateMap[this] = prevState.copy(...), lines 197-198). cancel() on the main thread (cancelImpl, lines 352-363) writes Canceled (lines 360-361) and returns true between that check and that write; SnapshotStateMap.put retries on the changed map but puts the value built from the stale read. Observed: cancel() = true, final state Running(progress=0.5). Each map operation is atomic; the check-then-act is not: a plain interleaving bug. In the app the task then stays Running with a dead process, a second cancel returns false (youtubedl-android already removed the process, YoutubeDL.kt:138), it holds one of the 3 download slots (lines 43, 220) and keeps the service bound (line 107) until the next app start.",
+   "contract": "No prose documentation. Evident from the code: cancelImpl writes Canceled exactly when it returns true (DownloaderV2.kt:356-363); the progress callback guards its write with 'is Running -> ... else -> {}' (lines 295-308) so that a stopped task is not updated; remove's KDoc (lines 169-173): 'Noted the caller is responsible for stopping the [task] before removing it'.",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (HTML issue search 'cancel progress', 'canceled running', 'cancel download stuck', 'cancel not working': #1247 and #180 are about the process not being killed); present at the head of main (pinned commit)",
+   "confidence": "high (interleaving, all three checkers on the unmodified class and lambda); medium for the impact (constructor bypassed, destroyProcessById faked; the window is microseconds)"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (known: androidutilcode G1, L20): sc logs 'Check failed' in EventStructure.inReplayPhase (addActorEndEvent, addThreadFinishEvent) and reports a hang when JDK 17 reflection inflates an accessor during an execution; here Constructor.newInstance in the test constructor, which runs inside the analysed execution under sc/jmm. With -Dsun.reflect.inflationThreshold=2147483647 the same run gives the regular F1 verdict. Logs: out/logs/DownloaderV2Test.sc.default-inflation.log vs out/logs/DownloaderV2Test.sc.log",
+   "effect": "false failure (hang report)",
+   "test": "n/a (not reduced; androidutilcode's reproducer attempt did not reproduce either)"
+  },
+  {
+   "title": "L26 (partly fixed): lock-heavy code is slow under jmm: DownloaderV2Test.jmm does not finish 300 invocations of one random scenario in 120 s (every Compose SnapshotStateMap operation takes a lock and builds a persistent map)",
+   "effect": "hang",
+   "test": "n/a (out/logs/DownloaderV2Test.jmm.run2-300.log)"
+  }
+ ]
+}

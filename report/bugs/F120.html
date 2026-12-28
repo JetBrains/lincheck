@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F120 stephenc/high-scale-lib · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=high-scale-lib">stephenc/high-scale-lib</a>
+  <span class="pager">
+    <a href="F121.html" id="prev" title="Previous (F121) — key ←">←&nbsp;F121</a>
+    <a href="F115.html" id="next" title="Next (F115) — key →">F115&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F120</span>Counter.get() (ConcurrentAutoTable) can cache a sum that misses a concurrent add, so the adding thread&#x27;s own get() and every later get() miss it until the next add</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=cache-bookkeeping">Cache out of sync</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/stephenc/high-scale-lib">stephenc/high-scale-lib</a> <span class="muted">★ 165 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.github.stephenc.high-scale-lib:high-scale-lib:1.1.4</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.cliffc.high_scale_lib.Counter</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingCounterStaleSumTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingCounterStaleSumTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingNbsiSizeStaleTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">VerifyCounterOwnAddTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">VerifyCounterOwnAddTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log5" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingCounterStaleSumTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log6" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingNbsiSizeStaleTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">VerifyCounterOwnAddTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">FindingCounterStaleSumTest.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">FindingNbsiSizeStaleTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/verify-logs/FindingCounterStaleSumTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1'>add(): void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1) at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[0] ➜ 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache = 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/high-scale-lib/FindingCounterStaleSumTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1'>add(): void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1) at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[0] ➜ 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache = 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/high-scale-lib/FindingNbsiSizeStaleTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size()</td><td class='t1'>add(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>size()</td></tr></tbody><tbody><tr><td class='t0'>size()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 1</td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>          _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 3&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 1</td></tr><tr><td class='t0'>              LongArray#1[2] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 4&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 5&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  view.add(1): true at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi.add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:110)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)</td></tr><tr><td class='t0 e'></td><td class='t1'>        mask(1): 2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>            LongArray#2[0] ➜ 0 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>            CAS(0, 0, 2): true at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:375)</td></tr><tr><td class='t0 e'></td><td class='t1'>              NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>              rawIndex(LongArray#2, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits[0].compareAndSwapLong(0, 2): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _size.add(1) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)</td></tr><tr><td class='t0 e'></td><td class='t1'>          add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>            _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>              Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>            _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>              CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>                ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>                A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  set.size(): 1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _nbsi.size(): 1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _size.get(): 1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _cat.sum(0): 1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>          _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>          _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td></tr><tr><td class='t0 e'></td><td class='t1'>          loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[0] ➜ 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td></tr><tr><td class='t0 e'></td><td class='t1'>            &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td></tr><tr><td class='t0 e'></td><td class='t1'>          _sum_cache = 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0'>              LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/verify-logs/VerifyCounterOwnAddTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1'>add(): void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at VerifyCounterOwnAddTest.get(VerifyCounterOwnAddTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1) at VerifyCounterOwnAddTest.add(VerifyCounterOwnAddTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 0 at VerifyCounterOwnAddTest.get(VerifyCounterOwnAddTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/high-scale-lib/VerifyCounterOwnAddTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1'>add(): void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at VerifyCounterOwnAddTest.get(VerifyCounterOwnAddTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1) at VerifyCounterOwnAddTest.add(VerifyCounterOwnAddTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 0 at VerifyCounterOwnAddTest.get(VerifyCounterOwnAddTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log5" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/logs/FindingCounterStaleSumTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get()</td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>get()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1'>add(): void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  counter ➜ Counter#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  counter ➜ Counter#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      _next ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT._Lbase ➜ 16</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT._Lscale ➜ 8</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  counter ➜ Counter#1 at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.add(1) at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      _next ➜ null at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:202)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>      _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>        CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>          ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT._Lbase ➜ 16 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable$CAT._Lscale ➜ 8 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>          A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>      _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0 e'></td><td class='t1'>get(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter ➜ Counter#1 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>  counter.get(): 0 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCounterStaleSumTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start get()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._next final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._next final read=null at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._t read=long[]#4 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile long[]#4[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile long[]#4[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile long[]#4[1] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile long[]#4[1] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile long[]#4[2] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile long[]#4[2] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile long[]#4[3] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile long[]#4[3] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache write=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:206)
+    hb: T-1:0
+  T0:24: Actor End get()
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:27: ThreadJoin^rsp []
+    senders: T1:33
+    hb: T-1:0, T1:33
+  T0:28: Actor Start get()
+    hb: T-1:0, T1:33
+  T0:29: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0, T1:33
+  T0:30: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:33
+  T0:31: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T1:33
+  T0:32: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T1:33
+  T0:33: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T1:33
+  T0:34: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:23
+    hb: T-1:0, T1:33
+  T0:35: Actor End get()
+    hb: T-1:0, T1:33
+  T0:36: ThreadFinish [0]
+    hb: T-1:0, T1:33
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.add(FindingCounterStaleSumTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._t read=long[]#4 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile long[]#4[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile long[]#4[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile ConcurrentAutoTable$CAT._unsafe final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile ConcurrentAutoTable$CAT._unsafe final read=Unsafe#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile ConcurrentAutoTable$CAT._Lbase final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile ConcurrentAutoTable$CAT._Lbase final read=16 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile ConcurrentAutoTable$CAT._Lscale final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile ConcurrentAutoTable$CAT._Lscale final read=8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile long[]#4[0] compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile long[]#4[0] read=0 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Write Volatile long[]#4[0] write=1 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:22: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Actor End add()
+    hb: T-1:0, T0:3
+  T1:25: Actor Start get()
+    hb: T-1:0, T0:3
+  T1:26: Read^req Volatile FindingCounterStaleSumTest#1.counter final at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Volatile FindingCounterStaleSumTest#1.counter final read=Counter#2 at FindingCounterStaleSumTest.get(FindingCounterStaleSumTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:28: Read^req Volatile Counter#2.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Volatile Counter#2.ConcurrentAutoTable._cat read=CAT#3 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Read^req Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T0:3
+  T1:31: Read^rsp Volatile CAT#3.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:23
+    hb: T-1:0, T0:23
+  T1:32: Actor End get()
+    hb: T-1:0, T0:23
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:23
+Coherence (adjacent atomic writes, including initialization):
+  CAT#3.ConcurrentAutoTable$CAT._next: T-1:0
+  CAT#3.ConcurrentAutoTable$CAT._sum_cache: T-1:0 -&gt; T0:23
+  CAT#3.ConcurrentAutoTable$CAT._t: T-1:0
+  ConcurrentAutoTable$CAT.$assertionsDisabled: T-1:0
+  ConcurrentAutoTable$CAT._Lbase: T-1:0
+  ConcurrentAutoTable$CAT._Lscale: T-1:0
+  ConcurrentAutoTable$CAT._unsafe: T-1:0
+  Counter#2.ConcurrentAutoTable._cat: T-1:0
+  FindingCounterStaleSumTest#1.counter: T0:2
+  long[]#4[0]: T-1:0 -&gt; T1:21
+  long[]#4[1]: T-1:0
+  long[]#4[2]: T-1:0
+  long[]#4[3]: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log6" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/high-scale-lib/logs/FindingNbsiSizeStaleTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size()</td><td class='t1'>add(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>size()</td></tr></tbody><tbody><tr><td class='t0'>size()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 0</td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  set ➜ NonBlockingSetInt#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  view ➜ NonBlockingSetInt#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  view.add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    add(1): true [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      _size ➜ Counter#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi ➜ NBSI#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi.add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>        _cat ➜ CAT#1</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        _bits ➜ LongArray#2</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)</td></tr><tr><td class='t0 e'></td><td class='t1'>        mask(1): 2</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          _sum_cache ➜ -9223372036854775808</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            _bits ➜ LongArray#2</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          _next ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            LongArray#2[0] ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>            CAS(0, 0, 2): true</td></tr><tr><td class='t0 e'></td><td class='t1'>              NonBlockingSetInt.access$600(): Unsafe#1</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>          _t ➜ LongArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt._unsafe ➜ Unsafe#1</td></tr><tr><td class='t0 e'></td><td class='t1'>              switch</td></tr><tr><td class='t0'>              LongArray#1[0] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits ➜ LongArray#2</td></tr><tr><td class='t0 e'></td><td class='t1'>              switch</td></tr><tr><td class='t0'>              LongArray#1[1] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 3&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits ➜ LongArray#2</td></tr><tr><td class='t0 e'></td><td class='t1'>              rawIndex(LongArray#2, 0): 16</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>              LongArray#1[2] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 4&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>              LongArray#1[3] ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 5&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI._Lbase ➜ 16</td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI._Lscale ➜ 8</td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits[0].compareAndSwapLong(0, 2): true</td></tr><tr><td class='t0 e'></td><td class='t1'>        _size ➜ Counter#1</td></tr><tr><td class='t0 e'></td><td class='t1'>        _size.add(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>          _sum_cache = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 0</td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>add(1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  view ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>  view.add(1): true at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _nbsi.add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:110)</td></tr><tr><td class='t0 e'></td><td class='t1'>        switch</td></tr><tr><td class='t0'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>        _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:355)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)</td></tr><tr><td class='t0 e'></td><td class='t1'>        mask(1): 2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>            switch</td></tr><tr><td class='t0'>          _next ➜ null at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:202)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>            LongArray#2[0] ➜ 0 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)</td></tr><tr><td class='t0 e'></td><td class='t1'>            CAS(0, 0, 2): true at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:375)</td></tr><tr><td class='t0 e'></td><td class='t1'>              NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>          _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)</td></tr><tr><td class='t0 e'></td><td class='t1'>              switch</td></tr><tr><td class='t0'>              LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>              switch</td></tr><tr><td class='t0'>              LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 3&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>              rawIndex(LongArray#2, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>              LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 4&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>              switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:262)</td></tr><tr><td class='t0 e'></td><td class='t1'>                switch</td></tr><tr><td class='t0'>              LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 5&gt; at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI._Lbase ➜ 16 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)</td></tr><tr><td class='t0 e'></td><td class='t1'>                NonBlockingSetInt$NBSI._Lscale ➜ 8 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _bits[0].compareAndSwapLong(0, 2): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _size ➜ Counter#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _size.add(1) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)</td></tr><tr><td class='t0 e'></td><td class='t1'>          add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)</td></tr><tr><td class='t0 e'></td><td class='t1'>            _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>            ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>              Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)</td></tr><tr><td class='t0 e'></td><td class='t1'>            _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)</td></tr><tr><td class='t0 e'></td><td class='t1'>              LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)</td></tr><tr><td class='t0 e'></td><td class='t1'>              CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>                ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>                ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  ConcurrentAutoTable$CAT._Lbase ➜ 16 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  ConcurrentAutoTable$CAT._Lscale ➜ 8 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>                A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>              _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>          _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: true</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td></tr><tr><td class='t0 e'></td><td class='t1'>    _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td></tr><tr><td class='t0 e'></td><td class='t1'>      _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>        _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td></tr><tr><td class='t0 e'></td><td class='t1'>          _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 0</td></tr></tbody><tbody><tr><td class='t0'>size(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>    _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>      _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>        _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>          _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 0</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingNbsiSizeStaleTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start size()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._next final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._next final read=null at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._t read=long[]#6 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile long[]#6[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile long[]#6[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile long[]#6[1] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile long[]#6[1] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile long[]#6[2] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile long[]#6[2] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile long[]#6[3] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile long[]#6[3] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache write=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:206)
+    hb: T-1:0
+  T0:28: Actor End size()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:31: ThreadJoin^rsp []
+    senders: T1:62
+    hb: T-1:0, T1:62
+  T0:32: Actor Start size()
+    hb: T-1:0, T1:62
+  T0:33: Read^req Volatile FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0, T1:62
+  T0:34: Read^rsp Volatile FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:62
+  T0:35: Read^req Volatile NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0, T1:62
+  T0:36: Read^rsp Volatile NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:37: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0, T1:62
+  T0:38: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:39: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T1:62
+  T0:40: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:41: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T1:62
+  T0:42: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:27
+    hb: T-1:0, T1:62
+  T0:43: Actor End size()
+    hb: T-1:0, T1:62
+  T0:44: ThreadFinish [0]
+    hb: T-1:0, T1:62
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add(1)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingNbsiSizeStaleTest#1.view final at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingNbsiSizeStaleTest#1.view final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile long[]#7[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile long[]#7[0] read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile NonBlockingSetInt._unsafe final read=Unsafe#8 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Volatile NonBlockingSetInt$NBSI.$assertionsDisabled final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Volatile NonBlockingSetInt$NBSI.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile NonBlockingSetInt$NBSI._Lbase final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile NonBlockingSetInt$NBSI._Lbase final read=16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile NonBlockingSetInt$NBSI._Lscale final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile NonBlockingSetInt$NBSI._Lscale final read=8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile long[]#7[0] compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile long[]#7[0] read=0 compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Write Volatile long[]#7[0] write=2 compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:28: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    hb: T-1:0, T0:3
+  T1:31: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:32: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    hb: T-1:0, T0:3
+  T1:33: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._t read=long[]#6 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:34: Read^req Volatile long[]#6[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Volatile long[]#6[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:36: Read^req Volatile ConcurrentAutoTable$CAT._unsafe final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Volatile ConcurrentAutoTable$CAT._unsafe final read=Unsafe#8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:38: Read^req Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Volatile ConcurrentAutoTable$CAT.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Volatile ConcurrentAutoTable$CAT._Lbase final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Volatile ConcurrentAutoTable$CAT._Lbase final read=16 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Read^req Volatile ConcurrentAutoTable$CAT._Lscale final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Volatile ConcurrentAutoTable$CAT._Lscale final read=8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:44: Read^req Volatile long[]#6[0] compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Volatile long[]#6[0] read=0 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:46: Write Volatile long[]#6[0] write=1 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:47: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:49: Actor End add(1)
+    hb: T-1:0, T0:3
+  T1:50: Actor Start size()
+    hb: T-1:0, T0:3
+  T1:51: Read^req Volatile FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Volatile FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:53: Read^req Volatile NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Volatile NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:55: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:57: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T0:3
+  T1:58: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:59: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T0:3
+  T1:60: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:27
+    hb: T-1:0, T0:27
+  T1:61: Actor End size()
+    hb: T-1:0, T0:27
+  T1:62: ThreadFinish [1]
+    hb: T-1:0, T0:27
+Coherence (adjacent atomic writes, including initialization):
+  CAT#5.ConcurrentAutoTable$CAT._next: T-1:0
+  CAT#5.ConcurrentAutoTable$CAT._sum_cache: T-1:0 -&gt; T0:27
+  CAT#5.ConcurrentAutoTable$CAT._t: T-1:0
+  ConcurrentAutoTable$CAT.$assertionsDisabled: T-1:0
+  ConcurrentAutoTable$CAT._Lbase: T-1:0
+  ConcurrentAutoTable$CAT._Lscale: T-1:0
+  ConcurrentAutoTable$CAT._unsafe: T-1:0
+  Counter#4.ConcurrentAutoTable._cat: T-1:0
+  FindingNbsiSizeStaleTest#1.set: T0:2
+  FindingNbsiSizeStaleTest#1.view: T0:2
+  NBSI#3.NonBlockingSetInt$NBSI._bits: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._size: T-1:0
+  NonBlockingSetInt#2._nbsi: T-1:0
+  NonBlockingSetInt$NBSI.$assertionsDisabled: T-1:0
+  NonBlockingSetInt$NBSI._Lbase: T-1:0
+  NonBlockingSetInt$NBSI._Lscale: T-1:0
+  NonBlockingSetInt._unsafe: T-1:0
+  long[]#6[0]: T-1:0 -&gt; T1:46
+  long[]#6[1]: T-1:0
+  long[]#6[2]: T-1:0
+  long[]#6[3]: T-1:0
+  long[]#7[0]: T-1:0 -&gt; T1:27
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/high-scale-lib/tests/VerifyCounterOwnAddTest.kt</span><a class="raw" href="../../repos/high-scale-lib/tests/VerifyCounterOwnAddTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Verifier's test for F1: the scenario of FindingCounterStaleSumTest without the final get(), so the only result</span>
+<span class="c1">// that can fail is the adding thread's own get() missing its own add ("it includes all counts made by the current</span>
+<span class="c1">// thread", ConcurrentAutoTable.java:55-57).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.cliffc.high_scale_lib.Counter</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">VerifyCounterOwnAddTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Counter</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifyCounterOwnAddTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifyCounterOwnAddTest</span><span class="o">::</span><span class="n">add</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">VerifyCounterOwnAddTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Counter</span><span class="p">()</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/high-scale-lib/tests/FindingCounterStaleSumTest.kt</span><a class="raw" href="../../repos/high-scale-lib/tests/FindingCounterStaleSumTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// high-scale-lib 1.1.4 — Counter (ConcurrentAutoTable): a get() that races with an add() stores a sum that misses</span>
+<span class="c1">// the add in the volatile _sum_cache, after the add has already checked the cache; every later get() returns it,</span>
+<span class="c1">// also the adder's own get() ("it includes all counts made by the current thread").</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.cliffc.high_scale_lib.Counter</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingCounterStaleSumTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Counter</span><span class="p">()</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// One thread reads the counter while the other adds 1 and then reads it.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCounterStaleSumTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCounterStaleSumTest</span><span class="o">::</span><span class="n">add</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCounterStaleSumTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingCounterStaleSumTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads and initialises Counter and its CAT table once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Counter</span><span class="p">()</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/high-scale-lib/tests/FindingNbsiSizeStaleTest.kt</span><a class="raw" href="../../repos/high-scale-lib/tests/FindingNbsiSizeStaleTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// high-scale-lib 1.1.4 — NonBlockingSetInt.size() counts with a Counter: the stale sum cache of</span>
+<span class="c1">// FindingCounterStaleSumTest makes size() miss the calling thread's own add ("Updates due to the calling thread are</span>
+<span class="c1">// immediately visible to calling thread").</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.cliffc.high_scale_lib.NonBlockingSetInt</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingNbsiSizeStaleTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">set</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NonBlockingSetInt</span><span class="p">()</span>
+<span class="w">    </span><span class="c1">// The Set interface view avoids Kotlin's add(int)/add(Integer) overload ambiguity; it ends in add(int).</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">view</span><span class="p">:</span><span class="w"> </span><span class="n">MutableSet</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">set</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">size</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">set</span><span class="p">.</span><span class="na">size</span>
+
+<span class="w">    </span><span class="c1">// One thread reads the size while the other adds an element and then reads the size.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbsiSizeStaleTest</span><span class="o">::</span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbsiSizeStaleTest</span><span class="o">::</span><span class="n">add</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbsiSizeStaleTest</span><span class="o">::</span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingNbsiSizeStaleTest</span><span class="o">::</span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="p">:</span><span class="w"> </span><span class="n">MutableSet</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NonBlockingSetInt</span><span class="p">()</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">100</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">size</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="m">100</span><span class="p">))</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F120</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

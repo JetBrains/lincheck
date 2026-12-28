@@ -1,0 +1,217 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "acquireSession returns success for the second data source, but its SSH port forward has been torn down: a core operation returns a wrong result (dead tunnel).",
+   "title": "Closing one data source tears down the shared SSH port forward that another data source's concurrent connect has just reused",
+   "structure": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "summary": "ShareableSession.setupPortForward is synchronized and reuses an existing forward by incrementing its usage count (AbstractSessionController.java:484-489), but removePortForward is not synchronized (498-506): after its decrement reaches 0 (502) it removes the forward from the SSH connection (503) and only then from the map (504). A connect of a second data source in that window finds the entry, counts itself as a user (0 -> 1) and returns success with a forward that no longer exists.",
+   "evidence": "classic FAIL (re-run by the verifier, verify-logs): init openX; closeX || openY; post tunnelY = 'Y: ssh#1 up=true, port 5433 owner=null'. The trace switches inside X's removePortForward after the decrement (line 502) and the port release (503); Y's setupPortForward reads the entry at 485 and increments at 488. sc and jmm FAIL with the same result (agent's logs). Plain interleaving.",
+   "contract": "Evident: the controller is one shared instance (SSHSessionControllerDescriptor.getInstance) built for concurrent connects of different data sources (ConcurrentHashMap sessions, synchronized connect/disconnect/setupPortForward); 'A shared session is a session that can be used for multiple connections' (SSHSessionController.java:91); the per-forward usage count (AbstractSessionController.java:486-489, 502-504) exists to keep a shared forward up until its last user leaves.",
+   "upstream": "not found (issue searches: 'cannot be bound', 'share tunnels', shared session port forwarding, AbstractSessionController); unchanged on devel (head = aec07813, 2026-12-11)",
+   "repro": [
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSshForwardTeardownTest.kt",
+    "SshFakes.kt"
+   ],
+   "logs": [
+    "verify-logs/org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest.classic.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest.classic.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest.sc.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshForwardTeardownTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Needs two data sources with identical port-forward settings, i.e. the same fixed local port (with local port 0 SSHTunnelImpl.java:231-234 picks a free port per data source). Data sources connect in separate jobs; the only lock around tunnel initialisation is per data source (DataSourceDescriptor.java:1224-1225). The fake SSH session follows JSCHSession.setupPortForward/removePortForward (JSCHSession.java:62-93). No stub is on the racing path except the no-op Log (upstream Log.debug takes Log.class briefly, which cannot order the decrement against the increment)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "One data source's connect throws although it succeeds sequentially, and the SSH connection it opened stays connected and registered with no owner (resource leak).",
+   "title": "Two data sources connecting at once through the same SSH host open two SSH sessions; with a fixed local port one connect fails and leaves its SSH session open",
+   "structure": "org.jkiss.dbeaver.model.net.ssh.AbstractSessionController",
+   "summary": "createDirectSession looks a shared session up (sessions.get, AbstractSessionController.java:213) and creates one if absent; the session is registered only in ShareableSession.connect (sessions.put at 197, called at 453) after the SSH handshake (452), so lookup and registration are not atomic. Two concurrent first connects both create a session; with a fixed local port the later bind fails, acquireSession does not undo the connect (53-70) and SSHTunnelImpl keeps no session to release (SSHTunnelImpl.java:201-212), so the failed data source's SSH connection stays up and registered.",
+   "evidence": "classic FAIL (re-run by the verifier, verify-logs): openX || openY; post connections = 'openX(): error: local port 5433 cannot be bound | openY(): open', connections() = 2. sc and jmm FAIL with the mirror image (agent's logs); the random SessionControllerTest found it under classic. Plain interleaving.",
+   "contract": "Evident: 'A shared session is a session that can be used for multiple connections' (SSHSessionController.java:91); 'Session will be registered during connect' (AbstractSessionController.java:80); sequentially the second data source reuses the registered session and its forward (setupPortForward reuse branch, 485-489).",
+   "upstream": "not found; #23238 (open, shared tunnels) is a sequential authentication failure, not this race; unchanged on devel (head = aec07813)",
+   "repro": [
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSshDoubleSessionTest.kt",
+    "SshFakes.kt"
+   ],
+   "logs": [
+    "verify-logs/org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest.classic.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest.classic.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest.sc.log",
+    "org.jkiss.dbeaver.model.net.ssh.FindingSshDoubleSessionTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The failed connect and the leak need a fixed local port; without one the effect is only a second SSH connection and a sessions-map entry that the other session's unregisterSession later removes by destination (line 203). The permanent leak after the other data source disconnects is derived from the code (lines 197, 203, 466-480), not run. The race window contains the whole SSH handshake (line 452)."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "The cache's own read operation getTypedObjects (and every caller walking getAllObjects) throws ConcurrentModificationException while another thread caches an object.",
+   "title": "AbstractObjectCache hands out its internal ArrayList: getTypedObjects throws ConcurrentModificationException when another thread caches an object",
+   "structure": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "summary": "getCachedObjects returns the cache's own objectList from inside synchronized (cacheSync) (AbstractObjectCache.java:72-76); SimpleObjectCache/JDBCObjectCache.getAllObjects return it, and getTypedObjects walks it with no lock (78-87, loop at 81). cacheObject adds to the same ArrayList under cacheSync (106-120, add at 112), so an add between hasNext and next fails the iterator's modification check.",
+   "evidence": "classic FAIL on the library's own loop (verifier's FindingCacheTypedObjectsTest): init put(2,1); typed() || put(3,1) -> typed(): ConcurrentModificationException, stack ArrayList$Itr.next(ArrayList.java:1049) <- AbstractObjectCache.getTypedObjects(AbstractObjectCache.java:81). The agent's FindingCacheIterationTest (iteration in the test) FAILs under classic (re-run), sc and jmm. A user's stack trace in dbeaver/dbeaver#17175 is the same frame (getTypedObjects:81, DBeaver 24.2.3).",
+   "contract": "Evident (no Javadoc on getCachedObjects, DBSObjectCache.java:39): every method of the cache locks cacheSync, getTypedObjects is the cache's own read; acknowledged by a DBeaver MEMBER in #21150: 'I believe `databaseCache` for `PostgreDataSource` is not well synchronized. According to the code, it's possible that `clearCache` or `setCache` and reading are executed at the same time' (https://github.com/dbeaver/dbeaver/issues/21150#issuecomment-1716126968).",
+   "upstream": "known, open: #17175 (user stack trace through AbstractObjectCache.getTypedObjects:81, https://github.com/dbeaver/dbeaver/issues/17175#issuecomment-2424968160) and #21150 (CME over the PostgreSQL databases cache in KeepAlivePingJob, maintainer acknowledgement; a contributor offered a caller-side snapshot fix on 2026-11-08). Unchanged on devel.",
+   "repro": [
+    {
+     "class": "FindingCacheTypedObjectsTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheIterationTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheIterationTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheIterationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingCacheTypedObjectsTest.kt",
+    "FindingCacheIterationTest.kt",
+    "CacheFakes.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingCacheTypedObjectsTest.classic.log",
+    "verify-logs/FindingCacheIterationTest.classic.log",
+    "FindingCacheIterationTest.classic.log",
+    "FindingCacheIterationTest.sc.log",
+    "FindingCacheIterationTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Re-framed by the verifier: the agent's test iterates getCachedObjects() in test code, which alone would be a usage question (getCacheSync() is public and the newest upstream caller copies under it, PostgreSchema.java:907-909). The verifier's FindingCacheTypedObjectsTest shows the CME inside the library's own getTypedObjects, matching the user report. sc/jmm not run for the verifier's test. The agent's '23 production for loops over getAllObjects' was not re-counted."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "An object cached by a completed cacheObject disappears from the cache and is replaced by another instance with the same name: an update is lost.",
+   "title": "AbstractObjectCache.mergeCache installs the merged list after releasing its lock, so an object cached during a refresh is dropped",
+   "structure": "org.jkiss.dbeaver.model.struct.cache.AbstractObjectCache",
+   "summary": "mergeCache builds the merged list under cacheSync, replacing new objects by cached ones of the same name (AbstractObjectCache.java:208-224, 218), then calls setCache(objects) outside the block (225; setCache relocks, 181-187). A cacheObject in between adds to the old list, which setCache then discards, so the cached instance is lost and the database copy with the same name takes its place.",
+   "evidence": "classic FAIL (re-run by the verifier): init put(2,1); reload() [merge t2=9,t3=9] || put(3,1); post list() = 't2=1,t3=9' (sequential: 't2=1,t3=1' or 't2=1,t3=9,t3=1'). The trace switches between the MONITOREXIT of line 224 and setCache. sc and jmm FAIL identically (agent's logs).",
+   "contract": "mergeCache Javadoc, AbstractObjectCache.java:202-206: 'Merges new cache with existing. If objects with the same name were already cached - leave them in cache (because they might be referenced somewhere).'",
+   "upstream": "not found (issue search 'mergeCache': no results); unchanged on devel",
+   "repro": [
+    {
+     "class": "FindingCacheMergeLostTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheMergeLostTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheMergeLostTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingCacheMergeLostTest.kt",
+    "CacheFakes.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingCacheMergeLostTest.classic.log",
+    "FindingCacheMergeLostTest.classic.log",
+    "FindingCacheMergeLostTest.sc.log",
+    "FindingCacheMergeLostTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "In DBeaver, JDBCObjectCache.loadObjects is synchronized on the cache object (JDBCObjectCache.java:91), not on cacheSync, and calls mergeCache (164); the create-object command caches new objects with cacheObject (AbstractObjectManager.java:54) under cacheSync only. The test exposes protected mergeCache through a subclass (MergingCache). Small window (between two synchronized blocks of one method); practical effect is a second instance of a metadata object."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Experimental checker runs about one execution per second on IterablePublisher (CAS/wip drain loop, a synchronized block per item); random sc/jmm runs time out at 120 s while classic runs 9000 invocations in 30 s",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/ToolGapPublisherTimeoutTest.kt",
+   "log": "ToolGapPublisherTimeoutTest.sc.log",
+   "notes": "Catalogued performance defect L26 (open; GUIDE-RUN3 lists it as partly fixed), not a new defect or a regression of a fixed one, so not reduced further. The logs show 20 invocations passing in 17.8 s (sc) and 19.4 s (jmm): slow, not hung. Not re-run."
+  },
+  {
+   "title": "sc/jmm find an invalid execution of the random SessionControllerTest and time out at 120 s while minimizing it (no trace)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/SessionControllerTest.kt",
+   "log": "org.jkiss.dbeaver.model.net.ssh.SessionControllerTest.sc.log",
+   "notes": "Lock-heavy code (nested DirectSession/ShareableSession/fake monitors), L26. The custom-scenario finding tests give sc/jmm verdicts in 20-41 s. Not re-run."
+  }
+ ]
+}

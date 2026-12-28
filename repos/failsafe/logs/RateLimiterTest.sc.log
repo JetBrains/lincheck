@@ -1,0 +1,714 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| smoothTryAcquire(1) |                     |
+| ----------------------------------------- |
+| smoothTryAcquire(1) | smoothTryAcquire(1) |
+| burstyTryAcquire(2) | burstyTryAcquire(2) |
+| ----------------------------------------- |
+| burstyTryAcquire(1) |                     |
+| ----------------------------------------- |
+
+= Invalid execution results =
+| ------------------------------------------------------------- |
+|          Thread 1          |             Thread 2             |
+| ------------------------------------------------------------- |
+| smoothTryAcquire(1): false |                                  |
+| ------------------------------------------------------------- |
+| smoothTryAcquire(1): false | smoothTryAcquire(1): false       |
+| burstyTryAcquire(2): true  | burstyTryAcquire(2): false [1,1] |
+| ------------------------------------------------------------- |
+| burstyTryAcquire(1): false |                                  |
+| ------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------- |
+|          Thread 1          |          Thread 2          |
+| ------------------------------------------------------- |
+| smoothTryAcquire(1): false |                            |
+| ------------------------------------------------------- |
+| smoothTryAcquire(1): false |                            |
+| burstyTryAcquire(2): true  |                            |
+|                            | smoothTryAcquire(1): false |
+|                            | burstyTryAcquire(2): false |
+| ------------------------------------------------------- |
+| burstyTryAcquire(1): false |                            |
+| ------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                                |                                                               Thread 2                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smoothTryAcquire(1): false                                                                                                            |                                                                                                                                       |
+|   smooth ➜ RateLimiterImpl#1 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                               |                                                                                                                                       |
+|   smooth.tryAcquirePermits(1): false at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                       |                                                                                                                                       |
+|     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |                                                                                                                                       |
+|     reservePermits(1, Duration#1): -1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                   |                                                                                                                                       |
+|       Assert.isTrue(true, "permits must be > 0", Array<Object>#7) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)          |                                                                                                                                       |
+|       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |                                                                                                                                       |
+|       stats ➜ SmoothRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |                                                                                                                                       |
+|       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |                                                                                                                                       |
+|         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |                                                                                                                                       |
+|         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |                                                                                                                                       |
+|       stats.acquirePermits(1, Duration#1): -1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                              |                                                                                                                                       |
+|         MONITORENTER at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:0)                                          |                                                                                                                                       |
+|         stopwatch ➜ Stopwatch#1 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)                              |                                                                                                                                       |
+|         stopwatch.elapsedNanos(): -12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)            |                                                                                                                                       |
+|           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |                                                                                                                                       |
+|           startTime ➜ 12094929330759 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |                                                                                                                                       |
+|         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)                        |                                                                                                                                       |
+|         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)                              |                                                                                                                                       |
+|         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)                              |                                                                                                                                       |
+|         Maths.add(0, 3600000000000): 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)           |                                                                                                                                       |
+|         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)                        |                                                                                                                                       |
+|         Math.max(12094929329422, 0): 12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)          |                                                                                                                                       |
+|         exceedsMaxWaitTime(12094929329422, Duration#1): true at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:58) |                                                                                                                                       |
+|           maxWaitTime.toNanos(): 0 at RateLimiterStats.exceedsMaxWaitTime(RateLimiterStats.java:53)                                   |                                                                                                                                       |
+|         MONITOREXIT at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:59)                                          |                                                                                                                                       |
+|   result: false                                                                                                                       |                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| smoothTryAcquire(1): false                                                                                                            |                                                                                                                                       |
+|   smooth ➜ RateLimiterImpl#1 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                               |                                                                                                                                       |
+|   smooth.tryAcquirePermits(1): false at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                       |                                                                                                                                       |
+|     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |                                                                                                                                       |
+|     reservePermits(1, Duration#1): -1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                   |                                                                                                                                       |
+|       Assert.isTrue(true, "permits must be > 0", Array<Object>#8) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)          |                                                                                                                                       |
+|       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |                                                                                                                                       |
+|       stats ➜ SmoothRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |                                                                                                                                       |
+|       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |                                                                                                                                       |
+|         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |                                                                                                                                       |
+|         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |                                                                                                                                       |
+|       stats.acquirePermits(1, Duration#1): -1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                              |                                                                                                                                       |
+|         MONITORENTER at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:0)                                          |                                                                                                                                       |
+|         stopwatch ➜ Stopwatch#1 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)                              |                                                                                                                                       |
+|         stopwatch.elapsedNanos(): -12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)            |                                                                                                                                       |
+|           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |                                                                                                                                       |
+|           startTime ➜ 12094929330759 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |                                                                                                                                       |
+|         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)                        |                                                                                                                                       |
+|         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)                              |                                                                                                                                       |
+|         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)                              |                                                                                                                                       |
+|         Maths.add(0, 3600000000000): 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)           |                                                                                                                                       |
+|         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)                        |                                                                                                                                       |
+|         Math.max(12094929329422, 0): 12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)          |                                                                                                                                       |
+|         exceedsMaxWaitTime(12094929329422, Duration#1): true at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:58) |                                                                                                                                       |
+|           maxWaitTime.toNanos(): 0 at RateLimiterStats.exceedsMaxWaitTime(RateLimiterStats.java:53)                                   |                                                                                                                                       |
+|         MONITOREXIT at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:59)                                          |                                                                                                                                       |
+|   result: false                                                                                                                       |                                                                                                                                       |
+| burstyTryAcquire(2): true                                                                                                             |                                                                                                                                       |
+|   bursty ➜ RateLimiterImpl#2 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                               |                                                                                                                                       |
+|   bursty.tryAcquirePermits(2): true at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                        |                                                                                                                                       |
+|     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |                                                                                                                                       |
+|     reservePermits(2, Duration#1): 0 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                    |                                                                                                                                       |
+|       Assert.isTrue(true, "permits must be > 0", Array<Object>#9) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)          |                                                                                                                                       |
+|       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |                                                                                                                                       |
+|       stats ➜ BurstyRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |                                                                                                                                       |
+|       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |                                                                                                                                       |
+|         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |                                                                                                                                       |
+|         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |                                                                                                                                       |
+|       stats.acquirePermits(2, Duration#1): 0 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                               |                                                                                                                                       |
+|         MONITORENTER at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:0)                                          |                                                                                                                                       |
+|         stopwatch ➜ Stopwatch#2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)                              |                                                                                                                                       |
+|         stopwatch.elapsedNanos(): -12094929163147 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)            |                                                                                                                                       |
+|           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |                                                                                                                                       |
+|           startTime ➜ 12094929164484 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |                                                                                                                                       |
+|         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)                          |                                                                                                                                       |
+|         currentPeriod ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)                                    |                                                                                                                                       |
+|         availablePermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)                                 |                                                                                                                                       |
+|         availablePermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:77)                                 |                                                                                                                                       |
+|         availablePermits = 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:77)                                 |                                                                                                                                       |
+|         MONITOREXIT at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:78)                                          |                                                                                                                                       |
+|   result: true                                                                                                                        |                                                                                                                                       |
+|                                                                                                                                       | smoothTryAcquire(1): false                                                                                                            |
+|                                                                                                                                       |   smooth ➜ RateLimiterImpl#1 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                               |
+|                                                                                                                                       |   smooth.tryAcquirePermits(1): false at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)                                       |
+|                                                                                                                                       |     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |
+|                                                                                                                                       |     reservePermits(1, Duration#1): -1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                   |
+|                                                                                                                                       |       Assert.isTrue(true, "permits must be > 0", Array<Object>#10) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)         |
+|                                                                                                                                       |       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |
+|                                                                                                                                       |       stats ➜ SmoothRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |
+|                                                                                                                                       |       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |
+|                                                                                                                                       |         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |
+|                                                                                                                                       |         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |
+|                                                                                                                                       |       stats.acquirePermits(1, Duration#1): -1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                              |
+|                                                                                                                                       |         MONITORENTER at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:0)                                          |
+|                                                                                                                                       |         stopwatch ➜ Stopwatch#1 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)                              |
+|                                                                                                                                       |         stopwatch.elapsedNanos(): -12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)            |
+|                                                                                                                                       |           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |
+|                                                                                                                                       |           startTime ➜ 12094929330759 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |
+|                                                                                                                                       |         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)                        |
+|                                                                                                                                       |         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)                              |
+|                                                                                                                                       |         nextFreePermitNanos ➜ 0 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)                              |
+|                                                                                                                                       |         Maths.add(0, 3600000000000): 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)           |
+|                                                                                                                                       |         intervalNanos ➜ 3600000000000 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)                        |
+|                                                                                                                                       |         Math.max(12094929329422, 0): 12094929329422 at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)          |
+|                                                                                                                                       |         exceedsMaxWaitTime(12094929329422, Duration#1): true at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:58) |
+|                                                                                                                                       |           maxWaitTime.toNanos(): 0 at RateLimiterStats.exceedsMaxWaitTime(RateLimiterStats.java:53)                                   |
+|                                                                                                                                       |         MONITOREXIT at SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:59)                                          |
+|                                                                                                                                       |   result: false                                                                                                                       |
+|                                                                                                                                       | burstyTryAcquire(2): false                                                                                                            |
+|                                                                                                                                       |   bursty ➜ RateLimiterImpl#2 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                               |
+|                                                                                                                                       |   bursty.tryAcquirePermits(2): false at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                       |
+|                                                                                                                                       |     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |
+|                                                                                                                                       |     reservePermits(2, Duration#1): -1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                   |
+|                                                                                                                                       |       Assert.isTrue(true, "permits must be > 0", Array<Object>#11) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)         |
+|                                                                                                                                       |       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |
+|                                                                                                                                       |       stats ➜ BurstyRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |
+|                                                                                                                                       |       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |
+|                                                                                                                                       |         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |
+|                                                                                                                                       |         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |
+|                                                                                                                                       |       stats.acquirePermits(2, Duration#1): -1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                              |
+|                                                                                                                                       |         MONITORENTER at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:0)                                          |
+|                                                                                                                                       |         stopwatch ➜ Stopwatch#2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)                              |
+|                                                                                                                                       |         stopwatch.elapsedNanos(): -12094929163147 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)            |
+|                                                                                                                                       |           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |
+|                                                                                                                                       |           startTime ➜ 12094929164484 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |
+|                                                                                                                                       |         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)                          |
+|                                                                                                                                       |         currentPeriod ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)                                    |
+|                                                                                                                                       |         availablePermits ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)                                 |
+|                                                                                                                                       |         currentPeriod ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)                                    |
+|                                                                                                                                       |         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)                          |
+|                                                                                                                                       |         availablePermits ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)                                 |
+|                                                                                                                                       |         periodPermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)                                    |
+|                                                                                                                                       |         periodPermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)                                    |
+|                                                                                                                                       |         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)                          |
+|                                                                                                                                       |         exceedsMaxWaitTime(15694929163147, Duration#1): true at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:73) |
+|                                                                                                                                       |           maxWaitTime.toNanos(): 0 at RateLimiterStats.exceedsMaxWaitTime(RateLimiterStats.java:53)                                   |
+|                                                                                                                                       |         MONITOREXIT at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:74)                                          |
+|                                                                                                                                       |   result: false                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| burstyTryAcquire(1): false                                                                                                            |                                                                                                                                       |
+|   bursty ➜ RateLimiterImpl#2 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                               |                                                                                                                                       |
+|   bursty.tryAcquirePermits(1): false at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)                                       |                                                                                                                                       |
+|     Duration.ZERO ➜ Duration#1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                          |                                                                                                                                       |
+|     reservePermits(1, Duration#1): -1 at RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)                                   |                                                                                                                                       |
+|       Assert.isTrue(true, "permits must be > 0", Array<Object>#12) at RateLimiterImpl.reservePermits(RateLimiterImpl.java:92)         |                                                                                                                                       |
+|       Assert.notNull(Duration#1, "maxWaitTime"): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:93)                |                                                                                                                                       |
+|       stats ➜ BurstyRateLimiterStats#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                                     |                                                                                                                                       |
+|       Durations.ofSafeNanos(Duration#1): Duration#1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                        |                                                                                                                                       |
+|         duration.getSeconds(): 0 at Durations.ofSafeNanos(Durations.java:35)                                                          |                                                                                                                                       |
+|         Durations.MAX_SECONDS_PER_LONG ➜ 9223372036 at Durations.ofSafeNanos(Durations.java:35)                                       |                                                                                                                                       |
+|       stats.acquirePermits(1, Duration#1): -1 at RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)                              |                                                                                                                                       |
+|         MONITORENTER at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:0)                                          |                                                                                                                                       |
+|         stopwatch ➜ Stopwatch#2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)                              |                                                                                                                                       |
+|         stopwatch.elapsedNanos(): -12094929163147 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)            |                                                                                                                                       |
+|           System.nanoTime(): 1337 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                                |                                                                                                                                       |
+|           startTime ➜ 12094929164484 at RateLimiterStats.Stopwatch.elapsedNanos(RateLimiterStats.java:31)                             |                                                                                                                                       |
+|         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)                          |                                                                                                                                       |
+|         currentPeriod ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)                                    |                                                                                                                                       |
+|         availablePermits ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)                                 |                                                                                                                                       |
+|         currentPeriod ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)                                    |                                                                                                                                       |
+|         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)                          |                                                                                                                                       |
+|         availablePermits ➜ 0 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)                                 |                                                                                                                                       |
+|         periodPermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)                                    |                                                                                                                                       |
+|         periodPermits ➜ 2 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)                                    |                                                                                                                                       |
+|         periodNanos ➜ 3600000000000 at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)                          |                                                                                                                                       |
+|         exceedsMaxWaitTime(15694929163147, Duration#1): true at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:73) |                                                                                                                                       |
+|           maxWaitTime.toNanos(): 0 at RateLimiterStats.exceedsMaxWaitTime(RateLimiterStats.java:53)                                   |                                                                                                                                       |
+|         MONITOREXIT at BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:74)                                          |                                                                                                                                       |
+|   result: false                                                                                                                       |                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc RateLimiterTest#1
+    hb: T-1:0
+  T0:3: Actor Start smoothTryAcquire(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile RateLimiterTest#1.smooth final at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile RateLimiterTest#1.smooth final read=RateLimiterImpl#2 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Alloc Object[]#4
+    hb: T-1:0
+  T0:9: Read^req Volatile RateLimiterImpl#2.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile RateLimiterImpl#2.stats final read=SmoothRateLimiterStats#5 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Lock^req SmoothRateLimiterStats#5
+    hb: T-1:0
+  T0:14: Lock^rsp SmoothRateLimiterStats#5
+    senders: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final read=Stopwatch#6 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime read=12094929330759 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Unlock SmoothRateLimiterStats#5
+    hb: T-1:0
+  T0:28: Actor End smoothTryAcquire(1)
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadFork [1]
+    hb: T-1:0
+  T0:31: Actor Start smoothTryAcquire(1)
+    hb: T-1:0
+  T0:32: Read^req Volatile RateLimiterTest#1.smooth final at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile RateLimiterTest#1.smooth final read=RateLimiterImpl#2 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:34: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Alloc Object[]#7
+    hb: T-1:0
+  T0:37: Read^req Volatile RateLimiterImpl#2.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile RateLimiterImpl#2.stats final read=SmoothRateLimiterStats#5 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Lock^req SmoothRateLimiterStats#5
+    hb: T-1:0
+  T0:42: Lock^rsp SmoothRateLimiterStats#5
+    senders: T0:27
+    hb: T-1:0
+  T0:43: Read^req Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final read=Stopwatch#6 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime read=12094929330759 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Unlock SmoothRateLimiterStats#5
+    hb: T-1:0
+  T0:56: Actor End smoothTryAcquire(1)
+    hb: T-1:0
+  T0:57: Actor Start burstyTryAcquire(2)
+    hb: T-1:0
+  T0:58: Read^req Volatile RateLimiterTest#1.bursty final at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile RateLimiterTest#1.bursty final read=RateLimiterImpl#8 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:60: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Alloc Object[]#9
+    hb: T-1:0
+  T0:63: Read^req Volatile RateLimiterImpl#8.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile RateLimiterImpl#8.stats final read=BurstyRateLimiterStats#10 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0
+  T0:66: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Lock^req BurstyRateLimiterStats#10
+    hb: T-1:0
+  T0:68: Lock^rsp BurstyRateLimiterStats#10
+    senders: T-1:0
+    hb: T-1:0
+  T0:69: Read^req Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final read=Stopwatch#11 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0
+  T0:72: Read^rsp Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime read=12094929164484 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    hb: T-1:0
+  T0:74: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Volatile BurstyRateLimiterStats#10.currentPeriod at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    hb: T-1:0
+  T0:76: Read^rsp Volatile BurstyRateLimiterStats#10.currentPeriod read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    hb: T-1:0
+  T0:78: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:77)
+    hb: T-1:0
+  T0:80: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Write Volatile BurstyRateLimiterStats#10.availablePermits write=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:77)
+    hb: T-1:0
+  T0:82: Unlock BurstyRateLimiterStats#10
+    hb: T-1:0
+  T0:83: Actor End burstyTryAcquire(2)
+    hb: T-1:0
+  T0:84: ThreadFinish [0]
+    hb: T-1:0
+  T0:85: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:86: ThreadJoin^rsp []
+    senders: T1:64
+    hb: T-1:0, T1:64
+  T0:87: Actor Start burstyTryAcquire(1)
+    hb: T-1:0, T1:64
+  T0:88: Read^req Volatile RateLimiterTest#1.bursty final at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    hb: T-1:0, T1:64
+  T0:89: Read^rsp Volatile RateLimiterTest#1.bursty final read=RateLimiterImpl#8 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T1:64
+  T0:90: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0, T1:64
+  T0:91: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:92: Alloc Object[]#12
+    hb: T-1:0, T1:64
+  T0:93: Read^req Volatile RateLimiterImpl#8.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0, T1:64
+  T0:94: Read^rsp Volatile RateLimiterImpl#8.stats final read=BurstyRateLimiterStats#10 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:95: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0, T1:64
+  T0:96: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:97: Lock^req BurstyRateLimiterStats#10
+    hb: T-1:0, T1:64
+  T0:98: Lock^rsp BurstyRateLimiterStats#10
+    senders: T1:62
+    hb: T-1:0, T1:64
+  T0:99: Read^req Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    hb: T-1:0, T1:64
+  T0:100: Read^rsp Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final read=Stopwatch#11 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:101: Read^req Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0, T1:64
+  T0:102: Read^rsp Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime read=12094929164484 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:103: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    hb: T-1:0, T1:64
+  T0:104: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:105: Read^req Volatile BurstyRateLimiterStats#10.currentPeriod at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    hb: T-1:0, T1:64
+  T0:106: Read^rsp Volatile BurstyRateLimiterStats#10.currentPeriod read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:107: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    hb: T-1:0, T1:64
+  T0:108: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    rf: T0:81
+    hb: T-1:0, T1:64
+  T0:109: Read^req Volatile BurstyRateLimiterStats#10.currentPeriod at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    hb: T-1:0, T1:64
+  T0:110: Read^rsp Volatile BurstyRateLimiterStats#10.currentPeriod read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:111: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    hb: T-1:0, T1:64
+  T0:112: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:113: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)
+    hb: T-1:0, T1:64
+  T0:114: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)
+    rf: T0:81
+    hb: T-1:0, T1:64
+  T0:115: Read^req Volatile BurstyRateLimiterStats#10.periodPermits final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)
+    hb: T-1:0, T1:64
+  T0:116: Read^rsp Volatile BurstyRateLimiterStats#10.periodPermits final read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:117: Read^req Volatile BurstyRateLimiterStats#10.periodPermits final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)
+    hb: T-1:0, T1:64
+  T0:118: Read^rsp Volatile BurstyRateLimiterStats#10.periodPermits final read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:119: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)
+    hb: T-1:0, T1:64
+  T0:120: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)
+    rf: T-1:0
+    hb: T-1:0, T1:64
+  T0:121: Unlock BurstyRateLimiterStats#10
+    hb: T-1:0, T1:64
+  T0:122: Actor End burstyTryAcquire(1)
+    hb: T-1:0, T1:64
+  T0:123: ThreadFinish [0]
+    hb: T-1:0, T1:64
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:30
+    hb: T-1:0, T0:30
+  T1:2: Actor Start smoothTryAcquire(1)
+    hb: T-1:0, T0:30
+  T1:3: Read^req Volatile RateLimiterTest#1.smooth final at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    hb: T-1:0, T0:30
+  T1:4: Read^rsp Volatile RateLimiterTest#1.smooth final read=RateLimiterImpl#2 at RateLimiterTest.smoothTryAcquire(RateLimiterTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T0:30
+  T1:5: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0, T0:30
+  T1:6: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:7: Alloc Object[]#13
+    hb: T-1:0, T0:30
+  T1:8: Read^req Volatile RateLimiterImpl#2.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0, T0:30
+  T1:9: Read^rsp Volatile RateLimiterImpl#2.stats final read=SmoothRateLimiterStats#5 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:10: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0, T0:30
+  T1:11: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0, T0:30
+  T1:12: Lock^req SmoothRateLimiterStats#5
+    hb: T-1:0, T0:30
+  T1:13: Lock^rsp SmoothRateLimiterStats#5
+    senders: T0:55
+    hb: T-1:0, T0:55
+  T1:14: Read^req Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    hb: T-1:0, T0:55
+  T1:15: Read^rsp Volatile SmoothRateLimiterStats#5.RateLimiterStats.stopwatch final read=Stopwatch#6 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:42)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:16: Read^req Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0, T0:55
+  T1:17: Read^rsp Volatile Stopwatch#6.RateLimiterStats$Stopwatch.startTime read=12094929330759 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:18: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    hb: T-1:0, T0:55
+  T1:19: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:43)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:20: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    hb: T-1:0, T0:55
+  T1:21: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:22: Read^req Volatile SmoothRateLimiterStats#5.nextFreePermitNanos at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    hb: T-1:0, T0:55
+  T1:23: Read^rsp Volatile SmoothRateLimiterStats#5.nextFreePermitNanos read=0 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:24: Read^req Volatile SmoothRateLimiterStats#5.intervalNanos final at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    hb: T-1:0, T0:55
+  T1:25: Read^rsp Volatile SmoothRateLimiterStats#5.intervalNanos final read=3600000000000 at dev/failsafe/internal/SmoothRateLimiterStats.acquirePermits(SmoothRateLimiterStats.java:56)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:26: Unlock SmoothRateLimiterStats#5
+    hb: T-1:0, T0:55
+  T1:27: Actor End smoothTryAcquire(1)
+    hb: T-1:0, T0:55
+  T1:28: Actor Start burstyTryAcquire(2)
+    hb: T-1:0, T0:55
+  T1:29: Read^req Volatile RateLimiterTest#1.bursty final at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    hb: T-1:0, T0:55
+  T1:30: Read^rsp Volatile RateLimiterTest#1.bursty final read=RateLimiterImpl#8 at RateLimiterTest.burstyTryAcquire(RateLimiterTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:55
+  T1:31: Read^req Volatile Duration.ZERO final at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    hb: T-1:0, T0:55
+  T1:32: Read^rsp Volatile Duration.ZERO final read=Duration#3 at dev/failsafe/internal/RateLimiterImpl.tryAcquirePermits(RateLimiterImpl.java:68)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:33: Alloc Object[]#14
+    hb: T-1:0, T0:55
+  T1:34: Read^req Volatile RateLimiterImpl#8.stats final at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    hb: T-1:0, T0:55
+  T1:35: Read^rsp Volatile RateLimiterImpl#8.stats final read=BurstyRateLimiterStats#10 at dev/failsafe/internal/RateLimiterImpl.reservePermits(RateLimiterImpl.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:36: Read^req Volatile Durations.MAX_SECONDS_PER_LONG at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    hb: T-1:0, T0:55
+  T1:37: Read^rsp Volatile Durations.MAX_SECONDS_PER_LONG read=9223372036 at dev/failsafe/internal/util/Durations.ofSafeNanos(Durations.java:35)
+    rf: T-1:0
+    hb: T-1:0, T0:55
+  T1:38: Lock^req BurstyRateLimiterStats#10
+    hb: T-1:0, T0:55
+  T1:39: Lock^rsp BurstyRateLimiterStats#10
+    senders: T0:82
+    hb: T-1:0, T0:82
+  T1:40: Read^req Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    hb: T-1:0, T0:82
+  T1:41: Read^rsp Volatile BurstyRateLimiterStats#10.RateLimiterStats.stopwatch final read=Stopwatch#11 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:47)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:42: Read^req Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    hb: T-1:0, T0:82
+  T1:43: Read^rsp Volatile Stopwatch#11.RateLimiterStats$Stopwatch.startTime read=12094929164484 at dev/failsafe/internal/RateLimiterStats$Stopwatch.elapsedNanos(RateLimiterStats.java:31)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:44: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    hb: T-1:0, T0:82
+  T1:45: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:48)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:46: Read^req Volatile BurstyRateLimiterStats#10.currentPeriod at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    hb: T-1:0, T0:82
+  T1:47: Read^rsp Volatile BurstyRateLimiterStats#10.currentPeriod read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:48: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    hb: T-1:0, T0:82
+  T1:49: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:59)
+    rf: T0:81
+    hb: T-1:0, T0:82
+  T1:50: Read^req Volatile BurstyRateLimiterStats#10.currentPeriod at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    hb: T-1:0, T0:82
+  T1:51: Read^rsp Volatile BurstyRateLimiterStats#10.currentPeriod read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:52: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    hb: T-1:0, T0:82
+  T1:53: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:60)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:54: Read^req Volatile BurstyRateLimiterStats#10.availablePermits at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)
+    hb: T-1:0, T0:82
+  T1:55: Read^rsp Volatile BurstyRateLimiterStats#10.availablePermits read=0 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:62)
+    rf: T0:81
+    hb: T-1:0, T0:82
+  T1:56: Read^req Volatile BurstyRateLimiterStats#10.periodPermits final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)
+    hb: T-1:0, T0:82
+  T1:57: Read^rsp Volatile BurstyRateLimiterStats#10.periodPermits final read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:63)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:58: Read^req Volatile BurstyRateLimiterStats#10.periodPermits final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)
+    hb: T-1:0, T0:82
+  T1:59: Read^rsp Volatile BurstyRateLimiterStats#10.periodPermits final read=2 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:64)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:60: Read^req Volatile BurstyRateLimiterStats#10.periodNanos final at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)
+    hb: T-1:0, T0:82
+  T1:61: Read^rsp Volatile BurstyRateLimiterStats#10.periodNanos final read=3600000000000 at dev/failsafe/internal/BurstyRateLimiterStats.acquirePermits(BurstyRateLimiterStats.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:82
+  T1:62: Unlock BurstyRateLimiterStats#10
+    hb: T-1:0, T0:82
+  T1:63: Actor End burstyTryAcquire(2)
+    hb: T-1:0, T0:82
+  T1:64: ThreadFinish [1]
+    hb: T-1:0, T0:82
+Coherence (adjacent atomic writes, including initialization):
+  BurstyRateLimiterStats#10.availablePermits: T-1:0 -> T0:81
+
+---- FAILURE: sc(RateLimiterTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at RateLimiterTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=RateLimiterTest method=sc status=FAIL millis=12033

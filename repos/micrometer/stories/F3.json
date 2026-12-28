@@ -1,0 +1,35 @@
+{
+  "finding": "F3",
+  "caption": "StepBucketHistogram with steps of 1 ms and the buckets ≤ 10 and ≤ 20; one sample of 5 in step 0, the clock at 1; one thread takes a snapshot while another records 5.",
+  "threads": [
+    {"id": "T1", "name": "takeSnapshot()"},
+    {"id": "T2", "name": "recordLong(5)"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock", "kind": "value"},
+    {"key": "values", "label": "bucket counts (≤ 10, ≤ 20)", "kind": "array"},
+    {"key": "read", "label": "T1 counts read so far", "kind": "array"},
+    {"key": "lastInitPos", "label": "lastInitPos", "kind": "value"},
+    {"key": "previous", "label": "previous", "kind": "array"}
+  ],
+  "initial": {"clock": 0, "values": [0, 0], "read": [null, null], "lastInitPos": 0, "previous": [0, 0]},
+  "steps": [
+    {"thread": "init", "op": "recordLong(5)", "action": "5 falls into the bucket ≤ 10", "src": "FixedBoundaryHistogram.java:52-54", "set": {"values": [1, 0]}},
+    {"thread": "init", "op": "tick()", "action": "the clock moves to the start of step 1", "set": {"clock": 1}},
+    {"thread": "T1", "op": "takeSnapshot()", "action": "poll() moves lastInitPos to step 1 and runs the supplier: under the lock it reads the bucket ≤ 10",
+     "src": "StepValue.java:71-72, StepBucketHistogram.java:66-67, FixedBoundaryHistogram.java:89", "reads": "values[0] → 1",
+     "set": {"lastInitPos": 1, "read": [1, null]}},
+    {"thread": "T2", "op": "recordLong(5)", "action": "increments the bucket ≤ 10 without taking the lock",
+     "src": "StepBucketHistogram.java:48-50, FixedBoundaryHistogram.java:54", "set": {"values": [2, 0]}},
+    {"thread": "T1", "op": "takeSnapshot()", "action": "reads the bucket ≤ 20", "src": "FixedBoundaryHistogram.java:89",
+     "reads": "values[1] → 0", "set": {"read": [1, 0]}},
+    {"thread": "T1", "op": "takeSnapshot()", "action": "reset() writes 0 to every bucket and erases T2's sample, which was never read",
+     "src": "StepBucketHistogram.java:68, FixedBoundaryHistogram.java:47", "mark": "bad", "set": {"values": [0, 0]}},
+    {"thread": "T1", "op": "takeSnapshot()", "action": "stores the counts read as the finished step's value",
+     "src": "StepValue.java:77", "set": {"previous": [1, 0]}, "result": "[1, 0]"},
+    {"thread": "after", "op": "tick()", "action": "the clock moves to the start of step 2", "set": {"clock": 2}},
+    {"thread": "after", "op": "takeSnapshot()", "action": "rolls step 1 over and reads its counts",
+     "src": "StepValue.java:71-77, FixedBoundaryHistogram.java:89", "set": {"lastInitPos": 2, "previous": [0, 0]}, "result": "[0, 0]"}
+  ],
+  "outcome": "Two samples were recorded, but the snapshots of step 0 and step 1 count only one. The second sample had to show up in one of the two steps; the reset erased it between the read and the next step."
+}

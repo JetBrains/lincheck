@@ -1,0 +1,17 @@
+AArch64 CasThenPlainReadBothSides
+"a CAS alone is no fence for a later plain read (LDAXR/STLXR on Arm without LSE)"
+{
+x=0; y=0;
+0:X1=x; 0:X2=y; 0:X3=77; 0:X4=1; 0:X5=2; 0:X6=77;
+1:X1=x; 1:X2=y; 1:X3=77; 1:X4=1; 1:X5=2; 1:X6=77;
+}
+ P0                | P1                ;
+ LDAXR W3,[X1]     | LDAXR W3,[X2]     ;
+ CMP W3,#0         | CMP W3,#0         ;
+ B.NE L00          | B.NE L10          ;
+ STLXR W5,W4,[X1]  | STLXR W5,W4,[X2]  ;
+ L00:              | L10:              ;
+ DMB ISHLD         | DMB ISHLD         ;
+ LDR W6,[X2]       | LDR W6,[X1]       ;
+locations [0:X3; 0:X6; 1:X3; 1:X6; 0:X5; 1:X5;]
+exists (0:X3=0 /\ 0:X5=0 /\ 0:X6=0 /\ 1:X3=0 /\ 1:X5=0 /\ 1:X6=0)

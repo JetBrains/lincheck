@@ -1,0 +1,246 @@
+{
+  "slug": "high-scale-lib",
+  "repo": "stephenc/high-scale-lib",
+  "artifacts": [
+    "com.github.stephenc.high-scale-lib:high-scale-lib:1.1.4"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingHashMap",
+      "test": "tests/NonBlockingHashMapTest.kt",
+      "operations": "put/get/remove/putIfAbsent/replace/remove(k,v)/replace(k,o,n)",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingHashMap",
+      "test": "tests/FindingNbhmGetMessagePassingTest.kt",
+      "operations": "put/get",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingHashMapLong",
+      "test": "tests/NonBlockingHashMapLongTest.kt",
+      "operations": "put/get/remove/putIfAbsent/replace/remove(k,v)",
+      "classic": "PASS",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingHashMapLong",
+      "test": "tests/FindingNbhmlGetMessagePassingTest.kt",
+      "operations": "put/get",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingHashMapLong",
+      "test": "tests/FindingNbhmlZeroKeyTest.kt",
+      "operations": "putIfAbsent(0,v)/get(0)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "test": "tests/NonBlockingSetIntTest.kt",
+      "operations": "add/remove/contains of 1, 63, 100",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "test": "tests/FindingNbsiResurrectTest.kt",
+      "operations": "add/remove/contains",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "test": "tests/FindingNbsiSizeStaleTest.kt",
+      "operations": "add/size",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.cliffc.high_scale_lib.Counter",
+      "test": "tests/FindingCounterStaleSumTest.kt",
+      "operations": "add/get",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "Counter.get() (ConcurrentAutoTable) caches a sum that misses a concurrent add, also for the adding thread, until the next add; NonBlockingSetInt.size() is stale the same way",
+      "structure": "org.cliffc.high_scale_lib.Counter",
+      "class": "BUG-SC",
+      "test": "tests/FindingCounterStaleSumTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "CAT.sum (ConcurrentAutoTable.java:199-208) returns the volatile _sum_cache (line 200) unless it is Long.MIN_VALUE; otherwise it reads the stripes t[i] plainly (204-205) and stores the sum in _sum_cache (206). add_if_mask CASes a stripe (155) and clears the cache only if it holds a sum (156-157). A get that reads the stripes before the add's CAS and stores the sum after the add's check leaves a cached sum without the add; only the next add clears it. Plain interleaving; tests/FindingNbsiSizeStaleTest.kt shows the same through NonBlockingSetInt.size(), and NonBlockingHashMap(Long).size() use the same counter.",
+      "contract": "ConcurrentAutoTable.get Javadoc (ConcurrentAutoTable.java:55-57) and Counter.get (Counter.java:27-29): 'the value is only approximate, but it includes all counts made by the current thread'; class Javadoc (32-34): 'Concurrent updates will not be lost'; NonBlockingSetInt.size (NonBlockingSetInt.java:126-128): 'Updates due to the calling thread are immediately visible to calling thread.'",
+      "herd": "not run",
+      "upstream": "not found in stephenc/high-scale-lib; the sum cache is absent from later copies (JCTools ConcurrentAutoTable, H2O, cliffclick/aa)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "NonBlockingHashMap.get (and NonBlockingHashMapLong.get) can see the second of two puts of one thread and miss the first",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingHashMap",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingNbhmGetMessagePassingTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "put claims the key slot and sets the value with Unsafe CASes (NonBlockingHashMap.java:576, 671). get_impl reads key and value with plain array loads (512-513) and only then the volatile chm._newkvs (525), which put does not write, so nothing orders get(2)'s plain loads before get(1)'s: message passing with plain reader loads. jmm graph: get(2) reads key 2 and value 2 from the CASes, get(1) reads key 1 from its CAS and value null from the initial state. NonBlockingHashMapLong.get_impl has the same shape (NonBlockingHashMapLong.java:509-510 plain, 521 volatile; tests/FindingNbhmlGetMessagePassingTest.kt: sc PASS, jmm FAIL).",
+      "contract": "NonBlockingHashMap class Javadoc (NonBlockingHashMap.java:16-18) 'It provides identical correctness properties as ConcurrentHashMap' and (38-39) 'Retrievals reflect the results of the most recently completed update operations holding upon their onset'; java.util.concurrent.ConcurrentMap: 'actions in a thread prior to placing an object into a ConcurrentMap as a key or value happen-before actions subsequent to the access or removal of that object from the ConcurrentMap in another thread'",
+      "herd": "herd/NbhmGetMp.java.litmus: JAM21 Sometimes; herd/NbhmGetMp-casal.litmus: Arm Sometimes; herd/NbhmGetMp-llsc.litmus: Arm Sometimes; herd/NbhmGetMp-c1.litmus (C1, DMB ISHLD after the volatile load): Arm Never; herd/NbhmGetMp.x86-litmus: x86-TSO Never",
+      "upstream": "not found (stephenc/high-scale-lib, JCTools); JCTools' get_impl has the same order of reads (code reading, not tested)",
+      "confidence": "medium"
+    },
+    {
+      "key": "F3",
+      "title": "NonBlockingHashMapLong.putIfAbsent(0, v) from two threads: both return null although only one value is stored",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingHashMapLong",
+      "class": "BUG-SC",
+      "test": "tests/FindingNbhmlZeroKeyTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "Key 0 is kept in the field _val_1 (NonBlockingHashMapLong.java:128). putIfMatch reads it plainly (307), checks the expected value (308-311), tries one CAS and ignores its result (312), and returns the value it read (313). Two threads that both read TOMBSTONE both return null; one CAS fails silently. The table path retries (CHM.putIfMatch 625-659).",
+      "contract": "putIfAbsent Javadoc (NonBlockingHashMapLong.java:273-279): 'Atomically, do a put if-and-only-if the key is not mapped. Useful to ensure that only a single mapping for the key exists, even if many threads are trying to create the mapping in parallel.'",
+      "herd": "not run",
+      "upstream": "known (stephenc/high-scale-lib#5, 2014, closed unfixed); fixed in JCTools 8b7fb37eb4 (JCTools#434)",
+      "confidence": "high"
+    },
+    {
+      "key": "F4",
+      "title": "NonBlockingSetInt: an element removed while the set grows comes back (remove returns true, contains is true afterwards)",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "class": "BUG-SC",
+      "test": "tests/FindingNbsiResurrectTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "In help_copy_impl (NonBlockingSetInt.java:547-573) a copier freezes the old word (CAS 551), reads the new word plainly (560) and, if it is 0, CASes it from 0 to the old bits (565, one-shot). If it is switched out between 560 and 565, another helper can copy the word (565), mark it done (572), promote the new vector (CAS_nbsi 518), and a remove can clear the bit in the new word (CAS 400). The delayed CAS from 0 then succeeds and writes the removed bit back: 0 means both 'not copied' and 'copied, then emptied'. Also found by tests/NonBlockingSetIntTest.kt (classic) with element 63. The jmm run of the same test reports a different outcome, S2.",
+      "contract": "class Javadoc (NonBlockingSetInt.java:16) 'All operations are non-blocking and multi-threaded safe'; NonBlockingSetInt extends AbstractSet<Integer> (line 38): java.util.Set.contains 'Returns true if this set contains the specified element' after a completed remove(1) and no add(1)",
+      "herd": "not run",
+      "upstream": "known in JCTools' copy (JCTools#445, open, 2026-12-01); not reported in stephenc/high-scale-lib",
+      "confidence": "high"
+    },
+    {
+      "key": "S1",
+      "title": "NonBlockingHashMap: putIfAbsent(2, 2) returns 2 and the same thread's next get(2) returns null",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingHashMap",
+      "class": "JMM-SPEC-ONLY",
+      "test": "tests/NonBlockingHashMapTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "Thread 2 reads value slot 65 = 2 (plain, NonBlockingHashMap.java:174 via putIfMatch, written by Thread 1's CAS at 671), then _newkvs (volatile, 603), then the same slot = null in get (plain, 513): two plain reads of one location going backwards. Allowed by JAM21 (addendum B1.2), forbidden by read-read coherence on hardware.",
+      "contract": "NonBlockingHashMap.java:16-18 'identical correctness properties as ConcurrentHashMap'",
+      "herd": "herd/NbhmValueReadBackwards.java.litmus: JAM21 Sometimes; herd/NbhmValueReadBackwards.litmus: Arm Never",
+      "upstream": "not checked",
+      "confidence": "high"
+    },
+    {
+      "key": "S2",
+      "title": "NonBlockingSetInt: remove(1) reads the promoted vector's word as 0 and returns false (jmm outcome of the F4 scenario)",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "class": "JMM-SPEC-ONLY",
+      "test": "tests/FindingNbsiResurrectTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "Thread 1 copies word 0 into the new vector (CAS, NonBlockingSetInt.java:565 via CAS at 266) and promotes it (CAS_nbsi, 518). Thread 2 reads the plain field _nbsi (line 59, read at 123) as the new vector, then its word 0 (plain, 395) as the initial 0, and returns false (399). The word read is address-dependent on the _nbsi read, which Arm orders and JAM21 does not. classic and sc fail on this test with the F4 outcome instead.",
+      "contract": "java.util.Set.remove: returns true 'if this set contained the specified element'",
+      "herd": "herd/NbsiPromotedWordStale.java.litmus: JAM21 Sometimes; herd/NbsiPromotedWordStale.litmus (address dependency): Arm Never",
+      "upstream": "not checked",
+      "confidence": "high"
+    },
+    {
+      "key": "L1",
+      "title": "NonBlockingHashMapLong: a thread reads its own older CAS value after a newer one (jmm only)",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingHashMapLong",
+      "class": "LINCHECK-FALSE-POSITIVE",
+      "test": "tests/NonBlockingHashMapLongTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "Thread 1 CASes the value slot from null to 2 (CAS_val, NonBlockingHashMapLong.java:457), Thread 2 CASes it from 2 to 1; Thread 1 then reads 1 and afterwards its own 2 (plain, 559 both): coherence violated after the thread's own write (addendum B1.2/B1.3, issue L10). Observed: before put(1, 2): null; putIfAbsent(1, 2): 1, removeIfEquals(1, 1): false | replace(1, 1): 2.",
+      "contract": "none needed: the execution is impossible",
+      "herd": "herd/NbhmlValueReadBackwards.java.litmus: JAM21 Never; herd/NbhmlValueReadBackwards.litmus: Arm Never",
+      "upstream": "not checked",
+      "confidence": "high"
+    },
+    {
+      "key": "L2",
+      "title": "NonBlockingSetInt: add(63) throws NullPointerException while the set grows (jmm only)",
+      "structure": "org.cliffc.high_scale_lib.NonBlockingSetInt",
+      "class": "LINCHECK-FALSE-POSITIVE",
+      "test": "tests/NonBlockingSetIntTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "TIMEOUT",
+        "jmm": "FAIL"
+      },
+      "explanation": "Thread 2 reads the old vector's _new as the new vector (plain, NonBlockingSetInt.java:536), runs _copyIdx.getAndAdd (505) and _copyDone.get() (volatile, 515), then reads the same _new as null (plain, 523) and dereferences it at 373. _new is written once, by CAS_new from null (282-283): a read going backwards across an acquire RMW (addendum B1.3, issue L10). Observed: add(100): true | add(63): NullPointerException (reported as add(2) | add(1), parameter indices). The classic failure of this test is F4.",
+      "contract": "none needed: the execution is impossible",
+      "herd": "herd/NbsiNewReadBackwards.java.litmus: JAM21 Never; herd/NbsiNewReadBackwards.litmus: Arm Never; herd/NbsiNpeMp.java.litmus: JAM21 Never; herd/NbsiNpeMp-newtop.litmus and -oldtop.litmus: Arm Never (controls without the RMW, NbsiNpeMpControl.java.litmus and NbsiNpeMp-newtop-control.litmus: Sometimes)",
+      "upstream": "not checked",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "L10: no per-location coherence; a thread reads back an older value of a slot after its own CAS (L1)",
+      "effect": "false failure",
+      "test": "tests/NonBlockingHashMapLongTest.kt"
+    },
+    {
+      "title": "L10: plain reads around an acquire RMW go backwards; NonBlockingSetInt._new read as null after the new vector (L2, NullPointerException)",
+      "effect": "false failure",
+      "test": "tests/NonBlockingSetIntTest.kt"
+    },
+    {
+      "title": "L26: sc TIMEOUT at 120 s on random NonBlockingSetInt scenarios that resize the set",
+      "effect": "hang",
+      "test": "tests/NonBlockingSetIntTest.kt"
+    }
+  ]
+}

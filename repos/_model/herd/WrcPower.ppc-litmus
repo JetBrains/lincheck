@@ -1,0 +1,12 @@
+PPC WrcPower
+"WRC with the barriers HotSpot places around volatile accesses on POWER: lwsync before T1's volatile store, lwsync after T2's volatile load"
+{
+0:r1=1; 0:r2=x;
+1:r1=1; 1:r2=x; 1:r4=y;
+2:r2=x; 2:r4=y;
+}
+ P0           | P1           | P2           ;
+ stw r1,0(r2) | lwz r3,0(r2) | lwz r3,0(r4) ;
+              | lwsync       | lwsync       ;
+              | stw r1,0(r4) | lwz r5,0(r2) ;
+exists (1:r3=1 /\ 2:r3=1 /\ 2:r5=0)

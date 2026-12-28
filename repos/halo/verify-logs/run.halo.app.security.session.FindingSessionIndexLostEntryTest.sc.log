@@ -1,0 +1,130 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------------- |
+|     Thread 1     | Thread 2  |
+| ---------------------------- |
+| login(1)         |           |
+| ---------------------------- |
+| login(2)         | logout(1) |
+| ---------------------------- |
+| sessionsOfUser() |           |
+| ---------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field attributeName
+[WARN] Failed to get object field offset for field attributeValue
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= The execution has hung, see the thread dump =
+| ---------------------------------- |
+|     Thread 1     |    Thread 2     |
+| ---------------------------------- |
+| login(1): void   |                 |
+| ---------------------------------- |
+| login(2): <hung> | logout(1): void |
+| ---------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Thread-Lincheck-FindingSessionIndexLostEntryTest-0:
+	java.util.HashMap.getNode(HashMap.java:577)
+	java.util.LinkedHashMap.getOrDefault(LinkedHashMap.java:548)
+	sun.nio.ch.lincheck.Injections.lock(Injections.java:601)
+	java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1703)
+	run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository.lambda$updateIndex$8(InMemoryReactiveIndexedSessionRepository.java:108)
+	run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository$$Lambda/0x00007ffb2c292310.accept(Unknown Source)
+	java.util.HashMap.forEach(HashMap.java:1429)
+	run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository.lambda$updateIndex$9(InMemoryReactiveIndexedSessionRepository.java:101)
+	run.halo.app.security.session.InMemoryReactiveIndexedSessionRepository$$Lambda/0x00007ffb2c28f7a8.get(Unknown Source)
+	reactor.core.publisher.MonoDefer.subscribe(MonoDefer.java:46)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:244)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.onComplete(MonoIgnoreThen.java:207)
+	reactor.core.publisher.Operators.complete(Operators.java:137)
+	reactor.core.publisher.MonoEmpty.subscribe(MonoEmpty.java:46)
+	reactor.core.publisher.MonoDefer.subscribe(MonoDefer.java:54)
+	reactor.core.publisher.Mono.subscribe(Mono.java:4569)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:268)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.onComplete(MonoIgnoreThen.java:207)
+	reactor.core.publisher.MonoIgnoreElements$IgnoreElementsSubscriber.onComplete(MonoIgnoreElements.java:89)
+	reactor.core.publisher.MonoIgnoreElements$IgnoreElementsSubscriber.onComplete(MonoIgnoreElements.java:89)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.onComplete(MonoIgnoreThen.java:213)
+	reactor.core.publisher.Operators.complete(Operators.java:137)
+	reactor.core.publisher.MonoEmpty.subscribe(MonoEmpty.java:46)
+	reactor.core.publisher.MonoDefer.subscribe(MonoDefer.java:54)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:244)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.onComplete(MonoIgnoreThen.java:207)
+	reactor.core.publisher.FluxPeekFuseable$PeekFuseableSubscriber.onComplete(FluxPeekFuseable.java:278)
+	reactor.core.publisher.Operators.complete(Operators.java:137)
+	reactor.core.publisher.FluxIterable.subscribe(FluxIterable.java:143)
+	reactor.core.publisher.FluxIterable.subscribe(FluxIterable.java:82)
+	reactor.core.publisher.Flux.subscribe(Flux.java:8888)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:268)
+	reactor.core.publisher.MonoIgnoreThen.subscribe(MonoIgnoreThen.java:51)
+	reactor.core.publisher.Mono.subscribe(Mono.java:4569)
+	reactor.core.publisher.MonoIgnorePublisher.subscribe(MonoIgnorePublisher.java:56)
+	reactor.core.publisher.Mono.subscribe(Mono.java:4569)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:268)
+	reactor.core.publisher.MonoIgnoreThen.subscribe(MonoIgnoreThen.java:51)
+	reactor.core.publisher.Mono.subscribe(Mono.java:4569)
+	reactor.core.publisher.MonoIgnorePublisher.subscribe(MonoIgnorePublisher.java:56)
+	reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain.subscribeNext(MonoIgnoreThen.java:244)
+	reactor.core.publisher.MonoIgnoreThen.subscribe(MonoIgnoreThen.java:51)
+	reactor.core.publisher.Mono.subscribe(Mono.java:4569)
+	reactor.core.publisher.Mono.block(Mono.java:1772)
+	run.halo.app.security.session.FindingSessionIndexLostEntryTest.login(FindingSessionIndexLostEntryTest.kt:42)
+	java.lang.Thread.runWith(Unknown Source)
+	java.lang.Thread.run(Unknown Source)
+Thread-Lincheck-FindingSessionIndexLostEntryTest-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:371)
+	java.lang.Thread.runWith(Unknown Source)
+	java.lang.Thread.run(Unknown Source)
+
+---- FAILURE: sc(run.halo.app.security.session.FindingSessionIndexLostEntryTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at run.halo.app.security.session.FindingSessionIndexLostEntryTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=run.halo.app.security.session.FindingSessionIndexLostEntryTest method=sc status=FAIL millis=62774

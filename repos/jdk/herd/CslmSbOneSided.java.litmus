@@ -1,0 +1,24 @@
+Java CslmSbOneSided
+
+{
+x = 1; y = 2; cells = 0; base = 0;
+0:X=x; 0:Y=y; 0:CELLS=cells; 0:BASE=base;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  int a = X.compareAndExchange(1, 10);
+  int c0 = CELLS.getVolatile();
+  int b0 = BASE.getVolatile();
+  acquireFence();
+  int r0 = Y.get();
+}
+
+Thread1 {
+  int b = Y.compareAndExchange(2, 20);
+  acquireFence();
+  int r1 = X.get();
+}
+
+exists
+(0:a=1 /\ 1:b=2 /\ 0:r0=2 /\ 1:r1=1)

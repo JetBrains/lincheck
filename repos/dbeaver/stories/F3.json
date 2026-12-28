@@ -1,0 +1,102 @@
+{
+  "finding": "F3",
+  "caption": "AbstractObjectCache (SimpleObjectCache) holding t2=1; thread T1 calls getTypedObjects while thread T2 caches t3=1.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "getTypedObjects"
+    },
+    {
+      "id": "T2",
+      "name": "caches t3"
+    }
+  ],
+  "state": [
+    {
+      "key": "list",
+      "label": "objectList (the cache's ArrayList)",
+      "kind": "array"
+    },
+    {
+      "key": "mod",
+      "label": "objectList modCount",
+      "kind": "value"
+    },
+    {
+      "key": "it",
+      "label": "T1's iterator",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "list": null,
+    "mod": "-",
+    "it": "-"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "put(2, 1)",
+      "action": "cacheObject creates the list and adds t2=1",
+      "src": "AbstractObjectCache.java:108-112",
+      "set": {
+        "list": [
+          "t2=1"
+        ],
+        "mod": 1
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "typed()",
+      "action": "getTypedObjects calls getAllObjects → getCachedObjects, which takes cacheSync, returns the cache's own list and releases the lock",
+      "src": "AbstractObjectCache.java:81, 72-76; SimpleObjectCache.java:35",
+      "reads": "objectList → the live ArrayList"
+    },
+    {
+      "thread": "T1",
+      "op": "typed()",
+      "action": "the for loop creates an iterator; it remembers modCount 1",
+      "src": "AbstractObjectCache.java:81",
+      "set": {
+        "it": "cursor 0, expects modCount 1"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "put(3, 1)",
+      "action": "cacheObject takes cacheSync and adds t3=1 to the same list",
+      "src": "AbstractObjectCache.java:107-112",
+      "set": {
+        "list": [
+          "t2=1",
+          "t3=1"
+        ],
+        "mod": 2
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "typed()",
+      "action": "hasNext() reads size 2: cursor 0 is before the end",
+      "src": "AbstractObjectCache.java:81",
+      "reads": "size → 2"
+    },
+    {
+      "thread": "T1",
+      "op": "typed()",
+      "action": "next() finds modCount 2 instead of 1 and throws out of getTypedObjects",
+      "src": "AbstractObjectCache.java:81 (ArrayList.java:1049, 1095)",
+      "mark": "bad",
+      "result": "ConcurrentModificationException"
+    },
+    {
+      "thread": "after",
+      "op": "typed()",
+      "action": "reads the cached objects again",
+      "src": "AbstractObjectCache.java:78-87",
+      "result": "t2=1,t3=1"
+    }
+  ],
+  "outcome": "getTypedObjects threw ConcurrentModificationException; run before or after the put it returns t2=1 or t2=1,t3=1. getCachedObjects releases cacheSync before getTypedObjects walks the list that cacheObject modifies."
+}

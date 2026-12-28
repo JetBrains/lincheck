@@ -1,0 +1,26 @@
+Java VerifySimplePublisherSubscriberLostFirstCasWins
+
+{
+s = 0; o = 0; q = 0; h = 0;
+0:S=s; 0:O=o; 0:Q=q; 0:H=h;
+1:S=s; 1:O=o; 1:Q=q; 1:H=h;
+}
+
+Thread0 {
+  S.set(1);
+  O.setVolatile(1);
+  int a = Q.compareAndExchange(0, 1);
+  O.setVolatile(0);
+  int b = Q.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int c = Q.compareAndExchange(0, 1);
+  int e = S.get();
+  Q.setVolatile(0);
+  int k = H.getVolatile();
+  int g = S.get();
+}
+
+locations [0:a; 0:b; 1:c; 1:e; 1:g;]
+exists (0:a=0 /\ 0:b=1 /\ 1:c=0 /\ 1:g=0)

@@ -1,0 +1,50 @@
+{
+  "slug": "okio",
+  "repo": "square/okio",
+  "repo_note": "square/okio now redirects to lysine-dev/okio; upstream checks were made there (default branch main).",
+  "artifacts": ["com.squareup.okio:okio-jvm:3.18.2"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "okio.Throttler", "test": "tests/ThrottlerTest.kt",
+     "operations": "configureLarge/configureSmall (all three settings), setRate(r) (rate only, default arguments), probe (settings read under the lock); 8 random scenarios",
+     "classic": "FAIL", "sc": "TIMEOUT", "jmm": "TIMEOUT", "verdict": "CANDIDATE"},
+    {"fqn": "okio.Throttler", "test": "tests/FindingThrottlerRateOnlyTest.kt",
+     "operations": "custom: bytesPerSecond(1000, 300000, 400000) || bytesPerSecond(2000)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "okio.Pipe", "test": "tests/PipeTest.kt",
+     "operations": "3 custom: write(2), closeSink() || fold() then folded(); read(), read() || cancel(); write(2), closeSink() || read(), closeSource()",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "FAIL", "verdict": "TOOL-GAP",
+     "note": "classic PASS on the re-run with a 400 s timeout (out/logs/rerun/PipeTest.classic.log); the first classic run timed out at 120 s in scenario 3. The jmm failure is a false hang during lazy class retransformation (F2)."},
+    {"fqn": "okio.SegmentPool", "test": "tests/SegmentPoolTest.kt",
+     "operations": "litmus on the real singleton with one bucket (HUNT_JVM_ARGS=-XX:ActiveProcessorCount=1): pool {2->1}; take() || recycle(3), take(); drain; recycle/take",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "Throttler.bytesPerSecond(rate) throws IllegalArgumentException for a valid call while another thread reconfigures the throttler",
+     "structure": "okio.Throttler",
+     "class": "BUG-SC",
+     "test": "tests/FindingThrottlerRateOnlyTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "The default arguments waitByteCount = this.waitByteCount and maxByteCount = this.maxByteCount (Throttler.kt:61-62) are plain reads that the caller evaluates in bytesPerSecond$default before the body takes the lock (line 64). A concurrent bytesPerSecond(1000, 300000, 400000) writes waitByteCount (line 70) and maxByteCount (line 71) under the lock, and the two writes can fall between the two reads. The rate-only call then checks require(maxByteCount >= waitByteCount) (line 67) on the mixed pair (300000, 262144) and throws. The classic checker finds this interleaving on the real class, both in the custom scenario and in random scenarios.",
+     "contract": "Evident, not stated in a sentence: 'Multiple Sources and Sinks can be attached to a single Throttler and they will be throttled as a group' (Throttler.kt:26-28); the settings are guarded by the public lock (line 52) and bytesPerSecond changes them under it and signals waiters (lines 64-73); both sequential orders of the two calls return normally. No sentence explicitly allows or forbids two concurrent bytesPerSecond calls.",
+     "herd": "not run (interleaving bug, no relaxed-memory shape)",
+     "upstream": "not found (lysine-dev/okio issues searched for Throttler, waitByteCount, maxByteCount); main still reads the defaults outside the lock (Throttler.kt:62-63 on main, copy in upstream/Throttler-main.kt)",
+     "confidence": "medium"},
+    {"key": "F2",
+     "title": "PipeTest.jmm reports 'The execution has hung' for write(2) || fold(): lazy class retransformation inside the execution",
+     "structure": "okio.Pipe",
+     "class": "LINCHECK-FALSE-POSITIVE",
+     "test": "tests/PipeTest.kt",
+     "checkers": {"classic": "PASS", "sc": "TIMEOUT", "jmm": "FAIL"},
+     "explanation": "The thread dump shows thread 1 inside InstrumentationImpl.retransformClasses, called from Injections.beforeMethodCall at okio.Segment.writeTo (Segment.kt:169) under Buffer.write (Pipe.kt:81), while it holds the pipe lock; thread 2 is parked on that lock. Neither operation can wait in this scenario: the pipe holds 16 bytes and the scenario writes 2, and fold (Pipe.kt:170-219) never awaits. The classic checker passes the scenario.",
+     "contract": "none violated",
+     "herd": "not run",
+     "upstream": "not checked (checker issue)",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "Lazy class retransformation during an execution of the experimental checker is reported as a hang (PipeTest.jmm, F2)", "effect": "false failure", "test": "tests/PipeTest.kt"},
+    {"title": "Lock-based operations too slow under the experimental checker (L26): ThrottlerTest sc/jmm and PipeTest sc time out at 120 s", "effect": "hang", "test": "tests/ThrottlerTest.kt, tests/PipeTest.kt"}
+  ]
+}

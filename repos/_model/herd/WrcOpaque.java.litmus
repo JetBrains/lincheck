@@ -1,0 +1,27 @@
+Java WrcOpaque
+
+{
+v = 0; p = 0;
+0:V=v;
+1:V=v; 1:P=p;
+2:V=v; 2:P=p;
+}
+
+Thread0 {
+  V.setOpaque(1);
+}
+
+Thread1 {
+  int r1 = V.getOpaque();
+  if (r1 == 1) {
+    P.setVolatile(1);
+  }
+}
+
+Thread2 {
+  int r2 = P.getVolatile();
+  int r3 = V.getOpaque();
+}
+
+exists
+(1:r1=1 /\ 2:r2=1 /\ 2:r3=0)

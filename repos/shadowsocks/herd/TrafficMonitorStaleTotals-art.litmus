@@ -1,0 +1,14 @@
+AArch64 TrafficMonitorStaleTotalsArt
+"shadowsocks TrafficMonitor as ART emits it on AArch64 (verifier). Writer: iput-wide current.txTotal (TrafficMonitor.kt:48) then iput-boolean dirty (line 49), no allocation between: STR X / STRB W (code_generator_arm64.cc HandleFieldSet, non-volatile -> Store; nterp arm64ng/object.S op_iput_wide str, op_iput_boolean strb). Reader: iget-boolean dirty (line 70) LDRB, branch, iget-object current (line 71; Baker read-barrier fast path is a CBNZ on the marking register, no memory ordering) LDR, iget-wide txTotal in TrafficStats.copy LDR."
+{
+tx=0; dirty=0; cur=tx;
+0:X1=tx; 0:X2=dirty; 0:X5=5; 0:X6=1;
+1:X2=dirty; 1:X8=cur;
+}
+ P0            | P1            ;
+ STR X5,[X1]   | LDRB W4,[X2]  ;
+ STRB W6,[X2]  | CBZ W4,Lend   ;
+               | LDR X7,[X8]   ;
+               | LDR X3,[X7]   ;
+               | Lend:         ;
+exists (1:X4=1 /\ 1:X3=0)

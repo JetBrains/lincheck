@@ -1,0 +1,68 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "A status query (isStronglyReachable; hasWatchedObjects through ObjectWatcher) answers with the state before a clear after the same thread saw the clear take effect; transient, nothing lost, and LeakCanary's own code never reads across the clear, only callers of the public API do.",
+      "title": "ReferenceQueueRetainedObjectTracker (and ObjectWatcher) clears are visible half done: a retained object reads 'not retained' and then 'still strongly reachable'",
+      "structure": "leakcanary.ReferenceQueueRetainedObjectTracker",
+      "summary": "clearObjectsTrackedBefore clears every matching KeyedWeakReference first, which resets its volatile retained mark, and removes the keys from the ConcurrentHashMap only afterwards (ReferenceQueueRetainedObjectTracker.kt:123-126; clearAllObjectsTracked :133-134 likewise). The lock-free per-object queries (:102-114) running in between see the entry still tracked but no longer retained, so one thread gets isRetained false and then isStronglyReachable true, an order no sequential execution allows. LeakCanary 2.14's ObjectWatcher ran the same clear under @Synchronized; the 3.0 rewrite (16ab2432) dropped the lock.",
+      "evidence": "classic fails with a real-thread interleaving (agent 25.7 s, verifier re-run 20.7 s): T2 gets R from the map, T1 clears R and enters ConcurrentHashMap.replaceNode for K holding the bin monitor, T2 reads the mark -1 and then finds R through the lock-free get; sc and jmm report the same results. ObjectWatcherRacesTest classic re-run fails the same way (retainedObjectCount 0, then hasWatchedObjects true). Control: a test-only copy that removes each entry before clearing it (FindingTrackerClearWindowFixedTest) passes classic, 5000 invocations.",
+      "contract": "'[ReferenceQueueRetainedObjectTracker] is thread safe.' (ReferenceQueueRetainedObjectTracker.kt:16); '[ObjectWatcher] is thread safe.' (ObjectWatcher.kt:16); isStronglyReachable: 'true if the tracked object is currently strongly reachable.' (TrackedObjectReachability.kt:5); isRetained: 'true if the track object has been marked as retained and is currently strongly reachable.' (TrackedObjectReachability.kt:16)",
+      "upstream": "not found (issue/PR searches 2026-12-12); unchanged in 3.0-alpha-9 (newest release) and on main 7534888 (2026-12-10); introduced by 16ab2432 (PR #2612, merged 2024-01-04, first in 3.0-alpha-1), which replaced 2.x's @Synchronized ObjectWatcher with a lock-free ConcurrentHashMap and kept the 'thread safe' KDoc",
+      "repro": [
+        {"class": "FindingTrackerClearWindowTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingTrackerClearWindowTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingTrackerClearWindowTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "ObjectWatcherRacesTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingTrackerClearWindowFixedTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["FindingTrackerClearWindowTest.kt", "RetainedObjectTrackerTest.kt", "ObjectWatcherRacesTest.kt", "FindingTrackerClearWindowFixedTest.kt"],
+      "logs": [
+        "FindingTrackerClearWindowTest.classic.log",
+        "FindingTrackerClearWindowTest.sc.log",
+        "FindingTrackerClearWindowTest.jmm.log",
+        "ObjectWatcherRacesTest.classic.log",
+        "verify-logs/FindingTrackerClearWindowTest.classic.log",
+        "verify-logs/FindingTrackerClearWindowTest.sc.log",
+        "verify-logs/FindingTrackerClearWindowTest.jmm.log",
+        "verify-logs/ObjectWatcherRacesTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "RetainedObjectTrackerTest.kt holds the TrackerFixture that FindingTrackerClearWindowTest extends. LeakCanary's own readers do not overlap the clear: HeapDumpTrigger clears and reads retainedObjectCount on its background handler (leakcanary-android-core HeapDumpTrigger.kt:196, :105-139, :243); the main-thread retained check (AppWatcher.kt:35-39 -> moveToRetained) can run in the window but only re-marks a removed reference and calls the listener once more, which the order 'check, then clear' also gives (ObjectWatcherRacesTest scenario 1 passes). The affected readers are callers of the public tracker/ObjectWatcher API on another thread; Android Studio's Profiler bridge calls ObjectWatcher.getRetainedObjectCount() and clearObjectsWatchedBefore(long) reflectively (PR #2925), threads not documented. The control's pass log is verify-logs/FindingTrackerClearWindowFixedTest.classic.log. Fix: watchedObjects.remove(key)?.clear() per entry, or a lock around the clears and moveToRetained."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "okio 2.2.2's okio.Buffer runs uninstrumented: 'Jump edge must be produced by the last opcode of the source block' (penpot G2, here on Kotlin-compiled library bytecode)",
+      "defect": "new",
+      "genuine": true,
+      "test": "repos/penpot/tests/ToolGapDeadCodeTest.kt (penpot verifier's reduction of the same mechanism; not re-run here); scripts/deadcode.py (bytecode scan, no JVM)",
+      "log": "okio-2.2.2/HprofHeapGraphReadTest.sc.log",
+      "notes": "Same mechanism as penpot G2: an unreachable 'nop, nop, athrow' filler after a goto/athrow joins the previous basic block, BasicBlockControlFlowGraph.validateEdgeInvariants throws and the transformer leaves the whole class uninstrumented. scripts/deadcode.py finds that filler in 18 methods of 11 okio-2.2.2 classes (Buffer.selectPrefix$jvm, Buffer.indexOfElement, Timeout, Pipe, RealBufferedSource, InflaterSource, Utf8, ...) and in none of okio-jvm 3.18.2, leakcanary-object-watcher 3.0-alpha-9, shark-log or the shark classes compiled with kotlinc 2.2. okio 2.2.2 was built with the Kotlin 1.2/1.3 toolchain (POM: kotlin-stdlib 1.2.60), so older-kotlinc libraries trigger it too, not only Clojure. Effect: sc/jmm report an impossible KotlinNullPointerException in okio.Segment.pop plus a hang; not a Shark bug (each pooled Buffer is owned by one thread through a ConcurrentLinkedQueue, okio 2.2.2's SegmentPool is synchronized). No new reproducer: penpot's covers the mechanism, and an okio-based one would need okio 2.2.2 on a classpath that holds okio 3."
+    },
+    {
+      "title": "ConcurrentModificationException in SnapshotTracker.restoreValues after an over-long invocation (zxing G1)",
+      "defect": "new",
+      "genuine": true,
+      "test": "repos/zxing/tests/ToolGapTimeoutSnapshotRestoreTest.kt (zxing verifier's reduction; not re-run here)",
+      "log": "HprofHeapGraphReadTest.jmm.log",
+      "notes": "Same stack (SnapshotTracker.kt:335 <- :132 <- ManagedStrategy.restoreMemorySnapshot <- runInvocation(ManagedStrategy.kt:250)); the jmm run crashed after 89.6 s in scenario 1, consistent with a first invocation that outlived the invocation timeout. Not reduced again."
+    },
+    {
+      "title": "Timeouts of Shark record reads, of the tracker/watcher random tests and of GraphContextTest under sc/jmm",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/HprofHeapGraphSharedIndexTest.kt",
+      "log": "HprofHeapGraphSharedIndexTest.jmm.log",
+      "notes": "jmm did not finish the custom scenario in 400 s; classic about 0.8 s per invocation. Known performance defect, nothing new."
+    }
+  ]
+}

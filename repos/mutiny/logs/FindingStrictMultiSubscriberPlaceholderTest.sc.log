@@ -1,0 +1,607 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| onCompletion() | request(-1) |
+| ---------------------------- |
+| events()       |             |
+| ---------------------------- |
+
+= Invalid execution results =
+| ---------------------------------------------- |
+|          Thread 1          |     Thread 2      |
+| ---------------------------------------------- |
+| onCompletion(): void       | request(-1): void |
+| ---------------------------------------------- |
+| events(): error(composite) |                   |
+| ---------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                   Thread 1                                    |                                                  Thread 2                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| onCompletion()                                                                |                                                                                                            |
+|   switch                                                                      |                                                                                                            |
+|                                                                               | request(-1)                                                                                                |
+|                                                                               |   switch                                                                                                   |
+|   strict ➜ StrictMultiSubscriber#1                                            |                                                                                                            |
+|   strict.onCompletion()                                                       |                                                                                                            |
+|     switch                                                                    |                                                                                                            |
+|                                                                               |   switch                                                                                                   |
+|     done = true                                                               |                                                                                                            |
+|     switch                                                                    |                                                                                                            |
+|                                                                               |   strict ➜ StrictMultiSubscriber#1                                                                         |
+|                                                                               |   strict.request(-1)                                                                                       |
+|                                                                               |     cancel()                                                                                               |
+|                                                                               |       switch                                                                                               |
+|     downstream ➜ Recorder#1                                                   |                                                                                                            |
+|     switch                                                                    |                                                                                                            |
+|                                                                               |       done ➜ true                                                                                          |
+|                                                                               |     switch                                                                                                 |
+|     wip ➜ AtomicInteger#1                                                     |                                                                                                            |
+|     switch                                                                    |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|     failure ➜ AtomicReference#1                                               |                                                                                                            |
+|     HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) |                                                                                                            |
+|       switch                                                                  |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|       HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1                     |                                                                                                            |
+|       Subscriptions.addFailure(AtomicReference#1, Exception#1): true          |                                                                                                            |
+|         switch                                                                |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|         switch                                                                |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|         AtomicReference#1.get(): null                                         |                                                                                                            |
+|         Subscriptions.TERMINATED ➜ Exception#2                                |                                                                                                            |
+|         switch                                                                |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|         switch                                                                |                                                                                                            |
+|                                                                               |     switch                                                                                                 |
+|         AtomicReference#1.set(Exception#1)                                    |                                                                                                            |
+|       switch                                                                  |                                                                                                            |
+|       AtomicInteger#1.getAndIncrement(): 0                                    |                                                                                                            |
+|       Subscriptions.terminate(AtomicReference#1): CompositeException#3        |                                                                                                            |
+|         Subscriptions.TERMINATED ➜ Exception#2                                |                                                                                                            |
+|         switch                                                                |                                                                                                            |
+|                                                                               |     onError(IllegalArgumentException#4)                                                                    |
+|                                                                               |       onFailure(IllegalArgumentException#4)                                                                |
+|                                                                               |         done = true                                                                                        |
+|                                                                               |         downstream ➜ Recorder#1                                                                            |
+|                                                                               |         wip ➜ AtomicInteger#1                                                                              |
+|                                                                               |         failure ➜ AtomicReference#1                                                                        |
+|                                                                               |         HalfSerializer.onError(Recorder#1, IllegalArgumentException#4, AtomicInteger#1, AtomicReference#1) |
+|                                                                               |           Subscriptions.addFailure(AtomicReference#1, IllegalArgumentException#4): true                    |
+|                                                                               |             AtomicReference#1.get(): Exception#1                                                           |
+|                                                                               |             Subscriptions.TERMINATED ➜ Exception#2                                                         |
+|                                                                               |             Array<Throwable>#3[0] = Exception#1                                                            |
+|                                                                               |             Array<Throwable>#3[1] = IllegalArgumentException#4                                             |
+|                                                                               |             CompositeException.getFirstOrFail(Array<Throwable>#3): Exception#1                             |
+|                                                                               |             loop(2 iterations) at CompositeException.<init>(CompositeException.java:46)                    |
+|                                                                               |             switch                                                                                         |
+|         AtomicReference#1.getAndSet(Exception#2): CompositeException#3        |                                                                                                            |
+|       HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1                     |                                                                                                            |
+|       subscriber.onError(CompositeException#3)                                |                                                                                                            |
+|   result: void                                                                |                                                                                                            |
+|                                                                               |             AtomicReference#1.set(CompositeException#3)                                                    |
+|                                                                               |           AtomicInteger#1.getAndIncrement(): 1                                                             |
+|                                                                               |   result: void                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| events(): error(composite)                                                    |                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                          |                                                                                   Thread 2                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onCompletion()                                                                                                                                            |                                                                                                                                                                              |
+|   switch                                                                                                                                                  |                                                                                                                                                                              |
+|                                                                                                                                                           | request(-1)                                                                                                                                                                  |
+|                                                                                                                                                           |   switch                                                                                                                                                                     |
+|   strict ➜ StrictMultiSubscriber#1 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:16)     |                                                                                                                                                                              |
+|   strict.onCompletion() at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:16)                |                                                                                                                                                                              |
+|     switch                                                                                                                                                |                                                                                                                                                                              |
+|                                                                                                                                                           |   switch                                                                                                                                                                     |
+|     done = true at StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:95)                                                                      |                                                                                                                                                                              |
+|     switch                                                                                                                                                |                                                                                                                                                                              |
+|                                                                                                                                                           |   strict ➜ StrictMultiSubscriber#1 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:17)                        |
+|                                                                                                                                                           |   strict.request(-1) at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:17)                                      |
+|                                                                                                                                                           |     cancel() at StrictMultiSubscriber.request(StrictMultiSubscriber.java:55)                                                                                                 |
+|                                                                                                                                                           |       switch                                                                                                                                                                 |
+|     downstream ➜ Recorder#1 at StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)                                                          |                                                                                                                                                                              |
+|     switch                                                                                                                                                |                                                                                                                                                                              |
+|                                                                                                                                                           |       done ➜ true at StrictMultiSubscriber.cancel(StrictMultiSubscriber.java:64)                                                                                             |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|     wip ➜ AtomicInteger#1 at StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)                                                            |                                                                                                                                                                              |
+|     switch                                                                                                                                                |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|     failure ➜ AtomicReference#1 at StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)                                                      |                                                                                                                                                                              |
+|     HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)        |                                                                                                                                                                              |
+|       switch                                                                                                                                              |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|       HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:78)                                            |                                                                                                                                                                              |
+|       Subscriptions.addFailure(AtomicReference#1, Exception#1): true at HalfSerializer.onComplete(HalfSerializer.java:78)                                 |                                                                                                                                                                              |
+|         switch                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|         switch                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|         AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)                                                                 |                                                                                                                                                                              |
+|         Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.addFailure(Subscriptions.java:154)                                                        |                                                                                                                                                                              |
+|         switch                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|         switch                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |     switch                                                                                                                                                                   |
+|         AtomicReference#1.set(Exception#1) at Subscriptions.addFailure(Subscriptions.java:164)                                                            |                                                                                                                                                                              |
+|       switch                                                                                                                                              |                                                                                                                                                                              |
+|       AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onComplete(HalfSerializer.java:79)                                                           |                                                                                                                                                                              |
+|       Subscriptions.terminate(AtomicReference#1): CompositeException#3 at HalfSerializer.onComplete(HalfSerializer.java:80)                               |                                                                                                                                                                              |
+|         Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.terminate(Subscriptions.java:276)                                                         |                                                                                                                                                                              |
+|         switch                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |     onError(IllegalArgumentException#4) at StrictMultiSubscriber.request(StrictMultiSubscriber.java:56)                                                                      |
+|                                                                                                                                                           |       onFailure(IllegalArgumentException#4) at MultiSubscriber.onError(MultiSubscriber.java:73)                                                                              |
+|                                                                                                                                                           |         done = true at StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:89)                                                                                        |
+|                                                                                                                                                           |         downstream ➜ Recorder#1 at StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)                                                                            |
+|                                                                                                                                                           |         wip ➜ AtomicInteger#1 at StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)                                                                              |
+|                                                                                                                                                           |         failure ➜ AtomicReference#1 at StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)                                                                        |
+|                                                                                                                                                           |         HalfSerializer.onError(Recorder#1, IllegalArgumentException#4, AtomicInteger#1, AtomicReference#1) at StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90) |
+|                                                                                                                                                           |           Subscriptions.addFailure(AtomicReference#1, IllegalArgumentException#4): true at HalfSerializer.onError(HalfSerializer.java:62)                                    |
+|                                                                                                                                                           |             AtomicReference#1.get(): Exception#1 at Subscriptions.addFailure(Subscriptions.java:152)                                                                         |
+|                                                                                                                                                           |             Subscriptions.TERMINATED ➜ Exception#2 at Subscriptions.addFailure(Subscriptions.java:154)                                                                       |
+|                                                                                                                                                           |             Array<Throwable>#3[0] = Exception#1 at Subscriptions.addFailure(Subscriptions.java:166)                                                                          |
+|                                                                                                                                                           |             Array<Throwable>#3[1] = IllegalArgumentException#4 at Subscriptions.addFailure(Subscriptions.java:166)                                                           |
+|                                                                                                                                                           |             CompositeException.getFirstOrFail(Array<Throwable>#3): Exception#1 at CompositeException.<init>(CompositeException.java:45)                                      |
+|                                                                                                                                                           |               Array<Throwable>#3[0] ➜ Exception#1 at CompositeException.getFirstOrFail(CompositeException.java:41)                                                           |
+|                                                                                                                                                           |               ParameterValidation.nonNull(Exception#1, "cause"): Exception#1 at CompositeException.getFirstOrFail(CompositeException.java:41)                                |
+|                                                                                                                                                           |             loop(2 iterations) at CompositeException.<init>(CompositeException.java:46)                                                                                      |
+|                                                                                                                                                           |               <iteration 1> at CompositeException.<init>(CompositeException.java:46)                                                                                         |
+|                                                                                                                                                           |                 Array<Throwable>#3[1] ➜ IllegalArgumentException#4 at CompositeException.<init>(CompositeException.java:47)                                                  |
+|                                                                                                                                                           |                 addSuppressed(IllegalArgumentException#4) at CompositeException.<init>(CompositeException.java:47)                                                           |
+|                                                                                                                                                           |                   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                 |
+|                                                                                                                                                           |                   elementData = Array<Object>#3 at ArrayList.<init>(ArrayList.java:156)                                                                                      |
+|                                                                                                                                                           |               <iteration 2> at CompositeException.<init>(CompositeException.java:46)                                                                                         |
+|                                                                                                                                                           |             switch                                                                                                                                                           |
+|         AtomicReference#1.getAndSet(Exception#2): CompositeException#3 at Subscriptions.terminate(Subscriptions.java:276)                                 |                                                                                                                                                                              |
+|       HalfSerializer.COMPLETION_PLACEHOLDER ➜ Exception#1 at HalfSerializer.onComplete(HalfSerializer.java:81)                                            |                                                                                                                                                                              |
+|       subscriber.onError(CompositeException#3) at HalfSerializer.onComplete(HalfSerializer.java:82)                                                       |                                                                                                                                                                              |
+|         onFailure(CompositeException#3) at MultiSubscriber.onError(MultiSubscriber.java:73)                                                               |                                                                                                                                                                              |
+|           SupportKt.describe(CompositeException#3): "composite" at Recorder.<unknown method>(Support.kt:54)                                               |                                                                                                                                                                              |
+|             SupportKt.COMPLETION_PLACEHOLDER ➜ Exception#1 at SupportKt.<unknown method>(Support.kt:31)                                                   |                                                                                                                                                                              |
+|             Subscriptions.TERMINATED ➜ Exception#2 at SupportKt.<unknown method>(Support.kt:32)                                                           |                                                                                                                                                                              |
+|           record("error(composite)") at Recorder.<unknown method>(Support.kt:54)                                                                          |                                                                                                                                                                              |
+|             MONITORENTER at Recorder.<unknown method>(Support.kt:58)                                                                                      |                                                                                                                                                                              |
+|             events ➜ "" at Recorder.<unknown method>(Support.kt:58)                                                                                       |                                                                                                                                                                              |
+|             events.length(): 0 at Recorder.<unknown method>(Support.kt:58)                                                                                |                                                                                                                                                                              |
+|             events = "error(composite)" at Recorder.<unknown method>(Support.kt:58)                                                                       |                                                                                                                                                                              |
+|             Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:58)                                                                              |                                                                                                                                                                              |
+|             MONITOREXIT at Recorder.<unknown method>(Support.kt:58)                                                                                       |                                                                                                                                                                              |
+|   result: void                                                                                                                                            |                                                                                                                                                                              |
+|                                                                                                                                                           |             AtomicReference#1.set(CompositeException#3) at Subscriptions.addFailure(Subscriptions.java:166)                                                                  |
+|                                                                                                                                                           |           AtomicInteger#1.getAndIncrement(): 1 at HalfSerializer.onError(HalfSerializer.java:63)                                                                             |
+|                                                                                                                                                           |   result: void                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events(): error(composite)                                                                                                                                |                                                                                                                                                                              |
+|   downstream ➜ Recorder#1 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:18)              |                                                                                                                                                                              |
+|   downstream.log(): "error(composite)" at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:18) |                                                                                                                                                                              |
+|     MONITORENTER at Recorder.<unknown method>(Support.kt:61)                                                                                              |                                                                                                                                                                              |
+|     events ➜ "error(composite)" at Recorder.<unknown method>(Support.kt:61)                                                                               |                                                                                                                                                                              |
+|     MONITOREXIT at Recorder.<unknown method>(Support.kt:61)                                                                                               |                                                                                                                                                                              |
+|   result: error(composite)                                                                                                                                |                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStrictMultiSubscriberPlaceholderTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start onCompletion()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingStrictMultiSubscriberPlaceholderTest#1.strict final at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingStrictMultiSubscriberPlaceholderTest#1.strict final read=StrictMultiSubscriber#2 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Write Volatile StrictMultiSubscriber#2.done write=true at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:95)
+    hb: T-1:0
+  T0:8: Read^req Volatile StrictMultiSubscriber#2.downstream final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile StrictMultiSubscriber#2.downstream final read=Recorder#3 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile StrictMultiSubscriber#2.wip final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile StrictMultiSubscriber#2.wip final read=AtomicInteger#4 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile StrictMultiSubscriber#2.failure final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile StrictMultiSubscriber#2.failure final read=AtomicReference#5 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onCompletion(StrictMultiSubscriber.java:96)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#6 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:78)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile AtomicReference#5.value at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile AtomicReference#5.value read=null at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#7 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile AtomicReference#5.value write=Exception#6 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:164)
+    hb: T-1:0
+  T0:21: Read^req Volatile AtomicInteger#4.value fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile AtomicInteger#4.value read=0 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile AtomicInteger#4.value write=1 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:79)
+    hb: T-1:0
+  T0:24: Read^req Volatile Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#7 at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile AtomicReference#5.value getAndSet(Exception#7) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile AtomicReference#5.value read=CompositeException#8 getAndSet(Exception#7) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    rf: T1:86
+    hb: T-1:0, T1:86
+  T0:28: Write Volatile AtomicReference#5.value write=Exception#7 getAndSet(Exception#7) at io/smallrye/mutiny/helpers/Subscriptions.terminate(Subscriptions.java:276)
+    hb: T-1:0, T1:86
+  T0:29: Read^req Volatile HalfSerializer.COMPLETION_PLACEHOLDER final at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    hb: T-1:0, T1:86
+  T0:30: Read^rsp Volatile HalfSerializer.COMPLETION_PLACEHOLDER final read=Exception#6 at io/smallrye/mutiny/helpers/HalfSerializer.onComplete(HalfSerializer.java:81)
+    rf: T-1:0
+    hb: T-1:0, T1:86
+  T0:31: Read^req Volatile SupportKt.COMPLETION_PLACEHOLDER final at hunt/mutiny/SupportKt.<unknown method>(Support.kt:31)
+    hb: T-1:0, T1:86
+  T0:32: Read^rsp Volatile SupportKt.COMPLETION_PLACEHOLDER final read=Exception#6 at hunt/mutiny/SupportKt.<unknown method>(Support.kt:31)
+    rf: T-1:0
+    hb: T-1:0, T1:86
+  T0:33: Read^req Volatile Subscriptions.TERMINATED final at hunt/mutiny/SupportKt.<unknown method>(Support.kt:32)
+    hb: T-1:0, T1:86
+  T0:34: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#7 at hunt/mutiny/SupportKt.<unknown method>(Support.kt:32)
+    rf: T-1:0
+    hb: T-1:0, T1:86
+  T0:35: Alloc String#9("error(composite)")
+    hb: T-1:0, T1:86
+  T0:36: Lock^req Recorder#3
+    hb: T-1:0, T1:86
+  T0:37: Lock^rsp Recorder#3
+    senders: T-1:0
+    hb: T-1:0, T1:86
+  T0:38: Read^req Volatile Recorder#3.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:86
+  T0:39: Read^rsp Volatile Recorder#3.events read=String#10("") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:86
+  T0:40: Write Volatile Recorder#3.events write=String#9("error(composite)") at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:86
+  T0:41: Read^req Volatile Unit.INSTANCE final at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    hb: T-1:0, T1:86
+  T0:42: Read^rsp Volatile Unit.INSTANCE final read=Unit#11 at hunt/mutiny/Recorder.<unknown method>(Support.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T1:86
+  T0:43: Unlock Recorder#3
+    hb: T-1:0, T1:86
+  T0:44: Actor End onCompletion()
+    hb: T-1:0, T1:86
+  T0:45: ThreadFinish [0]
+    hb: T-1:0, T1:86
+  T0:46: ThreadJoin^req [1]
+    hb: T-1:0, T1:86
+  T0:47: ThreadJoin^rsp []
+    senders: T1:91
+    hb: T-1:0, T1:91
+  T0:48: Actor Start events()
+    hb: T-1:0, T1:91
+  T0:49: Read^req Volatile FindingStrictMultiSubscriberPlaceholderTest#1.downstream final at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:18)
+    hb: T-1:0, T1:91
+  T0:50: Read^rsp Volatile FindingStrictMultiSubscriberPlaceholderTest#1.downstream final read=Recorder#3 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:91
+  T0:51: Lock^req Recorder#3
+    hb: T-1:0, T1:91
+  T0:52: Lock^rsp Recorder#3
+    senders: T0:43
+    hb: T-1:0, T1:91
+  T0:53: Read^req Volatile Recorder#3.events at hunt/mutiny/Recorder.<unknown method>(Support.kt:61)
+    hb: T-1:0, T1:91
+  T0:54: Read^rsp Volatile Recorder#3.events read=String#9("error(composite)") at hunt/mutiny/Recorder.<unknown method>(Support.kt:61)
+    rf: T0:40
+    hb: T-1:0, T1:91
+  T0:55: Unlock Recorder#3
+    hb: T-1:0, T1:91
+  T0:56: Actor End events()
+    hb: T-1:0, T1:91
+  T0:57: ThreadFinish [0]
+    hb: T-1:0, T1:91
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start request(-1)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingStrictMultiSubscriberPlaceholderTest#1.strict final at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingStrictMultiSubscriberPlaceholderTest#1.strict final read=StrictMultiSubscriber#2 at FindingStrictMultiSubscriberPlaceholderTest.<unknown method>(FindingStrictMultiSubscriberPlaceholderTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile StrictMultiSubscriber#2.done at io/smallrye/mutiny/helpers/StrictMultiSubscriber.cancel(StrictMultiSubscriber.java:64)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile StrictMultiSubscriber#2.done read=true at io/smallrye/mutiny/helpers/StrictMultiSubscriber.cancel(StrictMultiSubscriber.java:64)
+    rf: T0:7
+    hb: T-1:0, T0:7
+  T1:7: Alloc String#12("Reactive Streams Rule 3.9 violated: request must be positive, but was -1")
+    hb: T-1:0, T0:7
+  T1:8: Alloc IllegalArgumentException#13
+    hb: T-1:0, T0:7
+  T1:9: Write Volatile IllegalArgumentException#13.Throwable.cause write=IllegalArgumentException#13 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:7
+  T1:10: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:7
+  T1:11: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:12: Write Volatile IllegalArgumentException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:7
+  T1:13: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:7
+  T1:14: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:15: Write Volatile IllegalArgumentException#13.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:7
+  T1:16: Lock^req IllegalArgumentException#13
+    hb: T-1:0, T0:7
+  T1:17: Lock^rsp IllegalArgumentException#13
+    senders: T1:8
+    hb: T-1:0, T0:7
+  T1:18: Read^req Volatile IllegalArgumentException#13.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:7
+  T1:19: Read^rsp Volatile IllegalArgumentException#13.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:12
+    hb: T-1:0, T0:7
+  T1:20: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:7
+  T1:21: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:22: Write Volatile IllegalArgumentException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:7
+  T1:23: Unlock IllegalArgumentException#13
+    hb: T-1:0, T0:7
+  T1:24: Write Volatile IllegalArgumentException#13.Throwable.detailMessage write=String#12("Reactive Streams Rule 3.9 violated: request must be positive, but was -1") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T0:7
+  T1:25: Write Volatile StrictMultiSubscriber#2.done write=true at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:89)
+    hb: T-1:0, T0:7
+  T1:26: Read^req Volatile StrictMultiSubscriber#2.downstream final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    hb: T-1:0, T0:7
+  T1:27: Read^rsp Volatile StrictMultiSubscriber#2.downstream final read=Recorder#3 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:28: Read^req Volatile StrictMultiSubscriber#2.wip final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    hb: T-1:0, T0:7
+  T1:29: Read^rsp Volatile StrictMultiSubscriber#2.wip final read=AtomicInteger#4 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:30: Read^req Volatile StrictMultiSubscriber#2.failure final at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    hb: T-1:0, T0:7
+  T1:31: Read^rsp Volatile StrictMultiSubscriber#2.failure final read=AtomicReference#5 at io/smallrye/mutiny/helpers/StrictMultiSubscriber.onFailure(StrictMultiSubscriber.java:90)
+    rf: T-1:0
+    hb: T-1:0, T0:7
+  T1:32: Read^req Volatile AtomicReference#5.value at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    hb: T-1:0, T0:7
+  T1:33: Read^rsp Volatile AtomicReference#5.value read=Exception#6 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:152)
+    rf: T0:20
+    hb: T-1:0, T0:20
+  T1:34: Read^req Volatile Subscriptions.TERMINATED final at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    hb: T-1:0, T0:20
+  T1:35: Read^rsp Volatile Subscriptions.TERMINATED final read=Exception#7 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:20
+  T1:36: Alloc Throwable[]#16
+    hb: T-1:0, T0:20
+  T1:37: Write Volatile Throwable[]#16[0] write=Exception#6 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:166)
+    hb: T-1:0, T0:20
+  T1:38: Write Volatile Throwable[]#16[1] write=IllegalArgumentException#13 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:166)
+    hb: T-1:0, T0:20
+  T1:39: Read^req Volatile Throwable[]#16[0] at io/smallrye/mutiny/CompositeException.getFirstOrFail(CompositeException.java:41)
+    hb: T-1:0, T0:20
+  T1:40: Read^rsp Volatile Throwable[]#16[0] read=Exception#6 at io/smallrye/mutiny/CompositeException.getFirstOrFail(CompositeException.java:41)
+    rf: T1:37
+    hb: T-1:0, T0:20
+  T1:41: Alloc CompositeException#8
+    hb: T-1:0, T0:20
+  T1:42: Write Volatile CompositeException#8.Throwable.cause write=CompositeException#8 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:20
+  T1:43: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:20
+  T1:44: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:20
+  T1:45: Write Volatile CompositeException#8.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:20
+  T1:46: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:20
+  T1:47: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:20
+  T1:48: Write Volatile CompositeException#8.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:20
+  T1:49: Lock^req CompositeException#8
+    hb: T-1:0, T0:20
+  T1:50: Lock^rsp CompositeException#8
+    senders: T1:41
+    hb: T-1:0, T0:20
+  T1:51: Read^req Volatile CompositeException#8.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:20
+  T1:52: Read^rsp Volatile CompositeException#8.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:45
+    hb: T-1:0, T0:20
+  T1:53: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:20
+  T1:54: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:20
+  T1:55: Write Volatile CompositeException#8.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:20
+  T1:56: Unlock CompositeException#8
+    hb: T-1:0, T0:20
+  T1:57: Write Volatile CompositeException#8.Throwable.detailMessage write=String#17("Multiple exceptions caught:") at java/lang/Throwable.<init>(Throwable.java:294)
+    hb: T-1:0, T0:20
+  T1:58: Write Volatile CompositeException#8.Throwable.cause write=Exception#6 at java/lang/Throwable.<init>(Throwable.java:295)
+    hb: T-1:0, T0:20
+  T1:59: Read^req Volatile Throwable[]#16[1] at io/smallrye/mutiny/CompositeException.<init>(CompositeException.java:47)
+    hb: T-1:0, T0:20
+  T1:60: Read^rsp Volatile Throwable[]#16[1] read=IllegalArgumentException#13 at io/smallrye/mutiny/CompositeException.<init>(CompositeException.java:47)
+    rf: T1:38
+    hb: T-1:0, T0:20
+  T1:61: Lock^req CompositeException#8
+    hb: T-1:0, T0:20
+  T1:62: Lock^rsp CompositeException#8
+    senders: T1:56
+    hb: T-1:0, T0:20
+  T1:63: Read^req Volatile CompositeException#8.Throwable.suppressedExceptions at java/lang/Throwable.addSuppressed(Throwable.java:1076)
+    hb: T-1:0, T0:20
+  T1:64: Read^rsp Volatile CompositeException#8.Throwable.suppressedExceptions read=EmptyList#15 at java/lang/Throwable.addSuppressed(Throwable.java:1076)
+    rf: T1:48
+    hb: T-1:0, T0:20
+  T1:65: Read^req Volatile CompositeException#8.Throwable.suppressedExceptions at java/lang/Throwable.addSuppressed(Throwable.java:1079)
+    hb: T-1:0, T0:20
+  T1:66: Read^rsp Volatile CompositeException#8.Throwable.suppressedExceptions read=EmptyList#15 at java/lang/Throwable.addSuppressed(Throwable.java:1079)
+    rf: T1:48
+    hb: T-1:0, T0:20
+  T1:67: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.addSuppressed(Throwable.java:1079)
+    hb: T-1:0, T0:20
+  T1:68: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.addSuppressed(Throwable.java:1079)
+    rf: T-1:0
+    hb: T-1:0, T0:20
+  T1:69: Alloc ArrayList#18
+    hb: T-1:0, T0:20
+  T1:70: Write Volatile ArrayList#18.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:20
+  T1:71: Alloc Object[]#19
+    hb: T-1:0, T0:20
+  T1:72: Write Volatile ArrayList#18.elementData write=Object[]#19 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0, T0:20
+  T1:73: Write Volatile CompositeException#8.Throwable.suppressedExceptions write=ArrayList#18 at java/lang/Throwable.addSuppressed(Throwable.java:1080)
+    hb: T-1:0, T0:20
+  T1:74: Read^req Volatile CompositeException#8.Throwable.suppressedExceptions at java/lang/Throwable.addSuppressed(Throwable.java:1082)
+    hb: T-1:0, T0:20
+  T1:75: Read^rsp Volatile CompositeException#8.Throwable.suppressedExceptions read=ArrayList#18 at java/lang/Throwable.addSuppressed(Throwable.java:1082)
+    rf: T1:73
+    hb: T-1:0, T0:20
+  T1:76: Read^req Volatile ArrayList#18.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:20
+  T1:77: Read^rsp Volatile ArrayList#18.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:70
+    hb: T-1:0, T0:20
+  T1:78: Write Volatile ArrayList#18.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:20
+  T1:79: Read^req Volatile ArrayList#18.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:20
+  T1:80: Read^rsp Volatile ArrayList#18.elementData read=Object[]#19 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:72
+    hb: T-1:0, T0:20
+  T1:81: Read^req Volatile ArrayList#18.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:20
+  T1:82: Read^rsp Volatile ArrayList#18.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:69
+    hb: T-1:0, T0:20
+  T1:83: Write Volatile Object[]#19[0] write=IllegalArgumentException#13 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:20
+  T1:84: Write Volatile ArrayList#18.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:20
+  T1:85: Unlock CompositeException#8
+    hb: T-1:0, T0:20
+  T1:86: Write Volatile AtomicReference#5.value write=CompositeException#8 at io/smallrye/mutiny/helpers/Subscriptions.addFailure(Subscriptions.java:166)
+    hb: T-1:0, T0:20
+  T1:87: Read^req Volatile AtomicInteger#4.value fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onError(HalfSerializer.java:63)
+    hb: T-1:0, T0:20
+  T1:88: Read^rsp Volatile AtomicInteger#4.value read=1 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onError(HalfSerializer.java:63)
+    rf: T0:23
+    hb: T-1:0, T0:23
+  T1:89: Write Volatile AtomicInteger#4.value write=2 fetchAndAdd(1, Pre) at io/smallrye/mutiny/helpers/HalfSerializer.onError(HalfSerializer.java:63)
+    hb: T-1:0, T0:23
+  T1:90: Actor End request(-1)
+    hb: T-1:0, T0:23
+  T1:91: ThreadFinish [1]
+    hb: T-1:0, T0:23
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#18.AbstractList.modCount: T1:69 -> T1:70 -> T1:78
+  ArrayList#18.elementData: T1:69 -> T1:72
+  ArrayList#18.size: T1:69 -> T1:84
+  AtomicInteger#4.value: T-1:0 -> T0:23 -> T1:89
+  AtomicReference#5.value: T-1:0 -> T0:20 -> T1:86 -> T0:28
+  CompositeException#8.Throwable.cause: T1:41 -> T1:42 -> T1:58
+  CompositeException#8.Throwable.detailMessage: T1:41 -> T1:57
+  CompositeException#8.Throwable.stackTrace: T1:41 -> T1:45 -> T1:55
+  CompositeException#8.Throwable.suppressedExceptions: T1:41 -> T1:48 -> T1:73
+  FindingStrictMultiSubscriberPlaceholderTest#1.strict: T0:2
+  HalfSerializer.COMPLETION_PLACEHOLDER: T-1:0
+  IllegalArgumentException#13.Throwable.cause: T1:8 -> T1:9
+  IllegalArgumentException#13.Throwable.detailMessage: T1:8 -> T1:24
+  IllegalArgumentException#13.Throwable.stackTrace: T1:8 -> T1:12 -> T1:22
+  IllegalArgumentException#13.Throwable.suppressedExceptions: T1:8 -> T1:15
+  Object[]#19[0]: T1:71 -> T1:83
+  Recorder#3.events: T-1:0 -> T0:40
+  StrictMultiSubscriber#2.done: T-1:0 -> T0:7 -> T1:25
+  StrictMultiSubscriber#2.downstream: T-1:0
+  StrictMultiSubscriber#2.failure: T-1:0
+  StrictMultiSubscriber#2.wip: T-1:0
+  Subscriptions.TERMINATED: T-1:0
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  Throwable[]#16[0]: T1:36 -> T1:37
+  Throwable[]#16[1]: T1:36 -> T1:38
+
+---- FAILURE: sc(FindingStrictMultiSubscriberPlaceholderTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingStrictMultiSubscriberPlaceholderTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStrictMultiSubscriberPlaceholderTest method=sc status=FAIL millis=10546

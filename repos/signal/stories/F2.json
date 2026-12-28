@@ -1,0 +1,30 @@
+{
+  "finding": "F2",
+  "caption": "A fresh SettableFuture<Integer>; one thread completes it with set(1) while another registers one listener that records every result it is told.",
+  "threads": [{"id": "T1", "name": "completer"}, {"id": "T2", "name": "listener registration"}],
+  "state": [
+    {"key": "completed", "label": "completed", "kind": "value"},
+    {"key": "result", "label": "result", "kind": "value"},
+    {"key": "listeners", "label": "listeners (list)", "kind": "text"},
+    {"key": "copy", "label": "T1's copy of the list", "kind": "text"},
+    {"key": "told", "label": "what the listener was told", "kind": "text"}
+  ],
+  "initial": {"completed": false, "result": null, "listeners": "[]", "copy": "", "told": "[]"},
+  "steps": [
+    {"thread": "T1", "op": "set(1)", "action": "takes the lock, finds the future open, stores the result, marks it completed and leaves the lock",
+     "src": "SettableFuture.java:56-63", "set": {"completed": true, "result": 1}},
+    {"thread": "T1", "op": "set(1)", "action": "calls notifyAllListeners() but has not taken the lock again yet",
+     "src": "SettableFuture.java:65"},
+    {"thread": "T2", "op": "addListener(L)", "action": "takes the lock and adds L to the list",
+     "src": "SettableFuture.java:121-122", "set": {"listeners": "[L]"}},
+    {"thread": "T2", "op": "addListener(L)", "action": "the future is already completed, so it does not return early; it leaves the lock",
+     "src": "SettableFuture.java:124", "reads": "completed → true"},
+    {"thread": "T2", "op": "addListener(L)", "action": "notifies L itself",
+     "src": "SettableFuture.java:127, 144", "set": {"told": "[1]"}, "result": "void"},
+    {"thread": "T1", "op": "set(1)", "action": "takes the lock and copies the list, which now holds L",
+     "src": "SettableFuture.java:133-135", "set": {"copy": "[L]"}},
+    {"thread": "T1", "op": "set(1)", "action": "notifies every listener of the copy: L is told 1 a second time",
+     "src": "SettableFuture.java:137-139", "set": {"told": "[1, 1]"}, "result": "true", "mark": "bad"}
+  ],
+  "outcome": "The listener was told the result twice. Registered before set() it is notified only by set(), registered after it only by addListener(); here it was registered in the gap between set()'s two locked sections and both notified it."
+}

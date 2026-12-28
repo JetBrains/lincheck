@@ -1,0 +1,103 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "get, a core operation, returns null for a key that is in the map the whole time",
+      "title": "ConcurrentLongHashMap.get returns null for a present key while another thread's put rehashes the table",
+      "structure": "org.apache.activemq.artemis.utils.collections.ConcurrentLongHashMap",
+      "summary": "Section.get re-reads the volatile capacity at the top of every probe turn (ConcurrentLongHashMap.java:226-227), so its rehash check 'capacity != this.capacity' (line 250) only catches a rehash inside one turn. When a put rehashes between two turns (lines 330-332, 446-466), the next turn continues at bucket+1 of the new table, finds an empty slot and returns null (258-260) although the key is present.",
+      "evidence": "classic checker (real memory, plain interleavings): put(1,1), put(2,2); put(3,3) || get(2) gives get(2) = null with one thread switch between the probe turns; reproduced by the agent and re-run by the verifier (verify-logs/FindingLongHashMapGetDuringRehashTest.classic.log); sc and jmm give the same result",
+      "contract": "ConcurrentLongHashMap.java:30-36: 'Map from long to an Object. Provides similar methods as a ConcurrentMap<long,Object> with 2 differences: No boxing/unboxing from long -> Long; Open hash map with linear probing, no node allocations to store the values'; java.util.Map.get: 'Returns the value to which the specified key is mapped, or null if this map contains no mapping for the key.'",
+      "upstream": "not found (Apache JIRA: ARTEMIS-1664/1702/1494 are about capacity publication and AIOOBE, not the restart logic); identical on apache/artemis main f6ec4a8ad0 and in 2.57.0, the latest release; the BookKeeper/Pulsar copies of this get were rewritten by apache/bookkeeper#4066 (2024) and apache/pulsar#18390 (2023), which restart the probe from the hash on the lock fallback",
+      "repro": [
+        {
+          "class": "FindingLongHashMapGetDuringRehashTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingLongHashMapGetDuringRehashTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingLongHashMapGetDuringRehashTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingLongHashMapGetDuringRehashTest.kt"
+      ],
+      "logs": [
+        "FindingLongHashMapGetDuringRehashTest.classic.log",
+        "FindingLongHashMapGetDuringRehashTest.sc.log",
+        "FindingLongHashMapGetDuringRehashTest.jmm.log",
+        "verify-logs/FindingLongHashMapGetDuringRehashTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Needs a key whose probe passes an occupied slot and a rehash that completes between two probe turns. Artemis' own ConcurrentLongHashSet.contains restarts from the hash on the lock fallback (ConcurrentLongHashSet.java:220), the map does not. Production callers not analysed (JournalImpl.records is used inside its single appendExecutor)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the under() notification is lost: the metric stays over (isOver() true, over() called, under() never) with size 0 until a later decrease",
+      "title": "SizeAwareMetric stays over (isOver() true, over() without under()) with size 0 after a concurrent addSize(1) and addSize(-1)",
+      "structure": "org.apache.activemq.artemis.utils.SizeAwareMetric",
+      "summary": "addSize decides from the value its own addAndGet returned (SizeAwareMetric.java:172, 183-187), while the state is a separate flag moved by CAS. The increase sees 1 >= limit and is preempted before its FREE -> PENDING_OVER_SIZE CAS (252); the decrease sees 0 < lower mark but its OVER_SIZE -> PENDING_FREE CAS (204) fails because the flag is still FREE, so under() is skipped; the increase then sets OVER_SIZE from its stale snapshot (255-257).",
+      "evidence": "classic checker (real memory, plain interleavings): addSize(1) || addSize(-1), then isOver() = true, getSize() = 0 (agent's run and verifier re-run); verifier's VerifySizeAwareMetricCallbacksTest with the broker's callback wiring gives [size 0, isOver true, full true, over calls 1, under calls 0] under classic, while the sequential orders give [0, false, false, 1, 1] and [0, false, false, 0, 0]",
+      "contract": "No Javadoc on the class; evident contract from its callers and the documented behaviour they implement: PagingStoreImpl.java:220-221 and 263-270 (apache/artemis main) build each address's metric with lower mark = limit and make the callbacks the only writers of 'full' (overSized: full = true; underSized: full = false; checkReleasedMemory()), PagingManagerImpl.java:141-143 the same for globalFull; docs/user-manual/paging.adoc:188,190: 'an address can also be configured to block producers from sending further messages when the address is full ... When memory is freed up on the server, producers will automatically unblock and be able to continue sending.'; SizeAwareMetricTest.java:223-228 asserts 'assertFalse(globalMetric.isOver())' after concurrent decrements to size 0",
+      "upstream": "not found (Apache JIRA: SizeAwareMetric, overSized and symptom searches; ARTEMIS-4187 is a different inconsistency); identical on apache/artemis main f6ec4a8ad0 and in 2.57.0, the latest release",
+      "repro": [
+        {
+          "class": "FindingSizeAwareMetricStuckOverTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingSizeAwareMetricStuckOverTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingSizeAwareMetricStuckOverTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifySizeAwareMetricCallbacksTest",
+          "method": "classic",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingSizeAwareMetricStuckOverTest.kt",
+        "VerifySizeAwareMetricCallbacksTest.kt"
+      ],
+      "logs": [
+        "FindingSizeAwareMetricStuckOverTest.classic.log",
+        "FindingSizeAwareMetricStuckOverTest.sc.log",
+        "FindingSizeAwareMetricStuckOverTest.jmm.log",
+        "verify-logs/FindingSizeAwareMetricStuckOverTest.classic.log",
+        "verify-logs/VerifySizeAwareMetricCallbacksTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Contract is evident, not documented on the class: decided from the callers (PagingStoreImpl/PagingManagerImpl map over/under to the address/global 'full' flag), the user manual's promise that producers unblock when memory is freed, the pre-ARTEMIS-3720 isFull() that was computed from the live size, and the upstream tests' assertions. The stuck state heals on the next decrease below the lower mark or on setMax (address-settings change); broker consequence (address stays full, BLOCK producers possibly blocked indefinitely on an empty address) inferred from PagingStoreImpl, not reproduced. The [WARN] 'Failed to get object field offset for field arg$1' lines of the verifier's test are the lambda callbacks' hidden classes; no effect."
+    }
+  ]
+}

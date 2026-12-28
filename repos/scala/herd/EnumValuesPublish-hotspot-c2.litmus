@@ -1,0 +1,16 @@
+AArch64 EnumValuesPublish-hotspot-c2
+"As EnumValuesPublish, with the barrier HotSpot puts at the exit of a constructor that wrote a final field: ValueSet.<init> writes the final $outer, so C2 inserts MemBarRelease (parse1.cpp Parse::do_exits; aarch64.ad membar_release = DMB ISH) after the store of nnIds and before the store into vset."
+{
+nn=0; vset=0; def=0;
+0:X1=vset; 0:X2=nn; 0:X4=def;
+1:X1=vset; 1:X2=nn; 1:X4=def;
+0:X5=1; 0:X6=2; 0:X7=1;
+1:X5=1; 1:X7=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | STR W5,[X1]          ;
+ DMB ISH        | STLR W7,[X4]         ;
+ STR W6,[X1]    | LDR W3,[X1]          ;
+ STLR W7,[X4]   | EOR W8,W3,W3         ;
+                | LDR W9,[X2,W8,SXTW]  ;
+exists (1:X3=2 /\ 1:X9=0)

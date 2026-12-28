@@ -1,0 +1,148 @@
+{
+ "slug": "lottie",
+ "repo": "airbnb/lottie-android",
+ "source": "maven",
+ "commit": "c8addcb776f6cd940abaf55ae6b471e55b626eb9",
+ "artifacts": [
+  "com.airbnb.android:lottie:6.7.1 (https://repo1.maven.org/maven2/com/airbnb/android/lottie/6.7.1/lottie-6.7.1.aar)"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.airbnb.lottie.LottieTask",
+   "kind": "future",
+   "mechanism": "volatile result set once by the executor's worker; synchronized add/remove/notify over two LinkedHashSets of listeners; notification posted to a Handler of the main Looper unless already on the main thread (LottieTask.java:51-55, 81-190)",
+   "tested": "tests/LottieTaskListenerTest.kt, tests/FindingLottieTaskDoubleNotificationTest.kt"
+  },
+  {
+   "fqn": "com.airbnb.lottie.LottieTask.LottieFutureTask",
+   "kind": "future",
+   "mechanism": "FutureTask subclass; done() calls setResult and clears a plain lottieTask field (LottieTask.java:192-233)",
+   "tested": "covered by tests/LottieTaskListenerTest.kt and tests/FindingLottieTaskDoubleNotificationTest.kt (runs on the test's worker thread)"
+  },
+  {
+   "fqn": "com.airbnb.lottie.LottieCompositionFactory (taskCache, taskIdleListeners)",
+   "kind": "registry",
+   "mechanism": "static plain HashMap of in-flight tasks, check-then-act containsKey/get/put, entries removed by a LottieTask listener, AtomicBoolean resultAlreadyCalled (LottieCompositionFactory.java:67-68, 775-822)",
+   "tested": "no: static state, no thread-safety promise; its comment admits a race (lines 808-812); by reading, its reuse of an in-flight task (line 783) is the app-level path to F1"
+  },
+  {
+   "fqn": "com.airbnb.lottie.model.LottieCompositionCache",
+   "kind": "cache",
+   "mechanism": "static singleton over androidx.collection.LruCache",
+   "tested": "no: delegates to LruCache (synchronized internally); static"
+  },
+  {
+   "fqn": "com.airbnb.lottie.L (networkFetcher, networkCache)",
+   "kind": "lazy init",
+   "mechanism": "static volatile fields + synchronized double-checked locking (L.java:34-35, 102-132); plain static configuration fields",
+   "tested": "no: textbook-correct double-checked locking on a volatile field; static; setters are start-up configuration"
+  },
+  {
+   "fqn": "com.airbnb.lottie.LottieDrawable (async updates)",
+   "kind": "other",
+   "mechanism": "Semaphore(1) setProgressDrawLock between draw and updateProgressRunnable on a static ThreadPoolExecutor; plain isDirty/lastDrawnProgress; main-thread Handler for invalidateSelf (LottieDrawable.java:213, 227-255, 676, 731-780)",
+   "tested": "no: Android Drawable/Canvas/ValueAnimator; shared fields accessed under a JDK Semaphore"
+  },
+  {
+   "fqn": "com.airbnb.lottie.parser.KeyframeParser (pathInterpolatorCache)",
+   "kind": "cache",
+   "mechanism": "static SparseArrayCompat of WeakReference<Interpolator> under synchronized(KeyframeParser.class) (KeyframeParser.java:30, 48-69)",
+   "tested": "no: static, one monitor, weak references, Android Interpolator"
+  },
+  {
+   "fqn": "com.airbnb.lottie.manager.ImageAssetManager",
+   "kind": "cache",
+   "mechanism": "synchronized on a static lock around bitmap updates (ImageAssetManager.java:24, 161)",
+   "tested": "no: one monitor; Android Bitmap and Context"
+  },
+  {
+   "fqn": "com.airbnb.lottie.network.NetworkCache, NetworkFetcher",
+   "kind": "cache",
+   "mechanism": "files in the app cache directory, temp file then rename; @WorkerThread",
+   "tested": "no: file system and network"
+  },
+  {
+   "fqn": "com.airbnb.lottie.utils.LottieThreadFactory",
+   "kind": "id generator",
+   "mechanism": "AtomicInteger pool and thread numbers",
+   "tested": "no: delegates to AtomicInteger"
+  },
+  {
+   "fqn": "com.airbnb.lottie.utils.Logger",
+   "kind": "other",
+   "mechanism": "plain static INSTANCE replaced by Lottie.initialize",
+   "tested": "no: start-up configuration"
+  },
+  {
+   "fqn": "com.airbnb.lottie.utils.Utils",
+   "kind": "other",
+   "mechanism": "static ThreadLocal scratch Path/PathMeasure/arrays (Utils.java:41-69)",
+   "tested": "no: thread confinement; Android graphics"
+  },
+  {
+   "fqn": "com.airbnb.lottie.LottieAnimationView",
+   "kind": "other",
+   "mechanism": "main thread only (@MainThread); weak success/failure listeners on a LottieTask",
+   "tested": "no: Android View; its task listeners are LottieTask's (F1)"
+  },
+  {
+   "fqn": "com.airbnb.lottie.compose.LottieCompositionResultImpl (lottie-compose)",
+   "kind": "future",
+   "mechanism": "@Synchronized complete/completeExceptionally over Compose snapshot state and a CompletableDeferred",
+   "tested": "no: separate artifact, needs the Compose runtime; one monitor"
+  },
+  {
+   "fqn": "com.airbnb.lottie.compose.LottieRetrySignal (lottie-compose)",
+   "kind": "other",
+   "mechanism": "kotlinx Channel(1, DROP_OLDEST) + snapshot state",
+   "tested": "no: delegates to Channel"
+  },
+  {
+   "fqn": "com.airbnb.lottie.compose.LottieAnimatable implementation (lottie-compose)",
+   "kind": "state machine",
+   "mechanism": "Compose MutatorMutex",
+   "tested": "no: delegates to MutatorMutex; Compose"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.airbnb.lottie.LottieTask",
+   "test": "tests/LottieTaskListenerTest.kt",
+   "operations": "litmus: worker completes the task (success, then failure path) while the main thread adds listener A and a background thread adds listener B; then the main loop runs the posted messages; outcome 10*calls(A)+calls(B), 11 expected",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.airbnb.lottie.LottieTask",
+   "test": "tests/FindingLottieTaskDoubleNotificationTest.kt",
+   "operations": "litmus: main thread addListener while the worker completes the task, then the main loop runs the posted messages; control: listener added before the worker starts",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "LottieTask calls a listener twice when it is added after the executor's worker set the result but before the notification posted to the main thread ran",
+   "structure": "com.airbnb.lottie.LottieTask",
+   "class": "BUG-SC",
+   "test": "tests/FindingLottieTaskDoubleNotificationTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "setResult on the worker stores the volatile result (LottieTask.java:85) and, not being on the main looper (line 149), posts notifyListenersInternal (line 152). addListener (lines 94-102, synchronized) reads the result (95), calls the listener at once (97) and adds it to successListeners (100) anyway; the posted message then copies the set and calls the listener again (lines 158-174). sc/jmm: control 1 execution (1 call), scenario 2 executions (1 call, 2 calls), both exhaustive; classic trace of the double call; LottieTaskListenerTest shows the same for failure listeners and for listeners added on a background thread (9 executions: 11=3, 12=1, 21=2, 22=3), and no lost notification. Plain interleaving: all accesses volatile or under the monitor.",
+   "contract": "\"Add a task listener. If the task has completed, the listener will be called synchronously\" (LottieTask.java:90); \"A task will produce a single result or a single failure\" (LottieTask.java:27); upstream treated the double call as a bug (issue #2449, fixed by PR #2470 only for a result set on the main thread)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known in part: #2449 (closed) / PR #2470 (6.4.0) fixed the main-thread case only; the worker-thread case not found in issues or PRs; unchanged on master 05ea92e903 (setResult 93-99, addListener 106-114, post 164)",
+   "confidence": "high for the double call on the unmodified class (three checkers, control passes, trace matches the source); medium for impact (window between the worker's setResult and the main loop running the posted message; app-level path via LottieCompositionFactory's task cache is from reading). Android Looper/Handler replaced by a FIFO-queue fake drained by the test's main thread."
+  }
+ ],
+ "tool_gaps": []
+}

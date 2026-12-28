@@ -1,0 +1,19 @@
+Java CorrVolatile
+
+{
+c = 0;
+0:C=c;
+1:C=c;
+}
+
+Thread0 {
+  C.setVolatile(1);
+}
+
+Thread1 {
+  int r1 = C.getVolatile();
+  int r2 = C.getVolatile();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

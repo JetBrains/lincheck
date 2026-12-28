@@ -1,0 +1,111 @@
+{
+ "finding": "F2",
+ "caption": "A SingleValueIndex inside a DefaultIndices; extension n1 has key k1; T1 updates n1 without changing its key while T2 queries k1.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "update(n1, k1)"
+  },
+  {
+   "id": "T2",
+   "name": "equal(k1)"
+  }
+ ],
+ "state": [
+  {
+   "key": "k1",
+   "label": "index: k1 →",
+   "kind": "value"
+  },
+  {
+   "key": "S",
+   "label": "old set S",
+   "kind": "value"
+  },
+  {
+   "key": "S2",
+   "label": "new set S'",
+   "kind": "value"
+  },
+  {
+   "key": "copy",
+   "label": "T2's copy",
+   "kind": "value"
+  }
+ ],
+ "initial": {
+  "k1": "absent",
+  "S": "-",
+  "S2": "-",
+  "copy": "-"
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "insert(n1, k1)",
+   "action": "creates S = {n1} under k1",
+   "src": "SingleValueIndex.java:544-553",
+   "set": {
+    "k1": "S",
+    "S": "{n1}"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T2",
+   "op": "equal(k1)",
+   "action": "reads k1's set without a lock and starts copying it; its iterator has not reached n1 yet; switched out",
+   "src": "SingleValueIndex.java:58-59",
+   "reads": "k1 → S",
+   "set": {
+    "copy": "{} (in progress)"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k1)",
+   "action": "prepare reads the previous key k1; commit calls removeKey although the key does not change",
+   "src": "SingleValueIndex.java:427, 438-445"
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k1)",
+   "action": "removeKey removes n1 from S; S is empty, so k1 is removed from the index",
+   "src": "SingleValueIndex.java:521-524",
+   "set": {
+    "S": "{}",
+    "k1": "absent"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "update(n1, k1)",
+   "action": "addKey finds no k1, creates S' = {n1} and puts it under k1",
+   "src": "SingleValueIndex.java:544-553",
+   "set": {
+    "S2": "{n1}",
+    "k1": "S'"
+   },
+   "result": "void"
+  },
+  {
+   "thread": "T2",
+   "op": "equal(k1)",
+   "action": "finishes copying S, which is now empty",
+   "src": "SingleValueIndex.java:59",
+   "set": {
+    "copy": "{}"
+   },
+   "result": "[]",
+   "mark": "bad"
+  },
+  {
+   "thread": "after",
+   "op": "equal(k1)",
+   "action": "reads S'",
+   "src": "SingleValueIndex.java:57-60",
+   "result": "[n1]"
+  }
+ ],
+ "outcome": "n1 had key k1 before and after the update, yet the concurrent query returned []. No sequential order of update(n1, k1) and equal(k1) gives an empty result."
+}

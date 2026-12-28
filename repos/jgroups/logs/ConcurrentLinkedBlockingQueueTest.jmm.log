@@ -1,0 +1,1260 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  | offer(4) |
+| offer(6)  | offer(7) |
+| -------------------- |
+| poll()    |          |
+| drainTo() |          |
+| -------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  | offer(4) |
+| offer(6)  |          |
+| -------------------- |
+| poll()    |          |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  |          |
+| offer(6)  |          |
+| -------------------- |
+| poll()    |          |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| offer(6)  |
+| offer(6)  |
+| poll()    |
+| drainTo() |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  |          |
+| offer(6)  |          |
+| -------------------- |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| offer(6)  |
+| offer(6)  |
+| poll()    |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  |          |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| offer(6)  |
+| offer(6)  |
+| --------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| offer(6)  |
+| --------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| -------------------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(6) |
+| offer(5) |
+| offer(6) |
+| -------- |
+
+
+= Scenario 13 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| -------------------- |
+
+
+= Scenario 14 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(5)  |          |
+| -------------------- |
+| drainTo() | offer(6) |
+| -------------------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(6) |
+| offer(5) |
+| -------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 18 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(6) |
+| offer(5) |
+| -------- |
+
+
+= Scenario 19 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(6) |
+| offer(6) |
+| -------- |
+
+
+= Scenario 20 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| offer(6) |
+| -------- |
+
+
+= Scenario 21 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 22 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(6) |
+| offer(6) |
+| -------- |
+
+
+= Scenario 23 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() | offer(6) |
+| -------------------- |
+
+
+= Scenario 24 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(5)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| offer(6) |
+| -------- |
+
+
+= Scenario 26 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() | offer(6) |
+| -------------------- |
+
+
+= Scenario 27 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| drainTo() |
+| --------- |
+| offer(6)  |
+| --------- |
+
+
+= Scenario 28 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| offer(6)  |
+| --------- |
+| drainTo() |
+| --------- |
+
+
+= Scenario 29 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| --------- |
+| offer(6)  |
+| --------- |
+| drainTo() |
+| --------- |
+
+
+= Scenario 30 =
+| --------- |
+| Thread 1  |
+| --------- |
+| offer(6)  |
+| offer(5)  |
+| --------- |
+| drainTo() |
+| --------- |
+| offer(6)  |
+| --------- |
+
+= Invalid execution results =
+| ------------------------------------- |
+|       Thread 1       |    Thread 2    |
+| ------------------------------------- |
+| offer(6): true       |                |
+| offer(5): true       |                |
+| ------------------------------------- |
+| drainTo(): [6, 5, 6] | offer(6): true |
+| ------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                  Thread 1                                                   |                                         Thread 2                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(6): true                                                                                              |                                                                                           |
+| offer(5): true                                                                                              |                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| drainTo(): [6, 5, 6]                                                                                        |                                                                                           |
+|   doDrain(): ArrayList#3                                                                                    |                                                                                           |
+|     modCount = 0                                                                                            |                                                                                           |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1                                           |                                                                                           |
+|     elementData = Array<Object>#1                                                                           |                                                                                           |
+|     q ➜ ConcurrentLinkedBlockingQueue#1                                                                     |                                                                                           |
+|     q.drainTo(ArrayList#3): 3                                                                               |                                                                                           |
+|       drainTo(ArrayList#3, 2147483647): 3                                                                   |                                                                                           |
+|         loop(4 iterations) at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157) |                                                                                           |
+|           <iteration 1>                                                                                     |                                                                                           |
+|           <iteration 2>                                                                                     |                                                                                           |
+|           <iteration 3>                                                                                     |                                                                                           |
+|             poll(): 6                                                                                       |                                                                                           |
+|               poll(): 6                                                                                     |                                                                                           |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)            |                                                                                           |
+|                   <iteration 1>                                                                             |                                                                                           |
+|                     head ➜ Node#9                                                                           |                                                                                           |
+|                     loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)        |                                                                                           |
+|                       <iteration 1>                                                                         |                                                                                           |
+|                         p.item ➜ null                                                                       |                                                                                           |
+|                         switch                                                                              |                                                                                           |
+|                                                                                                             | offer(6): true                                                                            |
+|                                                                                                             |   doOffer(6): true                                                                        |
+|                                                                                                             |     q ➜ ConcurrentLinkedBlockingQueue#1                                                   |
+|                                                                                                             |     q.offer(6): true                                                                      |
+|                                                                                                             |       size ➜ AtomicInteger#1                                                              |
+|                                                                                                             |       INCR ➜ Lambda#1                                                                     |
+|                                                                                                             |       size.getAndUpdate(Lambda#1): 0                                                      |
+|                                                                                                             |       capacity ➜ 2                                                                        |
+|                                                                                                             |       offer(6): true                                                                      |
+|                                                                                                             |         ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1                             |
+|                                                                                                             |         item.set(6)                                                                       |
+|                                                                                                             |         tail ➜ Node#9                                                                     |
+|                                                                                                             |         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358) |
+|                                                                                                             |           <iteration 1>                                                                   |
+|                                                                                                             |             p.next ➜ null                                                                 |
+|                                                                                                             |             ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2                         |
+|                                                                                                             |             switch                                                                        |
+|                         p.next ➜ Node#10                                                                    |                                                                                           |
+|                       <iteration 2>                                                                         |                                                                                           |
+|                 p.next ➜ null                                                                               |                                                                                           |
+|                 updateHead(Node#9, Node#10)                                                                 |                                                                                           |
+|               size ➜ AtomicInteger#1                                                                        |                                                                                           |
+|               size.getAndDecrement(): 1                                                                     |                                                                                           |
+|               block_on_full ➜ false                                                                         |                                                                                           |
+|             c.add(6): true                                                                                  |                                                                                           |
+|           <iteration 4>                                                                                     |                                                                                           |
+|   result: [6, 5, 6]                                                                                         |                                                                                           |
+|                                                                                                             |             p.next.compareAndSet(null, Node#10): true                                     |
+|                                                                                                             |       block_on_empty ➜ false                                                              |
+|                                                                                                             |   result: true                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                       Thread 1                                                                        |                                                              Thread 2                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| offer(6): true                                                                                                                                        |                                                                                                                                    |
+|   doOffer(6): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                                             |                                                                                                                                    |
+|     q ➜ ConcurrentLinkedBlockingQueue#1 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                   |                                                                                                                                    |
+|     q.offer(6): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                                      |                                                                                                                                    |
+|       size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                            |                                                                                                                                    |
+|       INCR ➜ Lambda#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                                   |                                                                                                                                    |
+|       size.getAndUpdate(Lambda#1): 0 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                    |                                                                                                                                    |
+|         AtomicInteger#1.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                                                |                                                                                                                                    |
+|         updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                                         |                                                                                                                                    |
+|         AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                                   |                                                                                                                                    |
+|       capacity ➜ 2 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)                                                      |                                                                                                                                    |
+|       offer(6): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                                                    |                                                                                                                                    |
+|         ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                    |                                                                                                                                    |
+|         item.set(6) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                              |                                                                                                                                    |
+|         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                  |                                                                                                                                    |
+|         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                             |                                                                                                                                    |
+|           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                |                                                                                                                                    |
+|             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                              |                                                                                                                                    |
+|             ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                      |                                                                                                                                    |
+|             p.next.compareAndSet(null, Node#8): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                   |                                                                                                                                    |
+|       block_on_empty ➜ false at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)                                            |                                                                                                                                    |
+|   result: true                                                                                                                                        |                                                                                                                                    |
+| offer(5): true                                                                                                                                        |                                                                                                                                    |
+|   doOffer(5): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                                             |                                                                                                                                    |
+|     q ➜ ConcurrentLinkedBlockingQueue#1 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                   |                                                                                                                                    |
+|     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                                      |                                                                                                                                    |
+|       size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                            |                                                                                                                                    |
+|       INCR ➜ Lambda#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                                   |                                                                                                                                    |
+|       size.getAndUpdate(Lambda#1): 1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                    |                                                                                                                                    |
+|         AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                                                |                                                                                                                                    |
+|         updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                                         |                                                                                                                                    |
+|         AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                                   |                                                                                                                                    |
+|       capacity ➜ 2 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)                                                      |                                                                                                                                    |
+|       offer(5): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                                                    |                                                                                                                                    |
+|         ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                    |                                                                                                                                    |
+|         item.set(5) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                              |                                                                                                                                    |
+|         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                  |                                                                                                                                    |
+|         loop(2 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                             |                                                                                                                                    |
+|           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                |                                                                                                                                    |
+|             p.next ➜ Node#8 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                            |                                                                                                                                    |
+|           <iteration 2> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                |                                                                                                                                    |
+|             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                              |                                                                                                                                    |
+|             ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                      |                                                                                                                                    |
+|             p.next.compareAndSet(null, Node#9): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                   |                                                                                                                                    |
+|         ConcurrentLinkedQueue.TAIL ➜ FieldInstanceReadWrite#3 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)                          |                                                                                                                                    |
+|         tail.weakCompareAndSet(Node#2, Node#9): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)                                   |                                                                                                                                    |
+|   result: true                                                                                                                                        |                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| drainTo(): [6, 5, 6]                                                                                                                                  |                                                                                                                                    |
+|   doDrain(): ArrayList#3 at ConcurrentLinkedBlockingQueueTest.drainTo(RingBufferQueuesTest.kt:59)                                                     |                                                                                                                                    |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                        |                                                                                                                                    |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                             |                                                                                                                                    |
+|     elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                             |                                                                                                                                    |
+|     q ➜ ConcurrentLinkedBlockingQueue#1 at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:27)                                                   |                                                                                                                                    |
+|     q.drainTo(ArrayList#3): 3 at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:27)                                                             |                                                                                                                                    |
+|       drainTo(ArrayList#3, 2147483647): 3 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:146)                            |                                                                                                                                    |
+|         loop(4 iterations) at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                                           |                                                                                                                                    |
+|           <iteration 1> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                                              |                                                                                                                                    |
+|             poll(): 6 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                                                |                                                                                                                                    |
+|               poll(): 6 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                                                 |                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                      |                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                         |                                                                                                                                    |
+|                     head ➜ Node#2 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                       |                                                                                                                                    |
+|                     loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                  |                                                                                                                                    |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                   |                                                                                                                                    |
+|                         p.next ➜ Node#8 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                 |                                                                                                                                    |
+|                       <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ 6 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                      |                                                                                                                                    |
+|                         p.casItem(6, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                        |                                                                                                                                    |
+|                           ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209) |                                                                                                                                    |
+|                           item.compareAndSet(6, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                     |                                                                                                                                    |
+|                 p.next ➜ Node#9 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                         |                                                                                                                                    |
+|                 updateHead(Node#2, Node#9) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                              |                                                                                                                                    |
+|                   ConcurrentLinkedQueue.HEAD ➜ FieldInstanceReadWrite#4 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)           |                                                                                                                                    |
+|                   head.compareAndSet(Node#2, Node#9): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                        |                                                                                                                                    |
+|                   ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)           |                                                                                                                                    |
+|                   h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                       |                                                                                                                                    |
+|               size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                    |                                                                                                                                    |
+|               size.getAndDecrement(): 2 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                 |                                                                                                                                    |
+|               block_on_full ➜ false at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)                                     |                                                                                                                                    |
+|             c.add(6): true at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:161)                                           |                                                                                                                                    |
+|               modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                      |                                                                                                                                    |
+|               size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                           |                                                                                                                                    |
+|               add(6, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                         |                                                                                                                                    |
+|                 grow(): Array<Object>#4 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                               |                                                                                                                                    |
+|                   size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                      |                                                                                                                                    |
+|                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                                 |                                                                                                                                    |
+|                   elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                                 |                                                                                                                                    |
+|                   DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                           |                                                                                                                                    |
+|                   Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                           |                                                                                                                                    |
+|                   elementData = Array<Object>#4 at ArrayList.grow(ArrayList.java:239)                                                                 |                                                                                                                                    |
+|                 Array<Object>#4[0] = 6 at ArrayList.add(ArrayList.java:455)                                                                           |                                                                                                                                    |
+|                 size = 1 at ArrayList.add(ArrayList.java:456)                                                                                         |                                                                                                                                    |
+|           <iteration 2> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                                              |                                                                                                                                    |
+|             poll(): 5 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                                                |                                                                                                                                    |
+|               poll(): 5 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                                                 |                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                      |                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                         |                                                                                                                                    |
+|                     head ➜ Node#9 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                       |                                                                                                                                    |
+|                     loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                  |                                                                                                                                    |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ 5 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                      |                                                                                                                                    |
+|                         p.casItem(5, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                        |                                                                                                                                    |
+|                           ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209) |                                                                                                                                    |
+|                           item.compareAndSet(5, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                     |                                                                                                                                    |
+|               size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                    |                                                                                                                                    |
+|               size.getAndDecrement(): 1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                 |                                                                                                                                    |
+|               block_on_full ➜ false at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)                                     |                                                                                                                                    |
+|             c.add(5): true at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:161)                                           |                                                                                                                                    |
+|               modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                                                      |                                                                                                                                    |
+|               size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                           |                                                                                                                                    |
+|               add(5, Array<Object>#4, 1) at ArrayList.add(ArrayList.java:467)                                                                         |                                                                                                                                    |
+|                 Array<Object>#4[1] = 5 at ArrayList.add(ArrayList.java:455)                                                                           |                                                                                                                                    |
+|                 size = 2 at ArrayList.add(ArrayList.java:456)                                                                                         |                                                                                                                                    |
+|           <iteration 3> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                                              |                                                                                                                                    |
+|             poll(): 6 at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                                                |                                                                                                                                    |
+|               poll(): 6 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                                                 |                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                      |                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                         |                                                                                                                                    |
+|                     head ➜ Node#9 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                       |                                                                                                                                    |
+|                     loop(2 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                  |                                                                                                                                    |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                   |                                                                                                                                    |
+|                         switch                                                                                                                        |                                                                                                                                    |
+|                                                                                                                                                       | offer(6): true                                                                                                                     |
+|                                                                                                                                                       |   doOffer(6): true at ConcurrentLinkedBlockingQueueTest.offer(RingBufferQueuesTest.kt:57)                                          |
+|                                                                                                                                                       |     q ➜ ConcurrentLinkedBlockingQueue#1 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                |
+|                                                                                                                                                       |     q.offer(6): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                                   |
+|                                                                                                                                                       |       size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                         |
+|                                                                                                                                                       |       INCR ➜ Lambda#1 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                                |
+|                                                                                                                                                       |       size.getAndUpdate(Lambda#1): 0 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)                 |
+|                                                                                                                                                       |         AtomicInteger#1.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                             |
+|                                                                                                                                                       |         updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                      |
+|                                                                                                                                                       |         AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                |
+|                                                                                                                                                       |       capacity ➜ 2 at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)                                   |
+|                                                                                                                                                       |       offer(6): true at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:83)                                 |
+|                                                                                                                                                       |         ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193) |
+|                                                                                                                                                       |         item.set(6) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                           |
+|                                                                                                                                                       |         tail ➜ Node#9 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                               |
+|                                                                                                                                                       |         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                          |
+|                                                                                                                                                       |           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                             |
+|                                                                                                                                                       |             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                           |
+|                                                                                                                                                       |             ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)   |
+|                                                                                                                                                       |             switch                                                                                                                 |
+|                         p.next ➜ Node#10 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                |                                                                                                                                    |
+|                       <iteration 2> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ 6 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                      |                                                                                                                                    |
+|                         p.casItem(6, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                        |                                                                                                                                    |
+|                           ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209) |                                                                                                                                    |
+|                           item.compareAndSet(6, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                     |                                                                                                                                    |
+|                 p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                                           |                                                                                                                                    |
+|                 updateHead(Node#9, Node#10) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)                                             |                                                                                                                                    |
+|                   ConcurrentLinkedQueue.HEAD ➜ FieldInstanceReadWrite#4 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)           |                                                                                                                                    |
+|                   head.compareAndSet(Node#9, Node#10): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                       |                                                                                                                                    |
+|                   ConcurrentLinkedQueue.NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)           |                                                                                                                                    |
+|                   h.next.setRelease(Node#9) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                       |                                                                                                                                    |
+|               size ➜ AtomicInteger#1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                    |                                                                                                                                    |
+|               size.getAndDecrement(): 1 at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)                                 |                                                                                                                                    |
+|               block_on_full ➜ false at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)                                     |                                                                                                                                    |
+|             c.add(6): true at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:161)                                           |                                                                                                                                    |
+|               modCount ➜ 2 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               modCount = 3 at ArrayList.add(ArrayList.java:466)                                                                                       |                                                                                                                                    |
+|               elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                                                      |                                                                                                                                    |
+|               size ➜ 2 at ArrayList.add(ArrayList.java:467)                                                                                           |                                                                                                                                    |
+|               add(6, Array<Object>#4, 2) at ArrayList.add(ArrayList.java:467)                                                                         |                                                                                                                                    |
+|                 Array<Object>#4[2] = 6 at ArrayList.add(ArrayList.java:455)                                                                           |                                                                                                                                    |
+|                 size = 3 at ArrayList.add(ArrayList.java:456)                                                                                         |                                                                                                                                    |
+|           <iteration 4> at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:157)                                              |                                                                                                                                    |
+|             poll(): null at ConcurrentLinkedBlockingQueue.drainTo(ConcurrentLinkedBlockingQueue.java:158)                                             |                                                                                                                                    |
+|               poll(): null at ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:109)                                              |                                                                                                                                    |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                      |                                                                                                                                    |
+|                   <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                         |                                                                                                                                    |
+|                     head ➜ Node#10 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                      |                                                                                                                                    |
+|                     loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                  |                                                                                                                                    |
+|                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                     |                                                                                                                                    |
+|                         p.item ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                   |                                                                                                                                    |
+|                         p.next ➜ null at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)                                                   |                                                                                                                                    |
+|                 updateHead(Node#10, Node#10) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:395)                                            |                                                                                                                                    |
+|   result: [6, 5, 6]                                                                                                                                   |                                                                                                                                    |
+|                                                                                                                                                       |             p.next.compareAndSet(null, Node#10): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)               |
+|                                                                                                                                                       |       block_on_empty ➜ false at ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)                         |
+|                                                                                                                                                       |   result: true                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ConcurrentLinkedBlockingQueueTest#1
+    hb: T-1:0
+  T0:3: Actor Start offer(6)
+    hb: T-1:0
+  T0:4: Read^req Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final read=ConcurrentLinkedBlockingQueue#2 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0
+  T0:7: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain ConcurrentLinkedBlockingQueue#2.INCR final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0
+  T0:9: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.INCR final read=ConcurrentLinkedBlockingQueue$$Lambda$172#4 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile AtomicInteger#3.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:15: Read^req Plain ConcurrentLinkedBlockingQueue#2.capacity final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.capacity final read=2 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Alloc Node#5
+    hb: T-1:0
+  T0:18: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:19: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Plain Node#5.ConcurrentLinkedQueue$Node.item write=Integer#7(6) at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:21: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail read=Node#8 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile Node#8.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile Node#8.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:26: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile Node#8.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#5) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile Node#8.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#5) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Volatile Node#8.ConcurrentLinkedQueue$Node.next write=Node#5 compareAndSet(null, Node#5) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:30: Read^req Plain ConcurrentLinkedBlockingQueue#2.block_on_empty final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.block_on_empty final read=false at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Actor End offer(6)
+    hb: T-1:0
+  T0:33: Actor Start offer(5)
+    hb: T-1:0
+  T0:34: Read^req Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    hb: T-1:0
+  T0:35: Read^rsp Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final read=ConcurrentLinkedBlockingQueue#2 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:36: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Plain ConcurrentLinkedBlockingQueue#2.INCR final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0
+  T0:39: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.INCR final read=ConcurrentLinkedBlockingQueue$$Lambda$172#4 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:14
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:14
+    hb: T-1:0
+  T0:44: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:45: Read^req Plain ConcurrentLinkedBlockingQueue#2.capacity final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    hb: T-1:0
+  T0:46: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.capacity final read=2 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Alloc Node#10
+    hb: T-1:0
+  T0:48: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Plain Node#10.ConcurrentLinkedQueue$Node.item write=Integer#11(5) at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:51: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail read=Node#8 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile Node#8.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile Node#8.ConcurrentLinkedQueue$Node.next read=Node#5 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:29
+    hb: T-1:0
+  T0:55: Read^req Volatile Node#5.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile Node#5.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:17
+    hb: T-1:0
+  T0:57: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:58: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile Node#5.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile Node#5.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:17
+    hb: T-1:0
+  T0:61: Write Volatile Node#5.ConcurrentLinkedQueue$Node.next write=Node#10 compareAndSet(null, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:62: Read^req Plain ConcurrentLinkedQueue.TAIL final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:63: Read^rsp Plain ConcurrentLinkedQueue.TAIL final read=FieldInstanceReadWrite#12 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail read=Node#8 compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Write Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail write=Node#10 compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:67: Actor End offer(5)
+    hb: T-1:0
+  T0:68: ThreadFinish [0]
+    hb: T-1:0
+  T0:69: ThreadFork [1]
+    hb: T-1:0
+  T0:70: Actor Start drainTo()
+    hb: T-1:0
+  T0:71: Alloc ArrayList#13
+    hb: T-1:0
+  T0:72: Write Plain ArrayList#13.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:73: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Write Plain ArrayList#13.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:76: Read^req Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:27)
+    hb: T-1:0
+  T0:77: Read^rsp Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final read=ConcurrentLinkedBlockingQueue#2 at BundlerQueueTestBase.doDrain(RingBufferQueuesTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:78: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#8 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile Node#8.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile Node#8.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Volatile Node#8.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile Node#8.ConcurrentLinkedQueue$Node.next read=Node#5 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    rf: T0:29
+    hb: T-1:0
+  T0:84: Read^req Volatile Node#5.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile Node#5.ConcurrentLinkedQueue$Node.item read=Integer#7(6) at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:20
+    hb: T-1:0
+  T0:86: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:87: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile Node#5.ConcurrentLinkedQueue$Node.item compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile Node#5.ConcurrentLinkedQueue$Node.item read=Integer#7(6) compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T0:20
+    hb: T-1:0
+  T0:90: Write Volatile Node#5.ConcurrentLinkedQueue$Node.item write=null compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:91: Read^req Volatile Node#5.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    hb: T-1:0
+  T0:92: Read^rsp Volatile Node#5.ConcurrentLinkedQueue$Node.next read=Node#10 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    rf: T0:61
+    hb: T-1:0
+  T0:93: Read^req Plain ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:94: Read^rsp Plain ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#15 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0
+  T0:95: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:96: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#8 compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0
+  T0:97: Write Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head write=Node#10 compareAndSet(Node#8, Node#10) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:98: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0
+  T0:99: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Write Release Node#8.ConcurrentLinkedQueue$Node.next write=Node#8 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0
+  T0:101: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:104: Read^rsp Volatile AtomicInteger#3.value read=2 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T0:44
+    hb: T-1:0
+  T0:105: Write Volatile AtomicInteger#3.value write=1 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:106: Read^req Plain ConcurrentLinkedBlockingQueue#2.block_on_full final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    hb: T-1:0
+  T0:107: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.block_on_full final read=false at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Read^req Plain ArrayList#13.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:109: Read^rsp Plain ArrayList#13.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:72
+    hb: T-1:0
+  T0:110: Write Plain ArrayList#13.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:111: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:112: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:75
+    hb: T-1:0
+  T0:113: Read^req Plain ArrayList#13.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:114: Read^rsp Plain ArrayList#13.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:71
+    hb: T-1:0
+  T0:115: Read^req Plain ArrayList#13.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:116: Read^rsp Plain ArrayList#13.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:71
+    hb: T-1:0
+  T0:117: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:118: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:75
+    hb: T-1:0
+  T0:119: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:120: Read^rsp Plain ArrayList#13.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:75
+    hb: T-1:0
+  T0:121: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:122: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:123: Alloc Object[]#16
+    hb: T-1:0
+  T0:124: Write Plain ArrayList#13.elementData write=Object[]#16 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:125: Write Plain Object[]#16[0] write=Integer#7(6) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:126: Write Plain ArrayList#13.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:127: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0
+  T0:128: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#10 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T0:97
+    hb: T-1:0
+  T0:129: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:130: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.item read=Integer#11(5) at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:50
+    hb: T-1:0
+  T0:131: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:132: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.item compareAndSet(Integer#11(5), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:134: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.item read=Integer#11(5) compareAndSet(Integer#11(5), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T0:50
+    hb: T-1:0
+  T0:135: Write Volatile Node#10.ConcurrentLinkedQueue$Node.item write=null compareAndSet(Integer#11(5), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:136: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:137: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T-1:0
+    hb: T-1:0
+  T0:138: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:139: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T0:105
+    hb: T-1:0
+  T0:140: Write Volatile AtomicInteger#3.value write=0 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0
+  T0:141: Read^req Plain ConcurrentLinkedBlockingQueue#2.block_on_full final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    hb: T-1:0
+  T0:142: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.block_on_full final read=false at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Read^req Plain ArrayList#13.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:144: Read^rsp Plain ArrayList#13.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:110
+    hb: T-1:0
+  T0:145: Write Plain ArrayList#13.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:146: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:147: Read^rsp Plain ArrayList#13.elementData read=Object[]#16 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:124
+    hb: T-1:0
+  T0:148: Read^req Plain ArrayList#13.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:149: Read^rsp Plain ArrayList#13.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:126
+    hb: T-1:0
+  T0:150: Write Plain Object[]#16[1] write=Integer#11(5) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:151: Write Plain ArrayList#13.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:152: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#10 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T0:97
+    hb: T-1:0
+  T0:154: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:155: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:135
+    hb: T-1:0
+  T0:156: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    hb: T-1:0
+  T0:157: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.next read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    rf: T1:28
+    hb: T-1:0, T1:28
+  T0:158: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0, T1:28
+  T0:159: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=Integer#7(6) at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T1:19
+    hb: T-1:0, T1:28
+  T0:160: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:28
+  T0:161: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:162: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:28
+  T0:163: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=Integer#7(6) compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T1:19
+    hb: T-1:0, T1:28
+  T0:164: Write Volatile Node#17.ConcurrentLinkedQueue$Node.item write=null compareAndSet(Integer#7(6), null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:28
+  T0:165: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    hb: T-1:0, T1:28
+  T0:166: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    rf: T1:16
+    hb: T-1:0, T1:28
+  T0:167: Read^req Plain ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:28
+  T0:168: Read^rsp Plain ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#15 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:169: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head compareAndSet(Node#10, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:28
+  T0:170: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#10 compareAndSet(Node#10, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T0:97
+    hb: T-1:0, T1:28
+  T0:171: Write Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head write=Node#17 compareAndSet(Node#10, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:28
+  T0:172: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:28
+  T0:173: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:174: Write Release Node#10.ConcurrentLinkedQueue$Node.next write=Node#10 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:28
+  T0:175: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0, T1:28
+  T0:176: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:177: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0, T1:28
+  T0:178: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    rf: T1:13
+    hb: T-1:0, T1:28
+  T0:179: Write Volatile AtomicInteger#3.value write=0 fetchAndAdd(-1, Pre) at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:111)
+    hb: T-1:0, T1:28
+  T0:180: Read^req Plain ConcurrentLinkedBlockingQueue#2.block_on_full final at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    hb: T-1:0, T1:28
+  T0:181: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.block_on_full final read=false at org/jgroups/util/ConcurrentLinkedBlockingQueue.poll(ConcurrentLinkedBlockingQueue.java:112)
+    rf: T-1:0
+    hb: T-1:0, T1:28
+  T0:182: Read^req Plain ArrayList#13.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:28
+  T0:183: Read^rsp Plain ArrayList#13.AbstractList.modCount read=2 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:145
+    hb: T-1:0, T1:28
+  T0:184: Write Plain ArrayList#13.AbstractList.modCount write=3 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:28
+  T0:185: Read^req Plain ArrayList#13.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:28
+  T0:186: Read^rsp Plain ArrayList#13.elementData read=Object[]#16 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:124
+    hb: T-1:0, T1:28
+  T0:187: Read^req Plain ArrayList#13.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:28
+  T0:188: Read^rsp Plain ArrayList#13.size read=2 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:151
+    hb: T-1:0, T1:28
+  T0:189: Write Plain Object[]#16[2] write=Integer#7(6) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:28
+  T0:190: Write Plain ArrayList#13.size write=3 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:28
+  T0:191: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0, T1:28
+  T0:192: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T0:171
+    hb: T-1:0, T1:28
+  T0:193: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0, T1:28
+  T0:194: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:164
+    hb: T-1:0, T1:28
+  T0:195: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    hb: T-1:0, T1:28
+  T0:196: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    rf: T1:16
+    hb: T-1:0, T1:28
+  T0:197: Actor End drainTo()
+    hb: T-1:0, T1:28
+  T0:198: ThreadFinish [0]
+    hb: T-1:0, T1:28
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:69
+    hb: T-1:0, T0:69
+  T1:2: Actor Start offer(6)
+    hb: T-1:0, T0:69
+  T1:3: Read^req Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    hb: T-1:0, T0:69
+  T1:4: Read^rsp Plain ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q final read=ConcurrentLinkedBlockingQueue#2 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:69
+  T1:5: Read^req Plain ConcurrentLinkedBlockingQueue#2.size final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0, T0:69
+  T1:6: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:69
+  T1:7: Read^req Plain ConcurrentLinkedBlockingQueue#2.INCR final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    hb: T-1:0, T0:69
+  T1:8: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.INCR final read=ConcurrentLinkedBlockingQueue$$Lambda$172#4 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:69
+  T1:9: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:69
+  T1:10: Read^rsp Volatile AtomicInteger#3.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:140
+    hb: T-1:0, T0:140
+  T1:11: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:140
+  T1:12: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:140
+    hb: T-1:0, T0:140
+  T1:13: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:140
+  T1:14: Read^req Plain ConcurrentLinkedBlockingQueue#2.capacity final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    hb: T-1:0, T0:140
+  T1:15: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.capacity final read=2 at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:82)
+    rf: T-1:0
+    hb: T-1:0, T0:140
+  T1:16: Alloc Node#17
+    hb: T-1:0, T0:140
+  T1:17: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:140
+  T1:18: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#6 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:140
+  T1:19: Write Plain Node#17.ConcurrentLinkedQueue$Node.item write=Integer#7(6) at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:140
+  T1:20: Read^req Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0, T0:140
+  T1:21: Read^rsp Volatile ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail read=Node#10 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T0:66
+    hb: T-1:0, T0:140
+  T1:22: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T0:140
+  T1:23: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:47
+    hb: T-1:0, T0:140
+  T1:24: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:140
+  T1:25: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#9 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:140
+  T1:26: Read^req Volatile Node#10.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:140
+  T1:27: Read^rsp Volatile Node#10.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:47
+    hb: T-1:0, T0:140
+  T1:28: Write Volatile Node#10.ConcurrentLinkedQueue$Node.next write=Node#17 compareAndSet(null, Node#17) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:140
+  T1:29: Read^req Plain ConcurrentLinkedBlockingQueue#2.block_on_empty final at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)
+    hb: T-1:0, T0:140
+  T1:30: Read^rsp Plain ConcurrentLinkedBlockingQueue#2.block_on_empty final read=false at org/jgroups/util/ConcurrentLinkedBlockingQueue.offer(ConcurrentLinkedBlockingQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:140
+  T1:31: Actor End offer(6)
+    hb: T-1:0, T0:140
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:140
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#13.AbstractList.modCount: T0:71
+  ArrayList#13.elementData: T0:71
+  ArrayList#13.size: T0:71
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicInteger#3.value: T-1:0 -> T0:14 -> T0:44 -> T0:105 -> T0:140 -> T1:13 -> T0:179
+  ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.head: T-1:0 -> T0:97 -> T0:171
+  ConcurrentLinkedBlockingQueue#2.ConcurrentLinkedQueue.tail: T-1:0 -> T0:66
+  ConcurrentLinkedBlockingQueue#2.INCR: T-1:0
+  ConcurrentLinkedBlockingQueue#2.block_on_empty: T-1:0
+  ConcurrentLinkedBlockingQueue#2.block_on_full: T-1:0
+  ConcurrentLinkedBlockingQueue#2.capacity: T-1:0
+  ConcurrentLinkedBlockingQueue#2.size: T-1:0
+  ConcurrentLinkedBlockingQueueTest#1.BundlerQueueTestBase.q: T0:2
+  ConcurrentLinkedQueue.HEAD: T-1:0
+  ConcurrentLinkedQueue.ITEM: T-1:0
+  ConcurrentLinkedQueue.NEXT: T-1:0
+  ConcurrentLinkedQueue.TAIL: T-1:0
+  Node#10.ConcurrentLinkedQueue$Node.item: T0:47 -> T0:135
+  Node#10.ConcurrentLinkedQueue$Node.next: T0:47 -> T1:28 -> T0:174
+  Node#17.ConcurrentLinkedQueue$Node.item: T1:16 -> T0:164
+  Node#5.ConcurrentLinkedQueue$Node.item: T0:17 -> T0:90
+  Node#5.ConcurrentLinkedQueue$Node.next: T0:17 -> T0:61
+  Node#8.ConcurrentLinkedQueue$Node.item: T-1:0
+  Node#8.ConcurrentLinkedQueue$Node.next: T-1:0 -> T0:29 -> T0:100
+  Object[]#16[0]: T0:123
+  Object[]#16[1]: T0:123
+Additional coherence edges involving plain writes:
+  ArrayList#13.AbstractList.modCount: T0:71 -> T0:72, T0:71 -> T0:110, T0:71 -> T0:145, T0:71 -> T0:184, T0:72 -> T0:110, T0:72 -> T0:145, T0:72 -> T0:184, T0:110 -> T0:145, T0:110 -> T0:184, T0:145 -> T0:184
+  ArrayList#13.elementData: T0:71 -> T0:75, T0:71 -> T0:124, T0:75 -> T0:124
+  ArrayList#13.size: T0:71 -> T0:126, T0:71 -> T0:151, T0:71 -> T0:190, T0:126 -> T0:151, T0:126 -> T0:190, T0:151 -> T0:190
+  Node#10.ConcurrentLinkedQueue$Node.item: T0:47 -> T0:50, T0:50 -> T0:135
+  Node#17.ConcurrentLinkedQueue$Node.item: T1:16 -> T1:19, T1:19 -> T0:164
+  Node#5.ConcurrentLinkedQueue$Node.item: T0:17 -> T0:20, T0:20 -> T0:90
+  Object[]#16[0]: T0:123 -> T0:125
+  Object[]#16[1]: T0:123 -> T0:150
+  Object[]#16[2]: T0:123 -> T0:189
+
+---- FAILURE: jmm(ConcurrentLinkedBlockingQueueTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at BundlerQueueTestBase.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentLinkedBlockingQueueTest method=jmm status=FAIL millis=33408

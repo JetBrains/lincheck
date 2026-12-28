@@ -1,0 +1,16 @@
+com.alibaba.otter:canal.common:1.1.8
+com.alibaba.otter:canal.filter:1.1.8
+com.alibaba.otter:canal.instance.core:1.1.8
+com.alibaba.otter:canal.meta:1.1.8
+com.alibaba.otter:canal.parse:1.1.8
+com.alibaba.otter:canal.protocol:1.1.8
+com.alibaba.otter:canal.server:1.1.8
+com.alibaba.otter:canal.sink:1.1.8
+com.alibaba.otter:canal.store:1.1.8
+com.google.guava:guava:22.0
+com.google.protobuf:protobuf-java:3.6.1
+commons-lang:commons-lang:2.6
+org.apache.commons:commons-lang3:3.7
+org.slf4j:slf4j-api:1.7.12
+org.springframework:spring-core:5.3.26
+org.springframework:spring-jcl:5.3.26

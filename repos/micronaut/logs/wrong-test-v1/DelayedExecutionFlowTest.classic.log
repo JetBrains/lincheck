@@ -1,0 +1,427 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| seen()            | complete(2) |
+| peek()            | seen()      |
+| ------------------------------- |
+| complete(2)       |             |
+| ------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| seen()            | complete(2) |
+| peek()            |             |
+| ------------------------------- |
+| complete(2)       |             |
+| ------------------------------- |
+
+
+= Scenario 2 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| seen()            |
+| peek()            |
+| complete(2)       |
+| ----------------- |
+
+
+= Scenario 3 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| seen()            | complete(2) |
+| peek()            |             |
+| ------------------------------- |
+
+
+= Scenario 4 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| seen()            |
+| peek()            |
+| ----------------- |
+
+
+= Scenario 5 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| seen()            | complete(2) |
+| ------------------------------- |
+
+
+= Scenario 6 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| peek()            | complete(2) |
+| ------------------------------- |
+
+
+= Scenario 7 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| seen()   | complete(2) |
+| peek()   |             |
+| ---------------------- |
+
+
+= Scenario 8 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| seen()            |
+| ----------------- |
+
+
+= Scenario 9 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| peek()            |
+| ----------------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| seen()   |
+| peek()   |
+| -------- |
+
+
+= Scenario 11 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| seen()            |
+| ----------------- |
+
+
+= Scenario 12 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| complete(2)       |
+| ----------------- |
+
+
+= Scenario 13 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| seen()   | complete(2) |
+| ---------------------- |
+
+
+= Scenario 14 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| peek()            |
+| ----------------- |
+
+
+= Scenario 15 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| complete(2)       |
+| ----------------- |
+
+
+= Scenario 16 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| peek()   | complete(2) |
+| ---------------------- |
+
+
+= Scenario 17 =
+| -------- |
+| Thread 1 |
+| -------- |
+| seen()   |
+| peek()   |
+| -------- |
+
+
+= Scenario 18 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| seen()   | complete(2) |
+| ---------------------- |
+
+
+= Scenario 19 =
+| ---------------------- |
+| Thread 1 |  Thread 2   |
+| ---------------------- |
+| peek()   | complete(2) |
+| ---------------------- |
+
+
+= Scenario 20 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| seen()            |             |
+| ------------------------------- |
+| peek()            | complete(2) |
+| ------------------------------- |
+
+
+= Scenario 21 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| complete(2)       |
+| ----------------- |
+| seen()            |
+| peek()            |
+| ----------------- |
+
+
+= Scenario 22 =
+| ------------------------------- |
+|     Thread 1      |  Thread 2   |
+| ------------------------------- |
+| mapAndSubscribe() |             |
+| ------------------------------- |
+| seen()            | complete(2) |
+| ------------------------------- |
+| peek()            |             |
+| ------------------------------- |
+
+
+= Scenario 23 =
+| ----------------- |
+|     Thread 1      |
+| ----------------- |
+| mapAndSubscribe() |
+| ----------------- |
+| seen()            |
+| peek()            |
+| ----------------- |
+| complete(2)       |
+| ----------------- |
+
+---- FAILURE: classic(DelayedExecutionFlowTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------------- |
+|        Thread 1         |     Thread 2      |
+| ------------------------------------------- |
+| mapAndSubscribe(): void |                   |
+| ------------------------------------------- |
+| seen(): [20]            | complete(2): void |
+| peek(): null            |                   |
+| ------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|     Thread 1      |                                           Thread 2                                            |
+| ----------------------------------------------------------------------------------------------------------------- |
+| mapAndSubscribe() |                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------- |
+|                   | complete(2)                                                                                   |
+|                   |   flow.complete(2)                                                                            |
+|                   |     ExecutionFlow.just(2): ImperativeExecutionFlowImpl#1                                      |
+|                   |     completeLazy(ImperativeExecutionFlowImpl#1)                                               |
+|                   |       head ➜ Head#1                                                                           |
+|                   |       head ➜ Head#1                                                                           |
+|                   |       head.atomicSetOutput(ImperativeExecutionFlowImpl#1): Map#1                              |
+|                   |       work(Map#1, ImperativeExecutionFlowImpl#1)                                              |
+|                   |         loop(2 iterations) at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58) |
+|                   |           <iteration 1>                                                                       |
+|                   |           <iteration 2>                                                                       |
+|                   |             step.apply(ImperativeExecutionFlowImpl#1): ImperativeExecutionFlowImpl#1          |
+|                   |             step.atomicSetOutput(ImperativeExecutionFlowImpl#1): null                         |
+|                   |               output ➜ null                                                                   |
+|                   |               next ➜ null                                                                     |
+|                   |               switch                                                                          |
+| seen(): [20]      |                                                                                               |
+| peek(): null      |                                                                                               |
+|                   |               output = ImperativeExecutionFlowImpl#1                                          |
+|                   |               next ➜ null                                                                     |
+|                   |       head = null                                                                             |
+|                   |   result: void                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                           |                                                                        Thread 2                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mapAndSubscribe()                                                                                                                                           |                                                                                                                                                         |
+|   TimesTen.<init>(): TimesTen#1 at DelayedExecutionFlowTest.mapAndSubscribe(DelayedExecutionFlowTest.kt:49)                                                 |                                                                                                                                                         |
+|     Object.<init>(): TimesTen#1 at TimesTen.<init>(DelayedExecutionFlowTest.kt:19)                                                                          |                                                                                                                                                         |
+|   flow.map(TimesTen#1): DelayedExecutionFlowImpl#1 at DelayedExecutionFlowTest.mapAndSubscribe(DelayedExecutionFlowTest.kt:49)                              |                                                                                                                                                         |
+|     DelayedExecutionFlowImpl.Map.<init>(TimesTen#1): Map#1 at DelayedExecutionFlowImpl.map(DelayedExecutionFlowImpl.java:142)                               |                                                                                                                                                         |
+|       DelayedExecutionFlowImpl$Step.<init>(): Map#1 at DelayedExecutionFlowImpl.Map.<init>(DelayedExecutionFlowImpl.java:335)                               |                                                                                                                                                         |
+|         Object.<init>(): Map#1 at DelayedExecutionFlowImpl.Step.<init>(DelayedExecutionFlowImpl.java:218)                                                   |                                                                                                                                                         |
+|     next(Map#1): DelayedExecutionFlowImpl#1 at DelayedExecutionFlowImpl.map(DelayedExecutionFlowImpl.java:142)                                              |                                                                                                                                                         |
+|       tail ➜ Head#1 at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:126)                                                                     |                                                                                                                                                         |
+|       tail = Map#1 at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:132)                                                                      |                                                                                                                                                         |
+|       oldTail.atomicSetNext(Map#1): null at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:133)                                                |                                                                                                                                                         |
+|         next ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:282)                                                       |                                                                                                                                                         |
+|         output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:286)                                                     |                                                                                                                                                         |
+|         next = Map#1 at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:290)                                                      |                                                                                                                                                         |
+|         output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:291)                                                     |                                                                                                                                                         |
+|   RecordingCallback.<init>(Recorder#1): RecordingCallback#1 at DelayedExecutionFlowTest.mapAndSubscribe(DelayedExecutionFlowTest.kt:49)                     |                                                                                                                                                         |
+|     Object.<init>(): RecordingCallback#1 at RecordingCallback.<init>(DelayedExecutionFlowTest.kt:30)                                                        |                                                                                                                                                         |
+|   flow.onComplete(RecordingCallback#1) at DelayedExecutionFlowTest.mapAndSubscribe(DelayedExecutionFlowTest.kt:49)                                          |                                                                                                                                                         |
+|     DelayedExecutionFlowImpl.OnComplete.<init>(RecordingCallback#1): OnComplete#1 at DelayedExecutionFlowImpl.onComplete(DelayedExecutionFlowImpl.java:167) |                                                                                                                                                         |
+|       DelayedExecutionFlowImpl$Step.<init>(): OnComplete#1 at DelayedExecutionFlowImpl.OnComplete.<init>(DelayedExecutionFlowImpl.java:403)                 |                                                                                                                                                         |
+|         Object.<init>(): OnComplete#1 at DelayedExecutionFlowImpl.Step.<init>(DelayedExecutionFlowImpl.java:218)                                            |                                                                                                                                                         |
+|     next(OnComplete#1): DelayedExecutionFlowImpl#1 at DelayedExecutionFlowImpl.onComplete(DelayedExecutionFlowImpl.java:167)                                |                                                                                                                                                         |
+|       tail ➜ Map#1 at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:126)                                                                      |                                                                                                                                                         |
+|       tail = OnComplete#1 at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:132)                                                               |                                                                                                                                                         |
+|       oldTail.atomicSetNext(OnComplete#1): null at DelayedExecutionFlowImpl.next(DelayedExecutionFlowImpl.java:133)                                         |                                                                                                                                                         |
+|         next ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:282)                                                       |                                                                                                                                                         |
+|         output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:286)                                                     |                                                                                                                                                         |
+|         next = OnComplete#1 at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:290)                                               |                                                                                                                                                         |
+|         output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetNext(DelayedExecutionFlowImpl.java:291)                                                     |                                                                                                                                                         |
+|   result: void                                                                                                                                              |                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                             | complete(2)                                                                                                                                             |
+|                                                                                                                                                             |   flow.complete(2) at DelayedExecutionFlowTest.complete(DelayedExecutionFlowTest.kt:45)                                                                 |
+|                                                                                                                                                             |     ExecutionFlow.just(2): ImperativeExecutionFlowImpl#1 at DelayedExecutionFlowImpl.complete(DelayedExecutionFlowImpl.java:99)                         |
+|                                                                                                                                                             |       ImperativeExecutionFlowImpl.<init>(2, null): ImperativeExecutionFlowImpl#1 at ExecutionFlow.just(ExecutionFlow.java:55)                           |
+|                                                                                                                                                             |         Object.<init>(): ImperativeExecutionFlowImpl#1 at ImperativeExecutionFlowImpl.<init>(ImperativeExecutionFlowImpl.java:45)                       |
+|                                                                                                                                                             |     completeLazy(ImperativeExecutionFlowImpl#1) at DelayedExecutionFlowImpl.complete(DelayedExecutionFlowImpl.java:99)                                  |
+|                                                                                                                                                             |       head ➜ Head#1 at DelayedExecutionFlowImpl.completeLazy(DelayedExecutionFlowImpl.java:75)                                                          |
+|                                                                                                                                                             |       head ➜ Head#1 at DelayedExecutionFlowImpl.completeLazy(DelayedExecutionFlowImpl.java:78)                                                          |
+|                                                                                                                                                             |       head.atomicSetOutput(ImperativeExecutionFlowImpl#1): Map#1 at DelayedExecutionFlowImpl.completeLazy(DelayedExecutionFlowImpl.java:78)             |
+|                                                                                                                                                             |         output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:246)                                               |
+|                                                                                                                                                             |         next ➜ Map#1 at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:250)                                                |
+|                                                                                                                                                             |       work(Map#1, ImperativeExecutionFlowImpl#1) at DelayedExecutionFlowImpl.completeLazy(DelayedExecutionFlowImpl.java:80)                             |
+|                                                                                                                                                             |         loop(2 iterations) at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58)                                                           |
+|                                                                                                                                                             |           <iteration 1> at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58)                                                              |
+|                                                                                                                                                             |             step.apply(ImperativeExecutionFlowImpl#1): ImperativeExecutionFlowImpl#1 at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58) |
+|                                                                                                                                                             |               executionFlow.map(TimesTen#1): ImperativeExecutionFlowImpl#1 at DelayedExecutionFlowImpl.Map.apply(DelayedExecutionFlowImpl.java:342)     |
+|                                                                                                                                                             |                 transformer.apply(2): 20 at ImperativeExecutionFlowImpl.map(ImperativeExecutionFlowImpl.java:99)                                        |
+|                                                                                                                                                             |                   apply(2): 20 at TimesTen.apply(DelayedExecutionFlowTest.kt:19)                                                                        |
+|                                                                                                                                                             |             step.atomicSetOutput(ImperativeExecutionFlowImpl#1): OnComplete#1 at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:59)        |
+|                                                                                                                                                             |               output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:246)                                         |
+|                                                                                                                                                             |               next ➜ OnComplete#1 at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:250)                                   |
+|                                                                                                                                                             |           <iteration 2> at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58)                                                              |
+|                                                                                                                                                             |             step.apply(ImperativeExecutionFlowImpl#1): ImperativeExecutionFlowImpl#1 at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:58) |
+|                                                                                                                                                             |               executionFlow.onComplete(RecordingCallback#1) at DelayedExecutionFlowImpl.OnComplete.apply(DelayedExecutionFlowImpl.java:410)             |
+|                                                                                                                                                             |                 fn.accept(20, null) at ImperativeExecutionFlowImpl.onComplete(ImperativeExecutionFlowImpl.java:132)                                     |
+|                                                                                                                                                             |                   accept(20, null) at RecordingCallback.accept(DelayedExecutionFlowTest.kt:30)                                                          |
+|                                                                                                                                                             |                     rec.add(20): true at RecordingCallback.accept(DelayedExecutionFlowTest.kt:32)                                                       |
+|                                                                                                                                                             |                       MONITORENTER at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:26)                                                         |
+|                                                                                                                                                             |                       seen.add(20): true at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:26) [recursive call x 2 times]                        |
+|                                                                                                                                                             |                         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                               |
+|                                                                                                                                                             |                         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                               |
+|                                                                                                                                                             |                         elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                              |
+|                                                                                                                                                             |                         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                   |
+|                                                                                                                                                             |                         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                         |
+|                                                                                                                                                             |                           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                |
+|                                                                                                                                                             |                           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                           |
+|                                                                                                                                                             |                           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                           |
+|                                                                                                                                                             |                           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                     |
+|                                                                                                                                                             |                           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                           |
+|                                                                                                                                                             |                         Array<Object>#2[0] = 20 at ArrayList.add(ArrayList.java:455)                                                                    |
+|                                                                                                                                                             |                         size = 1 at ArrayList.add(ArrayList.java:456)                                                                                   |
+|                                                                                                                                                             |                       MONITOREXIT at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:26)                                                          |
+|                                                                                                                                                             |             step.atomicSetOutput(ImperativeExecutionFlowImpl#1): null at DelayedExecutionFlowImpl.work(DelayedExecutionFlowImpl.java:59)                |
+|                                                                                                                                                             |               output ➜ null at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:246)                                         |
+|                                                                                                                                                             |               next ➜ null at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:250)                                           |
+|                                                                                                                                                             |               switch                                                                                                                                    |
+| seen(): [20]                                                                                                                                                |                                                                                                                                                         |
+|   rec.snapshot(): ArrayList#2 at DelayedExecutionFlowTest.seen(DelayedExecutionFlowTest.kt:55)                                                              |                                                                                                                                                         |
+|     MONITORENTER at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:27)                                                                               |                                                                                                                                                         |
+|     ArrayList.<init>(ArrayList#1): ArrayList#2 at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:27)                                                 |                                                                                                                                                         |
+|       AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:180)                                                                            |                                                                                                                                                         |
+|         AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                                               |                                                                                                                                                         |
+|           Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                             |                                                                                                                                                         |
+|       c.toArray(): Array<Object>#3 at ArrayList.<init>(ArrayList.java:181)                                                                                  |                                                                                                                                                         |
+|         elementData ➜ Array<Object>#2 at ArrayList.toArray(ArrayList.java:369)                                                                              |                                                                                                                                                         |
+|         size ➜ 1 at ArrayList.toArray(ArrayList.java:369)                                                                                                   |                                                                                                                                                         |
+|         Arrays.copyOf(Array<Object>#2, 1): Array<Object>#3 at ArrayList.toArray(ArrayList.java:369)                                                         |                                                                                                                                                         |
+|       c.getClass(): ArrayList.class at ArrayList.<init>(ArrayList.java:183)                                                                                 |                                                                                                                                                         |
+|     MONITOREXIT at Recorder.<unknown method>(DelayedExecutionFlowTest.kt:27)                                                                                |                                                                                                                                                         |
+|   result: [20]                                                                                                                                              |                                                                                                                                                         |
+| peek(): null                                                                                                                                                |                                                                                                                                                         |
+|   flow.tryCompleteValue(): null at DelayedExecutionFlowTest.peek(DelayedExecutionFlowTest.kt:53)                                                            |                                                                                                                                                         |
+|     tryComplete(): null at ExecutionFlow.tryCompleteValue(ExecutionFlow.java:233)                                                                           |                                                                                                                                                         |
+|       tail ➜ OnComplete#1 at DelayedExecutionFlowImpl.tryComplete(DelayedExecutionFlowImpl.java:179)                                                        |                                                                                                                                                         |
+|       tail.output ➜ null at DelayedExecutionFlowImpl.tryComplete(DelayedExecutionFlowImpl.java:179)                                                         |                                                                                                                                                         |
+|   result: null                                                                                                                                              |                                                                                                                                                         |
+|                                                                                                                                                             |               output = ImperativeExecutionFlowImpl#1 at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:254)                |
+|                                                                                                                                                             |               next ➜ null at DelayedExecutionFlowImpl.Step.atomicSetOutput(DelayedExecutionFlowImpl.java:255)                                           |
+|                                                                                                                                                             |       head = null at DelayedExecutionFlowImpl.completeLazy(DelayedExecutionFlowImpl.java:82)                                                            |
+|                                                                                                                                                             |   result: void                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at DelayedExecutionFlowTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=DelayedExecutionFlowTest method=classic status=FAIL millis=27649

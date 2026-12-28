@@ -1,0 +1,182 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a generation runs with another generation's settings (APIs/models to generate, skipFormModel, generateAliasAsModel), so it generates the wrong files; shown on the online service's thread structure with real threads",
+   "title": "GlobalSettings: threads started by a thread that has used GlobalSettings share its Properties object, so one code generation reads another's settings (every request thread of the online generator service starts with the main thread's settings)",
+   "structure": "org.openapitools.codegen.config.GlobalSettings",
+   "summary": "GlobalSettings keeps the per-run settings in an InheritableThreadLocal<Properties> (GlobalSettings.java:41-50) that overrides initialValue but not childValue, whose JDK default hands the parent's object itself to every child thread. Threads created by a thread that has read or written a setting therefore share one Properties object: one run's setProperty is read by another run and by the parent, and DefaultGenerator's reset at the end of a run (DefaultGenerator.java:1369) only detaches the calling thread. In the online service, the static initializer of GenApiService makes the main thread read a setting before Tomcat prestarts its request threads from it, so all request threads share it and a request's skipFormModel/generateAliasAsModel leak into later requests.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingGlobalSettingsSharedTest.classic.log): run1 sets Pet, run2 sets Store, run1 reads Store, the parent reads Store; both threads' properties.get() return Properties#1. Without Lincheck (verify-logs/FindingGlobalSettingsRealThreadsTest.realThreads.log, deterministic, latches): two threads started by a parent that read a setting -> run 1 reads back apis=Store instead of Pet; the online shape (the parent runs DefaultCodegen's static initializer, then prestarts two workers; request 1 runs N4jsClientCodegen.processOpts and DefaultCodegen.processOpts with generateAliasAsModel=true, then GlobalSettings.reset() as DefaultGenerator does) -> request 2 on the other worker reads skipFormModel=false and generateAliasAsModel=true, and so does the parent; controls clean (parent without settings: skipFormModel=null, aliasAsModel=false; GenerateBatch's reset-first: clean). The agent's sc/jmm runs (exhausted, 4 executions) show the same outcomes; no relaxed memory involved.",
+   "contract": "\"This provides a set of properties specific to the executing thread, such that the generator may not modify system properties consumed by other threads.\" (GlobalSettings.java:31-32); the design issue that introduced it (#1597) names the aim: 'This would also guarantee right behaviour, if you want to run two parallel executions of generator-plugin.'",
+   "upstream": "not reported as such; #1597 (closed 2019) introduced the InheritableThreadLocal; #7601 (closed) and #7733 (open) report cross-task settings under Gradle 6.6 (#7601 traced it to gradle/gradle#17344, Properties.clone() of the shared system properties, the reason for the comment at GlobalSettings.java:44), not to the inheritance; nothing about the online service. Unchanged on master (GlobalSettings.java identical at 62ebc579 and on today's master: InheritableThreadLocal at line 41, no childValue)",
+   "repro": [
+    {
+     "class": "FindingGlobalSettingsSharedTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingGlobalSettingsSharedTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingGlobalSettingsSharedTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingGlobalSettingsRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingGlobalSettingsSharedTest.kt",
+    "FindingGlobalSettingsRealThreadsTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingGlobalSettingsSharedTest.classic.log",
+    "verify-logs/FindingGlobalSettingsRealThreadsTest.realThreads.log",
+    "FindingGlobalSettingsSharedTest.sc.log",
+    "FindingGlobalSettingsSharedTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Precondition (the creating thread used GlobalSettings first) checked per shipped path: online service MEETS it (GenApiService.java:67-80 static init on Spring's main thread -> DefaultCodegen.java:165; Spring Boot 2.7.18 starts the Tomcat 9.0.83 connector in WebServerStartStopLifecycle.start() after singletons exist, Tomcat's ThreadPoolExecutor constructor calls prestartAllCoreThreads() (ThreadPoolExecutor.java:1370), later threads are created by the poller, itself created by main; Generator.java:151 never resets first). GenerateBatch does NOT (reset first, GenerateBatch.java:208). Maven -T does NOT (MultiThreadedBuilder submits from main, which runs no mojo in that mode; maven-core 3.9.9 MultiThreadedBuilder.java:89,134,159); mvnd not checked. Gradle plugin does NOT (classloader or process isolation per task, reset in finally, GenerateTask.kt:124, 267). The sc/jmm runs shrink System.getProperties() to nine entries to avoid the L32 remainder (G1); classic keeps all. Fix: override childValue to return a copy, or use a plain ThreadLocal."
+  },
+  {
+   "key": "F2",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "no documented thread-safety contract and no concurrent caller",
+   "title": "ValidationResult.getErrors() throws ConcurrentModificationException while addResult() adds a result",
+   "structure": "org.openapitools.codegen.validation.ValidationResult",
+   "summary": "The results live in a Collections.synchronizedList (ValidationResult.java:36); addResult (95-102) and consume (104-109) lock it, but getValid/getErrors/getWarnings (60-62, 69-75, 82-88) stream over it without the lock, so a concurrent add makes the ArrayList spliterator throw ConcurrentModificationException. The race is real JDK behaviour, but nothing promises that a ValidationResult may be shared between threads, and no caller shares one.",
+   "evidence": "classic FAIL, re-run by the verifier (verify-logs/FindingValidationResultStreamTest.classic.log): addError(); errors(): ConcurrentModificationException || addError(); errors(): 2.",
+   "contract": "none: the class comment is 'Encapsulates details about the result of a validation test.' (ValidationResult.java:24-26); no Javadoc mentions threads. Callers build and fill one instance per call on one thread: GenericValidator.validate (GenericValidator.java:45-57) and OpenApiEvaluator.validate (OpenApiEvaluator.java:37-147, sequential forEach loops); no parallel stream or executor anywhere in the generator.",
+   "upstream": "not found; unchanged on master",
+   "repro": [
+    {
+     "class": "FindingValidationResultStreamTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingValidationResultStreamTest.kt",
+    "ValidationResultTest.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingValidationResultStreamTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The half-done synchronisation (synchronized writers, unsynchronised streams) suggests intent but is not a promise. The agent's explanations/F2.md and stories/F2.json are left in place but are not for publication. The a.consume(b) || b.consume(a) lock-order deadlock (by inspection) is BY-DESIGN for the same reason."
+  },
+  {
+   "key": "S1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core naming operation returns another generator's result, so generated identifiers break that generator's own rules (Python enum X_PERIOD_Y instead of X_DOT_Y) depending on what else ran in the JVM",
+   "title": "StringUtils.escape: the static cache key leaves out the replacement words, so a generator gets the escaped name another generator computed with other words (Python's Dot vs. Period)",
+   "structure": "org.openapitools.codegen.utils.StringUtils",
+   "summary": "escape() caches by (name, replacementMap.keySet(), charactersToAllow, appendToReplacement) (StringUtils.java:264, EscapedNameOptions 213-249) in a static Caffeine cache kept 5 s after the last access (lines 39, 46-50), but the result depends on the replacement words (line 271). PythonClientCodegen changes only the word for '.' (PythonClientCodegen.java:287), so its map has the default key set, and AbstractPythonCodegen.java:1288 and AbstractDartCodegen.java:442 make the same call: two generations in one JVM get each other's escaped names.",
+   "evidence": "sequential plain JUnit, re-run by the verifier (verify-logs/NameCacheKeyTest.crossGeneratorPollution.log): escape(\"x.y\", Dot map) after the Period map returns xPeriod_y (expected xDot_y); escape(\"u.v\", Period map) after the Dot map returns uDot_v (expected uPeriod_v). No concurrency involved.",
+   "contract": "the generator's own replacement map: PythonClientCodegen.java:286-287 ('// map to Dot instead of Period', specialCharReplacements.put(\".\", \"Dot\")); escape's Javadoc: '@param replacementMap map of replacement characters for non-allowed characters' (StringUtils.java:255)",
+   "upstream": "not reported as such: #23321 (open, mvnd parallel builds) lists the StringUtils caches among suspects of cross-module contamination but attributes the root cause to swagger-parser 2.1.24 and does not name the missing key parts; unchanged on master (StringUtils.java identical at 62ebc579)",
+   "repro": [
+    {
+     "class": "NameCacheKeyTest",
+     "method": "crossGeneratorPollution",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "NameCacheKeyTest.kt"
+   ],
+   "logs": [
+    "verify-logs/NameCacheKeyTest.crossGeneratorPollution.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Outside the concurrency scope (found sequentially by the agent, noted in its RESULT.md; the lead decides whether to publish). The test uses DefaultCodegen's map and a copy with '.' -> 'Dot', which is what PythonClientCodegen does; the real Python/Dart calls take the same charactersToAllow and suffix. Needs two generations escaping the same string within 5 s of the last access in one JVM (CLI batch, online service, Maven plugin executions in one build)."
+  },
+  {
+   "key": "S2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core naming operation returns another generator's result: a generator without allowUnicodeIdentifiers emits non-ASCII identifiers, one with it loses letters",
+   "title": "DefaultCodegen.sanitizeName: the static cache key leaves out allowUnicodeIdentifiers, so a generator gets the name another generator sanitized under the other setting",
+   "structure": "org.openapitools.codegen.DefaultCodegen",
+   "summary": "sanitizeName caches by (name, removeCharRegEx, exceptions) (DefaultCodegen.java:6984, SanitizeNameOptions 9057-9089) in a static Caffeine cache kept 10 s after the last access (lines 166-171), but the computation reads the instance field allowUnicodeIdentifiers (line 7022): with it \\W keeps letters such as é, without it they are removed (line 7028). Two generations in one JVM with different settings get each other's names.",
+   "evidence": "sequential plain JUnit, re-run by the verifier (verify-logs/NameCacheKeyTest.crossGeneratorPollution.log): sanitizeName(\"café\") returns café for a generator without Unicode identifiers after one with them (expected caf); sanitizeName(\"naïve\") returns nave for a generator with Unicode identifiers after one without (expected naïve).",
+   "contract": "the option itself: allowUnicodeIdentifiers is a per-generator option (CodegenConstants.ALLOW_UNICODE_IDENTIFIERS, read per instance at DefaultCodegen.java:433) whose effect is the branch at line 7022",
+   "upstream": "not found (#23321 lists DefaultCodegen.sanitizedNameCache among suspects without naming the key); unchanged on master (same code at DefaultCodegen.java:7082/7120 at 62ebc579)",
+   "repro": [
+    {
+     "class": "NameCacheKeyTest",
+     "method": "crossGeneratorPollution",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "NameCacheKeyTest.kt"
+   ],
+   "logs": [
+    "verify-logs/NameCacheKeyTest.crossGeneratorPollution.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Outside the concurrency scope, like S1; the lead decides whether to publish. Needs two generations with different allowUnicodeIdentifiers sanitizing the same non-ASCII name within 10 s in one JVM."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G2: under sc/jmm the final `key` of a HashMap node built before the run reads as an object number that names no object of the current exploration (Object#72, printed null), so jmustache's partial lookup through MustacheEngineAdapter misses and every render throws TemplateNotFoundException",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapMustacheHashMapTemplatesTest.kt",
+   "log": "verify-logs/ToolGapMustacheHashMapTemplatesTest.sc.log",
+   "notes": "Re-run by the verifier: sc FAIL, identical to the agent's log (renderB(): TemplateNotFoundException in both threads and the post part); classic PASS (agent). Graph: T0:733 'Read^rsp Node#20.HashMap$Node.key final read=Object#72', rf T0:21 (the discovery 'Alloc Node#20' of the pre-run node), also T0:885 and T1:621; the run-time keys of this exploration are String#71, #82, #107 (\"p.mustache\"), and no object #72 exists in it; the b.mustache node, whose key the test also passes as a literal argument, reads String#41(\"b.mustache\") correctly. What Lincheck does wrong: the allocation label of the discovered node caches the initial value of `key` as an object number for all later explorations (ObjectAllocationLabel.getInitialValue, EventLabel.kt:273-275, filled through getOrRegisterInitialValueID, EventStructure.kt:1419-1421), and in this exploration that number is bound to no object. Same defect as the easyexcel verifier's G2 (tests/ToolGapStaticPreRunObjectTest.kt: the init label's cached number of the pre-run Locale.defaultLocale names a new object or null in a later exploration, EventLabel.kt:240-241): same cache-of-object-numbers mechanism, here for an instance field of a pre-run object instead of a static field. Likely trigger here (not confirmed): Strings are tracked by value (ObjectTracker.kt:530-538, 613-617), so the pre-run key gets the number of an equal String allocated in the exploration that filled the cache. Two reductions without jmustache passed (tests/ToolGapPreRunMapKeyTest.kt: the adapter's computeIfAbsent/get/put shape with run-time key, through a capturing lambda, under a ReentrantLock; 200 invocations each, sc and classic; tests/ToolGapPreRunStringKeyTest.kt: a flag-dependent allocation shift, exhausted after 2 executions), so the smallest reproducer is the agent's. Not in data/lincheck-issues.json; L15/L16 family."
+  },
+  {
+   "title": "G1: inside an explore() block (all parallel part) GlobalSettings.initialValue's copy of ~60 system properties resizes a ConcurrentHashMap; the loop is cut at iteration 51 and reported as a livelock; with loopBound 500 one execution then hits the invocation timeout",
+   "defect": "L32",
+   "genuine": true,
+   "test": "n/a (earlier versions of tests/FindingGlobalSettingsSharedTest.kt)",
+   "log": "attempt-exploreWith/FindingGlobalSettingsSharedTest.sc.log",
+   "notes": "Catalogued (L32, open remainder per GUIDE-RUN3 section 6); not re-run by the verifier. The kept logs are of the second attempt (loopBound 500: 'Concurrent test has hung', completed=0); the iteration-51 logs were overwritten. Worked around in the final test by shrinking System.getProperties() for sc/jmm."
+  },
+  {
+   "title": "G3: sc/jmm too slow for jmustache compile + execute (MustacheEngineAdapterTest TIMEOUT under both at 120 s; 40 invocations of the custom scenario: sc PASS in 116 s, jmm TIMEOUT)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/MustacheEngineAdapterSameTemplateTest.kt",
+   "log": "MustacheEngineAdapterSameTemplateTest.jmm.log",
+   "notes": "Catalogued slowness (L26, open); not re-run by the verifier."
+  }
+ ]
+}

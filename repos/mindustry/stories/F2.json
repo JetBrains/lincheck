@@ -1,0 +1,101 @@
+{
+  "finding": "F2",
+  "caption": "A game hosted through Steam: the static stream counter StreamBegin.lastid holds 2; an executor thread (a client's assets) and the main thread (a texture for the same client) each start a stream at the same time.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "executor thread (asset stream)"
+    },
+    {
+      "id": "T2",
+      "name": "main thread (texture stream)"
+    }
+  ],
+  "state": [
+    {
+      "key": "lastid",
+      "label": "StreamBegin.lastid (static)",
+      "kind": "value"
+    },
+    {
+      "key": "id1",
+      "label": "T1 stream id",
+      "kind": "value"
+    },
+    {
+      "key": "id2",
+      "label": "T2 stream id",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "lastid": 2,
+    "id1": "-",
+    "id2": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "new StreamBegin()",
+      "action": "lastid++ starts: reads the counter",
+      "src": "Packets.java:94",
+      "reads": "lastid → 2"
+    },
+    {
+      "thread": "T2",
+      "op": "new StreamBegin()",
+      "action": "lastid++ starts: reads the counter before T1 has written it back",
+      "src": "Packets.java:94",
+      "reads": "lastid → 2",
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "new StreamBegin()",
+      "action": "writes the counter back and takes the old value as its id",
+      "src": "Packets.java:94",
+      "set": {
+        "lastid": 3,
+        "id1": 2
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "new StreamBegin()",
+      "action": "writes the same value back and takes the same id",
+      "src": "Packets.java:94",
+      "set": {
+        "lastid": 3,
+        "id2": 2
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "sendStream(assets)",
+      "action": "sends its StreamBegin and tags its chunks with id 2",
+      "src": "NetConnection.java:114-124"
+    },
+    {
+      "thread": "T2",
+      "op": "sendStream(texture)",
+      "action": "sends its StreamBegin and tags its chunks with id 2 as well",
+      "src": "NetConnection.java:114-124"
+    },
+    {
+      "thread": "after",
+      "op": "client receives",
+      "action": "the second StreamBegin replaces the builder of id 2, so the chunks of both streams go into one builder",
+      "src": "Net.java:292, 299"
+    },
+    {
+      "thread": "after",
+      "op": "client receives",
+      "action": "once that builder has its total it is removed, and the next chunk with id 2 has no builder: the client throws and disconnects",
+      "src": "Net.java:301, 312-313",
+      "result": "RuntimeException: Received stream chunk without a StreamBegin beforehand!",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "Both streams got id 2 and the counter moved only from 2 to 3. In any order of the two creations the ids would be 2 and 3, so the client could tell the streams apart."
+}

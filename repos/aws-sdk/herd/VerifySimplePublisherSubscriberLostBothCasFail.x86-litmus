@@ -1,0 +1,20 @@
+X86_64 VerifySimplePublisherSubscriberLostBothCasFail
+"SimplePublisher lost delivery, HotSpot x86: subscribe() stores subscriber, osip=1 (volatile: mov+fence), loses the CAS on processingQueue, osip=0, loses the CAS again; send() wins the CAS, reads subscriber, releases processingQueue (volatile), peeks the queue, reads subscriber"
+{
+[s]=0; [o]=0; [q]=0; [h]=0;
+}
+ P0                      | P1                      ;
+ movl $1,(s)             | movl $0,%eax            ;
+ movl $1,(o)             | movl $1,%ecx            ;
+ mfence                  | lock cmpxchgl (q),%ecx  ;
+ movl $0,%eax            | movl %eax,%ebx          ;
+ movl $1,%ecx            | movl (s),%edx           ;
+ lock cmpxchgl (q),%ecx  | movl $0,(q)             ;
+ movl %eax,%ebx          | mfence                  ;
+ movl $0,(o)             | movl (h),%esi           ;
+ mfence                  | movl (s),%edi           ;
+ movl $0,%eax            |                         ;
+ movl $1,%ecx            |                         ;
+ lock cmpxchgl (q),%ecx  |                         ;
+locations [0:rbx; 0:rax; 1:rbx; 1:rdx; 1:rdi;]
+exists (0:rbx=1 /\ 0:rax=1 /\ 1:rbx=0 /\ 1:rdi=0)

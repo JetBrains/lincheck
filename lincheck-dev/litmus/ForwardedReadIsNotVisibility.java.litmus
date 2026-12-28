@@ -1,0 +1,21 @@
+Java ForwardedReadIsNotVisibility
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  X.set(1);
+  int r01 = X.getVolatile();
+  Y.set(1);
+}
+
+Thread1 {
+  int r10 = Y.getVolatile();
+  int r11 = X.get();
+}
+
+locations [0:r01; 1:r10; 1:r11;]
+exists (0:r01=1 /\ 1:r10=1 /\ 1:r11=0)

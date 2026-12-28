@@ -1,0 +1,26 @@
+Java CompositeChildrenNpe
+
+{
+c = 0; t = 0; k = 0; v = 0; g = 0;
+0:C=c; 0:T=t; 0:K=k; 0:V=v; 0:G=g;
+1:C=c; 1:T=t; 1:K=k; 1:V=v;
+}
+
+Thread0 {
+  int x = G.compareAndExchange(0, 1);
+  T.set(1);
+  K.set(1);
+  V.set(1);
+  C.set(1);
+  G.setVolatile(0);
+}
+
+Thread1 {
+  int rc = C.get();
+  int rt = T.get();
+  int rk = K.get();
+  int rv = V.get();
+}
+
+exists
+(1:rc=1 /\ 1:rt=1 /\ 1:rk=1 /\ 1:rv=0)

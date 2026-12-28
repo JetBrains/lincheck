@@ -1,0 +1,33 @@
+{
+  "finding": "F4",
+  "caption": "RealmCacheManager.computeSerialized for one realm id; thread 1 computes twice in a row, thread 2 once.",
+  "threads": [
+    {"id": "T1", "name": "worker 1"},
+    {"id": "T2", "name": "worker 2"}
+  ],
+  "state": [
+    {"key": "map", "label": "cacheInteractions[realm-1]", "kind": "value"},
+    {"key": "held", "label": "locks held", "kind": "text"},
+    {"key": "running", "label": "computations running", "kind": "value"}
+  ],
+  "initial": {"map": "(none)", "held": "-", "running": 0},
+  "steps": [
+    {"thread": "T2", "op": "computeSerialized()", "action": "computeIfAbsent creates lock L1 and installs it, but has not returned yet",
+     "src": "RealmCacheManager.java:141", "set": {"map": "L1"}},
+    {"thread": "T1", "op": "computeSerialized()", "action": "gets L1, locks it, finds L1 in the map and computes alone",
+     "src": "RealmCacheManager.java:141-150", "set": {"held": "T1: L1", "running": 1}},
+    {"thread": "T1", "op": "computeSerialized()", "action": "the computation ends; unlocks L1 and removes it from the map",
+     "src": "RealmCacheManager.java:152-153", "set": {"held": "-", "running": 0, "map": "(none)"}, "result": "1"},
+    {"thread": "T1", "op": "computeSerialized()", "action": "finds no lock, creates L2, locks it and starts computing",
+     "src": "RealmCacheManager.java:141-150", "set": {"map": "L2", "held": "T1: L2", "running": 1}},
+    {"thread": "T2", "op": "computeSerialized()", "action": "computeIfAbsent returns L1; locks L1, which nobody holds any more",
+     "src": "RealmCacheManager.java:141-143", "set": {"held": "T1: L2, T2: L1"}},
+    {"thread": "T2", "op": "computeSerialized()", "action": "putIfAbsent returns L2, not L1: logs \"Concurrent execution detected\" and computes anyway",
+     "src": "RealmCacheManager.java:145-150", "reads": "cacheInteractions[realm-1] → L2", "set": {"running": 2}, "mark": "bad", "result": "2"},
+    {"thread": "T2", "op": "computeSerialized()", "action": "unlocks L1; removing L1 from the map fails because L2 is there",
+     "src": "RealmCacheManager.java:152-153", "set": {"held": "T1: L2", "running": 1}},
+    {"thread": "T1", "op": "computeSerialized()", "action": "the computation ends; unlocks L2 and removes it",
+     "src": "RealmCacheManager.java:152-153", "set": {"held": "-", "running": 0, "map": "(none)"}, "result": "1"}
+  ],
+  "outcome": "Thread 2's computation of realm-1 ran while thread 1's second one did, although the Javadoc promises that the computation happens only once at a time per Keycloak instance; in any sequential order every computation runs alone."
+}

@@ -1,0 +1,156 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() | enter1() |
+| start0() | start1() |
+| ------------------- |
+| start0() |          |
+| start1() |          |
+| ------------------- |
+
+
+= Scenario 2 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+| close0() | enter1() |
+|          | start1() |
+| ------------------- |
+| start1() |          |
+| ------------------- |
+
+
+= Scenario 3 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() |          |
+| enter1() |          |
+| ------------------- |
+| begin()  | close0() |
+| finish() | start1() |
+| ------------------- |
+| start1() |          |
+| ------------------- |
+
+
+= Scenario 4 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| finish() |          |
+| ------------------- |
+| close1() | start1() |
+| start0() | close0() |
+| ------------------- |
+| start0() |          |
+| ------------------- |
+
+
+= Scenario 5 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start0() |          |
+| ------------------- |
+| close0() | enter1() |
+| begin()  | enter1() |
+| ------------------- |
+| enter1() |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field businessCode
+[WARN] Failed to get object field offset for field category
+
+= Scenario 6 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter1() |          |
+| ------------------- |
+| start1() | close0() |
+| start1() | start0() |
+| ------------------- |
+| begin()  |          |
+| ------------------- |
+
+
+= Scenario 7 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+| enter1() | close1() |
+| close1() | start1() |
+| ------------------- |
+| start1() |          |
+| ------------------- |
+
+
+= Scenario 8 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start1() |          |
+| ------------------- |
+| enter1() | start0() |
+| close1() | close0() |
+| ------------------- |
+| finish() |          |
+| ------------------- |
+
+
+= Scenario 9 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+| start0() | start0() |
+| close1() | close1() |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+
+
+= Scenario 10 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| start1() |          |
+| ------------------- |
+| enter1() | start1() |
+| start0() | start0() |
+| ------------------- |
+| start0() |          |
+| ------------------- |
+
+
+= Scenario 11 / 11 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+| enter0() | close1() |
+| enter0() | close1() |
+| ------------------- |
+| enter0() |          |
+| ------------------- |
+
+
+= No failure found: 11 scenarios, 39 invocations (fewest in one scenario: 1); exploration exhausted in 11 of 11 scenarios =
+HUNT_RESULT class=AiAdmissionLocalTest method=jmm status=PASS millis=79197

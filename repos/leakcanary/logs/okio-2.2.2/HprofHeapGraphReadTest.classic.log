@@ -1,0 +1,56 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 6 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| nextValue(0) | nextValue(1) |
+| --------------------------- |
+| value(2)     |              |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Unable to transform okio/Buffer, proceeding without instrumentation
+	java.lang.IllegalArgumentException: Jump edge must be produced by the last opcode of the source block: 
+	source=B29, target=B13, last=227, jumpIdx=222
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraph.validateEdgeInvariants(BasicBlockControlFlowGraph.kt:212)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.BasicBlockControlFlowGraphKt.toBasicBlockGraph(BasicBlockControlFlowGraph.kt:361)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:105)
+		at org.jetbrains.lincheck.jvm.agent.analysis.controlflow.ControlFlowGraphAnalyzerKt.buildControlFlowGraph(ControlFlowGraphAnalyzer.kt:109)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.MethodInformationKt.computeControlFlowGraph(MethodInformation.kt:205)
+		at org.jetbrains.lincheck.jvm.agent.bytecodeinfo.ClassInformationKt.buildClassInformation(ClassInformation.kt:84)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:165)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$1(LincheckClassFileTransformer.kt:136)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$4$lambda$3$lambda$2(LincheckClassFileTransformer.kt:135)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1740)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:135)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeNewObjectCreation(ManagedStrategy.kt:1547)
+		at sun.nio.ch.lincheck.Injections.beforeNewObjectCreation(Injections.java:1022)
+		at shark.RandomAccessHprofReader$BufferedRecordReader.<init>(RandomAccessHprofReader.kt:80)
+		at shark.RandomAccessHprofReader.readRecord(RandomAccessHprofReader.kt:48)
+		at shark.HprofHeapGraph.readObjectRecord(HprofHeapGraph.kt:358)
+		at shark.HprofHeapGraph.readInstanceDumpRecord$main(HprofHeapGraph.kt:339)
+		at shark.HeapObject$HeapInstance.readRecord(HeapObject.kt:370)
+		at shark.HeapObject$HeapInstance.readFields$lambda$3(HeapObject.kt:449)
+		at kotlin.UnsafeLazyImpl.getValue(Lazy.kt:100)
+		at shark.HeapObject$HeapInstance.readFields$lambda$4(HeapObject.kt:448)
+		at shark.HeapObject$HeapInstance.readFields$lambda$6$lambda$5(HeapObject.kt:456)
+		at kotlin.sequences.TransformingSequence$iterator$1.next(Sequences.kt:243)
+		at kotlin.sequences.FlatteningSequence$iterator$1.next(Sequences.kt:345)
+		at shark.HeapObject$HeapInstance.readField(HeapObject.kt:672)
+		at shark.HeapObject$HeapInstance.get(HeapObject.kt:440)
+		at HprofHeapGraphReadTest.nextValue(HprofHeapGraphReadTest.kt:95)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+HUNT_RESULT class=HprofHeapGraphReadTest method=classic status=TIMEOUT millis=120000

@@ -1,0 +1,32 @@
+{
+  "finding": "F1",
+  "caption": "GlobalSettings on a parent thread that has read one setting; the parent starts two generator runs, T1 and T2, on new threads.",
+  "threads": [
+    {"id": "T1", "name": "run 1"},
+    {"id": "T2", "name": "run 2"}
+  ],
+  "state": [
+    {"key": "parent", "label": "parent's settings object", "kind": "value"},
+    {"key": "t1obj", "label": "T1's settings object", "kind": "value"},
+    {"key": "t2obj", "label": "T2's settings object", "kind": "value"},
+    {"key": "apis", "label": "\"apis\" in object P", "kind": "value"}
+  ],
+  "initial": {"parent": "none", "t1obj": "-", "t2obj": "-", "apis": "-"},
+  "steps": [
+    {"thread": "init", "op": "getProperty(\"x\")", "action": "the parent's first read creates its settings object P, a copy of the system properties",
+     "src": "GlobalSettings.java:43-48, 57", "set": {"parent": "P", "apis": "null"}, "result": "null"},
+    {"thread": "init", "op": "start T1, T2", "action": "both new threads inherit the parent's value: the object P itself, not a copy",
+     "src": "GlobalSettings.java:41", "set": {"t1obj": "P", "t2obj": "P"}, "mark": "bad"},
+    {"thread": "T1", "op": "setProperty(\"apis\", \"Pet\")", "action": "run 1 restricts the APIs to Pet in its settings object",
+     "src": "GlobalSettings.java:61", "set": {"apis": "Pet"}},
+    {"thread": "T2", "op": "setProperty(\"apis\", \"Store\")", "action": "run 2 restricts the APIs to Store in its settings object, which is the same P",
+     "src": "GlobalSettings.java:61", "set": {"apis": "Store"}},
+    {"thread": "T1", "op": "getProperty(\"apis\")", "action": "run 1 reads its setting back and gets run 2's value",
+     "src": "GlobalSettings.java:57", "reads": "apis → Store", "result": "\"Store\"", "mark": "bad"},
+    {"thread": "T2", "op": "getProperty(\"apis\")", "action": "run 2 reads its own value",
+     "src": "GlobalSettings.java:57", "reads": "apis → Store", "result": "\"Store\""},
+    {"thread": "after", "op": "getProperty(\"apis\")", "action": "the parent, which never set apis, finds a child's value",
+     "src": "GlobalSettings.java:57", "reads": "apis → Store", "result": "\"Store\"", "mark": "bad"}
+  ],
+  "outcome": "Run 1 set Pet and read Store, and the parent read Store. With settings specific to each thread, run 1 reads Pet, run 2 reads Store and the parent reads null in every order of the steps."
+}

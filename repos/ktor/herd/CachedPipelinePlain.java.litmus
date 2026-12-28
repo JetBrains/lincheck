@@ -1,0 +1,20 @@
+Java CachedPipelinePlain
+
+{
+q = 0; c = 0;
+0:Q=q; 0:C=c;
+1:Q=q; 1:C=c;
+}
+
+Thread0 {
+  Q.set(1);
+  C.set(1);
+}
+
+Thread1 {
+  int c = C.get();
+  int q = Q.get();
+}
+
+exists
+(1:c=1 /\ 1:q=0)

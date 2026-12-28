@@ -1,0 +1,2 @@
+org.openapitools:openapi-generator-core:7.28.0
+org.openapitools:openapi-generator:7.28.0

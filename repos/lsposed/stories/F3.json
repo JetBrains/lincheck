@@ -1,0 +1,31 @@
+{
+  "finding": "F3",
+  "caption": "The LSPosed daemon has stored a = 0 for group \"g\" and a hooked app has the group open; two binder threads run two commits of the module app, a = 1 and a = 2.",
+  "threads": [
+    {"id": "T1", "name": "updateRemotePreferences a = 1"},
+    {"id": "T2", "name": "updateRemotePreferences a = 2"}
+  ],
+  "state": [
+    {"key": "stored", "label": "ConfigManager: a", "kind": "value"},
+    {"key": "inflight", "label": "T2 about to send", "kind": "pending"},
+    {"key": "app", "label": "hooked app: a", "kind": "value"}
+  ],
+  "initial": {"stored": 0, "inflight": [], "app": 0},
+  "steps": [
+    {"thread": "init", "op": "commit(0), open()", "action": "a = 0 is stored; the hooked app opens g and its callback is subscribed",
+     "src": "LSPModuleService.java:220-221; LSPInjectedModuleService.java:41-44", "set": {"stored": 0, "app": 0}},
+    {"thread": "T2", "op": "commit(2)", "action": "updateModulePrefs installs a = 2",
+     "src": "LSPModuleService.java:220", "set": {"stored": 2}},
+    {"thread": "T2", "op": "commit(2)", "action": "onUpdateRemotePreferences takes the app's callback from the list and is about to send {a=2}",
+     "src": "LSPInjectedModuleService.java:80-82", "set": {"inflight": ["onUpdate({a=2})"]}},
+    {"thread": "T1", "op": "commit(1)", "action": "updateModulePrefs installs a = 1",
+     "src": "LSPModuleService.java:220", "set": {"stored": 1}},
+    {"thread": "T1", "op": "commit(1)", "action": "sends {a=1} to the app, which applies it",
+     "src": "LSPModuleService.java:221; LSPInjectedModuleService.java:84", "set": {"app": 1}, "result": "void"},
+    {"thread": "T2", "op": "commit(2)", "action": "sends {a=2}, the change that was stored first; the app applies it last",
+     "src": "LSPInjectedModuleService.java:84", "mark": "bad", "set": {"inflight": [], "app": 2}, "result": "void"},
+    {"thread": "after", "op": "stored(), view()", "action": "the daemon has 1, the hooked app shows 2",
+     "mark": "bad", "result": "stored 1, view 2"}
+  ],
+  "outcome": "The daemon stored the commits in the order 2, 1 but sent them in the order 1, 2, so the hooked app shows 2 while the daemon (and every app that opens the group later) has 1. In either order of the two commits both would agree."
+}

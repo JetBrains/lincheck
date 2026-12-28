@@ -1,0 +1,26 @@
+Java EntryCacheGetRace
+"glide sqljournaldiskcache JournaledLruDiskCache.get: two readers of one entry. S is the AQS state of the entry's ReentrantReadWriteLock (read-lock acquisition is a CAS on it); the first reader stores file, then state (EntryCache.setPresent, lines 70-73, plain fields); the second reads state, then file (isPresent line 67, getFile line 59, plain)"
+
+{
+s = 0; file = 0; state = 0;
+0:S=s; 0:F=file; 0:ST=state;
+1:S=s; 1:F=file; 1:ST=state;
+}
+
+Thread0 {
+  int a0 = S.compareAndExchange(0, 1);
+  F.set(1);
+  ST.set(1);
+}
+
+Thread1 {
+  int a1 = S.compareAndExchange(1, 2);
+  int st = ST.get();
+  int f = 7;
+  if (st == 1) {
+    f = F.get();
+  }
+}
+
+exists
+(0:a0=0 /\ 1:a1=1 /\ 1:st=1 /\ 1:f=0)

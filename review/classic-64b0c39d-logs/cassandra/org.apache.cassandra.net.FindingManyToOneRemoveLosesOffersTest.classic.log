@@ -1,0 +1,165 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| offer(1)  |          |
+| -------------------- |
+| remove(1) | offer(2) |
+| -------------------- |
+| offer(3)  |          |
+| poll()    |          |
+| poll()    |          |
+| -------------------- |
+
+---- FAILURE: classic(org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| offer(1): true  |                |
+| -------------------------------- |
+| remove(1): true | offer(2): true |
+| -------------------------------- |
+| offer(3): true  |                |
+| poll(): null    |                |
+| poll(): null    |                |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |    Thread 2    |
+| ------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                           |                |
+| ------------------------------------------------------------------------------------------------------------------------- |
+| remove(1): true                                                                                          |                |
+|   q.remove(1): true                                                                                      |                |
+|     head ➜ Node#2                                                                                        |                |
+|     prev.next ➜ Node#1                                                                                   |                |
+|     loop(1 iterations) at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:134) |                |
+|     next.next ➜ null                                                                                     |                |
+|     prev.lazySetNext(null)                                                                               |                |
+|       switch                                                                                             |                |
+|                                                                                                          | offer(2): true |
+|       next.lazySet(null)                                                                                 |                |
+|     next.lazySetNext(Node#1)                                                                             |                |
+|     next.item = null                                                                                     |                |
+|   result: true                                                                                           |                |
+| ------------------------------------------------------------------------------------------------------------------------- |
+| offer(3): true                                                                                           |                |
+| poll(): null                                                                                             |                |
+| poll(): null                                                                                             |                |
+| ------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                           Thread 1                                                                           |                                                                           Thread 2                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                                                               |                                                                                                                                                              |
+|   q.offer(1): true at FindingManyToOneRemoveLosesOffersTest.offer(FindingManyToOneRemoveLosesOffersTest.kt:14)                                               |                                                                                                                                                              |
+|     internalOffer(1): null at ManyToOneConcurrentLinkedQueue.offer(ManyToOneConcurrentLinkedQueue.java:175)                                                  |                                                                                                                                                              |
+|       ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(1): Node#1 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:199) |                                                                                                                                                              |
+|         Object.<init>(): Node#1 at ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(ManyToOneConcurrentLinkedQueue.java:335)                               |                                                                                                                                                              |
+|       tail ➜ Node#2 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:201)                                                 |                                                                                                                                                              |
+|       loop(1 iterations) at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                            |                                                                                                                                                              |
+|         <iteration 1> at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                               |                                                                                                                                                              |
+|           p.next ➜ null at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                             |                                                                                                                                                              |
+|           p.casNext(null, Node#1): true at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:207)                             |                                                                                                                                                              |
+|             next.compareAndSet(null, Node#1): true at ManyToOneConcurrentLinkedQueuePadding1.Node.casNext(ManyToOneConcurrentLinkedQueue.java:342)           |                                                                                                                                                              |
+|       p.item ➜ null at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:212)                                                 |                                                                                                                                                              |
+|   result: true                                                                                                                                               |                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| remove(1): true                                                                                                                                              |                                                                                                                                                              |
+|   q.remove(1): true at FindingManyToOneRemoveLosesOffersTest.remove(FindingManyToOneRemoveLosesOffersTest.kt:16)                                             |                                                                                                                                                              |
+|     head ➜ Node#2 at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:131)                                                          |                                                                                                                                                              |
+|     prev.next ➜ Node#1 at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:132)                                                     |                                                                                                                                                              |
+|     loop(1 iterations) at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:134)                                                     |                                                                                                                                                              |
+|       <iteration 1> at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:134)                                                        |                                                                                                                                                              |
+|         next.item ➜ 1 at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:136)                                                      |                                                                                                                                                              |
+|         o.equals(1): true at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:136)                                                  |                                                                                                                                                              |
+|     next.next ➜ null at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:138)                                                       |                                                                                                                                                              |
+|     prev.lazySetNext(null) at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:138)                                                 |                                                                                                                                                              |
+|       switch                                                                                                                                                 |                                                                                                                                                              |
+|                                                                                                                                                              | offer(2): true                                                                                                                                               |
+|                                                                                                                                                              |   q.offer(2): true at FindingManyToOneRemoveLosesOffersTest.offer(FindingManyToOneRemoveLosesOffersTest.kt:14)                                               |
+|                                                                                                                                                              |     internalOffer(2): 1 at ManyToOneConcurrentLinkedQueue.offer(ManyToOneConcurrentLinkedQueue.java:175)                                                     |
+|                                                                                                                                                              |       ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(2): Node#3 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:199) |
+|                                                                                                                                                              |         Object.<init>(): Node#3 at ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(ManyToOneConcurrentLinkedQueue.java:335)                               |
+|                                                                                                                                                              |       tail ➜ Node#2 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:201)                                                 |
+|                                                                                                                                                              |       loop(2 iterations) at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                            |
+|                                                                                                                                                              |         <iteration 1> at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                               |
+|                                                                                                                                                              |           p.next ➜ Node#1 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                           |
+|                                                                                                                                                              |         <iteration 2> at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                               |
+|                                                                                                                                                              |           p.next ➜ null at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                             |
+|                                                                                                                                                              |           p.casNext(null, Node#3): true at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:207)                             |
+|                                                                                                                                                              |             next.compareAndSet(null, Node#3): true at ManyToOneConcurrentLinkedQueuePadding1.Node.casNext(ManyToOneConcurrentLinkedQueue.java:342)           |
+|                                                                                                                                                              |       casTail(Node#2, Node#3): true at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:211)                                 |
+|                                                                                                                                                              |         tail.compareAndSet(Node#2, Node#3): true at ManyToOneConcurrentLinkedQueueTail.casTail(ManyToOneConcurrentLinkedQueue.java:317)                      |
+|                                                                                                                                                              |       p.item ➜ 1 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:212)                                                    |
+|                                                                                                                                                              |   result: true                                                                                                                                               |
+|       next.lazySet(null) at ManyToOneConcurrentLinkedQueuePadding1.Node.lazySetNext(ManyToOneConcurrentLinkedQueue.java:347)                                 |                                                                                                                                                              |
+|     next.lazySetNext(Node#1) at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:139)                                               |                                                                                                                                                              |
+|       next.lazySet(Node#1) at ManyToOneConcurrentLinkedQueuePadding1.Node.lazySetNext(ManyToOneConcurrentLinkedQueue.java:347)                               |                                                                                                                                                              |
+|     next.item = null at ManyToOneConcurrentLinkedQueue.remove(ManyToOneConcurrentLinkedQueue.java:141)                                                       |                                                                                                                                                              |
+|   result: true                                                                                                                                               |                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(3): true                                                                                                                                               |                                                                                                                                                              |
+|   q.offer(3): true at FindingManyToOneRemoveLosesOffersTest.offer(FindingManyToOneRemoveLosesOffersTest.kt:14)                                               |                                                                                                                                                              |
+|     internalOffer(3): 2 at ManyToOneConcurrentLinkedQueue.offer(ManyToOneConcurrentLinkedQueue.java:175)                                                     |                                                                                                                                                              |
+|       ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(3): Node#4 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:199) |                                                                                                                                                              |
+|         Object.<init>(): Node#4 at ManyToOneConcurrentLinkedQueuePadding1.Node.<init>(ManyToOneConcurrentLinkedQueue.java:335)                               |                                                                                                                                                              |
+|       tail ➜ Node#3 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:201)                                                 |                                                                                                                                                              |
+|       loop(1 iterations) at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                            |                                                                                                                                                              |
+|         <iteration 1> at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                               |                                                                                                                                                              |
+|           p.next ➜ null at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:203)                                             |                                                                                                                                                              |
+|           p.casNext(null, Node#4): true at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:207)                             |                                                                                                                                                              |
+|             next.compareAndSet(null, Node#4): true at ManyToOneConcurrentLinkedQueuePadding1.Node.casNext(ManyToOneConcurrentLinkedQueue.java:342)           |                                                                                                                                                              |
+|       p.item ➜ 2 at ManyToOneConcurrentLinkedQueue.internalOffer(ManyToOneConcurrentLinkedQueue.java:212)                                                    |                                                                                                                                                              |
+|   result: true                                                                                                                                               |                                                                                                                                                              |
+| poll(): null                                                                                                                                                 |                                                                                                                                                              |
+|   q.poll(): null at FindingManyToOneRemoveLosesOffersTest.poll(FindingManyToOneRemoveLosesOffersTest.kt:15)                                                  |                                                                                                                                                              |
+|     head ➜ Node#2 at ManyToOneConcurrentLinkedQueue.poll(ManyToOneConcurrentLinkedQueue.java:102)                                                            |                                                                                                                                                              |
+|     head.next ➜ null at ManyToOneConcurrentLinkedQueue.poll(ManyToOneConcurrentLinkedQueue.java:103)                                                         |                                                                                                                                                              |
+|   result: null                                                                                                                                               |                                                                                                                                                              |
+| poll(): null                                                                                                                                                 |                                                                                                                                                              |
+|   q.poll(): null at FindingManyToOneRemoveLosesOffersTest.poll(FindingManyToOneRemoveLosesOffersTest.kt:15)                                                  |                                                                                                                                                              |
+|     head ➜ Node#2 at ManyToOneConcurrentLinkedQueue.poll(ManyToOneConcurrentLinkedQueue.java:102)                                                            |                                                                                                                                                              |
+|     head.next ➜ null at ManyToOneConcurrentLinkedQueue.poll(ManyToOneConcurrentLinkedQueue.java:103)                                                         |                                                                                                                                                              |
+|   result: null                                                                                                                                               |                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.apache.cassandra.net.FindingManyToOneRemoveLosesOffersTest method=classic status=FAIL millis=11962

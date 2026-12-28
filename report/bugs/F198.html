@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F198 iBotPeaches/Apktool · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=apktool">iBotPeaches/Apktool</a>
+  <span class="pager">
+    <a href="F315.html" id="prev" title="Previous (F315) — key ←">←&nbsp;F315</a>
+    <a href="F278.html" id="next" title="Next (F278) — key →">F278&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F198</span>Two threads that resolve new resource ids at the same time make ResId.of throw ConcurrentModificationException: the process-wide id cache is a plain HashMap</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=unsynchronized">Unsynchronized state</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/iBotPeaches/Apktool">iBotPeaches/Apktool</a> <span class="muted">★ 27,566 · Java · top 100 #82</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apktool:apktool-lib:3.0.3, org.apktool:brut.j.util:3.0.3</dd>
+      <dt>Class</dt>
+      <dd class="mono small">brut.androlib.res.table.ResId</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingResIdConcurrentOfTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingResIdConcurrentOfTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>realThreads<span class="tab-src">FindingResIdConcurrentOfTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>realThreads<span class="tab-src">FindingResIdConcurrentOfTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingResIdConcurrentOfTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/apktool/logs/FindingResIdConcurrentOfTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>of(2130771970)</td><td class='t1'>of(2130771971)</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  ResId.of(2130771971): threw ConcurrentModificationException</td></tr><tr><td class='t0 e'></td><td class='t1'>    sCache.computeIfAbsent(2130771971, Lambda#1): threw ConcurrentModificationException</td></tr><tr><td class='t0 e'></td><td class='t1'>      hash(2130771971): 2130804482</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>      threshold ➜ 12</td></tr><tr><td class='t0 e'></td><td class='t1'>      table ➜ Array&lt;Node&gt;#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      Array&lt;Node&gt;#1[2] ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 4</td></tr><tr><td class='t0 e'></td><td class='t1'>      mappingFunction.apply(2130771971): ResId#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 5</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentModificationException.&lt;init&gt;(): ConcurrentModificationException#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ConcurrentModificationException #1</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.util.ConcurrentModificationException: null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  ResId.of(2130771971): threw ConcurrentModificationException at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    sCache.computeIfAbsent(2130771971, Lambda#1): threw ConcurrentModificationException at ResId.of(ResId.java:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      hash(2130771971): 2130804482 at HashMap.computeIfAbsent(HashMap.java:1191)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      threshold ➜ 12 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      table ➜ Array&lt;Node&gt;#1 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Array&lt;Node&gt;#1[2] ➜ null at HashMap.computeIfAbsent(HashMap.java:1199)</td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1219)</td></tr><tr><td class='t0 e'></td><td class='t1'>      mappingFunction.apply(2130771971): ResId#1 at HashMap.computeIfAbsent(HashMap.java:1220)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0'>  ResId.of(2130771970): ResId#2 at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    sCache.computeIfAbsent(2130771970, Lambda#1): ResId#2 at ResId.of(ResId.java:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hash(2130771970): 2130804483 at HashMap.computeIfAbsent(HashMap.java:1191)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      threshold ➜ 12 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      table ➜ Array&lt;Node&gt;#1 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Array&lt;Node&gt;#1[3] ➜ null at HashMap.computeIfAbsent(HashMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1219)</td><td class='t1 e'></td></tr><tr><td class='t0'>      mappingFunction.apply(2130771970): ResId#2 at HashMap.computeIfAbsent(HashMap.java:1220)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1221)</td><td class='t1 e'></td></tr><tr><td class='t0'>      newNode(2130804483, 2130771970, ResId#2, null): Node#1 at HashMap.computeIfAbsent(HashMap.java:1232)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.Node.&lt;init&gt;(2130804483, 2130771970, ResId#2, null): Node#1 at HashMap.newNode(HashMap.java:1901)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): Node#1 at HashMap.Node.&lt;init&gt;(HashMap.java:287)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Array&lt;Node&gt;#1[3] = Node#1 at HashMap.computeIfAbsent(HashMap.java:1232)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 5 at HashMap.computeIfAbsent(HashMap.java:1236)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1237)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 1 at HashMap.computeIfAbsent(HashMap.java:1237)</td><td class='t1 e'></td></tr><tr><td class='t0'>      afterNodeInsertion(true) at HashMap.computeIfAbsent(HashMap.java:1238)</td><td class='t1 e'></td></tr><tr><td class='t0'>  ResId#2.intValue(): 2130771970 at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 5 at HashMap.computeIfAbsent(HashMap.java:1221)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentModificationException.&lt;init&gt;(): ConcurrentModificationException#1 at HashMap.computeIfAbsent(HashMap.java:1221)</td></tr><tr><td class='t0 e'></td><td class='t1'>        RuntimeException.&lt;init&gt;(): ConcurrentModificationException#1 at ConcurrentModificationException.&lt;init&gt;(ConcurrentModificationException.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ConcurrentModificationException #1</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/apktool/verify-logs/FindingResIdConcurrentOfTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>of(2130771970)</td><td class='t1'>of(2130771971)</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr></tbody></table></div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  ResId.of(2130771971): threw ConcurrentModificationException</td></tr><tr><td class='t0 e'></td><td class='t1'>    sCache.computeIfAbsent(2130771971, Lambda#1): threw ConcurrentModificationException</td></tr><tr><td class='t0 e'></td><td class='t1'>      hash(2130771971): 2130804482</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>      threshold ➜ 12</td></tr><tr><td class='t0 e'></td><td class='t1'>      table ➜ Array&lt;Node&gt;#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      Array&lt;Node&gt;#1[2] ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 4</td></tr><tr><td class='t0 e'></td><td class='t1'>      mappingFunction.apply(2130771971): ResId#1</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 5</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentModificationException.&lt;init&gt;(): ConcurrentModificationException#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ConcurrentModificationException #1</td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.util.ConcurrentModificationException: null</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>of(2130771971): ConcurrentModificationException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  ResId.of(2130771971): threw ConcurrentModificationException at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>    sCache.computeIfAbsent(2130771971, Lambda#1): threw ConcurrentModificationException at ResId.of(ResId.java:34)</td></tr><tr><td class='t0 e'></td><td class='t1'>      hash(2130771971): 2130804482 at HashMap.computeIfAbsent(HashMap.java:1191)</td></tr><tr><td class='t0 e'></td><td class='t1'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      threshold ➜ 12 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      table ➜ Array&lt;Node&gt;#1 at HashMap.computeIfAbsent(HashMap.java:1196)</td></tr><tr><td class='t0 e'></td><td class='t1'>      Array&lt;Node&gt;#1[2] ➜ null at HashMap.computeIfAbsent(HashMap.java:1199)</td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1219)</td></tr><tr><td class='t0 e'></td><td class='t1'>      mappingFunction.apply(2130771971): ResId#1 at HashMap.computeIfAbsent(HashMap.java:1220)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>of(2130771970): 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0'>  ResId.of(2130771970): ResId#2 at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>    sCache.computeIfAbsent(2130771970, Lambda#1): ResId#2 at ResId.of(ResId.java:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hash(2130771970): 2130804483 at HashMap.computeIfAbsent(HashMap.java:1191)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      threshold ➜ 12 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      table ➜ Array&lt;Node&gt;#1 at HashMap.computeIfAbsent(HashMap.java:1196)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Array&lt;Node&gt;#1[3] ➜ null at HashMap.computeIfAbsent(HashMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1219)</td><td class='t1 e'></td></tr><tr><td class='t0'>      mappingFunction.apply(2130771970): ResId#2 at HashMap.computeIfAbsent(HashMap.java:1220)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount ➜ 4 at HashMap.computeIfAbsent(HashMap.java:1221)</td><td class='t1 e'></td></tr><tr><td class='t0'>      newNode(2130804483, 2130771970, ResId#2, null): Node#1 at HashMap.computeIfAbsent(HashMap.java:1232)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.Node.&lt;init&gt;(2130804483, 2130771970, ResId#2, null): Node#1 at HashMap.newNode(HashMap.java:1901)</td><td class='t1 e'></td></tr><tr><td class='t0'>          Object.&lt;init&gt;(): Node#1 at HashMap.Node.&lt;init&gt;(HashMap.java:287)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Array&lt;Node&gt;#1[3] = Node#1 at HashMap.computeIfAbsent(HashMap.java:1232)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 5 at HashMap.computeIfAbsent(HashMap.java:1236)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size ➜ 0 at HashMap.computeIfAbsent(HashMap.java:1237)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 1 at HashMap.computeIfAbsent(HashMap.java:1237)</td><td class='t1 e'></td></tr><tr><td class='t0'>      afterNodeInsertion(true) at HashMap.computeIfAbsent(HashMap.java:1238)</td><td class='t1 e'></td></tr><tr><td class='t0'>  ResId#2.intValue(): 2130771970 at FindingResIdConcurrentOfTest.&lt;unknown method&gt;(FindingResIdConcurrentOfTest.kt:34)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 2130771970</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      modCount ➜ 5 at HashMap.computeIfAbsent(HashMap.java:1221)</td></tr><tr><td class='t0 e'></td><td class='t1'>      ConcurrentModificationException.&lt;init&gt;(): ConcurrentModificationException#1 at HashMap.computeIfAbsent(HashMap.java:1221)</td></tr><tr><td class='t0 e'></td><td class='t1'>        RuntimeException.&lt;init&gt;(): ConcurrentModificationException#1 at ConcurrentModificationException.&lt;init&gt;(ConcurrentModificationException.java:78)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: ConcurrentModificationException #1</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/apktool/logs/FindingResIdConcurrentOfTest.realThreads.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>REAL_THREADS phaseA rounds=40/40 calls=400000 cme=478
+REAL_THREADS phaseB finished=true calls=400000 cme=605
+REAL_THREADS other={} wrong=0 scanFinished=true found=796866/800000 millis=830
+java.lang.IllegalStateException: ResId.of failed under two real threads</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/apktool/verify-logs/FindingResIdConcurrentOfTest.realThreads.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>REAL_THREADS phaseA rounds=40/40 calls=400000 cme=1933
+REAL_THREADS phaseB finished=true calls=400000 cme=477
+REAL_THREADS other={} wrong=0 scanFinished=true found=672733/800000 millis=538
+java.lang.IllegalStateException: ResId.of failed under two real threads</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/apktool/tests/FindingResIdConcurrentOfTest.kt</span><a class="raw" href="../../repos/apktool/tests/FindingResIdConcurrentOfTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apktool 3.0.3 (org.apktool:apktool-lib) — ResId.of(int): the factory of resource ids interns every id in one</span>
+<span class="c1">// process-wide cache, a plain java.util.HashMap filled with computeIfAbsent (ResId.java:25, 33-35):</span>
+<span class="c1">//</span>
+<span class="c1">//     private static final Map&lt;Integer, ResId&gt; sCache = new HashMap&lt;&gt;();</span>
+<span class="c1">//     public static ResId of(int id) { return id != 0 ? sCache.computeIfAbsent(id, ResId::new) : NULL; }</span>
+<span class="c1">//</span>
+<span class="c1">// Every resource decode (ApkDecoder -&gt; ResDecoder -&gt; ResTable/BinaryResourceParser, e.g. BinaryResourceParser.java:439</span>
+<span class="c1">// for every entry of resources.arsc) and every framework install (Framework.java:117-119) resolves its ids through it,</span>
+<span class="c1">// so two independent ApkDecoder instances that work at the same time in one JVM — a Gradle or IDE plugin, a server</span>
+<span class="c1">// that decodes several APKs in parallel — share the unsynchronised map.</span>
+<span class="c1">// HashMap.computeIfAbsent reads modCount, runs the mapping function and throws ConcurrentModificationException when</span>
+<span class="c1">// modCount moved in between; another thread's insertion moves it. Two threads asking for two new ids is enough.</span>
+<span class="c1">//</span>
+<span class="c1">// One custom scenario: two threads each ask for one id that is not cached yet.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">brut.androlib.res.table.ResId</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CountDownLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingResIdConcurrentOfTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// The cache is static and survives between invocations: forget the two ids so that every invocation</span>
+<span class="w">        </span><span class="c1">// inserts them again (two O(1) removals, no loop over the table).</span>
+<span class="w">        </span><span class="n">CACHE</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">ID_A</span><span class="p">)</span>
+<span class="w">        </span><span class="n">CACHE</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">ID_B</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** The resource id that ResId.of returns, as an int; a sequential run always returns [id]. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">toInt</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResIdConcurrentOfTest</span><span class="o">::</span><span class="n">of</span><span class="p">,</span><span class="w"> </span><span class="n">ID_A</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingResIdConcurrentOfTest</span><span class="o">::</span><span class="n">of</span><span class="p">,</span><span class="w"> </span><span class="n">ID_B</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * Without Lincheck: two real threads resolve disjoint fresh ids (even and odd) through ResId.of, as two decoders</span>
+<span class="cm">     * of different APKs would. Phase A: 40 rounds of 5,000 calls per thread; phase B: one round of 200,000 calls per</span>
+<span class="cm">     * thread; then one thread looks every id up in the cache. A sequential run throws none and finds every id.</span>
+<span class="cm">     * Threads that do not finish within 30 seconds are reported with their stack traces.</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">realThreads</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">other</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">wrong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">hangs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span>
+
+<span class="w">        </span><span class="kd">fun</span><span class="w"> </span><span class="nf">round</span><span class="p">(</span><span class="n">base</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">perThread</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">0.</span><span class="p">.</span><span class="m">1</span><span class="p">).</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">offset</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">                </span><span class="n">Thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">start</span><span class="p">.</span><span class="na">await</span><span class="p">()</span>
+<span class="w">                    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="n">perThread</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="kd">val</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">offset</span>
+<span class="w">                        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ResId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">toInt</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="n">wrong</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">                        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentModificationException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="n">cme</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">                        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="n">other</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">name</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">::</span><span class="n">plus</span><span class="p">)</span>
+<span class="w">                        </span><span class="p">}</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">isDaemon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">threads</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">start</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">start</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">awaitAll</span><span class="p">(</span><span class="n">threads</span><span class="p">,</span><span class="w"> </span><span class="s">"round base=0x</span><span class="si">${</span><span class="n">Integer</span><span class="p">.</span><span class="na">toHexString</span><span class="p">(</span><span class="n">base</span><span class="p">)</span><span class="si">}</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">hangs</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">roundsA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="m">40</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">round</span><span class="p">(</span><span class="m">0</span><span class="n">x01000000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span><span class="p">))</span><span class="w"> </span><span class="k">break</span>
+<span class="w">            </span><span class="n">roundsA</span><span class="o">++</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cmeA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cme</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">finishedB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">roundsA</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">40</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="m">0</span><span class="n">x02000000</span><span class="p">,</span><span class="w"> </span><span class="m">200</span><span class="n">_000</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">cmeB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cme</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">cmeA</span>
+
+<span class="w">        </span><span class="c1">// Look every id of both phases up from one thread.</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">scan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="n">roundsA</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">CACHE</span><span class="p">.</span><span class="na">containsKey</span><span class="p">(</span><span class="m">0</span><span class="n">x01000000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">))</span><span class="w"> </span><span class="n">found</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">finishedB</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="m">400</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">CACHE</span><span class="p">.</span><span class="na">containsKey</span><span class="p">(</span><span class="m">0</span><span class="n">x02000000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">))</span><span class="w"> </span><span class="n">found</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">isDaemon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">scan</span><span class="p">.</span><span class="na">start</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">scanned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">awaitAll</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="n">scan</span><span class="p">),</span><span class="w"> </span><span class="s">"lookup scan"</span><span class="p">,</span><span class="w"> </span><span class="n">hangs</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">roundsA</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">finishedB</span><span class="p">)</span><span class="w"> </span><span class="m">400</span><span class="n">_000</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">ms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">1</span><span class="n">_000_000</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"REAL_THREADS phaseA rounds=</span><span class="si">$</span><span class="n">roundsA</span><span class="s">/40 calls=</span><span class="si">${</span><span class="n">roundsA</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span><span class="si">}</span><span class="s"> cme=</span><span class="si">$</span><span class="n">cmeA</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"REAL_THREADS phaseB finished=</span><span class="si">$</span><span class="n">finishedB</span><span class="s"> calls=400000 cme=</span><span class="si">$</span><span class="n">cmeB</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"REAL_THREADS other=</span><span class="si">$</span><span class="n">other</span><span class="s"> wrong=</span><span class="si">${</span><span class="n">wrong</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s"> scanFinished=</span><span class="si">$</span><span class="n">scanned</span><span class="s"> found=</span><span class="si">${</span><span class="n">found</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="si">}</span><span class="s">/</span><span class="si">$</span><span class="n">expected</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">"millis=</span><span class="si">$</span><span class="n">ms</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">hangs</span><span class="p">)</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"REAL_THREADS hang: </span><span class="si">$</span><span class="n">h</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">cme</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">wrong</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">hangs</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"ResId.of failed under two real threads"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">awaitAll</span><span class="p">(</span><span class="n">threads</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Thread</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">what</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">hangs</span><span class="p">:</span><span class="w"> </span><span class="n">MutableList</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">threads</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="m">30</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">alive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">threads</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">isAlive</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">alive</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">hangs</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">what</span><span class="s">: thread </span><span class="si">${</span><span class="n">t</span><span class="p">.</span><span class="na">name</span><span class="si">}</span><span class="s"> still running after 30 s:\n  "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">stackTrace</span><span class="p">.</span><span class="na">take</span><span class="p">(</span><span class="m">12</span><span class="p">).</span><span class="na">joinToString</span><span class="p">(</span><span class="s">"\n  "</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">alive</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Two ids of the main package (0x7f), type 0x01, entries 2 and 3.</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ID_A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="n">x7f010002</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ID_B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="n">x7f010003</span>
+
+<span class="w">        </span><span class="nd">@Suppress</span><span class="p">(</span><span class="s">"UNCHECKED_CAST"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">CACHE</span><span class="p">:</span><span class="w"> </span><span class="n">MutableMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResId</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">getDeclaredField</span><span class="p">(</span><span class="s">"sCache"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="na">apply</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">isAccessible</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}.</span><span class="na">get</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">MutableMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span>
+
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// Loads ResId, its static cache and the ResId::new lambda once, outside the model checker.</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">ResId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">ID_A</span><span class="p">).</span><span class="na">toInt</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ID_A</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">ResId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">ID_B</span><span class="p">).</span><span class="na">toInt</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ID_B</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F198</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

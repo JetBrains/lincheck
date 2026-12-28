@@ -1,0 +1,32 @@
+{
+  "finding": "F1",
+  "caption": "JobScheduleHelper's time ring with job 3 in second 10; the schedule thread T1 pushes job 2 for second 10 while the ring thread T2 beats at second 10, then at second 11.",
+  "threads": [
+    {"id": "T1", "name": "schedule thread"},
+    {"id": "T2", "name": "ring thread"}
+  ],
+  "state": [
+    {"key": "ring", "label": "ringData (second → list)", "kind": "text"},
+    {"key": "L", "label": "list L", "kind": "array"},
+    {"key": "t1", "label": "T1 holds", "kind": "text"},
+    {"key": "triggered", "label": "jobs triggered", "kind": "text"}
+  ],
+  "initial": {"ring": "{}", "L": [], "t1": "-", "triggered": "-"},
+  "steps": [
+    {"thread": "init", "op": "pushTimeRing(10, 3)", "action": "creates list L for second 10 and adds job 3",
+     "src": "JobScheduleHelper.java:304-309", "set": {"ring": "{10 → L}", "L": [3]}},
+    {"thread": "T1", "op": "pushTimeRing(10, 2)", "action": "computeIfAbsent returns the existing list L",
+     "src": "JobScheduleHelper.java:304", "reads": "ringData[10] → L", "set": {"t1": "L"}},
+    {"thread": "T1", "op": "pushTimeRing(10, 2)", "action": "enters L.add(2): increments modCount and reads size 1, the element is not stored yet",
+     "src": "JobScheduleHelper.java:309"},
+    {"thread": "T2", "op": "beat(10)", "action": "removes the list of second 10 from the map; it has one element",
+     "src": "JobScheduleHelper.java:221-222", "reads": "ringData.remove(10) → L = [3]", "set": {"ring": "{}"}},
+    {"thread": "T2", "op": "beat(10)", "action": "copies L without duplicates, finds seconds 9 and 8 empty, triggers job 3",
+     "src": "JobScheduleHelper.java:224, 230, 240", "set": {"triggered": "3"}, "result": "[3]"},
+    {"thread": "T1", "op": "pushTimeRing(10, 2)", "action": "stores job 2 into L; L is no longer in the map, so nobody will read it",
+     "src": "JobScheduleHelper.java:309", "set": {"L": [3, 2]}, "mark": "bad"},
+    {"thread": "after", "op": "beat(11)", "action": "removes seconds 11, 10 and 9: all empty, triggers nothing",
+     "src": "JobScheduleHelper.java:221", "reads": "ringData.remove(10) → null", "result": "[]", "mark": "bad"}
+  ],
+  "outcome": "Job 2 was pushed for second 10 and was never triggered: the first beat returned [3] and the second []. If the beat had seen the add, it would have returned [3, 2]; if the push had come after the beat, it would have created a new list for second 10 and the second beat would have returned [2]."
+}

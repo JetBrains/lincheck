@@ -1,0 +1,26 @@
+Java PeekNotHead
+
+{
+h = 0; e = 1; q = 1; t = 2;
+0:H=h; 0:E=e; 0:Q=q; 0:T=t;
+1:H=h; 1:E=e; 1:Q=q;
+}
+
+Thread0 {
+  H.setVolatile(1);
+  E.set(0);
+  Q.setRelease(2);
+  T.setVolatile(3);
+  E.set(3);
+  Q.setRelease(3);
+}
+
+Thread1 {
+  int h1 = H.getVolatile();
+  int q = Q.getVolatile();
+  int e = E.get();
+  int h2 = H.getVolatile();
+}
+
+exists
+(1:h1=0 /\ 1:q=1 /\ 1:e=3 /\ 1:h2=0)

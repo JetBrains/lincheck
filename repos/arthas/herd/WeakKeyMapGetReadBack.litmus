@@ -1,0 +1,16 @@
+AArch64 WeakKeyMapGetReadBack
+"ConcurrentWeakKeyHashMapTest, third scenario, as HotSpot compiles it. slot is the table slot tab[1] (1 = [3,2], 2 = [2], 3 = [3',2]), count the segment's volatile count, vref the volatile valueRef of the new entry 3'. P0: remove(3) stores slot=2 (STR) and count=1 (STLR); put(3,2) allocates the entry (DMB ISHST), its constructor stores vref=2 (STLR), then slot=3 (STR) and count=2 (STLR). P1: get(3) loads count (LDAR), slot (LDR), vref (LDAR); get(3) loads count (LDAR), slot (LDR). The first get sees the new entry, the second the older chain: two loads of one location going backwards (CoRR)."
+{
+slot=1; count=2; vref=0;
+0:X1=slot; 0:X3=count; 0:X5=vref;
+0:X0=2; 0:X2=1; 0:X4=2; 0:X6=3; 0:X7=2;
+1:X1=slot; 1:X3=count; 1:X5=vref;
+}
+ P0            | P1             ;
+ STR W0,[X1]   | LDAR W8,[X3]   ;
+ STLR W2,[X3]  | LDR W9,[X1]    ;
+ DMB ISHST     | LDAR W10,[X5]  ;
+ STLR W4,[X5]  | LDAR W11,[X3]  ;
+ STR W6,[X1]   | LDR W12,[X1]   ;
+ STLR W7,[X3]  |                ;
+exists (1:X9=3 /\ 1:X10=2 /\ 1:X12=2)

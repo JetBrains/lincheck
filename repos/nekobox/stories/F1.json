@@ -1,0 +1,118 @@
+{
+  "finding": "F1",
+  "caption": "NekoBox's PackageCache in a freshly started process (nothing loaded, latch locked); a reader (the configuration builder, ConfigBuilder.kt:485 and 495) looks up pkg.a while the start-up coroutine runs register().",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "reader: awaitLoadSync(), then PackageCache[\"pkg.a\"]"
+    },
+    {
+      "id": "T2",
+      "name": "start-up coroutine: register()"
+    }
+  ],
+  "state": [
+    {
+      "key": "registerd",
+      "label": "registerd",
+      "kind": "value"
+    },
+    {
+      "key": "packageMap",
+      "label": "packageMap",
+      "kind": "value"
+    },
+    {
+      "key": "uidMap",
+      "label": "uidMap",
+      "kind": "text"
+    },
+    {
+      "key": "loaded",
+      "label": "loaded (latch)",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "registerd": "false",
+    "packageMap": "not set",
+    "uidMap": "{}",
+    "loaded": "locked"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "lookup(\"pkg.a\")",
+      "action": "awaitLoadSync(): packageMap is not set, so the cache is not loaded yet",
+      "src": "PackageCache.kt:71",
+      "reads": "packageMap → not set"
+    },
+    {
+      "thread": "T1",
+      "op": "lookup(\"pkg.a\")",
+      "action": "nobody seems to load the cache, so T1 calls register() itself",
+      "src": "PackageCache.kt:74-75",
+      "reads": "registerd → false"
+    },
+    {
+      "thread": "T2",
+      "op": "register()",
+      "action": "getAndSet(true) returns false: T2 owns the load and starts reload()",
+      "src": "PackageCache.kt:28-29",
+      "set": {
+        "registerd": "true"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "register()",
+      "action": "reload() builds installedPackages and installedPluginPackages; packageMap is still not set",
+      "src": "PackageCache.kt:46-55"
+    },
+    {
+      "thread": "T1",
+      "op": "lookup(\"pkg.a\")",
+      "action": "in T1's register(), getAndSet(true) returns true: register() returns at once, and awaitLoadSync() returns without waiting",
+      "src": "PackageCache.kt:28, 76",
+      "reads": "registerd → true",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "lookup(\"pkg.a\")",
+      "action": "looks pkg.a up in packageMap, which is still not set: Kotlin throws",
+      "src": "PackageCache.kt:68, 21",
+      "reads": "packageMap → not set",
+      "mark": "bad",
+      "result": "UninitializedPropertyAccessException"
+    },
+    {
+      "thread": "T2",
+      "op": "register()",
+      "action": "reload() sets packageMap and fills uidMap",
+      "src": "PackageCache.kt:59-64",
+      "set": {
+        "packageMap": "{android=1000, pkg.a=10002, pkg.b=10003}",
+        "uidMap": "{1000=[android], 10002=[pkg.a], 10003=[pkg.b]}"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "register()",
+      "action": "installs the package receiver and opens the latch, too late for T1",
+      "src": "PackageCache.kt:30-34",
+      "set": {
+        "loaded": "unlocked"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "lookup(\"pkg.a\")",
+      "action": "the cache is loaded now: awaitLoadSync() returns and the lookup succeeds",
+      "src": "PackageCache.kt:71, 68",
+      "result": "10002"
+    }
+  ],
+  "outcome": "The first lookup threw UninitializedPropertyAccessException although awaitLoadSync() had returned. awaitLoadSync() promises to return only once the cache is loaded; its register() shortcut returns early when another thread has just won the registerd flag."
+}

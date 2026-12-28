@@ -1,0 +1,60 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "ResId.of throws ConcurrentModificationException, which no code on the path catches: the caller's ApkDecoder.decode fails",
+   "title": "Two threads that resolve new resource ids at the same time make ResId.of throw ConcurrentModificationException: the process-wide id cache is a plain HashMap",
+   "structure": "brut.androlib.res.table.ResId",
+   "summary": "ResId.of(int) interns every resource id in a static, unsynchronised HashMap with computeIfAbsent (ResId.java:25, 33-35), and every resources.arsc / binary XML parse and framework install in the JVM goes through it. When another thread inserts between computeIfAbsent's modCount read (HashMap.java:1219) and its check (1221), the call throws ConcurrentModificationException, so two independent ApkDecoder instances decoding resources at the same time fail. Apktool's own CLI decodes resources on one thread (smali jobs only on the worker), so only library users that run decodes in parallel hit it; 2.x had no such cache.",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "evidence": "classic re-run FAIL: thread 2 reads modCount 4 and builds its ResId, thread 1 inserts 0x7f010002 (modCount 5), thread 2 throws at HashMap.java:1221 from ResId.java:34. Without Lincheck, two real threads with disjoint fresh ids: verifier 2,410 CMEs in 800,000 calls and 127,267 ids lost from the cache; agent 1,083 CMEs and 3,134 lost.",
+   "contract": "No written threading contract (no Javadoc; apktool.org documents only the CLI; owner in #1940: 'We don't have any documentation for using Apktool in a library environment.'). Evident contract: independent ApkDecoder(File, Config) instances share no object, only this hidden static map. Library use is intended: INTERNAL.md:37 'New to Apktool is publishing releases to Maven, so plugin authors can directly integrate.' Maintainer precedent: #2251 (concurrent builds from an ExecutorService), owner: 'So maybe our temporary file creation for building the APK isn't thread safe. Are you available to make a pull-request to help solve this?', fix merged in PR #2257; #711 'StringBlock isn't Thread Safe' (user 'using the apktool in an multithreaded enviroment') fixed by the owner.",
+   "upstream": "not found as an issue; unchanged on main 111870fc (ResId.java:25, 33-35); PR #4148 (outside contributor, unmerged, closed by its own author) proposed a ConcurrentHashMap; its only comment, by a collaborator, was generic ('Many of these changes show a lack of understanding of the design and flow of the code.') and says nothing about ResId or concurrent use",
+   "repro": [
+    {
+     "class": "FindingResIdConcurrentOfTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingResIdConcurrentOfTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingResIdConcurrentOfTest.kt"
+   ],
+   "logs": [
+    "FindingResIdConcurrentOfTest.classic.log",
+    "FindingResIdConcurrentOfTest.realThreads.log",
+    "verify-logs/FindingResIdConcurrentOfTest.classic.log",
+    "verify-logs/FindingResIdConcurrentOfTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The contract is evident, not written: REAL-BUG rests on the API sharing no object between decoders, the maintainers' handling of #711 and #2251, and 2.x (ResID without a cache) supporting what 3.x breaks; the lead may weigh the missing written sentence differently. PR #4148 is not a maintainer rejection of concurrent use: no review, no comment on ResId, closed by its author 41 minutes after the one generic comment. The CLI never calls ResId.of from two threads (ApkDecoder.java:150-164 submits only smali jobs; resources on the calling thread, lines 84-85). Explanation corrected (Framework.java lines 117-120, ApkDecoder try/finally lines, 2.x note, precedent, second run); story unchanged, --check-story clean."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Under sc/jmm, Thread.interrupt() does not wake a thread already blocked in LockSupport.park() or Condition.await(): the joining thread is reported as 'All unfinished threads are in deadlock', so no JDK thread pool can be shut down (shutdownNow interrupts idle workers in LinkedBlockingQueue.take); classic passes",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapInterruptParkMinTest.kt",
+   "log": "verify-logs/ToolGapInterruptParkMinTest.sc.log",
+   "notes": "sc: parkInterrupt and awaitInterrupt deadlock with completed=0, the parkUnpark control passes (34 executions, exhausted); classic passes all three (verify-logs/ToolGapInterruptParkMinTest.classic.log); the agent's ToolGapInterruptParkedTest.sc re-run fails the same way. Cause in lincheck-src: ManagedStrategy.unblockInterruptedThreads() (ManagedStrategy.kt:556-575) is called only from ModelCheckingStrategy.onSwitchPoint (ModelCheckingStrategy.kt:98); EventStructureStrategy.onSwitchPoint (EventStructureStrategy.kt:417-419) never calls it, and the event-structure hooks EventStructureMonitorTracker.interruptWait (1054-1056) and EventStructureParkingTracker.interruptPark (1248-1250) are TODO(\"Not yet implemented\"). Condition.await is modelled as a monitor wait (ManagedStrategy.kt:1921-1934), hence the Waiting branch for LinkedBlockingQueue.take. Not in data/lincheck-issues.json (nearest: L14 blocking take/put, L34 timed park), GUIDE-RUN3.md, review/ or other repos' tool_gaps."
+  }
+ ]
+}

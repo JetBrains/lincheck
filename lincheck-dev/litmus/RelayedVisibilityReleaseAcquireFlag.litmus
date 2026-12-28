@@ -1,0 +1,14 @@
+AArch64 RelayedVisibilityReleaseAcquireFlag
+"the same with a release write and an acquire read of the flag"
+{
+x=0; f=0;
+0:X1=x; 0:X2=f; 0:X3=1;
+1:X1=x; 1:X2=f; 1:X3=77; 1:X4=1;
+2:X1=x; 2:X2=f; 2:X3=77; 2:X4=77;
+}
+ P0            | P1            | P2            ;
+ STR W3,[X1]   | LDR W3,[X1]   | LDAR W3,[X2]  ;
+               | DMB ISH       | LDR W4,[X1]   ;
+               | STR W4,[X2]   |               ;
+locations [1:X3; 2:X3; 2:X4;]
+exists (1:X3=1 /\ 2:X3=1 /\ 2:X4=0)

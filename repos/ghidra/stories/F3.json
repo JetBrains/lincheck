@@ -1,0 +1,101 @@
+{
+  "finding": "F3",
+  "caption": "A fresh AsyncReference with the empty listener list L0; T1 registers listener0 while T2 removes listener1, which was never added.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "adds listener0"
+    },
+    {
+      "id": "T2",
+      "name": "removes listener1"
+    }
+  ],
+  "state": [
+    {
+      "key": "listeners",
+      "label": "listeners field",
+      "kind": "value"
+    },
+    {
+      "key": "l1data",
+      "label": "L1.elementData",
+      "kind": "value"
+    },
+    {
+      "key": "pending",
+      "label": "T2 stores not yet visible to T1",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "listeners": "L0",
+    "l1data": "-",
+    "pending": []
+  },
+  "steps": [
+    {
+      "thread": "T2",
+      "op": "removeChangeListener(listener1)",
+      "action": "takes the lock and allocates the copy L1; a new object starts with elementData = null",
+      "src": "AsyncReference.java:289-290",
+      "set": {
+        "l1data": "null"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "removeChangeListener(listener1)",
+      "action": "the ArrayList copy constructor stores the empty array into L1.elementData; the store is not yet visible to T1",
+      "src": "ArrayList.java:190",
+      "set": {
+        "pending": [
+          "L1.elementData = []"
+        ]
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "removeChangeListener(listener1)",
+      "action": "copy.remove finds nothing; the inner synchronized (this) is a lock T2 already holds; stores L1 into listeners with a plain store, which reaches T1 first",
+      "src": "AsyncReference.java:291-293",
+      "set": {
+        "listeners": "L1"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "reads listeners without the lock",
+      "src": "AsyncReference.java:277",
+      "reads": "listeners → L1"
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "new ArrayList<>(L1) calls L1.toArray(), which reads L1.elementData and gets the default null",
+      "src": "ArrayList.java:369",
+      "reads": "L1.elementData → null",
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "addChangeListener(listener0)",
+      "action": "Arrays.copyOf(null, 0) throws; listener0 is not registered",
+      "src": "ArrayList.java:369; AsyncReference.java:277",
+      "mark": "bad",
+      "result": "NullPointerException"
+    },
+    {
+      "thread": "T2",
+      "op": "",
+      "action": "the store of L1.elementData becomes visible, too late",
+      "set": {
+        "l1data": "[]",
+        "pending": []
+      }
+    }
+  ],
+  "outcome": "addChangeListener threw a NullPointerException. In every sequential order both calls return normally: the list that addChangeListener copies is always a fully built list. On Arm this needs removeChangeListener compiled by C2; C1 and interpreter code put a barrier between the two stores."
+}

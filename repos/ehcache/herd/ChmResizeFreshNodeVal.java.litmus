@@ -1,0 +1,23 @@
+Java ChmResizeFreshNodeVal
+
+{
+val = 0; nslot = 0; oslot = 0; tbl = 1;
+0:VAL=val; 0:NSLOT=nslot; 0:OSLOT=oslot;
+1:VAL=val; 1:NSLOT=nslot; 1:OSLOT=oslot; 1:TBL=tbl;
+}
+
+Thread0 {
+  VAL.setVolatile(20);
+  NSLOT.setVolatile(1);
+  OSLOT.setVolatile(1);
+}
+
+Thread1 {
+  int t = TBL.getVolatile();
+  int f = OSLOT.get();
+  int e = NSLOT.get();
+  int v = VAL.getVolatile();
+}
+
+exists
+(1:f=1 /\ 1:e=1 /\ 1:v=0)

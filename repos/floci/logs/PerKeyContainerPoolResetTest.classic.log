@@ -1,0 +1,28 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| ensureReady(a) |                |
+| ------------------------------- |
+| resetAll()     | ensureReady(b) |
+| ------------------------------- |
+| leaked()       |                |
+| ------------------------------- |
+
+[WARN] Failed to get object field offset for field containerId
+[WARN] Failed to get object field offset for field baseUrl
+
+= Scenario 2 / 2 =
+| --------------------------------- |
+|     Thread 1     |    Thread 2    |
+| --------------------------------- |
+| stopContainer(b) | ensureReady(b) |
+| --------------------------------- |
+| leaked()         |                |
+| --------------------------------- |
+
+
+= No failure found: 2 scenarios, 6000 invocations (fewest in one scenario: 3000); exploration exhausted in 0 of 2 scenarios =
+HUNT_RESULT class=PerKeyContainerPoolResetTest method=classic status=PASS millis=38365

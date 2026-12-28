@@ -1,0 +1,22 @@
+Java UnicastProcessorVolatileSet
+
+{
+d = 0; x = 0; w = 0;
+0:D=d; 0:X=x; 0:W=w;
+1:D=d; 1:X=x; 1:W=w;
+}
+
+Thread0 {
+  D.setVolatile(1);
+  int r = X.getVolatile();
+}
+
+Thread1 {
+  X.setVolatile(1);
+  D.setRelease(0);
+  W.setVolatile(1);
+  D.setRelease(0);
+}
+
+exists
+(0:r=0 /\ d=1)

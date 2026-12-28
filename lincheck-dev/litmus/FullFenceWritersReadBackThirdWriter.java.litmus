@@ -1,0 +1,27 @@
+Java FullFenceWritersReadBackThirdWriter
+
+{
+x = 0;
+0:X=x;
+1:X=x;
+2:X=x;
+}
+
+Thread0 {
+  X.set(1);
+  fullFence();
+  int r02 = X.getOpaque();
+}
+
+Thread1 {
+  X.set(2);
+  fullFence();
+  int r12 = X.getOpaque();
+}
+
+Thread2 {
+  X.setOpaque(3);
+}
+
+locations [0:r02; 1:r12;]
+exists (0:r02=2 /\ 1:r12=1)

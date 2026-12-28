@@ -1,0 +1,408 @@
+[
+ {
+  "id": "F24",
+  "key": "zio-ringbuffer-offerall",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "classic trace read against RingBuffer.scala:278-308 (2.1.27 sources jar): head read 0 (:279), switch, poll + offer(3) complete, tail read 3 (:280), Math.min(1,-1) = -1 (:283), slot loop :295 does not run, compareAndSet(3,2) succeeds (:308)",
+   "state after the interleaving re-derived by hand: head=1, tail=2, seq=[3,2], buf=[3,2]; size() = 1 and pollUpTo returns [2] although offer(3) returned true",
+   "hang re-derived by hand against RingBuffer.scala:187-224: offer reads tail=2, seq[0]=3 > 2, branch :219-224 re-reads the unchanged tail forever; no other thread is running, so the classic 'livelock' verdict is the program's, not the checker's",
+   "every racing access is volatile (AtomicLongFieldUpdater/AtomicLongArray): no memory-model reasoning and no API the checker mis-models; the queue is created in the test instance",
+   "contract quote found at RingBuffer.scala:54-55 ('thread-safe and can be used in multiple-producer/multiple-consumer (MPMC) setting')",
+   "reachability: Queue.scala:195-215 offerAll -> unsafeOfferAll (:541-542) -> RingBuffer.offerAll, with no lock around it; MutableConcurrentQueue.scala:30-32 picks RingBuffer for capacity >= 2",
+   "upstream search (GitHub issues/PRs: offerAll, RingBuffer, hang): nothing for this race; #10885/#11227 are about slide spinning"
+  ],
+  "concerns": "No reproduction on real threads or through zio.Queue was made; the window is two adjacent volatile reads during which another thread must complete a poll and an offer on a full queue, so it is rare. The published log for sc/jmm shows the same results but adds nothing to the classic trace.",
+  "severity": "high",
+  "note": "Genuine: offerAll tests only 'forQueue == 0', so a negative free count (head read before a poll+offer, tail read after) makes the CAS move tail backwards; one accepted element is hidden and every later offer on that queue spins forever. Independent of any Lincheck model: all accesses are volatile and the classic trace is line-exact."
+ },
+ {
+  "id": "F25",
+  "key": "neo4j-readonly-checker",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (the classic run uses the real DefaultReadOnlyDatabases; the sc/jmm runs on the real classes ended in checker errors and are not evidence, the sc/jmm failures quoted are on a stub)",
+  "checked": [
+   "classic trace read against DatabaseReadOnlyChecker.java:64-71: T1 reads updateId 0 (:65), lastUpdated -1 (:66), evaluates dbmsChecker.isReadOnly -> false (:67 right-hand side), switch; T2 refresh + isReadOnly: updateId 1, computes true, `readOnly = true` (:67), switch; T1 `readOnly = false`, `lastUpdated = 0`; T2 `lastUpdated = 1` (:68), returns the overwritten flag",
+   "DefaultReadOnlyDatabases.java:93-99 read: refresh() publishes the new lookup set and then increments updateId; :75-77 updateId() is a volatile read; :88 forDatabase() itself calls refresh()",
+   "end state re-derived by hand: lastUpdated == updateId == 1 with readOnly == false, so no later call recomputes until the next refresh",
+   "both fields are volatile (:45-46): a two-switch interleaving, no memory-model effect; all objects are created in the test instance",
+   "contract: Javadoc :34-36 ('@return true if database is readonly') and the method comment :57-62, which claims the race only causes extra fall-throughs ('the race is benign') - this pairing (newer id, older flag) does not fall through",
+   "upstream file on the default branch `2026.10` fetched through the GitHub API: identical to the tested release"
+  ],
+  "concerns": "The stale thread must enter the `if` with the old update id, i.e. the checker's cache must be cold for that id: the first check after forDatabase(), or two refreshes in quick succession (every forDatabase() of any database bumps the global id). A warm checker and a single refresh cannot produce it. On top of that the newer thread has to sit between its two adjacent volatile stores while the older one performs both of its own. Real, but very rare; not reproduced on real threads. The wrong answer lasts until the next refresh.",
+  "severity": "medium",
+  "note": "Genuine check-then-act on two volatile fields: the older computation can store its flag after the newer one while the newer update id is stored last, leaving a database that was just made read-only reported as writable (or the reverse) until the next refresh. The source comment's 'benign' argument covers only the opposite pairing. Needs a cold cache and a very narrow window."
+ },
+ {
+  "id": "F26",
+  "key": "hikaricp-double-close",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (the leak is shown by a plain single-threaded JUnit run without any checker; the sc/jmm 'checker error' runs are tool gaps and are not evidence)",
+  "checked": [
+   "ProxyConnection.java:239-245 read: close() calls closeStatements() before the `delegate != CLOSED_CONNECTION` test; :213-232 closeStatements(): for a closed handle the loop condition (:217) is false at once but openStatements.clear() (:230) still runs whenever the list is non-empty",
+   "PoolEntry.java:53, :71, :101 read: one FastList per pooled connection, handed to every ProxyConnection created for it; the tracking methods are synchronized on the handle (:188, :205, :213), so two handles of one entry do not exclude each other",
+   "plain-JVM log FindingStaleCloseStatementLeakTest.singleThreaded.v1-proxy-handlers.log read: control prints 0 statements left open, the run with the stale second close() prints 1",
+   "classic trace of the second symptom read against FastList.java:130-144 and :150-157: remove() has found the element (size 1), switch, stale close() clears (size = 0), `elementData[--size] = null` stores at index -1 -> ArrayIndexOutOfBoundsException out of the second owner's statement.close()",
+   "contract: java.sql.Connection.close Javadoc in the JDK 17 src.zip (Connection.java:270-271, 'already closed is a no-op'); ProxyConnection.close is `{@inheritDoc}`",
+   "upstream through the GitHub API: #1299 exists; the owner answers 'Yes.' to 'Is Connection.close guaranteed to be a no-op for all but the first invocation or does HikariCP ... break [the] API?'; the follow-up describing exactly this chain of events (first owner closes again after a second owner got the connection) was answered 'Second owner will not be affected' by another user, not by the maintainer; ProxyConnection.java on `dev` is identical to 7.1.0; #634/#955 report the same AIOOBE stack and were closed without this cause"
+  ],
+  "concerns": "The JDBC driver is a stand-in (no real driver, no real pool hand-off timing). The single-threaded run was made with the first version of the stand-ins and not repeated after they were rewritten. The leak only bites a borrower that relies on Connection.close() to close its statements; the exception needs the stale clear() to land inside FastList.remove. Strictly this is a sequential lifecycle bug (a stale handle), not a data race of one shared object. The record's upstream text overstates #1299: the maintainer's one-word 'Yes' answers an either/or question about the no-op guarantee, and the statement that the next owner is unaffected comes from a third party.",
+  "severity": "medium",
+  "note": "Genuine and checker-independent: a second close() of an already returned handle clears the statement list that the pooled connection's next borrower is using, because closeStatements() runs before the closed check. JDBC makes the second close a no-op and the maintainer confirmed that expectation in #1299."
+ },
+ {
+  "id": "F27",
+  "key": "clojure-range-truncated",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (L06, the checker's own equals() call on receivers, does not realise a Range: ASeq.equals returns false at ASeq.java:59-61 for a non-sequential argument before it walks anything; the non-default loopIterationsBeforeThreadSwitch(40) is a search setting needed to get past the 32-iteration fill loop, not a model assumption)",
+  "checked": [
+   "classic trace read against Range.java:111-136: thread 1 `_chunk = ArrayChunk#1` (:134), constructs the next Range, switch; thread 2 runs countAfterNext to the end and gets 32; thread 1 `_chunkNext = Range#2` (:135)",
+   "reader side read: next() (:138-149) and chunkedMore() (:160-165) call forceChunk(), which returns at once when `_chunk != null` (:112), and then read `_chunkNext`, where null means 'no more elements'; next() caches the truncated successor in the volatile `_next` (:145), so the post-part walk is truncated too",
+   "all three fields are volatile (:31-33): a single switch between two adjacent volatile stores, no memory-model reasoning; the range is created per invocation in the test instance",
+   "contract quotes found: ISeq.java:14-16 ('ISeqs are immutable values ...'), clojure.org reference/sequences ('... they are thread safe ...', saved copy upstream/sequences.adoc:16)",
+   "upstream precedent read (upstream/CLJ-1914.commit-134c29990e.patch): the fix for the sibling LongRange swaps exactly these two assignments and adds a 10-thread regression test, for integer ranges only",
+   "Range.java on upstream master fetched through the GitHub API: lines 134-135 still in the racy order"
+  ],
+  "concerns": "No reproduction on real threads (the window is one allocation between two adjacent volatile stores at the first realisation of each full chunk); only non-integer ranges go through clojure.lang.Range. Clojure's JIRA was not searched, so 'not reported' is unproven.",
+  "severity": "medium",
+  "note": "Genuine: forceChunk() publishes `_chunk` before `_chunkNext`, and every reader treats a non-null chunk as 'both are set', so a second thread can see a float range end after 32 elements and cache that through `_next`. Upstream fixed the identical race in LongRange (CLJ-1914) and left Range as it was; nothing here depends on the checker."
+ },
+ {
+  "id": "F28",
+  "key": "rocketmq-adaptive-lock",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic only; sc/jmm were never run because lock()/swap() read the wall clock, so there is no event-structure result to distrust; the wall-clock slot only selects one of two symmetric counters)",
+  "checked": [
+   "classic trace of AdaptiveLockTwoInsidePollTest read against AdaptiveBackOffSpinLockImpl.java:80-92 and :109-168: T1 `state.get(): true` (:87), switch; T2 swap(): `state.compareAndSet(true,false)` (:147), `currentThreadNum.get(): 0` (:151), switch; T1 `incrementAndGet(): 1` (:90), reads adaptiveLock = spin lock (:91), locks it, `inside = 1`; T2 `adaptiveLock = BackOffReentrantLock` (:156), reopens the gate (:164), then lock() takes the free mutex and reads `inside ➜ 1`",
+   "the gate is checked (:86-88) before the thread announces itself (:90); swap() only waits for the announced count (:150-152), so a thread between the two lines is invisible to it - all four accesses are volatile/atomic, no memory-model reasoning",
+   "T1's unlock() then calls unlock() on the mutex it does not own (:96) -> IllegalMonitorStateException before the decrement (:97); read, also visible in the trace",
+   "AdaptiveLockUnlockSwapTest (lock()/unlock() only, unlock() swapping by itself at :98-99) shows the same through the API CommitLog uses (CommitLog.java:1087/1143)",
+   "test set-up checked against BackOffSpinLock.java:79-109: setOptimalDegree(10000)/setNumberOfRetreat are public setters and the state (degree at MAX_OPTIMAL_DEGREE, a retreat in the last slot) is the one adapt(true) reaches under contention, so swap() takes the needSwap branch (:128-135) legitimately",
+   "use and configuration: CommitLog.java:150 creates the lock, MessageStoreConfig.java:588 `useABSLock = false`; PutMessageLock.java:19-26",
+   "upstream through the GitHub API: the file on `develop` is identical to 5.5.1; no issue found for AdaptiveBackOffSpinLock"
+  ],
+  "concerns": "Opt-in feature (useABSLock is off by default). No reproduction on real threads, and the swap decision is forced through setters instead of real contention. The follow-up consequences (count never returns to zero, so a later swap spins forever with the gate closed) are from reading only.",
+  "severity": "high",
+  "note": "Genuine loss of mutual exclusion in a lock that guards the commit-log append: lock() passes the gate before it increments the thread count, so a swap can replace the inner lock while that thread is about to lock the old one. The classic trace is line-exact and uses only library code; the second thread reads the first one's occupancy counter inside the critical section."
+ },
+ {
+  "id": "F29",
+  "key": "hdr-packed-array-livelock",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "AbstractPackedArrayContext.java:455-471 read: `boolean success = true` is set once before the do/while and assigned only inside `if (indexAtSlot != 0)`; after a failed CAS (:467) on a slot that a competitor has zeroed, :459 reads 0 on every pass and nothing assigns `success` again",
+   "the loop is infinite by the class's own invariant (:93-95: a slot observed as zero never becomes non-zero), so the classic 'hung / livelock' verdict is not a loop-bound artefact",
+   "classic trace read: the thread of increment(8) reads getIndexAtEntrySlot(20, 0): 4 inside consolidateEntry(28), switch, the other thread's increment(0) consolidates the same entry from the walk (:640-641), then casIndexAtEntrySlot(20, 0, 4, 0): false and 51 iterations at :459",
+   "concurrent consolidation by an expander and by walkers is part of the documented protocol (:132-135), and the description of the copy step (:137-141) says the retry must include the zero check",
+   "all accesses are AtomicLongArray get/compareAndSet: one switch between a volatile read and a CAS, no memory-model reasoning; the array is created in the test instance and only increment() runs in parallel",
+   "contract quote found at ConcurrentPackedLongArray.java:12-21 ('lossless atomic accumulation in the presence of multiple writers', 'a capped fixed number ... of non-wait-free add or increment operations'); users: PackedConcurrentHistogram.java:253-259, PackedArrayRecorder.java:62",
+   "upstream through the GitHub API: AbstractPackedArrayContext.java on master is identical to 2.2.2; no issue found for consolidateEntry"
+  ],
+  "concerns": "No reproduction on real threads. The window opens only when a tree node is expanded (first use of an index region) while another thread walks through it, and needs both to read the same slot before either zeroes it.",
+  "severity": "high",
+  "note": "Genuine: the retry flag of the copy loop in consolidateEntry is never reset, so the consolidator that loses the CAS on a slot spins forever once the winner has zeroed it. An increment() that never returns in a class documented as nearly wait-free; independent of the checker (all accesses are volatile, the loop is provably infinite)."
+ },
+ {
+  "id": "F30",
+  "key": "hdr-shift-loses-record",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "ConcurrentHistogram.java:114-122 read: `activeCounts.atomicIncrement(normalizeIndex(index, activeCounts.getNormalizingIndexOffset(), activeCounts.length()))` reads the volatile field three times (receiver first); :226-231 the shift swaps active/inactive before flipPhase() waits for in-flight writers",
+   "classic trace read: writer enters its critical section and reads the receiver (array #1, offset 0), switch; shift re-offsets array #2, swaps, spins in flipPhase; writer reads array #2's offset 1, normalizeIndex(0, 1, 5): 4, increments slot 4 of array #1",
+   "loss re-derived by hand from :251-277: after the flip the shift saves the zero count of array #1 from slot 0 (= 0), sets its offset to 1 and restores that 0 with lazySet at the new zero slot 4 - exactly the slot the writer incremented; totalCount is 3, the buckets hold 2",
+   "second symptom (FindingShiftStaleMaxTest) read against AbstractHistogram.java:558-567 and :887-896: the shift resets maxValue (:887) before it shifts and re-applies only the old maximum (:896); a record that completes in between is shifted in the counts (4 -> 8) but its maximum (4) is not: `c8=1 max=7`, which neither sequential order gives",
+   "contract quote found at ConcurrentHistogram.java:19-23 ('lossless recording ... supports auto-resize and shift operations that may result from or occur concurrently with other recording operations'; 'concurrent recording, auto-sizing, and value shifting are the only thread-safe behaviors'): the test runs only recordValue and shiftValuesLeft in parallel and reads at rest",
+   "all accesses on the path are volatile fields, AtomicLongArray operations or the phaser; histogram created in the test instance; no internal checker error in either log",
+   "upstream through the GitHub API: ConcurrentHistogram.java on master is identical to 2.2.2; no issue found for shiftValuesLeft"
+  ],
+  "concerns": "Only the integer API was run, where a shift is an explicit, rare call; the more exposed path (ConcurrentDoubleHistogram, where auto-ranging shifts are triggered by recording itself) and the link to issue #117 are from reading only. No reproduction on real threads. The published entry folds two different races (lost count, stale maximum) into one finding.",
+  "severity": "medium",
+  "note": "Genuine: a writer inside its critical section can pair the old counts array with the new normalizing offset because it reads `activeCounts` three times, and the shift then overwrites the misplaced increment; a second race leaves the maximum below a shifted value. Both contradict the documented 'lossless ... concurrently with shift' guarantee and need no checker-specific assumption."
+ },
+ {
+  "id": "F31",
+  "key": "redisson-semaphore-lost-wakeup",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic fails; the racing accesses are inside java.util.concurrent.Semaphore and ConcurrentLinkedQueue, but all of them are volatile reads and CASes and the failure is a plain interleaving, not one of the relaxed-model shapes of ADDENDUM B1.4)",
+  "checked": [
+   "SemaphorePubSub.java:39-43 read: `value.tryRunListener(); value.getLatch().release(Math.min(value.acquired(), message.intValue()))` - the handler polls the listener queue before it sets the latch; LockPubSub.java:43-46 has the same order for UNLOCK_MESSAGE",
+   "waiter side read: RedissonSemaphore.java:225-231 (`if (entry.getLatch().tryAcquire()) retry else entry.addListener(retry)`) and RedissonLockEntry.java:60-66 (queue the listener, re-check the latch); the test's waitForMessage() is a faithful transcription of those two statements against the real RedissonLockEntry and the real onMessage",
+   "classic trace read: handler `listeners.poll(): null`, then inside Semaphore.release `getState(): 0`, switch; the waiter runs tryAcquire (false), listeners.add, tryAcquire (false); handler `compareAndSetState(0, 1): true`. End state: retryCount 0, latch permits 1, listener still queued",
+   "both sequential orders re-derived by hand: the waiter is told to retry exactly once",
+   "consequence read: RedissonSemaphore.acquireAsync(int, entry, result) (:203-233) has no timer, so nothing runs the queued listener until another message arrives; RedissonLock.lockAsync (:425-446) falls back to a ttl timer when ttl >= 0",
+   "contract quote found at api/RSemaphoreAsync.java:50-51 ('Acquires a permit. Waits if necessary until a permit became available.')",
+   "upstream through the GitHub API: #5762 exists (closed, the maintainer's own report of missed release messages); SemaphorePubSub.onMessage and RedissonLockEntry.addListener on master are unchanged; no issue found for this interleaving"
+  ],
+  "concerns": "No Redis server and no real client threads: that the two callbacks run on different Netty threads, and that the acquireAsync() future really stays incomplete, is from reading the callers. The record's `repro` list is empty and its repro_note ('reproduced with jcstress or a plain JVM run') is wrong: there is no jcstress test; the evidence is the classic log extracted from a suite run (logs/by-class/...classic.log), so the reproduction kit does not replay this finding. The control with the two statements swapped was run under jmm only.",
+  "severity": "medium",
+  "note": "Genuine lost wakeup: the message handler looks at the listener queue before it releases the latch, while the waiter queues before it looks, so a waiter that queues in between is left with a permit in the latch and nobody to run it. The earlier upstream fix (#5762) closed only the neighbouring window. Evidence is the classic trace; the hang of acquireAsync() is inferred, not run."
+ },
+ {
+  "id": "F32",
+  "key": "sentinel-rulemanager-exception",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the UnsupportedOperationException (classic, line-exact). The NullPointerException variants are shown by sc/jmm only: the push variant is the same two-read window and needs nothing beyond sequential consistency; the two-request HashMap.resize variant has no classic confirmation (classic PASS there is the documented loop-bound blind spot, L24) and should be read as supported by reading, not by the mature checker",
+  "checked": [
+   "RuleManager.java:88-107 and :173-186 read: `regexCacheRules` is a plain HashMap field, read without the lock at :93 and again at :94, written in place under the lock at :103 and replaced by Collections.emptyMap() in setRules (:176-177)",
+   "classic trace read against those lines: request reads regexRules (non-empty, :90), switch; updateRules(empty) runs completely; request reads regexCacheRules = EmptyMap at :93 and :98, computes the matches (:102) and calls put on the immutable map (:103) -> UnsupportedOperationException at AbstractMap.put(AbstractMap.java:209) <- RuleManager.getRules(RuleManager.java:103)",
+   "NullPointerException variant re-derived by hand: containsKey on the old map (:93), push swaps in the empty map, `regexCacheRules.get(resource)` (:94) returns null, ArrayList.addAll(null) throws - the stack trace in the sc log is exactly ArrayList.addAll <- RuleManager.getRules",
+   "the manager and the rule maps are created in the test instance; the only static state touched is the read-only SentinelConfig property map",
+   "contract: getRules Javadoc (:83-87, '@return matching rule list', no exception documented); the synchronized blocks show concurrent use is intended; callers on request threads: FlowRuleManager.java:122/134, AuthorityRuleManager.java:138, DegradeRuleManager.java:75; updateRules runs on the data-source thread",
+   "consequence read at CtSph.java:147-156: the exception is caught as 'Sentinel unexpected exception' and the entry is returned, i.e. the request passes unchecked",
+   "upstream through the GitHub API: RuleManager.java on the `1.8` branch is identical to 1.8.10; on `master` it differs in one unrelated condition (:90) and has the same racy lines"
+  ],
+  "concerns": "Impact is small: the exception is swallowed by Sentinel's catch-all, so the visible effect is one unchecked request and a log line at the moment a push removes the last regex rule. The NPE between :93 and :94 needs the JIT not to merge the two field loads. The more interesting variant without any push (a first-time resolution resizing the cache while another request reads it) has only sc/jmm evidence.",
+  "severity": "medium",
+  "note": "Genuine: the regex-match cache is read outside the lock under which it is filled and replaced, so a request that straddles a push removing all regex rules either calls put on Collections.emptyMap() (UnsupportedOperationException, classic trace) or passes null to addAll (NullPointerException). Independent of the checker for the first; modest practical impact because CtSph swallows the exception."
+ },
+ {
+  "id": "F33",
+  "key": "grpc-okhttp-idle-manager",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result (line-exact trace). The jmm report is a different execution that no interleaving has - the timer thread reads `shutdownDelayed` from the concurrent onTransportActive (rf T0:39) but `isActive` from the older onTransportIdle (rf T0:16), skipping that thread's earlier store T0:38 - so it shows plain-field store reordering, not this finding, and should not be quoted as evidence for it",
+  "checked": [
+   "MaxConnectionIdleManager.java:39-45 and :63-109 read: all state is in plain fields with no synchronization; the timer task reads shutdownDelayed (:70) and isActive (:71), re-arms (:73-74) and only then writes `shutdownDelayed = false` (:75); onTransportActive (:91-94) writes both fields; onTransportIdle re-arms only `if (shutdownFuture.isDone())` (:102)",
+   "OkHttpServerTransport.java fetched from GitHub at tag v1.85.1 (identical to the saved copy): :253-254 `maxConnectionIdleManager.start(this::shutdown, scheduledExecutorService)` - the task runs on the scheduler thread without the transport lock; onTransportActive at :816-819 and :1094-1097 and onTransportIdle at :461-467 run on transport threads under `lock`; the default scheduler is the shared GrpcUtil.TIMER_SERVICE (OkHttpServerBuilder.java:130-131)",
+   "classic trace of MaxConnectionIdleActiveCloseTest read: task reads shutdownDelayed true / isActive false, enters schedule(), switch; onTransportActive runs; task stores the new future and `shutdownDelayed = false`; the next firing takes the else branch and runs the close job although a stream is active",
+   "lost-timer scenario re-derived by hand: the task sees isActive == true and exits without re-arming; an onTransportIdle that runs before the FutureTask leaves state NEW sees isDone() == false and re-arms nothing either; the test's ManualFuture reproduces that FutureTask rule (done only after the body returned)",
+   "both sequential outcomes re-derived by hand for each scenario: never 'connection closed' in the first, always 'connection closed' in the second",
+   "contract quotes found: ServerBuilder.java:284-289 in grpc-api ('connections being idle for longer than which will be gracefully terminated. Idleness duration is defined since the most recent time the number of outstanding RPCs became zero or the connection establishment') and the class Javadoc MaxConnectionIdleManager.java:25-27",
+   "upstream through the GitHub API: MaxConnectionIdleManager.java on master is identical to 1.85.1 and OkHttpServerTransport on master makes the same calls; no issue found"
+  ],
+  "concerns": "grpc-okhttp was not on the test classpath: the transport's calls are replayed by test code with a hand-written scheduler and future, so the attribution to OkHttpServerTransport rests on reading its source. The manager itself is a single-threaded class used correctly by grpc-netty; the defect is the OkHttp transport's use of it. Impact is small: a graceful GOAWAY on a connection that is active (or idle for less than the limit), or an idle connection that is not reaped until its next call. The window is the few microseconds of one timer run per idle period.",
+  "severity": "low",
+  "note": "Genuine but minor: the OkHttp server runs the idle timer task on the shared timer thread without the transport lock, against a manager whose plain fields assume one thread. A stream that starts while the task re-arms loses its `shutdownDelayed = true`, and the next firing sends GOAWAY to an active connection; the mirror race drops the timer. Shown on the real manager; the transport side is from reading tag v1.85.1."
+ },
+ {
+  "id": "F34",
+  "key": "cassandra-queue-remove",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "ManyToOneConcurrentLinkedQueue.java:126-150 and :194-230 read; interleaving re-derived by hand: after offer(1) the tail still points at the dummy node; remove(1) evaluates `next.next` = null (argument of :138), switch; offer(2) hops to the last node, casNext(null, N2) (:207) and casTail (:211); remove then does `prev.lazySetNext(null)` (:138) and self-links the removed node (:139), overwriting its link to N2 - head.next is null while tail is N2, unreachable from head",
+   "permanence re-derived: the detached chain is never self-linked, so internalOffer never takes the fall-back to head (:216-223); offer(3) appends behind N2 and both polls read head.next == null (:103-106)",
+   "classic trace read: `next.next ➜ null`, switch, offer(2): true, `prev.lazySetNext(null)`, `next.lazySetNext(Node#1)`, then offer(3): true, poll(): null, poll(): null - identical to the hand trace",
+   "all accesses are volatile reads, lazySet or CAS; the queue is created in the test instance; the test keeps remove/poll in one consumer group and lets only offer run in the other thread, i.e. the documented many-producers/single-consumer use",
+   "contract: class Javadoc :27-35 ('A concurrent many-producers-to-single-consumer linked queue ... poll() and all related consumer methods are wait-free'); remove(Object) is implemented (the unsupported Queue methods throw, :232-284) and its own comment (:138-139) states the invariant it breaks ('to maintain the guarantee of tail being always reachable from head')",
+   "reachability read: Cassandra calls only the no-argument remove() (AbstractMessageHandler.java:697-715); SocketFactory.java:105-111 and :131-136 pass the queue as Netty's event-loop task queue; Netty's SingleThreadEventExecutor.execute (4.2.21 sources :1037-1056, removeTask :421-422) calls taskQueue.remove(task) on the submitting thread when isShutdown()",
+   "upstream through the GitHub API: remove(Object) on trunk (class now in org.apache.cassandra.concurrent) is line-for-line the same"
+  ],
+  "concerns": "Latent in Cassandra: no code calls remove(Object) from the consumer; the only caller is Netty's shutdown path, and there it runs on a producer thread, which is outside the single-consumer rule altogether (the same interleaving applies, with a second submitter appending behind the node being removed). The loss therefore concerns tasks submitted to an event loop that is already shutting down. The bundled Netty is 4.1.130; its execute() was read in the 4.2.21 sources only. JIRA was not searched.",
+  "severity": "low",
+  "note": "Genuine defect of the data structure: removing the last node while a producer links behind it self-links the removed node over the new link, so tail is cut off from head and that offer and all later ones vanish. Line-exact classic trace, no checker dependency; in Cassandra it is reachable only through Netty's task rejection at event-loop shutdown."
+ },
+ {
+  "id": "F35",
+  "key": "reactor-unicast-npe",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "SinkManyUnicastNoBackpressure.java:76-91, :100-105, :113-137, :166-190 read: `state` and `actual` are two volatile fields; subscribe() CASes the state to SUBSCRIBED (:83) before `this.actual = wrapped` (:89); cancel() sets CANCELLED and then `actual = null` (:102-103); the emitters read the state and then `this.actual` (:117/:125, :174-175) and dereference it without a null check (the `assert` is off in production)",
+   "classic trace of the cancel race read: `state ➜ SUBSCRIBED` (:117), switch, cancel(), `requested ➜ Long.MAX_VALUE`, `actual ➜ null` (:125), NullPointerException at SinkManyUnicastNoBackpressure.java:127 <- SinkManySerialized.tryEmitNext",
+   "classic trace of the subscribe race read: `state.compareAndSet(INITIAL, SUBSCRIBED): true` (:83), switch, tryEmitComplete wins the CAS to TERMINATED and throws at :177, then `actual = Recorder#1`; the subscriber gets onSubscribe and never a terminal signal (`received(): \"\"`)",
+   "the tests go through the public API only (Sinks.many().unicast().onBackpressureError(), asFlux().subscribe, Subscription.cancel); the serializing wrapper guards only concurrent emitters, not the subscriber side; sink and subscriber are created in the test instance, the test subscriber is itself thread-safe",
+   "contract quotes found: Sinks.java:111-116 (EmitResult: 'it is possible to emit a signal and obtain an \"OK\" status even if an in-flight cancellation is happening ... producer emits while consumer can interrupt independently') and :760-773 (tryEmitNext returns an EmitResult; an exception only 'as a last resort (eg. in case of a fatal error downstream ...)')",
+   "upstream through the GitHub API: SinkManyUnicastNoBackpressure.java on main is identical to 3.8.8; no issue found for this NPE"
+  ],
+  "concerns": "No reproduction on real threads (the jcstress test for the cancel race was written but never run). The tryEmitNext Javadoc does allow an unchecked exception 'as a last resort', so a strict reader could call the NPE permitted; the code's own assertion ('actual subscriber can not be null in SUBSCRIBED state') says otherwise. The record lists only the cancel test as repro; the subscribe race has its own test and log.",
+  "severity": "medium",
+  "note": "Genuine: state and subscriber reference are updated in two steps, so an emitter can see SUBSCRIBED with a null subscriber and throw NullPointerException out of tryEmitNext/tryEmitComplete during an ordinary concurrent cancel or subscribe; in the subscribe case the sink is left TERMINATED and the subscriber never completes. Shown through the public API with line-exact classic traces."
+ },
+ {
+  "id": "F36",
+  "key": "netty-skiplist-contains",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "ConcurrentSkipListIntObjMultimap.java:542-589 read: at the base level doGet only advances past a deleted node, a marker or a smaller key (`b = n`, :573-575) and never re-reads the predecessor's link - the JDK ConcurrentSkipListMap code unchanged",
+   "doPut read (:637-662): the value-replacing branch for an equal key is commented out (:651-653) and the new node is CASed in between the predecessor and the first node with that key (:656-658), i.e. in front of it; doRemove (:762-797) nulls the value of the matching node (:785) and unlinks it",
+   "interleaving re-derived by hand: reader reads `b.next` = node (1,1); writer links (1,2) in front of it and removes (1,1); reader sees `n.val == null`, steps over the dead node and its marker to the end and returns null, although key 1 was mapped to {1}, {2,1}, {2} throughout",
+   "classic trace read: `b.next ➜ Node#2` (:570), switch, put(1, 2), remove(1, 1): true, `n.val ➜ null` (:573), two more iterations, containsKey(1): false - the same",
+   "all fields involved are volatile and updated by CAS; the map is created in the test instance (the index-level randomness is made deterministic by the checker and the failing path is the base list)",
+   "contract quotes found: :1095-1100 ('Returns true if this map contains a mapping for the specified key'), class Javadoc :49-52 ('Insertion, removal, update, and access operations safely execute concurrently by multiple threads'), :54-57 (same key, several values)",
+   "upstream through the GitHub API: the file on branch 4.2 is identical to 4.2.21.Final",
+   "internal use re-checked in the netty-buffer sources: AdaptivePoolingAllocator.java:1073-1152 is the only user and calls isEmpty, pollCeilingEntry, iterator, remove(key, value), put and size - never containsKey or get"
+  ],
+  "concerns": "Nobody inside Netty calls containsKey or get on this class, so the bug has no effect on Netty itself; only an external user of this public netty-common class can hit it. The get Javadoc still says 'There can be at most one such mapping' (:1117), which shows these two methods were carried over from the JDK map without being adapted; the maintainers may simply drop them.",
+  "severity": "low",
+  "note": "Genuine linearizability violation in a public class of netty-common: the lookup copied from ConcurrentSkipListMap assumes one node per key, but the multimap inserts an equal key in front of the existing node, so a reader that steps over the just-removed node misses the newer one and reports the key absent. Line-exact classic trace; no internal caller is affected."
+ },
+ {
+  "id": "F37",
+  "key": "resilience4j-window-of-one",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (deterministic in one thread; a plain JUnit run through the public CircuitBreaker API shows the same exception without any checker)",
+  "checked": [
+   "LockFreeFixedSizeSlidingWindowMetrics.java:83-95 and :98-150 read and traced by hand for windowSize 1: head and tail are the same node, `headNext = head.next` (:101) is null when read; after the append (:130) `HEAD.weakCompareAndSet(this, head, headNext)` (:136) installs that stale null as headRef; the next record() dereferences it at :100-101",
+   "plain-JVM log FindingLockFreeCountWindowOfOneTest.publicApiReproducer.log read: the second CircuitBreakerStateMachine.onSuccess throws `NullPointerException: Cannot read field \"next\" because \"head\" is null` at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:101) <- CircuitBreakerMetrics.onSuccess",
+   "all three checker logs show the library's own NPE at :101 (not an exception inside the checker); the sc graph shows headRef read as Node#5 with next == null in the first record",
+   "contract read at CircuitBreakerConfig.java:636 ('The slidingWindowSize must be greater than 0') and :669-683: only TIME_BASED + LOCK_FREE + size < 2 is rejected, so COUNT_BASED + LOCK_FREE + 1 is a legal configuration; CircuitBreakerMetrics.java:185 creates this class for it",
+   "upstream through the GitHub API: #2334 is the same NPE in the time-based sibling only (closed by rejecting size 1 there, PR #2358); the count-based class on master still swings the head to the stale `headNext`; no issue found for it"
+  ],
+  "concerns": "Not a concurrency or memory-model bug: it is a sequential defect that needs no second thread. A count-based window of one call is legal but unusual (the same class is also used for HALF_OPEN with permittedNumberOfCallsInHalfOpenState = 1, not tested). The classic log was produced by an earlier revision of the test file than the one published. Where weakCompareAndSet fails spuriously the crash is merely delayed.",
+  "severity": "medium",
+  "note": "Genuine, sequential and checker-independent: with a window of one, the first record() sets the head to the null it read before appending, and the second record() throws NullPointerException. The configuration is accepted by the builder; upstream fixed only the time-based sibling by rejecting size 1."
+ },
+ {
+  "id": "F38",
+  "key": "resilience4j-ratelimiter-config",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none - no Lincheck result supports this finding at all: classic PASS is a false negative (L24: no switch point at AtomicReference.updateAndGet, so the gap between get() and updateAndGet() is never explored), and the sc run ended with 'Wow! You've caught a bug in Lincheck' (replay error on RateLimiterConfig.Builder), which is an internal error, not a result. The evidence is jcstress and the source",
+  "checked": [
+   "AtomicRateLimiter.java:88-111 read: both methods build the new config from `state.get().config` outside the update loop (:90, :104) and install it whole inside `state.updateAndGet(...)` (:93, :107); two calls that read the same old config each write a config carrying only their own change, the later update wins",
+   "jcstress log read (out/logs/jcstress.RateLimiterConfigLostUpdate.log): x86-64, 28 configurations, 143,929,728 samples; '2, 7' (limit change lost) 1,173,709 and '5, 0' (timeout change lost) 1,202,757, together 1.65%; no failed or error tests",
+   "jcstress test read (jcstress/RateLimiterConfigLostUpdate.java): two actors call the two public methods of a fresh limiter, the arbiter reads the config afterwards; the outcomes are exactly the lost updates, nothing in the harness can fake them",
+   "contract quotes found at RateLimiter.java:43 ('A RateLimiter instance is thread-safe ...') and :621-637 ('Dynamic rate limiter configuration change ...')",
+   "upstream through the GitHub API: changeTimeoutDuration on master has the same get-then-updateAndGet shape"
+  ],
+  "concerns": "Two different settings of one limiter changed at the same instant from two threads is an uncommon use, and the damage is one silently dropped configuration change. As a statement about Lincheck this finding is the opposite of a checker success: the mature checker missed a two-step lost update and the experimental one crashed. The record carries an empty `repro` list although the jcstress test is the reproduction.",
+  "severity": "low",
+  "note": "Genuine lost update, reproduced on hardware: both setters copy the configuration they read before their update loop, so concurrent changes of the limit and of the timeout overwrite each other (1.65% of 143.9 M jcstress samples on x86-64). Lincheck contributed nothing here - classic cannot switch between get() and updateAndGet(), and sc hit an internal error."
+ },
+ {
+  "id": "F39",
+  "key": "spring-subscriber-close",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic only; sc and jmm were never run, so no event-structure result is involved. The checker lets LockSupport.park() return and then switches on the reader's spin in await(); the outcome does not depend on that - a really parked reader is woken by close() through resume() and takes the same branch)",
+  "checked": [
+   "SubscriberInputStream.java:348-370 read: close() sets `closed`, and when a reader holds the lock (`!lock.tryLock()`) it only wakes the reader (addWork/resume) and returns - the cancellation is left to the reader",
+   "the two reader branches compared: read(byte[], int, int) does `requiredSubscriber().cancel(); cleanAndFinalize(); return -1` for CLOSED (:271-275); the single-byte read() does only `cleanAndFinalize(); return -1` (:220-223); nothing cancels afterwards, and onNext discards every later buffer (:131-138)",
+   "classic trace read: reader takes the lock, finds nothing, enters await() (:381-402), switch; close() runs; reader sees READY, loops, `closed` is true -> CLOSED -> cleanAndFinalize(), unlock, returns -1; post part `cancelled(): false`",
+   "the test goes through the public factory DataBufferUtils.subscriberInputStream(publisher, 4) with a hand-written publisher whose Subscription.cancel() sets an AtomicBoolean; one reader thread, close() from the other - the use the tryLock branch of close() exists for",
+   "contract quote found at DataBufferUtils.java:468-469 and SubscriberInputStream.java:47-49 ('If the InputStream is closed, the Flow.Subscription is cancelled, and stored buffers released')",
+   "upstream through the GitHub API: read() on main still has the CLOSED branch without cancel (:221-224)"
+  ],
+  "concerns": "Only the classic checker was run and there is no real-thread reproduction, although the defect is visible by comparing the two branches. It affects only single-byte read() calls that are in progress when another thread closes the stream. The twin class in spring-web is said to have the same branches; not checked here.",
+  "severity": "medium",
+  "note": "Genuine: when close() arrives while a single-byte read() holds the lock, close() delegates the cancellation to the reader, and the CLOSED branch of read() - unlike the one in read(byte[], int, int) - never calls cancel(). The publisher keeps emitting into a stream that discards everything, contrary to the documented 'if closed, the subscription is cancelled'."
+ },
+ {
+  "id": "F40",
+  "key": "skywalking-lost-shutdown",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (the proof is a run with real threads and no checker: 196 of 200; the sc run agrees but starts a Thread inside the explored code, a situation the checker handles poorly, and should be treated as secondary; classic and jmm were not run)",
+  "checked": [
+   "ConsumerThread.java of tag v10.1.0 fetched from GitHub and read: `running` is volatile (:26), run() begins with `running = true` (:48) and loops `while (running)` (:51); shutdown() is `running = false` (:86-88)",
+   "ConsumeDriver.java of v10.1.0 read: begin() starts the threads and returns (:85-99); close() calls consumerThread.shutdown() (:126-136); nothing waits for the thread to have reached run()",
+   "DataCarrier.java of v10.1.0 read: consume(...) is `driver.begin(channels)` (:125-132), shutdownConsumers() is `driver.close(channels)` (:161-165); consume() itself closes the previous driver first (:100-102, :126-128)",
+   "real-thread log read (out/logs/FindingLostShutdownTest.stress.log): 'shutdown lost in 196 of 200 runs'",
+   "probe logic checked: every poll of the empty channel waits until close() has returned; an honest shutdown allows two polls after that (the iteration in progress and the final drain at :62), so a third poll proves `while (running)` was read as true after close() returned",
+   "contract quote found at DataCarrier.java:156-160 ('shutdown all consumer threads, if consumer threads are running')",
+   "upstream through the GitHub API: apache/skywalking-java main has the same first statement in run() (:49); in apache/skywalking the module is gone from master (library-batch-queue replaces it)"
+  ],
+  "concerns": "A plain ordering bug on one volatile flag, with no memory-model content. Practical relevance is small: the threads are daemons and SkyWalking shuts consumers down long after starting them; the case that would matter (consume() called twice in quick succession, leaving the first consumer draining the same channels) was not tested. In apache/skywalking the code no longer exists on master.",
+  "severity": "low",
+  "note": "Genuine and checker-independent: the consumer thread raises its own `running` flag as its first statement, so a shutdown that arrives before the new thread gets there is overwritten and the thread polls forever. Reproduced with real threads in 196 of 200 runs."
+ },
+ {
+  "id": "F41",
+  "key": "skywalking-buffer-lost-element",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none (classic, line-exact; the slots are plain array elements, but the failing execution is an ordinary interleaving and needs no weak-memory behaviour)",
+  "checked": [
+   "Buffer.java:43-55 read (apm-datacarrier 8.8.1 sources jar): `int i = index.getAndIncrement(); if (buffer[i] != null) {... IF_POSSIBLE: return false ...} buffer[i] = data; return true;` - the slot test and the store are two steps",
+   "AtomicRangeInteger.java:40-51 read and traced for range [0,2): the calls return 0, 1, 0, ..., i.e. the same index is handed out again after bufferSize increments",
+   "classic trace read: thread 1 `index.getAndIncrement(): 0`, `[0] ➜ null`, switch; thread 2 save(2) (slot 1) and save(3) (index wrapped to 0, slot still null, stores 3); thread 1 `[0] = 1` - three calls return true, obtain() gives [1, 2]",
+   "the test drains only after both producers have finished, so the non-atomic scan of obtain() plays no role; the buffer is created in the test instance",
+   "contract quotes found: QueueBuffer.java:27-33 ('@return true if saved') and DataCarrier.java:74-78 ('@return false means produce data failure. The data will not be consumed.')",
+   "upstream through the GitHub API: Buffer.java on apache/skywalking-java main is identical to the tested file; Channels.java there creates `new Buffer<>` for every non-BLOCKING strategy and TraceSegmentServiceClient uses `new DataCarrier<>(CHANNEL_SIZE, BUFFER_SIZE, BufferStrategy.IF_POSSIBLE)`"
+  ],
+  "concerns": "The class is not in the artifact named first in the record (library-datacarrier-queue 10.1.0; the OAP dropped it in 9.7.0): the finding is about the 2021 artifact apm-datacarrier 8.8.1 and, by source identity, the current Java agent, which was not run. The strategy is lossy by design and the data is telemetry; the only violated promise is that `true` means the element will be consumed. With the agent's 300-slot rings one producer must be suspended between two adjacent statements for 300 saves on the same channel.",
+  "severity": "low",
+  "note": "Genuine check-then-act race: a producer that has tested its slot can be overtaken by a producer holding the same wrapped-around index, and both saves return true while one element is overwritten. Checker-independent; it applies to the old agent-side Buffer (still on skywalking-java main), not to the OAP's 10.1.0 queue."
+ },
+ {
+  "id": "F42",
+  "key": "skywalking-pool-factory",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the classic result: the racing accesses are inside java.util.HashMap, but the failure is a plain interleaving of HashMap.resize against HashMap.get that classic executes on the real JDK code (not the relaxed-model JDK-internals shape of ADDENDUM B1.4, which concerns jmm-only failures)",
+  "checked": [
+   "ConsumerPoolFactory.java of tag v10.1.0 fetched from GitHub and read: `pools` is a java.util.HashMap (:31-35); createIfAbsent is synchronized (:37-44); get() is `return pools.get(poolName)` with no lock (:46-48)",
+   "classic trace read: the thirteenth put inserts its node, `size = 13` exceeds threshold 12, resize() stores `table = Array<Node>#2` (the new, still empty table), switch; isRegistered(0) reads that table and returns false; then the entries are moved - the well-known behaviour of an unsynchronized HashMap read during a resize",
+   "the factory instance is made with Unsafe.allocateInstance plus a fresh HashMap in the test instance (the enum singleton would carry its map across invocations); createIfAbsent and get are the library's own methods",
+   "callers read at tag v10.1.0 through the GitHub API: MetricsAggregateWorker.java:62-82 and MetricsPersistentWorker.java:120-140 do `createIfAbsent(name, creator)` and then `get(name)` and pass the result on without a null check, with the two fixed names METRICS_L1_AGGREGATION and METRICS_L2_AGGREGATION",
+   "contract: only the class Javadoc (:25-27, 'provides global management for all Consumer Pool'); nothing states thread safety, the synchronized mutator of a global singleton merely implies it"
+  ],
+  "concerns": "The failing scenario needs a resize of the map, i.e. the 13th (25th, ...) distinct pool being registered while another thread looks one up. The OAP itself registers a couple of pools under fixed names, so its own code cannot reach this; only another user of the published artifact with more than twelve pools could. No documented contract is violated. The module no longer exists on apache/skywalking master.",
+  "severity": "low",
+  "note": "Real behaviour, weak finding: a HashMap written under `synchronized` and read without it returns null for a registered pool while a resizing put is in progress. It is a genuine data race rather than a checker artefact, but it needs more than twelve pools and the library's own callers have two; treat it as a latent defect, not as a bug with impact."
+ },
+ {
+  "id": "F43",
+  "key": "zio-unbounded-hub-unsubscribe",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "classic trace read against UnboundedHub.scala:203-239 and :273-305: poll passes `!unsubscribed.get` (:206) and reads its head (:207), switch, unsubscribe counts the node down 2 -> 1 (:293-296), poll's CAS (:220) still succeeds and counts it down 1 -> 0 (:221-225), clears `currentNode.value` (:226); the other subscriber then finds value == null and skips the node (:218-219, :233)",
+   "pointer/subscriber counts re-derived by hand from subscribe (:149-171) and publish (:69-95): the node is counted down once as 'not taken' and once as 'taken' by the same subscription",
+   "all accesses on the path are AtomicReference/AtomicBoolean operations except Node.value; the lost value is explained by the interleaving alone; hub and subscriptions are created in the test instance",
+   "contract quotes found at internal/Hub.scala:23-26 and :93-95 ('a subscriber will receive all values published to hub while it is subscribed')",
+   "client reachability read in zio/Hub.scala: take (:266-271) checks shutdownFlag and then calls subscription.poll; shutdown (:248-259) sets the flag and calls subscription.unsubscribe() with no exclusion; a publisher also polls for waiting takers (:353-360)",
+   "upstream search (UnboundedHub, unsubscribe): nothing"
+  ],
+  "concerns": "Shown on the private[zio] class, not through zio.Hub; the internal class does not say that poll and unsubscribe of one subscription may run concurrently. I accept it because the public wrapper demonstrably does exactly that (take vs shutdown of one Dequeue) and the victim is a different, uninvolved subscriber. No real-thread reproduction.",
+  "severity": "medium",
+  "note": "Genuine interleaving bug: a poll that passed its unsubscribed check and the unsubscribe of the same subscription both count the node down, so the value is cleared before another subscriber takes it. Reachable from zio.Hub when a subscription is shut down while another fiber takes from it; no checker defect is involved."
+ },
+ {
+  "id": "F44",
+  "key": "sentinel-property-listener",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none",
+  "checked": [
+   "DynamicSentinelProperty.java:36-40 and :47-59 read: addListener is `listeners.add(listener); listener.configLoad(value)`, updateValue is `value = newValue; for (listener : listeners) listener.configUpdate(newValue)`; nothing orders the two",
+   "classic trace read: `listeners.add(...)`: true, `value ➜ null` (:39), switch; updateValue(1) runs completely (finds the listener, configUpdate(1)); then `listener.configLoad(null)` - the stale load arrives last",
+   "effect on the real listeners read: FlowRuleManager.java:147-162 - configLoad and configUpdate both call flowRules.updateRules(buildFlowRuleMap(value)), and buildFlowRuleMap(null) is an empty map (FlowRuleUtil.java:87-88), so the stale load replaces the rules just pushed; updateValue ignores an equal value (:49-51), so a repeated push of the same config does not repair it",
+   "client reachability read: FlowRuleManager.register2Property (:93-101) calls property.addListener on the caller's thread while a data source pushes through updateValue on its own thread",
+   "contract quotes found: SentinelProperty.java:18-22 ('holds current value of the config, and is responsible for informing all PropertyListeners'), :33-37 ('After the listener is added, updateValue(Object) will inform the listener if needed'), PropertyListener.java:32-37 (configLoad: 'The first time of the value's load') - here the load is delivered after an update",
+   "upstream through the GitHub API: #2497 (a report of updateValue conflicting with addListener/removeListener) was accepted by a maintainer and fixed by the merged PR #2519 (CopyOnWriteArraySet), i.e. concurrent use of these two methods is supported in practice"
+  ],
+  "concerns": "No sentence of the documentation promises thread safety; the contract is inferred from the class's role, the CopyOnWriteArraySet and the accepted issue #2497. The test's listener is a stand-in shaped like FlowPropertyListener, not the real one. The window is a few instructions wide, once per registration (normally at start-up), and needs a push at exactly that moment. If the maintainers consider registration-before-pushes a usage rule, this is misuse rather than a bug.",
+  "severity": "low",
+  "note": "Real interleaving with a weak contract: addListener reads the value, a concurrent updateValue delivers the new one, and the stale configLoad lands last, so the rule manager behind the listener reverts to the old (or empty) rules until the configuration changes again. Confirmed as a bug on the strength of how Sentinel itself uses the class; nothing depends on the checker."
+ },
+ {
+  "id": "F45",
+  "key": "ec-multireader-trim",
+  "verdict": "REAL-BUG",
+  "agrees_with_first_verification": true,
+  "lincheck_dependency": "none for the published reader scenario. L06 (the checker calls equals() on receivers, and MultiReaderHashBag.equals takes the read lock) does not change it: that call only takes and releases the read lock and AbstractHashBag.equals returns before reading the table. The same defect is what makes the classic 'hung' report of the companion writer test (FindingMultiReaderHashBagTrimVsAddTest) a checker artefact; that report must not be cited",
+  "checked": [
+   "MultiReaderHashBag.java:125-133 read: `public void trimToSize() { this.delegate.trimToSize(); }` - no lock; the other mutators take lockWrapper.acquireWriteLock() (e.g. addOccurrences :200-207) and readers the read lock (occurrencesOf :227-234)",
+   "classic trace read: thread 1 (no lock) is in ObjectIntHashMap.rehash - new tables allocated, occupiedWithData reset, about to re-insert the key (`Array<Object>#2[0] ➜ null`) - switch; thread 2 runs occurrencesOf(1) under the read lock against the empty new table and returns 0; thread 1 completes the re-insertion",
+   "sequential expectation checked: the element is in the bag before, during and after the trim, so occurrencesOf(1) must be 1",
+   "contract quote found at MultiReaderHashBag.java:65-66 ('MultiReaderHashBag provides a thread-safe wrapper around a HashBag, using a ReentrantReadWriteLock'); the method Javadoc (:125-129) carries no caveat",
+   "the bag is created in the test instance; no internal checker error in the log",
+   "upstream through the GitHub API: trimToSize() on master is the same unlocked one-liner; no issue or PR found for it",
+   "Lincheck side checked: ManagedStrategy.methodAnalysisSectionType does `when (owner) { System.in, System.out, System.err -> ... }`, i.e. owner.equals(...); MultiReaderHashBag.equals (:635-641) takes the read lock and the delegate's AbstractHashBag.equals (:55-64) returns false for a non-Bag before touching the table; the thread dump of the companion test's classic log shows exactly that call blocked: acquireReadLock <- MultiReaderHashBag.equals(:637) <- Intrinsics.areEqual <- Injections.onMethodCall",
+   "herd re-run for the companion writer test's jmm execution: herd/TrimVsAddOverwriteAfterRead.java.litmus Never under JAM21 - that jmm report is not evidence"
+  ],
+  "concerns": "trimToSize() is a rarely called maintenance method (added in 12.0). The stronger consequence - a writer under the write lock losing an update of the entry counter during the unlocked rehash, with a possibly non-terminating probe later - rests on one sc execution and on reading: the classic run of that companion test is the equals() artefact (the log says 'The execution has hung' for both threads) and its jmm report goes through an execution JAM21 forbids. No reproduction on real threads.",
+  "severity": "medium",
+  "note": "Genuine: the one mutator of the read-write-locked wrapper that forgets the write lock. A reader holding the read lock sees the table half rebuilt and reports a present element as absent. Line-exact classic trace for the reader case; only that case should be quoted, the writer-side classic 'hang' is a Lincheck artefact."
+ }
+]

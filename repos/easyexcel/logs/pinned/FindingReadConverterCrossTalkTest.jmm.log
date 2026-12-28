@@ -1,0 +1,1342 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| reset()  |          |
+| ------------------- |
+| readA()  | readB()  |
+| ------------------- |
+
+[ERROR] Expected to replay event with label [0, 89] Write(GlobalConfiguration@23::locale, 0) but got Freeze(DefaultXlsxReadContext@19::analysisEventProcessor)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 89] Write(GlobalConfiguration@23::locale, 0) but got Freeze(DefaultXlsxReadContext@19::analysisEventProcessor)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1498)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:117)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at com.alibaba.excel.context.AnalysisContextImpl.<init>(AnalysisContextImpl.java:73)
+		at com.alibaba.excel.context.xlsx.DefaultXlsxReadContext.<init>(DefaultXlsxReadContext.java:18)
+		at SupportKt.plainReadContextInRun(Support.kt:65)
+		at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:37)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 90] Read^req(java.lang.Boolean::FALSE) but got ActorLabel(spanKind=End, threadId=0, actor=reset())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 90] Read^req(java.lang.Boolean::FALSE) but got ActorLabel(spanKind=End, threadId=0, actor=reset())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 91] Read^rsp(java.lang.Boolean::FALSE, 24) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 91] Read^rsp(java.lang.Boolean::FALSE, 24) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc).
+== The failure is reported without execution trace; the replay to collect the trace ended with ==
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 89] Write(GlobalConfiguration@23::locale, 0) but got Freeze(DefaultXlsxReadContext@19::analysisEventProcessor)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1498)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:117)
+	at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+	at com.alibaba.excel.context.AnalysisContextImpl.<init>(AnalysisContextImpl.java:73)
+	at com.alibaba.excel.context.xlsx.DefaultXlsxReadContext.<init>(DefaultXlsxReadContext.java:18)
+	at SupportKt.plainReadContextInRun(Support.kt:65)
+	at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:37)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+= Invalid execution results =
+| --------------------------------------------------------------- |
+|            Thread 1            |            Thread 2            |
+| --------------------------------------------------------------- |
+| reset(): void                  |                                |
+| --------------------------------------------------------------- |
+| readA(): ClassCastException #1 | readB(): ClassCastException #2 |
+| --------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.lang.ClassCastException: class com.alibaba.excel.enums.CacheLocationEnum cannot be cast to class java.util.Locale (com.alibaba.excel.enums.CacheLocationEnum is in unnamed module of loader 'app'; java.util.Locale is in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at com.alibaba.excel.metadata.GlobalConfiguration.<init>(GlobalConfiguration.java:55)
+	at com.alibaba.excel.metadata.AbstractHolder.<init>(AbstractHolder.java:60)
+	at com.alibaba.excel.read.metadata.holder.AbstractReadHolder.<init>(AbstractReadHolder.java:54)
+	at com.alibaba.excel.read.metadata.holder.ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:136)
+	at com.alibaba.excel.read.metadata.holder.xlsx.XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:61)
+	at com.alibaba.excel.context.AnalysisContextImpl.<init>(AnalysisContextImpl.java:60)
+	at com.alibaba.excel.context.xlsx.DefaultXlsxReadContext.<init>(DefaultXlsxReadContext.java:18)
+	at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:49)
+	at FindingReadConverterCrossTalkTest.readA(FindingReadConverterCrossTalkTest.kt:40)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+#2: java.lang.ClassCastException: class com.alibaba.excel.enums.CacheLocationEnum cannot be cast to class java.util.Locale (com.alibaba.excel.enums.CacheLocationEnum is in unnamed module of loader 'app'; java.util.Locale is in module java.base of loader 'bootstrap')
+	at java.base/java.util.Locale.getDefault(Locale.java:924)
+	at com.alibaba.excel.metadata.GlobalConfiguration.<init>(GlobalConfiguration.java:55)
+	at com.alibaba.excel.metadata.AbstractHolder.<init>(AbstractHolder.java:60)
+	at com.alibaba.excel.read.metadata.holder.AbstractReadHolder.<init>(AbstractReadHolder.java:54)
+	at com.alibaba.excel.read.metadata.holder.ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:136)
+	at com.alibaba.excel.read.metadata.holder.xlsx.XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:61)
+	at com.alibaba.excel.context.AnalysisContextImpl.<init>(AnalysisContextImpl.java:60)
+	at com.alibaba.excel.context.xlsx.DefaultXlsxReadContext.<init>(DefaultXlsxReadContext.java:18)
+	at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:49)
+	at FindingReadConverterCrossTalkTest.readB(FindingReadConverterCrossTalkTest.kt:41)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+The execution trace is unavailable: Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc). The replay of the failing execution ended with an unexpected exception: java.lang.IllegalStateException: Expected to replay event with label [0, 91] Read^rsp(java.lang.Boolean::FALSE, 24) but got ThreadFinish.
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingReadConverterCrossTalkTest#1
+    hb: T-1:0
+  T0:3: Actor Start reset()
+    hb: T-1:0
+  T0:4: Read^req Plain DefaultConverterLoader.allConverter at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    hb: T-1:0
+  T0:5: Read^rsp Plain DefaultConverterLoader.allConverter read=HashMap#2 at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:6: Read^req Plain FindingReadConverterCrossTalkTest.TYPE final at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:35)
+    hb: T-1:0
+  T0:7: Read^rsp Plain FindingReadConverterCrossTalkTest.TYPE final read=Class#3 at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain CellDataTypeEnum.STRING final at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:35)
+    hb: T-1:0
+  T0:9: Read^rsp Plain CellDataTypeEnum.STRING final read=CellDataTypeEnum#4 at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:35)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain ConverterKeyBuild.BOXING_MAP final at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    hb: T-1:0
+  T0:11: Read^rsp Plain ConverterKeyBuild.BOXING_MAP final read=HashMap#5 at com/alibaba/excel/converters/ConverterKeyBuild.buildKey(ConverterKeyBuild.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain HashMap#5.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:13: Read^rsp Plain HashMap#5.table read=Node[]#6 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain Node[]#6[0] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:15: Read^rsp Plain Node[]#6[0] read=null at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Alloc ConverterKey#7
+    hb: T-1:0
+  T0:17: Write Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.clazz write=Class#3 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0
+  T0:18: Write Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.cellDataTypeEnum write=CellDataTypeEnum#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.<init>(ConverterKeyBuild.java:48)
+    hb: T-1:0
+  T0:19: Read^req Plain FindingReadConverterCrossTalkTest.ORIGINAL final at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:36)
+    hb: T-1:0
+  T0:20: Read^rsp Plain FindingReadConverterCrossTalkTest.ORIGINAL final read=IntegerStringConverter#8 at FindingReadConverterCrossTalkTest.reset(FindingReadConverterCrossTalkTest.kt:36)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.clazz at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    hb: T-1:0
+  T0:22: Read^rsp Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.clazz read=Class#3 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getClazz(ConverterKeyBuild.java:50)
+    rf: T0:17
+    hb: T-1:0
+  T0:23: Read^req Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.cellDataTypeEnum at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ConverterKey#7.ConverterKeyBuild$ConverterKey.cellDataTypeEnum read=CellDataTypeEnum#4 at com/alibaba/excel/converters/ConverterKeyBuild$ConverterKey.getCellDataTypeEnum(ConverterKeyBuild.java:51)
+    rf: T0:18
+    hb: T-1:0
+  T0:25: Read^req Plain HashMap#2.table at java/util/HashMap.putVal(HashMap.java:626)
+    hb: T-1:0
+  T0:26: Read^rsp Plain HashMap#2.table read=Node[]#9 at java/util/HashMap.putVal(HashMap.java:626)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Plain Node[]#9[25] at java/util/HashMap.putVal(HashMap.java:628)
+    hb: T-1:0
+  T0:28: Read^rsp Plain Node[]#9[25] read=Node#10 at java/util/HashMap.putVal(HashMap.java:628)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain Node#10.HashMap$Node.hash final at java/util/HashMap.putVal(HashMap.java:632)
+    hb: T-1:0
+  T0:30: Read^rsp Plain Node#10.HashMap$Node.hash final read=1500411225 at java/util/HashMap.putVal(HashMap.java:632)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain Node#10.HashMap$Node.next at java/util/HashMap.putVal(HashMap.java:639)
+    hb: T-1:0
+  T0:32: Read^rsp Plain Node#10.HashMap$Node.next read=null at java/util/HashMap.putVal(HashMap.java:639)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Alloc Node#11
+    hb: T-1:0
+  T0:34: Write Plain Node#11.HashMap$Node.hash final write=3481 at java/util/HashMap$Node.<init>(HashMap.java:288)
+    hb: T-1:0
+  T0:35: Write Plain Node#11.HashMap$Node.key final write=ConverterKey#7 at java/util/HashMap$Node.<init>(HashMap.java:289)
+    hb: T-1:0
+  T0:36: Write Plain Node#11.HashMap$Node.value write=IntegerStringConverter#8 at java/util/HashMap$Node.<init>(HashMap.java:290)
+    hb: T-1:0
+  T0:37: Write Plain Node#11.HashMap$Node.next write=null at java/util/HashMap$Node.<init>(HashMap.java:291)
+    hb: T-1:0
+  T0:38: Freeze Node#11.HashMap$Node.hash, Node#11.HashMap$Node.key
+    hb: T-1:0
+  T0:39: Write Plain Node#10.HashMap$Node.next write=Node#11 at java/util/HashMap.putVal(HashMap.java:640)
+    hb: T-1:0
+  T0:40: Read^req Plain HashMap#2.modCount at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:41: Read^rsp Plain HashMap#2.modCount read=37 at java/util/HashMap.putVal(HashMap.java:659)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Write Plain HashMap#2.modCount write=38 at java/util/HashMap.putVal(HashMap.java:659)
+    hb: T-1:0
+  T0:43: Read^req Plain HashMap#2.size at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:44: Read^rsp Plain HashMap#2.size read=37 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Write Plain HashMap#2.size write=38 at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:46: Read^req Plain HashMap#2.threshold at java/util/HashMap.putVal(HashMap.java:660)
+    hb: T-1:0
+  T0:47: Read^rsp Plain HashMap#2.threshold read=48 at java/util/HashMap.putVal(HashMap.java:660)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Alloc ReadWorkbook#12
+    hb: T-1:0
+  T0:49: Alloc ArrayList#13
+    hb: T-1:0
+  T0:50: Write Plain ArrayList#13.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:51: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:52: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Write Plain ArrayList#13.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:54: Write Plain ReadWorkbook#12.ReadBasicParameter.customReadListenerList write=ArrayList#13 at com/alibaba/excel/read/metadata/ReadBasicParameter.<init>(ReadBasicParameter.java:39)
+    hb: T-1:0
+  T0:55: Read^req Plain ExcelTypeEnum.XLSX final at SupportKt.plainReadContextInRun(Support.kt:65)
+    hb: T-1:0
+  T0:56: Read^rsp Plain ExcelTypeEnum.XLSX final read=ExcelTypeEnum#15 at SupportKt.plainReadContextInRun(Support.kt:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Alloc DefaultXlsxReadContext#16
+    hb: T-1:0
+  T0:58: Read^req Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0
+  T0:59: Read^rsp Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final read=int[]#17 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain int[]#17[2] at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0
+  T0:61: Read^rsp Plain int[]#17[2] read=2 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Alloc XlsxReadWorkbookHolder#18
+    hb: T-1:0
+  T0:63: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0
+  T0:64: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Write Plain XlsxReadWorkbookHolder#18.AbstractHolder.newInitialization write=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0
+  T0:66: Read^req Plain ReadWorkbook#12.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ReadWorkbook#12.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:48
+    hb: T-1:0
+  T0:68: Read^req Plain ReadWorkbook#12.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:69: Read^rsp Plain ReadWorkbook#12.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:48
+    hb: T-1:0
+  T0:70: Read^req Plain ReadWorkbook#12.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:71: Read^rsp Plain ReadWorkbook#12.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:48
+    hb: T-1:0
+  T0:72: Write Plain XlsxReadWorkbookHolder#18.AbstractHolder.head write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:53)
+    hb: T-1:0
+  T0:73: Read^req Plain ReadWorkbook#12.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ReadWorkbook#12.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:48
+    hb: T-1:0
+  T0:75: Read^req Plain ReadWorkbook#12.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:76: Read^rsp Plain ReadWorkbook#12.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:48
+    hb: T-1:0
+  T0:77: Read^req Plain ReadWorkbook#12.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:78: Read^rsp Plain ReadWorkbook#12.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:48
+    hb: T-1:0
+  T0:79: Write Plain XlsxReadWorkbookHolder#18.AbstractHolder.clazz write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:58)
+    hb: T-1:0
+  T0:80: Alloc GlobalConfiguration#20
+    hb: T-1:0
+  T0:81: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0
+  T0:82: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Write Plain GlobalConfiguration#20.autoTrim write=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0
+  T0:84: Read^req Plain Boolean.FALSE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0
+  T0:85: Read^rsp Plain Boolean.FALSE final read=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:86: Write Plain GlobalConfiguration#20.use1904windowing write=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0
+  T0:87: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile Locale.defaultLocale read=CacheLocationEnum#22 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Write Plain GlobalConfiguration#20.locale write=null at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:55)
+    hb: T-1:0
+  T0:90: Read^req Plain Boolean.FALSE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:56)
+    hb: T-1:0
+  T0:91: Read^rsp Plain Boolean.FALSE final read=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:92: Write Plain GlobalConfiguration#20.useScientificFormat write=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:56)
+    hb: T-1:0
+  T0:93: Read^req Plain CacheLocationEnum.THREAD_LOCAL final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:57)
+    hb: T-1:0
+  T0:94: Read^rsp Plain CacheLocationEnum.THREAD_LOCAL final read=CacheLocationEnum#22 at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:95: Write Plain GlobalConfiguration#20.filedCacheLocation write=CacheLocationEnum#22 at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:57)
+    hb: T-1:0
+  T0:96: Write Plain XlsxReadWorkbookHolder#18.AbstractHolder.globalConfiguration write=GlobalConfiguration#20 at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:60)
+    hb: T-1:0
+  T0:97: Read^req Plain ReadWorkbook#12.BasicParameter.autoTrim at com/alibaba/excel/metadata/BasicParameter.getAutoTrim(BasicParameter.java:37)
+    hb: T-1:0
+  T0:98: Read^rsp Plain ReadWorkbook#12.BasicParameter.autoTrim read=null at com/alibaba/excel/metadata/BasicParameter.getAutoTrim(BasicParameter.java:37)
+    rf: T0:48
+    hb: T-1:0
+  T0:99: Read^req Plain ReadWorkbook#12.BasicParameter.use1904windowing at com/alibaba/excel/metadata/BasicParameter.getUse1904windowing(BasicParameter.java:45)
+    hb: T-1:0
+  T0:100: Read^rsp Plain ReadWorkbook#12.BasicParameter.use1904windowing read=null at com/alibaba/excel/metadata/BasicParameter.getUse1904windowing(BasicParameter.java:45)
+    rf: T0:48
+    hb: T-1:0
+  T0:101: Read^req Plain ReadWorkbook#12.BasicParameter.locale at com/alibaba/excel/metadata/BasicParameter.getLocale(BasicParameter.java:50)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ReadWorkbook#12.BasicParameter.locale read=null at com/alibaba/excel/metadata/BasicParameter.getLocale(BasicParameter.java:50)
+    rf: T0:48
+    hb: T-1:0
+  T0:103: Read^req Plain ReadWorkbook#12.BasicParameter.filedCacheLocation at com/alibaba/excel/metadata/BasicParameter.getFiledCacheLocation(BasicParameter.java:64)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ReadWorkbook#12.BasicParameter.filedCacheLocation read=null at com/alibaba/excel/metadata/BasicParameter.getFiledCacheLocation(BasicParameter.java:64)
+    rf: T0:48
+    hb: T-1:0
+  T0:105: Read^req Plain ReadWorkbook#12.BasicParameter.useScientificFormat at com/alibaba/excel/metadata/BasicParameter.getUseScientificFormat(BasicParameter.java:57)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ReadWorkbook#12.BasicParameter.useScientificFormat read=null at com/alibaba/excel/metadata/BasicParameter.getUseScientificFormat(BasicParameter.java:57)
+    rf: T0:48
+    hb: T-1:0
+  T0:107: Read^req Plain XlsxReadWorkbookHolder#18.AbstractHolder.clazz at com/alibaba/excel/metadata/AbstractHolder.getClazz(AbstractHolder.java:35)
+    hb: T-1:0
+  T0:108: Read^rsp Plain XlsxReadWorkbookHolder#18.AbstractHolder.clazz read=null at com/alibaba/excel/metadata/AbstractHolder.getClazz(AbstractHolder.java:35)
+    rf: T0:79
+    hb: T-1:0
+  T0:109: Read^req Plain XlsxReadWorkbookHolder#18.AbstractHolder.head at com/alibaba/excel/metadata/AbstractHolder.getHead(AbstractHolder.java:31)
+    hb: T-1:0
+  T0:110: Read^rsp Plain XlsxReadWorkbookHolder#18.AbstractHolder.head read=null at com/alibaba/excel/metadata/AbstractHolder.getHead(AbstractHolder.java:31)
+    rf: T0:72
+    hb: T-1:0
+  T0:111: Alloc ExcelReadHeadProperty#23
+    hb: T-1:0
+  T0:112: Write Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headClazz write=null at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:59)
+    hb: T-1:0
+  T0:113: Alloc TreeMap#24
+    hb: T-1:0
+  T0:114: Write Plain TreeMap#24.size write=0 at java/util/TreeMap.<init>(TreeMap.java:130)
+    hb: T-1:0
+  T0:115: Write Plain TreeMap#24.modCount write=0 at java/util/TreeMap.<init>(TreeMap.java:135)
+    hb: T-1:0
+  T0:116: Write Plain TreeMap#24.comparator final write=null at java/util/TreeMap.<init>(TreeMap.java:150)
+    hb: T-1:0
+  T0:117: Freeze TreeMap#24.comparator
+    hb: T-1:0
+  T0:118: Write Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headMap write=TreeMap#24 at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:60)
+    hb: T-1:0
+  T0:119: Read^req Plain HeadKindEnum.NONE final at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:61)
+    hb: T-1:0
+  T0:120: Read^rsp Plain HeadKindEnum.NONE final read=HeadKindEnum#25 at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Write Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headKind write=HeadKindEnum#25 at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:61)
+    hb: T-1:0
+  T0:122: Write Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headRowNumber write=0 at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:62)
+    hb: T-1:0
+  T0:123: Read^req Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headClazz at com/alibaba/excel/metadata/property/ExcelHeadProperty.initColumnProperties(ExcelHeadProperty.java:106)
+    hb: T-1:0
+  T0:124: Read^rsp Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headClazz read=null at com/alibaba/excel/metadata/property/ExcelHeadProperty.initColumnProperties(ExcelHeadProperty.java:106)
+    rf: T0:112
+    hb: T-1:0
+  T0:125: Write Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headRowNumber write=0 at com/alibaba/excel/metadata/property/ExcelHeadProperty.initHeadRowNumber(ExcelHeadProperty.java:86)
+    hb: T-1:0
+  T0:126: Read^req Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headMap at com/alibaba/excel/metadata/property/ExcelHeadProperty.initHeadRowNumber(ExcelHeadProperty.java:87)
+    hb: T-1:0
+  T0:127: Read^rsp Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headMap read=TreeMap#24 at com/alibaba/excel/metadata/property/ExcelHeadProperty.initHeadRowNumber(ExcelHeadProperty.java:87)
+    rf: T0:118
+    hb: T-1:0
+  T0:128: Read^req Plain TreeMap#24.AbstractMap.values at java/util/TreeMap.values(TreeMap.java:1134)
+    hb: T-1:0
+  T0:129: Read^rsp Plain TreeMap#24.AbstractMap.values read=null at java/util/TreeMap.values(TreeMap.java:1134)
+    rf: T0:113
+    hb: T-1:0
+  T0:130: Alloc Values#26
+    hb: T-1:0
+  T0:131: Write Plain Values#26.TreeMap$Values.this$0 final write=TreeMap#24 at java/util/TreeMap$Values.<init>(TreeMap.java:1306)
+    hb: T-1:0
+  T0:132: Freeze Values#26.TreeMap$Values.this$0
+    hb: T-1:0
+  T0:133: Write Plain TreeMap#24.AbstractMap.values write=Values#26 at java/util/TreeMap.values(TreeMap.java:1137)
+    hb: T-1:0
+  T0:134: Read^req Plain Values#26.TreeMap$Values.this$0 final at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    hb: T-1:0
+  T0:135: Read^rsp Plain Values#26.TreeMap$Values.this$0 final read=TreeMap#24 at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    rf: T0:131
+    hb: T-1:0
+  T0:136: Read^req Plain Values#26.TreeMap$Values.this$0 final at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    hb: T-1:0
+  T0:137: Read^rsp Plain Values#26.TreeMap$Values.this$0 final read=TreeMap#24 at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    rf: T0:131
+    hb: T-1:0
+  T0:138: Read^req Plain TreeMap#24.root at java/util/TreeMap.getFirstEntry(TreeMap.java:2445)
+    hb: T-1:0
+  T0:139: Read^rsp Plain TreeMap#24.root read=null at java/util/TreeMap.getFirstEntry(TreeMap.java:2445)
+    rf: T0:113
+    hb: T-1:0
+  T0:140: Alloc ValueIterator#27
+    hb: T-1:0
+  T0:141: Write Plain ValueIterator#27.TreeMap$ValueIterator.this$0 final write=TreeMap#24 at java/util/TreeMap$ValueIterator.<init>(TreeMap.java:1527)
+    hb: T-1:0
+  T0:142: Write Plain ValueIterator#27.TreeMap$PrivateEntryIterator.this$0 final write=TreeMap#24 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1471)
+    hb: T-1:0
+  T0:143: Read^req Plain TreeMap#24.modCount at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    hb: T-1:0
+  T0:144: Read^rsp Plain TreeMap#24.modCount read=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    rf: T0:115
+    hb: T-1:0
+  T0:145: Write Plain ValueIterator#27.TreeMap$PrivateEntryIterator.expectedModCount write=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    hb: T-1:0
+  T0:146: Write Plain ValueIterator#27.TreeMap$PrivateEntryIterator.lastReturned write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1473)
+    hb: T-1:0
+  T0:147: Write Plain ValueIterator#27.TreeMap$PrivateEntryIterator.next write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1474)
+    hb: T-1:0
+  T0:148: Freeze ValueIterator#27.TreeMap$PrivateEntryIterator.this$0
+    hb: T-1:0
+  T0:149: Freeze ValueIterator#27.TreeMap$ValueIterator.this$0
+    hb: T-1:0
+  T0:150: Read^req Plain ValueIterator#27.TreeMap$PrivateEntryIterator.next at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1478)
+    hb: T-1:0
+  T0:151: Read^rsp Plain ValueIterator#27.TreeMap$PrivateEntryIterator.next read=null at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1478)
+    rf: T0:147
+    hb: T-1:0
+  T0:152: Read^req Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headMap at com/alibaba/excel/metadata/property/ExcelHeadProperty.initHeadRowNumber(ExcelHeadProperty.java:93)
+    hb: T-1:0
+  T0:153: Read^rsp Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headMap read=TreeMap#24 at com/alibaba/excel/metadata/property/ExcelHeadProperty.initHeadRowNumber(ExcelHeadProperty.java:93)
+    rf: T0:118
+    hb: T-1:0
+  T0:154: Read^req Plain TreeMap#24.AbstractMap.values at java/util/TreeMap.values(TreeMap.java:1134)
+    hb: T-1:0
+  T0:155: Read^rsp Plain TreeMap#24.AbstractMap.values read=Values#26 at java/util/TreeMap.values(TreeMap.java:1134)
+    rf: T0:133
+    hb: T-1:0
+  T0:156: Read^req Plain Values#26.TreeMap$Values.this$0 final at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    hb: T-1:0
+  T0:157: Read^rsp Plain Values#26.TreeMap$Values.this$0 final read=TreeMap#24 at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    rf: T0:131
+    hb: T-1:0
+  T0:158: Read^req Plain Values#26.TreeMap$Values.this$0 final at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    hb: T-1:0
+  T0:159: Read^rsp Plain Values#26.TreeMap$Values.this$0 final read=TreeMap#24 at java/util/TreeMap$Values.iterator(TreeMap.java:1308)
+    rf: T0:131
+    hb: T-1:0
+  T0:160: Read^req Plain TreeMap#24.root at java/util/TreeMap.getFirstEntry(TreeMap.java:2445)
+    hb: T-1:0
+  T0:161: Read^rsp Plain TreeMap#24.root read=null at java/util/TreeMap.getFirstEntry(TreeMap.java:2445)
+    rf: T0:113
+    hb: T-1:0
+  T0:162: Alloc ValueIterator#28
+    hb: T-1:0
+  T0:163: Write Plain ValueIterator#28.TreeMap$ValueIterator.this$0 final write=TreeMap#24 at java/util/TreeMap$ValueIterator.<init>(TreeMap.java:1527)
+    hb: T-1:0
+  T0:164: Write Plain ValueIterator#28.TreeMap$PrivateEntryIterator.this$0 final write=TreeMap#24 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1471)
+    hb: T-1:0
+  T0:165: Read^req Plain TreeMap#24.modCount at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    hb: T-1:0
+  T0:166: Read^rsp Plain TreeMap#24.modCount read=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    rf: T0:115
+    hb: T-1:0
+  T0:167: Write Plain ValueIterator#28.TreeMap$PrivateEntryIterator.expectedModCount write=0 at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1472)
+    hb: T-1:0
+  T0:168: Write Plain ValueIterator#28.TreeMap$PrivateEntryIterator.lastReturned write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1473)
+    hb: T-1:0
+  T0:169: Write Plain ValueIterator#28.TreeMap$PrivateEntryIterator.next write=null at java/util/TreeMap$PrivateEntryIterator.<init>(TreeMap.java:1474)
+    hb: T-1:0
+  T0:170: Freeze ValueIterator#28.TreeMap$PrivateEntryIterator.this$0
+    hb: T-1:0
+  T0:171: Freeze ValueIterator#28.TreeMap$ValueIterator.this$0
+    hb: T-1:0
+  T0:172: Read^req Plain ValueIterator#28.TreeMap$PrivateEntryIterator.next at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1478)
+    hb: T-1:0
+  T0:173: Read^rsp Plain ValueIterator#28.TreeMap$PrivateEntryIterator.next read=null at java/util/TreeMap$PrivateEntryIterator.hasNext(TreeMap.java:1478)
+    rf: T0:169
+    hb: T-1:0
+  T0:174: Read^req Plain ExcelHeadProperty.LOGGER final at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:80)
+    hb: T-1:0
+  T0:175: Read^rsp Plain ExcelHeadProperty.LOGGER final read=NOPLogger#29 at com/alibaba/excel/metadata/property/ExcelHeadProperty.<init>(ExcelHeadProperty.java:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:176: Write Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.excelReadHeadProperty write=ExcelReadHeadProperty#23 at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:66)
+    hb: T-1:0
+  T0:177: Read^req Plain ReadWorkbook#12.ReadBasicParameter.headRowNumber at com/alibaba/excel/read/metadata/ReadBasicParameter.getHeadRowNumber(ReadBasicParameter.java:32)
+    hb: T-1:0
+  T0:178: Read^rsp Plain ReadWorkbook#12.ReadBasicParameter.headRowNumber read=null at com/alibaba/excel/read/metadata/ReadBasicParameter.getHeadRowNumber(ReadBasicParameter.java:32)
+    rf: T0:48
+    hb: T-1:0
+  T0:179: Read^req Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.excelReadHeadProperty at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:69)
+    hb: T-1:0
+  T0:180: Read^rsp Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.excelReadHeadProperty read=ExcelReadHeadProperty#23 at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:69)
+    rf: T0:176
+    hb: T-1:0
+  T0:181: Read^req Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headKind at com/alibaba/excel/metadata/property/ExcelHeadProperty.hasHead(ExcelHeadProperty.java:144)
+    hb: T-1:0
+  T0:182: Read^rsp Plain ExcelReadHeadProperty#23.ExcelHeadProperty.headKind read=HeadKindEnum#25 at com/alibaba/excel/metadata/property/ExcelHeadProperty.hasHead(ExcelHeadProperty.java:144)
+    rf: T0:121
+    hb: T-1:0
+  T0:183: Read^req Plain HeadKindEnum.NONE final at com/alibaba/excel/metadata/property/ExcelHeadProperty.hasHead(ExcelHeadProperty.java:144)
+    hb: T-1:0
+  T0:184: Read^rsp Plain HeadKindEnum.NONE final read=HeadKindEnum#25 at com/alibaba/excel/metadata/property/ExcelHeadProperty.hasHead(ExcelHeadProperty.java:144)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Write Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.headRowNumber write=Integer#30(1) at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:72)
+    hb: T-1:0
+  T0:186: Alloc ArrayList#31
+    hb: T-1:0
+  T0:187: Write Plain ArrayList#31.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:188: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:189: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:190: Write Plain ArrayList#31.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:191: Write Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.readListenerList write=ArrayList#31 at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:82)
+    hb: T-1:0
+  T0:192: Read^req Plain HolderEnum.WORKBOOK final at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:86)
+    hb: T-1:0
+  T0:193: Read^rsp Plain HolderEnum.WORKBOOK final read=HolderEnum#32 at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:86)
+    rf: T-1:0
+    hb: T-1:0
+  T0:194: Read^req Plain HolderEnum.WORKBOOK final at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.holderType(ReadWorkbookHolder.java:195)
+    hb: T-1:0
+  T0:195: Read^rsp Plain HolderEnum.WORKBOOK final read=HolderEnum#32 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.holderType(ReadWorkbookHolder.java:195)
+    rf: T-1:0
+    hb: T-1:0
+  T0:196: Read^req Plain ReadWorkbook#12.useDefaultListener at com/alibaba/excel/read/metadata/ReadWorkbook.getUseDefaultListener(ReadWorkbook.java:101)
+    hb: T-1:0
+  T0:197: Read^rsp Plain ReadWorkbook#12.useDefaultListener read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getUseDefaultListener(ReadWorkbook.java:101)
+    rf: T0:48
+    hb: T-1:0
+  T0:198: Read^req Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.readListenerList at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:89)
+    hb: T-1:0
+  T0:199: Read^rsp Plain XlsxReadWorkbookHolder#18.AbstractReadHolder.readListenerList read=ArrayList#31 at com/alibaba/excel/read/metadata/holder/AbstractReadHolder.<init>(AbstractReadHolder.java:89)
+    rf: T0:191
+    hb: T-1:0
+  T0:200: Alloc ModelBuildEventListener#33
+    hb: T-1:0
+  T0:201: Read^req Plain ArrayList#31.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:202: Read^rsp Plain ArrayList#31.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:187
+    hb: T-1:0
+  T0:203: Write Plain ArrayList#31.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:204: Read^req Plain ArrayList#31.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:205: Read^rsp Plain ArrayList#31.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:190
+    hb: T-1:0
+  T0:206: Read^req Plain ArrayList#31.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:207: Read^rsp Plain ArrayList#31.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:186
+    hb: T-1:0
+  T0:208: Read^req Plain ArrayList#31.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:209: Read^rsp Plain ArrayList#31.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:186
+    hb: T-1:0
+  T0:210: Read^req Plain ArrayList#31.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:211: Read^rsp Plain ArrayList#31.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:190
+    hb: T-1:0
+  T0:212: Read^req Plain ArrayList#31.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:213: Read^rsp Plain ArrayList#31.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:190
+    hb: T-1:0
+  T0:214: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:215: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:216: Alloc Object[]#34
+    hb: T-1:0
+  T0:217: Write Plain ArrayList#31.elementData write=Object[]#34 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:218: Write Plain Object[]#34[0] write=ModelBuildEventListener#33 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:219: Write Plain ArrayList#31.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:220: Read^req Plain ReadWorkbook#12.ReadBasicParameter.customReadListenerList at com/alibaba/excel/read/metadata/ReadBasicParameter.getCustomReadListenerList(ReadBasicParameter.java:36)
+    hb: T-1:0
+  T0:221: Read^rsp Plain ReadWorkbook#12.ReadBasicParameter.customReadListenerList read=ArrayList#13 at com/alibaba/excel/read/metadata/ReadBasicParameter.getCustomReadListenerList(ReadBasicParameter.java:36)
+    rf: T0:54
+    hb: T-1:0
+  T0:222: Read^req Plain ReadWorkbook#12.ReadBasicParameter.customReadListenerList at com/alibaba/excel/read/metadata/ReadBasicParameter.getCustomReadListenerList(ReadBasicParameter.java:36)
+    hb: T-1:0
+  T0:223: Read^rsp Plain ReadWorkbook#12.ReadBasicParameter.customReadListenerList read=ArrayList#13 at com/alibaba/excel/read/metadata/ReadBasicParameter.getCustomReadListenerList(ReadBasicParameter.java:36)
+    rf: T0:54
+    hb: T-1:0
+  T0:224: Read^req Plain ArrayList#13.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:225: Read^rsp Plain ArrayList#13.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:49
+    hb: T-1:0
+  T0:226: Read^req Plain DefaultConverterLoader.allConverter at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    hb: T-1:0
+  T0:227: Read^rsp Plain DefaultConverterLoader.allConverter read=HashMap#2 at com/alibaba/excel/converters/DefaultConverterLoader.loadAllConverter(DefaultConverterLoader.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:228: Write Plain XlsxReadWorkbookHolder#18.AbstractHolder.converterMap write=HashMap#2 at com/alibaba/excel/metadata/AbstractHolder.setConverterMap(AbstractHolder.java:20)
+    hb: T-1:0
+  T0:229: Read^req Plain ReadWorkbook#12.BasicParameter.customConverterList at com/alibaba/excel/metadata/BasicParameter.getCustomConverterList(BasicParameter.java:33)
+    hb: T-1:0
+  T0:230: Read^rsp Plain ReadWorkbook#12.BasicParameter.customConverterList read=null at com/alibaba/excel/metadata/BasicParameter.getCustomConverterList(BasicParameter.java:33)
+    rf: T0:48
+    hb: T-1:0
+  T0:231: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readWorkbook write=ReadWorkbook#12 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:137)
+    hb: T-1:0
+  T0:232: Read^req Plain ReadWorkbook#12.inputStream at com/alibaba/excel/read/metadata/ReadWorkbook.getInputStream(ReadWorkbook.java:41)
+    hb: T-1:0
+  T0:233: Read^rsp Plain ReadWorkbook#12.inputStream read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getInputStream(ReadWorkbook.java:41)
+    rf: T0:48
+    hb: T-1:0
+  T0:234: Read^req Plain ReadWorkbook#12.file at com/alibaba/excel/read/metadata/ReadWorkbook.getFile(ReadWorkbook.java:47)
+    hb: T-1:0
+  T0:235: Read^rsp Plain ReadWorkbook#12.file read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getFile(ReadWorkbook.java:47)
+    rf: T0:48
+    hb: T-1:0
+  T0:236: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.file write=null at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:141)
+    hb: T-1:0
+  T0:237: Read^req Plain ReadWorkbook#12.charset at com/alibaba/excel/read/metadata/ReadWorkbook.getCharset(ReadWorkbook.java:52)
+    hb: T-1:0
+  T0:238: Read^rsp Plain ReadWorkbook#12.charset read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getCharset(ReadWorkbook.java:52)
+    rf: T0:48
+    hb: T-1:0
+  T0:239: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.charset write=UTF_8#35 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:144)
+    hb: T-1:0
+  T0:240: Read^req Plain ReadWorkbook#12.mandatoryUseInputStream at com/alibaba/excel/read/metadata/ReadWorkbook.getMandatoryUseInputStream(ReadWorkbook.java:58)
+    hb: T-1:0
+  T0:241: Read^rsp Plain ReadWorkbook#12.mandatoryUseInputStream read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getMandatoryUseInputStream(ReadWorkbook.java:58)
+    rf: T0:48
+    hb: T-1:0
+  T0:242: Read^req Plain Boolean.FALSE final at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:150)
+    hb: T-1:0
+  T0:243: Read^rsp Plain Boolean.FALSE final read=Boolean#21(false) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:150)
+    rf: T-1:0
+    hb: T-1:0
+  T0:244: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.mandatoryUseInputStream write=Boolean#21(false) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:150)
+    hb: T-1:0
+  T0:245: Read^req Plain ReadWorkbook#12.autoCloseStream at com/alibaba/excel/read/metadata/ReadWorkbook.getAutoCloseStream(ReadWorkbook.java:62)
+    hb: T-1:0
+  T0:246: Read^rsp Plain ReadWorkbook#12.autoCloseStream read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getAutoCloseStream(ReadWorkbook.java:62)
+    rf: T0:48
+    hb: T-1:0
+  T0:247: Read^req Plain Boolean.TRUE final at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:155)
+    hb: T-1:0
+  T0:248: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:249: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.autoCloseStream write=Boolean#19(true) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:155)
+    hb: T-1:0
+  T0:250: Read^req Plain ReadWorkbook#12.readDefaultReturn at com/alibaba/excel/read/metadata/ReadWorkbook.getReadDefaultReturn(ReadWorkbook.java:109)
+    hb: T-1:0
+  T0:251: Read^rsp Plain ReadWorkbook#12.readDefaultReturn read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getReadDefaultReturn(ReadWorkbook.java:109)
+    rf: T0:48
+    hb: T-1:0
+  T0:252: Read^req Plain ReadDefaultReturnEnum.STRING final at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:161)
+    hb: T-1:0
+  T0:253: Read^rsp Plain ReadDefaultReturnEnum.STRING final read=UTF_8#35 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:161)
+    rf: T-1:0
+    hb: T-1:0
+  T0:254: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readDefaultReturn write=UTF_8#35 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:161)
+    hb: T-1:0
+  T0:255: Read^req Plain ReadWorkbook#12.customObject at com/alibaba/excel/read/metadata/ReadWorkbook.getCustomObject(ReadWorkbook.java:67)
+    hb: T-1:0
+  T0:256: Read^rsp Plain ReadWorkbook#12.customObject read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getCustomObject(ReadWorkbook.java:67)
+    rf: T0:48
+    hb: T-1:0
+  T0:257: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.customObject write=null at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:166)
+    hb: T-1:0
+  T0:258: Read^req Plain ReadWorkbook#12.ignoreEmptyRow at com/alibaba/excel/read/metadata/ReadWorkbook.getIgnoreEmptyRow(ReadWorkbook.java:75)
+    hb: T-1:0
+  T0:259: Read^rsp Plain ReadWorkbook#12.ignoreEmptyRow read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getIgnoreEmptyRow(ReadWorkbook.java:75)
+    rf: T0:48
+    hb: T-1:0
+  T0:260: Read^req Plain Boolean.TRUE final at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:168)
+    hb: T-1:0
+  T0:261: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:168)
+    rf: T-1:0
+    hb: T-1:0
+  T0:262: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.ignoreEmptyRow write=Boolean#19(true) at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:168)
+    hb: T-1:0
+  T0:263: Read^req Plain ReadWorkbook#12.readCache at com/alibaba/excel/read/metadata/ReadWorkbook.getReadCache(ReadWorkbook.java:71)
+    hb: T-1:0
+  T0:264: Read^rsp Plain ReadWorkbook#12.readCache read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getReadCache(ReadWorkbook.java:71)
+    rf: T0:48
+    hb: T-1:0
+  T0:265: Read^req Plain ReadWorkbook#12.readCacheSelector at com/alibaba/excel/read/metadata/ReadWorkbook.getReadCacheSelector(ReadWorkbook.java:79)
+    hb: T-1:0
+  T0:266: Read^rsp Plain ReadWorkbook#12.readCacheSelector read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getReadCacheSelector(ReadWorkbook.java:79)
+    rf: T0:48
+    hb: T-1:0
+  T0:267: Alloc SimpleReadCacheSelector#36
+    hb: T-1:0
+  T0:268: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readCacheSelector write=SimpleReadCacheSelector#36 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:179)
+    hb: T-1:0
+  T0:269: Read^req Plain ReadWorkbook#12.extraReadSet at com/alibaba/excel/read/metadata/ReadWorkbook.getExtraReadSet(ReadWorkbook.java:116)
+    hb: T-1:0
+  T0:270: Read^rsp Plain ReadWorkbook#12.extraReadSet read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getExtraReadSet(ReadWorkbook.java:116)
+    rf: T0:48
+    hb: T-1:0
+  T0:271: Alloc HashSet#37
+    hb: T-1:0
+  T0:272: Alloc HashMap#38
+    hb: T-1:0
+  T0:273: Write Plain HashMap#38.loadFactor final write=Float#39(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:274: Freeze HashMap#38.loadFactor
+    hb: T-1:0
+  T0:275: Write Plain HashSet#37.map write=HashMap#38 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0
+  T0:276: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.extraReadSet write=HashSet#37 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:185)
+    hb: T-1:0
+  T0:277: Alloc HashSet#40
+    hb: T-1:0
+  T0:278: Alloc HashMap#41
+    hb: T-1:0
+  T0:279: Write Plain HashMap#41.loadFactor final write=Float#39(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:280: Freeze HashMap#41.loadFactor
+    hb: T-1:0
+  T0:281: Write Plain HashSet#40.map write=HashMap#41 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0
+  T0:282: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.hasReadSheet write=HashSet#40 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:189)
+    hb: T-1:0
+  T0:283: Read^req Plain ReadWorkbook#12.password at com/alibaba/excel/read/metadata/ReadWorkbook.getPassword(ReadWorkbook.java:83)
+    hb: T-1:0
+  T0:284: Read^rsp Plain ReadWorkbook#12.password read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getPassword(ReadWorkbook.java:83)
+    rf: T0:48
+    hb: T-1:0
+  T0:285: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.password write=null at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.<init>(ReadWorkbookHolder.java:190)
+    hb: T-1:0
+  T0:286: Read^req Plain ReadWorkbook#12.xlsxSAXParserFactoryName at com/alibaba/excel/read/metadata/ReadWorkbook.getXlsxSAXParserFactoryName(ReadWorkbook.java:94)
+    hb: T-1:0
+  T0:287: Read^rsp Plain ReadWorkbook#12.xlsxSAXParserFactoryName read=null at com/alibaba/excel/read/metadata/ReadWorkbook.getXlsxSAXParserFactoryName(ReadWorkbook.java:94)
+    rf: T0:48
+    hb: T-1:0
+  T0:288: Write Plain XlsxReadWorkbookHolder#18.saxParserFactoryName write=null at com/alibaba/excel/read/metadata/holder/xlsx/XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:62)
+    hb: T-1:0
+  T0:289: Read^req Plain ExcelTypeEnum.XLSX final at com/alibaba/excel/read/metadata/holder/xlsx/XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:63)
+    hb: T-1:0
+  T0:290: Read^rsp Plain ExcelTypeEnum.XLSX final read=ExcelTypeEnum#15 at com/alibaba/excel/read/metadata/holder/xlsx/XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:291: Write Plain XlsxReadWorkbookHolder#18.ReadWorkbookHolder.excelType write=ExcelTypeEnum#15 at com/alibaba/excel/read/metadata/holder/ReadWorkbookHolder.setExcelType(ReadWorkbookHolder.java:35)
+    hb: T-1:0
+  T0:292: Alloc HashMap#42
+    hb: T-1:0
+  T0:293: Write Plain HashMap#42.loadFactor final write=Float#39(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0
+  T0:294: Write Plain HashMap#42.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0
+  T0:295: Freeze HashMap#42.loadFactor
+    hb: T-1:0
+  T0:296: Write Plain XlsxReadWorkbookHolder#18.dataFormatDataCache write=HashMap#42 at com/alibaba/excel/read/metadata/holder/xlsx/XlsxReadWorkbookHolder.<init>(XlsxReadWorkbookHolder.java:64)
+    hb: T-1:0
+  T0:297: Write Plain DefaultXlsxReadContext#16.AnalysisContextImpl.readWorkbookHolder write=XlsxReadWorkbookHolder#18 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:60)
+    hb: T-1:0
+  T0:298: Read^req Plain DefaultXlsxReadContext#16.AnalysisContextImpl.readWorkbookHolder at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:68)
+    hb: T-1:0
+  T0:299: Read^rsp Plain DefaultXlsxReadContext#16.AnalysisContextImpl.readWorkbookHolder read=XlsxReadWorkbookHolder#18 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:68)
+    rf: T0:297
+    hb: T-1:0
+  T0:300: Write Plain DefaultXlsxReadContext#16.AnalysisContextImpl.currentReadHolder write=XlsxReadWorkbookHolder#18 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:68)
+    hb: T-1:0
+  T0:301: Alloc DefaultAnalysisEventProcessor#43
+    hb: T-1:0
+  T0:302: Write Plain DefaultXlsxReadContext#16.AnalysisContextImpl.analysisEventProcessor final write=DefaultAnalysisEventProcessor#43 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:69)
+    hb: T-1:0
+  T0:303: Read^req Plain AnalysisContextImpl.log final at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:70)
+    hb: T-1:0
+  T0:304: Read^rsp Plain AnalysisContextImpl.log final read=NOPLogger#29 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:305: Freeze DefaultXlsxReadContext#16.AnalysisContextImpl.analysisEventProcessor
+    hb: T-1:0
+  T0:306: Actor End reset()
+    hb: T-1:0
+  T0:307: ThreadFinish [0]
+    hb: T-1:0
+  T0:308: ThreadFork [1]
+    hb: T-1:0
+  T0:309: Actor Start readA()
+    hb: T-1:0
+  T0:310: Read^req Plain FindingReadConverterCrossTalkTest.TYPE final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0
+  T0:311: Read^rsp Plain FindingReadConverterCrossTalkTest.TYPE final read=Class#3 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0
+  T0:312: Read^req Plain CellDataTypeEnum.STRING final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0
+  T0:313: Read^rsp Plain CellDataTypeEnum.STRING final read=CellDataTypeEnum#4 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0
+  T0:314: Alloc TagConverter#44
+    hb: T-1:0
+  T0:315: Write Plain TagConverter#44.tag final write=String#45("A") at TagConverter.<init>(Support.kt:17)
+    hb: T-1:0
+  T0:316: Write Plain TagConverter#44.javaType final write=Class#3 at TagConverter.<init>(Support.kt:18)
+    hb: T-1:0
+  T0:317: Write Plain TagConverter#44.excelType final write=CellDataTypeEnum#4 at TagConverter.<init>(Support.kt:19)
+    hb: T-1:0
+  T0:318: Freeze TagConverter#44.excelType, TagConverter#44.javaType, TagConverter#44.tag
+    hb: T-1:0
+  T0:319: Alloc ReadWorkbook#46
+    hb: T-1:0
+  T0:320: Alloc ArrayList#47
+    hb: T-1:0
+  T0:321: Write Plain ArrayList#47.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:322: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:323: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:324: Write Plain ArrayList#47.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:325: Write Plain ReadWorkbook#46.ReadBasicParameter.customReadListenerList write=ArrayList#47 at com/alibaba/excel/read/metadata/ReadBasicParameter.<init>(ReadBasicParameter.java:39)
+    hb: T-1:0
+  T0:326: Alloc ArrayList#48
+    hb: T-1:0
+  T0:327: Write Plain ArrayList#48.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:328: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:329: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:330: Write Plain ArrayList#48.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:331: Read^req Plain ArrayList#48.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:332: Read^rsp Plain ArrayList#48.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:327
+    hb: T-1:0
+  T0:333: Write Plain ArrayList#48.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:334: Read^req Plain ArrayList#48.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:335: Read^rsp Plain ArrayList#48.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:330
+    hb: T-1:0
+  T0:336: Read^req Plain ArrayList#48.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:337: Read^rsp Plain ArrayList#48.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:326
+    hb: T-1:0
+  T0:338: Read^req Plain ArrayList#48.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:339: Read^rsp Plain ArrayList#48.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:326
+    hb: T-1:0
+  T0:340: Read^req Plain ArrayList#48.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:341: Read^rsp Plain ArrayList#48.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:330
+    hb: T-1:0
+  T0:342: Read^req Plain ArrayList#48.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:343: Read^rsp Plain ArrayList#48.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:330
+    hb: T-1:0
+  T0:344: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:345: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:346: Alloc Object[]#49
+    hb: T-1:0
+  T0:347: Write Plain ArrayList#48.elementData write=Object[]#49 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:348: Write Plain Object[]#49[0] write=TagConverter#44 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:349: Write Plain ArrayList#48.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:350: Write Plain ReadWorkbook#46.BasicParameter.customConverterList write=ArrayList#48 at com/alibaba/excel/metadata/BasicParameter.setCustomConverterList(BasicParameter.java:19)
+    hb: T-1:0
+  T0:351: Read^req Plain ExcelTypeEnum.XLSX final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0
+  T0:352: Read^rsp Plain ExcelTypeEnum.XLSX final read=ExcelTypeEnum#15 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0
+  T0:353: Alloc DefaultXlsxReadContext#50
+    hb: T-1:0
+  T0:354: Read^req Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0
+  T0:355: Read^rsp Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final read=int[]#17 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:356: Read^req Plain int[]#17[2] at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0
+  T0:357: Read^rsp Plain int[]#17[2] read=2 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0
+  T0:358: Alloc XlsxReadWorkbookHolder#51
+    hb: T-1:0
+  T0:359: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0
+  T0:360: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:361: Write Plain XlsxReadWorkbookHolder#51.AbstractHolder.newInitialization write=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0
+  T0:362: Read^req Plain ReadWorkbook#46.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:363: Read^rsp Plain ReadWorkbook#46.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:319
+    hb: T-1:0
+  T0:364: Read^req Plain ReadWorkbook#46.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:365: Read^rsp Plain ReadWorkbook#46.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:319
+    hb: T-1:0
+  T0:366: Read^req Plain ReadWorkbook#46.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:367: Read^rsp Plain ReadWorkbook#46.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:319
+    hb: T-1:0
+  T0:368: Write Plain XlsxReadWorkbookHolder#51.AbstractHolder.head write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:53)
+    hb: T-1:0
+  T0:369: Read^req Plain ReadWorkbook#46.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0
+  T0:370: Read^rsp Plain ReadWorkbook#46.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T0:319
+    hb: T-1:0
+  T0:371: Read^req Plain ReadWorkbook#46.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:372: Read^rsp Plain ReadWorkbook#46.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:319
+    hb: T-1:0
+  T0:373: Read^req Plain ReadWorkbook#46.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0
+  T0:374: Read^rsp Plain ReadWorkbook#46.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T0:319
+    hb: T-1:0
+  T0:375: Write Plain XlsxReadWorkbookHolder#51.AbstractHolder.clazz write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:58)
+    hb: T-1:0
+  T0:376: Alloc GlobalConfiguration#52
+    hb: T-1:0
+  T0:377: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0
+  T0:378: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:379: Write Plain GlobalConfiguration#52.autoTrim write=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0
+  T0:380: Read^req Plain Boolean.FALSE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0
+  T0:381: Read^rsp Plain Boolean.FALSE final read=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:382: Write Plain GlobalConfiguration#52.use1904windowing write=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0
+  T0:383: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0
+  T0:384: Read^rsp Volatile Locale.defaultLocale read=CacheLocationEnum#22 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0
+  T0:385: Freeze DefaultXlsxReadContext#50.AnalysisContextImpl.analysisEventProcessor
+    hb: T-1:0
+  T0:386: Actor End readA()
+    hb: T-1:0
+  T0:387: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:308
+    hb: T-1:0, T0:308
+  T1:2: Actor Start readB()
+    hb: T-1:0, T0:308
+  T1:3: Read^req Plain FindingReadConverterCrossTalkTest.TYPE final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0, T0:308
+  T1:4: Read^rsp Plain FindingReadConverterCrossTalkTest.TYPE final read=Class#3 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:5: Read^req Plain CellDataTypeEnum.STRING final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0, T0:308
+  T1:6: Read^rsp Plain CellDataTypeEnum.STRING final read=CellDataTypeEnum#4 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:7: Alloc TagConverter#53
+    hb: T-1:0, T0:308
+  T1:8: Write Plain TagConverter#53.tag final write=String#54("B") at TagConverter.<init>(Support.kt:17)
+    hb: T-1:0, T0:308
+  T1:9: Write Plain TagConverter#53.javaType final write=Class#3 at TagConverter.<init>(Support.kt:18)
+    hb: T-1:0, T0:308
+  T1:10: Write Plain TagConverter#53.excelType final write=CellDataTypeEnum#4 at TagConverter.<init>(Support.kt:19)
+    hb: T-1:0, T0:308
+  T1:11: Freeze TagConverter#53.excelType, TagConverter#53.javaType, TagConverter#53.tag
+    hb: T-1:0, T0:308
+  T1:12: Alloc ReadWorkbook#55
+    hb: T-1:0, T0:308
+  T1:13: Alloc ArrayList#56
+    hb: T-1:0, T0:308
+  T1:14: Write Plain ArrayList#56.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:308
+  T1:15: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:308
+  T1:16: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:17: Write Plain ArrayList#56.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:308
+  T1:18: Write Plain ReadWorkbook#55.ReadBasicParameter.customReadListenerList write=ArrayList#56 at com/alibaba/excel/read/metadata/ReadBasicParameter.<init>(ReadBasicParameter.java:39)
+    hb: T-1:0, T0:308
+  T1:19: Alloc ArrayList#57
+    hb: T-1:0, T0:308
+  T1:20: Write Plain ArrayList#57.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:308
+  T1:21: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:308
+  T1:22: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:23: Write Plain ArrayList#57.elementData write=Object[]#14 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:308
+  T1:24: Read^req Plain ArrayList#57.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:308
+  T1:25: Read^rsp Plain ArrayList#57.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:20
+    hb: T-1:0, T0:308
+  T1:26: Write Plain ArrayList#57.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:308
+  T1:27: Read^req Plain ArrayList#57.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:308
+  T1:28: Read^rsp Plain ArrayList#57.elementData read=Object[]#14 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:23
+    hb: T-1:0, T0:308
+  T1:29: Read^req Plain ArrayList#57.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:308
+  T1:30: Read^rsp Plain ArrayList#57.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:19
+    hb: T-1:0, T0:308
+  T1:31: Read^req Plain ArrayList#57.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:308
+  T1:32: Read^rsp Plain ArrayList#57.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T1:19
+    hb: T-1:0, T0:308
+  T1:33: Read^req Plain ArrayList#57.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:308
+  T1:34: Read^rsp Plain ArrayList#57.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T1:23
+    hb: T-1:0, T0:308
+  T1:35: Read^req Plain ArrayList#57.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:308
+  T1:36: Read^rsp Plain ArrayList#57.elementData read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T1:23
+    hb: T-1:0, T0:308
+  T1:37: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T0:308
+  T1:38: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:39: Alloc Object[]#58
+    hb: T-1:0, T0:308
+  T1:40: Write Plain ArrayList#57.elementData write=Object[]#58 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T0:308
+  T1:41: Write Plain Object[]#58[0] write=TagConverter#53 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:308
+  T1:42: Write Plain ArrayList#57.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:308
+  T1:43: Write Plain ReadWorkbook#55.BasicParameter.customConverterList write=ArrayList#57 at com/alibaba/excel/metadata/BasicParameter.setCustomConverterList(BasicParameter.java:19)
+    hb: T-1:0, T0:308
+  T1:44: Read^req Plain ExcelTypeEnum.XLSX final at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    hb: T-1:0, T0:308
+  T1:45: Read^rsp Plain ExcelTypeEnum.XLSX final read=ExcelTypeEnum#15 at FindingReadConverterCrossTalkTest.read(FindingReadConverterCrossTalkTest.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:46: Alloc DefaultXlsxReadContext#59
+    hb: T-1:0, T0:308
+  T1:47: Read^req Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0, T0:308
+  T1:48: Read^rsp Plain AnalysisContextImpl$1.$SwitchMap$com$alibaba$excel$support$ExcelTypeEnum final read=int[]#17 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:49: Read^req Plain int[]#17[2] at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    hb: T-1:0, T0:308
+  T1:50: Read^rsp Plain int[]#17[2] read=2 at com/alibaba/excel/context/AnalysisContextImpl.<init>(AnalysisContextImpl.java:55)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:51: Alloc XlsxReadWorkbookHolder#60
+    hb: T-1:0, T0:308
+  T1:52: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0, T0:308
+  T1:53: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:54: Write Plain XlsxReadWorkbookHolder#60.AbstractHolder.newInitialization write=Boolean#19(true) at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:49)
+    hb: T-1:0, T0:308
+  T1:55: Read^req Plain ReadWorkbook#55.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0, T0:308
+  T1:56: Read^rsp Plain ReadWorkbook#55.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:57: Read^req Plain ReadWorkbook#55.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0, T0:308
+  T1:58: Read^rsp Plain ReadWorkbook#55.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:59: Read^req Plain ReadWorkbook#55.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0, T0:308
+  T1:60: Read^rsp Plain ReadWorkbook#55.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:61: Write Plain XlsxReadWorkbookHolder#60.AbstractHolder.head write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:53)
+    hb: T-1:0, T0:308
+  T1:62: Read^req Plain ReadWorkbook#55.BasicParameter.head at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    hb: T-1:0, T0:308
+  T1:63: Read^rsp Plain ReadWorkbook#55.BasicParameter.head read=null at com/alibaba/excel/metadata/BasicParameter.getHead(BasicParameter.java:25)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:64: Read^req Plain ReadWorkbook#55.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0, T0:308
+  T1:65: Read^rsp Plain ReadWorkbook#55.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:66: Read^req Plain ReadWorkbook#55.BasicParameter.clazz at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    hb: T-1:0, T0:308
+  T1:67: Read^rsp Plain ReadWorkbook#55.BasicParameter.clazz read=null at com/alibaba/excel/metadata/BasicParameter.getClazz(BasicParameter.java:29)
+    rf: T1:12
+    hb: T-1:0, T0:308
+  T1:68: Write Plain XlsxReadWorkbookHolder#60.AbstractHolder.clazz write=null at com/alibaba/excel/metadata/AbstractHolder.<init>(AbstractHolder.java:58)
+    hb: T-1:0, T0:308
+  T1:69: Alloc GlobalConfiguration#61
+    hb: T-1:0, T0:308
+  T1:70: Read^req Plain Boolean.TRUE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0, T0:308
+  T1:71: Read^rsp Plain Boolean.TRUE final read=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:72: Write Plain GlobalConfiguration#61.autoTrim write=Boolean#19(true) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:53)
+    hb: T-1:0, T0:308
+  T1:73: Read^req Plain Boolean.FALSE final at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0, T0:308
+  T1:74: Read^rsp Plain Boolean.FALSE final read=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:75: Write Plain GlobalConfiguration#61.use1904windowing write=Boolean#21(false) at com/alibaba/excel/metadata/GlobalConfiguration.<init>(GlobalConfiguration.java:54)
+    hb: T-1:0, T0:308
+  T1:76: Read^req Volatile Locale.defaultLocale at java/util/Locale.getDefault(Locale.java:924)
+    hb: T-1:0, T0:308
+  T1:77: Read^rsp Volatile Locale.defaultLocale read=CacheLocationEnum#22 at java/util/Locale.getDefault(Locale.java:924)
+    rf: T-1:0
+    hb: T-1:0, T0:308
+  T1:78: Freeze DefaultXlsxReadContext#59.AnalysisContextImpl.analysisEventProcessor
+    hb: T-1:0, T0:308
+  T1:79: Actor End readB()
+    hb: T-1:0, T0:308
+  T1:80: ThreadFinish [1]
+    hb: T-1:0, T0:308
+Coherence (adjacent atomic writes, including initialization):
+Additional coherence edges involving plain writes:
+  ArrayList#13.AbstractList.modCount: T0:49 -> T0:50
+  ArrayList#13.elementData: T0:49 -> T0:53
+  ArrayList#31.AbstractList.modCount: T0:186 -> T0:187, T0:186 -> T0:203, T0:187 -> T0:203
+  ArrayList#31.elementData: T0:186 -> T0:190, T0:186 -> T0:217, T0:190 -> T0:217
+  ArrayList#31.size: T0:186 -> T0:219
+  ArrayList#47.AbstractList.modCount: T0:320 -> T0:321
+  ArrayList#47.elementData: T0:320 -> T0:324
+  ArrayList#48.AbstractList.modCount: T0:326 -> T0:327, T0:326 -> T0:333, T0:327 -> T0:333
+  ArrayList#48.elementData: T0:326 -> T0:330, T0:326 -> T0:347, T0:330 -> T0:347
+  ArrayList#48.size: T0:326 -> T0:349
+  ArrayList#56.AbstractList.modCount: T1:13 -> T1:14
+  ArrayList#56.elementData: T1:13 -> T1:17
+  ArrayList#57.AbstractList.modCount: T1:19 -> T1:20, T1:19 -> T1:26, T1:20 -> T1:26
+  ArrayList#57.elementData: T1:19 -> T1:23, T1:19 -> T1:40, T1:23 -> T1:40
+  ArrayList#57.size: T1:19 -> T1:42
+  ConverterKey#7.ConverterKeyBuild$ConverterKey.cellDataTypeEnum: T0:16 -> T0:18
+  ConverterKey#7.ConverterKeyBuild$ConverterKey.clazz: T0:16 -> T0:17
+  DefaultXlsxReadContext#16.AnalysisContextImpl.analysisEventProcessor: T0:57 -> T0:302
+  DefaultXlsxReadContext#16.AnalysisContextImpl.currentReadHolder: T0:57 -> T0:300
+  DefaultXlsxReadContext#16.AnalysisContextImpl.readWorkbookHolder: T0:57 -> T0:297
+  ExcelReadHeadProperty#23.ExcelHeadProperty.headClazz: T0:111 -> T0:112
+  ExcelReadHeadProperty#23.ExcelHeadProperty.headKind: T0:111 -> T0:121
+  ExcelReadHeadProperty#23.ExcelHeadProperty.headMap: T0:111 -> T0:118
+  ExcelReadHeadProperty#23.ExcelHeadProperty.headRowNumber: T0:111 -> T0:122, T0:111 -> T0:125, T0:122 -> T0:125
+  GlobalConfiguration#20.autoTrim: T0:80 -> T0:83
+  GlobalConfiguration#20.filedCacheLocation: T0:80 -> T0:95
+  GlobalConfiguration#20.locale: T0:80 -> T0:89
+  GlobalConfiguration#20.use1904windowing: T0:80 -> T0:86
+  GlobalConfiguration#20.useScientificFormat: T0:80 -> T0:92
+  GlobalConfiguration#52.autoTrim: T0:376 -> T0:379
+  GlobalConfiguration#52.use1904windowing: T0:376 -> T0:382
+  GlobalConfiguration#61.autoTrim: T1:69 -> T1:72
+  GlobalConfiguration#61.use1904windowing: T1:69 -> T1:75
+  HashMap#2.modCount: T-1:0 -> T0:42
+  HashMap#2.size: T-1:0 -> T0:45
+  HashMap#38.loadFactor: T0:272 -> T0:273
+  HashMap#41.loadFactor: T0:278 -> T0:279
+  HashMap#42.loadFactor: T0:292 -> T0:293
+  HashMap#42.threshold: T0:292 -> T0:294
+  HashSet#37.map: T0:271 -> T0:275
+  HashSet#40.map: T0:277 -> T0:281
+  Node#10.HashMap$Node.next: T-1:0 -> T0:39
+  Node#11.HashMap$Node.hash: T0:33 -> T0:34
+  Node#11.HashMap$Node.key: T0:33 -> T0:35
+  Node#11.HashMap$Node.next: T0:33 -> T0:37
+  Node#11.HashMap$Node.value: T0:33 -> T0:36
+  Object[]#34[0]: T0:216 -> T0:218
+  Object[]#49[0]: T0:346 -> T0:348
+  Object[]#58[0]: T1:39 -> T1:41
+  ReadWorkbook#12.ReadBasicParameter.customReadListenerList: T0:48 -> T0:54
+  ReadWorkbook#46.BasicParameter.customConverterList: T0:319 -> T0:350
+  ReadWorkbook#46.ReadBasicParameter.customReadListenerList: T0:319 -> T0:325
+  ReadWorkbook#55.BasicParameter.customConverterList: T1:12 -> T1:43
+  ReadWorkbook#55.ReadBasicParameter.customReadListenerList: T1:12 -> T1:18
+  TagConverter#44.excelType: T0:314 -> T0:317
+  TagConverter#44.javaType: T0:314 -> T0:316
+  TagConverter#44.tag: T0:314 -> T0:315
+  TagConverter#53.excelType: T1:7 -> T1:10
+  TagConverter#53.javaType: T1:7 -> T1:9
+  TagConverter#53.tag: T1:7 -> T1:8
+  TreeMap#24.AbstractMap.values: T0:113 -> T0:133
+  TreeMap#24.comparator: T0:113 -> T0:116
+  TreeMap#24.modCount: T0:113 -> T0:115
+  TreeMap#24.size: T0:113 -> T0:114
+  ValueIterator#27.TreeMap$PrivateEntryIterator.expectedModCount: T0:140 -> T0:145
+  ValueIterator#27.TreeMap$PrivateEntryIterator.lastReturned: T0:140 -> T0:146
+  ValueIterator#27.TreeMap$PrivateEntryIterator.next: T0:140 -> T0:147
+  ValueIterator#27.TreeMap$PrivateEntryIterator.this$0: T0:140 -> T0:142
+  ValueIterator#27.TreeMap$ValueIterator.this$0: T0:140 -> T0:141
+  ValueIterator#28.TreeMap$PrivateEntryIterator.expectedModCount: T0:162 -> T0:167
+  ValueIterator#28.TreeMap$PrivateEntryIterator.lastReturned: T0:162 -> T0:168
+  ValueIterator#28.TreeMap$PrivateEntryIterator.next: T0:162 -> T0:169
+  ValueIterator#28.TreeMap$PrivateEntryIterator.this$0: T0:162 -> T0:164
+  ValueIterator#28.TreeMap$ValueIterator.this$0: T0:162 -> T0:163
+  Values#26.TreeMap$Values.this$0: T0:130 -> T0:131
+  XlsxReadWorkbookHolder#18.AbstractHolder.clazz: T0:62 -> T0:79
+  XlsxReadWorkbookHolder#18.AbstractHolder.converterMap: T0:62 -> T0:228
+  XlsxReadWorkbookHolder#18.AbstractHolder.globalConfiguration: T0:62 -> T0:96
+  XlsxReadWorkbookHolder#18.AbstractHolder.head: T0:62 -> T0:72
+  XlsxReadWorkbookHolder#18.AbstractHolder.newInitialization: T0:62 -> T0:65
+  XlsxReadWorkbookHolder#18.AbstractReadHolder.excelReadHeadProperty: T0:62 -> T0:176
+  XlsxReadWorkbookHolder#18.AbstractReadHolder.headRowNumber: T0:62 -> T0:185
+  XlsxReadWorkbookHolder#18.AbstractReadHolder.readListenerList: T0:62 -> T0:191
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.autoCloseStream: T0:62 -> T0:249
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.charset: T0:62 -> T0:239
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.customObject: T0:62 -> T0:257
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.excelType: T0:62 -> T0:291
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.extraReadSet: T0:62 -> T0:276
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.file: T0:62 -> T0:236
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.hasReadSheet: T0:62 -> T0:282
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.ignoreEmptyRow: T0:62 -> T0:262
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.mandatoryUseInputStream: T0:62 -> T0:244
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.password: T0:62 -> T0:285
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readCacheSelector: T0:62 -> T0:268
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readDefaultReturn: T0:62 -> T0:254
+  XlsxReadWorkbookHolder#18.ReadWorkbookHolder.readWorkbook: T0:62 -> T0:231
+  XlsxReadWorkbookHolder#18.dataFormatDataCache: T0:62 -> T0:296
+  XlsxReadWorkbookHolder#18.saxParserFactoryName: T0:62 -> T0:288
+  XlsxReadWorkbookHolder#51.AbstractHolder.clazz: T0:358 -> T0:375
+  XlsxReadWorkbookHolder#51.AbstractHolder.head: T0:358 -> T0:368
+  XlsxReadWorkbookHolder#51.AbstractHolder.newInitialization: T0:358 -> T0:361
+  XlsxReadWorkbookHolder#60.AbstractHolder.clazz: T1:51 -> T1:68
+  XlsxReadWorkbookHolder#60.AbstractHolder.head: T1:51 -> T1:61
+  XlsxReadWorkbookHolder#60.AbstractHolder.newInitialization: T1:51 -> T1:54
+
+---- FAILURE: jmm(FindingReadConverterCrossTalkTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingReadConverterCrossTalkTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingReadConverterCrossTalkTest method=jmm status=FAIL millis=18003

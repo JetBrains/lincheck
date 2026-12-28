@@ -1,0 +1,30 @@
+Java NbsiNpeMpControl
+"The message-passing variant of the NonBlockingSetInt NPE: add(63) sees the frozen word but reads old._new = null twice. t = which vector _nbsi names at help_copy (0 old, 1 new)."
+{
+nw = 0; ci = 0; cn = 0; wd = 0; top = 0;
+0:NEW=nw; 0:CI=ci; 0:WD=wd; 0:TOP=top;
+1:NEW=nw; 1:CI=ci; 1:CN=cn; 1:WD=wd; 1:TOP=top;
+}
+
+Thread0 {
+  int a = NEW.compareAndExchange(0, 1);
+  int b = CI.getAndAdd(512);
+  int c = WD.compareAndExchange(0, 1);
+  int d = TOP.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int w = WD.get();
+  int n1 = NEW.get();
+  int t = TOP.get();
+  int g = 0;
+  if (t == 1) {
+    g = CN.get();
+  } else {
+    g = CI.get();
+  }
+  int n2 = NEW.get();
+}
+
+exists
+(1:w=1 /\ 1:n1=0 /\ 1:n2=0)

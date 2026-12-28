@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F170 romix/java-concurrent-hash-trie-map · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=ctrie">romix/java-concurrent-hash-trie-map</a>
+  <span class="pager">
+    <a href="F114.html" id="prev" title="Previous (F114) — key ←">←&nbsp;F114</a>
+    
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F170</span>replace(key, oldValue, newValue) compares the current value by identity, so an equal value that is another object never matches</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=sequential">Sequential logic error</a>
+    <a class="tag" href="../index.html#model=single-thread">Single thread</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/romix/java-concurrent-hash-trie-map">romix/java-concurrent-hash-trie-map</a> <span class="muted">★ 155 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.github.romix:java-concurrent-hash-trie-map:0.2.23</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.romix.scala.collection.concurrent.TrieMap</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingReplaceIdentityClassicTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>sequential<span class="tab-src">FindingReplaceIdentityTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck PASS"></b>sequential<span class="tab-src">PortSequentialDefectsTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingReplaceIdentityTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/ctrie/FindingReplaceIdentityClassicTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>put()</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>replaceEqual()</td><td class='t1'>get()</td></tr></tbody><tbody><tr><td class='t0'>get()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>put(): null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>replaceEqual(): false [0,1]</td><td class='t1'>get(): 1000</td></tr></tbody><tbody><tr><td class='t0'>get(): 1000</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>Values in &quot;[..]&quot; brackets indicate the number of completed operations</div><div class='lc-text'>in each of the parallel threads seen at the beginning of the current operation</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>put(): null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>get(): 1000</td></tr><tr><td class='t0'>replaceEqual(): false</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 1000</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>put(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.put(2, 1000): null at ReplaceEqualValue.put(ClassicSequentialSpecTest.kt:46)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ensureReadWrite() at TrieMap.put(TrieMap.java:1367)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)</td><td class='t1 e'></td></tr><tr><td class='t0'>    computeHash(2): 2 at TrieMap.put(TrieMap.java:1368)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)</td><td class='t1 e'></td></tr><tr><td class='t0'>    insertifhc(2, 2, 1000, null): None#1 at TrieMap.put(TrieMap.java:1369)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>          RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>            root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>          r.rec_insertif(2, 1000, 2, null, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187)</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>            TrieMap.SNode.&lt;init&gt;(2, 1000, 2): SNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:340)</td><td class='t1 e'></td></tr><tr><td class='t0'>              BasicNode.&lt;init&gt;(): SNode#1 at TrieMap.SNode.&lt;init&gt;(TrieMap.java:658)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Object.&lt;init&gt;(): SNode#1 at BasicNode.&lt;init&gt;(BasicNode.java:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>            rn.insertedAt(0, 4, SNode#1, Gen#1): CNode#2 at TrieMap.INode.rec_insertif(TrieMap.java:340)</td><td class='t1 e'></td></tr><tr><td class='t0'>              System.arraycopy(Array&lt;BasicNode&gt;#1, 0, Array&lt;BasicNode&gt;#2, 0, 0) at TrieMap.CNode.insertedAt(TrieMap.java:842)</td><td class='t1 e'></td></tr><tr><td class='t0'>              System.arraycopy(Array&lt;BasicNode&gt;#1, 0, Array&lt;BasicNode&gt;#2, 1, 0) at TrieMap.CNode.insertedAt(TrieMap.java:844)</td><td class='t1 e'></td></tr><tr><td class='t0'>              TrieMap$CNode.&lt;init&gt;(4, Array&lt;BasicNode&gt;#2, Gen#1): CNode#2 at TrieMap.CNode.insertedAt(TrieMap.java:845)</td><td class='t1 e'></td></tr><tr><td class='t0'>                CNodeBase.&lt;init&gt;(): CNode#2 at TrieMap.CNode.&lt;init&gt;(TrieMap.java:774)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MainNode.&lt;init&gt;(): CNode#2 at CNodeBase.&lt;init&gt;(CNodeBase.java:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    BasicNode.&lt;init&gt;(): CNode#2 at MainNode.&lt;init&gt;(MainNode.java:13)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      Object.&lt;init&gt;(): CNode#2 at BasicNode.&lt;init&gt;(BasicNode.java:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>            GCAS(CNode#1, CNode#2, TrieMap#1): true at TrieMap.INode.rec_insertif(TrieMap.java:341)</td><td class='t1 e'></td></tr><tr><td class='t0'>              n.WRITE_PREV(CNode#1) at TrieMap.INode.GCAS(TrieMap.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>                prev.set(CNode#1) at MainNode.WRITE_PREV(MainNode.java:26)</td><td class='t1 e'></td></tr><tr><td class='t0'>              CAS(CNode#1, CNode#2): true at TrieMap.INode.GCAS(TrieMap.java:165)</td><td class='t1 e'></td></tr><tr><td class='t0'>                mainnode.compareAndSet(CNode#1, CNode#2): true at TrieMap.INode.CAS(TrieMap.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>              GCAS_Complete(CNode#2, TrieMap#1): CNode#2 at TrieMap.INode.GCAS(TrieMap.java:166)</td><td class='t1 e'></td></tr><tr><td class='t0'>                loop(1 iterations) at TrieMap.INode.GCAS_Complete(TrieMap.java:109)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  &lt;iteration 1&gt; at TrieMap.INode.GCAS_Complete(TrieMap.java:109)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    m.prev ➜ CNode#1 at TrieMap.INode.GCAS_Complete(TrieMap.java:113)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    ct.readRoot(true): INode#1 at TrieMap.INode.GCAS_Complete(TrieMap.java:114)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      RDCSS_READ_ROOT(true): INode#1 at TrieMap.readRoot(TrieMap.java:1094)</td><td class='t1 e'></td></tr><tr><td class='t0'>                        root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    ct.nonReadOnly(): true at TrieMap.INode.GCAS_Complete(TrieMap.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    m.CAS_PREV(CNode#1, null): true at TrieMap.INode.GCAS_Complete(TrieMap.java:145)</td><td class='t1 e'></td></tr><tr><td class='t0'>                      prev.compareAndSet(CNode#1, null): true at MainNode.CAS_PREV(MainNode.java:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>              n.prev ➜ null at TrieMap.INode.GCAS(TrieMap.java:167)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Option.makeOption(): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:342)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Option.none ➜ None#1 at Option.makeOption(Option.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0 e'></td><td class='t1'>get(): 1000</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.get(2): 1000 at ReplaceEqualValue.get(ClassicSequentialSpecTest.kt:48)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lookup(2): 1000 at TrieMap.get(TrieMap.java:1357)</td></tr><tr><td class='t0 e'></td><td class='t1'>      computeHash(2): 2 at TrieMap.lookup(TrieMap.java:1331)</td></tr><tr><td class='t0 e'></td><td class='t1'>        hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)</td></tr><tr><td class='t0 e'></td><td class='t1'>      lookuphc(2, 2): 1000 at TrieMap.lookup(TrieMap.java:1333)</td></tr><tr><td class='t0 e'></td><td class='t1'>        loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)</td></tr><tr><td class='t0 e'></td><td class='t1'>          &lt;iteration 1&gt; at TrieMap.lookuphc(TrieMap.java:1199)</td></tr><tr><td class='t0 e'></td><td class='t1'>            RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>              root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td></tr><tr><td class='t0 e'></td><td class='t1'>            r.rec_lookup(2, 2, 0, null, Gen#1, TrieMap#1): 1000 at TrieMap.lookuphc(TrieMap.java:1200)</td></tr><tr><td class='t0 e'></td><td class='t1'>              loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)</td></tr><tr><td class='t0 e'></td><td class='t1'>                &lt;iteration 1&gt; at TrieMap.INode.rec_lookup(TrieMap.java:411)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_lookup(TrieMap.java:411)</td></tr><tr><td class='t0 e'></td><td class='t1'>                    mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>                    m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  Array&lt;BasicNode&gt;#2[0] ➜ SNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:423)</td></tr><tr><td class='t0 e'></td><td class='t1'>              equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_lookup(TrieMap.java:441)</td></tr><tr><td class='t0 e'></td><td class='t1'>                ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)</td></tr><tr><td class='t0 e'></td><td class='t1'>                Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1000</td></tr><tr><td class='t0'>replaceEqual(): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.replace(2, 1000, 2000): false at ReplaceEqualValue.replaceEqual(ClassicSequentialSpecTest.kt:47)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ensureReadWrite() at TrieMap.replace(TrieMap.java:1435)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)</td><td class='t1 e'></td></tr><tr><td class='t0'>    computeHash(2): 2 at TrieMap.replace(TrieMap.java:1436)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)</td><td class='t1 e'></td></tr><tr><td class='t0'>    insertifhc(2, 2, 2000, 1000): None#1 at TrieMap.replace(TrieMap.java:1437)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>          RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>            root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>          r.rec_insertif(2, 2000, 2, 1000, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187)</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Array&lt;BasicNode&gt;#2[0] ➜ SNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:276)</td><td class='t1 e'></td></tr><tr><td class='t0'>            equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_insertif(TrieMap.java:328)</td><td class='t1 e'></td></tr><tr><td class='t0'>              ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>                k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Option.makeOption(): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:334)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Option.none ➜ None#1 at Option.makeOption(Option.java:21)</td><td class='t1 e'></td></tr><tr><td class='t0'>    None#1.nonEmpty(): false at TrieMap.replace(TrieMap.java:1437)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>get(): 1000</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.get(2): 1000 at ReplaceEqualValue.get(ClassicSequentialSpecTest.kt:48)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lookup(2): 1000 at TrieMap.get(TrieMap.java:1357)</td><td class='t1 e'></td></tr><tr><td class='t0'>      computeHash(2): 2 at TrieMap.lookup(TrieMap.java:1331)</td><td class='t1 e'></td></tr><tr><td class='t0'>        hashingobj.hash(2): 2 at TrieMap.computeHash(TrieMap.java:1327)</td><td class='t1 e'></td></tr><tr><td class='t0'>      lookuphc(2, 2): 1000 at TrieMap.lookup(TrieMap.java:1333)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at TrieMap.lookuphc(TrieMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>            RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>              root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>            r.rec_lookup(2, 2, 0, null, Gen#1, TrieMap#1): 1000 at TrieMap.lookuphc(TrieMap.java:1200)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  GCAS_READ(TrieMap#1): CNode#2 at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    mainnode ➜ CNode#2 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Array&lt;BasicNode&gt;#2[0] ➜ SNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:423)</td><td class='t1 e'></td></tr><tr><td class='t0'>              equal(2, 2, TrieMap#1): true at TrieMap.INode.rec_lookup(TrieMap.java:441)</td><td class='t1 e'></td></tr><tr><td class='t0'>                ct.equality(): Equiv#1 at TrieMap.INode.equal(TrieMap.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Equiv#1.equiv(2, 2): true at TrieMap.INode.equal(TrieMap.java:173)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  k1.equals(2): true at TrieMap.Equiv.equiv(TrieMap.java:994)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: 1000</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ctrie/verify-logs/FindingReplaceIdentityTest.sequential.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>HUNT_OBS name=precondition expected=[true,false,true,false] observed=[true,false,true,false]
+HUNT_OBS name=control-same-object expected=[true,2000] observed=[true,2000]
+HUNT_OBS name=replace-equal-long expected=[true,2000] observed=[false,1000]
+HUNT_OBS name=replace-equal-string expected=[true,w] observed=[false,abc]
+HUNT_OBS name=replace-equal-long-lnode expected=[true,2000] observed=[false,1000]
+HUNT_OBS name=contrast-remove-equal-long expected=[true,null] observed=[true,null]
+java.lang.IllegalStateException: ConcurrentMap.replace(K, V, V) contract violated: [replace-equal-long, replace-equal-string, replace-equal-long-lnode]</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/ctrie/logs/PortSequentialDefectsTest.sequential.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>HUNT_OBS name=putIfAbsent-on-lnode verdict=DEFECT expected=[null,3] observed=[null,null]
+HUNT_OBS name=replace-absent-on-lnode verdict=DEFECT expected=[null,null] observed=[null,3]
+HUNT_OBS name=replace3-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.ClassCastException: class com.romix.scala.None cannot be cast to class com.romix.scala.Some (com.romix.scala.None and com.romix.scala.Some are in unnamed module of loader &#x27;app&#x27;)]
+HUNT_OBS name=remove2-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.RuntimeException: Should not happen]
+HUNT_OBS name=replace3-equal-value verdict=DEFECT expected=[true,w] observed=[false,v]
+HUNT_OBS name=snapshot-get-after-lnode-remove verdict=DEFECT expected=[1,1] observed=[null,1]
+HUNT_OBS name=empty-is-shared verdict=DEFECT expected=[0] observed=[1]</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ctrie/tests/FindingReplaceIdentityTest.kt</span><a class="raw" href="../../repos/ctrie/tests/FindingReplaceIdentityTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// java-concurrent-hash-trie-map 0.2.23 — F4 (verifier): replace(key, oldValue, newValue) compares the current value</span>
+<span class="c1">// with oldValue by identity (`sn.v == cond`, TrieMap.java:328; LNode branch `... get () == cond`, line 382), so an</span>
+<span class="c1">// equal value that is another object never matches. remove(key, value) on the same node uses equals (line 509).</span>
+<span class="c1">// Plain JUnit, one thread, no Lincheck. Keys and values avoid the hash code 1.</span>
+<span class="c1">// Values are typed Any so that Kotlin keeps the exact java.lang.Long / String objects (a Kotlin `Long` would be</span>
+<span class="c1">// unboxed and re-boxed into a new object at every call).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.romix.scala.collection.concurrent.TrieMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentMap</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingReplaceIdentityTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sequential</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">violations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableListOf</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">fun</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">block</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Any?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">observed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">block</span><span class="p">().</span><span class="na">toString</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"threw </span><span class="si">$</span><span class="n">e</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_OBS name=</span><span class="si">$</span><span class="n">name</span><span class="s"> expected=[</span><span class="si">$</span><span class="n">expected</span><span class="s">] observed=[</span><span class="si">$</span><span class="n">observed</span><span class="s">]"</span><span class="p">)</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">observed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="n">violations</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">name</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Two equal Longs outside the boxing cache, and two equal Strings: equal, but not the same object.</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">stored</span><span class="p">:</span><span class="w"> </span><span class="kt">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">lang</span><span class="p">.</span><span class="na">Long</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="m">1000L</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">equalCopy</span><span class="p">:</span><span class="w"> </span><span class="kt">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">lang</span><span class="p">.</span><span class="na">Long</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="m">1000L</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">newValue</span><span class="p">:</span><span class="w"> </span><span class="kt">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">lang</span><span class="p">.</span><span class="na">Long</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="m">2000L</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">storedText</span><span class="p">:</span><span class="w"> </span><span class="kt">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="n">charArrayOf</span><span class="p">(</span><span class="sc">'a'</span><span class="p">,</span><span class="w"> </span><span class="sc">'b'</span><span class="p">,</span><span class="w"> </span><span class="sc">'c'</span><span class="p">))</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">equalText</span><span class="p">:</span><span class="w"> </span><span class="kt">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="n">charArrayOf</span><span class="p">(</span><span class="sc">'a'</span><span class="p">,</span><span class="w"> </span><span class="sc">'b'</span><span class="p">,</span><span class="w"> </span><span class="sc">'c'</span><span class="p">))</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"precondition"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,false,true,false"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"</span><span class="si">${</span><span class="n">stored</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">equalCopy</span><span class="si">}</span><span class="s">,</span><span class="si">${</span><span class="n">stored</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">equalCopy</span><span class="si">}</span><span class="s">,</span><span class="si">${</span><span class="n">storedText</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">equalText</span><span class="si">}</span><span class="s">,</span><span class="si">${</span><span class="n">storedText</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="n">equalText</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Control: the identical object as oldValue is replaced.</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"control-same-object"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,2000"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrieMap</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">stored</span><span class="p">);</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">replace</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">stored</span><span class="p">,</span><span class="w"> </span><span class="n">newValue</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="m">2</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// An equal Long as oldValue: ConcurrentMap.replace must replace (TrieMap.java:328).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"replace-equal-long"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,2000"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrieMap</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">stored</span><span class="p">);</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">replace</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">equalCopy</span><span class="p">,</span><span class="w"> </span><span class="n">newValue</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="m">2</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// An equal String as oldValue (TrieMap.java:328).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"replace-equal-string"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,w"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrieMap</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="n">storedText</span><span class="p">);</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">replace</span><span class="p">(</span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="n">equalText</span><span class="p">,</span><span class="w"> </span><span class="s">"w"</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="m">3</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Same comparison in a list node ("Aa" and "BB" share the hash code 2112): identity again (TrieMap.java:382).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"replace-equal-long-lnode"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,2000"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrieMap</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"Aa"</span><span class="p">,</span><span class="w"> </span><span class="n">stored</span><span class="p">);</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"BB"</span><span class="p">,</span><span class="w"> </span><span class="n">newValue</span><span class="p">);</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">replace</span><span class="p">(</span><span class="s">"Aa"</span><span class="p">,</span><span class="w"> </span><span class="n">equalCopy</span><span class="p">,</span><span class="w"> </span><span class="n">newValue</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="s">"</span><span class="n">Aa</span><span class="s">"</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Contrast: remove(key, value) on the same kind of node compares with equals (TrieMap.java:509).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"contrast-remove-equal-long"</span><span class="p">,</span><span class="w"> </span><span class="s">"true,null"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="p">:</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Any</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrieMap</span><span class="p">()</span>
+<span class="w">            </span><span class="n">m</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">stored</span><span class="p">);</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">equalCopy</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="m">2</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">violations</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"ConcurrentMap.replace(K, V, V) contract violated: </span><span class="si">$</span><span class="n">violations</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F170</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

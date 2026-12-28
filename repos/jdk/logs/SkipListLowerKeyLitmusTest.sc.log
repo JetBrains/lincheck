@@ -1,0 +1,15 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+exhausted=false completed=29913
+values={lowerKey(3)=2 get(1)=null get(2)=null remove(1)=1 remove(2)=2=1892, lowerKey(3)=2 get(1)=null get(2)=2 remove(1)=1 remove(2)=2=344, lowerKey(3)=2 get(1)=1 get(2)=null remove(1)=1 remove(2)=2=684, lowerKey(3)=2 get(1)=1 get(2)=2 remove(1)=1 remove(2)=2=296, lowerKey(3)=null get(1)=null get(2)=null remove(1)=1 remove(2)=2=15624, lowerKey(3)=null get(1)=null get(2)=2 remove(1)=1 remove(2)=2=3024, lowerKey(3)=null get(1)=1 get(2)=null remove(1)=1 remove(2)=2=5534, lowerKey(3)=null get(1)=1 get(2)=2 remove(1)=1 remove(2)=2=2515}
+exceptions={}
+
+HUNT_RESULT class=SkipListLowerKeyLitmusTest method=sc status=PASS millis=158751

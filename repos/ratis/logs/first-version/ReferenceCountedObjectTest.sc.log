@@ -1,0 +1,551 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| close()   | close()  |
+| retain()  | get()    |
+| -------------------- |
+| release() |          |
+| get()     |          |
+| -------------------- |
+
+= Invalid execution results =
+| ---------------------------------------------------------------------------- |
+|                          Thread 1                          |    Thread 2     |
+| ---------------------------------------------------------------------------- |
+| close(): closed                                            | close(): closed |
+| retain(): Failed to retain: already completely released.   | get(): v        |
+| ---------------------------------------------------------------------------- |
+| release(): Failed to release: already completely released. |                 |
+| get(): Failed to get: already completely released.         |                 |
+| ---------------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------- |
+|                            Thread 1                            |                     Thread 2                     |
+| ----------------------------------------------------------------------------------------------------------------- |
+| close(): closed                                                |                                                  |
+|   switch                                                       |                                                  |
+|                                                                | close(): closed                                  |
+|                                                                |   switch                                         |
+|   closer ➜ ReferenceCountedObject$1                            |                                                  |
+|   closer.close()                                               |                                                  |
+|     switch                                                     |                                                  |
+|                                                                |   switch                                         |
+|     val$closed ➜ AtomicBoolean#1                               |                                                  |
+|     switch                                                     |                                                  |
+|                                                                |   closer ➜ ReferenceCountedObject$1              |
+|                                                                |   closer.close()                                 |
+|                                                                |     switch                                       |
+|     switch                                                     |                                                  |
+|                                                                |     val$closed ➜ AtomicBoolean#1                 |
+|                                                                |     switch                                       |
+|     val$closed.compareAndSet(false, true): true                |                                                  |
+|     this$0 ➜ ValueWrapper#1                                    |                                                  |
+|     release(): true                                            |                                                  |
+|       switch                                                   |                                                  |
+|                                                                |     switch                                       |
+|       count ➜ AtomicInteger#1                                  |                                                  |
+|       switch                                                   |                                                  |
+|                                                                |     val$closed.compareAndSet(false, true): false |
+|                                                                |   result: closed                                 |
+|                                                                | get(): v                                         |
+|                                                                |   switch                                         |
+|       count.getAndUpdate(Lambda#11): 1                         |                                                  |
+|         switch                                                 |                                                  |
+|                                                                |   switch                                         |
+|         switch                                                 |                                                  |
+|                                                                |   rc ➜ ValueWrapper#1                            |
+|                                                                |   rc.get(): "v"                                  |
+|                                                                |     count ➜ AtomicInteger#1                      |
+|                                                                |     switch                                       |
+|         AtomicInteger#1.get(): 1                               |                                                  |
+|         updateFunction.applyAsInt(1): -1                       |                                                  |
+|         AtomicInteger#1.weakCompareAndSetVolatile(1, -1): true |                                                  |
+|       releaseMethod ➜ Lambda#2                                 |                                                  |
+|       value ➜ "v"                                              |                                                  |
+|       releaseMethod.accept("v")                                |                                                  |
+|   result: closed                                               |                                                  |
+| retain(): Failed to retain: already completely released.       |                                                  |
+|                                                                |     count.get(): 1                               |
+|                                                                |     value ➜ "v"                                  |
+|                                                                |   result: v                                      |
+| ----------------------------------------------------------------------------------------------------------------- |
+| release(): Failed to release: already completely released.     |                                                  |
+| get(): Failed to get: already completely released.             |                                                  |
+| ----------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       Thread 1                                                                       |                                                       Thread 2                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| close(): closed                                                                                                                                      |                                                                                                                      |
+|   switch                                                                                                                                             |                                                                                                                      |
+|                                                                                                                                                      | close(): closed                                                                                                      |
+|                                                                                                                                                      |   switch                                                                                                             |
+|   closer ➜ ReferenceCountedObject$1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)                                 |                                                                                                                      |
+|   closer.close() at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)                                                    |                                                                                                                      |
+|     switch                                                                                                                                           |                                                                                                                      |
+|                                                                                                                                                      |   switch                                                                                                             |
+|     val$closed ➜ AtomicBoolean#1 at ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)                                                   |                                                                                                                      |
+|     switch                                                                                                                                           |                                                                                                                      |
+|                                                                                                                                                      |   closer ➜ ReferenceCountedObject$1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31) |
+|                                                                                                                                                      |   closer.close() at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)                    |
+|                                                                                                                                                      |     switch                                                                                                           |
+|     switch                                                                                                                                           |                                                                                                                      |
+|                                                                                                                                                      |     val$closed ➜ AtomicBoolean#1 at ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)                   |
+|                                                                                                                                                      |     switch                                                                                                           |
+|     val$closed.compareAndSet(false, true): true at ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)                                    |                                                                                                                      |
+|     this$0 ➜ ValueWrapper#1 at ReferenceCountedObject$1.close(ReferenceCountedObject.java:93)                                                        |                                                                                                                      |
+|     release(): true at ReferenceCountedObject$1.close(ReferenceCountedObject.java:93)                                                                |                                                                                                                      |
+|       switch                                                                                                                                         |                                                                                                                      |
+|                                                                                                                                                      |     switch                                                                                                           |
+|       count ➜ AtomicInteger#1 at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:270)                                |                                                                                                                      |
+|       switch                                                                                                                                         |                                                                                                                      |
+|                                                                                                                                                      |     val$closed.compareAndSet(false, true): false at ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)   |
+|                                                                                                                                                      |   result: closed                                                                                                     |
+|                                                                                                                                                      | get(): v                                                                                                             |
+|                                                                                                                                                      |   switch                                                                                                             |
+|       count.getAndUpdate(Lambda#11): 1 at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:270)                       |                                                                                                                      |
+|         switch                                                                                                                                       |                                                                                                                      |
+|                                                                                                                                                      |   switch                                                                                                             |
+|         switch                                                                                                                                       |                                                                                                                      |
+|                                                                                                                                                      |   rc ➜ ValueWrapper#1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)               |
+|                                                                                                                                                      |   rc.get(): "v" at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)                     |
+|                                                                                                                                                      |     count ➜ AtomicInteger#1 at ReferenceCountedObject.Builder.ValueWrapper.get(ReferenceCountedObject.java:244)      |
+|                                                                                                                                                      |     switch                                                                                                           |
+|         AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                                               |                                                                                                                      |
+|         updateFunction.applyAsInt(1): -1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                                       |                                                                                                                      |
+|         AtomicInteger#1.weakCompareAndSetVolatile(1, -1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                                 |                                                                                                                      |
+|       releaseMethod ➜ Lambda#2 at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:277)                               |                                                                                                                      |
+|       value ➜ "v" at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:277)                                            |                                                                                                                      |
+|       releaseMethod.accept("v") at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:277)                              |                                                                                                                      |
+|   result: closed                                                                                                                                     |                                                                                                                      |
+| retain(): Failed to retain: already completely released.                                                                                             |                                                                                                                      |
+|   rc ➜ ValueWrapper#1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:18)                                               |                                                                                                                      |
+|   rc.retain(): threw IllegalStateException at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:18)                          |                                                                                                                      |
+|     count ➜ AtomicInteger#1 at ReferenceCountedObject.Builder.ValueWrapper.retain(ReferenceCountedObject.java:257)                                   |                                                                                                                      |
+|     count.getAndUpdate(Lambda#12): -1 at ReferenceCountedObject.Builder.ValueWrapper.retain(ReferenceCountedObject.java:257)                         |                                                                                                                      |
+|       AtomicInteger#1.get(): -1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                                                |                                                                                                                      |
+|       updateFunction.applyAsInt(-1): -1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                                        |                                                                                                                      |
+|       AtomicInteger#1.weakCompareAndSetVolatile(-1, -1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                                  |                                                                                                                      |
+|   e.getMessage(): "Failed to retain: already completely released." at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:18)  |                                                                                                                      |
+|   result: Failed to retain: already completely released.                                                                                             |                                                                                                                      |
+|                                                                                                                                                      |     count.get(): 1 at ReferenceCountedObject.Builder.ValueWrapper.get(ReferenceCountedObject.java:244)               |
+|                                                                                                                                                      |     value ➜ "v" at ReferenceCountedObject.Builder.ValueWrapper.get(ReferenceCountedObject.java:250)                  |
+|                                                                                                                                                      |   result: v                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| release(): Failed to release: already completely released.                                                                                           |                                                                                                                      |
+|   rc ➜ ValueWrapper#1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:22)                                               |                                                                                                                      |
+|   rc.release(): threw IllegalStateException at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:22)                         |                                                                                                                      |
+|     count ➜ AtomicInteger#1 at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:270)                                  |                                                                                                                      |
+|     count.getAndUpdate(Lambda#11): -1 at ReferenceCountedObject.Builder.ValueWrapper.release(ReferenceCountedObject.java:270)                        |                                                                                                                      |
+|       AtomicInteger#1.get(): -1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                                                                |                                                                                                                      |
+|       updateFunction.applyAsInt(-1): -1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                                                        |                                                                                                                      |
+|       AtomicInteger#1.weakCompareAndSetVolatile(-1, -1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)                                  |                                                                                                                      |
+|   e.getMessage(): "Failed to release: already completely released." at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:24) |                                                                                                                      |
+|   result: Failed to release: already completely released.                                                                                            |                                                                                                                      |
+| get(): Failed to get: already completely released.                                                                                                   |                                                                                                                      |
+|   rc ➜ ValueWrapper#1 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)                                               |                                                                                                                      |
+|   rc.get(): threw IllegalStateException at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)                             |                                                                                                                      |
+|     count ➜ AtomicInteger#1 at ReferenceCountedObject.Builder.ValueWrapper.get(ReferenceCountedObject.java:244)                                      |                                                                                                                      |
+|     count.get(): -1 at ReferenceCountedObject.Builder.ValueWrapper.get(ReferenceCountedObject.java:244)                                              |                                                                                                                      |
+|   e.getMessage(): "Failed to get: already completely released." at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)     |                                                                                                                      |
+|   result: Failed to get: already completely released.                                                                                                |                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ReferenceCountedObjectTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start close()
+    hb: T-1:0
+  T0:5: Read^req Volatile ReferenceCountedObjectTest#1.closer final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile ReferenceCountedObjectTest#1.closer final read=#2 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile #2.ReferenceCountedObject$1.val$closed final at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile #2.ReferenceCountedObject$1.val$closed final read=AtomicBoolean#3 at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile AtomicBoolean#3.value compareAndSet(false, true) at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile AtomicBoolean#3.value read=false compareAndSet(false, true) at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Volatile AtomicBoolean#3.value write=true compareAndSet(false, true) at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    hb: T-1:0
+  T0:12: Read^req Volatile #2.ReferenceCountedObject$1.this$0 final at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:93)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile #2.ReferenceCountedObject$1.this$0 final read=ValueWrapper#4 at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:93)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:270)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final read=AtomicInteger#5 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:270)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Alloc ReferenceCountedObject$Builder$ValueWrapper$$Lambda$188#6
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile AtomicInteger#5.value compareAndSet(1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile AtomicInteger#5.value write=-1 compareAndSet(1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:22: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.releaseMethod final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:277)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.releaseMethod final read=ReferenceCountedObject$Builder$$Lambda$173#7 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:277)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.value final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:277)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.value final read=String#8("v") at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:277)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Actor End close()
+    hb: T-1:0
+  T0:27: Actor Start retain()
+    hb: T-1:0
+  T0:28: Read^req Volatile ReferenceCountedObjectTest#1.rc final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:18)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile ReferenceCountedObjectTest#1.rc final read=ValueWrapper#4 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.retain(ReferenceCountedObject.java:257)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final read=AtomicInteger#5 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.retain(ReferenceCountedObject.java:257)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc ReferenceCountedObject$Builder$ValueWrapper$$Lambda$174#9
+    hb: T-1:0
+  T0:33: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile AtomicInteger#5.value read=-1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:21
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicInteger#5.value compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicInteger#5.value read=-1 compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:21
+    hb: T-1:0
+  T0:37: Write Volatile AtomicInteger#5.value write=-1 compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:38: Alloc IllegalStateException#10
+    hb: T-1:0
+  T0:39: Write Volatile IllegalStateException#10.Throwable.cause write=IllegalStateException#10 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0
+  T0:40: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Write Volatile IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0
+  T0:43: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Write Volatile IllegalStateException#10.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0
+  T0:46: Lock^req IllegalStateException#10
+    hb: T-1:0
+  T0:47: Lock^rsp IllegalStateException#10
+    senders: T0:38
+    hb: T-1:0
+  T0:48: Read^req Volatile IllegalStateException#10.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile IllegalStateException#10.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:42
+    hb: T-1:0
+  T0:50: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Write Volatile IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0
+  T0:53: Unlock IllegalStateException#10
+    hb: T-1:0
+  T0:54: Write Volatile IllegalStateException#10.Throwable.detailMessage write=String#13("Failed to retain: already completely released.") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0
+  T0:55: Read^req Volatile IllegalStateException#10.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile IllegalStateException#10.Throwable.detailMessage read=String#13("Failed to retain: already completely released.") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T0:54
+    hb: T-1:0
+  T0:57: Actor End retain()
+    hb: T-1:0
+  T0:58: ThreadFinish [0]
+    hb: T-1:0
+  T0:59: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:60: ThreadJoin^rsp []
+    senders: T1:20
+    hb: T-1:0, T1:20
+  T0:61: Actor Start release()
+    hb: T-1:0, T1:20
+  T0:62: Read^req Volatile ReferenceCountedObjectTest#1.rc final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:22)
+    hb: T-1:0, T1:20
+  T0:63: Read^rsp Volatile ReferenceCountedObjectTest#1.rc final read=ValueWrapper#4 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T1:20
+  T0:64: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:270)
+    hb: T-1:0, T1:20
+  T0:65: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final read=AtomicInteger#5 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.release(ReferenceCountedObject.java:270)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:66: Alloc ReferenceCountedObject$Builder$ValueWrapper$$Lambda$188#14
+    hb: T-1:0, T1:20
+  T0:67: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T1:20
+  T0:68: Read^rsp Volatile AtomicInteger#5.value read=-1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:37
+    hb: T-1:0, T1:20
+  T0:69: Read^req Volatile AtomicInteger#5.value compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:20
+  T0:70: Read^rsp Volatile AtomicInteger#5.value read=-1 compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:37
+    hb: T-1:0, T1:20
+  T0:71: Write Volatile AtomicInteger#5.value write=-1 compareAndSet(-1, -1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:20
+  T0:72: Alloc IllegalStateException#15
+    hb: T-1:0, T1:20
+  T0:73: Write Volatile IllegalStateException#15.Throwable.cause write=IllegalStateException#15 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:20
+  T0:74: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:20
+  T0:75: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:76: Write Volatile IllegalStateException#15.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:20
+  T0:77: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:20
+  T0:78: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:79: Write Volatile IllegalStateException#15.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:20
+  T0:80: Lock^req IllegalStateException#15
+    hb: T-1:0, T1:20
+  T0:81: Lock^rsp IllegalStateException#15
+    senders: T0:72
+    hb: T-1:0, T1:20
+  T0:82: Read^req Volatile IllegalStateException#15.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:20
+  T0:83: Read^rsp Volatile IllegalStateException#15.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:76
+    hb: T-1:0, T1:20
+  T0:84: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:20
+  T0:85: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:86: Write Volatile IllegalStateException#15.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:20
+  T0:87: Unlock IllegalStateException#15
+    hb: T-1:0, T1:20
+  T0:88: Write Volatile IllegalStateException#15.Throwable.detailMessage write=String#16("Failed to release: already completely released.") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:20
+  T0:89: Read^req Volatile IllegalStateException#15.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:20
+  T0:90: Read^rsp Volatile IllegalStateException#15.Throwable.detailMessage read=String#16("Failed to release: already completely released.") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T0:88
+    hb: T-1:0, T1:20
+  T0:91: Actor End release()
+    hb: T-1:0, T1:20
+  T0:92: Actor Start get()
+    hb: T-1:0, T1:20
+  T0:93: Read^req Volatile ReferenceCountedObjectTest#1.rc final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)
+    hb: T-1:0, T1:20
+  T0:94: Read^rsp Volatile ReferenceCountedObjectTest#1.rc final read=ValueWrapper#4 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T1:20
+  T0:95: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    hb: T-1:0, T1:20
+  T0:96: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final read=AtomicInteger#5 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:97: Read^req Volatile AtomicInteger#5.value at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    hb: T-1:0, T1:20
+  T0:98: Read^rsp Volatile AtomicInteger#5.value read=-1 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    rf: T0:71
+    hb: T-1:0, T1:20
+  T0:99: Alloc IllegalStateException#17
+    hb: T-1:0, T1:20
+  T0:100: Write Volatile IllegalStateException#17.Throwable.cause write=IllegalStateException#17 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:20
+  T0:101: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:20
+  T0:102: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:103: Write Volatile IllegalStateException#17.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:20
+  T0:104: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:20
+  T0:105: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:106: Write Volatile IllegalStateException#17.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:20
+  T0:107: Lock^req IllegalStateException#17
+    hb: T-1:0, T1:20
+  T0:108: Lock^rsp IllegalStateException#17
+    senders: T0:99
+    hb: T-1:0, T1:20
+  T0:109: Read^req Volatile IllegalStateException#17.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:20
+  T0:110: Read^rsp Volatile IllegalStateException#17.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:103
+    hb: T-1:0, T1:20
+  T0:111: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:20
+  T0:112: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:20
+  T0:113: Write Volatile IllegalStateException#17.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:20
+  T0:114: Unlock IllegalStateException#17
+    hb: T-1:0, T1:20
+  T0:115: Write Volatile IllegalStateException#17.Throwable.detailMessage write=String#18("Failed to get: already completely released.") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:20
+  T0:116: Read^req Volatile IllegalStateException#17.Throwable.detailMessage at java/lang/Throwable.getMessage(Throwable.java:383)
+    hb: T-1:0, T1:20
+  T0:117: Read^rsp Volatile IllegalStateException#17.Throwable.detailMessage read=String#18("Failed to get: already completely released.") at java/lang/Throwable.getMessage(Throwable.java:383)
+    rf: T0:115
+    hb: T-1:0, T1:20
+  T0:118: Actor End get()
+    hb: T-1:0, T1:20
+  T0:119: ThreadFinish [0]
+    hb: T-1:0, T1:20
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start close()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile ReferenceCountedObjectTest#1.closer final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile ReferenceCountedObjectTest#1.closer final read=#2 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:31)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile #2.ReferenceCountedObject$1.val$closed final at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile #2.ReferenceCountedObject$1.val$closed final read=AtomicBoolean#3 at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicBoolean#3.value compareAndSet(false, true) at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicBoolean#3.value read=true compareAndSet(false, true) at org/apache/ratis/util/ReferenceCountedObject$1.close(ReferenceCountedObject.java:92)
+    rf: T0:11
+    hb: T-1:0, T0:11
+  T1:9: Actor End close()
+    hb: T-1:0, T0:11
+  T1:10: Actor Start get()
+    hb: T-1:0, T0:11
+  T1:11: Read^req Volatile ReferenceCountedObjectTest#1.rc final at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)
+    hb: T-1:0, T0:11
+  T1:12: Read^rsp Volatile ReferenceCountedObjectTest#1.rc final read=ValueWrapper#4 at ReferenceCountedObjectTest.<unknown method>(ReferenceCountedObjectTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T0:11
+  T1:13: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    hb: T-1:0, T0:11
+  T1:14: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count final read=AtomicInteger#5 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:15: Read^req Volatile AtomicInteger#5.value at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    hb: T-1:0, T0:11
+  T1:16: Read^rsp Volatile AtomicInteger#5.value read=1 at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:244)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:17: Read^req Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.value final at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:250)
+    hb: T-1:0, T0:11
+  T1:18: Read^rsp Volatile ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.value final read=String#8("v") at org/apache/ratis/util/ReferenceCountedObject$Builder$ValueWrapper.get(ReferenceCountedObject.java:250)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:19: Actor End get()
+    hb: T-1:0, T0:11
+  T1:20: ThreadFinish [1]
+    hb: T-1:0, T0:11
+Coherence (adjacent atomic writes, including initialization):
+  #2.ReferenceCountedObject$1.this$0: T-1:0
+  #2.ReferenceCountedObject$1.val$closed: T-1:0
+  AtomicBoolean#3.value: T-1:0 -> T0:11
+  AtomicInteger#5.value: T-1:0 -> T0:21 -> T0:37 -> T0:71
+  IllegalStateException#10.Throwable.cause: T0:38 -> T0:39
+  IllegalStateException#10.Throwable.detailMessage: T0:38 -> T0:54
+  IllegalStateException#10.Throwable.stackTrace: T0:38 -> T0:42 -> T0:52
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:38 -> T0:45
+  IllegalStateException#15.Throwable.cause: T0:72 -> T0:73
+  IllegalStateException#15.Throwable.detailMessage: T0:72 -> T0:88
+  IllegalStateException#15.Throwable.stackTrace: T0:72 -> T0:76 -> T0:86
+  IllegalStateException#15.Throwable.suppressedExceptions: T0:72 -> T0:79
+  IllegalStateException#17.Throwable.cause: T0:99 -> T0:100
+  IllegalStateException#17.Throwable.detailMessage: T0:99 -> T0:115
+  IllegalStateException#17.Throwable.stackTrace: T0:99 -> T0:103 -> T0:113
+  IllegalStateException#17.Throwable.suppressedExceptions: T0:99 -> T0:106
+  ReferenceCountedObjectTest#1.closer: T0:2
+  ReferenceCountedObjectTest#1.rc: T0:2
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.count: T-1:0
+  ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.releaseMethod: T-1:0
+  ValueWrapper#4.ReferenceCountedObject$Builder$ValueWrapper.value: T-1:0
+
+---- FAILURE: sc(ReferenceCountedObjectTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ReferenceCountedObjectTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ReferenceCountedObjectTest method=sc status=FAIL millis=12111

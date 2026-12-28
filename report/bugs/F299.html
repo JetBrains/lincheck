@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F299 signalapp/Signal-Android · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=signal">signalapp/Signal-Android</a>
+  <span class="pager">
+    <a href="F300.html" id="prev" title="Previous (F300) — key ←">←&nbsp;F300</a>
+    <a href="F204.html" id="next" title="Next (F204) — key →">F204&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F299</span>SettableFuture: a listener added while set() runs is notified twice</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-low"></i>low</span>
+    <a class="tag" href="../index.html#cause=notification">Lost/duplicate notification</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/signalapp/Signal-Android">signalapp/Signal-Android</a> <span class="muted">★ 29,782 · Kotlin · top 100 #73</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f, androidx.annotation:annotation-jvm:1.10.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.signal.core.util.concurrent.SettableFuture</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSettableFutureDoubleNotifyTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSettableFutureDoubleNotifyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingSettableFutureDoubleNotifyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingSettableFutureDoubleNotifyTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSettableFutureDoubleNotifyTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/verify-logs/FindingSettableFutureDoubleNotifyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1'>addListener()</td></tr></tbody><tbody><tr><td class='t0'>notified()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1'>addListener(): void</td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners()</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0'>      MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>      LinkedList.&lt;init&gt;(LinkedList#1): LinkedList#2 [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at SettableFuture.set(SettableFuture.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1 at SettableFuture.set(SettableFuture.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at SettableFuture.set(SettableFuture.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at SettableFuture.set(SettableFuture.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SettableFuture.set(SettableFuture.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners() at SettableFuture.set(SettableFuture.java:65)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1) at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SettableFuture.addListener(SettableFuture.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>      linkLast(RecordingFutureListener#1) at LinkedList.add(LinkedList.java:342)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last ➜ null at LinkedList.linkLast(LinkedList.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LinkedList.Node.&lt;init&gt;(null, RecordingFutureListener#1, null): Node#1 at LinkedList.linkLast(LinkedList.java:146)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): Node#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:979)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last = Node#1 at LinkedList.linkLast(LinkedList.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>        first = Node#1 at LinkedList.linkLast(LinkedList.java:149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 0 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 1 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount ➜ 0 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount = 1 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at SettableFuture.addListener(SettableFuture.java:124)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SettableFuture.addListener(SettableFuture.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1) at SettableFuture.addListener(SettableFuture.java:127)</td></tr><tr><td class='t0 e'></td><td class='t1'>      exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>      listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>        onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td></tr><tr><td class='t0 e'></td><td class='t1'>            setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      MONITORENTER at SettableFuture.notifyAllListeners(SettableFuture.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>      LinkedList.&lt;init&gt;(LinkedList#1): LinkedList#2 at SettableFuture.notifyAllListeners(SettableFuture.java:134) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractSequentialList.&lt;init&gt;(): LinkedList#2 at LinkedList.&lt;init&gt;(LinkedList.java:110)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractList.&lt;init&gt;(): LinkedList#2 at AbstractSequentialList.&lt;init&gt;(AbstractSequentialList.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>            AbstractCollection.&lt;init&gt;(): LinkedList#2 at AbstractList.&lt;init&gt;(AbstractList.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Object.&lt;init&gt;(): LinkedList#2 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        addAll(LinkedList#1): true at LinkedList.&lt;init&gt;(LinkedList.java:123) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          checkPositionIndex(0) at LinkedList.addAll(LinkedList.java:410)</td><td class='t1 e'></td></tr><tr><td class='t0'>            isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>          c.toArray(): Array&lt;Object&gt;#3 at LinkedList.addAll(LinkedList.java:412)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.toArray(LinkedList.java:1054)</td><td class='t1 e'></td></tr><tr><td class='t0'>            first ➜ Node#1 at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(2 iterations) at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>                x.item ➜ RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>                x.next ➜ null at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 2&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(2 iterations) at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LinkedList.Node.&lt;init&gt;(null, RecordingFutureListener#1, null): Node#2 at LinkedList.addAll(LinkedList.java:428)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Object.&lt;init&gt;(): Node#2 at LinkedList.Node.&lt;init&gt;(LinkedList.java:979)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at SettableFuture.notifyAllListeners(SettableFuture.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listIterator(): ListItr#1 at AbstractSequentialList.iterator(AbstractSequentialList.java:238)</td><td class='t1 e'></td></tr><tr><td class='t0'>          listIterator(0): ListItr#1 at AbstractList.listIterator(AbstractList.java:311)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkPositionIndex(0) at LinkedList.listIterator(LinkedList.java:871)</td><td class='t1 e'></td></tr><tr><td class='t0'>              isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>            LinkedList.ListItr.&lt;init&gt;(LinkedList#2, 0): ListItr#1 at LinkedList.listIterator(LinkedList.java:872)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Object.&lt;init&gt;(): ListItr#1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LinkedList#2.node(0): Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>                loop(1 iterations) at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  &lt;iteration 1&gt; at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): true at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.next(): RecordingFutureListener#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at LinkedList.ListItr.next(LinkedList.java:892)</td><td class='t1 e'></td></tr><tr><td class='t0'>            hasNext(): true at LinkedList.ListItr.next(LinkedList.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>          notifyListener(RecordingFutureListener#1) at SettableFuture.notifyAllListeners(SettableFuture.java:138)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>            result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>            listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>              onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Arrays.copyOf(Array&lt;Object&gt;#2, 2): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  setArray(Array&lt;Object&gt;#4) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array = Array&lt;Object&gt;#4 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): false at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr><tr><td class='t0'>  ArrayList.&lt;init&gt;(CopyOnWriteArrayList#1): ArrayList#1 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractList.&lt;init&gt;(): ArrayList#1 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCollection.&lt;init&gt;(): ArrayList#1 at AbstractList.&lt;init&gt;(AbstractList.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Object.&lt;init&gt;(): ArrayList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getArray(): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>        array ➜ Array&lt;Object&gt;#4 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array.clone(): Array&lt;Object&gt;#5 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.getClass(): CopyOnWriteArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Arrays.copyOf(Array&lt;Object&gt;#5, 2, Object[].class): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingSettableFutureDoubleNotifyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1'>addListener()</td></tr></tbody><tbody><tr><td class='t0'>notified()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1'>addListener(): void</td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners()</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0'>      MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>      LinkedList.&lt;init&gt;(LinkedList#1): LinkedList#2 [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at SettableFuture.set(SettableFuture.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1 at SettableFuture.set(SettableFuture.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at SettableFuture.set(SettableFuture.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at SettableFuture.set(SettableFuture.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SettableFuture.set(SettableFuture.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners() at SettableFuture.set(SettableFuture.java:65)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1) at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SettableFuture.addListener(SettableFuture.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>      linkLast(RecordingFutureListener#1) at LinkedList.add(LinkedList.java:342)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last ➜ null at LinkedList.linkLast(LinkedList.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>        LinkedList.Node.&lt;init&gt;(null, RecordingFutureListener#1, null): Node#1 at LinkedList.linkLast(LinkedList.java:146)</td></tr><tr><td class='t0 e'></td><td class='t1'>          Object.&lt;init&gt;(): Node#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:979)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last = Node#1 at LinkedList.linkLast(LinkedList.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>        first = Node#1 at LinkedList.linkLast(LinkedList.java:149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 0 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 1 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount ➜ 0 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount = 1 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at SettableFuture.addListener(SettableFuture.java:124)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SettableFuture.addListener(SettableFuture.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1) at SettableFuture.addListener(SettableFuture.java:127)</td></tr><tr><td class='t0 e'></td><td class='t1'>      exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>      listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>        onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td></tr><tr><td class='t0 e'></td><td class='t1'>            setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      MONITORENTER at SettableFuture.notifyAllListeners(SettableFuture.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>      LinkedList.&lt;init&gt;(LinkedList#1): LinkedList#2 at SettableFuture.notifyAllListeners(SettableFuture.java:134) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>        AbstractSequentialList.&lt;init&gt;(): LinkedList#2 at LinkedList.&lt;init&gt;(LinkedList.java:110)</td><td class='t1 e'></td></tr><tr><td class='t0'>          AbstractList.&lt;init&gt;(): LinkedList#2 at AbstractSequentialList.&lt;init&gt;(AbstractSequentialList.java:74)</td><td class='t1 e'></td></tr><tr><td class='t0'>            AbstractCollection.&lt;init&gt;(): LinkedList#2 at AbstractList.&lt;init&gt;(AbstractList.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Object.&lt;init&gt;(): LinkedList#2 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        addAll(LinkedList#1): true at LinkedList.&lt;init&gt;(LinkedList.java:123) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>          checkPositionIndex(0) at LinkedList.addAll(LinkedList.java:410)</td><td class='t1 e'></td></tr><tr><td class='t0'>            isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>          c.toArray(): Array&lt;Object&gt;#3 at LinkedList.addAll(LinkedList.java:412)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.toArray(LinkedList.java:1054)</td><td class='t1 e'></td></tr><tr><td class='t0'>            first ➜ Node#1 at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(2 iterations) at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>                x.item ➜ RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>                x.next ➜ null at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 2&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(2 iterations) at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LinkedList.Node.&lt;init&gt;(null, RecordingFutureListener#1, null): Node#2 at LinkedList.addAll(LinkedList.java:428)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Object.&lt;init&gt;(): Node#2 at LinkedList.Node.&lt;init&gt;(LinkedList.java:979)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at SettableFuture.notifyAllListeners(SettableFuture.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listIterator(): ListItr#1 at AbstractSequentialList.iterator(AbstractSequentialList.java:238)</td><td class='t1 e'></td></tr><tr><td class='t0'>          listIterator(0): ListItr#1 at AbstractList.listIterator(AbstractList.java:311)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkPositionIndex(0) at LinkedList.listIterator(LinkedList.java:871)</td><td class='t1 e'></td></tr><tr><td class='t0'>              isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>            LinkedList.ListItr.&lt;init&gt;(LinkedList#2, 0): ListItr#1 at LinkedList.listIterator(LinkedList.java:872)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Object.&lt;init&gt;(): ListItr#1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:881)</td><td class='t1 e'></td></tr><tr><td class='t0'>              LinkedList#2.node(0): Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>                loop(1 iterations) at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  &lt;iteration 1&gt; at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): true at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.next(): RecordingFutureListener#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at LinkedList.ListItr.next(LinkedList.java:892)</td><td class='t1 e'></td></tr><tr><td class='t0'>            hasNext(): true at LinkedList.ListItr.next(LinkedList.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>          notifyListener(RecordingFutureListener#1) at SettableFuture.notifyAllListeners(SettableFuture.java:138)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>            result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>            listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>              onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Arrays.copyOf(Array&lt;Object&gt;#2, 2): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  setArray(Array&lt;Object&gt;#4) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array = Array&lt;Object&gt;#4 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): false at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr><tr><td class='t0'>  ArrayList.&lt;init&gt;(CopyOnWriteArrayList#1): ArrayList#1 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    AbstractList.&lt;init&gt;(): ArrayList#1 at ArrayList.&lt;init&gt;(ArrayList.java:180)</td><td class='t1 e'></td></tr><tr><td class='t0'>      AbstractCollection.&lt;init&gt;(): ArrayList#1 at AbstractList.&lt;init&gt;(AbstractList.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Object.&lt;init&gt;(): ArrayList#1 at AbstractCollection.&lt;init&gt;(AbstractCollection.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getArray(): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>        array ➜ Array&lt;Object&gt;#4 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array.clone(): Array&lt;Object&gt;#5 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>    c.getClass(): CopyOnWriteArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>    Arrays.copyOf(Array&lt;Object&gt;#5, 2, Object[].class): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingSettableFutureDoubleNotifyTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1'>addListener()</td></tr></tbody><tbody><tr><td class='t0'>notified()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1'>addListener(): void</td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  future ➜ SettableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ SettableFuture#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  listener ➜ RecordingFutureListener#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    canceled ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners()</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ LinkedList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      listeners ➜ LinkedList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      addAll(LinkedList#1): true [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  future ➜ SettableFuture#1 at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    MONITORENTER at SettableFuture.set(SettableFuture.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ SettableFuture#1 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    completed ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  listener ➜ RecordingFutureListener#1 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1) at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    canceled ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1 at SettableFuture.set(SettableFuture.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at SettableFuture.set(SettableFuture.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at SettableFuture.set(SettableFuture.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SettableFuture.set(SettableFuture.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners() at SettableFuture.set(SettableFuture.java:65)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at SettableFuture.notifyAllListeners(SettableFuture.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SettableFuture.addListener(SettableFuture.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ LinkedList#1 at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>      linkLast(RecordingFutureListener#1) at LinkedList.add(LinkedList.java:342)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last ➜ null at LinkedList.linkLast(LinkedList.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>        item = RecordingFutureListener#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:980)</td></tr><tr><td class='t0 e'></td><td class='t1'>        next = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:981)</td></tr><tr><td class='t0 e'></td><td class='t1'>        prev = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:982)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last = Node#1 at LinkedList.linkLast(LinkedList.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>        first = Node#1 at LinkedList.linkLast(LinkedList.java:149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 0 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 1 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount ➜ 0 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount = 1 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at SettableFuture.addListener(SettableFuture.java:124)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SettableFuture.addListener(SettableFuture.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1) at SettableFuture.addListener(SettableFuture.java:127)</td></tr><tr><td class='t0 e'></td><td class='t1'>      exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>      listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>        onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log ➜ CopyOnWriteArrayList#1 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>            lock ➜ Object#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Array&lt;Object&gt;#2[0] = 1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)</td></tr><tr><td class='t0 e'></td><td class='t1'>            setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      listeners ➜ LinkedList#1 at SettableFuture.notifyAllListeners(SettableFuture.java:134)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 0 at LinkedList.&lt;init&gt;(LinkedList.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>      addAll(LinkedList#1): true at LinkedList.&lt;init&gt;(LinkedList.java:123) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:391)</td><td class='t1 e'></td></tr><tr><td class='t0'>        checkPositionIndex(0) at LinkedList.addAll(LinkedList.java:410)</td><td class='t1 e'></td></tr><tr><td class='t0'>          isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 0 at LinkedList.isPositionIndex(LinkedList.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>        c.toArray(): Array&lt;Object&gt;#3 at LinkedList.addAll(LinkedList.java:412)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 1 at LinkedList.toArray(LinkedList.java:1054)</td><td class='t1 e'></td></tr><tr><td class='t0'>          first ➜ Node#1 at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(2 iterations) at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x.item ➜ RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#3[0] = RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x.next ➜ null at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:418)</td><td class='t1 e'></td></tr><tr><td class='t0'>        last ➜ null at LinkedList.addAll(LinkedList.java:420)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(2 iterations) at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#3[0] ➜ RecordingFutureListener#1 at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            item = RecordingFutureListener#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:980)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:981)</td><td class='t1 e'></td></tr><tr><td class='t0'>            prev = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:982)</td><td class='t1 e'></td></tr><tr><td class='t0'>            first = Node#2 at LinkedList.addAll(LinkedList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 2&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>        last = Node#2 at LinkedList.addAll(LinkedList.java:437)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at LinkedList.addAll(LinkedList.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount ➜ 0 at LinkedList.addAll(LinkedList.java:444)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 1 at LinkedList.addAll(LinkedList.java:444)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at SettableFuture.notifyAllListeners(SettableFuture.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listIterator(): ListItr#1 at AbstractSequentialList.iterator(AbstractSequentialList.java:238)</td><td class='t1 e'></td></tr><tr><td class='t0'>          listIterator(0): ListItr#1 at AbstractList.listIterator(AbstractList.java:311)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkPositionIndex(0) at LinkedList.listIterator(LinkedList.java:871)</td><td class='t1 e'></td></tr><tr><td class='t0'>              isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>                size ➜ 1 at LinkedList.isPositionIndex(LinkedList.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            modCount ➜ 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            expectedModCount = 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>            node(0): Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.node(LinkedList.java:573)</td><td class='t1 e'></td></tr><tr><td class='t0'>              last ➜ Node#2 at LinkedList.node(LinkedList.java:579)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>            ListItr#1.next = Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex = 0 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:884)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): true at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 0 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.next(): RecordingFutureListener#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at LinkedList.ListItr.next(LinkedList.java:892)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ LinkedList#2 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>            hasNext(): true at LinkedList.ListItr.next(LinkedList.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>              nextIndex ➜ 0 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:896)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned = Node#2 at LinkedList.ListItr.next(LinkedList.java:896)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next.next ➜ null at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next = null at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 0 at LinkedList.ListItr.next(LinkedList.java:898)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex = 1 at LinkedList.ListItr.next(LinkedList.java:898)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:899)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned.item ➜ RecordingFutureListener#1 at LinkedList.ListItr.next(LinkedList.java:899)</td><td class='t1 e'></td></tr><tr><td class='t0'>          notifyListener(RecordingFutureListener#1) at SettableFuture.notifyAllListeners(SettableFuture.java:138)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>            result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>            listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>              onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log ➜ CopyOnWriteArrayList#1 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  lock ➜ Object#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Arrays.copyOf(Array&lt;Object&gt;#2, 2): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Array&lt;Object&gt;#4[1] = 1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  setArray(Array&lt;Object&gt;#4) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array = Array&lt;Object&gt;#4 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): false at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr><tr><td class='t0'>  log ➜ CopyOnWriteArrayList#1 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>  c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getArray(): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array ➜ Array&lt;Object&gt;#4 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array.clone(): Array&lt;Object&gt;#5 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>  size = 2 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>  c.getClass(): CopyOnWriteArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>  size ➜ 2 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Arrays.copyOf(Array&lt;Object&gt;#5, 2, Object[].class): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  elementData = Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSettableFutureDoubleNotifyTest#1
+    hb: T-1:0
+  T0:3: Alloc SettableFuture#2
+    hb: T-1:0
+  T0:4: Alloc CopyOnWriteArrayList#3
+    hb: T-1:0
+  T0:5: Alloc RecordingFutureListener#4
+    hb: T-1:0
+  T0:6: Alloc LinkedList#5
+    hb: T-1:0
+  T0:7: Alloc Object#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Actor Start set(1)
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.future final at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.future final read=SettableFuture#2 at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Lock^req SettableFuture#2
+    hb: T-1:0
+  T0:14: Lock^rsp SettableFuture#2
+    senders: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) SettableFuture#2.completed at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) SettableFuture#2.completed read=false at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) SettableFuture#2.canceled at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) SettableFuture#2.canceled read=false at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Write Volatile SettableFuture#2.result write=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:59)
+    hb: T-1:0
+  T0:20: Write Plain (as Volatile) SettableFuture#2.completed write=true at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:60)
+    hb: T-1:0
+  T0:21: Notify SettableFuture#2
+    hb: T-1:0
+  T0:22: Unlock SettableFuture#2
+    hb: T-1:0
+  T0:23: Lock^req SettableFuture#2
+    hb: T-1:0
+  T0:24: Lock^rsp SettableFuture#2
+    senders: T1:27
+    hb: T-1:0, T1:27
+  T0:25: Read^req Plain (as Volatile) SettableFuture#2.listeners final at org/signal/core/util/concurrent/SettableFuture.notifyAllListeners(SettableFuture.java:134)
+    hb: T-1:0, T1:27
+  T0:26: Read^rsp Plain (as Volatile) SettableFuture#2.listeners final read=LinkedList#5 at org/signal/core/util/concurrent/SettableFuture.notifyAllListeners(SettableFuture.java:134)
+    rf: T0:3
+    hb: T-1:0, T1:27
+  T0:27: Alloc LinkedList#9
+    hb: T-1:0, T1:27
+  T0:28: Write Plain (as Volatile) LinkedList#9.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T1:27
+  T0:29: Write Plain (as Volatile) LinkedList#9.size write=0 at java/util/LinkedList.&lt;init&gt;(LinkedList.java:87)
+    hb: T-1:0, T1:27
+  T0:30: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:391)
+    hb: T-1:0, T1:27
+  T0:31: Read^rsp Plain (as Volatile) LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:391)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:32: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    hb: T-1:0, T1:27
+  T0:33: Read^rsp Plain (as Volatile) LinkedList#9.size read=0 at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:34: Read^req Plain (as Volatile) LinkedList#5.size at java/util/LinkedList.toArray(LinkedList.java:1054)
+    hb: T-1:0, T1:27
+  T0:35: Read^rsp Plain (as Volatile) LinkedList#5.size read=1 at java/util/LinkedList.toArray(LinkedList.java:1054)
+    rf: T1:21
+    hb: T-1:0, T1:27
+  T0:36: Alloc Object[]#10
+    hb: T-1:0, T1:27
+  T0:37: Read^req Plain (as Volatile) LinkedList#5.first at java/util/LinkedList.toArray(LinkedList.java:1056)
+    hb: T-1:0, T1:27
+  T0:38: Read^rsp Plain (as Volatile) LinkedList#5.first read=Node#11 at java/util/LinkedList.toArray(LinkedList.java:1056)
+    rf: T1:18
+    hb: T-1:0, T1:27
+  T0:39: Read^req Plain (as Volatile) Node#11.LinkedList$Node.item at java/util/LinkedList.toArray(LinkedList.java:1057)
+    hb: T-1:0, T1:27
+  T0:40: Read^rsp Plain (as Volatile) Node#11.LinkedList$Node.item read=RecordingFutureListener#4 at java/util/LinkedList.toArray(LinkedList.java:1057)
+    rf: T1:14
+    hb: T-1:0, T1:27
+  T0:41: Write Plain (as Volatile) Object[]#10[0] write=RecordingFutureListener#4 at java/util/LinkedList.toArray(LinkedList.java:1057)
+    hb: T-1:0, T1:27
+  T0:42: Read^req Plain (as Volatile) Node#11.LinkedList$Node.next at java/util/LinkedList.toArray(LinkedList.java:1056)
+    hb: T-1:0, T1:27
+  T0:43: Read^rsp Plain (as Volatile) Node#11.LinkedList$Node.next read=null at java/util/LinkedList.toArray(LinkedList.java:1056)
+    rf: T1:15
+    hb: T-1:0, T1:27
+  T0:44: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:418)
+    hb: T-1:0, T1:27
+  T0:45: Read^rsp Plain (as Volatile) LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:418)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:46: Read^req Plain (as Volatile) LinkedList#9.last at java/util/LinkedList.addAll(LinkedList.java:420)
+    hb: T-1:0, T1:27
+  T0:47: Read^rsp Plain (as Volatile) LinkedList#9.last read=null at java/util/LinkedList.addAll(LinkedList.java:420)
+    rf: T0:27
+    hb: T-1:0, T1:27
+  T0:48: Read^req Plain (as Volatile) Object[]#10[0] at java/util/LinkedList.addAll(LinkedList.java:426)
+    hb: T-1:0, T1:27
+  T0:49: Read^rsp Plain (as Volatile) Object[]#10[0] read=RecordingFutureListener#4 at java/util/LinkedList.addAll(LinkedList.java:426)
+    rf: T0:41
+    hb: T-1:0, T1:27
+  T0:50: Alloc Node#12
+    hb: T-1:0, T1:27
+  T0:51: Write Plain (as Volatile) Node#12.LinkedList$Node.item write=RecordingFutureListener#4 at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:980)
+    hb: T-1:0, T1:27
+  T0:52: Write Plain (as Volatile) Node#12.LinkedList$Node.next write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:981)
+    hb: T-1:0, T1:27
+  T0:53: Write Plain (as Volatile) Node#12.LinkedList$Node.prev write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:982)
+    hb: T-1:0, T1:27
+  T0:54: Write Plain (as Volatile) LinkedList#9.first write=Node#12 at java/util/LinkedList.addAll(LinkedList.java:430)
+    hb: T-1:0, T1:27
+  T0:55: Write Plain (as Volatile) LinkedList#9.last write=Node#12 at java/util/LinkedList.addAll(LinkedList.java:437)
+    hb: T-1:0, T1:27
+  T0:56: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:443)
+    hb: T-1:0, T1:27
+  T0:57: Read^rsp Plain (as Volatile) LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:443)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:58: Write Plain (as Volatile) LinkedList#9.size write=1 at java/util/LinkedList.addAll(LinkedList.java:443)
+    hb: T-1:0, T1:27
+  T0:59: Read^req Plain (as Volatile) LinkedList#9.AbstractList.modCount at java/util/LinkedList.addAll(LinkedList.java:444)
+    hb: T-1:0, T1:27
+  T0:60: Read^rsp Plain (as Volatile) LinkedList#9.AbstractList.modCount read=0 at java/util/LinkedList.addAll(LinkedList.java:444)
+    rf: T0:28
+    hb: T-1:0, T1:27
+  T0:61: Write Plain (as Volatile) LinkedList#9.AbstractList.modCount write=1 at java/util/LinkedList.addAll(LinkedList.java:444)
+    hb: T-1:0, T1:27
+  T0:62: Unlock SettableFuture#2
+    hb: T-1:0, T1:27
+  T0:63: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    hb: T-1:0, T1:27
+  T0:64: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:65: Alloc ListItr#13
+    hb: T-1:0, T1:27
+  T0:66: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final write=LinkedList#9 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:881)
+    hb: T-1:0, T1:27
+  T0:67: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:68: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:69: Read^req Plain (as Volatile) LinkedList#9.AbstractList.modCount at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:70: Read^rsp Plain (as Volatile) LinkedList#9.AbstractList.modCount read=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    rf: T0:61
+    hb: T-1:0, T1:27
+  T0:71: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.expectedModCount write=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:72: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    hb: T-1:0, T1:27
+  T0:73: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:74: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.node(LinkedList.java:573)
+    hb: T-1:0, T1:27
+  T0:75: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList.node(LinkedList.java:573)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:76: Read^req Plain (as Volatile) LinkedList#9.last at java/util/LinkedList.node(LinkedList.java:579)
+    hb: T-1:0, T1:27
+  T0:77: Read^rsp Plain (as Volatile) LinkedList#9.last read=Node#12 at java/util/LinkedList.node(LinkedList.java:579)
+    rf: T0:55
+    hb: T-1:0, T1:27
+  T0:78: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList.node(LinkedList.java:580)
+    hb: T-1:0, T1:27
+  T0:79: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList.node(LinkedList.java:580)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:80: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.next write=Node#12 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    hb: T-1:0, T1:27
+  T0:81: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex write=0 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:884)
+    hb: T-1:0, T1:27
+  T0:82: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:83: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:84: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:85: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:86: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:87: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:88: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:89: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:90: Read^req Plain (as Volatile) LinkedList#9.AbstractList.modCount at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:91: Read^rsp Plain (as Volatile) LinkedList#9.AbstractList.modCount read=1 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:61
+    hb: T-1:0, T1:27
+  T0:92: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.expectedModCount at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:93: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.expectedModCount read=1 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:71
+    hb: T-1:0, T1:27
+  T0:94: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:95: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:96: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:97: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:98: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:99: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:100: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.next at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    hb: T-1:0, T1:27
+  T0:101: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.next read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    rf: T0:80
+    hb: T-1:0, T1:27
+  T0:102: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.lastReturned write=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    hb: T-1:0, T1:27
+  T0:103: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.next at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:104: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.next read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    rf: T0:80
+    hb: T-1:0, T1:27
+  T0:105: Read^req Plain (as Volatile) Node#12.LinkedList$Node.next at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:106: Read^rsp Plain (as Volatile) Node#12.LinkedList$Node.next read=null at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    rf: T0:52
+    hb: T-1:0, T1:27
+  T0:107: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.next write=null at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:108: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    hb: T-1:0, T1:27
+  T0:109: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:110: Write Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex write=1 at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    hb: T-1:0, T1:27
+  T0:111: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.lastReturned at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    hb: T-1:0, T1:27
+  T0:112: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.lastReturned read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    rf: T0:102
+    hb: T-1:0, T1:27
+  T0:113: Read^req Plain (as Volatile) Node#12.LinkedList$Node.item at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    hb: T-1:0, T1:27
+  T0:114: Read^rsp Plain (as Volatile) Node#12.LinkedList$Node.item read=RecordingFutureListener#4 at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    rf: T0:51
+    hb: T-1:0, T1:27
+  T0:115: Read^req Volatile SettableFuture#2.exception at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    hb: T-1:0, T1:27
+  T0:116: Read^rsp Volatile SettableFuture#2.exception read=null at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    rf: T0:3
+    hb: T-1:0, T1:27
+  T0:117: Read^req Volatile SettableFuture#2.result at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    hb: T-1:0, T1:27
+  T0:118: Read^rsp Volatile SettableFuture#2.result read=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    rf: T0:19
+    hb: T-1:0, T1:27
+  T0:119: Read^req Plain (as Volatile) RecordingFutureListener#4.log final at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    hb: T-1:0, T1:27
+  T0:120: Read^rsp Plain (as Volatile) RecordingFutureListener#4.log final read=CopyOnWriteArrayList#3 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    rf: T0:5
+    hb: T-1:0, T1:27
+  T0:121: Read^req Plain (as Volatile) CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0, T1:27
+  T0:122: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#3.lock final read=Object#6 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:4
+    hb: T-1:0, T1:27
+  T0:123: Lock^req Object#6
+    hb: T-1:0, T1:27
+  T0:124: Lock^rsp Object#6
+    senders: T1:43
+    hb: T-1:0, T1:43
+  T0:125: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T1:43
+  T0:126: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#14 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T1:42
+    hb: T-1:0, T1:43
+  T0:127: Alloc Object[]#15
+    hb: T-1:0, T1:43
+  T0:128: Read^req Plain (as Volatile) Object[]#14[0]
+    hb: T-1:0, T1:43
+  T0:129: Read^rsp Plain (as Volatile) Object[]#14[0] read=Integer#8(1)
+    rf: T1:41
+    hb: T-1:0, T1:43
+  T0:130: Write Plain (as Volatile) Object[]#15[0] write=Integer#8(1)
+    hb: T-1:0, T1:43
+  T0:131: Write Plain (as Volatile) Object[]#15[1] write=Integer#8(1) at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0, T1:43
+  T0:132: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T1:43
+  T0:133: Unlock Object#6
+    hb: T-1:0, T1:43
+  T0:134: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:135: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.nextIndex read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:110
+    hb: T-1:0, T1:43
+  T0:136: Read^req Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:137: Read^rsp Plain (as Volatile) ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:43
+  T0:138: Read^req Plain (as Volatile) LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:139: Read^rsp Plain (as Volatile) LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:43
+  T0:140: Actor End set(1)
+    hb: T-1:0, T1:43
+  T0:141: ThreadFinish [0]
+    hb: T-1:0, T1:43
+  T0:142: ThreadJoin^req [1]
+    hb: T-1:0, T1:43
+  T0:143: ThreadJoin^rsp []
+    senders: T1:45
+    hb: T-1:0, T1:45
+  T0:144: Actor Start notified()
+    hb: T-1:0, T1:45
+  T0:145: Read^req Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.log final at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)
+    hb: T-1:0, T1:45
+  T0:146: Read^rsp Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.log final read=CopyOnWriteArrayList#3 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:45
+  T0:147: Alloc ArrayList#16
+    hb: T-1:0, T1:45
+  T0:148: Write Plain (as Volatile) ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:149: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T1:45
+  T0:150: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:132
+    hb: T-1:0, T1:45
+  T0:151: Alloc Object[]#17
+    hb: T-1:0, T1:45
+  T0:152: Read^req Plain (as Volatile) Object[]#15[0]
+    hb: T-1:0, T1:45
+  T0:153: Read^rsp Plain (as Volatile) Object[]#15[0] read=Integer#8(1)
+    rf: T0:130
+    hb: T-1:0, T1:45
+  T0:154: Write Plain (as Volatile) Object[]#17[0] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:155: Read^req Plain (as Volatile) Object[]#15[1]
+    hb: T-1:0, T1:45
+  T0:156: Read^rsp Plain (as Volatile) Object[]#15[1] read=Integer#8(1)
+    rf: T0:131
+    hb: T-1:0, T1:45
+  T0:157: Write Plain (as Volatile) Object[]#17[1] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:158: Write Plain (as Volatile) ArrayList#16.size write=2 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0, T1:45
+  T0:159: Read^req Plain (as Volatile) ArrayList#16.size at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0, T1:45
+  T0:160: Read^rsp Plain (as Volatile) ArrayList#16.size read=2 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    rf: T0:158
+    hb: T-1:0, T1:45
+  T0:161: Alloc Object[]#18
+    hb: T-1:0, T1:45
+  T0:162: Read^req Plain (as Volatile) Object[]#17[0]
+    hb: T-1:0, T1:45
+  T0:163: Read^rsp Plain (as Volatile) Object[]#17[0] read=Integer#8(1)
+    rf: T0:154
+    hb: T-1:0, T1:45
+  T0:164: Write Plain (as Volatile) Object[]#18[0] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:165: Read^req Plain (as Volatile) Object[]#17[1]
+    hb: T-1:0, T1:45
+  T0:166: Read^rsp Plain (as Volatile) Object[]#17[1] read=Integer#8(1)
+    rf: T0:157
+    hb: T-1:0, T1:45
+  T0:167: Write Plain (as Volatile) Object[]#18[1] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:168: Write Plain (as Volatile) ArrayList#16.elementData write=Object[]#18 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0, T1:45
+  T0:169: Actor End notified()
+    hb: T-1:0, T1:45
+  T0:170: ThreadFinish [0]
+    hb: T-1:0, T1:45
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Actor Start addListener()
+    hb: T-1:0, T0:9
+  T1:3: Read^req Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.future final at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    hb: T-1:0, T0:9
+  T1:4: Read^rsp Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.future final read=SettableFuture#2 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:9
+  T1:5: Read^req Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.listener final at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    hb: T-1:0, T0:9
+  T1:6: Read^rsp Plain (as Volatile) FindingSettableFutureDoubleNotifyTest#1.listener final read=RecordingFutureListener#4 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:9
+  T1:7: Lock^req SettableFuture#2
+    hb: T-1:0, T0:9
+  T1:8: Lock^rsp SettableFuture#2
+    senders: T0:22
+    hb: T-1:0, T0:22
+  T1:9: Read^req Plain (as Volatile) SettableFuture#2.listeners final at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:122)
+    hb: T-1:0, T0:22
+  T1:10: Read^rsp Plain (as Volatile) SettableFuture#2.listeners final read=LinkedList#5 at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:122)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:11: Read^req Plain (as Volatile) LinkedList#5.last at java/util/LinkedList.linkLast(LinkedList.java:145)
+    hb: T-1:0, T0:22
+  T1:12: Read^rsp Plain (as Volatile) LinkedList#5.last read=null at java/util/LinkedList.linkLast(LinkedList.java:145)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:13: Alloc Node#11
+    hb: T-1:0, T0:22
+  T1:14: Write Plain (as Volatile) Node#11.LinkedList$Node.item write=RecordingFutureListener#4 at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:980)
+    hb: T-1:0, T0:22
+  T1:15: Write Plain (as Volatile) Node#11.LinkedList$Node.next write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:981)
+    hb: T-1:0, T0:22
+  T1:16: Write Plain (as Volatile) Node#11.LinkedList$Node.prev write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:982)
+    hb: T-1:0, T0:22
+  T1:17: Write Plain (as Volatile) LinkedList#5.last write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:147)
+    hb: T-1:0, T0:22
+  T1:18: Write Plain (as Volatile) LinkedList#5.first write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:149)
+    hb: T-1:0, T0:22
+  T1:19: Read^req Plain (as Volatile) LinkedList#5.size at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0, T0:22
+  T1:20: Read^rsp Plain (as Volatile) LinkedList#5.size read=0 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:21: Write Plain (as Volatile) LinkedList#5.size write=1 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0, T0:22
+  T1:22: Read^req Plain (as Volatile) LinkedList#5.AbstractList.modCount at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0, T0:22
+  T1:23: Read^rsp Plain (as Volatile) LinkedList#5.AbstractList.modCount read=0 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:24: Write Plain (as Volatile) LinkedList#5.AbstractList.modCount write=1 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0, T0:22
+  T1:25: Read^req Plain (as Volatile) SettableFuture#2.completed at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:124)
+    hb: T-1:0, T0:22
+  T1:26: Read^rsp Plain (as Volatile) SettableFuture#2.completed read=true at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:124)
+    rf: T0:20
+    hb: T-1:0, T0:22
+  T1:27: Unlock SettableFuture#2
+    hb: T-1:0, T0:22
+  T1:28: Read^req Volatile SettableFuture#2.exception at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    hb: T-1:0, T0:22
+  T1:29: Read^rsp Volatile SettableFuture#2.exception read=null at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:30: Read^req Volatile SettableFuture#2.result at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    hb: T-1:0, T0:22
+  T1:31: Read^rsp Volatile SettableFuture#2.result read=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    rf: T0:19
+    hb: T-1:0, T0:22
+  T1:32: Read^req Plain (as Volatile) RecordingFutureListener#4.log final at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    hb: T-1:0, T0:22
+  T1:33: Read^rsp Plain (as Volatile) RecordingFutureListener#4.log final read=CopyOnWriteArrayList#3 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    rf: T0:5
+    hb: T-1:0, T0:22
+  T1:34: Read^req Plain (as Volatile) CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0, T0:22
+  T1:35: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#3.lock final read=Object#6 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:4
+    hb: T-1:0, T0:22
+  T1:36: Lock^req Object#6
+    hb: T-1:0, T0:22
+  T1:37: Lock^rsp Object#6
+    senders: T0:7
+    hb: T-1:0, T0:22
+  T1:38: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:22
+  T1:39: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#7 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:4
+    hb: T-1:0, T0:22
+  T1:40: Alloc Object[]#14
+    hb: T-1:0, T0:22
+  T1:41: Write Plain (as Volatile) Object[]#14[0] write=Integer#8(1) at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0, T0:22
+  T1:42: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#14 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T0:22
+  T1:43: Unlock Object#6
+    hb: T-1:0, T0:22
+  T1:44: Actor End addListener()
+    hb: T-1:0, T0:22
+  T1:45: ThreadFinish [1]
+    hb: T-1:0, T0:22
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#16.AbstractList.modCount: T0:147 -&gt; T0:148
+  ArrayList#16.elementData: T0:147 -&gt; T0:168
+  ArrayList#16.size: T0:147 -&gt; T0:158
+  CopyOnWriteArrayList#3.array: T0:4 -&gt; T1:42 -&gt; T0:132
+  FindingSettableFutureDoubleNotifyTest#1.future: T0:2
+  FindingSettableFutureDoubleNotifyTest#1.listener: T0:2
+  LinkedList#5.AbstractList.modCount: T0:6 -&gt; T1:24
+  LinkedList#5.first: T0:6 -&gt; T1:18
+  LinkedList#5.last: T0:6 -&gt; T1:17
+  LinkedList#5.size: T0:6 -&gt; T1:21
+  LinkedList#9.AbstractList.modCount: T0:27 -&gt; T0:28 -&gt; T0:61
+  LinkedList#9.first: T0:27 -&gt; T0:54
+  LinkedList#9.last: T0:27 -&gt; T0:55
+  LinkedList#9.size: T0:27 -&gt; T0:29 -&gt; T0:58
+  ListItr#13.LinkedList$ListItr.expectedModCount: T0:65 -&gt; T0:71
+  ListItr#13.LinkedList$ListItr.lastReturned: T0:65 -&gt; T0:102
+  ListItr#13.LinkedList$ListItr.next: T0:65 -&gt; T0:80 -&gt; T0:107
+  ListItr#13.LinkedList$ListItr.nextIndex: T0:65 -&gt; T0:81 -&gt; T0:110
+  ListItr#13.LinkedList$ListItr.this$0: T0:65 -&gt; T0:66
+  Node#11.LinkedList$Node.item: T1:13 -&gt; T1:14
+  Node#11.LinkedList$Node.next: T1:13 -&gt; T1:15
+  Node#11.LinkedList$Node.prev: T1:13 -&gt; T1:16
+  Node#12.LinkedList$Node.item: T0:50 -&gt; T0:51
+  Node#12.LinkedList$Node.next: T0:50 -&gt; T0:52
+  Node#12.LinkedList$Node.prev: T0:50 -&gt; T0:53
+  Object[]#10[0]: T0:36 -&gt; T0:41
+  Object[]#14[0]: T1:40 -&gt; T1:41
+  Object[]#15[0]: T0:127 -&gt; T0:130
+  Object[]#15[1]: T0:127 -&gt; T0:131
+  Object[]#17[0]: T0:151 -&gt; T0:154
+  Object[]#17[1]: T0:151 -&gt; T0:157
+  Object[]#18[0]: T0:161 -&gt; T0:164
+  Object[]#18[1]: T0:161 -&gt; T0:167
+  SettableFuture#2.canceled: T0:3
+  SettableFuture#2.completed: T0:3 -&gt; T0:20
+  SettableFuture#2.result: T0:3 -&gt; T0:19
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/signal/logs/FindingSettableFutureDoubleNotifyTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1)</td><td class='t1'>addListener()</td></tr></tbody><tbody><tr><td class='t0'>notified()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1'>addListener(): void</td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future ➜ SettableFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners()</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ SettableFuture#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  listener ➜ RecordingFutureListener#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ LinkedList#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      exception ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>      result ➜ 1</td></tr><tr><td class='t0 e'></td><td class='t1'>      listener.onSuccess(1)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      listeners ➜ LinkedList#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>      addAll(LinkedList#1): true [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  future ➜ SettableFuture#1 at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.set(1): true at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at SettableFuture.set(SettableFuture.java:56)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    canceled ➜ false at SettableFuture.set(SettableFuture.java:57)</td><td class='t1 e'></td></tr><tr><td class='t0'>    result = 1 at SettableFuture.set(SettableFuture.java:59)</td><td class='t1 e'></td></tr><tr><td class='t0'>    completed = true at SettableFuture.set(SettableFuture.java:60)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at SettableFuture.set(SettableFuture.java:62)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at SettableFuture.set(SettableFuture.java:63)</td><td class='t1 e'></td></tr><tr><td class='t0'>    notifyAllListeners() at SettableFuture.set(SettableFuture.java:65)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITORENTER at SettableFuture.notifyAllListeners(SettableFuture.java:133)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>addListener()</td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ SettableFuture#1 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  listener ➜ RecordingFutureListener#1 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.addListener(RecordingFutureListener#1) at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITORENTER at SettableFuture.addListener(SettableFuture.java:121)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners ➜ LinkedList#1 at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>    listeners.add(RecordingFutureListener#1): true at SettableFuture.addListener(SettableFuture.java:122)</td></tr><tr><td class='t0 e'></td><td class='t1'>      linkLast(RecordingFutureListener#1) at LinkedList.add(LinkedList.java:342)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last ➜ null at LinkedList.linkLast(LinkedList.java:145)</td></tr><tr><td class='t0 e'></td><td class='t1'>        item = RecordingFutureListener#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:980)</td></tr><tr><td class='t0 e'></td><td class='t1'>        next = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:981)</td></tr><tr><td class='t0 e'></td><td class='t1'>        prev = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:982)</td></tr><tr><td class='t0 e'></td><td class='t1'>        last = Node#1 at LinkedList.linkLast(LinkedList.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>        first = Node#1 at LinkedList.linkLast(LinkedList.java:149)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size ➜ 0 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        size = 1 at LinkedList.linkLast(LinkedList.java:152)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount ➜ 0 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>        modCount = 1 at LinkedList.linkLast(LinkedList.java:153)</td></tr><tr><td class='t0 e'></td><td class='t1'>    completed ➜ true at SettableFuture.addListener(SettableFuture.java:124)</td></tr><tr><td class='t0 e'></td><td class='t1'>    MONITOREXIT at SettableFuture.addListener(SettableFuture.java:125)</td></tr><tr><td class='t0 e'></td><td class='t1'>    notifyListener(RecordingFutureListener#1) at SettableFuture.addListener(SettableFuture.java:127)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>      listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td></tr><tr><td class='t0 e'></td><td class='t1'>        onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log ➜ CopyOnWriteArrayList#1 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>          log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>            lock ➜ Object#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td></tr><tr><td class='t0 e'></td><td class='t1'>            getArray(): Array&lt;Object&gt;#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array ➜ Array&lt;Object&gt;#1 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Arrays.copyOf(Array&lt;Object&gt;#1, 1): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Array&lt;Object&gt;#2[0] = 1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)</td></tr><tr><td class='t0 e'></td><td class='t1'>            setArray(Array&lt;Object&gt;#2) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td></tr><tr><td class='t0 e'></td><td class='t1'>              array = Array&lt;Object&gt;#2 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td></tr><tr><td class='t0 e'></td><td class='t1'>            MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: void</td></tr><tr><td class='t0'>      listeners ➜ LinkedList#1 at SettableFuture.notifyAllListeners(SettableFuture.java:134)</td><td class='t1 e'></td></tr><tr><td class='t0'>      modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>      size = 0 at LinkedList.&lt;init&gt;(LinkedList.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>      addAll(LinkedList#1): true at LinkedList.&lt;init&gt;(LinkedList.java:123) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:391)</td><td class='t1 e'></td></tr><tr><td class='t0'>        checkPositionIndex(0) at LinkedList.addAll(LinkedList.java:410)</td><td class='t1 e'></td></tr><tr><td class='t0'>          isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 0 at LinkedList.isPositionIndex(LinkedList.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>        c.toArray(): Array&lt;Object&gt;#3 at LinkedList.addAll(LinkedList.java:412)</td><td class='t1 e'></td></tr><tr><td class='t0'>          size ➜ 1 at LinkedList.toArray(LinkedList.java:1054)</td><td class='t1 e'></td></tr><tr><td class='t0'>          first ➜ Node#1 at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>          loop(2 iterations) at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 1&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x.item ➜ RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>              Array&lt;Object&gt;#3[0] = RecordingFutureListener#1 at LinkedList.toArray(LinkedList.java:1057)</td><td class='t1 e'></td></tr><tr><td class='t0'>              x.next ➜ null at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>            &lt;iteration 2&gt; at LinkedList.toArray(LinkedList.java:1056)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:418)</td><td class='t1 e'></td></tr><tr><td class='t0'>        last ➜ null at LinkedList.addAll(LinkedList.java:420)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(2 iterations) at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            Array&lt;Object&gt;#3[0] ➜ RecordingFutureListener#1 at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>            item = RecordingFutureListener#1 at LinkedList.Node.&lt;init&gt;(LinkedList.java:980)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:981)</td><td class='t1 e'></td></tr><tr><td class='t0'>            prev = null at LinkedList.Node.&lt;init&gt;(LinkedList.java:982)</td><td class='t1 e'></td></tr><tr><td class='t0'>            first = Node#2 at LinkedList.addAll(LinkedList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 2&gt; at LinkedList.addAll(LinkedList.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>        last = Node#2 at LinkedList.addAll(LinkedList.java:437)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size ➜ 0 at LinkedList.addAll(LinkedList.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>        size = 1 at LinkedList.addAll(LinkedList.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount ➜ 0 at LinkedList.addAll(LinkedList.java:444)</td><td class='t1 e'></td></tr><tr><td class='t0'>        modCount = 1 at LinkedList.addAll(LinkedList.java:444)</td><td class='t1 e'></td></tr><tr><td class='t0'>      MONITOREXIT at SettableFuture.notifyAllListeners(SettableFuture.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>      localListeners.iterator(): ListItr#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        listIterator(): ListItr#1 at AbstractSequentialList.iterator(AbstractSequentialList.java:238)</td><td class='t1 e'></td></tr><tr><td class='t0'>          listIterator(0): ListItr#1 at AbstractList.listIterator(AbstractList.java:311)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkPositionIndex(0) at LinkedList.listIterator(LinkedList.java:871)</td><td class='t1 e'></td></tr><tr><td class='t0'>              isPositionIndex(0): true at LinkedList.checkPositionIndex(LinkedList.java:563)</td><td class='t1 e'></td></tr><tr><td class='t0'>                size ➜ 1 at LinkedList.isPositionIndex(LinkedList.java:545)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            modCount ➜ 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            expectedModCount = 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:879)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>            node(0): Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.node(LinkedList.java:573)</td><td class='t1 e'></td></tr><tr><td class='t0'>              last ➜ Node#2 at LinkedList.node(LinkedList.java:579)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at LinkedList.node(LinkedList.java:580)</td><td class='t1 e'></td></tr><tr><td class='t0'>            ListItr#1.next = Node#2 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:883)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex = 0 at LinkedList.ListItr.&lt;init&gt;(LinkedList.java:884)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(2 iterations) at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): true at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 0 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.next(): RecordingFutureListener#1 at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            checkForComodification() at LinkedList.ListItr.next(LinkedList.java:892)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ LinkedList#2 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>              modCount ➜ 1 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>              expectedModCount ➜ 1 at LinkedList.ListItr.checkForComodification(LinkedList.java:969)</td><td class='t1 e'></td></tr><tr><td class='t0'>            hasNext(): true at LinkedList.ListItr.next(LinkedList.java:893)</td><td class='t1 e'></td></tr><tr><td class='t0'>              nextIndex ➜ 0 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>              this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>              size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:896)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned = Node#2 at LinkedList.ListItr.next(LinkedList.java:896)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next.next ➜ null at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            next = null at LinkedList.ListItr.next(LinkedList.java:897)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 0 at LinkedList.ListItr.next(LinkedList.java:898)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex = 1 at LinkedList.ListItr.next(LinkedList.java:898)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned ➜ Node#2 at LinkedList.ListItr.next(LinkedList.java:899)</td><td class='t1 e'></td></tr><tr><td class='t0'>            lastReturned.item ➜ RecordingFutureListener#1 at LinkedList.ListItr.next(LinkedList.java:899)</td><td class='t1 e'></td></tr><tr><td class='t0'>          notifyListener(RecordingFutureListener#1) at SettableFuture.notifyAllListeners(SettableFuture.java:138)</td><td class='t1 e'></td></tr><tr><td class='t0'>            exception ➜ null at SettableFuture.notifyListener(SettableFuture.java:143)</td><td class='t1 e'></td></tr><tr><td class='t0'>            result ➜ 1 at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>            listener.onSuccess(1) at SettableFuture.notifyListener(SettableFuture.java:144)</td><td class='t1 e'></td></tr><tr><td class='t0'>              onSuccess(1) at RecordingFutureListener.onSuccess(SettableFutureTest.kt:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log ➜ CopyOnWriteArrayList#1 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                log.add(1): true at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  lock ➜ Object#1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITORENTER at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  getArray(): Array&lt;Object&gt;#2 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:430)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array ➜ Array&lt;Object&gt;#2 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Arrays.copyOf(Array&lt;Object&gt;#2, 2): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:432)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Array&lt;Object&gt;#4[1] = 1 at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  setArray(Array&lt;Object&gt;#4) at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:434)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    array = Array&lt;Object&gt;#4 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  MONITOREXIT at CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:435)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 2&gt; at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>          ListItr#1.hasNext(): false at SettableFuture.notifyAllListeners(SettableFuture.java:137)</td><td class='t1 e'></td></tr><tr><td class='t0'>            nextIndex ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            this$0 ➜ LinkedList#2 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>            size ➜ 1 at LinkedList.ListItr.hasNext(LinkedList.java:888)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>notified(): [1, 1]</td><td class='t1 e'></td></tr><tr><td class='t0'>  log ➜ CopyOnWriteArrayList#1 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>  modCount = 0 at AbstractList.&lt;init&gt;(AbstractList.java:628)</td><td class='t1 e'></td></tr><tr><td class='t0'>  c.toArray(): Array&lt;Object&gt;#5 at ArrayList.&lt;init&gt;(ArrayList.java:181)</td><td class='t1 e'></td></tr><tr><td class='t0'>    getArray(): Array&lt;Object&gt;#4 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array ➜ Array&lt;Object&gt;#4 at CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)</td><td class='t1 e'></td></tr><tr><td class='t0'>    array.clone(): Array&lt;Object&gt;#5 at CopyOnWriteArrayList.toArray(CopyOnWriteArrayList.java:326)</td><td class='t1 e'></td></tr><tr><td class='t0'>  size = 2 at ArrayList.&lt;init&gt;(ArrayList.java:182)</td><td class='t1 e'></td></tr><tr><td class='t0'>  c.getClass(): CopyOnWriteArrayList.class at ArrayList.&lt;init&gt;(ArrayList.java:183)</td><td class='t1 e'></td></tr><tr><td class='t0'>  size ➜ 2 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  Arrays.copyOf(Array&lt;Object&gt;#5, 2, Object[].class): Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  elementData = Array&lt;Object&gt;#6 at ArrayList.&lt;init&gt;(ArrayList.java:186)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: [1, 1]</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSettableFutureDoubleNotifyTest#1
+    hb: T-1:0
+  T0:3: Alloc SettableFuture#2
+    hb: T-1:0
+  T0:4: Alloc CopyOnWriteArrayList#3
+    hb: T-1:0
+  T0:5: Alloc RecordingFutureListener#4
+    hb: T-1:0
+  T0:6: Alloc LinkedList#5
+    hb: T-1:0
+  T0:7: Alloc Object#6
+    hb: T-1:0
+  T0:8: Alloc Object[]#7
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Actor Start set(1)
+    hb: T-1:0
+  T0:11: Read^req Plain FindingSettableFutureDoubleNotifyTest#1.future final at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)
+    hb: T-1:0
+  T0:12: Read^rsp Plain FindingSettableFutureDoubleNotifyTest#1.future final read=SettableFuture#2 at FindingSettableFutureDoubleNotifyTest.set(FindingSettableFutureDoubleNotifyTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Lock^req SettableFuture#2
+    hb: T-1:0
+  T0:14: Lock^rsp SettableFuture#2
+    senders: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain SettableFuture#2.completed at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    hb: T-1:0
+  T0:16: Read^rsp Plain SettableFuture#2.completed read=false at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Plain SettableFuture#2.canceled at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    hb: T-1:0
+  T0:18: Read^rsp Plain SettableFuture#2.canceled read=false at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:57)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Write Volatile SettableFuture#2.result write=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:59)
+    hb: T-1:0
+  T0:20: Write Plain SettableFuture#2.completed write=true at org/signal/core/util/concurrent/SettableFuture.set(SettableFuture.java:60)
+    hb: T-1:0
+  T0:21: Notify SettableFuture#2
+    hb: T-1:0
+  T0:22: Unlock SettableFuture#2
+    hb: T-1:0
+  T0:23: Lock^req SettableFuture#2
+    hb: T-1:0
+  T0:24: Lock^rsp SettableFuture#2
+    senders: T1:27
+    hb: T-1:0, T1:27
+  T0:25: Read^req Plain SettableFuture#2.listeners final at org/signal/core/util/concurrent/SettableFuture.notifyAllListeners(SettableFuture.java:134)
+    hb: T-1:0, T1:27
+  T0:26: Read^rsp Plain SettableFuture#2.listeners final read=LinkedList#5 at org/signal/core/util/concurrent/SettableFuture.notifyAllListeners(SettableFuture.java:134)
+    rf: T0:3
+    hb: T-1:0, T1:27
+  T0:27: Alloc LinkedList#9
+    hb: T-1:0, T1:27
+  T0:28: Write Plain LinkedList#9.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T1:27
+  T0:29: Write Plain LinkedList#9.size write=0 at java/util/LinkedList.&lt;init&gt;(LinkedList.java:87)
+    hb: T-1:0, T1:27
+  T0:30: Read^req Plain LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:391)
+    hb: T-1:0, T1:27
+  T0:31: Read^rsp Plain LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:391)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:32: Read^req Plain LinkedList#9.size at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    hb: T-1:0, T1:27
+  T0:33: Read^rsp Plain LinkedList#9.size read=0 at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:34: Read^req Plain LinkedList#5.size at java/util/LinkedList.toArray(LinkedList.java:1054)
+    hb: T-1:0, T1:27
+  T0:35: Read^rsp Plain LinkedList#5.size read=1 at java/util/LinkedList.toArray(LinkedList.java:1054)
+    rf: T1:21
+    hb: T-1:0, T1:27
+  T0:36: Alloc Object[]#10
+    hb: T-1:0, T1:27
+  T0:37: Read^req Plain LinkedList#5.first at java/util/LinkedList.toArray(LinkedList.java:1056)
+    hb: T-1:0, T1:27
+  T0:38: Read^rsp Plain LinkedList#5.first read=Node#11 at java/util/LinkedList.toArray(LinkedList.java:1056)
+    rf: T1:18
+    hb: T-1:0, T1:27
+  T0:39: Read^req Plain Node#11.LinkedList$Node.item at java/util/LinkedList.toArray(LinkedList.java:1057)
+    hb: T-1:0, T1:27
+  T0:40: Read^rsp Plain Node#11.LinkedList$Node.item read=RecordingFutureListener#4 at java/util/LinkedList.toArray(LinkedList.java:1057)
+    rf: T1:14
+    hb: T-1:0, T1:27
+  T0:41: Write Plain Object[]#10[0] write=RecordingFutureListener#4 at java/util/LinkedList.toArray(LinkedList.java:1057)
+    hb: T-1:0, T1:27
+  T0:42: Read^req Plain Node#11.LinkedList$Node.next at java/util/LinkedList.toArray(LinkedList.java:1056)
+    hb: T-1:0, T1:27
+  T0:43: Read^rsp Plain Node#11.LinkedList$Node.next read=null at java/util/LinkedList.toArray(LinkedList.java:1056)
+    rf: T1:15
+    hb: T-1:0, T1:27
+  T0:44: Read^req Plain LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:418)
+    hb: T-1:0, T1:27
+  T0:45: Read^rsp Plain LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:418)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:46: Read^req Plain LinkedList#9.last at java/util/LinkedList.addAll(LinkedList.java:420)
+    hb: T-1:0, T1:27
+  T0:47: Read^rsp Plain LinkedList#9.last read=null at java/util/LinkedList.addAll(LinkedList.java:420)
+    rf: T0:27
+    hb: T-1:0, T1:27
+  T0:48: Read^req Plain Object[]#10[0] at java/util/LinkedList.addAll(LinkedList.java:426)
+    hb: T-1:0, T1:27
+  T0:49: Read^rsp Plain Object[]#10[0] read=RecordingFutureListener#4 at java/util/LinkedList.addAll(LinkedList.java:426)
+    rf: T0:41
+    hb: T-1:0, T1:27
+  T0:50: Alloc Node#12
+    hb: T-1:0, T1:27
+  T0:51: Write Plain Node#12.LinkedList$Node.item write=RecordingFutureListener#4 at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:980)
+    hb: T-1:0, T1:27
+  T0:52: Write Plain Node#12.LinkedList$Node.next write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:981)
+    hb: T-1:0, T1:27
+  T0:53: Write Plain Node#12.LinkedList$Node.prev write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:982)
+    hb: T-1:0, T1:27
+  T0:54: Write Plain LinkedList#9.first write=Node#12 at java/util/LinkedList.addAll(LinkedList.java:430)
+    hb: T-1:0, T1:27
+  T0:55: Write Plain LinkedList#9.last write=Node#12 at java/util/LinkedList.addAll(LinkedList.java:437)
+    hb: T-1:0, T1:27
+  T0:56: Read^req Plain LinkedList#9.size at java/util/LinkedList.addAll(LinkedList.java:443)
+    hb: T-1:0, T1:27
+  T0:57: Read^rsp Plain LinkedList#9.size read=0 at java/util/LinkedList.addAll(LinkedList.java:443)
+    rf: T0:29
+    hb: T-1:0, T1:27
+  T0:58: Write Plain LinkedList#9.size write=1 at java/util/LinkedList.addAll(LinkedList.java:443)
+    hb: T-1:0, T1:27
+  T0:59: Read^req Plain LinkedList#9.AbstractList.modCount at java/util/LinkedList.addAll(LinkedList.java:444)
+    hb: T-1:0, T1:27
+  T0:60: Read^rsp Plain LinkedList#9.AbstractList.modCount read=0 at java/util/LinkedList.addAll(LinkedList.java:444)
+    rf: T0:28
+    hb: T-1:0, T1:27
+  T0:61: Write Plain LinkedList#9.AbstractList.modCount write=1 at java/util/LinkedList.addAll(LinkedList.java:444)
+    hb: T-1:0, T1:27
+  T0:62: Unlock SettableFuture#2
+    hb: T-1:0, T1:27
+  T0:63: Read^req Plain LinkedList#9.size at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    hb: T-1:0, T1:27
+  T0:64: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:65: Alloc ListItr#13
+    hb: T-1:0, T1:27
+  T0:66: Write Plain ListItr#13.LinkedList$ListItr.this$0 final write=LinkedList#9 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:881)
+    hb: T-1:0, T1:27
+  T0:67: Read^req Plain ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:68: Read^rsp Plain ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:69: Read^req Plain LinkedList#9.AbstractList.modCount at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:70: Read^rsp Plain LinkedList#9.AbstractList.modCount read=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    rf: T0:61
+    hb: T-1:0, T1:27
+  T0:71: Write Plain ListItr#13.LinkedList$ListItr.expectedModCount write=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:879)
+    hb: T-1:0, T1:27
+  T0:72: Read^req Plain LinkedList#9.size at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    hb: T-1:0, T1:27
+  T0:73: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:74: Read^req Plain LinkedList#9.size at java/util/LinkedList.node(LinkedList.java:573)
+    hb: T-1:0, T1:27
+  T0:75: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList.node(LinkedList.java:573)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:76: Read^req Plain LinkedList#9.last at java/util/LinkedList.node(LinkedList.java:579)
+    hb: T-1:0, T1:27
+  T0:77: Read^rsp Plain LinkedList#9.last read=Node#12 at java/util/LinkedList.node(LinkedList.java:579)
+    rf: T0:55
+    hb: T-1:0, T1:27
+  T0:78: Read^req Plain LinkedList#9.size at java/util/LinkedList.node(LinkedList.java:580)
+    hb: T-1:0, T1:27
+  T0:79: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList.node(LinkedList.java:580)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:80: Write Plain ListItr#13.LinkedList$ListItr.next write=Node#12 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:883)
+    hb: T-1:0, T1:27
+  T0:81: Write Plain ListItr#13.LinkedList$ListItr.nextIndex write=0 at java/util/LinkedList$ListItr.&lt;init&gt;(LinkedList.java:884)
+    hb: T-1:0, T1:27
+  T0:82: Freeze ListItr#13.LinkedList$ListItr.this$0
+    hb: T-1:0, T1:27
+  T0:83: Read^req Plain ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:84: Read^rsp Plain ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:85: Read^req Plain ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:86: Read^rsp Plain ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:87: Read^req Plain LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:88: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:89: Read^req Plain ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:90: Read^rsp Plain ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:91: Read^req Plain LinkedList#9.AbstractList.modCount at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:92: Read^rsp Plain LinkedList#9.AbstractList.modCount read=1 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:61
+    hb: T-1:0, T1:27
+  T0:93: Read^req Plain ListItr#13.LinkedList$ListItr.expectedModCount at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    hb: T-1:0, T1:27
+  T0:94: Read^rsp Plain ListItr#13.LinkedList$ListItr.expectedModCount read=1 at java/util/LinkedList$ListItr.checkForComodification(LinkedList.java:969)
+    rf: T0:71
+    hb: T-1:0, T1:27
+  T0:95: Read^req Plain ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:96: Read^rsp Plain ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:97: Read^req Plain ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:98: Read^rsp Plain ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:27
+  T0:99: Read^req Plain LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:27
+  T0:100: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:27
+  T0:101: Read^req Plain ListItr#13.LinkedList$ListItr.next at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    hb: T-1:0, T1:27
+  T0:102: Read^rsp Plain ListItr#13.LinkedList$ListItr.next read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    rf: T0:80
+    hb: T-1:0, T1:27
+  T0:103: Write Plain ListItr#13.LinkedList$ListItr.lastReturned write=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:896)
+    hb: T-1:0, T1:27
+  T0:104: Read^req Plain ListItr#13.LinkedList$ListItr.next at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:105: Read^rsp Plain ListItr#13.LinkedList$ListItr.next read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    rf: T0:80
+    hb: T-1:0, T1:27
+  T0:106: Read^req Plain Node#12.LinkedList$Node.next at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:107: Read^rsp Plain Node#12.LinkedList$Node.next read=null at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    rf: T0:52
+    hb: T-1:0, T1:27
+  T0:108: Write Plain ListItr#13.LinkedList$ListItr.next write=null at java/util/LinkedList$ListItr.next(LinkedList.java:897)
+    hb: T-1:0, T1:27
+  T0:109: Read^req Plain ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    hb: T-1:0, T1:27
+  T0:110: Read^rsp Plain ListItr#13.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    rf: T0:81
+    hb: T-1:0, T1:27
+  T0:111: Write Plain ListItr#13.LinkedList$ListItr.nextIndex write=1 at java/util/LinkedList$ListItr.next(LinkedList.java:898)
+    hb: T-1:0, T1:27
+  T0:112: Read^req Plain ListItr#13.LinkedList$ListItr.lastReturned at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    hb: T-1:0, T1:27
+  T0:113: Read^rsp Plain ListItr#13.LinkedList$ListItr.lastReturned read=Node#12 at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    rf: T0:103
+    hb: T-1:0, T1:27
+  T0:114: Read^req Plain Node#12.LinkedList$Node.item at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    hb: T-1:0, T1:27
+  T0:115: Read^rsp Plain Node#12.LinkedList$Node.item read=RecordingFutureListener#4 at java/util/LinkedList$ListItr.next(LinkedList.java:899)
+    rf: T0:51
+    hb: T-1:0, T1:27
+  T0:116: Read^req Volatile SettableFuture#2.exception at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    hb: T-1:0, T1:27
+  T0:117: Read^rsp Volatile SettableFuture#2.exception read=null at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    rf: T0:3
+    hb: T-1:0, T1:27
+  T0:118: Read^req Volatile SettableFuture#2.result at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    hb: T-1:0, T1:27
+  T0:119: Read^rsp Volatile SettableFuture#2.result read=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    rf: T0:19
+    hb: T-1:0, T1:27
+  T0:120: Read^req Plain RecordingFutureListener#4.log final at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    hb: T-1:0, T1:27
+  T0:121: Read^rsp Plain RecordingFutureListener#4.log final read=CopyOnWriteArrayList#3 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    rf: T0:5
+    hb: T-1:0, T1:27
+  T0:122: Read^req Plain CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0, T1:27
+  T0:123: Read^rsp Plain CopyOnWriteArrayList#3.lock final read=Object#6 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:4
+    hb: T-1:0, T1:27
+  T0:124: Lock^req Object#6
+    hb: T-1:0, T1:27
+  T0:125: Lock^rsp Object#6
+    senders: T1:43
+    hb: T-1:0, T1:43
+  T0:126: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T1:43
+  T0:127: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#14 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T1:42
+    hb: T-1:0, T1:43
+  T0:128: Alloc Object[]#15
+    hb: T-1:0, T1:43
+  T0:129: Read^req Plain Object[]#14[0]
+    hb: T-1:0, T1:43
+  T0:130: Read^rsp Plain Object[]#14[0] read=Integer#8(1)
+    rf: T1:41
+    hb: T-1:0, T1:43
+  T0:131: Write Plain Object[]#15[0] write=Integer#8(1)
+    hb: T-1:0, T1:43
+  T0:132: Write Plain Object[]#15[1] write=Integer#8(1) at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0, T1:43
+  T0:133: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T1:43
+  T0:134: Unlock Object#6
+    hb: T-1:0, T1:43
+  T0:135: Read^req Plain ListItr#13.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:136: Read^rsp Plain ListItr#13.LinkedList$ListItr.nextIndex read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:111
+    hb: T-1:0, T1:43
+  T0:137: Read^req Plain ListItr#13.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:138: Read^rsp Plain ListItr#13.LinkedList$ListItr.this$0 final read=LinkedList#9 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:66
+    hb: T-1:0, T1:43
+  T0:139: Read^req Plain LinkedList#9.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:43
+  T0:140: Read^rsp Plain LinkedList#9.size read=1 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:58
+    hb: T-1:0, T1:43
+  T0:141: Actor End set(1)
+    hb: T-1:0, T1:43
+  T0:142: ThreadFinish [0]
+    hb: T-1:0, T1:43
+  T0:143: ThreadJoin^req [1]
+    hb: T-1:0, T1:43
+  T0:144: ThreadJoin^rsp []
+    senders: T1:45
+    hb: T-1:0, T1:45
+  T0:145: Actor Start notified()
+    hb: T-1:0, T1:45
+  T0:146: Read^req Plain FindingSettableFutureDoubleNotifyTest#1.log final at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)
+    hb: T-1:0, T1:45
+  T0:147: Read^rsp Plain FindingSettableFutureDoubleNotifyTest#1.log final read=CopyOnWriteArrayList#3 at FindingSettableFutureDoubleNotifyTest.notified(FindingSettableFutureDoubleNotifyTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:45
+  T0:148: Alloc ArrayList#16
+    hb: T-1:0, T1:45
+  T0:149: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:150: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T1:45
+  T0:151: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:133
+    hb: T-1:0, T1:45
+  T0:152: Alloc Object[]#17
+    hb: T-1:0, T1:45
+  T0:153: Read^req Plain Object[]#15[0]
+    hb: T-1:0, T1:45
+  T0:154: Read^rsp Plain Object[]#15[0] read=Integer#8(1)
+    rf: T0:131
+    hb: T-1:0, T1:45
+  T0:155: Write Plain Object[]#17[0] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:156: Read^req Plain Object[]#15[1]
+    hb: T-1:0, T1:45
+  T0:157: Read^rsp Plain Object[]#15[1] read=Integer#8(1)
+    rf: T0:132
+    hb: T-1:0, T1:45
+  T0:158: Write Plain Object[]#17[1] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:159: Write Plain ArrayList#16.size write=2 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0, T1:45
+  T0:160: Read^req Plain ArrayList#16.size at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0, T1:45
+  T0:161: Read^rsp Plain ArrayList#16.size read=2 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    rf: T0:159
+    hb: T-1:0, T1:45
+  T0:162: Alloc Object[]#18
+    hb: T-1:0, T1:45
+  T0:163: Read^req Plain Object[]#17[0]
+    hb: T-1:0, T1:45
+  T0:164: Read^rsp Plain Object[]#17[0] read=Integer#8(1)
+    rf: T0:155
+    hb: T-1:0, T1:45
+  T0:165: Write Plain Object[]#18[0] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:166: Read^req Plain Object[]#17[1]
+    hb: T-1:0, T1:45
+  T0:167: Read^rsp Plain Object[]#17[1] read=Integer#8(1)
+    rf: T0:158
+    hb: T-1:0, T1:45
+  T0:168: Write Plain Object[]#18[1] write=Integer#8(1)
+    hb: T-1:0, T1:45
+  T0:169: Write Plain ArrayList#16.elementData write=Object[]#18 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0, T1:45
+  T0:170: Actor End notified()
+    hb: T-1:0, T1:45
+  T0:171: ThreadFinish [0]
+    hb: T-1:0, T1:45
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Actor Start addListener()
+    hb: T-1:0, T0:9
+  T1:3: Read^req Plain FindingSettableFutureDoubleNotifyTest#1.future final at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    hb: T-1:0, T0:9
+  T1:4: Read^rsp Plain FindingSettableFutureDoubleNotifyTest#1.future final read=SettableFuture#2 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:9
+  T1:5: Read^req Plain FindingSettableFutureDoubleNotifyTest#1.listener final at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    hb: T-1:0, T0:9
+  T1:6: Read^rsp Plain FindingSettableFutureDoubleNotifyTest#1.listener final read=RecordingFutureListener#4 at FindingSettableFutureDoubleNotifyTest.addListener(FindingSettableFutureDoubleNotifyTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:9
+  T1:7: Lock^req SettableFuture#2
+    hb: T-1:0, T0:9
+  T1:8: Lock^rsp SettableFuture#2
+    senders: T0:22
+    hb: T-1:0, T0:22
+  T1:9: Read^req Plain SettableFuture#2.listeners final at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:122)
+    hb: T-1:0, T0:22
+  T1:10: Read^rsp Plain SettableFuture#2.listeners final read=LinkedList#5 at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:122)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:11: Read^req Plain LinkedList#5.last at java/util/LinkedList.linkLast(LinkedList.java:145)
+    hb: T-1:0, T0:22
+  T1:12: Read^rsp Plain LinkedList#5.last read=null at java/util/LinkedList.linkLast(LinkedList.java:145)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:13: Alloc Node#11
+    hb: T-1:0, T0:22
+  T1:14: Write Plain Node#11.LinkedList$Node.item write=RecordingFutureListener#4 at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:980)
+    hb: T-1:0, T0:22
+  T1:15: Write Plain Node#11.LinkedList$Node.next write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:981)
+    hb: T-1:0, T0:22
+  T1:16: Write Plain Node#11.LinkedList$Node.prev write=null at java/util/LinkedList$Node.&lt;init&gt;(LinkedList.java:982)
+    hb: T-1:0, T0:22
+  T1:17: Write Plain LinkedList#5.last write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:147)
+    hb: T-1:0, T0:22
+  T1:18: Write Plain LinkedList#5.first write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:149)
+    hb: T-1:0, T0:22
+  T1:19: Read^req Plain LinkedList#5.size at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0, T0:22
+  T1:20: Read^rsp Plain LinkedList#5.size read=0 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:21: Write Plain LinkedList#5.size write=1 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0, T0:22
+  T1:22: Read^req Plain LinkedList#5.AbstractList.modCount at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0, T0:22
+  T1:23: Read^rsp Plain LinkedList#5.AbstractList.modCount read=0 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    rf: T0:6
+    hb: T-1:0, T0:22
+  T1:24: Write Plain LinkedList#5.AbstractList.modCount write=1 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0, T0:22
+  T1:25: Read^req Plain SettableFuture#2.completed at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:124)
+    hb: T-1:0, T0:22
+  T1:26: Read^rsp Plain SettableFuture#2.completed read=true at org/signal/core/util/concurrent/SettableFuture.addListener(SettableFuture.java:124)
+    rf: T0:20
+    hb: T-1:0, T0:22
+  T1:27: Unlock SettableFuture#2
+    hb: T-1:0, T0:22
+  T1:28: Read^req Volatile SettableFuture#2.exception at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    hb: T-1:0, T0:22
+  T1:29: Read^rsp Volatile SettableFuture#2.exception read=null at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:143)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:30: Read^req Volatile SettableFuture#2.result at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    hb: T-1:0, T0:22
+  T1:31: Read^rsp Volatile SettableFuture#2.result read=Integer#8(1) at org/signal/core/util/concurrent/SettableFuture.notifyListener(SettableFuture.java:144)
+    rf: T0:19
+    hb: T-1:0, T0:22
+  T1:32: Read^req Plain RecordingFutureListener#4.log final at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    hb: T-1:0, T0:22
+  T1:33: Read^rsp Plain RecordingFutureListener#4.log final read=CopyOnWriteArrayList#3 at RecordingFutureListener.onSuccess(SettableFutureTest.kt:18)
+    rf: T0:5
+    hb: T-1:0, T0:22
+  T1:34: Read^req Plain CopyOnWriteArrayList#3.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0, T0:22
+  T1:35: Read^rsp Plain CopyOnWriteArrayList#3.lock final read=Object#6 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:4
+    hb: T-1:0, T0:22
+  T1:36: Lock^req Object#6
+    hb: T-1:0, T0:22
+  T1:37: Lock^rsp Object#6
+    senders: T0:7
+    hb: T-1:0, T0:22
+  T1:38: Read^req Volatile CopyOnWriteArrayList#3.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:22
+  T1:39: Read^rsp Volatile CopyOnWriteArrayList#3.array read=Object[]#7 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:4
+    hb: T-1:0, T0:22
+  T1:40: Alloc Object[]#14
+    hb: T-1:0, T0:22
+  T1:41: Write Plain Object[]#14[0] write=Integer#8(1) at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0, T0:22
+  T1:42: Write Volatile CopyOnWriteArrayList#3.array write=Object[]#14 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T0:22
+  T1:43: Unlock Object#6
+    hb: T-1:0, T0:22
+  T1:44: Actor End addListener()
+    hb: T-1:0, T0:22
+  T1:45: ThreadFinish [1]
+    hb: T-1:0, T0:22
+Coherence (adjacent atomic writes, including initialization):
+  CopyOnWriteArrayList#3.array: T0:4 -&gt; T1:42 -&gt; T0:133
+  FindingSettableFutureDoubleNotifyTest#1.future: T0:2
+  FindingSettableFutureDoubleNotifyTest#1.listener: T0:2
+  SettableFuture#2.canceled: T0:3
+  SettableFuture#2.completed: T0:3
+  SettableFuture#2.result: T0:3 -&gt; T0:19
+Additional coherence edges involving plain writes:
+  ArrayList#16.AbstractList.modCount: T0:148 -&gt; T0:149
+  ArrayList#16.elementData: T0:148 -&gt; T0:169
+  ArrayList#16.size: T0:148 -&gt; T0:159
+  LinkedList#5.AbstractList.modCount: T0:6 -&gt; T1:24
+  LinkedList#5.first: T0:6 -&gt; T1:18
+  LinkedList#5.last: T0:6 -&gt; T1:17
+  LinkedList#5.size: T0:6 -&gt; T1:21
+  LinkedList#9.AbstractList.modCount: T0:27 -&gt; T0:28, T0:27 -&gt; T0:61, T0:28 -&gt; T0:61
+  LinkedList#9.first: T0:27 -&gt; T0:54
+  LinkedList#9.last: T0:27 -&gt; T0:55
+  LinkedList#9.size: T0:27 -&gt; T0:29, T0:27 -&gt; T0:58, T0:29 -&gt; T0:58
+  ListItr#13.LinkedList$ListItr.expectedModCount: T0:65 -&gt; T0:71
+  ListItr#13.LinkedList$ListItr.lastReturned: T0:65 -&gt; T0:103
+  ListItr#13.LinkedList$ListItr.next: T0:65 -&gt; T0:80, T0:65 -&gt; T0:108, T0:80 -&gt; T0:108
+  ListItr#13.LinkedList$ListItr.nextIndex: T0:65 -&gt; T0:81, T0:65 -&gt; T0:111, T0:81 -&gt; T0:111
+  ListItr#13.LinkedList$ListItr.this$0: T0:65 -&gt; T0:66
+  Node#11.LinkedList$Node.item: T1:13 -&gt; T1:14
+  Node#11.LinkedList$Node.next: T1:13 -&gt; T1:15
+  Node#11.LinkedList$Node.prev: T1:13 -&gt; T1:16
+  Node#12.LinkedList$Node.item: T0:50 -&gt; T0:51
+  Node#12.LinkedList$Node.next: T0:50 -&gt; T0:52
+  Node#12.LinkedList$Node.prev: T0:50 -&gt; T0:53
+  Object[]#10[0]: T0:36 -&gt; T0:41
+  Object[]#14[0]: T1:40 -&gt; T1:41
+  Object[]#15[0]: T0:128 -&gt; T0:131
+  Object[]#15[1]: T0:128 -&gt; T0:132
+  Object[]#17[0]: T0:152 -&gt; T0:155
+  Object[]#17[1]: T0:152 -&gt; T0:158
+  Object[]#18[0]: T0:162 -&gt; T0:165
+  Object[]#18[1]: T0:162 -&gt; T0:168
+  SettableFuture#2.completed: T0:3 -&gt; T0:20
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/signal/tests/FindingSettableFutureDoubleNotifyTest.kt</span><a class="raw" href="../../repos/signal/tests/FindingSettableFutureDoubleNotifyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Signal-Android @a012ce59 — SettableFuture: a listener added while set() runs is notified twice,</span>
+<span class="c1">// once by addListener() (SettableFuture.java:124-127) and once by set()'s notifyAllListeners() (lines 65, 130-140).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.signal.core.util.concurrent.SettableFuture</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CopyOnWriteArrayList</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSettableFutureDoubleNotifyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">future</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SettableFuture</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CopyOnWriteArrayList</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">listener</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RecordingFutureListener</span><span class="p">(</span><span class="n">log</span><span class="p">)</span><span class="w">   </span><span class="c1">// declared in SettableFutureTest.kt</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">addListener</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="p">.</span><span class="na">addListener</span><span class="p">(</span><span class="n">listener</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">notified</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="p">(</span><span class="n">log</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// One thread completes the future, another registers one listener.</span>
+<span class="w">    </span><span class="c1">// In every sequential order the listener is told the value exactly once: notified() = [1].</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSettableFutureDoubleNotifyTest</span><span class="o">::</span><span class="k">set</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSettableFutureDoubleNotifyTest</span><span class="o">::</span><span class="n">addListener</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSettableFutureDoubleNotifyTest</span><span class="o">::</span><span class="n">notified</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">warm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FindingSettableFutureDoubleNotifyTest</span><span class="p">()</span>
+<span class="w">            </span><span class="n">warm</span><span class="p">.</span><span class="na">addListener</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">warm</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">warm</span><span class="p">.</span><span class="na">notified</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F299</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

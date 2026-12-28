@@ -1,0 +1,12 @@
+AArch64 CslmSbCasPlain-casal
+"As CslmSbCasPlain-llsc, with the CAS compiled to CASAL (LSE atomics)"
+{
+x=1; y=2;
+0:X1=x; 0:X2=y; 0:X5=1; 0:X6=10; 0:X3=99;
+1:X1=y; 1:X2=x; 1:X5=2; 1:X6=20; 1:X3=99;
+}
+ P0                  | P1                  ;
+ CASAL W5,W6,[X1]    | CASAL W5,W6,[X1]    ;
+ DMB ISHLD           | DMB ISHLD           ;
+ LDR W3,[X2]         | LDR W3,[X2]         ;
+exists (0:X3=2 /\ 1:X3=1)

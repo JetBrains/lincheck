@@ -1,0 +1,33 @@
+{
+  "finding": "F3",
+  "caption": "StandardSessionManager with no session yet for user oUser-openid; T1 and T2 are two message handlers of that user, each storing one attribute in the user's session.",
+  "threads": [
+    {"id": "T1", "name": "handler: rememberA"},
+    {"id": "T2", "name": "handler: rememberB"}
+  ],
+  "state": [
+    {"key": "map", "label": "sessions[oUser-openid]", "kind": "value"},
+    {"key": "s1", "label": "attributes of S1", "kind": "text"},
+    {"key": "s2", "label": "attributes of S2", "kind": "text"}
+  ],
+  "initial": {"map": null, "s1": "-", "s2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "getSession(id)", "action": "looks the user up and finds no session",
+     "src": "StandardSessionManager.java:90, 132", "reads": "sessions.get → null"},
+    {"thread": "T2", "op": "getSession(id)", "action": "creates session S1 and starts storing it through setId → add → put",
+     "src": "StandardSessionManager.java:104, 151-157; StandardSession.java:296", "set": {"s1": "{}"}},
+    {"thread": "T1", "op": "getSession(id)", "action": "looks the user up; T2's put has not completed, so it finds no session either",
+     "src": "StandardSessionManager.java:90, 132", "reads": "sessions.get → null", "mark": "stale"},
+    {"thread": "T1", "op": "getSession(id)", "action": "creates session S2 and stores it",
+     "src": "StandardSessionManager.java:104, 157, 202", "set": {"map": "S2", "s2": "{}"}},
+    {"thread": "T1", "op": "setAttribute(a)", "action": "stores attribute a in S2",
+     "src": "StandardSession.java:121", "set": {"s2": "{a}"}, "result": "void"},
+    {"thread": "T2", "op": "getSession(id)", "action": "its put completes and replaces S2 with S1; the returned S2 is ignored",
+     "src": "StandardSessionManager.java:202", "mark": "bad", "set": {"map": "S1"}},
+    {"thread": "T2", "op": "setAttribute(b)", "action": "stores attribute b in S1",
+     "src": "StandardSession.java:121", "set": {"s1": "{b}"}, "result": "void"},
+    {"thread": "after", "op": "attributes()", "action": "getSession(id, false) returns S1; S2 and its attribute a are gone",
+     "src": "StandardSessionManager.java:90-97", "result": "[b]"}
+  ],
+  "outcome": "The user's session holds only b. In any one-after-the-other order the second handler finds the session the first one created, so the session holds a and b."
+}

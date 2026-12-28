@@ -1,0 +1,154 @@
+{
+  "finding": "F2",
+  "caption": "An AssetManager loading asset \"a\", which depends on asset \"b\"; the game thread unloads \"a\" and updates while the loading thread runs the task of \"a\".",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "game thread"
+    },
+    {
+      "id": "T2",
+      "name": "loading thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "queue",
+      "label": "loadQueue",
+      "kind": "array"
+    },
+    {
+      "key": "tasks",
+      "label": "tasks (stack)",
+      "kind": "array"
+    },
+    {
+      "key": "cancel",
+      "label": "task a: cancel",
+      "kind": "value"
+    },
+    {
+      "key": "deps",
+      "label": "assetDependencies",
+      "kind": "text"
+    },
+    {
+      "key": "pending",
+      "label": "loading thread queue",
+      "kind": "array"
+    },
+    {
+      "key": "loaded",
+      "label": "loaded assets",
+      "kind": "array"
+    }
+  ],
+  "initial": {
+    "queue": [],
+    "tasks": [],
+    "cancel": "false",
+    "deps": "",
+    "pending": [],
+    "loaded": []
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "load(\"a\")",
+      "action": "queues the asset",
+      "src": "AssetManager.java:400-402",
+      "set": {
+        "queue": [
+          "a"
+        ]
+      }
+    },
+    {
+      "thread": "init",
+      "op": "update()",
+      "action": "creates the task of \"a\" and submits it to the loading thread to read its dependencies",
+      "src": "AssetManager.java:417-424, 545-549; AssetLoadingTask.java:113-114",
+      "set": {
+        "queue": [],
+        "tasks": [
+          "task a"
+        ],
+        "pending": [
+          "task a"
+        ]
+      },
+      "result": "false"
+    },
+    {
+      "thread": "T2",
+      "op": "AssetLoadingTask.call()",
+      "action": "takes the task and checks the cancel flag once, at the start",
+      "src": "AssetLoadingTask.java:62",
+      "reads": "cancel → false",
+      "set": {
+        "pending": []
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "AssetLoadingTask.call()",
+      "action": "asks the loader for the dependencies of \"a\" (real loaders read the file here) and removes duplicates",
+      "src": "AssetLoadingTask.java:65-67",
+      "reads": "dependencies → [\"b\"]"
+    },
+    {
+      "thread": "T1",
+      "op": "unload(\"a\")",
+      "action": "the task of \"a\" is the one being processed: sets its cancel flag and returns",
+      "src": "AssetManager.java:224-231",
+      "set": {
+        "cancel": "true"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "update()",
+      "action": "the task on top is cancelled: pops it; the stack and the queue are empty, so all loading is finished",
+      "src": "AssetManager.java:424, 575-590",
+      "set": {
+        "tasks": []
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T2",
+      "op": "AssetLoadingTask.call()",
+      "action": "injects the dependencies without looking at the cancel flag again: records \"b\" under \"a\" and pushes a task for \"b\"",
+      "src": "AssetLoadingTask.java:68; AssetManager.java:489-520, 548",
+      "set": {
+        "deps": "a → [b]",
+        "tasks": [
+          "task b"
+        ]
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "isFinished()",
+      "action": "finds a task on the stack, although update() reported that loading was finished and nothing new was loaded",
+      "src": "AssetManager.java:449",
+      "result": "false",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "update() …",
+      "action": "the game keeps calling update(): the task of \"b\" is loaded and \"b\" is added to the loaded assets, although its only parent \"a\" was unloaded; nothing unloads it until the manager is cleared",
+      "src": "AssetManager.java:570-592",
+      "set": {
+        "tasks": [],
+        "loaded": [
+          "b"
+        ]
+      },
+      "mark": "bad"
+    }
+  ],
+  "outcome": "update() returned true right after unload(\"a\"), isFinished() then returned false, and the next updates loaded \"b\", which stays loaded with no loaded parent. If the loading thread had finished before unload, update() would have returned false; if it had started after unload, it would have seen the cancel flag and added nothing."
+}

@@ -1,0 +1,22 @@
+Java AccumulatorLostAdd
+
+{
+p = 1; s1 = 0; s2 = 0;
+0:P=p; 0:S1=s1; 0:S2=s2;
+1:P=p; 1:S1=s1; 1:S2=s2;
+}
+
+Thread0 {
+  S2.set(1);
+  int c = P.getVolatile();
+  int r = S1.get();
+}
+
+Thread1 {
+  S1.set(1);
+  P.setVolatile(2);
+  int r = S2.get();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

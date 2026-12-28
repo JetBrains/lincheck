@@ -1,0 +1,2 @@
+org.apache.skywalking:apm-datacarrier:8.8.1
+org.apache.skywalking:library-datacarrier-queue:10.1.0

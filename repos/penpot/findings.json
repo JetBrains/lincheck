@@ -1,0 +1,265 @@
+{
+ "slug": "penpot",
+ "repo": "penpot/penpot",
+ "source": "upstream",
+ "commit": "31c139b49f349699cb838968c8504f0f6813a360",
+ "artifacts": [
+  "github:penpot/penpot@31c139b49f349699cb838968c8504f0f6813a360",
+  "com.cognitect:transit-clj:1.2.372",
+  "frankiesardo:linked:1.3.0",
+  "funcool:cuerdas:2026.415",
+  "funcool:datoteka:3.0.66",
+  "lambdaisland:uri:1.19.155",
+  "me.flowthing:pp:2026-03-01.107",
+  "metosin:malli:0.20.3",
+  "org.clojure:clojure:1.12.7",
+  "org.clojure:data.fressian:1.1.1",
+  "org.clojure:data.json:2.5.2",
+  "org.clojure:test.check:1.1.3"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "app.jobs/should-write? (with heartbeats/progresses, jobs.clj:835-871)",
+   "kind": "rate limiter",
+   "mechanism": "swap! (CAS loop of clojure.lang.Atom) on a map of last-write instants; decision passed out through a volatile! set inside the update function; pruning above 10000 entries",
+   "tested": "tests/FindingJobsThrottleDoubleWriteTest.kt"
+  },
+  {
+   "fqn": "app.common.types.objects_map.ObjectsMap",
+   "kind": "cache",
+   "mechanism": "memoized decoded entries in `cache` (declared final, replaced with set!) read without a lock; `locking this` on a miss and in compact; plain mutable data/modified/hash",
+   "tested": "tests/ObjectsMapTest.kt"
+  },
+  {
+   "fqn": "app.util.pointer_map.PointerMap",
+   "kind": "lazy init",
+   "mechanism": "plain mutable odata/loaded?; every accessor runs (when-not loaded? (load! this)), no lock, no volatile",
+   "tested": "tests/PointerMapTest.kt"
+  },
+  {
+   "fqn": "app.util.objects_map.ObjectsMap",
+   "kind": "cache",
+   "mechanism": "nine plain mutable fields (lazy load! of an encoded blob, cache, hash), no lock",
+   "tested": "no: legacy format, only detected and converted (fdata.clj:39, scripts/decode_file_data.clj); its hasheq (objects_map.clj:92-95) is F2's code (by reading); budget"
+  },
+  {
+   "fqn": "app.common.types.path.impl.PathData",
+   "kind": "other",
+   "mechanism": "value with a cached hash: plain `hash` field read twice in hasheq (path/impl.cljc:338-341)",
+   "tested": "no: same code as F2 (by reading); budget"
+  },
+  {
+   "fqn": "app.common.types.fills.impl.Fills",
+   "kind": "other",
+   "mechanism": "value with a cached hash: plain `hash` field read twice in hasheq (fills/impl.cljc:290-293)",
+   "tested": "no: same code as F2 (by reading); budget"
+  },
+  {
+   "fqn": "app.rpc.climit",
+   "kind": "rate limiter",
+   "mechanism": "Caffeine cache of promesa semaphore bulkheads per limit key; ConcurrentHashMap of AtomicLong waiting counters; per-call volatile! flag making the waiting decrement happen once",
+   "tested": "no: the coordination is promesa's bulkhead and Caffeine (other libraries) and JDK atomics; the flag belongs to one call"
+  },
+  {
+   "fqn": "app.rpc.rlimit",
+   "kind": "rate limiter",
+   "mechanism": "window and bucket limits as Redis Lua scripts; an `enabled` atom",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "app.util.cache",
+   "kind": "cache",
+   "mechanism": "thin wrapper over Caffeine",
+   "tested": "no: delegates to Caffeine"
+  },
+  {
+   "fqn": "app.util.locks",
+   "kind": "lock",
+   "mechanism": "ReentrantLock and a `locking` macro (lock, try, finally unlock)",
+   "tested": "no: delegates to the JDK lock (used by app.srepl)"
+  },
+  {
+   "fqn": "app.http.websocket/state",
+   "kind": "registry",
+   "mechanism": "one atom with :connections and the :by-profile index; every update is one swap! of a pure function",
+   "tested": "no: atomic by construction; readers deref once"
+  },
+  {
+   "fqn": "app.util.websocket",
+   "kind": "state machine",
+   "mechanism": "promesa channels (input, output, sliding heartbeat buffer), `beats` and `state` atoms, an IO loop on a virtual thread",
+   "tested": "no: needs a live websocket channel and promesa's channels"
+  },
+  {
+   "fqn": "app.msgbus",
+   "kind": "event bus",
+   "mechanism": "promesa channels with dropping buffers, Redis pub/sub on an IO thread",
+   "tested": "no: needs Redis"
+  },
+  {
+   "fqn": "app.util.events",
+   "kind": "event bus",
+   "mechanism": "a channel sink drained by a px/thread",
+   "tested": "no: delegates to promesa channels"
+  },
+  {
+   "fqn": "app.graph.debug (sessions)",
+   "kind": "registry",
+   "mechanism": "defonce atom of debug sessions; `locking` a per-session lock around graph updates",
+   "tested": "no: debug console over an embedded graph database (Ladybug)"
+  },
+  {
+   "fqn": "app.worker.executor",
+   "kind": "scheduler",
+   "mechanism": "promesa/JDK executors (netty IO group, cached executor)",
+   "tested": "no: delegates to the JDK"
+  },
+  {
+   "fqn": "app.worker.cron",
+   "kind": "scheduler",
+   "mechanism": "px/schedule! and an atom set of pending futures (one swap! per update)",
+   "tested": "no: needs the database and a scheduler"
+  },
+  {
+   "fqn": "app.worker.runner",
+   "kind": "work queue",
+   "mechanism": "worker threads polling the database, px/sleep back-off, interrupt to stop",
+   "tested": "no: needs the database"
+  },
+  {
+   "fqn": "app.storage.tmp",
+   "kind": "work queue",
+   "mechanism": "defonce channel (buffer 128) drained by an IO thread that schedules file deletions",
+   "tested": "no: needs the filesystem and promesa's scheduler"
+  },
+  {
+   "fqn": "app.loggers.database, app.loggers.audit.consumers",
+   "kind": "work queue",
+   "mechanism": "sliding-buffer channel and a px/thread; database-polling consumer threads with thread-local volatile! totals",
+   "tested": "no: needs the database"
+  },
+  {
+   "fqn": "app.http.session/inmemory-manager",
+   "kind": "cache",
+   "mechanism": "atom map, one swap! or deref per operation",
+   "tested": "no: atomic by construction (development manager)"
+  },
+  {
+   "fqn": "app.metrics/report-safe-failure!",
+   "kind": "other",
+   "mechanism": "log de-duplication: check-then-act on an atom set (contains? @warned-hints, then swap! conj)",
+   "tested": "no: the worst case is one duplicated warning line (by reading)"
+  },
+  {
+   "fqn": "app.common.transit (handler registry)",
+   "kind": "registry",
+   "mechanism": "two atoms updated with swap!, then the derived handler maps stored with reset! (two steps)",
+   "tested": "no: called from top-level add-handlers! forms at namespace load time"
+  },
+  {
+   "fqn": "app.common.UUIDv8",
+   "kind": "id generator",
+   "mechanism": "all static plain fields read and written under one static ReentrantLock; spins while the clock is behind",
+   "tested": "no: correct by reading (one lock); reads the wall clock (static final Clock.systemUTC()) and SecureRandom, which a test cannot control"
+  },
+  {
+   "fqn": "app.common.logging/log-record",
+   "kind": "other",
+   "mechanism": "atom replaced with swap! (constantly ...)",
+   "tested": "no: one atomic write"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "app.jobs/should-write?",
+   "test": "tests/FindingJobsThrottleDoubleWriteTest.kt",
+   "operations": "shouldWrite || shouldWrite, post shouldWrite (fresh registry, same job and instant)",
+   "classic": "FAIL",
+   "sc": "FAIL (hang in Clojure's protocol cache, tool gap G3; run on unstripped classes)",
+   "jmm": "FAIL (hang, tool gap G3; run on unstripped classes)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "app.common.types.objects_map.ObjectsMap",
+   "test": "tests/ObjectsMapTest.kt",
+   "operations": "getPresent/getAbsent/containsAbsent/count/hash, 3 custom scenarios",
+   "classic": "PASS (30000 invocations, 10000 per scenario, not exhausted)",
+   "sc": "PASS, not evidence (25 executions in all, 4 in the smallest scenario, exhausted after an OutOfMemoryError in the instrumentation, G4)",
+   "jmm": "FAIL (scenario 3: F2; scenario 1 hit an OutOfMemoryError, G4)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "app.util.pointer_map.PointerMap",
+   "test": "tests/PointerMapTest.kt",
+   "operations": "getA/count/loaded, 2 custom scenarios",
+   "classic": "PASS (20000 invocations, 10000 per scenario, not exhausted)",
+   "sc": "TIMEOUT (OutOfMemoryError while retransforming classes, G4)",
+   "jmm": "TIMEOUT (same, G4)",
+   "verdict": "TOOL-GAP"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Two concurrent heartbeats of the same job both pass the one-per-interval throttle: should-write? returns a decision left over from a discarded swap! attempt",
+   "structure": "app.jobs/should-write?",
+   "class": "BUG-SC",
+   "test": "tests/FindingJobsThrottleDoubleWriteTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (hang, tool gap G3)",
+    "jmm": "FAIL (hang, tool gap G3)"
+   },
+   "explanation": "should-write? (jobs.clj:845-871) creates (volatile! false) (line 852) and calls swap! (line 853); the update function sets (vreset! decision true) on its write branch (line 869) and returns m on its skip branch (line 867), never resetting the flag. Atom.swap (Atom.java:33-45) re-runs the function when its compareAndSet (line 39) fails. A first attempt on {} sets the flag, the other caller's write makes the CAS fail, the retry sees a 0 ms old entry (lines 864-866) and skips, and the stale true is returned (line 871): shouldWrite() || shouldWrite() gives true || true, then false. Pure interleaving, no relaxed memory.",
+   "contract": "jobs.clj:846-847 'Throttle gate: true when the last recorded write for `job-id` is older than `interval` (or when there is none).'; clojure/core.clj:2368-2369 (swap!) 'Note that f may be called multiple times, and thus should be free of side effects.'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issues/PRs searched; develop identical to the pinned commit on 2026-12-12)",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ObjectsMap.hasheq can throw a NullPointerException for a map whose hash it has just seen cached (two plain reads of the hash cache)",
+   "structure": "app.common.types.objects_map.ObjectsMap",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/ObjectsMapTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS (few executions)",
+    "jmm": "FAIL"
+   },
+   "explanation": "`hash` is a plain field (objects_map.cljc:342); hasheq (lines 379-382) reads it (line 380), writes it (line 381) and reads it again (line 382, shown as 381 in the trace). Thread 2's first read takes thread 1's write (Integer -1234344236, rf T0:137), its second read the constructor's nil (rf T0:3), which fails to unbox: NullPointerException at objects_map.cljc:381. Read-read incoherence on one plain field, allowed by JLS 17.4 and JAM21, forbidden by hardware coherence; the clojure run's F2 (ASeq.hashCode) idiom. Same code in app.util.objects-map (objects_map.clj:92-95), PathData (path/impl.cljc:338-341), Fills (fills/impl.cljc:290-293), not run.",
+   "contract": "java.lang.Object.hashCode 'must consistently return the same integer' (ObjectsMap.hashCode delegates to hasheq, objects_map.cljc:345-346); ns docstring 'the hash-code is calculated properly from each value' (lines 15-16); no explicit thread-safety promise",
+   "herd": "herd/ObjectsMapHashCache.java.litmus: JAM21 Sometimes; herd/ObjectsMapHashCacheArm.litmus: Arm Never",
+   "upstream": "not found (issues/PRs searched for hasheq, ObjectsMap hash)",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: classes compiled by Clojure at run time (DynamicClassLoader) are invisible to the checkers: ClassNotFoundException in SnapshotTracker.getDeclaringClass on the first static field read; workaround AOT compilation (tests/PenpotAot.kt)",
+   "effect": "crash",
+   "test": "n/a (log overwritten; stack quoted in RESULT.md)"
+  },
+  {
+   "title": "G2: Clojure-compiled classes (ASM COMPUTE_FRAMES dead-code filler `nop ... athrow`) fail Lincheck's CFG analysis ('Jump edge must be produced by the last opcode of the source block') and run uninstrumented; workaround: strip unreachable code (tests/PenpotAot.kt); jar classes such as clojure.core$... keep the problem",
+   "effect": "false failure",
+   "test": "tests/ObjectsMapTest.kt (out/logs/unstripped/ObjectsMapTest.*.log)"
+  },
+  {
+   "title": "G3: constant identity hash codes (interceptIdentityHashCodes) defeat Clojure's protocol MethodImplCache; protocol calls inside the analysed code rebuild it (maybe-min-hash) until sc/jmm hang with OutOfMemoryErrors",
+   "effect": "hang",
+   "test": "tests/FindingJobsThrottleDoubleWriteTest.kt (out/logs/unstripped/FindingJobsThrottleDoubleWriteTest.{sc,jmm}.log)"
+  },
+  {
+   "title": "G4: OutOfMemoryError in retransformClasses called from ensureObjectIsTransformed (EventStructureMemoryTracker.interceptReadResult) inside an execution; hundreds of classes then left uninstrumented",
+   "effect": "timeout",
+   "test": "tests/PointerMapTest.kt (out/logs/PointerMapTest.{sc,jmm}.log)"
+  },
+  {
+   "title": "G5: clojure.lang.AFn cannot be instrumented (MethodTooLargeException in applyToHelper), as in the clojure run",
+   "effect": "false negative",
+   "test": "n/a (every log)"
+  }
+ ]
+}

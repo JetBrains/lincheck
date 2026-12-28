@@ -1,0 +1,22 @@
+Java SbRfiReleaseVolatile
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:X=x; 1:Y=y;
+}
+
+Thread0 {
+  X.setRelease(1);
+  int a = X.getVolatile();
+  int b = Y.getVolatile();
+}
+
+Thread1 {
+  Y.setRelease(1);
+  int c = Y.getVolatile();
+  int d = X.getVolatile();
+}
+
+exists
+(0:b=0 /\ 1:d=0)

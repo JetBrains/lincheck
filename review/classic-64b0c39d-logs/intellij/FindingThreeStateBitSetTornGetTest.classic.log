@@ -1,0 +1,237 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set(2)   |          |
+| ------------------- |
+| set(0)   | get()    |
+| set(1)   | get()    |
+| ------------------- |
+
+---- FAILURE: classic(FindingThreeStateBitSetTornGetTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1   |     Thread 2      |
+| -------------------------------- |
+| set(2): void |                   |
+| -------------------------------- |
+| set(0): void | get(): false      |
+| set(1): void | get(): null [1,1] |
+| -------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------ |
+|               Thread 1                |                Thread 2                |
+| ------------------------------------------------------------------------------ |
+| set(2)                                |                                        |
+| ------------------------------------------------------------------------------ |
+|                                       | get(): false                           |
+|                                       |   bits.get(0): false                   |
+|                                       |     statusBit(0): 0                    |
+|                                       |     bitSet.get(0): true                |
+|                                       |     valueBit(0): 1                     |
+|                                       |     bitSet.get(1): false               |
+|                                       |       getWord(1): 0                    |
+|                                       |         assertNonNegative(1)           |
+|                                       |         wordIndex(1): 0                |
+|                                       |         array ➜ IntArray#1             |
+|                                       |         arrayRead(IntArray#1, 0): 0    |
+|                                       |           switch                       |
+| set(0)                                |                                        |
+| set(1)                                |                                        |
+|   state(1): false                     |                                        |
+|   bits.set(0, false)                  |                                        |
+|     MONITORENTER                      |                                        |
+|     valueBit(0): 1                    |                                        |
+|     bitSet.set(1, false)              |                                        |
+|     statusBit(0): 0                   |                                        |
+|     bitSet.set(0, true)               |                                        |
+|       set(0): false                   |                                        |
+|         wordMaskForIndex(0): 1        |                                        |
+|         changeWord(0, Lambda#5): 0    |                                        |
+|           assertNonNegative(0)        |                                        |
+|           wordIndex(0): 0             |                                        |
+|           MONITORENTER                |                                        |
+|           array ➜ IntArray#1          |                                        |
+|           arrayRead(IntArray#1, 0): 0 |                                        |
+|           changeWord.applyAsInt(0): 1 |                                        |
+|           switch                      |                                        |
+|                                       |           oldArray[0].getVolatile(): 0 |
+|                                       |       wordMaskForIndex(1): 2           |
+|                                       |   result: false                        |
+|                                       | get(): null                            |
+|           newArray[0].setVolatile(1)  |                                        |
+|           MONITOREXIT                 |                                        |
+|     MONITOREXIT                       |                                        |
+|   result: void                        |                                        |
+| ------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |                                                 Thread 2                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| set(2)                                                                                                   |                                                                                                          |
+|   state(2): true at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26)     |                                                                                                          |
+|   bits.set(0, true) at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26)  |                                                                                                          |
+|     MONITORENTER at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)              |                                                                                                          |
+|     valueBit(0): 1 at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:13)           |                                                                                                          |
+|     bitSet.set(1, true) at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:13)      |                                                                                                          |
+|       set(1): false at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:114)                           |                                                                                                          |
+|         wordMaskForIndex(1): 2 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:61)                 |                                                                                                          |
+|         changeWord(1, Lambda#1): 0 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:62)             |                                                                                                          |
+|           assertNonNegative(1) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:69)          |                                                                                                          |
+|           wordIndex(1): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:70)               |                                                                                                          |
+|           MONITORENTER at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:71)                  |                                                                                                          |
+|           array ➜ IntArray#1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:73)            |                                                                                                          |
+|           arrayRead(IntArray#1, 0): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:78)   |                                                                                                          |
+|             oldArray[0].getVolatile(): 0 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95) |                                                                                                          |
+|           changeWord.applyAsInt(0): 2 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:84)   |                                                                                                          |
+|           newArray[0].setVolatile(2) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:85)    |                                                                                                          |
+|           MONITOREXIT at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:90)                   |                                                                                                          |
+|     statusBit(0): 0 at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:14)          |                                                                                                          |
+|     bitSet.set(0, true) at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:14)      |                                                                                                          |
+|       set(0): false at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:114)                           |                                                                                                          |
+|         wordMaskForIndex(0): 1 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:61)                 |                                                                                                          |
+|         changeWord(0, Lambda#2): 2 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:62)             |                                                                                                          |
+|           assertNonNegative(0) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:69)          |                                                                                                          |
+|           wordIndex(0): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:70)               |                                                                                                          |
+|           MONITORENTER at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:71)                  |                                                                                                          |
+|           array ➜ IntArray#1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:73)            |                                                                                                          |
+|           arrayRead(IntArray#1, 0): 2 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:78)   |                                                                                                          |
+|             oldArray[0].getVolatile(): 2 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95) |                                                                                                          |
+|           changeWord.applyAsInt(2): 3 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:84)   |                                                                                                          |
+|           newArray[0].setVolatile(3) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:85)    |                                                                                                          |
+|           MONITOREXIT at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:90)                   |                                                                                                          |
+|     MONITOREXIT at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)               |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                          | get(): false                                                                                             |
+|                                                                                                          |   bits.get(0): false at FindingThreeStateBitSetTornGetTest.get(FindingThreeStateBitSetTornGetTest.kt:27) |
+|                                                                                                          |     statusBit(0): 0 at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:38)          |
+|                                                                                                          |     bitSet.get(0): true at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:38)      |
+|                                                                                                          |       getWord(0): 3 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                           |
+|                                                                                                          |         assertNonNegative(0) at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:150)              |
+|                                                                                                          |         wordIndex(0): 0 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:151)                   |
+|                                                                                                          |         array ➜ IntArray#1 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:152)                |
+|                                                                                                          |         arrayRead(IntArray#1, 0): 3 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:153)       |
+|                                                                                                          |           oldArray[0].getVolatile(): 3 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95)   |
+|                                                                                                          |       wordMaskForIndex(0): 1 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                  |
+|                                                                                                          |     valueBit(0): 1 at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:39)           |
+|                                                                                                          |     bitSet.get(1): false at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:39)     |
+|                                                                                                          |       getWord(1): 0 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                           |
+|                                                                                                          |         assertNonNegative(1) at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:150)              |
+|                                                                                                          |         wordIndex(1): 0 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:151)                   |
+|                                                                                                          |         array ➜ IntArray#1 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:152)                |
+|                                                                                                          |         arrayRead(IntArray#1, 0): 0 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:153)       |
+|                                                                                                          |           switch                                                                                         |
+| set(0)                                                                                                   |                                                                                                          |
+|   state(0): null at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26)     |                                                                                                          |
+|   bits.set(0, null) at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26)  |                                                                                                          |
+|     MONITORENTER at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)              |                                                                                                          |
+|     statusBit(0): 0 at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:10)          |                                                                                                          |
+|     bitSet.set(0, false) at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:10)     |                                                                                                          |
+|       clear(0): true at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:117)                          |                                                                                                          |
+|         wordMaskForIndex(0): 1 at ConcurrentBitSetImpl.clear(ConcurrentBitSetImpl.java:126)              |                                                                                                          |
+|         changeWord(0, Lambda#3): 3 at ConcurrentBitSetImpl.clear(ConcurrentBitSetImpl.java:127)          |                                                                                                          |
+|           assertNonNegative(0) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:69)          |                                                                                                          |
+|           wordIndex(0): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:70)               |                                                                                                          |
+|           MONITORENTER at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:71)                  |                                                                                                          |
+|           array ➜ IntArray#1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:73)            |                                                                                                          |
+|           arrayRead(IntArray#1, 0): 3 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:78)   |                                                                                                          |
+|             oldArray[0].getVolatile(): 3 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95) |                                                                                                          |
+|           changeWord.applyAsInt(3): 2 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:84)   |                                                                                                          |
+|           newArray[0].setVolatile(2) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:85)    |                                                                                                          |
+|           MONITOREXIT at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:90)                   |                                                                                                          |
+|     MONITOREXIT at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)               |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+| set(1)                                                                                                   |                                                                                                          |
+|   state(1): false at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26)    |                                                                                                          |
+|   bits.set(0, false) at FindingThreeStateBitSetTornGetTest.set(FindingThreeStateBitSetTornGetTest.kt:26) |                                                                                                          |
+|     MONITORENTER at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)              |                                                                                                          |
+|     valueBit(0): 1 at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:13)           |                                                                                                          |
+|     bitSet.set(1, false) at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:13)     |                                                                                                          |
+|       clear(1): true at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:117)                          |                                                                                                          |
+|         wordMaskForIndex(1): 2 at ConcurrentBitSetImpl.clear(ConcurrentBitSetImpl.java:126)              |                                                                                                          |
+|         changeWord(1, Lambda#4): 2 at ConcurrentBitSetImpl.clear(ConcurrentBitSetImpl.java:127)          |                                                                                                          |
+|           assertNonNegative(1) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:69)          |                                                                                                          |
+|           wordIndex(1): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:70)               |                                                                                                          |
+|           MONITORENTER at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:71)                  |                                                                                                          |
+|           array ➜ IntArray#1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:73)            |                                                                                                          |
+|           arrayRead(IntArray#1, 0): 2 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:78)   |                                                                                                          |
+|             oldArray[0].getVolatile(): 2 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95) |                                                                                                          |
+|           changeWord.applyAsInt(2): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:84)   |                                                                                                          |
+|           newArray[0].setVolatile(0) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:85)    |                                                                                                          |
+|           MONITOREXIT at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:90)                   |                                                                                                          |
+|     statusBit(0): 0 at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:14)          |                                                                                                          |
+|     bitSet.set(0, true) at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:14)      |                                                                                                          |
+|       set(0): false at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:114)                           |                                                                                                          |
+|         wordMaskForIndex(0): 1 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:61)                 |                                                                                                          |
+|         changeWord(0, Lambda#5): 0 at ConcurrentBitSetImpl.set(ConcurrentBitSetImpl.java:62)             |                                                                                                          |
+|           assertNonNegative(0) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:69)          |                                                                                                          |
+|           wordIndex(0): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:70)               |                                                                                                          |
+|           MONITORENTER at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:71)                  |                                                                                                          |
+|           array ➜ IntArray#1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:73)            |                                                                                                          |
+|           arrayRead(IntArray#1, 0): 0 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:78)   |                                                                                                          |
+|             oldArray[0].getVolatile(): 0 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95) |                                                                                                          |
+|           changeWord.applyAsInt(0): 1 at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:84)   |                                                                                                          |
+|           switch                                                                                         |                                                                                                          |
+|                                                                                                          |           oldArray[0].getVolatile(): 0 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95)   |
+|                                                                                                          |       wordMaskForIndex(1): 2 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                  |
+|                                                                                                          |   result: false                                                                                          |
+|                                                                                                          | get(): null                                                                                              |
+|                                                                                                          |   bits.get(0): null at FindingThreeStateBitSetTornGetTest.get(FindingThreeStateBitSetTornGetTest.kt:27)  |
+|                                                                                                          |     statusBit(0): 0 at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:38)          |
+|                                                                                                          |     bitSet.get(0): false at ConcurrentThreeStateBitSetImpl.get(ConcurrentThreeStateBitSetImpl.kt:38)     |
+|                                                                                                          |       getWord(0): 0 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                           |
+|                                                                                                          |         assertNonNegative(0) at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:150)              |
+|                                                                                                          |         wordIndex(0): 0 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:151)                   |
+|                                                                                                          |         array ➜ IntArray#1 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:152)                |
+|                                                                                                          |         arrayRead(IntArray#1, 0): 0 at ConcurrentBitSetImpl.getWord(ConcurrentBitSetImpl.java:153)       |
+|                                                                                                          |           oldArray[0].getVolatile(): 0 at ConcurrentBitSetImpl.arrayRead(ConcurrentBitSetImpl.java:95)   |
+|                                                                                                          |       wordMaskForIndex(0): 1 at ConcurrentBitSetImpl.get(ConcurrentBitSetImpl.java:146)                  |
+|                                                                                                          |   result: null                                                                                           |
+|           newArray[0].setVolatile(1) at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:85)    |                                                                                                          |
+|           MONITOREXIT at ConcurrentBitSetImpl.changeWord(ConcurrentBitSetImpl.java:90)                   |                                                                                                          |
+|     MONITOREXIT at ConcurrentThreeStateBitSetImpl.set(ConcurrentThreeStateBitSetImpl.kt:8)               |                                                                                                          |
+|   result: void                                                                                           |                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingThreeStateBitSetTornGetTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingThreeStateBitSetTornGetTest method=classic status=FAIL millis=12209

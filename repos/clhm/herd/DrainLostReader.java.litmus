@@ -1,0 +1,21 @@
+Java DrainLostReader
+
+{
+s = 0; n = 0; d = 0;
+0:S=s; 0:N=n; 0:D=d;
+1:S=s; 1:N=n; 1:D=d;
+}
+
+Thread0 {
+  S.setRelease(2);
+  D.setRelease(1);
+  int r = N.getVolatile();
+}
+
+Thread1 {
+  int a = N.compareAndExchange(0, 1);
+  S.setRelease(1);
+}
+
+exists
+(0:r=0 /\ s=2)

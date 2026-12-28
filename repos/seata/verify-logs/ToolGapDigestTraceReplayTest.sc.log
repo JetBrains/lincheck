@@ -1,0 +1,266 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| inc()    | inc()    |
+| ------------------- |
+| inc()    |          |
+| ------------------- |
+
+= Invalid execution results =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| inc(): 0 | inc(): 0 |
+| ------------------- |
+| inc(): 1 |          |
+| ------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------- |
+|                           Thread 1                            |                           Thread 2                            |
+| ----------------------------------------------------------------------------------------------------------------------------- |
+| inc(): 0                                                      |                                                               |
+|   doInc(): 0                                                  |                                                               |
+|     switch                                                    |                                                               |
+|                                                               | inc(): 0                                                      |
+|                                                               |   switch                                                      |
+|     digest ➜ true                                             |                                                               |
+|     MessageDigest.getInstance("SHA-256"): CloneableDelegate#1 |                                                               |
+|     switch                                                    |                                                               |
+|                                                               |   doInc(): 0                                                  |
+|                                                               |     switch                                                    |
+|     switch                                                    |                                                               |
+|                                                               |     digest ➜ true                                             |
+|                                                               |     MessageDigest.getInstance("SHA-256"): CloneableDelegate#2 |
+|                                                               |     switch                                                    |
+|     ByteArray#1[0] = 1                                        |                                                               |
+|     switch                                                    |                                                               |
+|                                                               |     switch                                                    |
+|     ByteArray#1[1] = 2                                        |                                                               |
+|     switch                                                    |                                                               |
+|                                                               |     ByteArray#2[0] = 1                                        |
+|                                                               |     switch                                                    |
+|     ByteArray#1[2] = 3                                        |                                                               |
+|     CloneableDelegate#1.digest(ByteArray#1): ByteArray#3      |                                                               |
+|     switch                                                    |                                                               |
+|                                                               |     ByteArray#2[1] = 2                                        |
+|                                                               |     switch                                                    |
+|     x ➜ 0                                                     |                                                               |
+|     switch                                                    |                                                               |
+|                                                               |     ByteArray#2[2] = 3                                        |
+|                                                               |     CloneableDelegate#2.digest(ByteArray#2): ByteArray#4      |
+|                                                               |     x ➜ 0                                                     |
+|                                                               |     switch                                                    |
+|     x = 1                                                     |                                                               |
+|   result: 0                                                   |                                                               |
+|                                                               |     x = 1                                                     |
+|                                                               |   result: 0                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------- |
+| inc(): 1                                                      |                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Thread 1                                                          |                                                         Thread 2                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inc(): 0                                                                                                                  |                                                                                                                           |
+|   doInc(): 0 at ToolGapDigestTraceReplayTest.inc(ToolGapDigestTraceReplayTest.kt:26)                                      |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           | inc(): 0                                                                                                                  |
+|                                                                                                                           |   switch                                                                                                                  |
+|     digest ➜ true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                             |                                                                                                                           |
+|     MessageDigest.getInstance("SHA-256"): CloneableDelegate#1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18) |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |   doInc(): 0 at ToolGapDigestTraceReplayTest.inc(ToolGapDigestTraceReplayTest.kt:26)                                      |
+|                                                                                                                           |     switch                                                                                                                |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |     digest ➜ true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                             |
+|                                                                                                                           |     MessageDigest.getInstance("SHA-256"): CloneableDelegate#2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18) |
+|                                                                                                                           |     switch                                                                                                                |
+|     ByteArray#1[0] = 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |     switch                                                                                                                |
+|     ByteArray#1[1] = 2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |     ByteArray#2[0] = 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |
+|                                                                                                                           |     switch                                                                                                                |
+|     ByteArray#1[2] = 3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     CloneableDelegate#1.digest(ByteArray#1): ByteArray#3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)      |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |     ByteArray#2[1] = 2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |
+|                                                                                                                           |     switch                                                                                                                |
+|     x ➜ 0 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)                                                     |                                                                                                                           |
+|     switch                                                                                                                |                                                                                                                           |
+|                                                                                                                           |     ByteArray#2[2] = 3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |
+|                                                                                                                           |     CloneableDelegate#2.digest(ByteArray#2): ByteArray#4 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)      |
+|                                                                                                                           |     x ➜ 0 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)                                                     |
+|                                                                                                                           |     switch                                                                                                                |
+|     x = 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)                                                     |                                                                                                                           |
+|   result: 0                                                                                                               |                                                                                                                           |
+|                                                                                                                           |     x = 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)                                                     |
+|                                                                                                                           |   result: 0                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inc(): 1                                                                                                                  |                                                                                                                           |
+|   doInc(): 1 at ToolGapDigestTraceReplayTest.inc(ToolGapDigestTraceReplayTest.kt:26)                                      |                                                                                                                           |
+|     digest ➜ true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                             |                                                                                                                           |
+|     MessageDigest.getInstance("SHA-256"): CloneableDelegate#3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18) |                                                                                                                           |
+|     ByteArray#5[0] = 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     ByteArray#5[1] = 2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     ByteArray#5[2] = 3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)                                        |                                                                                                                           |
+|     CloneableDelegate#3.digest(ByteArray#5): ByteArray#6 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)      |                                                                                                                           |
+|     x ➜ 1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)                                                     |                                                                                                                           |
+|     x = 2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)                                                     |                                                                                                                           |
+|   result: 1                                                                                                               |                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapDigestTraceReplayTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start inc()
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final read=true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Alloc byte[]#2
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) byte[]#2[0] write=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0
+  T0:9: Write Plain (as Volatile) byte[]#2[1] write=2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0
+  T0:10: Write Plain (as Volatile) byte[]#2[2] write=3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0
+  T0:11: Read^req Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x read=0 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:13: Write Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x write=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)
+    hb: T-1:0
+  T0:14: Actor End inc()
+    hb: T-1:0
+  T0:15: ThreadFinish [0]
+    hb: T-1:0
+  T0:16: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:17: ThreadJoin^rsp []
+    senders: T1:13
+    hb: T-1:0, T1:13
+  T0:18: Actor Start inc()
+    hb: T-1:0, T1:13
+  T0:19: Read^req Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T1:13
+  T0:20: Read^rsp Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final read=true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T1:13
+  T0:21: Alloc byte[]#3
+    hb: T-1:0, T1:13
+  T0:22: Write Plain (as Volatile) byte[]#3[0] write=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T1:13
+  T0:23: Write Plain (as Volatile) byte[]#3[1] write=2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T1:13
+  T0:24: Write Plain (as Volatile) byte[]#3[2] write=3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T1:13
+  T0:25: Read^req Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    hb: T-1:0, T1:13
+  T0:26: Read^rsp Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x read=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    rf: T1:11
+    hb: T-1:0, T1:13
+  T0:27: Write Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x write=2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)
+    hb: T-1:0, T1:13
+  T0:28: Actor End inc()
+    hb: T-1:0, T1:13
+  T0:29: ThreadFinish [0]
+    hb: T-1:0, T1:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start inc()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain (as Volatile) ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest final read=true at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Alloc byte[]#4
+    hb: T-1:0, T0:3
+  T1:6: Write Plain (as Volatile) byte[]#4[0] write=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:7: Write Plain (as Volatile) byte[]#4[1] write=2 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Write Plain (as Volatile) byte[]#4[2] write=3 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x read=0 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:11: Write Volatile ToolGapDigestTraceReplayTest#1.DigestRaceBase.x write=1 at DigestRaceBase.doInc(ToolGapDigestTraceReplayTest.kt:20)
+    hb: T-1:0, T0:3
+  T1:12: Actor End inc()
+    hb: T-1:0, T0:3
+  T1:13: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  ToolGapDigestTraceReplayTest#1.DigestRaceBase.digest: T0:2
+  ToolGapDigestTraceReplayTest#1.DigestRaceBase.x: T0:2 -> T0:13 -> T1:11 -> T0:27
+  byte[]#2[0]: T0:7 -> T0:8
+  byte[]#2[1]: T0:7 -> T0:9
+  byte[]#2[2]: T0:7 -> T0:10
+  byte[]#3[0]: T0:21 -> T0:22
+  byte[]#3[1]: T0:21 -> T0:23
+  byte[]#3[2]: T0:21 -> T0:24
+  byte[]#4[0]: T1:5 -> T1:6
+  byte[]#4[1]: T1:5 -> T1:7
+  byte[]#4[2]: T1:5 -> T1:8
+
+---- FAILURE: sc(ToolGapDigestTraceReplayTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ToolGapDigestTraceReplayTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapDigestTraceReplayTest method=sc status=FAIL millis=11295

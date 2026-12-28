@@ -1,0 +1,12 @@
+AArch64 JsonPathSegmentsReread
+"JSONPath.eval (JSONPath.java:119-120) as FindingJsonPathEvalTest.jmm reports it: the reader loads the plain field segments (s = 1: the published array), then loads it again in the loop condition and gets the older null (0). Two plain loads of one location: coherence (CoRR)."
+{
+s=0;
+0:X1=s;
+1:X1=s;
+0:X5=1;
+}
+ P0             | P1             ;
+ STR W5,[X1]    | LDR W3,[X1]    ;
+                | LDR W4,[X1]    ;
+exists (1:X3=1 /\ 1:X4=0)

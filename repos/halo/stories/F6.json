@@ -1,0 +1,31 @@
+{
+  "finding": "F6",
+  "caption": "InMemoryReactiveIndexedSessionRepository; user u has session s1; T1 saves a second session s2 of u (login) while T2 deletes s1 (logout).",
+  "threads": [
+    {"id": "T1", "name": "save(s2)"},
+    {"id": "T2", "name": "deleteById(s1)"}
+  ],
+  "state": [
+    {"key": "u", "label": "indexSessionIdMap: u →", "kind": "value"},
+    {"key": "S", "label": "set S (content)", "kind": "value"},
+    {"key": "pending", "label": "T1 add in flight", "kind": "pending"}
+  ],
+  "initial": {"u": "absent", "S": "-", "pending": []},
+  "steps": [
+    {"thread": "init", "op": "save(s1)", "action": "updateIndex: computeIfAbsent(u) creates S and adds s1",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:103-105", "set": {"u": "S", "S": "{s1}"}},
+    {"thread": "T1", "op": "save(s2)", "action": "updateIndex: computeIfAbsent(u) finds S and returns it",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:104", "reads": "u → S"},
+    {"thread": "T1", "op": "save(s2)", "action": "calls S.add(s2) outside computeIfAbsent; switched out before the id is stored",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:105", "set": {"pending": ["S.add(s2)"]}},
+    {"thread": "T2", "op": "deleteById(s1)", "action": "removeIndex: computeIfPresent(u) removes s1 from S",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:81-82", "set": {"S": "{}"}},
+    {"thread": "T2", "op": "deleteById(s1)", "action": "S is empty, so the function returns null and the map drops u",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:83", "set": {"u": "absent"}, "mark": "bad"},
+    {"thread": "T1", "op": "save(s2)", "action": "the add completes: s2 goes into S, which is no longer in the map",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:105", "set": {"S": "{s2}", "pending": []}, "mark": "bad"},
+    {"thread": "after", "op": "findByPrincipalName(u)", "action": "reads the map: no entry for u",
+     "src": "InMemoryReactiveIndexedSessionRepository.java:62", "result": "{}"}
+  ],
+  "outcome": "s2 is a live session of u, but findByPrincipalName(u) returns an empty map. In either order of the login and the logout, it returns {s2}."
+}

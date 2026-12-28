@@ -1,0 +1,445 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+| Thread 1 |    Thread 2    |
+| ------------------------- |
+| inc(2)   |                |
+| ------------------------- |
+| inc(1)   | closeBreaker() |
+| ------------------------- |
+| isOpen() |                |
+| ------------------------- |
+
+= Invalid execution results =
+| ------------------------------------- |
+|    Thread 1    |       Thread 2       |
+| ------------------------------------- |
+| inc(2): void   |                      |
+| ------------------------------------- |
+| inc(1): void   | closeBreaker(): void |
+| ------------------------------------- |
+| isOpen(): true |                      |
+| ------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------- |
+|                         Thread 1                         |                      Thread 2                      |
+| ------------------------------------------------------------------------------------------------------------- |
+| inc(2)                                                   |                                                    |
+| ------------------------------------------------------------------------------------------------------------- |
+| inc(1)                                                   |                                                    |
+|   switch                                                 |                                                    |
+|                                                          | closeBreaker()                                     |
+|                                                          |   switch                                           |
+|   breaker ➜ ThresholdCircuitBreaker#1                    |                                                    |
+|   breaker.incrementAndCheckState(1): false               |                                                    |
+|     switch                                               |                                                    |
+|                                                          |   switch                                           |
+|     threshold ➜ 2                                        |                                                    |
+|     switch                                               |                                                    |
+|                                                          |   breaker ➜ ThresholdCircuitBreaker#1              |
+|                                                          |   breaker.close()                                  |
+|                                                          |     close()                                        |
+|                                                          |       switch                                       |
+|     used ➜ AtomicLong#1                                  |                                                    |
+|     switch                                               |                                                    |
+|                                                          |       AbstractCircuitBreaker$State.CLOSED ➜ CLOSED |
+|                                                          |       changeState(CLOSED)                          |
+|                                                          |         switch                                     |
+|     used.accumulateAndGet(1, Lambda#7): 3                |                                                    |
+|       switch                                             |                                                    |
+|                                                          |         state ➜ AtomicReference#1                  |
+|                                                          |         newState.oppositeState(): OPEN             |
+|                                                          |           switch                                   |
+|       switch                                             |                                                    |
+|                                                          |           OPEN ➜ OPEN                              |
+|                                                          |         switch                                     |
+|       AtomicLong#1.get(): 2                              |                                                    |
+|       accumulatorFunction.applyAsLong(2, 1): 3           |                                                    |
+|       switch                                             |                                                    |
+|                                                          |         switch                                     |
+|       AtomicLong#1.weakCompareAndSetVolatile(2, 3): true |                                                    |
+|     threshold ➜ 2                                        |                                                    |
+|     open()                                               |                                                    |
+|     checkState(): false                                  |                                                    |
+|   result: void                                           |                                                    |
+|                                                          |         state.compareAndSet(OPEN, CLOSED): false   |
+|                                                          |     used ➜ AtomicLong#1                            |
+|                                                          |     used.set(0)                                    |
+|                                                          |   result: void                                     |
+| ------------------------------------------------------------------------------------------------------------- |
+| isOpen(): true                                           |                                                    |
+| ------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                               Thread 1                                                               |                                                         Thread 2                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inc(2)                                                                                                                               |                                                                                                                          |
+|   breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)                      |                                                                                                                          |
+|   breaker.incrementAndCheckState(2): true at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)                  |                                                                                                                          |
+|     threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)                                |                                                                                                                          |
+|     used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)                          |                                                                                                                          |
+|     used.accumulateAndGet(2, Lambda#7): 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)        |                                                                                                                          |
+|       AtomicLong#1.get(): 0 at AtomicLong.accumulateAndGet(AtomicLong.java:347)                                                      |                                                                                                                          |
+|       accumulatorFunction.applyAsLong(0, 2): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:350)                                   |                                                                                                                          |
+|       AtomicLong#1.weakCompareAndSetVolatile(0, 2): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)                         |                                                                                                                          |
+|     threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)                                |                                                                                                                          |
+|     checkState(): true at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)                           |                                                                                                                          |
+|       isOpen(): false at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)                                         |                                                                                                                          |
+|         state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                  |                                                                                                                          |
+|         state.get(): CLOSED at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                        |                                                                                                                          |
+|         AbstractCircuitBreaker.isOpen(CLOSED): false at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)               |                                                                                                                          |
+|           AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)                  |                                                                                                                          |
+|   result: void                                                                                                                       |                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| inc(1)                                                                                                                               |                                                                                                                          |
+|   switch                                                                                                                             |                                                                                                                          |
+|                                                                                                                                      | closeBreaker()                                                                                                           |
+|                                                                                                                                      |   switch                                                                                                                 |
+|   breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)                      |                                                                                                                          |
+|   breaker.incrementAndCheckState(1): false at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)                 |                                                                                                                          |
+|     switch                                                                                                                           |                                                                                                                          |
+|                                                                                                                                      |   switch                                                                                                                 |
+|     threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)                                |                                                                                                                          |
+|     switch                                                                                                                           |                                                                                                                          |
+|                                                                                                                                      |   breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24) |
+|                                                                                                                                      |   breaker.close() at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)                     |
+|                                                                                                                                      |     close() at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:99)                                            |
+|                                                                                                                                      |       switch                                                                                                             |
+|     used ➜ AtomicLong#1 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)                          |                                                                                                                          |
+|     switch                                                                                                                           |                                                                                                                          |
+|                                                                                                                                      |       AbstractCircuitBreaker$State.CLOSED ➜ CLOSED at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)      |
+|                                                                                                                                      |       changeState(CLOSED) at AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)                               |
+|                                                                                                                                      |         switch                                                                                                           |
+|     used.accumulateAndGet(1, Lambda#7): 3 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)        |                                                                                                                          |
+|       switch                                                                                                                         |                                                                                                                          |
+|                                                                                                                                      |         state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)                 |
+|                                                                                                                                      |         newState.oppositeState(): OPEN at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)            |
+|                                                                                                                                      |           switch                                                                                                         |
+|       switch                                                                                                                         |                                                                                                                          |
+|                                                                                                                                      |           OPEN ➜ OPEN at AbstractCircuitBreaker.State$1.oppositeState(AbstractCircuitBreaker.java:45)                    |
+|                                                                                                                                      |         switch                                                                                                           |
+|       AtomicLong#1.get(): 2 at AtomicLong.accumulateAndGet(AtomicLong.java:347)                                                      |                                                                                                                          |
+|       accumulatorFunction.applyAsLong(2, 1): 3 at AtomicLong.accumulateAndGet(AtomicLong.java:350)                                   |                                                                                                                          |
+|       switch                                                                                                                         |                                                                                                                          |
+|                                                                                                                                      |         switch                                                                                                           |
+|       AtomicLong#1.weakCompareAndSetVolatile(2, 3): true at AtomicLong.accumulateAndGet(AtomicLong.java:351)                         |                                                                                                                          |
+|     threshold ➜ 2 at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)                                |                                                                                                                          |
+|     open() at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:142)                                       |                                                                                                                          |
+|       AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)                       |                                                                                                                          |
+|       changeState(OPEN) at AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)                                              |                                                                                                                          |
+|         state ➜ AtomicReference#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)                             |                                                                                                                          |
+|         newState.oppositeState(): CLOSED at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)                      |                                                                                                                          |
+|           CLOSED ➜ CLOSED at AbstractCircuitBreaker.State$2.oppositeState(AbstractCircuitBreaker.java:57)                            |                                                                                                                          |
+|         state.compareAndSet(CLOSED, OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)               |                                                                                                                          |
+|         changeSupport ➜ PropertyChangeSupport#1 at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)               |                                                                                                                          |
+|         AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)             |                                                                                                                          |
+|           AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)                  |                                                                                                                          |
+|         AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)             |                                                                                                                          |
+|           AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)                  |                                                                                                                          |
+|         changeSupport.firePropertyChange("open", false, true) at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118) |                                                                                                                          |
+|     checkState(): false at ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:144)                          |                                                                                                                          |
+|       isOpen(): true at ThresholdCircuitBreaker.checkState(ThresholdCircuitBreaker.java:87)                                          |                                                                                                                          |
+|         state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                  |                                                                                                                          |
+|         state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                          |                                                                                                                          |
+|         AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                  |                                                                                                                          |
+|           AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)                  |                                                                                                                          |
+|   result: void                                                                                                                       |                                                                                                                          |
+|                                                                                                                                      |         state.compareAndSet(OPEN, CLOSED): false at AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)  |
+|                                                                                                                                      |     used ➜ AtomicLong#1 at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)                               |
+|                                                                                                                                      |     used.set(0) at ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)                                       |
+|                                                                                                                                      |   result: void                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isOpen(): true                                                                                                                       |                                                                                                                          |
+|   breaker ➜ ThresholdCircuitBreaker#1 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)                   |                                                                                                                          |
+|   breaker.isOpen(): true at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)                                |                                                                                                                          |
+|     state ➜ AtomicReference#1 at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                      |                                                                                                                          |
+|     state.get(): OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                                              |                                                                                                                          |
+|     AbstractCircuitBreaker.isOpen(OPEN): true at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)                      |                                                                                                                          |
+|       AbstractCircuitBreaker$State.OPEN ➜ OPEN at AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)                      |                                                                                                                          |
+|   result: true                                                                                                                       |                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingThresholdCloseRaceTest#1
+    hb: T-1:0
+  T0:3: Actor Start inc(2)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc ThresholdCircuitBreaker$$Lambda$177#4
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicLong#3.value read=0 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicLong#3.value compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicLong#3.value read=0 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile AtomicLong#3.value write=2 compareAndSet(0, 2) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:16: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile AtomicReference#5.value read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Actor End inc(2)
+    hb: T-1:0
+  T0:25: ThreadFinish [0]
+    hb: T-1:0
+  T0:26: ThreadFork [1]
+    hb: T-1:0
+  T0:27: Actor Start inc(1)
+    hb: T-1:0
+  T0:28: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    hb: T-1:0
+  T0:29: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.inc(FindingThresholdCloseRaceTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:136)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc ThresholdCircuitBreaker$$Lambda$177#8
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicLong#3.value at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicLong#3.value read=2 at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:347)
+    rf: T0:15
+    hb: T-1:0
+  T0:37: Read^req Volatile AtomicLong#3.value compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile AtomicLong#3.value read=2 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    rf: T0:15
+    hb: T-1:0
+  T0:39: Write Volatile AtomicLong#3.value write=3 compareAndSet(2, 3) at java/util/concurrent/atomic/AtomicLong.accumulateAndGet(AtomicLong.java:351)
+    hb: T-1:0
+  T0:40: Read^req Volatile ThresholdCircuitBreaker#2.threshold final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile ThresholdCircuitBreaker#2.threshold final read=2 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.incrementAndCheckState(ThresholdCircuitBreaker.java:141)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.open(AbstractCircuitBreaker.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile AbstractCircuitBreaker$State$2.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile AbstractCircuitBreaker$State$2.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$2.oppositeState(AbstractCircuitBreaker.java:57)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile AtomicReference#5.value compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Write Volatile AtomicReference#5.value write=#7 compareAndSet(#6, #7) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0
+  T0:51: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport final read=PropertyChangeSupport#9 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0
+  T0:61: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Actor End inc(1)
+    hb: T-1:0
+  T0:64: ThreadFinish [0]
+    hb: T-1:0
+  T0:65: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:66: ThreadJoin^rsp []
+    senders: T1:17
+    hb: T-1:0, T1:17
+  T0:67: Actor Start isOpen()
+    hb: T-1:0, T1:17
+  T0:68: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    hb: T-1:0, T1:17
+  T0:69: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.isOpen(FindingThresholdCloseRaceTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:17
+  T0:70: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:71: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:72: Read^req Volatile AtomicReference#5.value at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    hb: T-1:0, T1:17
+  T0:73: Read^rsp Volatile AtomicReference#5.value read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:155)
+    rf: T0:50
+    hb: T-1:0, T1:17
+  T0:74: Read^req Volatile AbstractCircuitBreaker$State.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    hb: T-1:0, T1:17
+  T0:75: Read^rsp Volatile AbstractCircuitBreaker$State.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.isOpen(AbstractCircuitBreaker.java:83)
+    rf: T-1:0
+    hb: T-1:0, T1:17
+  T0:76: Actor End isOpen()
+    hb: T-1:0, T1:17
+  T0:77: ThreadFinish [0]
+    hb: T-1:0, T1:17
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:26
+    hb: T-1:0, T0:26
+  T1:2: Actor Start closeBreaker()
+    hb: T-1:0, T0:26
+  T1:3: Read^req Volatile FindingThresholdCloseRaceTest#1.breaker final at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    hb: T-1:0, T0:26
+  T1:4: Read^rsp Volatile FindingThresholdCloseRaceTest#1.breaker final read=ThresholdCircuitBreaker#2 at FindingThresholdCloseRaceTest.closeBreaker(FindingThresholdCloseRaceTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:26
+  T1:5: Read^req Volatile AbstractCircuitBreaker$State.CLOSED final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    hb: T-1:0, T0:26
+  T1:6: Read^rsp Volatile AbstractCircuitBreaker$State.CLOSED final read=#6 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.close(AbstractCircuitBreaker.java:133)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:7: Read^req Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:8: Read^rsp Volatile ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state final read=AtomicReference#5 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:9: Read^req Volatile AbstractCircuitBreaker$State$1.OPEN final at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    hb: T-1:0, T0:26
+  T1:10: Read^rsp Volatile AbstractCircuitBreaker$State$1.OPEN final read=#7 at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker$State$1.oppositeState(AbstractCircuitBreaker.java:45)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:11: Read^req Volatile AtomicReference#5.value compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    hb: T-1:0, T0:26
+  T1:12: Read^rsp Volatile AtomicReference#5.value read=#6 compareAndSet(#7, #6) at org/apache/commons/lang3/concurrent/AbstractCircuitBreaker.changeState(AbstractCircuitBreaker.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:13: Read^req Volatile ThresholdCircuitBreaker#2.used final at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:14: Read^rsp Volatile ThresholdCircuitBreaker#2.used final read=AtomicLong#3 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    rf: T-1:0
+    hb: T-1:0, T0:26
+  T1:15: Write Volatile AtomicLong#3.value write=0 at org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.close(ThresholdCircuitBreaker.java:100)
+    hb: T-1:0, T0:26
+  T1:16: Actor End closeBreaker()
+    hb: T-1:0, T0:26
+  T1:17: ThreadFinish [1]
+    hb: T-1:0, T0:26
+Coherence (adjacent atomic writes, including initialization):
+  AbstractCircuitBreaker$State$1.OPEN: T-1:0
+  AbstractCircuitBreaker$State$2.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.CLOSED: T-1:0
+  AbstractCircuitBreaker$State.OPEN: T-1:0
+  AtomicLong#3.value: T-1:0 -> T0:15 -> T0:39 -> T1:15
+  AtomicReference#5.value: T-1:0 -> T0:50
+  FindingThresholdCloseRaceTest#1.breaker: T0:2
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.changeSupport: T-1:0
+  ThresholdCircuitBreaker#2.AbstractCircuitBreaker.state: T-1:0
+  ThresholdCircuitBreaker#2.threshold: T-1:0
+  ThresholdCircuitBreaker#2.used: T-1:0
+
+---- FAILURE: sc(FindingThresholdCloseRaceTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingThresholdCloseRaceTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingThresholdCloseRaceTest method=sc status=FAIL millis=9173

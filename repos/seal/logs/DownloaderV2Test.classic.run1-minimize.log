@@ -1,0 +1,120 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| restart()    |          |
+| ----------------------- |
+| progress(11) | cancel() |
+| progress(11) | state()  |
+| ----------------------- |
+| state()      |          |
+| ----------------------- |
+
+[WARN] Failed to retransform classes in batch of size 3, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterReadField(ManagedStrategy.kt:1372)
+		at sun.nio.ch.lincheck.Injections.afterReadField(Injections.java:734)
+		at androidx.compose.runtime.snapshots.SnapshotKt.currentSnapshot(Snapshot.kt:1235)
+		at androidx.compose.runtime.snapshots.Snapshot$Companion.getCurrent(Snapshot.kt:292)
+		at androidx.compose.runtime.snapshots.SnapshotKt.readable(Snapshot.kt:2072)
+		at androidx.compose.runtime.snapshots.SnapshotStateMap.getReadable$runtime(SnapshotStateMap.kt:111)
+		at androidx.compose.runtime.snapshots.SnapshotStateMap.get(SnapshotStateMap.kt:76)
+		at com.junkfood.seal.download.DownloaderV2Impl.getState(DownloaderV2.kt:189)
+		at com.junkfood.seal.download.DownloaderV2Impl.getDownloadState(DownloaderV2.kt:195)
+		at com.junkfood.seal.download.DownloaderV2Impl.restartImpl(DownloaderV2.kt:380)
+		at com.junkfood.seal.download.DownloaderV2Impl.restart(DownloaderV2.kt:185)
+		at DownloaderV2Test.restart(DownloaderV2Test.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| restart()    |          |
+| ----------------------- |
+| progress(11) | cancel() |
+| progress(11) |          |
+| ----------------------- |
+| state()      |          |
+| ----------------------- |
+
+
+= Scenario 2 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| restart()    |
+| progress(11) |
+| progress(11) |
+| state()      |
+| ------------ |
+
+
+= Scenario 3 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| restart()    |          |
+| ----------------------- |
+| progress(11) | cancel() |
+| progress(11) |          |
+| ----------------------- |
+
+
+= Scenario 4 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| restart()    |
+| progress(11) |
+| progress(11) |
+| ------------ |
+
+
+= Scenario 5 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| restart()    |          |
+| ----------------------- |
+| progress(11) | cancel() |
+| ----------------------- |
+
+
+= Scenario 6 =
+| ------------ |
+|   Thread 1   |
+| ------------ |
+| restart()    |
+| progress(11) |
+| ------------ |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| restart() |
+| cancel()  |
+| --------- |
+
+
+= Scenario 8 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| progress(11) | cancel() |
+| ----------------------- |
+
+HUNT_RESULT class=DownloaderV2Test method=classic status=TIMEOUT millis=120000

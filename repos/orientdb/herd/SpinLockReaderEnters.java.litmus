@@ -1,0 +1,20 @@
+Java SpinLockReaderEnters
+
+{
+base = 0; tail = 0;
+0:B=base; 0:T=tail;
+1:B=base; 1:T=tail;
+}
+
+Thread0 {
+  int c = B.compareAndExchangeRelease(0, 1);
+  int t = T.getVolatile();
+}
+
+Thread1 {
+  int p = T.compareAndExchange(0, 1);
+  int b = B.getVolatile();
+}
+
+exists
+(0:c=0 /\ 0:t=0 /\ 1:p=0 /\ 1:b=0)

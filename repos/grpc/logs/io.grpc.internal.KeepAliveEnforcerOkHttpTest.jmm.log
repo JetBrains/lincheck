@@ -1,0 +1,246 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| ----------------------------------------- |
+|       Thread 1        |     Thread 2      |
+| ----------------------------------------- |
+| pingReceived(): true  |                   |
+| ----------------------------------------- |
+| pingReceived(): true  | frameSent(): void |
+| ----------------------------------------- |
+| pingReceived(): false |                   |
+| ----------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc KeepAliveEnforcerOkHttpTest#1
+    hb: T-1:0
+  T0:3: Actor Start pingReceived()
+    hb: T-1:0
+  T0:4: Read^req Plain KeepAliveEnforcerOkHttpTest#1.enforcer final at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    hb: T-1:0
+  T0:5: Read^rsp Plain KeepAliveEnforcerOkHttpTest#1.enforcer final read=KeepAliveEnforcer#2 at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain KeepAliveEnforcer#2.ticker final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    hb: T-1:0
+  T0:7: Read^rsp Plain KeepAliveEnforcer#2.ticker final read=FrozenKeepAliveTicker#3 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain KeepAliveEnforcer#2.hasOutstandingCalls at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0
+  T0:9: Read^rsp Plain KeepAliveEnforcer#2.hasOutstandingCalls read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain KeepAliveEnforcer#2.permitWithoutCalls final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0
+  T0:11: Read^rsp Plain KeepAliveEnforcer#2.permitWithoutCalls final read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain KeepAliveEnforcer#2.lastValidPingTime at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0
+  T0:13: Read^rsp Plain KeepAliveEnforcer#2.lastValidPingTime read=0 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0
+  T0:15: Read^rsp Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final read=7200000000000 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0
+  T0:17: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=0 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Write Plain KeepAliveEnforcer#2.pingStrikes write=1 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0
+  T0:19: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    hb: T-1:0
+  T0:20: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=1 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    rf: T0:18
+    hb: T-1:0
+  T0:21: Actor End pingReceived()
+    hb: T-1:0
+  T0:22: ThreadFinish [0]
+    hb: T-1:0
+  T0:23: ThreadFork [1]
+    hb: T-1:0
+  T0:24: Actor Start pingReceived()
+    hb: T-1:0
+  T0:25: Read^req Plain KeepAliveEnforcerOkHttpTest#1.enforcer final at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    hb: T-1:0
+  T0:26: Read^rsp Plain KeepAliveEnforcerOkHttpTest#1.enforcer final read=KeepAliveEnforcer#2 at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Read^req Plain KeepAliveEnforcer#2.ticker final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    hb: T-1:0
+  T0:28: Read^rsp Plain KeepAliveEnforcer#2.ticker final read=FrozenKeepAliveTicker#3 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain KeepAliveEnforcer#2.hasOutstandingCalls at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0
+  T0:30: Read^rsp Plain KeepAliveEnforcer#2.hasOutstandingCalls read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain KeepAliveEnforcer#2.permitWithoutCalls final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0
+  T0:32: Read^rsp Plain KeepAliveEnforcer#2.permitWithoutCalls final read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain KeepAliveEnforcer#2.lastValidPingTime at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0
+  T0:34: Read^rsp Plain KeepAliveEnforcer#2.lastValidPingTime read=0 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0
+  T0:36: Read^rsp Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final read=7200000000000 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0
+  T0:38: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=1 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    rf: T0:18
+    hb: T-1:0
+  T0:39: Write Plain KeepAliveEnforcer#2.pingStrikes write=2 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0
+  T0:40: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    hb: T-1:0
+  T0:41: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=2 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    rf: T0:39
+    hb: T-1:0
+  T0:42: Actor End pingReceived()
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:45: ThreadJoin^rsp []
+    senders: T1:10
+    hb: T-1:0, T1:10
+  T0:46: Actor Start pingReceived()
+    hb: T-1:0, T1:10
+  T0:47: Read^req Plain KeepAliveEnforcerOkHttpTest#1.enforcer final at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    hb: T-1:0, T1:10
+  T0:48: Read^rsp Plain KeepAliveEnforcerOkHttpTest#1.enforcer final read=KeepAliveEnforcer#2 at io/grpc/internal/KeepAliveEnforcerOkHttpTest.pingReceived(KeepAliveEnforcerOkHttpTest.kt:41)
+    rf: T0:2
+    hb: T-1:0, T1:10
+  T0:49: Read^req Plain KeepAliveEnforcer#2.ticker final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    hb: T-1:0, T1:10
+  T0:50: Read^rsp Plain KeepAliveEnforcer#2.ticker final read=FrozenKeepAliveTicker#3 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:58)
+    rf: T-1:0
+    hb: T-1:0, T1:10
+  T0:51: Read^req Plain KeepAliveEnforcer#2.hasOutstandingCalls at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0, T1:10
+  T0:52: Read^rsp Plain KeepAliveEnforcer#2.hasOutstandingCalls read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0, T1:10
+  T0:53: Read^req Plain KeepAliveEnforcer#2.permitWithoutCalls final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    hb: T-1:0, T1:10
+  T0:54: Read^rsp Plain KeepAliveEnforcer#2.permitWithoutCalls final read=false at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:60)
+    rf: T-1:0
+    hb: T-1:0, T1:10
+  T0:55: Read^req Plain KeepAliveEnforcer#2.lastValidPingTime at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0, T1:10
+  T0:56: Read^rsp Plain KeepAliveEnforcer#2.lastValidPingTime read=0 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T1:7
+    hb: T-1:0, T1:10
+  T0:57: Read^req Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    hb: T-1:0, T1:10
+  T0:58: Read^rsp Plain KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS final read=7200000000000 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:61)
+    rf: T-1:0
+    hb: T-1:0, T1:10
+  T0:59: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0, T1:10
+  T0:60: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=2 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    rf: T0:39
+    hb: T-1:0, T1:10
+  T0:61: Write Plain KeepAliveEnforcer#2.pingStrikes write=3 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:66)
+    hb: T-1:0, T1:10
+  T0:62: Read^req Plain KeepAliveEnforcer#2.pingStrikes at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    hb: T-1:0, T1:10
+  T0:63: Read^rsp Plain KeepAliveEnforcer#2.pingStrikes read=3 at io/grpc/internal/KeepAliveEnforcer.pingAcceptable(KeepAliveEnforcer.java:67)
+    rf: T0:61
+    hb: T-1:0, T1:10
+  T0:64: Actor End pingReceived()
+    hb: T-1:0, T1:10
+  T0:65: ThreadFinish [0]
+    hb: T-1:0, T1:10
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:23
+    hb: T-1:0, T0:23
+  T1:2: Actor Start frameSent()
+    hb: T-1:0, T0:23
+  T1:3: Read^req Plain KeepAliveEnforcerOkHttpTest#1.enforcer final at io/grpc/internal/KeepAliveEnforcerOkHttpTest.frameSent(KeepAliveEnforcerOkHttpTest.kt:44)
+    hb: T-1:0, T0:23
+  T1:4: Read^rsp Plain KeepAliveEnforcerOkHttpTest#1.enforcer final read=KeepAliveEnforcer#2 at io/grpc/internal/KeepAliveEnforcerOkHttpTest.frameSent(KeepAliveEnforcerOkHttpTest.kt:44)
+    rf: T0:2
+    hb: T-1:0, T0:23
+  T1:5: Read^req Plain KeepAliveEnforcer#2.epoch final at io/grpc/internal/KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:79)
+    hb: T-1:0, T0:23
+  T1:6: Read^rsp Plain KeepAliveEnforcer#2.epoch final read=0 at io/grpc/internal/KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:79)
+    rf: T-1:0
+    hb: T-1:0, T0:23
+  T1:7: Write Plain KeepAliveEnforcer#2.lastValidPingTime write=0 at io/grpc/internal/KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:79)
+    hb: T-1:0, T0:23
+  T1:8: Write Plain KeepAliveEnforcer#2.pingStrikes write=0 at io/grpc/internal/KeepAliveEnforcer.resetCounters(KeepAliveEnforcer.java:80)
+    hb: T-1:0, T0:23
+  T1:9: Actor End frameSent()
+    hb: T-1:0, T0:23
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:23
+Coherence (adjacent atomic writes, including initialization):
+  KeepAliveEnforcer#2.epoch: T-1:0
+  KeepAliveEnforcer#2.hasOutstandingCalls: T-1:0
+  KeepAliveEnforcer#2.lastValidPingTime: T-1:0
+  KeepAliveEnforcer#2.permitWithoutCalls: T-1:0
+  KeepAliveEnforcer#2.pingStrikes: T-1:0
+  KeepAliveEnforcer#2.ticker: T-1:0
+  KeepAliveEnforcer.IMPLICIT_PERMIT_TIME_NANOS: T-1:0
+  KeepAliveEnforcerOkHttpTest#1.enforcer: T0:2
+Additional coherence edges involving plain writes:
+  KeepAliveEnforcer#2.lastValidPingTime: T-1:0 -> T1:7
+  KeepAliveEnforcer#2.pingStrikes: T-1:0 -> T0:18, T-1:0 -> T0:39, T-1:0 -> T0:61, T-1:0 -> T1:8, T0:18 -> T0:39, T0:18 -> T0:61, T0:18 -> T1:8, T0:39 -> T0:61, T1:8 -> T0:61
+
+---- FAILURE: jmm(io.grpc.internal.KeepAliveEnforcerOkHttpTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at io.grpc.internal.KeepAliveEnforcerOkHttpTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=io.grpc.internal.KeepAliveEnforcerOkHttpTest method=jmm status=FAIL millis=1725
